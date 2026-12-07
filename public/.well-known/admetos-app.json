@@ -1,5 +1,5 @@
 {
-  "$schema": "https://admetos.com/schemas/admetos.app.schema.json",
+  "$schema": "https://admetos.org/schemas/admetos.app.schema.json",
   "manifestVersion": 1,
   "id": "pipes",
   "name": "Pipes",
@@ -7,7 +7,7 @@
   "homepage": "https://pipes.example.com",
   "publisher": {
     "name": "Admetos",
-    "url": "https://admetos.com",
+    "url": "https://admetos.org",
     "firstParty": true
   },
   "auth": {
