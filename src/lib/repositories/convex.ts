@@ -156,7 +156,7 @@ export function createConvexRepositories(): RepositorySet {
         const client = getConvexHttpClient();
         const row = await client.query(api.app.getInviteByToken, { token });
         if (!row) return null;
-        return { workspaceId: String(row.workspaceId), token: row.token, email: row.email, role: row.role, status: row.status, expiresAt: row.expiresAt };
+        return { workspaceId: String(row.workspaceId), token: row.token, email: row.email, role: row.role, status: row.status, expiresAt: row.expiresAt, invitedBy: row.invitedBy ? String(row.invitedBy) : undefined };
       },
       async accept(token, userId) {
         const client = getConvexHttpClient();

@@ -190,8 +190,11 @@ export const listInvites = query({
   }
 });
 
+// An invite never grants Owner (src/domain/permissions canGrantRole decides the rest).
+const invitableRole = v.union(v.literal("Admin"), v.literal("Editor"), v.literal("Commenter"), v.literal("Viewer"));
+
 export const createInvite = mutation({
-  args: { workspaceId: v.id("workspaces"), invitedBy: v.id("users"), email: v.string(), role: v.string(), token: v.string(), expiresAt: v.string() },
+  args: { workspaceId: v.id("workspaces"), invitedBy: v.id("users"), email: v.string(), role: invitableRole, token: v.string(), expiresAt: v.string() },
   handler: async (ctx, args) => {
     await ctx.db.insert("system_invites", { workspaceId: args.workspaceId, invitedBy: args.invitedBy, email: args.email, role: args.role, token: args.token, status: "pending", expiresAt: args.expiresAt, createdAt: now() });
   }
@@ -207,6 +210,7 @@ export const acceptInvite = mutation({
   handler: async (ctx, args) => {
     const invite = await ctx.db.query("system_invites").withIndex("by_token", (q) => q.eq("token", args.token)).first();
     if (!invite) throw new Error("Invite not found.");
+    if (invite.status !== "pending" || invite.role === "Owner") throw new Error("Invite invalid.");
     await ctx.db.patch(invite._id, { status: "accepted", acceptedBy: args.userId, acceptedAt: now() });
     const existing = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", invite.workspaceId).eq("userId", args.userId)).first();
     if (!existing) {

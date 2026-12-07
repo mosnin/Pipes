@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { canComment, canEditSystem, canManageMembers, canViewSystem } from "@/domain/permissions";
+import { canComment, canEditSystem, canGrantRole, canManageMembers, canViewSystem } from "@/domain/permissions";
 import { PipesSchemaV1, type Role } from "@/domain/pipes_schema_v1/schema";
 import { serializePipesSchema } from "@/domain/pipes_schema_v1/serde";
 import { getEntitlements } from "@/domain/templates/plans";
@@ -165,8 +165,16 @@ export class VersionService {
 export class CollaborationService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly entitlements: EntitlementService) {}
   async list(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return { members: await this.repos.memberships.list(ctx.workspaceId), invites: await this.repos.invites.list(ctx.workspaceId) }; }
-  async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + 604800000).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
-  async acceptInvite(ctx: AppContext, token: string) { const invite = await this.repos.invites.getByToken(token); if (!invite || invite.status !== "pending" || new Date(invite.expiresAt).getTime() < Date.now()) throw new Error("Invite invalid."); await this.repos.memberships.add(invite.workspaceId, ctx.userId, invite.role); await this.repos.invites.accept(token, ctx.userId); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
+  async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!canGrantRole(ctx.role, role)) throw new Error("You cannot invite someone with that role."); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + 604800000).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
+  async acceptInvite(ctx: AppContext, token: string) {
+    const invite = await this.repos.invites.getByToken(token);
+    if (!invite || invite.status !== "pending" || new Date(invite.expiresAt).getTime() < Date.now()) throw new Error("Invite invalid.");
+    // Checked again here, not only when the invite was made: an invite stored before this check
+    // existed, or by someone who has since lost the role, grants nothing above what its inviter
+    // may grant today.
+    const inviter = invite.invitedBy ? (await this.repos.memberships.list(invite.workspaceId)).find((m) => m.userId === invite.invitedBy) : undefined;
+    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new Error("Invite invalid.");
+    await this.repos.memberships.add(invite.workspaceId, ctx.userId, invite.role); await this.repos.invites.accept(token, ctx.userId); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
   async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); const invite = await this.repos.invites.getByToken(token); if (!invite || invite.workspaceId !== ctx.workspaceId) notFound("Invite"); await this.repos.invites.cancel(token); }
   async updateMemberRole(ctx: AppContext, userId: string, role: Role) {
     this.access.ensureCanManageMembers(ctx);
@@ -175,6 +183,7 @@ export class CollaborationService {
     if (!target) throw new Error("Member not found.");
     if (target.role === "Owner") throw new Error("Owner role cannot be changed.");
     if (role === "Owner") throw new Error("Ownership transfer is not supported in this pass.");
+    if (!canGrantRole(ctx.role, role)) throw new Error("You cannot give someone that role.");
     if (ctx.userId === userId && target.role === "Admin" && role !== "Admin") throw new Error("Cannot self-demote admin in this flow.");
     await this.repos.memberships.updateRole(ctx.workspaceId, userId, role);
     await this.repos.audits.add({
