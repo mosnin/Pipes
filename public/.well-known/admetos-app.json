@@ -1,0 +1,31 @@
+{
+  "$schema": "https://admetos.com/schemas/admetos.app.schema.json",
+  "manifestVersion": 1,
+  "id": "pipes",
+  "name": "Pipes",
+  "description": "System design for agentic systems, visual and machine-readable.",
+  "homepage": "https://pipes.example.com",
+  "publisher": {
+    "name": "Admetos",
+    "url": "https://admetos.com",
+    "firstParty": true
+  },
+  "auth": {
+    "redirectUris": [
+      "https://pipes.example.com/api/auth/admetos/callback"
+    ],
+    "postLogoutRedirectUris": [
+      "https://pipes.example.com/"
+    ],
+    "backchannelLogoutUri": "https://pipes.example.com/api/auth/admetos/backchannel-logout",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "org:read"
+    ]
+  },
+  "categories": [
+    "Infrastructure"
+  ]
+}

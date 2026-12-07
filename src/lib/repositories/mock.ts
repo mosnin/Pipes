@@ -1,10 +1,10 @@
 import { store } from "@/lib/convex/store";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
-import type { AppContext, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
+import type { AppContext, ProvisionIdentity, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 
 const now = () => new Date().toISOString();
 
-async function provision(identity: { externalId: string; email: string; name: string }): Promise<AppContext> {
+async function provision(identity: ProvisionIdentity): Promise<AppContext> {
   const db = store.readDb();
   let user = db.users.find((u) => u.externalId === identity.externalId);
 
@@ -18,7 +18,8 @@ async function provision(identity: { externalId: string; email: string; name: st
     store.writeDb(db);
   }
 
-  const membership = db.memberships.find((m) => m.userId === user.id) ?? db.memberships[0];
+  const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === user.id && m.workspaceId === identity.workspaceId) : undefined;
+  const membership = preferred ?? db.memberships.find((m) => m.userId === user.id) ?? db.memberships[0];
   const plan = db.planState.find((p) => p.workspaceId === membership.workspaceId)?.plan ?? "Free";
   return { userId: user.id, workspaceId: membership.workspaceId, role: membership.role, plan, actorType: "user", actorId: user.id };
 }

@@ -27,6 +27,9 @@ This pass adds:
 - `GET /api/templates` and `POST /api/templates/[templateId]/instantiate`
 - protocol REST + MCP routes under `/api/protocol/*` (see `docs/protocol.md`)
 
+## Sign in with Admetos
+Optional. With `ADMETOS_ISSUER`, `ADMETOS_CLIENT_ID` and `ADMETOS_CLIENT_SECRET` set, Admetos is the only sign-in and Auth0 is refused; unset, nothing changes. See `docs/admetos.md`.
+
 ## Protocol docs
 - token lifecycle, normalized actors, audits, REST/MCP examples: `docs/protocol.md`
 - protocol error model: `docs/errors.md`

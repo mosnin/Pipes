@@ -10,6 +10,7 @@ import type { OrchestrationStep, ReconciliationRecord, SkillInvocation, SubAgent
 import type { BuilderStrategy, DecisionRecord, MemoryEntry, PatternArtifact, ReusableSubsystemPattern, SessionContinuationRef } from "@/domain/agent_builder/memory";
 import type { EvaluationRecord, LearningArtifact, PatternDemotionRecord, PatternPromotionRecord, SkillPerformanceRecord, StrategyPerformanceRecord } from "@/domain/agent_builder/evaluation";
 import type { ApprovalParticipantRecord, HandoffRecord, ReviewComment, ReviewDecisionRecord, ReviewThread, RevisionRequest, RunReviewer, SharedRunVisibilityState } from "@/domain/agent_builder/collaboration";
+import type { SessionRow } from "@/lib/admetos/core";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
 const DB_FILE = path.join(process.cwd(), ".pipes-db.json");
@@ -63,7 +64,7 @@ type PresenceRecord = {
 
 type DbShape = {
   users: Array<{ id: string; externalId: string; email: string; name: string; createdAt: string }>;
-  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string }>;
+  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string; admetosOrgId?: string }>;
   memberships: Membership[];
   systems: PersistedSystem[];
   nodes: Node[];
@@ -121,7 +122,12 @@ type DbShape = {
   policyDecisionRecords: PolicyDecisionRecord[];
   runtimeUsageRecords: RuntimeUsageRecord[];
   escalationRecords: EscalationRecord[];
+  admetosIdentities: AdmetosIdentityRow[];
+  admetosSessions: SessionRow[];
+  admetosLogoutJtis: Array<{ issuer: string; jti: string; expiresAt: number }>;
 };
+
+type AdmetosIdentityRow = { issuer: string; subject: string; externalId: string; createdAt: number };
 
 const createId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -194,7 +200,10 @@ function seed(): DbShape {
     runPolicySnapshots: [],
     policyDecisionRecords: [],
     runtimeUsageRecords: [],
-    escalationRecords: []
+    escalationRecords: [],
+    admetosIdentities: [],
+    admetosSessions: [],
+    admetosLogoutJtis: []
   };
 }
 
@@ -250,7 +259,10 @@ function readDb(): DbShape {
     runPolicySnapshots: parsed.runPolicySnapshots ?? [],
     policyDecisionRecords: parsed.policyDecisionRecords ?? [],
     runtimeUsageRecords: parsed.runtimeUsageRecords ?? [],
-    escalationRecords: parsed.escalationRecords ?? []
+    escalationRecords: parsed.escalationRecords ?? [],
+    admetosIdentities: parsed.admetosIdentities ?? [],
+    admetosSessions: parsed.admetosSessions ?? [],
+    admetosLogoutJtis: parsed.admetosLogoutJtis ?? []
   };
 }
 

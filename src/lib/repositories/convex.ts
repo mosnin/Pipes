@@ -22,7 +22,8 @@ export function createConvexRepositories(): RepositorySet {
     users: {
       async provision(identity): Promise<AppContext> {
         const convex = getConvexHttpClient();
-        const result = await convex.mutation(api.app.provisionUser, identity as never);
+        const { externalId, email, name, workspaceId } = identity;
+        const result = await convex.mutation(api.app.provisionUser, { externalId, email, name, ...(workspaceId ? { workspaceId } : {}) } as never);
         return {
           userId: String(result.user?._id),
           workspaceId: String(result.membership?.workspaceId),

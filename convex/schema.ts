@@ -14,9 +14,10 @@ export default defineSchema({
     name: v.string(),
     slug: v.string(),
     plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
+    admetosOrgId: v.optional(v.string()),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_owner", ["ownerId"]),
+  }).index("by_owner", ["ownerId"]).index("by_admetos_org", ["admetosOrgId"]).index("by_slug", ["slug"]),
   workspace_members: defineTable({
     workspaceId: v.id("workspaces"),
     userId: v.id("users"),
@@ -90,7 +91,7 @@ export default defineSchema({
     createdAt: v.string(),
     lastUsedAt: v.optional(v.string()),
     revokedAt: v.optional(v.string())
-  }).index("by_workspace", ["workspaceId"]).index("by_token_hash", ["tokenHash"]),
+  }).index("by_workspace", ["workspaceId"]).index("by_token_hash", ["tokenHash"]).index("by_creator", ["createdByUserId"]),
   audit_events: defineTable({
     actorType: v.union(v.literal("user"), v.literal("agent")),
     actorId: v.string(),
@@ -432,5 +433,28 @@ export default defineSchema({
     strategyId: v.optional(v.id("builder_strategies")),
     summary: v.string(),
     createdAt: v.string()
-  }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"])
+  }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"]),
+  admetos_identities: defineTable({
+    issuer: v.string(),
+    subject: v.string(),
+    externalId: v.string(),
+    createdAt: v.number()
+  }).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]),
+  admetos_sessions: defineTable({
+    issuer: v.string(),
+    subject: v.string(),
+    sid: v.union(v.string(), v.null()),
+    externalId: v.string(),
+    email: v.string(),
+    name: v.string(),
+    workspaceId: v.string(),
+    expiresAt: v.number(),
+    revokedAt: v.union(v.number(), v.null()),
+    createdAt: v.number()
+  }).index("by_sid", ["issuer", "sid"]).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]),
+  admetos_logout_jtis: defineTable({
+    issuer: v.string(),
+    jti: v.string(),
+    expiresAt: v.number()
+  }).index("by_jti", ["issuer", "jti"]).index("by_expiry", ["expiresAt"])
 });

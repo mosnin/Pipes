@@ -1,0 +1,33 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { ADMETOS_ROUTE_BASE, appOrigin } from "@/lib/admetos/config";
+import { FLOW_COOKIE, SESSION_COOKIE, SESSION_TTL_SECONDS, cookieOptions } from "@/lib/admetos/cookies";
+import { completeSignIn } from "@/lib/admetos/flow";
+import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(request: Request) {
+  const runtime = await admetosRuntime();
+  if (runtime.status === "off") return NextResponse.json({ error: "not_found" }, { status: 404 });
+  if (runtime.status === "unavailable") {
+    logAdmetos("callback", runtime.reason);
+    return NextResponse.json({ error: "sign_in_unavailable" }, { status: 503 });
+  }
+  const cookieStore = await cookies();
+  const result = await completeSignIn({
+    ...runtime.value,
+    query: new URL(request.url).searchParams,
+    flowCookie: cookieStore.get(FLOW_COOKIE)?.value
+  });
+  const origin = appOrigin();
+  const response = NextResponse.redirect(result.ok ? `${origin}${result.returnTo}` : `${origin}/login?error=admetos`);
+  // The flow cookie is single-use whatever happened.
+  response.cookies.set(FLOW_COOKIE, "", cookieOptions(0, ADMETOS_ROUTE_BASE));
+  if (!result.ok) {
+    logAdmetos("callback", result.reason);
+    return response;
+  }
+  response.cookies.set(SESSION_COOKIE, result.sessionCookie, cookieOptions(SESSION_TTL_SECONDS));
+  return response;
+}

@@ -2,11 +2,17 @@ import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { runtimeFlags, env } from "@/lib/env";
+import { ADMETOS_LOGIN_PATH, ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
+import { currentSession } from "@/lib/admetos/flow";
+import { admetosSessionDeps } from "@/lib/admetos/server";
 
 export type AppUser = {
   externalId: string;
   email: string;
   name: string;
+  /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
+  workspaceId?: string;
 };
 
 export interface AuthService {
@@ -100,7 +106,40 @@ class Auth0Service implements AuthService {
   }
 }
 
+/**
+ * Sign in with Admetos. The session cookie names a server-side session row;
+ * anything that no longer resolves to an active row (signed out, back-channel
+ * logout, linked away, expired) is signed out. Unusable configuration is also
+ * signed out: never a fallback to Auth0 or the mock user.
+ */
+class AdmetosAuthService implements AuthService {
+  async getCurrentUser(): Promise<AppUser | null> {
+    const deps = admetosSessionDeps();
+    if (deps.status !== "ready") return null;
+    const cookieStore = await cookies();
+    const session = await currentSession({ ...deps.value, cookie: cookieStore.get(ADMETOS_SESSION_COOKIE)?.value });
+    if (!session) return null;
+    return { externalId: session.externalId, email: session.email, name: session.name, workspaceId: session.workspaceId };
+  }
+
+  async requireUser() {
+    const user = await this.getCurrentUser();
+    if (!user) redirect("/login");
+    return user;
+  }
+
+  getLoginUrl(returnTo = "/dashboard") {
+    return `${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(returnTo)}`;
+  }
+
+  getLogoutUrl() {
+    return ADMETOS_LOGOUT_PATH;
+  }
+}
+
+/** One seam: callers never know which provider is active. Admetos, when configured, is the only one. */
 export function getAuthService(): AuthService {
+  if (isAdmetosEnabled()) return new AdmetosAuthService();
   if (runtimeFlags.useMocks || !runtimeFlags.hasAuth0) return new MockAuthService();
   return new Auth0Service();
 }

@@ -20,7 +20,7 @@ export type AppContext = {
 };
 export type BillingStatus = "active" | "canceled" | "past_due" | "trialing";
 
-export type ProvisionIdentity = { externalId: string; email: string; name: string };
+export type ProvisionIdentity = { externalId: string; email: string; name: string; workspaceId?: string };
 
 export type SystemRecord = {
   id: string;

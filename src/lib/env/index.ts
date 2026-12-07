@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAdmetosEnabled } from "@/lib/admetos/config";
 
 const emptyToUndefined = (value: unknown) => {
   if (typeof value !== "string") return value;
@@ -37,7 +38,9 @@ export const env = buildEnv(process.env);
 
 export const runtimeFlags = {
   useMocks: env.PIPES_USE_MOCKS,
-  hasAuth0: Boolean(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET),
+  /** Admetos, when configured, replaces Auth0 entirely. */
+  hasAdmetos: isAdmetosEnabled(process.env),
+  hasAuth0: !isAdmetosEnabled(process.env) && Boolean(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET),
   hasConvex: Boolean(env.CONVEX_URL),
   hasCreem: Boolean(env.CREEM_API_KEY),
   hasResend: Boolean(env.RESEND_API_KEY),
@@ -51,7 +54,7 @@ export function resolveRuntimeMode(): { mode: EffectiveRuntimeMode; warning?: st
   if (env.PIPES_USE_MOCKS) return { mode: "mock" };
   const missing: string[] = [];
   if (!env.CONVEX_URL) missing.push("CONVEX_URL");
-  if (!(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET)) missing.push("AUTH0_DOMAIN/AUTH0_CLIENT_ID/AUTH0_CLIENT_SECRET");
+  if (!isAdmetosEnabled(process.env) && !(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET)) missing.push("AUTH0_DOMAIN/AUTH0_CLIENT_ID/AUTH0_CLIENT_SECRET");
   if (missing.length > 0) {
     return { mode: "fallback_mock", warning: `Provider mode requested but incomplete configuration detected: ${missing.join(", ")}. Using mock runtime path.` };
   }

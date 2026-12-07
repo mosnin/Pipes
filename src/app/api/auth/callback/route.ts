@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
-import { env } from "@/lib/env";
+import { env, runtimeFlags } from "@/lib/env";
 import { setSessionCookie } from "@/lib/auth";
 
 export async function GET(request: Request) {
+  // Auth0 is refused end to end while Admetos is configured.
+  if (runtimeFlags.hasAdmetos || !runtimeFlags.hasAuth0) {
+    return NextResponse.json({ error: "not_found" }, { status: 404 });
+  }
   const requestUrl = new URL(request.url);
   const code = requestUrl.searchParams.get("code");
   if (!code) return NextResponse.redirect(new URL("/login", request.url));

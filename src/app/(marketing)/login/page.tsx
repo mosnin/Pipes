@@ -1,7 +1,23 @@
 import Link from "next/link";
 import { Button, Card, PageHeader } from "@/components/ui";
+import { ADMETOS_LOGIN_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
 
-export default function LoginPage() {
+export const dynamic = "force-dynamic";
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (isAdmetosEnabled()) {
+    const { error } = await searchParams;
+    return (
+      <div>
+        <PageHeader title="Sign in" />
+        <Card>
+          {error ? <p role="alert">Sign-in failed.</p> : null}
+          <a className="btn" href={`${ADMETOS_LOGIN_PATH}?returnTo=/dashboard`}>Continue with Admetos</a>
+        </Card>
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader title="Login" subtitle="Authenticate through Auth0 in production, mock identity in local mode." />

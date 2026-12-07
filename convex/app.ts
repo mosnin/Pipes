@@ -5,11 +5,16 @@ import { v } from "convex/values";
 const now = () => new Date().toISOString();
 
 export const provisionUser = mutation({
-  args: { externalId: v.string(), email: v.string(), name: v.string() },
+  args: { externalId: v.string(), email: v.string(), name: v.string(), workspaceId: v.optional(v.id("workspaces")) },
   handler: async (ctx, args) => {
     let user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", args.externalId)).first();
+    // The workspace a sign-in names (an Admetos org) wins when the user is a member of it.
+    if (user && args.workspaceId) {
+      const preferred = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", user._id)).first();
+      if (preferred) return { user, membership: preferred };
+    }
     if (!user) {
-      const userId = await ctx.db.insert("users", { ...args, createdAt: now(), updatedAt: now() });
+      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
       const workspaceId = await ctx.db.insert("workspaces", { ownerId: userId, name: `${args.name.split(" ")[0]}'s Workspace`, slug: `${args.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("workspace_members", { workspaceId, userId, role: "Owner", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("plan_state", { workspaceId, plan: "Free", status: "trialing", updatedAt: now() });

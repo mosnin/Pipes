@@ -1,0 +1,151 @@
+import { store, type DbShape } from "@/lib/convex/store";
+import {
+  activeSession,
+  consumeLogoutToken,
+  endSession,
+  revoke,
+  ROLE_FROM_ADMETOS,
+  signIn,
+  type AdmetosRepo,
+  type SessionRow,
+  type SignInInput,
+  type SignInOutcome
+} from "@/lib/admetos/core";
+
+/**
+ * Where Admetos sign-ins are recorded. Provider mode keeps them in Convex
+ * (`convex/admetos.ts`, behind ADMETOS_CONVEX_SECRET); mock mode keeps them in
+ * the local mock database. Both run `./core.ts`.
+ */
+export interface AdmetosStore {
+  signIn(input: SignInInput): Promise<SignInOutcome>;
+  session(sessionId: string): Promise<SessionRow | null>;
+  endSession(sessionId: string): Promise<void>;
+  revoke(input: { issuer: string; sid: string | null; sub: string | null }): Promise<number>;
+  consumeLogoutToken(input: { issuer: string; jti: string; expiresAt: number }): Promise<boolean>;
+}
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+function slugify(input: string) {
+  return input.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "workspace";
+}
+
+/** AdmetosRepo over one in-memory copy of the mock database. */
+export function dbRepo(db: DbShape): AdmetosRepo {
+  return {
+    async findIdentity(issuer, subject) {
+      const row = db.admetosIdentities.find((i) => i.issuer === issuer && i.subject === subject);
+      return row ? { externalId: row.externalId } : null;
+    },
+    async isLinked(externalId) {
+      return db.admetosIdentities.some((i) => i.externalId === externalId);
+    },
+    async usersByEmail(email) {
+      const wanted = email.toLowerCase();
+      return db.users.filter((u) => u.email.toLowerCase() === wanted).map((u) => ({ externalId: u.externalId }));
+    },
+    async insertIdentity(row) {
+      db.admetosIdentities.push(row);
+    },
+    async ensureUser(user, now) {
+      const existing = db.users.find((u) => u.externalId === user.externalId);
+      if (existing) return existing.id;
+      const id = store.createId("usr");
+      db.users.push({ id, externalId: user.externalId, email: user.email, name: user.name, createdAt: iso(now) });
+      return id;
+    },
+    async syncOrg(userId, org, now) {
+      let workspace = db.workspaces.find((w) => w.admetosOrgId === org.id);
+      if (!workspace) {
+        const base = slugify(org.slug);
+        let slug = base;
+        for (let n = 2; db.workspaces.some((w) => w.slug === slug); n += 1) slug = `${base}-${n}`;
+        workspace = { id: store.createId("wks"), ownerId: userId, name: org.name, slug, plan: "Free", createdAt: iso(now), admetosOrgId: org.id };
+        db.workspaces.push(workspace);
+        db.planState.push({ workspaceId: workspace.id, plan: "Free", status: "trialing", updatedAt: iso(now) });
+      }
+      const role = ROLE_FROM_ADMETOS[org.role];
+      const membership = db.memberships.find((m) => m.workspaceId === workspace.id && m.userId === userId);
+      if (!membership) db.memberships.push({ id: store.createId("mem"), workspaceId: workspace.id, userId, role, createdAt: iso(now) });
+      else if (membership.role !== role) membership.role = role;
+      return workspace.id;
+    },
+    async endAccountAccess(externalId, now) {
+      for (const s of db.admetosSessions) {
+        if (s.externalId === externalId && s.revokedAt === null) s.revokedAt = now;
+      }
+      const user = db.users.find((u) => u.externalId === externalId);
+      if (!user) return;
+      for (const t of db.agentTokens) {
+        if (t.createdByUserId === user.id && !t.revokedAt) t.revokedAt = iso(now);
+      }
+    },
+    async insertSession(row) {
+      const id = store.createId("ses");
+      db.admetosSessions.push({ ...row, id });
+      return id;
+    },
+    async getSession(id) {
+      return db.admetosSessions.find((s) => s.id === id) ?? null;
+    },
+    async revokeSession(id, now) {
+      const row = db.admetosSessions.find((s) => s.id === id);
+      if (row && row.revokedAt === null) row.revokedAt = now;
+    },
+    async revokeSessions(match, now) {
+      let count = 0;
+      for (const s of db.admetosSessions) {
+        if (s.issuer !== match.issuer || s.revokedAt !== null) continue;
+        const hit = match.sid ? s.sid === match.sid && (!match.subject || s.subject === match.subject) : s.subject === match.subject;
+        if (hit) {
+          s.revokedAt = now;
+          count += 1;
+        }
+      }
+      return count;
+    },
+    async consumeJti(row, now) {
+      db.admetosLogoutJtis = db.admetosLogoutJtis.filter((j) => j.expiresAt > now);
+      if (db.admetosLogoutJtis.some((j) => j.issuer === row.issuer && j.jti === row.jti)) return false;
+      db.admetosLogoutJtis.push(row);
+      return true;
+    }
+  };
+}
+
+/** Each operation reads the mock database, runs the core, and writes it back. */
+export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
+  async function run<T>(op: (repo: AdmetosRepo) => Promise<T>, write = true): Promise<T> {
+    const db = store.readDb();
+    const result = await op(dbRepo(db));
+    if (write) store.writeDb(db);
+    return result;
+  }
+  return {
+    signIn: (input) => run((repo) => signIn(repo, input, now())),
+    session: (sessionId) => run((repo) => activeSession(repo, sessionId, now()), false),
+    endSession: (sessionId) => run((repo) => endSession(repo, sessionId, now())),
+    revoke: (input) => run((repo) => revoke(repo, input, now())),
+    consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now()))
+  };
+}
+
+/** Convex-backed store: every call carries the shared secret `convex/admetos.ts` checks. */
+export function convexAdmetosStore(secret: string): AdmetosStore {
+  const call = async (name: string, args: Record<string, unknown>) => {
+    const { getConvexHttpClient } = await import("@/lib/convex/httpClient");
+    const { api } = await import("../../../convex/_generated/api");
+    const fn = (api as any).admetos[name];
+    return getConvexHttpClient().mutation(fn, { secret, ...args } as never) as Promise<any>;
+  };
+  return {
+    signIn: (input) => call("signInWithAdmetos", { input }),
+    session: async (sessionId) => (await call("session", { sessionId })) ?? null,
+    endSession: async (sessionId) => {
+      await call("endAdmetosSession", { sessionId });
+    },
+    revoke: async (input) => Number(await call("revokeAdmetosSessions", input)),
+    consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true
+  };
+}
