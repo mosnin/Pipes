@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint src tests convex ./*.ts ./*.mjs",
+    "lint": "eslint src tests convex ./*.ts ./*.mjs && npm run -s lint:ds",
+    "lint:ds": "oxlint",
+    "lint:ds:baseline": "OUTTRUE_BASELINE=off oxlint -f json | outtrue-baseline lint/design-system-baseline.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test"
@@ -28,9 +30,11 @@
     "@types/node": "22.15.17",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
-    "eslint": "9.25.1",
+    "eslint": "9.39.4",
     "eslint-config-next": "^16.2.4",
     "jsdom": "26.1.0",
+    "outtrue": "0.7.0",
+    "oxlint": "1.97.0",
     "typescript": "5.8.3",
     "vitest": "3.1.3"
   }
