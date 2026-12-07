@@ -1,5 +1,8 @@
 import { env, runtimeFlags } from "@/lib/env";
 
+/** A hung provider fails the request instead of holding it open. */
+const RESEND_TIMEOUT_MS = 10_000;
+
 export interface EmailService {
   sendWorkspaceInvite(input: { email: string; workspaceName: string; inviterName: string; acceptUrl: string; role: string }): Promise<{ accepted: boolean }>;
   sendSystemCommentDigest(email: string, systemName: string): Promise<{ accepted: boolean }>;
@@ -20,6 +23,7 @@ class ResendEmailService implements EmailService {
   async sendWorkspaceInvite(input: { email: string; workspaceName: string; inviterName: string; acceptUrl: string; role: string }) {
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
       headers: { "authorization": `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
         from: "Pipes <noreply@pipes.local>",

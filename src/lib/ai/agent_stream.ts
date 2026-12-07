@@ -1,6 +1,10 @@
 import { env, runtimeFlags } from "@/lib/env";
 import { GraphActionPayloadSchema, type GraphActionPayload } from "@/domain/agent_builder/actions";
 
+/** A hung provider fails the request instead of holding it open. The stream gets longer, as it covers the whole reply. */
+const OPENAI_TIMEOUT_MS = 60_000;
+const OPENAI_STREAM_TIMEOUT_MS = 120_000;
+
 type AgentStreamTextChunk = { type: "text_delta"; text: string };
 type AgentStreamActionChunk = { type: "action_proposal"; action: GraphActionPayload; rationale: string };
 export type AgentStreamChunk = AgentStreamTextChunk | AgentStreamActionChunk;
@@ -36,6 +40,7 @@ class OpenAiStreamingProvider implements AgentStreamingProvider {
   async *streamBuilderResponse(input: AgentStreamContext): AsyncGenerator<AgentStreamChunk> {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(OPENAI_STREAM_TIMEOUT_MS),
       headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
@@ -74,6 +79,7 @@ class OpenAiStreamingProvider implements AgentStreamingProvider {
 
     const actionResponse = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",
