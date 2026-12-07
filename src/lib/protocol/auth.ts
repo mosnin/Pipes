@@ -1,12 +1,12 @@
 import { createBoundedServices } from "@/domain/services/bounded";
-import type { AppContext } from "@/lib/repositories/contracts";
+import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { runtimeFlags } from "@/lib/env";
 import { createConvexRepositories } from "@/lib/repositories/convex";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { hashAgentToken, hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import { getServerApp } from "@/lib/composition/server";
 import { ProtocolError } from "@/lib/protocol/errors";
-import { AgentTokenError, looksLikeJwt, verifyAgentToken } from "@/lib/admetos/agent-token";
+import { AgentTokenError, looksLikeJwt, verifyAgentToken, type VerifiedAgent } from "@/lib/admetos/agent-token";
 import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
 
 function createRepositories() {
@@ -30,6 +30,9 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
   if (looksLikeJwt(bearer)) return { ctx: await admetosAgentContext(bearer, repositories), services: createBoundedServices(repositories) };
   const token = await repositories.agentTokens.findByHash(hashAgentToken(bearer));
   if (!token || token.revokedAt) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  // A token acts as the person who made it, so it works only while they are still a member.
+  const members = await repositories.memberships.list(token.workspaceId);
+  if (!members.some((m) => m.userId === token.createdByUserId)) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
   await repositories.agentTokens.touchLastUsed(token.id);
   const plan = await repositories.entitlements.getPlan(token.workspaceId);
   const ctx: AppContext = {
@@ -62,8 +65,31 @@ async function admetosAgentContext(bearer: string, repositories: ReturnType<type
   }
   const workspace = await runtime.value.store.workspaceForOrg(verified.orgId);
   if (!workspace) throw new ProtocolError("PERMISSION_DENIED", "No workspace mirrors this organization.", 403);
+  return admetosAgentWorkspaceContext(repositories, workspace, verified);
+}
+
+/**
+ * The person an Admetos agent token acts as: an Owner with a live membership of the workspace.
+ * That is the recorded owner while they still hold the Owner role there, otherwise the first
+ * other Owner. A workspace with no live Owner (its owner left or was removed, and nobody has been
+ * made Owner since) has nobody to act for, so agent tokens are refused (docs/admetos.md
+ * "Ownerless workspaces").
+ */
+export function actingOwner(ownerId: string, members: Array<{ userId: string; role: string }>): string | null {
+  const owners = members.filter((m) => m.role === "Owner");
+  if (owners.some((m) => m.userId === ownerId)) return ownerId;
+  return owners[0]?.userId ?? null;
+}
+
+export async function admetosAgentWorkspaceContext(
+  repositories: Pick<RepositorySet, "memberships" | "entitlements">,
+  workspace: { id: string; ownerId: string },
+  verified: Pick<VerifiedAgent, "agent" | "canWrite" | "capabilities">
+): Promise<AppContext> {
+  const userId = actingOwner(workspace.ownerId, await repositories.memberships.list(workspace.id));
+  if (!userId) throw new ProtocolError("PERMISSION_DENIED", "This workspace has no owner for an agent to act for.", 403);
   return {
-    userId: workspace.ownerId,
+    userId,
     workspaceId: workspace.id,
     role: verified.canWrite ? "Editor" : "Viewer",
     plan: await repositories.entitlements.getPlan(workspace.id),

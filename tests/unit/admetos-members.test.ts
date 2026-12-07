@@ -6,7 +6,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { applyMemberEvent, signIn } from "@/lib/admetos/core";
 import { CONSUMED_EVENT_TYPES, MEMBER_REMOVED, MEMBER_ROLE_CHANGED, admetosConsumerConfig, memberChange, parseEnvelope, receiveDelivery, sealSecret, secretAad, signWebhook, type InboundStore } from "@/lib/admetos/inbound";
 import { dbMemberRepo, dbRepo } from "@/lib/admetos/store";
-import type { DbShape } from "@/lib/convex/store";
+import { store as mockStore, type DbShape } from "@/lib/convex/store";
+import { createMockRepositories } from "@/lib/repositories/mock";
+import { actingOwner, admetosAgentWorkspaceContext, getProtocolContext } from "@/lib/protocol/auth";
+import { hashAgentToken } from "@/lib/protocol/tokens";
 
 /**
  * Leaving an Admetos org (docs/admetos.md, "Leaving an org"): Accounts'
@@ -150,6 +153,69 @@ describe("Accounts' member events", () => {
     expect(w.member(w.boId)?.role).toBe("Admin");
     expect(w.member(w.boId, w.otherWorkspaceId)?.role).toBe("Editor");
     expect(w.db.audits).toEqual([expect.objectContaining({ action: "member.role_changed", targetId: w.boId })]);
+  });
+
+  it("refuses a removed owner's agent tokens until someone holds the Owner role again", async () => {
+    const w = await world();
+    const repos = {
+      memberships: { list: async (wid: string) => w.db.memberships.filter((m) => m.workspaceId === wid).map((m) => ({ userId: m.userId, role: m.role })) },
+      entitlements: { getPlan: async () => "Free" as const }
+    } as never;
+    const workspace = { id: w.workspaceId, ownerId: w.adaId };
+    const agent = { agent: { id: "agt_ci000001", name: "CI" }, canWrite: true, capabilities: [] };
+    expect((await admetosAgentWorkspaceContext(repos, workspace, agent)).userId).toBe(w.adaId);
+
+    const removed = envelope(MEMBER_REMOVED, "sub_ada", { role: "owner" });
+    expect(await receiveDelivery(cfg, w.store, removed, await signed(removed))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.member(w.adaId)).toBeNull();
+    // The workspace still names Ada as its owner, but nobody acts for her there any more.
+    expect(w.db.workspaces.find((x) => x.id === w.workspaceId)?.ownerId).toBe(w.adaId);
+    const refused = await admetosAgentWorkspaceContext(repos, workspace, agent).catch((e: unknown) => e);
+    expect(refused).toMatchObject({ code: "PERMISSION_DENIED", status: 403 });
+
+    // An admin promoted to owner in Admetos becomes who agent tokens act as.
+    const promoted = envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: "owner" });
+    expect(await receiveDelivery(cfg, w.store, promoted, await signed(promoted))).toEqual({ status: 204, outcome: "applied" });
+    expect((await admetosAgentWorkspaceContext(repos, workspace, agent)).userId).toBe(w.boId);
+  });
+
+  it("acts for the recorded owner only while they hold the Owner role there", () => {
+    expect(actingOwner("usr_a", [{ userId: "usr_a", role: "Owner" }, { userId: "usr_b", role: "Owner" }])).toBe("usr_a");
+    expect(actingOwner("usr_a", [{ userId: "usr_a", role: "Admin" }, { userId: "usr_b", role: "Editor" }])).toBeNull();
+    expect(actingOwner("usr_a", [{ userId: "usr_b", role: "Editor" }, { userId: "usr_c", role: "Owner" }])).toBe("usr_c");
+    expect(actingOwner("usr_a", [])).toBeNull();
+  });
+
+  it("keeps a removed owner's workspace open to its other members and closed to the owner", async () => {
+    const w = await world();
+    const removed = envelope(MEMBER_REMOVED, "sub_ada", { role: "owner" });
+    await receiveDelivery(cfg, w.store, removed, await signed(removed));
+    mockStore.writeDb(w.db);
+    const repos = createMockRepositories();
+
+    const bo = await repos.users.provision({ externalId: "admetos|sub_bo", email: "bo@example.com", name: "Bo", workspaceId: w.workspaceId });
+    expect(bo).toMatchObject({ userId: w.boId, workspaceId: w.workspaceId, role: "Editor" });
+    const systemId = await repos.systems.create({ workspaceId: w.workspaceId, userId: w.boId, name: "Intake", description: "" });
+    expect((await repos.systems.list(w.workspaceId)).map((s) => s.id)).toContain(systemId);
+
+    // Ada still has an account, but signing in does not put her back in the workspace she owned.
+    const ada = await repos.users.provision({ externalId: "admetos|sub_ada", email: "ada@example.com", name: "Ada", workspaceId: w.workspaceId });
+    expect(ada.userId).toBe(w.adaId);
+    expect(ada.workspaceId).not.toBe(w.workspaceId);
+  });
+
+  it("refuses a Pipes protocol token once the person who made it is no longer a member", async () => {
+    const w = await world();
+    w.db.agentTokens.push({ id: "tok_ada", workspaceId: w.workspaceId, name: "ci", capabilities: ["systems:read"], tokenHash: hashAgentToken("ptk_ada_secret"), tokenPreview: "p", createdByUserId: w.adaId, createdAt: "" });
+    mockStore.writeDb(w.db);
+    const call = () => getProtocolContext(new Request("https://pipes.test/api/protocol/systems", { headers: { authorization: "Bearer ptk_ada_secret" } }));
+    expect((await call()).ctx).toMatchObject({ userId: w.adaId, workspaceId: w.workspaceId });
+
+    // Removed without the token being revoked (it predates the event, say): it still stops working.
+    const db = mockStore.readDb();
+    db.memberships = db.memberships.filter((m) => !(m.workspaceId === w.workspaceId && m.userId === w.adaId));
+    mockStore.writeDb(db);
+    expect(await call().catch((e: unknown) => e)).toMatchObject({ code: "AUTH_INVALID", status: 401 });
   });
 
   it("acts only on Accounts events whose payload and subject agree with the envelope", () => {

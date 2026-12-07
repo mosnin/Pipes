@@ -100,9 +100,10 @@ with the role `agent`.
   schema, templates, versions, validation); `context:write` grants every
   capability a Pipes protocol token can hold. Without `context:write` the agent
   is a Viewer.
-- **Who it is.** It acts as the workspace owner and every change is recorded
-  with the actor `admetos:<agent id>`, so the audit trail names the agent, not
-  the owner.
+- **Who it is.** It acts as the workspace owner, and only while that person is
+  still an Owner member of the workspace (see Ownerless workspaces). Every
+  change is recorded with the actor `admetos:<agent id>`, so the audit trail
+  names the agent, not the owner.
 
 Refusals are logged by reason code, never with the token.
 
@@ -160,10 +161,32 @@ Admetos loses its workspace at once rather than when their session runs out.
 - **Removed.** In the workspace mirroring the org only: the person's
   membership is removed, their sessions in that workspace are revoked, the
   agent tokens they created there are revoked, and a `member.removed` audit
-  row is written by the system actor. A workspace owner keeps `ownerId`.
+  row is written by the system actor. Removing the owner leaves `ownerId` as a
+  record of who made the workspace, but it grants nothing (below).
 - **Role changed.** Sets the role of a membership Pipes already holds, mapped
   as signing in would. It never creates a membership. Audited as
   `member.role_changed`.
+
+## Ownerless workspaces
+
+Authority that comes from owning a workspace is read from live memberships at
+the moment it is used, never from `workspaces.ownerId` alone:
+
+- An Admetos agent token acts as the recorded owner while they hold the Owner
+  role in the workspace; otherwise as the first other member holding Owner.
+  With no Owner member at all the workspace is ownerless and agent tokens for
+  its org are refused with 403 (`actingOwner` in `src/lib/protocol/auth.ts`).
+- A Pipes `ptk_` token acts as the person who created it and is refused (401)
+  once they are no longer a member, whether or not the token was revoked.
+- Signing in never puts someone back in a workspace they own but were removed
+  from: they land in a workspace they are still a member of, or a new personal
+  one.
+
+An ownerless workspace stays fully usable by its remaining members at their own
+roles. Owner-derived actions resume when somebody holds Owner again, which
+Admetos decides: it sends `member.role_changed` naming a new owner, or the new
+owner signs in with the `owner` org role. Pipes never promotes anyone on its
+own, and its own member settings cannot grant Owner.
 
 ## Tests
 
@@ -171,7 +194,9 @@ Admetos loses its workspace at once rather than when their session runs out.
 `tests/unit/admetos-events.test.ts` (agent tokens with each refusal, scopes to
 capabilities, envelopes, publishing through a fake bus, and the copied shapes
 pinned to the platform contract) and `tests/unit/admetos-members.test.ts`
-(signed removal, replay, wrong signature, another org, role changes) run
+(signed removal, replay, wrong signature, another org, role changes, a removed
+owner's agent and protocol tokens refused while the workspace stays open to its
+other members) run
 offline against a fake ES256 issuer.
 
 ## Convex is server-only

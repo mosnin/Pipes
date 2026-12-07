@@ -13,16 +13,23 @@ export const provisionUser = mutation({
       const preferred = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", user._id)).first();
       if (preferred) return { user, membership: preferred };
     }
-    if (!user) {
-      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
+    const personalWorkspace = async (userId) => {
       const workspaceId = await ctx.db.insert("workspaces", { ownerId: userId, name: `${args.name.split(" ")[0]}'s Workspace`, slug: `${args.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("workspace_members", { workspaceId, userId, role: "Owner", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("plan_state", { workspaceId, plan: "Free", status: "trialing", updatedAt: now() });
+      return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", workspaceId).eq("userId", userId)).first();
+    };
+    if (!user) {
+      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
       user = await ctx.db.get(userId);
+      return { user, membership: await personalWorkspace(userId) };
     }
 
-    const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user!._id)).first();
-    const membership = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned!._id).eq("userId", user!._id)).first();
+    // A workspace the user owns, while they are still a member of it; else any membership they
+    // hold. Owning a workspace they were removed from gives them nothing there (docs/admetos.md).
+    const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).first();
+    const ownedMembership = owned ? await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned._id).eq("userId", user._id)).first() : null;
+    const membership = ownedMembership ?? (await ctx.db.query("workspace_members").withIndex("by_user", (q) => q.eq("userId", user._id)).first()) ?? (await personalWorkspace(user._id));
     return { user, membership };
   }
 });

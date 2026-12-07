@@ -24,13 +24,14 @@ export function createConvexRepositories(): RepositorySet {
         const convex = getConvexHttpClient();
         const { externalId, email, name, workspaceId } = identity;
         const result = await convex.mutation(api.app.provisionUser, { externalId, email, name, ...(workspaceId ? { workspaceId } : {}) } as never);
+        if (!result.user || !result.membership) throw new Error("No workspace membership for this account.");
         return {
-          userId: String(result.user?._id),
-          workspaceId: String(result.membership?.workspaceId),
-          role: (result.membership?.role ?? "Owner") as never,
+          userId: String(result.user._id),
+          workspaceId: String(result.membership.workspaceId),
+          role: result.membership.role as never,
           plan: "Free",
           actorType: "user",
-          actorId: String(result.user?._id)
+          actorId: String(result.user._id)
         };
       },
       async findByEmail() {

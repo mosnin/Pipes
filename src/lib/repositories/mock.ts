@@ -11,15 +11,21 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
   if (!user) {
     user = { id: store.createId("usr"), externalId: identity.externalId, email: identity.email, name: identity.name, createdAt: now() };
     db.users.push(user);
+  }
+  const userId = user.id;
+
+  // Only the user's own memberships; with none left (say they were removed from every workspace)
+  // they get a fresh personal workspace, never someone else's.
+  const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === userId && m.workspaceId === identity.workspaceId) : undefined;
+  let membership = preferred ?? db.memberships.find((m) => m.userId === userId);
+  if (!membership) {
     const workspaceId = store.createId("wks");
-    db.workspaces.push({ id: workspaceId, ownerId: user.id, name: `${identity.name.split(" ")[0]}'s Workspace`, slug: `${identity.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now() });
-    db.memberships.push({ id: store.createId("mem"), workspaceId, userId: user.id, role: "Owner", createdAt: now() });
+    db.workspaces.push({ id: workspaceId, ownerId: userId, name: `${identity.name.split(" ")[0]}'s Workspace`, slug: `${identity.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now() });
+    membership = { id: store.createId("mem"), workspaceId, userId, role: "Owner", createdAt: now() };
+    db.memberships.push(membership);
     db.planState.push({ workspaceId, plan: "Free", status: "trialing", updatedAt: now() });
     store.writeDb(db);
   }
-
-  const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === user.id && m.workspaceId === identity.workspaceId) : undefined;
-  const membership = preferred ?? db.memberships.find((m) => m.userId === user.id) ?? db.memberships[0];
   const plan = db.planState.find((p) => p.workspaceId === membership.workspaceId)?.plan ?? "Free";
   return { userId: user.id, workspaceId: membership.workspaceId, role: membership.role, plan, actorType: "user", actorId: user.id };
 }

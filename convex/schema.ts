@@ -24,7 +24,7 @@ export default defineSchema({
     role: v.union(v.literal("Owner"), v.literal("Admin"), v.literal("Editor"), v.literal("Commenter"), v.literal("Viewer")),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_workspace", ["workspaceId"]).index("by_workspace_user", ["workspaceId", "userId"]),
+  }).index("by_workspace", ["workspaceId"]).index("by_workspace_user", ["workspaceId", "userId"]).index("by_user", ["userId"]),
   systems: defineTable({
     workspaceId: v.id("workspaces"),
     createdBy: v.id("users"),
