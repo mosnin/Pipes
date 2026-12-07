@@ -1,4 +1,5 @@
 import { store } from "@/lib/convex/store";
+import { billingEventOutcome } from "@/lib/billing/apply";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { AppContext, ProvisionIdentity, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 
@@ -245,15 +246,15 @@ export function createMockRepositories(): RepositorySet {
         if (db.billingEvents.some((e) => e.eventId === input.eventId)) return "duplicate";
         if (!db.workspaces.some((w) => w.id === input.workspaceId)) return "unknown_workspace";
         const existing = db.planState.find((p) => p.workspaceId === input.workspaceId);
-        const stale = existing?.lastEventAt !== undefined && input.occurredAt < existing.lastEventAt;
-        db.billingEvents.push({ eventId: input.eventId, workspaceId: input.workspaceId, occurredAt: input.occurredAt, outcome: stale ? "stale" : "applied", receivedAt: now() });
-        if (!stale) {
-          const next = { workspaceId: input.workspaceId, plan: input.plan, status: input.status, externalCustomerId: input.externalCustomerId, externalSubscriptionId: input.externalSubscriptionId, lastEventAt: input.occurredAt, updatedAt: now() };
+        const outcome = billingEventOutcome(existing, input);
+        db.billingEvents.push({ eventId: input.eventId, workspaceId: input.workspaceId, occurredAt: input.occurredAt, outcome, receivedAt: now() });
+        if (outcome === "applied") {
+          const next = { workspaceId: input.workspaceId, plan: input.plan, status: input.status, externalCustomerId: input.externalCustomerId ?? existing?.externalCustomerId, externalSubscriptionId: input.externalSubscriptionId ?? existing?.externalSubscriptionId, lastEventAt: input.occurredAt, updatedAt: now() };
           if (existing) Object.assign(existing, next);
           else db.planState.push(next);
         }
         store.writeDb(db);
-        return stale ? "stale" : "applied";
+        return outcome;
       },
       async getPlan(workspaceId: string): Promise<Plan> {
         return store.readDb().planState.find((p) => p.workspaceId === workspaceId)?.plan ?? "Free";
@@ -261,6 +262,9 @@ export function createMockRepositories(): RepositorySet {
       async getPlanState(workspaceId) {
         const row = store.readDb().planState.find((p) => p.workspaceId === workspaceId);
         return { plan: row?.plan ?? "Free", status: row?.status ?? "trialing" };
+      },
+      async getBillingCustomerId(workspaceId) {
+        return store.readDb().planState.find((p) => p.workspaceId === workspaceId)?.externalCustomerId ?? null;
       },
       async upsertPlanState(input) {
         const db = store.readDb();

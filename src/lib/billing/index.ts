@@ -1,6 +1,7 @@
 import { getEntitlements } from "@/domain/templates/plans";
 import type { Plan } from "@/domain/pipes_schema_v1/schema";
 import { env, runtimeFlags } from "@/lib/env";
+import { creemProducts, type PaidPlan } from "@/lib/billing/webhook";
 
 /** A hung provider fails the request instead of holding it open. */
 const CREEM_TIMEOUT_MS = 15_000;
@@ -21,13 +22,16 @@ export type PlanStateEvent = {
   externalSubscriptionId?: string;
 };
 
+export type CheckoutInput = { workspaceId: string; plan: PaidPlan; successUrl: string };
+
 export interface BillingService {
-  createCheckoutSession(input: { workspaceId: string; plan: Plan; successUrl: string; cancelUrl: string }): Promise<{ checkoutUrl: string }>;
-  createPortalSession(input: { workspaceId: string; returnUrl: string }): Promise<{ portalUrl: string }>;
+  createCheckoutSession(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
+  /** `customerId` is the Creem customer recorded from the workspace's billing events. */
+  createPortalSession(input: { workspaceId: string; customerId: string | null; returnUrl: string }): Promise<{ portalUrl: string }>;
 }
 
 class MockBillingService implements BillingService {
-  async createCheckoutSession(input: { workspaceId: string; plan: Plan; successUrl: string }) {
+  async createCheckoutSession(input: CheckoutInput) {
     return { checkoutUrl: `${input.successUrl}?mockBilling=success&plan=${input.plan}&workspaceId=${input.workspaceId}` };
   }
 
@@ -36,33 +40,59 @@ class MockBillingService implements BillingService {
   }
 }
 
-class CreemBillingService implements BillingService {
-  private base = "https://api.creem.io/v1";
+/** Test keys (`creem_test_...`) talk to Creem's test API; live keys to the live one. */
+export function creemApiBase(apiKey: string | undefined): string {
+  return apiKey?.startsWith("creem_test_") ? "https://test-api.creem.io/v1" : "https://api.creem.io/v1";
+}
 
-  async createCheckoutSession(input: { workspaceId: string; plan: Plan; successUrl: string; cancelUrl: string }) {
-    const response = await fetch(`${this.base}/checkout/sessions`, {
+export class CreemBillingService implements BillingService {
+  constructor(
+    private readonly apiKey: string,
+    private readonly source: Record<string, string | undefined> = process.env,
+    private readonly doFetch: typeof fetch = fetch
+  ) {}
+
+  private async post(path: string, body: unknown): Promise<Record<string, unknown>> {
+    const response = await this.doFetch(`${creemApiBase(this.apiKey)}${path}`, {
       method: "POST",
       signal: AbortSignal.timeout(CREEM_TIMEOUT_MS),
-      headers: { "authorization": `Bearer ${env.CREEM_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ workspaceId: input.workspaceId, plan: input.plan, successUrl: input.successUrl, cancelUrl: input.cancelUrl })
+      headers: { "x-api-key": this.apiKey, "content-type": "application/json" },
+      body: JSON.stringify(body)
     });
-    const body = await response.json();
-    return { checkoutUrl: body.url ?? input.successUrl };
+    const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
+    if (!response.ok) {
+      console.error(`creem: POST ${path} -> ${response.status}`);
+      throw new Error("Billing provider request failed.");
+    }
+    return json;
   }
 
-  async createPortalSession(input: { workspaceId: string; returnUrl: string }) {
-    const response = await fetch(`${this.base}/billing/portal-sessions`, {
-      method: "POST",
-      signal: AbortSignal.timeout(CREEM_TIMEOUT_MS),
-      headers: { "authorization": `Bearer ${env.CREEM_API_KEY}`, "content-type": "application/json" },
-      body: JSON.stringify({ workspaceId: input.workspaceId, returnUrl: input.returnUrl })
+  /**
+   * The workspace and plan travel in the checkout's metadata, which Creem copies onto the
+   * subscription and every webhook about it (src/lib/billing/webhook.ts reads it back).
+   */
+  async createCheckoutSession(input: CheckoutInput) {
+    const productId = creemProducts(this.source)[input.plan];
+    if (!productId) throw new Error(`The ${input.plan} plan is not for sale yet.`);
+    const body = await this.post("/checkouts", {
+      product_id: productId,
+      request_id: `${input.workspaceId}:${input.plan}:${Date.now()}`,
+      success_url: input.successUrl,
+      metadata: { workspaceId: input.workspaceId, plan: input.plan }
     });
-    const body = await response.json();
-    return { portalUrl: body.url ?? input.returnUrl };
+    if (typeof body.checkout_url !== "string") throw new Error("Billing provider returned no checkout link.");
+    return { checkoutUrl: body.checkout_url };
+  }
+
+  async createPortalSession(input: { workspaceId: string; customerId: string | null; returnUrl: string }) {
+    if (!input.customerId) throw new Error("No subscription to manage yet.");
+    const body = await this.post("/customers/billing", { customer_id: input.customerId });
+    if (typeof body.customer_portal_link !== "string") throw new Error("Billing provider returned no portal link.");
+    return { portalUrl: body.customer_portal_link };
   }
 }
 
 export function getBillingService(): BillingService {
   if (runtimeFlags.useMocks || !runtimeFlags.hasCreem) return new MockBillingService();
-  return new CreemBillingService();
+  return new CreemBillingService(env.CREEM_API_KEY!);
 }

@@ -3,7 +3,7 @@ import { canComment, canEditSystem, canManageMembers, canViewSystem } from "@/do
 import { PipesSchemaV1, type Role } from "@/domain/pipes_schema_v1/schema";
 import { serializePipesSchema } from "@/domain/pipes_schema_v1/serde";
 import { getEntitlements } from "@/domain/templates/plans";
-import type { AppContext, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
+import type { AppContext, BillingEventOutcome, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 import { getBillingService } from "@/lib/billing";
 import { readBillingWebhook } from "@/lib/billing/webhook";
 import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
@@ -190,7 +190,16 @@ export class CollaborationService {
   }
 }
 
-export class BillingService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async getSummary(ctx: AppContext) { const state = await this.repos.entitlements.getPlanState(ctx.workspaceId); return { ...state, entitlements: getEntitlements(state.plan) }; } async startCheckout(ctx: AppContext, plan: "Pro" | "Builder") { this.access.ensureCanManageMembers(ctx); return getBillingService().createCheckoutSession({ workspaceId: ctx.workspaceId, plan, successUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=success`, cancelUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=cancel` }); } async startPortal(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, returnUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing` }); } async handleWebhook(request: Request) { return this.repos.entitlements.applyBillingEvent(await readBillingWebhook(request, process.env)); } }
+export class BillingService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async getSummary(ctx: AppContext) { const state = await this.repos.entitlements.getPlanState(ctx.workspaceId); return { ...state, entitlements: getEntitlements(state.plan) }; } async startCheckout(ctx: AppContext, plan: "Pro" | "Builder") { this.access.ensureCanManageMembers(ctx); if (plan !== "Pro" && plan !== "Builder") throw new Error("Unknown plan."); return getBillingService().createCheckoutSession({ workspaceId: ctx.workspaceId, plan, successUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=success` }); } async startPortal(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, customerId: await this.repos.entitlements.getBillingCustomerId(ctx.workspaceId), returnUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing` }); }
+  /** A verified Creem event: applied once, or acknowledged and ignored when Pipes does not act on it. */
+  async handleWebhook(request: Request): Promise<BillingEventOutcome | "ignored"> {
+    const parsed = await readBillingWebhook(request, process.env);
+    if (parsed.kind === "ignore") {
+      console.info(`billing webhook: ignored ${parsed.eventType} (${parsed.reason})`);
+      return "ignored";
+    }
+    return this.repos.entitlements.applyBillingEvent(parsed.event);
+  } }
 
 export class WorkspaceService { constructor(private readonly repos: RepositorySet) {} async getPlan(workspaceId: string) { return this.repos.workspaces.getPlan(workspaceId); } }
 

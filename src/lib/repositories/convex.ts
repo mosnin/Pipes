@@ -181,6 +181,11 @@ export function createConvexRepositories(): RepositorySet {
         const row = await client.query(api.app.getPlanState, { workspaceId: workspaceId as never });
         return { plan: row?.plan ?? "Free", status: row?.status ?? "trialing" };
       },
+      async getBillingCustomerId(workspaceId) {
+        const client = getConvexHttpClient();
+        const row = await client.query(api.app.getPlanState, { workspaceId: workspaceId as never });
+        return row?.externalCustomerId ?? null;
+      },
       async upsertPlanState(input) {
         const client = getConvexHttpClient();
         await client.mutation(api.app.upsertPlanState, { workspaceId: input.workspaceId as never, plan: input.plan, status: input.status, externalCustomerId: input.externalCustomerId, externalSubscriptionId: input.externalSubscriptionId });

@@ -22,6 +22,8 @@ const envSchema = z.object({
   CONVEX_URL: optionalUrl,
   CREEM_API_KEY: optionalString,
   CREEM_WEBHOOK_SECRET: optionalString,
+  CREEM_PRODUCT_PRO: optionalString,
+  CREEM_PRODUCT_BUILDER: optionalString,
   RESEND_API_KEY: optionalString,
   OPENAI_API_KEY: optionalString,
   OPENAI_MODEL: optionalString,

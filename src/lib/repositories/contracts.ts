@@ -111,17 +111,21 @@ export interface PresenceRepository {
 export interface EntitlementsRepository {
   getPlan(workspaceId: string): Promise<Plan>;
   getPlanState(workspaceId: string): Promise<{ plan: Plan; status: BillingStatus }>;
+  /** The Creem customer that pays for the workspace, once a billing event has named one. */
+  getBillingCustomerId(workspaceId: string): Promise<string | null>;
   upsertPlanState(input: { workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string }): Promise<void>;
   /**
    * Records a billing provider event and applies its plan change in one transaction: a known
    * event id is a duplicate, and an event older than the last one applied to the workspace is
-   * stale; neither changes the plan.
+   * stale; neither changes the plan. An event marked `ifCurrentSubscription` that names a
+   * subscription other than the workspace's current one is superseded: a cancellation of the
+   * subscription a workspace has since replaced does not take its new plan away.
    */
   applyBillingEvent(input: BillingEventInput): Promise<BillingEventOutcome>;
 }
 
-export type BillingEventInput = { eventId: string; occurredAt: number; workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string };
-export type BillingEventOutcome = "applied" | "duplicate" | "stale" | "unknown_workspace";
+export type BillingEventInput = { eventId: string; occurredAt: number; workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string; ifCurrentSubscription?: boolean };
+export type BillingEventOutcome = "applied" | "duplicate" | "stale" | "superseded" | "unknown_workspace";
 
 export type FeedbackStatus = "new" | "reviewing" | "closed";
 export type FeedbackCategory = "bug" | "ux" | "feature_request" | "reliability" | "billing" | "other";

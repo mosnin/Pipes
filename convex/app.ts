@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { serverMutation as mutation, serverQuery as query } from "./_server";
 import { v } from "convex/values";
+import { billingEventOutcome } from "../src/lib/billing/apply";
 
 const now = () => new Date().toISOString();
 
@@ -256,7 +257,8 @@ export const applyBillingEvent = mutation({
     plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
     status: v.union(v.literal("active"), v.literal("canceled"), v.literal("past_due"), v.literal("trialing")),
     externalCustomerId: v.optional(v.string()),
-    externalSubscriptionId: v.optional(v.string())
+    externalSubscriptionId: v.optional(v.string()),
+    ifCurrentSubscription: v.optional(v.boolean())
   },
   handler: async (ctx, args) => {
     const seen = await ctx.db.query("billing_events").withIndex("by_event", (q) => q.eq("eventId", args.eventId)).first();
@@ -264,10 +266,10 @@ export const applyBillingEvent = mutation({
     const workspaceId = ctx.db.normalizeId("workspaces", args.workspaceId);
     if (!workspaceId || !(await ctx.db.get(workspaceId))) return "unknown_workspace";
     const row = await ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).first();
-    const stale = row?.lastEventAt !== undefined && args.occurredAt < row.lastEventAt;
-    await ctx.db.insert("billing_events", { eventId: args.eventId, workspaceId, occurredAt: args.occurredAt, outcome: stale ? "stale" : "applied", receivedAt: now() });
-    if (stale) return "stale";
-    const next = { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, lastEventAt: args.occurredAt, updatedAt: now() };
+    const outcome = billingEventOutcome(row, args);
+    await ctx.db.insert("billing_events", { eventId: args.eventId, workspaceId, occurredAt: args.occurredAt, outcome, receivedAt: now() });
+    if (outcome !== "applied") return outcome;
+    const next = { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId ?? row?.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId ?? row?.externalSubscriptionId, lastEventAt: args.occurredAt, updatedAt: now() };
     if (row) await ctx.db.patch(row._id, next);
     else await ctx.db.insert("plan_state", { workspaceId, ...next });
     return "applied";

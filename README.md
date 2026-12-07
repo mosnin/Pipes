@@ -27,6 +27,9 @@ This pass adds:
 - `GET /api/templates` and `POST /api/templates/[templateId]/instantiate`
 - protocol REST + MCP routes under `/api/protocol/*` (see `docs/protocol.md`)
 
+## Billing (Creem)
+Checkout (`POST /api/billing/checkout`) creates a Creem checkout for the plan's product (`CREEM_PRODUCT_PRO`, `CREEM_PRODUCT_BUILDER`) with `metadata.workspaceId`; keys starting `creem_test_` use Creem's test API. Point the Creem webhook at `/api/webhooks/creem` with `CREEM_WEBHOOK_SECRET` set. The webhook reads the workspace from `object.metadata.workspaceId` and the plan from the product: `checkout.completed`, `subscription.active`, `subscription.paid` and `subscription.trialing` grant the plan; `subscription.past_due` and `subscription.unpaid` keep it and mark it past due; `subscription.canceled`, `subscription.expired` and `subscription.paused` return the workspace to Free; `subscription.update` follows the subscription's status. Other events are acknowledged and ignored. A paid event for an unmapped product answers 422 so Creem retries it once the product map is fixed. See `src/lib/billing/webhook.ts`.
+
 ## Sign in with Admetos
 Optional. With `ADMETOS_ISSUER`, `ADMETOS_CLIENT_ID` and `ADMETOS_CLIENT_SECRET` set, Admetos is the only sign-in and Auth0 is refused; unset, nothing changes. See `docs/admetos.md`.
 
@@ -59,6 +62,8 @@ cp .env.example .env.local
 # OPENAI_MODEL=gpt-4.1-mini
 # CREEM_API_KEY=...
 # CREEM_WEBHOOK_SECRET=...  # required: without it the billing webhook refuses every request
+# CREEM_PRODUCT_PRO=prod_... # the Creem product sold as each paid plan
+# CREEM_PRODUCT_BUILDER=prod_...
 # RESEND_API_KEY=...
 npm install
 npm run dev

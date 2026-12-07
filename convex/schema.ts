@@ -87,7 +87,7 @@ export default defineSchema({
     eventId: v.string(),
     workspaceId: v.id("workspaces"),
     occurredAt: v.number(),
-    outcome: v.union(v.literal("applied"), v.literal("stale")),
+    outcome: v.union(v.literal("applied"), v.literal("stale"), v.literal("superseded")),
     receivedAt: v.string()
   }).index("by_event", ["eventId"]),
   agent_tokens: defineTable({
