@@ -30,6 +30,9 @@ This pass adds:
 ## Sign in with Admetos
 Optional. With `ADMETOS_ISSUER`, `ADMETOS_CLIENT_ID` and `ADMETOS_CLIENT_SECRET` set, Admetos is the only sign-in and Auth0 is refused; unset, nothing changes. See `docs/admetos.md`.
 
+## Convex access
+Convex answers only the Next.js server: every function requires `PIPES_CONVEX_SECRET` (32+ characters, set on both Next.js and the Convex deployment; `ADMETOS_CONVEX_SECRET` is read as an alias). The Auth0 session cookie is sealed with `PIPES_SESSION_SECRET`. See `docs/admetos.md`.
+
 ## Protocol docs
 - token lifecycle, normalized actors, audits, REST/MCP examples: `docs/protocol.md`
 - protocol error model: `docs/errors.md`
@@ -41,7 +44,6 @@ Optional. With `ADMETOS_ISSUER`, `ADMETOS_CLIENT_ID` and `ADMETOS_CLIENT_SECRET`
 ```bash
 cp .env.example .env.local
 # PIPES_USE_MOCKS=true
-# NEXT_PUBLIC_PIPES_USE_MOCKS=true
 npm install
 npm run dev
 ```
@@ -50,9 +52,9 @@ npm run dev
 ```bash
 cp .env.example .env.local
 # PIPES_USE_MOCKS=false
-# NEXT_PUBLIC_PIPES_USE_MOCKS=false
+# PIPES_SESSION_SECRET=...  # 32+ random characters; seals the Auth0 session cookie
 # CONVEX_URL=...
-# NEXT_PUBLIC_CONVEX_URL=...
+# PIPES_CONVEX_SECRET=...   # 32+ random characters; set on Convex too
 # OPENAI_API_KEY=...
 # OPENAI_MODEL=gpt-4.1-mini
 # CREEM_API_KEY=...

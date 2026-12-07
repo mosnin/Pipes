@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { mutation } from "./_generated/server";
+import { serverMutation as mutation } from "./_server";
 import { v } from "convex/values";
 import {
   activeSession,
@@ -11,23 +11,11 @@ import {
   type AdmetosRepo
 } from "../src/lib/admetos/core";
 
-// Sign in with Admetos, server side. Only the Next.js server calls these: each
-// one requires ADMETOS_CONVEX_SECRET (set on both deployments), because the
-// rest of this backend takes no caller identity and these decide who a
-// person is. The decisions themselves live in src/lib/admetos/core.ts.
+// Sign in with Admetos, server side. Like every function here, these are for
+// the Next.js server only: `serverMutation` requires PIPES_CONVEX_SECRET (see
+// ./_server.ts). The decisions themselves live in src/lib/admetos/core.ts.
 
 const iso = (ms: number) => new Date(ms).toISOString();
-
-function secretsMatch(a: string, b: string) {
-  let diff = a.length ^ b.length;
-  for (let i = 0; i < Math.max(a.length, b.length); i += 1) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
-  return diff === 0;
-}
-
-function requireSecret(secret: string) {
-  const expected = process.env.ADMETOS_CONVEX_SECRET;
-  if (!expected || expected.length < 32 || !secretsMatch(secret, expected)) throw new Error("forbidden");
-}
 
 function slugify(input: string) {
   return input.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "workspace";
@@ -124,43 +112,37 @@ const org = v.object({ id: v.string(), slug: v.string(), name: v.string(), role:
 
 export const signInWithAdmetos = mutation({
   args: {
-    secret: v.string(),
     input: v.object({ issuer: v.string(), subject: v.string(), email: v.string(), emailVerified: v.boolean(), name: v.union(v.string(), v.null()), sid: v.union(v.string(), v.null()), org, expiresAt: v.number() })
   },
   handler: async (ctx, args) => {
-    requireSecret(args.secret);
     return signIn(convexRepo(ctx), args.input, Date.now());
   }
 });
 
 export const session = mutation({
-  args: { secret: v.string(), sessionId: v.string() },
+  args: { sessionId: v.string() },
   handler: async (ctx, args) => {
-    requireSecret(args.secret);
     return activeSession(convexRepo(ctx), args.sessionId, Date.now());
   }
 });
 
 export const endAdmetosSession = mutation({
-  args: { secret: v.string(), sessionId: v.string() },
+  args: { sessionId: v.string() },
   handler: async (ctx, args) => {
-    requireSecret(args.secret);
     await endSession(convexRepo(ctx), args.sessionId, Date.now());
   }
 });
 
 export const revokeAdmetosSessions = mutation({
-  args: { secret: v.string(), issuer: v.string(), sid: v.union(v.string(), v.null()), sub: v.union(v.string(), v.null()) },
+  args: { issuer: v.string(), sid: v.union(v.string(), v.null()), sub: v.union(v.string(), v.null()) },
   handler: async (ctx, args) => {
-    requireSecret(args.secret);
     return revoke(convexRepo(ctx), { issuer: args.issuer, sid: args.sid, sub: args.sub }, Date.now());
   }
 });
 
 export const consumeAdmetosLogoutToken = mutation({
-  args: { secret: v.string(), issuer: v.string(), jti: v.string(), expiresAt: v.number() },
+  args: { issuer: v.string(), jti: v.string(), expiresAt: v.number() },
   handler: async (ctx, args) => {
-    requireSecret(args.secret);
     return consumeLogoutToken(convexRepo(ctx), { issuer: args.issuer, jti: args.jti, expiresAt: args.expiresAt }, Date.now());
   }
 });

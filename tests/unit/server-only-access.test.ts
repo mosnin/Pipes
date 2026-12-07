@@ -1,0 +1,115 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import * as admetosFunctions from "../../convex/admetos";
+import * as appFunctions from "../../convex/app";
+import { seal } from "@/lib/admetos/cookies";
+import { openSessionUser, sealSessionUser, sessionSecretFrom } from "@/lib/auth/sessionCookie";
+import { getConvexHttpClient } from "@/lib/convex/httpClient";
+import { isServerCall, secretsMatch, serverSecretFrom } from "@/lib/convex/serverSecret";
+
+const SECRET = "s".repeat(40);
+const WRONG = "w".repeat(40);
+
+type Fn = { args: Record<string, unknown>; handler: (ctx: unknown, args: Record<string, unknown>) => Promise<unknown> };
+const functions = Object.entries({ ...appFunctions, ...admetosFunctions }).filter(
+  (entry): entry is [string, Fn] => typeof entry[1] === "object" && entry[1] !== null && "handler" in entry[1]
+);
+
+/** A ctx whose every database touch fails the test: a refused call must not reach it. */
+const untouchable = new Proxy({}, { get: () => { throw new Error("database reached"); } });
+
+function fakeMembershipCtx() {
+  const patches: Array<[string, Record<string, unknown>]> = [];
+  const db = {
+    query: () => ({ withIndex: () => ({ first: async () => ({ _id: "mem_1", role: "Viewer" }) }) }),
+    patch: async (id: string, value: Record<string, unknown>) => {
+      patches.push([id, value]);
+    }
+  };
+  return { ctx: { db }, patches };
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+describe("Convex answers only the Next.js server", () => {
+  it("every public function requires the secret argument", () => {
+    expect(functions.length).toBeGreaterThan(90);
+    for (const [name, fn] of functions) expect(fn.args, name).toHaveProperty("secret");
+  });
+
+  it("refuses calls without the secret or with a wrong one, before touching data", async () => {
+    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    for (const [name, fn] of functions) {
+      await expect(fn.handler(untouchable, {}), name).rejects.toThrow("forbidden");
+      await expect(fn.handler(untouchable, { secret: WRONG }), name).rejects.toThrow("forbidden");
+      await expect(fn.handler(untouchable, { secret: SECRET.slice(0, -1) }), name).rejects.toThrow("forbidden");
+    }
+  });
+
+  it("fails closed when Convex has no secret configured", async () => {
+    vi.stubEnv("PIPES_CONVEX_SECRET", "");
+    vi.stubEnv("ADMETOS_CONVEX_SECRET", "");
+    await expect(appFunctions.updateMemberRole.handler(untouchable, { secret: "", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
+    vi.stubEnv("PIPES_CONVEX_SECRET", "short");
+    await expect(appFunctions.updateMemberRole.handler(untouchable, { secret: "short", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
+  });
+
+  it("accepts the right secret and never hands it to the handler", async () => {
+    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    const { ctx, patches } = fakeMembershipCtx();
+    await appFunctions.updateMemberRole.handler(ctx, { secret: SECRET, workspaceId: "w", userId: "u", role: "Owner" });
+    expect(patches).toHaveLength(1);
+    expect(patches[0][1]).toMatchObject({ role: "Owner" });
+    expect(JSON.stringify(patches)).not.toContain(SECRET);
+  });
+
+  it("keeps ADMETOS_CONVEX_SECRET working as an alias", async () => {
+    vi.stubEnv("PIPES_CONVEX_SECRET", "");
+    vi.stubEnv("ADMETOS_CONVEX_SECRET", SECRET);
+    const { ctx, patches } = fakeMembershipCtx();
+    await appFunctions.updateMemberRole.handler(ctx, { secret: SECRET, workspaceId: "w", userId: "u", role: "Admin" });
+    expect(patches).toHaveLength(1);
+  });
+
+  it("compares secrets exactly", () => {
+    expect(secretsMatch(SECRET, SECRET)).toBe(true);
+    expect(secretsMatch(SECRET, `${SECRET}x`)).toBe(false);
+    expect(secretsMatch("", SECRET)).toBe(false);
+    expect(isServerCall(SECRET, {})).toBe(false);
+    expect(isServerCall(undefined, { PIPES_CONVEX_SECRET: SECRET })).toBe(false);
+    expect(serverSecretFrom({ PIPES_CONVEX_SECRET: SECRET, ADMETOS_CONVEX_SECRET: WRONG })).toBe(SECRET);
+  });
+
+  it("the server client refuses to run without the secret", () => {
+    expect(() => getConvexHttpClient({ CONVEX_URL: "https://convex.test" })).toThrow(/PIPES_CONVEX_SECRET/);
+    expect(getConvexHttpClient({ CONVEX_URL: "https://convex.test", PIPES_CONVEX_SECRET: SECRET })).toHaveProperty("mutation");
+  });
+});
+
+describe("Auth0 session cookie", () => {
+  const user = { externalId: "auth0|abc", email: "person@example.test", name: "Person" };
+
+  it("opens a cookie it sealed", async () => {
+    expect(await openSessionUser(await sealSessionUser(user, SECRET), SECRET)).toEqual(user);
+  });
+
+  it("refuses the old unsigned base64 JSON cookie, i.e. a forged one", async () => {
+    const forged = Buffer.from(JSON.stringify({ ...user, externalId: "auth0|victim" })).toString("base64url");
+    expect(await openSessionUser(forged, SECRET)).toBeNull();
+  });
+
+  it("refuses tampered, foreign, expired and wrong-kind cookies, and reads nothing without a secret", async () => {
+    const sealed = await sealSessionUser(user, SECRET);
+    const [iv, body] = sealed.split(".");
+    const flipped = `${iv}.${body.slice(0, -2)}${body.endsWith("A") ? "B" : "A"}${body.slice(-1)}`;
+    expect(await openSessionUser(flipped, SECRET)).toBeNull();
+    expect(await openSessionUser(await sealSessionUser(user, WRONG), SECRET)).toBeNull();
+    expect(await openSessionUser(await sealSessionUser(user, SECRET, Date.now() - 8 * 24 * 3600 * 1000), SECRET)).toBeNull();
+    expect(await openSessionUser(await seal("session", { sessionId: "x" }, SECRET, 60), SECRET)).toBeNull();
+    expect(await openSessionUser(sealed, null)).toBeNull();
+    expect(sessionSecretFrom({ PIPES_SESSION_SECRET: "short" })).toBeNull();
+  });
+});

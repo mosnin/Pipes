@@ -3,9 +3,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { runtimeFlags, env } from "@/lib/env";
 import { ADMETOS_LOGIN_PATH, ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
-import { SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
+import { cookieOptions, SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
 import { currentSession } from "@/lib/admetos/flow";
 import { admetosSessionDeps } from "@/lib/admetos/server";
+import { LEGACY_SESSION_COOKIE, LEGACY_SESSION_TTL_SECONDS, openSessionUser, sealSessionUser, sessionSecretFrom } from "@/lib/auth/sessionCookie";
 
 export type AppUser = {
   externalId: string;
@@ -22,35 +23,23 @@ export interface AuthService {
   getLogoutUrl(): string;
 }
 
-const COOKIE_NAME = "pipes_session";
-
 const mockUser: AppUser = {
   externalId: "mock|usr_1",
   email: "owner@pipes.local",
   name: "Alex Rivera"
 };
 
-function encodeSession(user: AppUser) {
-  return Buffer.from(JSON.stringify(user)).toString("base64url");
-}
-
-function decodeSession(value?: string): AppUser | null {
-  if (!value) return null;
-  try {
-    return JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as AppUser;
-  } catch {
-    return null;
-  }
-}
-
+/** Sets the sealed Auth0 session cookie. Refuses (throws) without PIPES_SESSION_SECRET. */
 export async function setSessionCookie(user: AppUser) {
+  const secret = sessionSecretFrom(process.env);
+  if (!secret) throw new Error("PIPES_SESSION_SECRET (32+ characters) is required for Auth0 sign-in.");
   const cookieStore = await cookies();
-  cookieStore.set(COOKIE_NAME, encodeSession(user), { httpOnly: true, secure: false, sameSite: "lax", path: "/" });
+  cookieStore.set(LEGACY_SESSION_COOKIE, await sealSessionUser(user, secret), cookieOptions(LEGACY_SESSION_TTL_SECONDS));
 }
 
 export async function clearSessionCookie() {
   const cookieStore = await cookies();
-  cookieStore.delete(COOKIE_NAME);
+  cookieStore.delete(LEGACY_SESSION_COOKIE);
 }
 
 class MockAuthService implements AuthService {
@@ -74,7 +63,7 @@ class MockAuthService implements AuthService {
 class Auth0Service implements AuthService {
   async getCurrentUser() {
     const cookieStore = await cookies();
-    return decodeSession(cookieStore.get(COOKIE_NAME)?.value);
+    return openSessionUser(cookieStore.get(LEGACY_SESSION_COOKIE)?.value, sessionSecretFrom(process.env));
   }
 
   async requireUser() {

@@ -8,6 +8,9 @@
  *   can be ended from the server (sign-out, back-channel logout, linking).
  *
  * Tampered, expired or foreign values open to null, never to an error.
+ *
+ * The legacy Auth0 session cookie (`src/lib/auth/sessionCookie.ts`) is sealed
+ * the same way, as kind "user", under its own secret.
  */
 
 export const FLOW_COOKIE = "pipes_admetos_flow";
@@ -20,8 +23,10 @@ export type SessionCookie = { sessionId: string };
 
 export const MIN_SECRET_LENGTH = 32;
 
+export type SealedKind = "flow" | "session" | "user";
+
 async function keyFrom(secret: string): Promise<CryptoKey> {
-  if (!secret || secret.length < MIN_SECRET_LENGTH) throw new Error("ADMETOS_SESSION_SECRET must be at least 32 characters");
+  if (!secret || secret.length < MIN_SECRET_LENGTH) throw new Error("A cookie secret must be at least 32 characters");
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`pipes-admetos-cookie:${secret}`));
   return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
@@ -38,7 +43,7 @@ function fromB64url(value: string): Uint8Array<ArrayBuffer> {
 }
 
 /** `<iv>.<ciphertext>`. `kind` is sealed in, so a flow cookie never opens as a session. */
-export async function seal(kind: "flow" | "session", payload: FlowState | SessionCookie, secret: string, ttlSeconds: number, now = Date.now()): Promise<string> {
+export async function seal(kind: SealedKind, payload: object, secret: string, ttlSeconds: number, now = Date.now()): Promise<string> {
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const exp = Math.floor(now / 1000) + ttlSeconds;
   const plaintext = new TextEncoder().encode(JSON.stringify({ k: kind, v: payload, exp }));
@@ -46,7 +51,7 @@ export async function seal(kind: "flow" | "session", payload: FlowState | Sessio
   return `${toB64url(iv)}.${toB64url(new Uint8Array(ciphertext))}`;
 }
 
-async function open(kind: "flow" | "session", value: string | undefined, secret: string, now: number): Promise<Record<string, unknown> | null> {
+export async function openSealed(kind: SealedKind, value: string | undefined, secret: string, now: number): Promise<Record<string, unknown> | null> {
   if (!value) return null;
   try {
     const [iv, ciphertext] = value.split(".");
@@ -61,7 +66,7 @@ async function open(kind: "flow" | "session", value: string | undefined, secret:
 }
 
 export async function openFlow(value: string | undefined, secret: string, now = Date.now()): Promise<FlowState | null> {
-  const v = await open("flow", value, secret, now);
+  const v = await openSealed("flow", value, secret, now);
   if (!v) return null;
   const { state, nonce, verifier, returnTo } = v;
   if (typeof state !== "string" || typeof nonce !== "string" || typeof verifier !== "string" || typeof returnTo !== "string") return null;
@@ -69,7 +74,7 @@ export async function openFlow(value: string | undefined, secret: string, now = 
 }
 
 export async function openSessionCookie(value: string | undefined, secret: string, now = Date.now()): Promise<SessionCookie | null> {
-  const v = await open("session", value, secret, now);
+  const v = await openSealed("session", value, secret, now);
   return v && typeof v.sessionId === "string" ? { sessionId: v.sessionId } : null;
 }
 

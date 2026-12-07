@@ -1,13 +1,10 @@
 "use client";
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import { useQuery } from "convex/react";
-import { api } from "../../../convex/_generated/api";
 import { Card, CommentBubble, Input, Panel, SectionHeader, Tabs, ValidationBadge, Button, Textarea, Select, Badge } from "@/components/ui";
 import { validateSystem } from "@/domain/validation";
 import { simulateSystem } from "@/domain/simulation";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
-import { clientRuntimeFlags } from "@/lib/env/client";
 import { deriveSaveState, type EditorGraphAction, type GraphNode, type GraphPipe, popRedo, popUndo, pushHistory, type HistoryState } from "@/components/editor/editor_state";
 import { EditorErrorBoundary } from "@/components/editor/EditorErrorBoundary";
 import { type InsertContext, groupByCategory, nodeLibraryCatalog, rankLibraryEntries } from "@/domain/templates/node_library";
@@ -28,17 +25,6 @@ type SystemPayload = {
 type QueuedAction = { action: EditorGraphAction; id: string; retries: number };
 type ReviewPreviewItem = { diffId: string; entityType: string; entityId: string; changeType: string; previewKind: string; emphasis: "pending_review" | "selected_preview" | "applied"; x?: number; y?: number };
 type ReviewRegion = { batchId: string; runId: string; nodeIds: string[]; pipeIds: string[]; subsystemIds: string[]; status: "pending_review" | "applied" };
-
-function normalizeBundle(bundle: any): SystemPayload {
-  return {
-    system: { id: String(bundle.system._id ?? bundle.system.id), name: bundle.system.name, description: bundle.system.description },
-    nodes: bundle.nodes.map((n: any) => ({ id: String(n._id ?? n.id), type: n.type, title: n.title, description: n.description, position: n.position, portIds: n.portIds ?? [] })),
-    pipes: bundle.pipes.map((p: any) => ({ id: String(p._id ?? p.id), systemId: String(p.systemId), fromPortId: p.fromPortId, toPortId: p.toPortId, fromNodeId: p.fromNodeId ? String(p.fromNodeId) : undefined, toNodeId: p.toNodeId ? String(p.toNodeId) : undefined })),
-    comments: bundle.comments.map((c: any) => ({ id: String(c._id ?? c.id), systemId: String(c.systemId), body: c.body, nodeId: c.nodeId ? String(c.nodeId) : undefined, authorId: String(c.authorId), createdAt: c.createdAt })),
-    versions: bundle.versions.map((v: any) => ({ id: String(v._id ?? v.id), name: v.name, authorId: String(v.authorId), createdAt: v.createdAt })),
-    presence: (bundle.presence ?? []).map((p: any) => ({ id: String(p._id ?? p.id), name: p.name ?? String(p.userId), selectedNodeId: p.selectedNodeId ? String(p.selectedNodeId) : undefined }))
-  };
-}
 
 const EMPTY_HISTORY: HistoryState = { undo: [], redo: [] };
 const RECENTS_STORAGE_KEY = "pipes_editor_node_recents_v1";
@@ -851,7 +837,9 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
   );
 }
 
-function MockEditorWorkspace({ systemId }: { systemId: string }) {
+// Reads go through the authenticated server route in every mode. The browser
+// never talks to Convex: Convex only answers the Next.js server.
+export function EditorWorkspace({ systemId }: { systemId: string }) {
   const [data, setData] = useState<SystemPayload | null>(null);
   const load = useCallback(async () => {
     const systemRes = await fetch(`/api/systems/${systemId}`, { cache: "no-store" });
@@ -866,15 +854,4 @@ function MockEditorWorkspace({ systemId }: { systemId: string }) {
   }, [load]);
 
   return <EditorWorkspaceView systemId={systemId} data={data} reload={load} />;
-}
-
-function RealEditorWorkspace({ systemId }: { systemId: string }) {
-  const bundle = useQuery(api.app.getSystemBundle, { systemId: systemId as never });
-  const data = bundle ? normalizeBundle(bundle) : null;
-  return <EditorWorkspaceView systemId={systemId} data={data} reload={() => {}} />;
-}
-
-export function EditorWorkspace({ systemId }: { systemId: string }) {
-  if (!clientRuntimeFlags.useMocks && clientRuntimeFlags.hasConvex) return <RealEditorWorkspace systemId={systemId} />;
-  return <MockEditorWorkspace systemId={systemId} />;
 }

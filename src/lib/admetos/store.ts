@@ -14,7 +14,7 @@ import {
 
 /**
  * Where Admetos sign-ins are recorded. Provider mode keeps them in Convex
- * (`convex/admetos.ts`, behind ADMETOS_CONVEX_SECRET); mock mode keeps them in
+ * (`convex/admetos.ts`, behind PIPES_CONVEX_SECRET); mock mode keeps them in
  * the local mock database. Both run `./core.ts`.
  */
 export interface AdmetosStore {
@@ -131,13 +131,13 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
   };
 }
 
-/** Convex-backed store: every call carries the shared secret `convex/admetos.ts` checks. */
-export function convexAdmetosStore(secret: string): AdmetosStore {
+/** Convex-backed store: the server client adds the secret every Convex function checks. */
+export function convexAdmetosStore(): AdmetosStore {
   const call = async (name: string, args: Record<string, unknown>) => {
     const { getConvexHttpClient } = await import("@/lib/convex/httpClient");
     const { api } = await import("../../../convex/_generated/api");
     const fn = (api as any).admetos[name];
-    return getConvexHttpClient().mutation(fn, { secret, ...args } as never) as Promise<any>;
+    return getConvexHttpClient().mutation(fn, args) as Promise<any>;
   };
   return {
     signIn: (input) => call("signInWithAdmetos", { input }),

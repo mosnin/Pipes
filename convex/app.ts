@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { mutation, query } from "./_generated/server";
+import { serverMutation as mutation, serverQuery as query } from "./_server";
 import { v } from "convex/values";
 
 const now = () => new Date().toISOString();
@@ -21,7 +21,8 @@ export const provisionUser = mutation({
       user = await ctx.db.get(userId);
     }
 
-    const membership = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("userId", user!._id).eq("workspaceId", (await ctx.db.query("workspaces").withIndex("by_owner", (qq) => qq.eq("ownerId", user!._id)).first())!._id)).first();
+    const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user!._id)).first();
+    const membership = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned!._id).eq("userId", user!._id)).first();
     return { user, membership };
   }
 });

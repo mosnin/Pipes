@@ -12,7 +12,7 @@ Set all three, and Admetos is the **only** human sign-in:
 | `ADMETOS_CLIENT_ID` | Next.js | The confidential web client registered for app id `pipes`. |
 | `ADMETOS_CLIENT_SECRET` | Next.js | |
 | `ADMETOS_SESSION_SECRET` | Next.js | 32+ random characters. Seals the session and sign-in cookies. |
-| `ADMETOS_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. |
+| `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
 
 Leave any of the first three unset and nothing changes: Auth0 (or the mock
 user in mock mode) works exactly as before.
@@ -23,7 +23,7 @@ When on:
   (Auth0) answers 404; the old `pipes_session` cookie is never read; mock
   sign-in is off even with `PIPES_USE_MOCKS=true`.
 - `/login` shows one button.
-- If Admetos is configured but cannot work (no session secret, no Convex secret
+- If Admetos is configured but cannot work (no session secret, no `PIPES_CONVEX_SECRET`
   in provider mode, issuer unreachable), sign-in answers 503. It never falls
   back to Auth0 or the mock user.
 
@@ -80,3 +80,29 @@ is checked out beside this repo (or `ADMETOS_CONTRACTS_DIR` points at it).
 ## Tests
 
 `tests/unit/admetos.test.ts` runs offline against a fake ES256 issuer.
+
+## Convex is server-only
+
+None of the Convex functions takes a caller identity: the Next.js server
+authenticates the person and then calls Convex. So every public function in
+`convex/` is declared through `serverMutation` / `serverQuery`
+(`convex/_server.ts`), which add a required `secret` argument, compare it in
+constant time with `PIPES_CONVEX_SECRET` (alias `ADMETOS_CONVEX_SECRET`), and
+strip it before the handler runs. An unset or short secret on Convex refuses
+every call. The Next.js client (`src/lib/convex/httpClient.ts`) adds the
+secret to every call and refuses to start without it.
+
+The browser holds no Convex client; the editor reads through
+`/api/systems/[systemId]`. A future live browser subscription would need real
+user auth on Convex, not this secret.
+
+Rotating: set the new value on Convex and Next.js together (calls fail between
+the two). During a migration from `ADMETOS_CONVEX_SECRET`, set
+`PIPES_CONVEX_SECRET` to the same value on both, then remove the old name.
+
+## Auth0 session cookie
+
+With Admetos off, the Auth0 `pipes_session` cookie is sealed with AES-256-GCM
+under `PIPES_SESSION_SECRET` (32+ characters), like the Admetos cookies. Older
+unsigned cookies no longer open, so those users sign in again. Without the
+secret, the Auth0 callback answers 503 and no session is read.
