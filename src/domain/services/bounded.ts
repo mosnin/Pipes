@@ -5,6 +5,7 @@ import { serializePipesSchema } from "@/domain/pipes_schema_v1/serde";
 import { getEntitlements } from "@/domain/templates/plans";
 import type { AppContext, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 import { getBillingService } from "@/lib/billing";
+import { readBillingWebhook } from "@/lib/billing/webhook";
 import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
 import { getEmailService } from "@/lib/email";
 import { getAiService } from "@/lib/ai";
@@ -15,6 +16,7 @@ import { ProtocolError } from "@/lib/protocol/errors";
 import { canAccessAdmin } from "@/lib/admin/access";
 import { isProductSignalEvent, type ProductSignalEvent } from "@/domain/services/product_signals";
 import { announceSystem } from "@/lib/admetos/events";
+import { notFound, requireNodeInWorkspace, requirePipeInWorkspace, requireSystemInWorkspace } from "@/domain/services/object_access";
 
 function assertCanView(ctx: AppContext) { if (!canViewSystem(ctx.role)) throw new Error("Insufficient permissions."); }
 function assertCanEdit(ctx: AppContext) { if (!canEditSystem(ctx.role)) throw new Error("Insufficient permissions."); }
@@ -52,30 +54,65 @@ export class SystemService {
     announceSystem("system.created", { id: created, workspaceId: ctx.workspaceId, name: input.name });
     return created;
   }
-  async getBundle(ctx: AppContext, systemId: string): Promise<SystemBundle> { this.access.ensureCanView(ctx); return this.repos.systems.getBundle(systemId); }
+  async getBundle(ctx: AppContext, systemId: string): Promise<SystemBundle> { this.access.ensureCanView(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.systems.getBundle(systemId); }
   async archive(ctx: AppContext, systemId: string) {
     this.access.ensureCanEdit(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     await this.repos.systems.archive(systemId);
     const system = (await this.repos.systems.list(ctx.workspaceId)).find((s) => s.id === systemId);
     if (system) announceSystem("system.archived", system, system.archivedAt ?? Date.now());
   }
-  async restore(ctx: AppContext, systemId: string) { this.access.ensureCanEdit(ctx); return this.repos.systems.restore(systemId); }
+  async restore(ctx: AppContext, systemId: string) { this.access.ensureCanEdit(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.systems.restore(systemId); }
 }
 
 export class GraphService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
   async mutate(ctx: AppContext, payload: any) {
     this.access.ensureCanEdit(ctx);
-    if (payload.action === "addNode") return this.repos.graph.addNode({ systemId: payload.systemId, type: payload.type, title: payload.title, description: payload.description, x: payload.x ?? 200, y: payload.y ?? 200 });
-    if (payload.action === "updateNode") return this.repos.graph.updateNode({ nodeId: payload.nodeId, title: payload.title, description: payload.description, position: payload.position });
-    if (payload.action === "deleteNode") return this.repos.graph.deleteNode(payload.nodeId);
-    if (payload.action === "addPipe") return this.repos.graph.addPipe({ systemId: payload.systemId, fromNodeId: payload.fromNodeId, toNodeId: payload.toNodeId });
-    if (payload.action === "deletePipe") return this.repos.graph.deletePipe(payload.pipeId);
+    if (payload.action === "addNode") {
+      await requireSystemInWorkspace(this.repos, ctx, payload.systemId);
+      return this.repos.graph.addNode({ systemId: payload.systemId, type: payload.type, title: payload.title, description: payload.description, x: payload.x ?? 200, y: payload.y ?? 200 });
+    }
+    if (payload.action === "updateNode") {
+      await requireNodeInWorkspace(this.repos, ctx, payload.nodeId);
+      return this.repos.graph.updateNode({ nodeId: payload.nodeId, title: payload.title, description: payload.description, position: payload.position });
+    }
+    if (payload.action === "deleteNode") {
+      await requireNodeInWorkspace(this.repos, ctx, payload.nodeId);
+      return this.repos.graph.deleteNode(payload.nodeId);
+    }
+    if (payload.action === "addPipe") {
+      // Both ends must be nodes of the system the pipe is added to.
+      await requireSystemInWorkspace(this.repos, ctx, payload.systemId);
+      await requireNodeInWorkspace(this.repos, ctx, payload.fromNodeId, payload.systemId);
+      await requireNodeInWorkspace(this.repos, ctx, payload.toNodeId, payload.systemId);
+      return this.repos.graph.addPipe({ systemId: payload.systemId, fromNodeId: payload.fromNodeId, toNodeId: payload.toNodeId });
+    }
+    if (payload.action === "deletePipe") {
+      await requirePipeInWorkspace(this.repos, ctx, payload.pipeId);
+      return this.repos.graph.deletePipe(payload.pipeId);
+    }
   }
 }
 
-export class CommentService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async add(ctx: AppContext, input: { systemId: string; body: string; nodeId?: string }) { this.access.ensureCanComment(ctx); await this.repos.comments.add({ ...input, authorId: ctx.userId }); } }
-export class PresenceService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); return this.repos.presence.list(systemId); } async upsert(ctx: AppContext, body: any) { await this.repos.presence.upsert({ systemId: body.systemId, userId: ctx.userId, sessionId: body.sessionId ?? "session", selectedNodeId: body.selectedNodeId, editingTarget: body.editingTarget, cursor: body.cursor }); } }
+export class CommentService {
+  constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
+  async add(ctx: AppContext, input: { systemId: string; body: string; nodeId?: string }) {
+    this.access.ensureCanComment(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, input.systemId);
+    if (input.nodeId) await requireNodeInWorkspace(this.repos, ctx, input.nodeId, input.systemId);
+    await this.repos.comments.add({ ...input, authorId: ctx.userId });
+  }
+}
+export class PresenceService {
+  constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
+  async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.presence.list(systemId); }
+  async upsert(ctx: AppContext, body: any) {
+    this.access.ensureCanView(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, body.systemId);
+    await this.repos.presence.upsert({ systemId: body.systemId, userId: ctx.userId, sessionId: body.sessionId ?? "session", selectedNodeId: body.selectedNodeId, editingTarget: body.editingTarget, cursor: body.cursor });
+  }
+}
 
 export class ProductSignalService {
   constructor(private readonly repos: RepositorySet) {}
@@ -100,6 +137,7 @@ export class SchemaExportService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
   async export(ctx: AppContext, systemId: string) {
     this.access.ensureCanView(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     const bundle = await this.repos.systems.getBundle(systemId);
     const systems = await this.repos.systems.list(ctx.workspaceId);
     const members = await this.repos.memberships.list(ctx.workspaceId);
@@ -119,9 +157,9 @@ export class SchemaExportService {
 
 export class VersionService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly exportService: SchemaExportService, private readonly entitlementService: EntitlementService) {}
-  async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); return this.repos.versions.list(systemId); }
-  async create(ctx: AppContext, systemId: string, name: string) { this.access.ensureCanEdit(ctx); if (!(await this.entitlementService.getWorkspaceEntitlements(ctx.workspaceId)).versionHistory) throw new Error("Plan does not include version history."); await this.repos.versions.add({ systemId, authorId: ctx.userId, name, snapshot: await this.exportService.export(ctx, systemId) }); }
-  async restore(ctx: AppContext, systemId: string, versionId: string) { this.access.ensureCanEdit(ctx); const version = await this.repos.versions.get(systemId, versionId); if (!version) throw new Error("Version not found."); await this.create(ctx, systemId, `Pre-restore ${new Date().toISOString()}`); PipesSchemaV1.parse(JSON.parse(version.snapshot)); await this.repos.versions.restoreSnapshot(systemId, version.snapshot); }
+  async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.versions.list(systemId); }
+  async create(ctx: AppContext, systemId: string, name: string) { this.access.ensureCanEdit(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); if (!(await this.entitlementService.getWorkspaceEntitlements(ctx.workspaceId)).versionHistory) throw new Error("Plan does not include version history."); await this.repos.versions.add({ systemId, authorId: ctx.userId, name, snapshot: await this.exportService.export(ctx, systemId) }); }
+  async restore(ctx: AppContext, systemId: string, versionId: string) { this.access.ensureCanEdit(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); const version = await this.repos.versions.get(systemId, versionId); if (!version) notFound("Version"); await this.create(ctx, systemId, `Pre-restore ${new Date().toISOString()}`); PipesSchemaV1.parse(JSON.parse(version.snapshot)); await this.repos.versions.restoreSnapshot(systemId, version.snapshot); }
 }
 
 export class CollaborationService {
@@ -129,7 +167,7 @@ export class CollaborationService {
   async list(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return { members: await this.repos.memberships.list(ctx.workspaceId), invites: await this.repos.invites.list(ctx.workspaceId) }; }
   async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + 604800000).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
   async acceptInvite(ctx: AppContext, token: string) { const invite = await this.repos.invites.getByToken(token); if (!invite || invite.status !== "pending" || new Date(invite.expiresAt).getTime() < Date.now()) throw new Error("Invite invalid."); await this.repos.memberships.add(invite.workspaceId, ctx.userId, invite.role); await this.repos.invites.accept(token, ctx.userId); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
-  async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); await this.repos.invites.cancel(token); }
+  async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); const invite = await this.repos.invites.getByToken(token); if (!invite || invite.workspaceId !== ctx.workspaceId) notFound("Invite"); await this.repos.invites.cancel(token); }
   async updateMemberRole(ctx: AppContext, userId: string, role: Role) {
     this.access.ensureCanManageMembers(ctx);
     const members = await this.repos.memberships.list(ctx.workspaceId);
@@ -152,7 +190,7 @@ export class CollaborationService {
   }
 }
 
-export class BillingService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async getSummary(ctx: AppContext) { const state = await this.repos.entitlements.getPlanState(ctx.workspaceId); return { ...state, entitlements: getEntitlements(state.plan) }; } async startCheckout(ctx: AppContext, plan: "Pro" | "Builder") { this.access.ensureCanManageMembers(ctx); return getBillingService().createCheckoutSession({ workspaceId: ctx.workspaceId, plan, successUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=success`, cancelUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=cancel` }); } async startPortal(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, returnUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing` }); } async handleWebhook(request: Request) { const event = await getBillingService().parseWebhook(request); if (!event) return false; await this.repos.entitlements.upsertPlanState(event); return true; } }
+export class BillingService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async getSummary(ctx: AppContext) { const state = await this.repos.entitlements.getPlanState(ctx.workspaceId); return { ...state, entitlements: getEntitlements(state.plan) }; } async startCheckout(ctx: AppContext, plan: "Pro" | "Builder") { this.access.ensureCanManageMembers(ctx); return getBillingService().createCheckoutSession({ workspaceId: ctx.workspaceId, plan, successUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=success`, cancelUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing?status=cancel` }); } async startPortal(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, returnUrl: `${env.NEXT_PUBLIC_APP_URL}/settings/billing` }); } async handleWebhook(request: Request) { return this.repos.entitlements.applyBillingEvent(await readBillingWebhook(request, process.env)); } }
 
 export class WorkspaceService { constructor(private readonly repos: RepositorySet) {} async getPlan(workspaceId: string) { return this.repos.workspaces.getPlan(workspaceId); } }
 
@@ -164,6 +202,7 @@ export class ProtocolService {
   }
   async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string }) {
     this.ensureCanManageTokens(ctx);
+    if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     const secret = issueAgentTokenSecret();
     const tokenHash = hashAgentToken(secret);
     const tokenPreview = `${secret.slice(0, 8)}…`;
@@ -211,6 +250,7 @@ export class ProtocolService {
   }
   async revokeToken(ctx: AppContext, tokenId: string) {
     this.ensureCanManageTokens(ctx);
+    if (!(await this.repos.agentTokens.list(ctx.workspaceId)).some((t) => t.id === tokenId)) notFound("Token");
     await this.repos.agentTokens.revoke(tokenId);
     await this.repos.audits.add({
       actorType: ctx.actorType,
@@ -464,18 +504,21 @@ export class SystemLibraryService {
   }
   async setFavorite(ctx: AppContext, systemId: string, favorite: boolean) {
     this.access.ensureCanView(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "library.favorite_set", targetType: "system", targetId: systemId, outcome: "success", systemId, metadata: JSON.stringify({ systemId, favorite }) });
     await this.signals.track(ctx, "favorite_added", { systemId, favorite });
     return { ok: true };
   }
   async setTags(ctx: AppContext, systemId: string, tags: string[]) {
     this.access.ensureCanEdit(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     const normalized = [...new Set(tags.map((t) => t.trim()).filter(Boolean))].slice(0, 8);
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "library.tags_set", targetType: "system", targetId: systemId, outcome: "success", systemId, metadata: JSON.stringify({ systemId, tags: normalized }) });
     return { ok: true, tags: normalized };
   }
   async markOpened(ctx: AppContext, systemId: string) {
     this.access.ensureCanView(ctx);
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "library.system_opened", targetType: "system", targetId: systemId, outcome: "success", systemId, metadata: JSON.stringify({ systemId }) });
     await this.signals.track(ctx, "system_reopened_from_recents", { systemId });
   }

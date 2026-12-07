@@ -115,7 +115,11 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 |---|---|---|
 | system | document | `/systems/{id}` |
 
-The system page checks workspace access itself.
+The page itself does not check access. Its data comes from `/api/systems/{id}`,
+and every service that takes a system, node, pipe, version, run, session,
+proposal or approval id checks that the object belongs to the caller's workspace
+(`src/domain/services/object_access.ts`). An id from another workspace answers
+"not found", exactly as a missing one does.
 
 ## Events
 

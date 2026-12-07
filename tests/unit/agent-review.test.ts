@@ -126,7 +126,7 @@ describe("agent review diff + selective flow", () => {
 
     const annotate = await repos.agentBuilder.addProposal({
       runId: run.id, sessionId: session.id, workspaceId: ctx.workspaceId, targetSystemId: systemId, actionId: "a4", actionType: "add_annotation",
-      actor: { actorType: "user", actorId: ctx.userId, workspaceId: ctx.workspaceId }, payload: { actionType: "add_annotation", body: "safe note", nodeId: "n_1" },
+      actor: { actorType: "user", actorId: ctx.userId, workspaceId: ctx.workspaceId }, payload: { actionType: "add_annotation", body: "safe note", nodeId: "n_input" },
       rationale: "subsystem_core: annotate", riskClass: "safe_auto_apply", applyMode: "auto_apply", sequence: 1, validationStatus: "valid", status: "pending_review", proposedAt: now()
     });
     const noOp = await repos.agentBuilder.addProposal({

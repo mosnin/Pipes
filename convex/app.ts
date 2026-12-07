@@ -71,6 +71,34 @@ export const getSystemBundle = query({
   }
 });
 
+// Id lookups for the server's workspace checks (src/domain/services/object_access.ts). They take
+// a plain string so a malformed or foreign-table id answers null rather than a validation error.
+export const getSystem = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("systems", args.id);
+    return id ? ctx.db.get(id) : null;
+  }
+});
+
+export const getNodeRef = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("system_nodes", args.id);
+    const node = id ? await ctx.db.get(id) : null;
+    return node ? { id: node._id, systemId: node.systemId } : null;
+  }
+});
+
+export const getPipeRef = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("system_pipes", args.id);
+    const pipe = id ? await ctx.db.get(id) : null;
+    return pipe ? { id: pipe._id, systemId: pipe.systemId } : null;
+  }
+});
+
 export const addNode = mutation({
   args: { systemId: v.id("systems"), type: v.string(), title: v.string(), description: v.optional(v.string()), x: v.number(), y: v.number() },
   handler: async (ctx, args) => {
@@ -215,6 +243,34 @@ export const upsertPlanState = mutation({
     const row = await ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).first();
     if (row) await ctx.db.patch(row._id, { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, updatedAt: now() });
     else await ctx.db.insert("plan_state", { workspaceId: args.workspaceId, plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, updatedAt: now() });
+  }
+});
+
+// A Creem event, verified by the Next.js webhook route. The event id and the plan change are
+// written in this one mutation, so a redelivery is a no-op and a retry after a failure applies.
+export const applyBillingEvent = mutation({
+  args: {
+    eventId: v.string(),
+    occurredAt: v.number(),
+    workspaceId: v.string(),
+    plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
+    status: v.union(v.literal("active"), v.literal("canceled"), v.literal("past_due"), v.literal("trialing")),
+    externalCustomerId: v.optional(v.string()),
+    externalSubscriptionId: v.optional(v.string())
+  },
+  handler: async (ctx, args) => {
+    const seen = await ctx.db.query("billing_events").withIndex("by_event", (q) => q.eq("eventId", args.eventId)).first();
+    if (seen) return "duplicate";
+    const workspaceId = ctx.db.normalizeId("workspaces", args.workspaceId);
+    if (!workspaceId || !(await ctx.db.get(workspaceId))) return "unknown_workspace";
+    const row = await ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).first();
+    const stale = row?.lastEventAt !== undefined && args.occurredAt < row.lastEventAt;
+    await ctx.db.insert("billing_events", { eventId: args.eventId, workspaceId, occurredAt: args.occurredAt, outcome: stale ? "stale" : "applied", receivedAt: now() });
+    if (stale) return "stale";
+    const next = { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, lastEventAt: args.occurredAt, updatedAt: now() };
+    if (row) await ctx.db.patch(row._id, next);
+    else await ctx.db.insert("plan_state", { workspaceId, ...next });
+    return "applied";
   }
 });
 

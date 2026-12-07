@@ -66,12 +66,17 @@ export interface MembershipsRepository {
 export interface SystemsRepository {
   list(workspaceId: string): Promise<SystemRecord[]>;
   create(input: { workspaceId: string; userId: string; name: string; description: string }): Promise<string>;
+  /** The system, archived or not, or null when no system has this id. */
+  get(systemId: string): Promise<SystemRecord | null>;
   getBundle(systemId: string): Promise<SystemBundle>;
   archive(systemId: string): Promise<void>;
   restore(systemId: string): Promise<void>;
 }
 
 export interface GraphRepository {
+  /** Which system a node or pipe belongs to, or null when there is none with this id. */
+  getNode(nodeId: string): Promise<{ id: string; systemId: string } | null>;
+  getPipe(pipeId: string): Promise<{ id: string; systemId: string } | null>;
   addNode(input: { systemId: string; type: string; title: string; description?: string; x: number; y: number }): Promise<string>;
   updateNode(input: { nodeId: string; title?: string; description?: string; position?: { x: number; y: number } }): Promise<void>;
   deleteNode(nodeId: string): Promise<void>;
@@ -107,7 +112,16 @@ export interface EntitlementsRepository {
   getPlan(workspaceId: string): Promise<Plan>;
   getPlanState(workspaceId: string): Promise<{ plan: Plan; status: BillingStatus }>;
   upsertPlanState(input: { workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string }): Promise<void>;
+  /**
+   * Records a billing provider event and applies its plan change in one transaction: a known
+   * event id is a duplicate, and an event older than the last one applied to the workspace is
+   * stale; neither changes the plan.
+   */
+  applyBillingEvent(input: BillingEventInput): Promise<BillingEventOutcome>;
 }
+
+export type BillingEventInput = { eventId: string; occurredAt: number; workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string };
+export type BillingEventOutcome = "applied" | "duplicate" | "stale" | "unknown_workspace";
 
 export type FeedbackStatus = "new" | "reviewing" | "closed";
 export type FeedbackCategory = "bug" | "ux" | "feature_request" | "reliability" | "billing" | "other";
@@ -239,7 +253,8 @@ export type RepositorySet = {
     listSharedRunVisibility(input: { runId: string }): Promise<SharedRunVisibilityState[]>;
     addReviewThread(input: Omit<ReviewThread, "id">): Promise<ReviewThread>;
     listReviewThreads(input: { runId: string; targetType?: ReviewThread["targetType"]; targetId?: string }): Promise<ReviewThread[]>;
-    resolveReviewThread(input: { threadId: string; status: "resolved" | "closed"; resolvedBy: string; resolvedAt: string }): Promise<void>;
+    /** Updates only a thread in `workspaceId`; false when there is none. */
+    resolveReviewThread(input: { threadId: string; workspaceId: string; status: "resolved" | "closed"; resolvedBy: string; resolvedAt: string }): Promise<boolean>;
     addReviewComment(input: Omit<ReviewComment, "id">): Promise<ReviewComment>;
     listReviewComments(input: { runId: string; threadId?: string; targetType?: ReviewComment["targetType"]; targetId?: string }): Promise<ReviewComment[]>;
     addReviewDecisionRecord(input: Omit<ReviewDecisionRecord, "id">): Promise<ReviewDecisionRecord>;
@@ -248,7 +263,8 @@ export type RepositorySet = {
     listApprovalParticipantRecords(input: { runId: string; approvalRequestId?: string }): Promise<ApprovalParticipantRecord[]>;
     addHandoffRecord(input: Omit<HandoffRecord, "id">): Promise<HandoffRecord>;
     listHandoffRecords(input: { runId: string }): Promise<HandoffRecord[]>;
-    updateHandoffStatus(input: { handoffId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<void>;
+    /** Updates only a handoff in `workspaceId`; false when there is none. */
+    updateHandoffStatus(input: { handoffId: string; workspaceId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<boolean>;
     addRevisionRequest(input: Omit<RevisionRequest, "id">): Promise<RevisionRequest>;
     listRevisionRequests(input: { runId: string; status?: RevisionRequest["status"] }): Promise<RevisionRequest[]>;
     updateRevisionRequest(input: { revisionRequestId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;

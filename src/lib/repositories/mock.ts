@@ -92,6 +92,9 @@ export function createMockRepositories(): RepositorySet {
         store.writeDb(db);
         return systemId;
       },
+      async get(systemId) {
+        return store.readDb().systems.find((s) => s.id === systemId) ?? null;
+      },
       async getBundle(systemId) {
         return getBundle(systemId);
       },
@@ -113,6 +116,14 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     graph: {
+      async getNode(nodeId) {
+        const node = store.readDb().nodes.find((n) => n.id === nodeId);
+        return node ? { id: node.id, systemId: node.systemId } : null;
+      },
+      async getPipe(pipeId) {
+        const pipe = store.readDb().pipes.find((p) => p.id === pipeId);
+        return pipe ? { id: pipe.id, systemId: pipe.systemId } : null;
+      },
       async addNode(input) {
         const db = store.readDb();
         const id = store.createId("n");
@@ -228,6 +239,22 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     entitlements: {
+      async applyBillingEvent(input) {
+        // One read and one write of the store: the event id and the plan change land together.
+        const db = store.readDb();
+        if (db.billingEvents.some((e) => e.eventId === input.eventId)) return "duplicate";
+        if (!db.workspaces.some((w) => w.id === input.workspaceId)) return "unknown_workspace";
+        const existing = db.planState.find((p) => p.workspaceId === input.workspaceId);
+        const stale = existing?.lastEventAt !== undefined && input.occurredAt < existing.lastEventAt;
+        db.billingEvents.push({ eventId: input.eventId, workspaceId: input.workspaceId, occurredAt: input.occurredAt, outcome: stale ? "stale" : "applied", receivedAt: now() });
+        if (!stale) {
+          const next = { workspaceId: input.workspaceId, plan: input.plan, status: input.status, externalCustomerId: input.externalCustomerId, externalSubscriptionId: input.externalSubscriptionId, lastEventAt: input.occurredAt, updatedAt: now() };
+          if (existing) Object.assign(existing, next);
+          else db.planState.push(next);
+        }
+        store.writeDb(db);
+        return stale ? "stale" : "applied";
+      },
       async getPlan(workspaceId: string): Promise<Plan> {
         return store.readDb().planState.find((p) => p.workspaceId === workspaceId)?.plan ?? "Free";
       },
@@ -810,12 +837,13 @@ export function createMockRepositories(): RepositorySet {
       async listReviewThreads(input) { return store.readDb().reviewThreads.filter((row) => row.runId === input.runId && (!input.targetType || row.targetType === input.targetType) && (!input.targetId || row.targetId === input.targetId)); },
       async resolveReviewThread(input) {
         const db = store.readDb();
-        const row = db.reviewThreads.find((item) => item.id === input.threadId);
-        if (!row) return;
+        const row = db.reviewThreads.find((item) => item.id === input.threadId && item.workspaceId === input.workspaceId);
+        if (!row) return false;
         row.status = input.status;
         row.resolvedBy = input.resolvedBy;
         row.resolvedAt = input.resolvedAt;
         store.writeDb(db);
+        return true;
       },
       async addReviewComment(input) {
         const db = store.readDb();
@@ -851,11 +879,12 @@ export function createMockRepositories(): RepositorySet {
       async listHandoffRecords(input) { return store.readDb().handoffRecords.filter((row) => row.runId === input.runId); },
       async updateHandoffStatus(input) {
         const db = store.readDb();
-        const row = db.handoffRecords.find((item) => item.id === input.handoffId);
-        if (!row) return;
+        const row = db.handoffRecords.find((item) => item.id === input.handoffId && item.workspaceId === input.workspaceId);
+        if (!row) return false;
         row.status = input.status;
         row.respondedAt = input.respondedAt ?? now();
         store.writeDb(db);
+        return true;
       },
       async addRevisionRequest(input) {
         const db = store.readDb();

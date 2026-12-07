@@ -78,8 +78,18 @@ export default defineSchema({
     status: v.union(v.literal("active"), v.literal("canceled"), v.literal("past_due"), v.literal("trialing")),
     externalCustomerId: v.optional(v.string()),
     externalSubscriptionId: v.optional(v.string()),
+    /** Provider timestamp of the last billing event applied; older events are ignored. */
+    lastEventAt: v.optional(v.number()),
     updatedAt: v.string()
   }).index("by_workspace", ["workspaceId"]),
+  /** Billing provider events seen, by event id, so a redelivery changes nothing. */
+  billing_events: defineTable({
+    eventId: v.string(),
+    workspaceId: v.id("workspaces"),
+    occurredAt: v.number(),
+    outcome: v.union(v.literal("applied"), v.literal("stale")),
+    receivedAt: v.string()
+  }).index("by_event", ["eventId"]),
   agent_tokens: defineTable({
     workspaceId: v.id("workspaces"),
     name: v.string(),

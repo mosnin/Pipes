@@ -16,6 +16,7 @@ import { AgentEvaluationService } from "@/domain/services/agent_evaluation";
 import { AgentPolicyService } from "@/domain/services/agent_policy";
 import { AgentRuntimeService } from "@/domain/services/agent_runtime";
 import type { RunPolicySnapshot } from "@/domain/agent_builder/policy";
+import { requireApprovalInWorkspace, requireNodeInWorkspace, requireProposalInWorkspace, requireRunInWorkspace, requireSessionInWorkspace, requireSystemInWorkspace } from "@/domain/services/object_access";
 
 const now = () => new Date().toISOString();
 
@@ -80,10 +81,12 @@ export class AgentRunService {
     this.runtimeService = new AgentRuntimeService(this.repos, this.subAgentExecutor);
   }
 
-  async createSession(ctx: AppContext, input: { systemId?: string; title?: string }) { return this.repos.agentBuilder.createSession({ workspaceId: ctx.workspaceId, systemId: input.systemId, title: input.title ?? "System Builder Session", createdBy: ctx.userId }); }
+  async createSession(ctx: AppContext, input: { systemId?: string; title?: string }) { if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId); return this.repos.agentBuilder.createSession({ workspaceId: ctx.workspaceId, systemId: input.systemId, title: input.title ?? "System Builder Session", createdBy: ctx.userId }); }
   async listSessions(ctx: AppContext, systemId?: string) { return this.repos.agentBuilder.listSessions({ workspaceId: ctx.workspaceId, systemId }); }
 
   async createRun(ctx: AppContext, input: { sessionId: string; systemId?: string; message: string }) {
+    await requireSessionInWorkspace(this.repos, ctx, input.sessionId);
+    if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     const userMessage = await this.repos.agentBuilder.addMessage({ sessionId: input.sessionId, workspaceId: ctx.workspaceId, systemId: input.systemId, role: "user", body: input.message });
     const run = await this.repos.agentBuilder.createRun({ sessionId: input.sessionId, workspaceId: ctx.workspaceId, systemId: input.systemId, userMessageId: userMessage.id });
     await this.appendEvent({ sessionId: input.sessionId, runId: run.id, workspaceId: ctx.workspaceId, systemId: input.systemId, type: "run_created", at: now(), sequence: 1, status: "created" });
@@ -91,12 +94,12 @@ export class AgentRunService {
   }
 
   async streamRun(ctx: AppContext, input: { runId: string; message: string; systemName?: string; systemDescription?: string; onEvent?: (event: RunEvent) => Promise<void> }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     await this.runtime.executeRun({ service: this, ctx, ...input });
   }
 
   async executeRunInline(ctx: AppContext, input: { runId: string; message: string; systemName?: string; systemDescription?: string; onEvent?: (event: RunEvent) => Promise<void> }) {
-    const run = await this.repos.agentBuilder.getRun(input.runId);
-    if (!run) throw new Error("run_not_found");
+    const run = await requireRunInWorkspace(this.repos, ctx, input.runId);
     if (!run.systemId) throw new Error("run_missing_system");
     const bundle = await this.repos.systems.getBundle(run.systemId);
     const policy = await this.policyService.resolveRunPolicySnapshot(ctx, { runId: run.id, systemId: run.systemId });
@@ -345,8 +348,7 @@ export class AgentRunService {
   }
 
   async applyProposal(ctx: AppContext, proposalId: string, publish?: (event: Omit<RunEvent, "id" | "sequence">) => Promise<RunEvent>, policy?: RunPolicySnapshot) {
-    const proposal = await this.repos.agentBuilder.getProposal(proposalId);
-    if (!proposal) throw new Error("proposal_not_found");
+    const proposal = await requireProposalInWorkspace(this.repos, ctx, proposalId);
     const requiresCheckpoint = proposal.riskClass === "review_required" || proposal.actionType === "delete_node" || proposal.actionType === "delete_pipe";
     let versionCheckpointId: string | undefined;
 
@@ -377,8 +379,7 @@ export class AgentRunService {
 
   async reviewApproval(ctx: AppContext, input: { requestId: string; decision: "approved" | "rejected"; note?: string }) {
     if (ctx.role !== "Owner" && ctx.role !== "Admin") throw new Error("final_approval_requires_owner_or_admin");
-    const request = await this.repos.agentBuilder.getApprovalRequest(input.requestId);
-    if (!request) throw new Error("approval_not_found");
+    const request = await requireApprovalInWorkspace(this.repos, ctx, input.requestId);
     await this.repos.agentBuilder.updateApprovalRequest({ requestId: request.id, status: input.decision, decidedAt: now(), decidedBy: ctx.userId, decisionNote: input.note });
     if (input.decision === "rejected") {
       await this.repos.agentBuilder.updateProposal({ proposalId: request.proposalId, status: "rejected" });
@@ -399,8 +400,7 @@ export class AgentRunService {
 
   async reviewProposal(ctx: AppContext, input: { proposalId: string; decision: "approved" | "rejected"; note?: string }) {
     if (ctx.role !== "Owner" && ctx.role !== "Admin") throw new Error("final_approval_requires_owner_or_admin");
-    const proposal = await this.repos.agentBuilder.getProposal(input.proposalId);
-    if (!proposal) throw new Error("proposal_not_found");
+    const proposal = await requireProposalInWorkspace(this.repos, ctx, input.proposalId);
     if (input.decision === "rejected") {
       await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, status: "rejected", reviewDecision: { by: ctx.userId, at: now(), decision: "rejected", note: input.note } });
       await this.repos.agentBuilder.updateRun({ runId: proposal.runId, status: "blocked" });
@@ -633,33 +633,55 @@ export class AgentRunService {
     if (payload.actionType === "delete_node") return this.graph.mutate(ctx, { action: "deleteNode", nodeId: payload.nodeId });
     if (payload.actionType === "add_pipe") return this.graph.mutate(ctx, { action: "addPipe", systemId, fromNodeId: payload.fromNodeId, toNodeId: payload.toNodeId });
     if (payload.actionType === "delete_pipe") return this.graph.mutate(ctx, { action: "deletePipe", pipeId: payload.pipeId });
-    if (payload.actionType === "add_annotation") return this.repos.comments.add({ systemId, authorId: ctx.userId, body: payload.body, nodeId: payload.nodeId });
+    if (payload.actionType === "add_annotation") {
+      await requireSystemInWorkspace(this.repos, ctx, systemId);
+      if (payload.nodeId) await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, systemId);
+      return this.repos.comments.add({ systemId, authorId: ctx.userId, body: payload.body, nodeId: payload.nodeId });
+    }
     if (payload.actionType === "create_version_checkpoint") return this.versions.create(ctx, systemId, payload.name);
     if (payload.actionType === "request_review" || payload.actionType === "no_op_explanation") return;
     throw new Error(`unsupported_action_${payload.actionType}`);
   }
 
-  async listRunEvents(ctx: AppContext, input: { runId?: string; sessionId?: string }) { return this.repos.agentBuilder.listRunEvents(input); }
-  async listMessages(ctx: AppContext, sessionId: string) { return this.repos.agentBuilder.listMessages({ sessionId }); }
-  async listProposals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: GraphActionProposal["status"] }) { return this.repos.agentBuilder.listProposals(input); }
-  async listAppliedActions(ctx: AppContext, input: { runId?: string; systemId?: string }) { return this.repos.agentBuilder.listAppliedActions(input); }
-  async listApprovals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: "pending" | "approved" | "rejected" }) { return this.repos.agentBuilder.listApprovalRequests(input); }
-  async getPlan(ctx: AppContext, runId: string) { return this.repos.agentBuilder.getPlan(runId); }
-  async listToolCalls(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listToolCalls({ runId }); }
-  async listStageRecords(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listStageRecords({ runId }); }
-  async listPlanRevisions(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listPlanRevisions({ runId }); }
-  async listRoleActivities(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listRoleActivities({ runId }); }
-  async listProposalBatches(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listProposalBatches({ runId }); }
-  async listBatchDiffItems(ctx: AppContext, input: { runId: string; batchId: string }) { return this.diffService.listBatchDiffItems(input.runId, input.batchId); }
-  async validateBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds: string[] }) { return this.selectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds); }
-  async getBatchPreview(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds?: string[]; previewEnabled?: boolean }) { return this.previewService.listBatchPreview(input.runId, input.batchId, input.selectedDiffIds, input.previewEnabled); }
-  async getAffectedRegion(ctx: AppContext, input: { runId: string; batchId: string; selectedProposalIds?: string[] }) { return this.regionService.deriveForBatch(input.runId, input.batchId, input.selectedProposalIds); }
-  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { return this.batchReviewService.decide(ctx, input); }
-  async listSubAgentTasks(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listSubAgentTasks({ runId }); }
-  async listSubAgentResults(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listSubAgentResults({ runId }); }
-  async listSkillInvocations(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listSkillInvocations({ runId }); }
-  async listOrchestrationSteps(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listOrchestrationSteps({ runId }); }
-  async listReconciliationRecords(ctx: AppContext, runId: string) { return this.repos.agentBuilder.listReconciliationRecords({ runId }); }
+  // Reads keyed by a run, session or system answer only for one in the caller's workspace, and
+  // every list is also filtered by workspace, so an unfiltered query never spans tenants.
+  private async scope(ctx: AppContext, input: { runId?: string; sessionId?: string; systemId?: string }) {
+    if (input.runId) await requireRunInWorkspace(this.repos, ctx, input.runId);
+    if (input.sessionId) await requireSessionInWorkspace(this.repos, ctx, input.sessionId);
+    if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
+  }
+  private ownRows<T extends { workspaceId: string }>(ctx: AppContext, rows: T[]) { return rows.filter((row) => row.workspaceId === ctx.workspaceId); }
+  async listRunEvents(ctx: AppContext, input: { runId?: string; sessionId?: string }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listRunEvents(input)); }
+  async listMessages(ctx: AppContext, sessionId: string) { await requireSessionInWorkspace(this.repos, ctx, sessionId); return this.ownRows(ctx, await this.repos.agentBuilder.listMessages({ sessionId })); }
+  async listProposals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: GraphActionProposal["status"] }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listProposals(input)); }
+  async listAppliedActions(ctx: AppContext, input: { runId?: string; systemId?: string }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listAppliedActions(input)); }
+  async listApprovals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: "pending" | "approved" | "rejected" }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listApprovalRequests(input)); }
+  async getPlan(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.getPlan(runId); }
+  async listToolCalls(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listToolCalls({ runId }); }
+  async listStageRecords(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listStageRecords({ runId }); }
+  async listPlanRevisions(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listPlanRevisions({ runId }); }
+  async listRoleActivities(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listRoleActivities({ runId }); }
+  async listProposalBatches(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listProposalBatches({ runId }); }
+  async listBatchDiffItems(ctx: AppContext, input: { runId: string; batchId: string }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.diffService.listBatchDiffItems(input.runId, input.batchId); }
+  async validateBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.selectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds); }
+  async getBatchPreview(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds?: string[]; previewEnabled?: boolean }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.previewService.listBatchPreview(input.runId, input.batchId, input.selectedDiffIds, input.previewEnabled); }
+  async getAffectedRegion(ctx: AppContext, input: { runId: string; batchId: string; selectedProposalIds?: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.regionService.deriveForBatch(input.runId, input.batchId, input.selectedProposalIds); }
+  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.batchReviewService.decide(ctx, input); }
+  async getRunPolicy(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.getRunPolicySnapshot({ runId }); }
+  async getRunPolicyEvents(ctx: AppContext, runId: string) {
+    await requireRunInWorkspace(this.repos, ctx, runId);
+    const [decisions, escalations, usage] = await Promise.all([
+      this.repos.agentBuilder.listPolicyDecisionRecords({ runId }),
+      this.repos.agentBuilder.listEscalationRecords({ runId }),
+      this.repos.agentBuilder.getRuntimeUsageRecord({ runId })
+    ]);
+    return { decisions, escalations, usage };
+  }
+  async listSubAgentTasks(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listSubAgentTasks({ runId }); }
+  async listSubAgentResults(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listSubAgentResults({ runId }); }
+  async listSkillInvocations(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listSkillInvocations({ runId }); }
+  async listOrchestrationSteps(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listOrchestrationSteps({ runId }); }
+  async listReconciliationRecords(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.listReconciliationRecords({ runId }); }
   async listEvaluations(ctx: AppContext, input: { runId?: string; systemId?: string; scope?: "run" | "plan" | "proposal_batch" | "applied_change" | "strategy" | "skill" | "pattern" }) { return this.repos.agentBuilder.listEvaluationRecords({ workspaceId: ctx.workspaceId, runId: input.runId, systemId: input.systemId, scope: input.scope }); }
   async listStrategyPerformance(ctx: AppContext, input: { systemId?: string; runId?: string; strategyId?: string }) { return this.repos.agentBuilder.listStrategyPerformanceRecords({ workspaceId: ctx.workspaceId, ...input }); }
   async listSkillPerformance(ctx: AppContext, input: { systemId?: string; runId?: string; skillId?: string }) { return this.repos.agentBuilder.listSkillPerformanceRecords({ workspaceId: ctx.workspaceId, ...input }); }

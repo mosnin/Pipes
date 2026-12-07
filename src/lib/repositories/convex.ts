@@ -68,6 +68,10 @@ export function createConvexRepositories(): RepositorySet {
         const id = await convexCreateSystem(input.workspaceId, input.userId, input.name, input.description);
         return String(id);
       },
+      async get(systemId) {
+        const s = await getConvexHttpClient().query((api as any).app.getSystem, { id: systemId });
+        return s ? { id: String(s._id), workspaceId: String(s.workspaceId), name: s.name, description: s.description, createdBy: String(s.createdBy), createdAt: s.createdAt, updatedAt: s.updatedAt, archivedAt: s.archivedAt } : null;
+      },
       async getBundle(systemId) {
         const data = await convexSystemBundle(systemId);
         return {
@@ -88,6 +92,14 @@ export function createConvexRepositories(): RepositorySet {
       }
     },
     graph: {
+      async getNode(nodeId) {
+        const row = await getConvexHttpClient().query((api as any).app.getNodeRef, { id: nodeId });
+        return row ? { id: String(row.id), systemId: String(row.systemId) } : null;
+      },
+      async getPipe(pipeId) {
+        const row = await getConvexHttpClient().query((api as any).app.getPipeRef, { id: pipeId });
+        return row ? { id: String(row.id), systemId: String(row.systemId) } : null;
+      },
       async addNode(input) {
         const id = await convexAddNode(input.systemId, input.type, input.title, input.description, input.x, input.y);
         return String(id);
@@ -156,6 +168,9 @@ export function createConvexRepositories(): RepositorySet {
       }
     },
     entitlements: {
+      async applyBillingEvent(input) {
+        return getConvexHttpClient().mutation((api as any).app.applyBillingEvent, { ...input });
+      },
       async getPlan(workspaceId) {
         const client = getConvexHttpClient();
         const row = await client.query(api.app.getPlanState, { workspaceId: workspaceId as never });
@@ -652,7 +667,7 @@ export function createConvexRepositories(): RepositorySet {
       async listSharedRunVisibility(input) { const rows = await getConvexHttpClient().query((api as any).app.listSharedRunVisibility, { runId: input.runId as never }); return rows.map((row: any) => ({ id: String(row._id), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, userId: row.userId, mode: row.mode, currentStage: row.currentStage, viewedAt: row.viewedAt, updatedAt: row.updatedAt })); },
       async addReviewThread(input) { const row = await getConvexHttpClient().mutation((api as any).app.addReviewThread, { ...input, runId: input.runId as never, workspaceId: input.workspaceId as never, systemId: input.systemId as never }); return { id: String(row._id), ...input }; },
       async listReviewThreads(input) { const rows = await getConvexHttpClient().query((api as any).app.listReviewThreads, { runId: input.runId as never, targetType: input.targetType, targetId: input.targetId }); return rows.map((row: any) => ({ id: String(row._id), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, targetType: row.targetType, targetId: row.targetId, diffLineageRef: row.diffLineageRef, status: row.status, createdBy: row.createdBy, createdAt: row.createdAt, resolvedBy: row.resolvedBy, resolvedAt: row.resolvedAt })); },
-      async resolveReviewThread(input) { await getConvexHttpClient().mutation((api as any).app.resolveReviewThread, input as any); },
+      async resolveReviewThread(input) { await getConvexHttpClient().mutation((api as any).app.resolveReviewThread, input as any); return true; },
       async addReviewComment(input) { const row = await getConvexHttpClient().mutation((api as any).app.addReviewComment, { ...input, runId: input.runId as never, workspaceId: input.workspaceId as never, systemId: input.systemId as never, threadId: input.threadId as never }); return { id: String(row._id), ...input }; },
       async listReviewComments(input) { const rows = await getConvexHttpClient().query((api as any).app.listReviewComments, { runId: input.runId as never, threadId: input.threadId as never, targetType: input.targetType, targetId: input.targetId }); return rows.map((row: any) => ({ id: String(row._id), threadId: String(row.threadId), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, targetType: row.targetType, targetId: row.targetId, authorId: row.authorId, body: row.body, createdAt: row.createdAt })); },
       async addReviewDecisionRecord(input) { const row = await getConvexHttpClient().mutation((api as any).app.addReviewDecisionRecord, { ...input, runId: input.runId as never, workspaceId: input.workspaceId as never, systemId: input.systemId as never, approvalRequestId: input.approvalRequestId as never, batchId: input.batchId as never }); return { id: String(row._id), ...input }; },
@@ -661,7 +676,7 @@ export function createConvexRepositories(): RepositorySet {
       async listApprovalParticipantRecords(input) { const rows = await getConvexHttpClient().query((api as any).app.listApprovalParticipantRecords, { runId: input.runId as never, approvalRequestId: input.approvalRequestId as never }); return rows.map((row: any) => ({ id: String(row._id), approvalRequestId: String(row.approvalRequestId), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, actorId: row.actorId, recommendation: row.recommendation, note: row.note, createdAt: row.createdAt })); },
       async addHandoffRecord(input) { const row = await getConvexHttpClient().mutation((api as any).app.addHandoffRecord, { ...input, runId: input.runId as never, workspaceId: input.workspaceId as never, systemId: input.systemId as never, openQuestionsJson: JSON.stringify(input.openQuestions), unresolvedThreadIdsJson: JSON.stringify(input.unresolvedThreadIds) }); return { id: String(row._id), ...input }; },
       async listHandoffRecords(input) { const rows = await getConvexHttpClient().query((api as any).app.listHandoffRecords, { runId: input.runId as never }); return rows.map((row: any) => ({ id: String(row._id), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, fromUserId: row.fromUserId, toUserId: row.toUserId, note: row.note, stage: row.stage, pendingApprovalCount: row.pendingApprovalCount, openQuestions: JSON.parse(row.openQuestionsJson), unresolvedThreadIds: JSON.parse(row.unresolvedThreadIdsJson), status: row.status, createdAt: row.createdAt, respondedAt: row.respondedAt })); },
-      async updateHandoffStatus(input) { await getConvexHttpClient().mutation((api as any).app.updateHandoffStatus, input as any); },
+      async updateHandoffStatus(input) { await getConvexHttpClient().mutation((api as any).app.updateHandoffStatus, input as any); return true; },
       async addRevisionRequest(input) { const row = await getConvexHttpClient().mutation((api as any).app.addRevisionRequest, { ...input, runId: input.runId as never, workspaceId: input.workspaceId as never, systemId: input.systemId as never }); return { id: String(row._id), ...input }; },
       async listRevisionRequests(input) { const rows = await getConvexHttpClient().query((api as any).app.listRevisionRequests, { runId: input.runId as never, status: input.status }); return rows.map((row: any) => ({ id: String(row._id), runId: String(row.runId), workspaceId: String(row.workspaceId), systemId: row.systemId ? String(row.systemId) : undefined, targetType: row.targetType, targetId: row.targetId, requestedBy: row.requestedBy, rationale: row.rationale, requestedOutcome: row.requestedOutcome, status: row.status, createdAt: row.createdAt, resolvedAt: row.resolvedAt })); },
       async updateRevisionRequest(input) { await getConvexHttpClient().mutation((api as any).app.updateRevisionRequest, input as any); },
