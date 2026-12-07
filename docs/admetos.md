@@ -152,7 +152,12 @@ Admetos loses its workspace at once rather than when their session runs out.
   machine token with `events:subscribe`), seals each once-returned signing
   secret (AES-256-GCM, additional data `<org>/<subscription>`) and deletes
   subscriptions whose secret it no longer holds. The manifest declares the
-  same types in `events.subscribes`.
+  same types in `events.subscribes`. Pipes has no scheduler (no Convex crons,
+  no Vercel cron), so there is no sweep: an org mirrored before a consumed
+  type was added (as `person.erased` was) subscribes to it at its next
+  Admetos sign-in. **Operator step** after a deploy that adds a consumed
+  type: have someone in each mirrored org sign in once, or that org does not
+  hear the new event until somebody does.
 - **Delivery.** `src/lib/admetos/inbound.ts` checks `admetos-signature`
   (HMAC-SHA256 over `t.body`, a 5-minute window, constant time, against every
   secret held for the org); every refusal is 401. It requires `data.org` to
@@ -176,6 +181,16 @@ Admetos loses its workspace at once rather than when their session runs out.
   agent token they created is revoked. Systems, comments and versions they
   authored keep their author id and show "Former member"; their own personal
   workspace stays.
+- **Erased, outside Pipes.** An account linked on first sign-in from an
+  earlier Auth0 account keeps that Auth0 user id as its `externalId` (anything
+  not starting `admetos|` or `mock|`), and the Auth0 user itself still
+  exists: Pipes only ever used Auth0's sign-in flow and holds no Auth0
+  Management API client to delete it with. Auth0 sign-in is refused while
+  Admetos is on, so it cannot reach Pipes, but it is still a copy of the
+  person. **Operator step:** for each `person.erased` audit row whose
+  metadata says `"account":true`, look up the user its `targetId` names and,
+  when its `externalId` is an Auth0 id, delete that user in the Auth0
+  dashboard (User Management, Users).
 
 ## Ownerless workspaces
 
