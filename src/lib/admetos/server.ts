@@ -25,6 +25,11 @@ function usesConvex(source: EnvSource): boolean {
   return source.PIPES_USE_MOCKS === "false" && Boolean(source.CONVEX_URL?.trim());
 }
 
+/** Where Admetos records live, whatever else is configured: Convex in provider mode, else the mock database. */
+export function admetosStore(source: EnvSource = process.env): AdmetosStore {
+  return usesConvex(source) ? convexAdmetosStore() : mockAdmetosStore();
+}
+
 /** What reading a session needs: no network beyond the store. */
 export function admetosSessionDeps(source: EnvSource = process.env): Result<SessionDeps> {
   const config = admetosConfig(source);

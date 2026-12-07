@@ -2,12 +2,15 @@
 import { serverMutation as mutation } from "./_server";
 import { v } from "convex/values";
 import {
+  ACCOUNTS_ACTOR_ID,
   activeSession,
+  applyMemberEvent as applyMemberEventCore,
   consumeLogoutToken,
   endSession,
   revoke,
   ROLE_FROM_ADMETOS,
   signIn,
+  type AdmetosMemberRepo,
   type AdmetosRepo
 } from "../src/lib/admetos/core";
 
@@ -163,5 +166,112 @@ export const orgOfWorkspace = mutation({
     const id = ctx.db.normalizeId("workspaces", args.workspaceId);
     const workspace = id ? await ctx.db.get(id) : null;
     return workspace?.admetosOrgId ?? null;
+  }
+});
+
+// Leaving an org: Accounts' member events (src/lib/admetos/core.ts `applyMemberEvent`).
+// The Next.js route has already checked the signature; this records (org, event id)
+// and applies the change in one transaction.
+function convexMemberRepo(ctx): AdmetosMemberRepo {
+  const workspaceDoc = (id) => ctx.db.normalizeId("workspaces", id);
+  const userDoc = (id) => ctx.db.normalizeId("users", id);
+  const member = async (workspaceId, userId) => {
+    const w = workspaceDoc(workspaceId);
+    const u = userDoc(userId);
+    if (!w || !u) return null;
+    return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", w).eq("userId", u)).first();
+  };
+  return {
+    async recordInboundEvent(row, now) {
+      const seen = await ctx.db.query("admetos_inbound_events").withIndex("by_org_event", (q) => q.eq("orgId", row.orgId).eq("eventId", row.eventId)).first();
+      if (seen) return false;
+      await ctx.db.insert("admetos_inbound_events", { ...row, receivedAt: now });
+      return true;
+    },
+    async findIdentity(issuer, subject) {
+      const row = await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first();
+      return row ? { externalId: row.externalId } : null;
+    },
+    async userIdOf(externalId) {
+      const user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", externalId)).first();
+      return user ? String(user._id) : null;
+    },
+    async workspaceForOrg(orgId) {
+      const workspace = await ctx.db.query("workspaces").withIndex("by_admetos_org", (q) => q.eq("admetosOrgId", orgId)).first();
+      return workspace ? { id: String(workspace._id) } : null;
+    },
+    async membershipRole(workspaceId, userId) {
+      return (await member(workspaceId, userId))?.role ?? null;
+    },
+    async setMembershipRole(workspaceId, userId, role, now) {
+      const row = await member(workspaceId, userId);
+      if (row) await ctx.db.patch(row._id, { role, updatedAt: iso(now) });
+    },
+    async removeMembership(workspaceId, userId) {
+      const row = await member(workspaceId, userId);
+      if (row) await ctx.db.delete(row._id);
+    },
+    async revokeWorkspaceSessions(match, now) {
+      const rows = await ctx.db.query("admetos_sessions").withIndex("by_subject", (q) => q.eq("issuer", match.issuer).eq("subject", match.subject)).take(500);
+      let count = 0;
+      for (const s of rows) {
+        if (s.workspaceId !== match.workspaceId || s.revokedAt !== null) continue;
+        await ctx.db.patch(s._id, { revokedAt: now });
+        count += 1;
+      }
+      return count;
+    },
+    async revokeCreatedTokens(workspaceId, userId, now) {
+      const u = userDoc(userId);
+      if (!u) return 0;
+      const tokens = await ctx.db.query("agent_tokens").withIndex("by_creator", (q) => q.eq("createdByUserId", u)).take(500);
+      let count = 0;
+      for (const t of tokens) {
+        if (String(t.workspaceId) !== workspaceId || t.revokedAt) continue;
+        await ctx.db.patch(t._id, { revokedAt: iso(now) });
+        count += 1;
+      }
+      return count;
+    },
+    async audit(row, now) {
+      const w = workspaceDoc(row.workspaceId);
+      if (!w) return;
+      await ctx.db.insert("audit_events", { actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: w, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    }
+  };
+}
+
+const role = v.union(v.literal("owner"), v.literal("admin"), v.literal("member"));
+const change = v.union(
+  v.null(),
+  v.object({ kind: v.literal("removed"), subject: v.string(), role, reason: v.union(v.literal("removed"), v.literal("left")) }),
+  v.object({ kind: v.literal("role_changed"), subject: v.string(), role })
+);
+
+export const applyMemberEvent = mutation({
+  args: { input: v.object({ issuer: v.string(), orgId: v.string(), eventId: v.string(), type: v.string(), change }) },
+  handler: async (ctx, args) => applyMemberEventCore(convexMemberRepo(ctx), args.input, Date.now())
+});
+
+export const admetosSubscriptions = mutation({
+  args: { orgId: v.string() },
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("admetos_subscriptions").withIndex("by_org", (q) => q.eq("orgId", args.orgId)).take(100);
+    return rows.map((r) => ({ orgId: r.orgId, subscriptionId: r.subscriptionId, filter: r.filter, endpoint: r.endpoint, sealedSecret: r.sealedSecret, createdAt: r.createdAt }));
+  }
+});
+
+export const saveAdmetosSubscription = mutation({
+  args: { orgId: v.string(), subscriptionId: v.string(), filter: v.string(), endpoint: v.string(), sealedSecret: v.string() },
+  handler: async (ctx, args) => {
+    await ctx.db.insert("admetos_subscriptions", { ...args, createdAt: Date.now() });
+  }
+});
+
+export const forgetAdmetosSubscription = mutation({
+  args: { orgId: v.string(), subscriptionId: v.string() },
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query("admetos_subscriptions").withIndex("by_org", (q) => q.eq("orgId", args.orgId)).take(100);
+    for (const r of rows) if (r.subscriptionId === args.subscriptionId) await ctx.db.delete(r._id);
   }
 });

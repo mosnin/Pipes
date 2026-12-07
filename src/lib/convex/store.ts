@@ -75,7 +75,7 @@ type DbShape = {
   presence: PresenceRecord[];
   planState: Array<{ workspaceId: string; plan: Plan; status: "active" | "canceled" | "past_due" | "trialing"; updatedAt: string; externalCustomerId?: string; externalSubscriptionId?: string }>;
   agentTokens: Array<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>;
-  audits: Array<{ id: string; actorType: "user" | "agent"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
+  audits: Array<{ id: string; actorType: "user" | "agent" | "system"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
   idempotency: Array<{ id: string; workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number; createdAt: string }>;
   rateLimits: Array<{ id: string; bucket: string; windowStart: string; count: number; updatedAt: string }>;
   feedback: Array<{ id: string; workspaceId: string; createdBy: string; actorType: "user" | "agent"; actorId: string; category: FeedbackCategory; severity: FeedbackSeverity; summary: string; details: string; page: string; systemId?: string; userEmail?: string; status: FeedbackStatus; createdAt: string; updatedAt: string }>;
@@ -125,7 +125,13 @@ type DbShape = {
   admetosIdentities: AdmetosIdentityRow[];
   admetosSessions: SessionRow[];
   admetosLogoutJtis: Array<{ issuer: string; jti: string; expiresAt: number }>;
+  /** Bus subscriptions per org, the signing secret sealed (src/lib/admetos/subscriptions.ts). */
+  admetosSubscriptions: AdmetosSubscriptionRow[];
+  /** (org, event id) of every bus delivery applied, so a redelivery changes nothing. */
+  admetosInboundEvents: Array<{ orgId: string; eventId: string; type: string; receivedAt: number }>;
 };
+
+export type AdmetosSubscriptionRow = { orgId: string; subscriptionId: string; filter: string; endpoint: string; sealedSecret: string; createdAt: number };
 
 type AdmetosIdentityRow = { issuer: string; subject: string; externalId: string; createdAt: number };
 
@@ -203,7 +209,9 @@ function seed(): DbShape {
     escalationRecords: [],
     admetosIdentities: [],
     admetosSessions: [],
-    admetosLogoutJtis: []
+    admetosLogoutJtis: [],
+    admetosSubscriptions: [],
+    admetosInboundEvents: []
   };
 }
 
@@ -262,7 +270,9 @@ function readDb(): DbShape {
     escalationRecords: parsed.escalationRecords ?? [],
     admetosIdentities: parsed.admetosIdentities ?? [],
     admetosSessions: parsed.admetosSessions ?? [],
-    admetosLogoutJtis: parsed.admetosLogoutJtis ?? []
+    admetosLogoutJtis: parsed.admetosLogoutJtis ?? [],
+    admetosSubscriptions: parsed.admetosSubscriptions ?? [],
+    admetosInboundEvents: parsed.admetosInboundEvents ?? []
   };
 }
 

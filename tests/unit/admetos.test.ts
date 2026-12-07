@@ -6,11 +6,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { admetosConfig, ADMETOS_BACKCHANNEL_PATH, ADMETOS_CALLBACK_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
 import { openFlow, openSessionCookie, seal } from "@/lib/admetos/cookies";
-import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, consumeLogoutToken, endSession, revoke, signIn } from "@/lib/admetos/core";
+import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, applyMemberEvent, consumeLogoutToken, endSession, revoke, signIn } from "@/lib/admetos/core";
 import { backchannelLogout, completeSignIn, currentSession, safeRelativePath, startSignIn } from "@/lib/admetos/flow";
 import type { Discovery } from "@/lib/admetos/oidc";
 import { admetosSessionDeps } from "@/lib/admetos/server";
-import { dbRepo, type AdmetosStore } from "@/lib/admetos/store";
+import { dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
 import type { DbShape } from "@/lib/convex/store";
 
 const ISSUER = "https://accounts.test";
@@ -79,7 +79,10 @@ function emptyDb(): DbShape {
     agentTokens: [],
     admetosIdentities: [],
     admetosSessions: [],
-    admetosLogoutJtis: []
+    admetosLogoutJtis: [],
+    audits: [],
+    admetosSubscriptions: [],
+    admetosInboundEvents: []
   } as unknown as DbShape;
 }
 
@@ -95,7 +98,15 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
       const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
       return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
     },
-    orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null
+    orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
+    applyMemberEvent: (input) => applyMemberEvent(dbMemberRepo(db), input, now()),
+    subscriptions: async (orgId) => db.admetosSubscriptions.filter((r) => r.orgId === orgId),
+    saveSubscription: async (row) => {
+      db.admetosSubscriptions.push({ ...row, createdAt: now() });
+    },
+    forgetSubscription: async (orgId, subscriptionId) => {
+      db.admetosSubscriptions = db.admetosSubscriptions.filter((r) => !(r.orgId === orgId && r.subscriptionId === subscriptionId));
+    }
   };
 }
 
@@ -401,7 +412,7 @@ describe("manifest and deploy guard", () => {
   it("is the pipes app, https only, and points at this app's routes", () => {
     expect(manifest.manifestVersion).toBe(1);
     expect(manifest.id).toBe("pipes");
-    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "context:read", "context:write"]);
+    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "events:subscribe", "context:read", "context:write"]);
     expect(manifest.auth.agents.scopes).toEqual(["context:read", "context:write"]);
     expect(new URL(manifest.homepage).host).toBe("pipes.admetos.org");
     for (const o of manifest.objects) {

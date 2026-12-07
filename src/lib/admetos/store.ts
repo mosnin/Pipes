@@ -1,12 +1,17 @@
-import { store, type DbShape } from "@/lib/convex/store";
+import { store, type AdmetosSubscriptionRow, type DbShape } from "@/lib/convex/store";
 import {
+  ACCOUNTS_ACTOR_ID,
   activeSession,
+  applyMemberEvent,
   consumeLogoutToken,
   endSession,
   revoke,
   ROLE_FROM_ADMETOS,
   signIn,
+  type AdmetosMemberRepo,
   type AdmetosRepo,
+  type MemberEventInput,
+  type MemberEventResult,
   type SessionRow,
   type SignInInput,
   type SignInOutcome
@@ -27,6 +32,12 @@ export interface AdmetosStore {
   workspaceForOrg(orgId: string): Promise<{ id: string; ownerId: string } | null>;
   /** The org a workspace mirrors, if any: where its events go. */
   orgOfWorkspace(workspaceId: string): Promise<string | null>;
+  /** Applies one Accounts member event in one transaction with its (org, event id) record. */
+  applyMemberEvent(input: MemberEventInput): Promise<MemberEventResult>;
+  /** The bus subscriptions held for an org, secrets sealed. */
+  subscriptions(orgId: string): Promise<AdmetosSubscriptionRow[]>;
+  saveSubscription(row: Omit<AdmetosSubscriptionRow, "createdAt">): Promise<void>;
+  forgetSubscription(orgId: string, subscriptionId: string): Promise<void>;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -118,6 +129,61 @@ export function dbRepo(db: DbShape): AdmetosRepo {
   };
 }
 
+/** AdmetosMemberRepo over one in-memory copy of the mock database. */
+export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
+  return {
+    async recordInboundEvent(row, now) {
+      if (db.admetosInboundEvents.some((e) => e.orgId === row.orgId && e.eventId === row.eventId)) return false;
+      db.admetosInboundEvents.push({ ...row, receivedAt: now });
+      return true;
+    },
+    async findIdentity(issuer, subject) {
+      const row = db.admetosIdentities.find((i) => i.issuer === issuer && i.subject === subject);
+      return row ? { externalId: row.externalId } : null;
+    },
+    async userIdOf(externalId) {
+      return db.users.find((u) => u.externalId === externalId)?.id ?? null;
+    },
+    async workspaceForOrg(orgId) {
+      const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
+      return workspace ? { id: workspace.id } : null;
+    },
+    async membershipRole(workspaceId, userId) {
+      return (db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId)?.role as never) ?? null;
+    },
+    async setMembershipRole(workspaceId, userId, role) {
+      const row = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId);
+      if (row) row.role = role;
+    },
+    async removeMembership(workspaceId, userId) {
+      db.memberships = db.memberships.filter((m) => !(m.workspaceId === workspaceId && m.userId === userId));
+    },
+    async revokeWorkspaceSessions(match, now) {
+      let count = 0;
+      for (const s of db.admetosSessions) {
+        if (s.issuer === match.issuer && s.subject === match.subject && s.workspaceId === match.workspaceId && s.revokedAt === null) {
+          s.revokedAt = now;
+          count += 1;
+        }
+      }
+      return count;
+    },
+    async revokeCreatedTokens(workspaceId, userId, now) {
+      let count = 0;
+      for (const t of db.agentTokens) {
+        if (t.workspaceId === workspaceId && t.createdByUserId === userId && !t.revokedAt) {
+          t.revokedAt = iso(now);
+          count += 1;
+        }
+      }
+      return count;
+    },
+    async audit(row, now) {
+      db.audits.push({ id: store.createId("aud"), actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: row.workspaceId, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    }
+  };
+}
+
 /** Each operation reads the mock database, runs the core, and writes it back. */
 export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
   async function run<T>(op: (repo: AdmetosRepo) => Promise<T>, write = true): Promise<T> {
@@ -136,7 +202,24 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
       const workspace = store.readDb().workspaces.find((w) => w.admetosOrgId === orgId);
       return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
     },
-    orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null
+    orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
+    applyMemberEvent: async (input) => {
+      const db = store.readDb();
+      const result = await applyMemberEvent(dbMemberRepo(db), input, now());
+      if (result.outcome !== "duplicate") store.writeDb(db);
+      return result;
+    },
+    subscriptions: async (orgId) => store.readDb().admetosSubscriptions.filter((r) => r.orgId === orgId),
+    saveSubscription: async (row) => {
+      const db = store.readDb();
+      db.admetosSubscriptions.push({ ...row, createdAt: now() });
+      store.writeDb(db);
+    },
+    forgetSubscription: async (orgId, subscriptionId) => {
+      const db = store.readDb();
+      db.admetosSubscriptions = db.admetosSubscriptions.filter((r) => !(r.orgId === orgId && r.subscriptionId === subscriptionId));
+      store.writeDb(db);
+    }
   };
 }
 
@@ -157,6 +240,14 @@ export function convexAdmetosStore(): AdmetosStore {
     revoke: async (input) => Number(await call("revokeAdmetosSessions", input)),
     consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true,
     workspaceForOrg: async (orgId) => (await call("workspaceForOrg", { orgId })) ?? null,
-    orgOfWorkspace: async (workspaceId) => (await call("orgOfWorkspace", { workspaceId })) ?? null
+    orgOfWorkspace: async (workspaceId) => (await call("orgOfWorkspace", { workspaceId })) ?? null,
+    applyMemberEvent: async (input) => (await call("applyMemberEvent", { input })) as MemberEventResult,
+    subscriptions: async (orgId) => ((await call("admetosSubscriptions", { orgId })) ?? []) as AdmetosSubscriptionRow[],
+    saveSubscription: async (row) => {
+      await call("saveAdmetosSubscription", row);
+    },
+    forgetSubscription: async (orgId, subscriptionId) => {
+      await call("forgetAdmetosSubscription", { orgId, subscriptionId });
+    }
   };
 }

@@ -21,6 +21,8 @@ export const ADMETOS_LOGIN_PATH = `${ADMETOS_ROUTE_BASE}/login`;
 export const ADMETOS_CALLBACK_PATH = `${ADMETOS_ROUTE_BASE}/callback`;
 export const ADMETOS_LOGOUT_PATH = `${ADMETOS_ROUTE_BASE}/logout`;
 export const ADMETOS_BACKCHANNEL_PATH = `${ADMETOS_ROUTE_BASE}/backchannel-logout`;
+/** Where the bus delivers the events Pipes consumes (src/lib/admetos/inbound.ts). */
+export const ADMETOS_EVENTS_PATH = `${ADMETOS_ROUTE_BASE}/events`;
 
 export type AdmetosConfig = {
   /** No trailing slash; must equal the discovery document's `issuer`. */

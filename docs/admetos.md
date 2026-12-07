@@ -13,6 +13,7 @@ Set all three, and Admetos is the **only** human sign-in:
 | `ADMETOS_CLIENT_SECRET` | Next.js | |
 | `ADMETOS_SESSION_SECRET` | Next.js | 32+ random characters. Seals the session and sign-in cookies. |
 | `ADMETOS_EVENTS_URL` | Next.js | Optional. The event bus; with the three above, Pipes publishes the events below. |
+| `ADMETOS_WEBHOOK_SECRET_KEY` | Next.js | Optional. 32 bytes, base64. With the bus settings, Pipes consumes Accounts member events (see Leaving an org); it seals the subscription signing secrets at rest. |
 | `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
 
 Leave any of the first three unset and nothing changes: Auth0 (or the mock
@@ -135,12 +136,43 @@ leaves the deployment.
 - **Privacy.** The card is the system's name. Never its description, nodes,
   comments or anything an agent wrote into it.
 
+## Leaving an org
+
+Pipes consumes `com.admetos.accounts.member.removed` and
+`com.admetos.accounts.member.role_changed`, so a person removed from an org in
+Admetos loses its workspace at once rather than when their session runs out.
+
+- **Subscriptions.** On only when the bus settings and
+  `ADMETOS_WEBHOOK_SECRET_KEY` are set; otherwise
+  `POST /api/auth/admetos/events` answers 404 and nothing subscribes. After a
+  sign-in, when the org lacks a subscription per consumed type,
+  `src/lib/admetos/subscriptions.ts` creates them (`POST /v1/subscriptions`,
+  machine token with `events:subscribe`), seals each once-returned signing
+  secret (AES-256-GCM, additional data `<org>/<subscription>`) and deletes
+  subscriptions whose secret it no longer holds. The manifest declares both
+  types in `events.subscribes`.
+- **Delivery.** `src/lib/admetos/inbound.ts` checks `admetos-signature`
+  (HMAC-SHA256 over `t.body`, a 5-minute window, constant time, against every
+  secret held for the org); every refusal is 401. It requires `data.org` to
+  equal the envelope org and the subject to be that person's URN. One Convex
+  mutation records `(org, event id)` and applies the change in the same
+  transaction, so a redelivery changes nothing.
+- **Removed.** In the workspace mirroring the org only: the person's
+  membership is removed, their sessions in that workspace are revoked, the
+  agent tokens they created there are revoked, and a `member.removed` audit
+  row is written by the system actor. A workspace owner keeps `ownerId`.
+- **Role changed.** Sets the role of a membership Pipes already holds, mapped
+  as signing in would. It never creates a membership. Audited as
+  `member.role_changed`.
+
 ## Tests
 
 `tests/unit/admetos.test.ts` (sign-in, sessions, logout, manifest) and
 `tests/unit/admetos-events.test.ts` (agent tokens with each refusal, scopes to
 capabilities, envelopes, publishing through a fake bus, and the copied shapes
-pinned to the platform contract) run offline against a fake ES256 issuer.
+pinned to the platform contract) and `tests/unit/admetos-members.test.ts`
+(signed removal, replay, wrong signature, another org, role changes) run
+offline against a fake ES256 issuer.
 
 ## Convex is server-only
 

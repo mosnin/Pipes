@@ -150,3 +150,70 @@ export async function consumeLogoutToken(
 ): Promise<boolean> {
   return repo.consumeJti(input, now);
 }
+
+// ── Leaving an org (Accounts' member events; docs/admetos.md) ────────────
+
+/** What one Accounts member event asks (`memberChange` in ./inbound.ts), or null to acknowledge and ignore. */
+export type MemberEventChange =
+  | { kind: "removed"; subject: string; role: AdmetosRole; reason: "removed" | "left" }
+  | { kind: "role_changed"; subject: string; role: AdmetosRole };
+
+export type MemberEventInput = { issuer: string; orgId: string; eventId: string; type: string; change: MemberEventChange | null };
+export type MemberEventResult = { outcome: "applied" | "duplicate" | "no_member" | "ignored"; sessions?: number; tokens?: number };
+
+export interface AdmetosMemberRepo {
+  /** Records (org, event id); false when it was already recorded. Same transaction as the change. */
+  recordInboundEvent(row: { orgId: string; eventId: string; type: string }, now: number): Promise<boolean>;
+  findIdentity(issuer: string, subject: string): Promise<{ externalId: string } | null>;
+  userIdOf(externalId: string): Promise<string | null>;
+  /** The workspace that mirrors the org. */
+  workspaceForOrg(orgId: string): Promise<{ id: string } | null>;
+  membershipRole(workspaceId: string, userId: string): Promise<PipesRole | null>;
+  setMembershipRole(workspaceId: string, userId: string, role: PipesRole, now: number): Promise<void>;
+  removeMembership(workspaceId: string, userId: string): Promise<void>;
+  /** Revokes the subject's active Admetos sessions opened in this workspace. */
+  revokeWorkspaceSessions(match: { issuer: string; subject: string; workspaceId: string }, now: number): Promise<number>;
+  /** Revokes the agent tokens this user created in this workspace. */
+  revokeCreatedTokens(workspaceId: string, userId: string, now: number): Promise<number>;
+  audit(row: { workspaceId: string; action: string; targetId: string; metadata: string }, now: number): Promise<void>;
+}
+
+/** The actor recorded for a change Admetos Accounts made. */
+export const ACCOUNTS_ACTOR_ID = "admetos:accounts";
+
+/**
+ * Applies one Accounts member event, or nothing when (org, event id) was seen
+ * before. Only the workspace mirroring the event's org is touched, and only the
+ * person the event names, found by their Admetos identity (issuer and subject).
+ *
+ * removed: their membership there ends, with every Admetos session they opened
+ * in that workspace and every agent token they created there. Their identity
+ * and account stay, so signing in through another org still works.
+ * role_changed: an existing membership there gets the role signing in would
+ * give (ROLE_FROM_ADMETOS). It never creates a membership.
+ */
+export async function applyMemberEvent(repo: AdmetosMemberRepo, input: MemberEventInput, now: number): Promise<MemberEventResult> {
+  if (!(await repo.recordInboundEvent({ orgId: input.orgId, eventId: input.eventId, type: input.type.slice(0, 200) }, now))) return { outcome: "duplicate" };
+  const change = input.change;
+  if (!change) return { outcome: "ignored" };
+  const identity = await repo.findIdentity(input.issuer, change.subject);
+  const workspace = await repo.workspaceForOrg(input.orgId);
+  const userId = identity ? await repo.userIdOf(identity.externalId) : null;
+  if (!workspace || !userId) return { outcome: "no_member" };
+  const current = await repo.membershipRole(workspace.id, userId);
+
+  if (change.kind === "role_changed") {
+    const role = ROLE_FROM_ADMETOS[change.role];
+    if (!current || current === role) return { outcome: "no_member" };
+    await repo.setMembershipRole(workspace.id, userId, role, now);
+    await repo.audit({ workspaceId: workspace.id, action: "member.role_changed", targetId: userId, metadata: JSON.stringify({ via: "admetos_accounts", from: current, to: role, eventId: input.eventId }) }, now);
+    return { outcome: "applied" };
+  }
+
+  if (current) await repo.removeMembership(workspace.id, userId);
+  const sessions = await repo.revokeWorkspaceSessions({ issuer: input.issuer, subject: change.subject, workspaceId: workspace.id }, now);
+  const tokens = await repo.revokeCreatedTokens(workspace.id, userId, now);
+  if (!current && sessions === 0 && tokens === 0) return { outcome: "no_member" };
+  await repo.audit({ workspaceId: workspace.id, action: "member.removed", targetId: userId, metadata: JSON.stringify({ via: "admetos_accounts", reason: change.reason, role: current, sessions, tokens, eventId: input.eventId }) }, now);
+  return { outcome: "applied", sessions, tokens };
+}

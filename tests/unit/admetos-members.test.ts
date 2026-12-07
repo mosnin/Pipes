@@ -1,0 +1,198 @@
+// @vitest-environment node
+import fs from "node:fs";
+import path from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { applyMemberEvent, signIn } from "@/lib/admetos/core";
+import { CONSUMED_EVENT_TYPES, MEMBER_REMOVED, MEMBER_ROLE_CHANGED, admetosConsumerConfig, memberChange, parseEnvelope, receiveDelivery, sealSecret, secretAad, signWebhook, type InboundStore } from "@/lib/admetos/inbound";
+import { dbMemberRepo, dbRepo } from "@/lib/admetos/store";
+import type { DbShape } from "@/lib/convex/store";
+
+/**
+ * Leaving an Admetos org (docs/admetos.md, "Leaving an org"): Accounts'
+ * member.removed ends the person's membership in the workspace mirroring the
+ * org, the sessions opened there and the agent tokens they created there;
+ * member.role_changed follows an existing membership and never makes one.
+ */
+
+const ISSUER = "https://accounts.test";
+const KEY = Buffer.from(Array.from({ length: 32 }, (_, i) => i + 1)).toString("base64");
+const ENV = {
+  ADMETOS_ISSUER: ISSUER,
+  ADMETOS_CLIENT_ID: "pipes-web",
+  ADMETOS_CLIENT_SECRET: "client-secret-placeholder",
+  ADMETOS_EVENTS_URL: "https://events.test",
+  ADMETOS_WEBHOOK_SECRET_KEY: KEY
+};
+const cfg = admetosConsumerConfig(ENV)!;
+const SECRETS: Record<string, string> = { org_1: "whsec_acme", org_2: "whsec_other" };
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+function emptyDb(): DbShape {
+  return { users: [], workspaces: [], memberships: [], planState: [], agentTokens: [], audits: [], admetosIdentities: [], admetosSessions: [], admetosLogoutJtis: [], admetosSubscriptions: [], admetosInboundEvents: [] } as unknown as DbShape;
+}
+
+/** Ada owns org_1's workspace (an org owner), Bo is a member there; both signed in through Admetos. Bo also created an agent token. */
+async function world() {
+  const db = emptyDb();
+  const repo = dbRepo(db);
+  const now = Date.now();
+  const org = (role: "owner" | "admin" | "member", id = "org_1") => ({ id, slug: id, name: id, role });
+  const ada = await signIn(repo, { issuer: ISSUER, subject: "sub_ada", email: "ada@example.com", emailVerified: true, name: "Ada", sid: "sid_ada", org: org("owner"), expiresAt: now + 60_000 }, now);
+  const bo = await signIn(repo, { issuer: ISSUER, subject: "sub_bo", email: "bo@example.com", emailVerified: true, name: "Bo", sid: "sid_bo", org: org("member"), expiresAt: now + 60_000 }, now);
+  // Bo also belongs to org_2's workspace, through a sign-in there.
+  const boElsewhere = await signIn(repo, { issuer: ISSUER, subject: "sub_bo", email: "bo@example.com", emailVerified: true, name: "Bo", sid: "sid_bo2", org: org("member", "org_2"), expiresAt: now + 60_000 }, now);
+  if (!ada.ok || !bo.ok || !boElsewhere.ok) throw new Error("sign-in failed");
+  const workspaceId = bo.workspaceId;
+  const boId = db.users.find((u) => u.email === "bo@example.com")!.id;
+  db.agentTokens.push({ id: "tok_bo", workspaceId, name: "ci", capabilities: [], tokenHash: "h", tokenPreview: "p", createdByUserId: boId, createdAt: "" });
+  db.agentTokens.push({ id: "tok_bo_other", workspaceId: boElsewhere.workspaceId, name: "ci", capabilities: [], tokenHash: "h2", tokenPreview: "p", createdByUserId: boId, createdAt: "" });
+  for (const orgId of ["org_1", "org_2"]) {
+    db.admetosSubscriptions.push({ orgId, subscriptionId: `sub_${orgId}`, filter: MEMBER_REMOVED, endpoint: "https://pipes.test/api/auth/admetos/events", sealedSecret: await sealSecret(cfg.secretKey, SECRETS[orgId], secretAad(orgId, `sub_${orgId}`)), createdAt: now });
+  }
+  const store: InboundStore = {
+    sealedSecrets: async (orgId) => db.admetosSubscriptions.filter((r) => r.orgId === orgId),
+    apply: (input) => applyMemberEvent(dbMemberRepo(db), input, Date.now())
+  };
+  const member = (userId: string, wid = workspaceId) => db.memberships.find((m) => m.workspaceId === wid && m.userId === userId) ?? null;
+  return { db, store, workspaceId, otherWorkspaceId: boElsewhere.workspaceId, boId, adaId: db.users.find((u) => u.email === "ada@example.com")!.id, boSession: bo.sessionId, boOtherSession: boElsewhere.sessionId, member };
+}
+
+let counter = 0;
+function envelope(type: string, subject: string, data: Record<string, unknown> = {}, over: Record<string, unknown> = {}) {
+  return JSON.stringify({
+    specversion: "1.0",
+    id: `evt_${++counter}`,
+    source: "adm://accounts",
+    type,
+    time: new Date().toISOString(),
+    subject: `urn:admetos:accounts:person:${subject}`,
+    datacontenttype: "application/json",
+    orgid: "org_1",
+    actortype: "system",
+    actorid: "accounts",
+    data: { org: "org_1", memberId: `mem_${subject}`, userId: subject, role: "member", by: "usr_owner", ...(type === MEMBER_REMOVED ? { reason: "removed" } : { previousRole: "member" }), ...data },
+    ...over
+  });
+}
+
+const signed = async (body: string, secret = SECRETS.org_1) => signWebhook(secret, body);
+
+describe("Accounts' member events", () => {
+  it("a signed removal ends the membership, the sessions opened there and the tokens made there, and is audited", async () => {
+    const w = await world();
+    const body = envelope(MEMBER_REMOVED, "sub_bo");
+    expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.member(w.boId)).toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boSession)?.revokedAt).not.toBeNull();
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeTruthy();
+    // Org_2's workspace, its session and its token are untouched.
+    expect(w.member(w.boId, w.otherWorkspaceId)).not.toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).toBeNull();
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo_other")?.revokedAt).toBeUndefined();
+    expect(w.db.audits).toEqual([expect.objectContaining({ actorType: "system", actorId: "admetos:accounts", workspaceId: w.workspaceId, action: "member.removed", targetId: w.boId })]);
+  });
+
+  it("a replay changes nothing", async () => {
+    const w = await world();
+    const body = envelope(MEMBER_REMOVED, "sub_bo");
+    const signature = await signed(body);
+    await receiveDelivery(cfg, w.store, body, signature);
+    w.db.memberships.push({ id: "mem_back", workspaceId: w.workspaceId, userId: w.boId, role: "Editor", createdAt: "" });
+    expect(await receiveDelivery(cfg, w.store, body, signature)).toEqual({ status: 204, outcome: "duplicate" });
+    expect(w.member(w.boId)).not.toBeNull();
+    expect(w.db.audits).toHaveLength(1);
+  });
+
+  it("answers 401 to a wrong, missing, stale or borrowed signature and changes nothing", async () => {
+    const w = await world();
+    const body = envelope(MEMBER_REMOVED, "sub_bo");
+    expect((await receiveDelivery(cfg, w.store, body, await signed(body, "whsec_wrong"))).status).toBe(401);
+    expect((await receiveDelivery(cfg, w.store, body, null)).status).toBe(401);
+    expect((await receiveDelivery(cfg, w.store, body, await signWebhook(SECRETS.org_1, body, Math.floor(Date.now() / 1000) - 301))).status).toBe(401);
+    expect((await receiveDelivery(cfg, w.store, envelope(MEMBER_REMOVED, "sub_ada"), await signed(body))).status).toBe(401);
+    expect(w.member(w.boId)).not.toBeNull();
+    expect(w.db.admetosInboundEvents).toHaveLength(0);
+  });
+
+  it("leaves everything alone for another org's event", async () => {
+    const w = await world();
+    // Org_2's event signed with org_1's secret: refused.
+    const foreign = envelope(MEMBER_REMOVED, "sub_ada", { org: "org_2" }, { orgid: "org_2" });
+    expect((await receiveDelivery(cfg, w.store, foreign, await signed(foreign))).status).toBe(401);
+    // Signed for org_1 but the payload names org_2: acknowledged, ignored.
+    const mismatch = envelope(MEMBER_REMOVED, "sub_bo", { org: "org_2" });
+    expect(await receiveDelivery(cfg, w.store, mismatch, await signed(mismatch))).toEqual({ status: 204, outcome: "ignored" });
+    // A real org_2 removal of Ada, who is not in org_2's workspace: nothing in org_1 moves.
+    expect(await receiveDelivery(cfg, w.store, foreign, await signed(foreign, SECRETS.org_2))).toEqual({ status: 204, outcome: "no_member" });
+    expect(w.member(w.adaId)).not.toBeNull();
+    expect(w.member(w.boId)).not.toBeNull();
+    expect(w.db.admetosSessions.every((s) => s.revokedAt === null)).toBe(true);
+  });
+
+  it("follows a role change on an existing membership and never makes one", async () => {
+    const w = await world();
+    // Cy has an Admetos identity and an account, but no membership in org_1's workspace.
+    w.db.users.push({ id: "usr_cy", externalId: "admetos|sub_cy", email: "cy@example.com", name: "Cy", createdAt: "" });
+    w.db.admetosIdentities.push({ issuer: ISSUER, subject: "sub_cy", externalId: "admetos|sub_cy", createdAt: 0 });
+    const cy = envelope(MEMBER_ROLE_CHANGED, "sub_cy", { role: "owner" });
+    expect(await receiveDelivery(cfg, w.store, cy, await signed(cy))).toEqual({ status: 204, outcome: "no_member" });
+    expect(w.member("usr_cy")).toBeNull();
+    const stranger = envelope(MEMBER_ROLE_CHANGED, "sub_nobody", { role: "admin" });
+    expect(await receiveDelivery(cfg, w.store, stranger, await signed(stranger))).toEqual({ status: 204, outcome: "no_member" });
+    expect(w.db.memberships).toHaveLength(3);
+
+    const bo = envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: "admin" });
+    expect(await receiveDelivery(cfg, w.store, bo, await signed(bo))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.member(w.boId)?.role).toBe("Admin");
+    expect(w.member(w.boId, w.otherWorkspaceId)?.role).toBe("Editor");
+    expect(w.db.audits).toEqual([expect.objectContaining({ action: "member.role_changed", targetId: w.boId })]);
+  });
+
+  it("acts only on Accounts events whose payload and subject agree with the envelope", () => {
+    const read = (b: string) => memberChange(parseEnvelope(b)!);
+    expect(read(envelope(MEMBER_REMOVED, "sub_bo", { reason: "left" }))).toEqual({ kind: "removed", subject: "sub_bo", role: "member", reason: "left" });
+    expect(read(envelope(MEMBER_REMOVED, "sub_bo", {}, { source: "adm://govern" }))).toBeNull();
+    expect(read(envelope(MEMBER_REMOVED, "sub_bo", {}, { subject: "urn:admetos:accounts:person:sub_ada" }))).toBeNull();
+    expect(read(envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: "agent" }))).toBeNull();
+  });
+
+  it("is off, and the route answers 404, without the sealing key", async () => {
+    const { ADMETOS_WEBHOOK_SECRET_KEY: _unused, ...rest } = ENV;
+    expect(admetosConsumerConfig(rest)).toBeNull();
+    expect(admetosConsumerConfig({ ...ENV, ADMETOS_WEBHOOK_SECRET_KEY: Buffer.from("short").toString("base64") })).toBeNull();
+    vi.stubEnv("ADMETOS_WEBHOOK_SECRET_KEY", "");
+    const { POST } = await import("@/app/api/auth/admetos/events/route");
+    const res = await POST(new Request("https://pipes.test/api/auth/admetos/events", { method: "POST", body: "{}" }));
+    expect(res.status).toBe(404);
+  });
+
+  it("answers through the route over the mock database, and 401 to a bad signature", async () => {
+    for (const [k, v] of Object.entries(ENV)) vi.stubEnv(k, v);
+    vi.stubEnv("PIPES_USE_MOCKS", "true");
+    const { mockAdmetosStore } = await import("@/lib/admetos/store");
+    const { POST } = await import("@/app/api/auth/admetos/events/route");
+    const tag = Math.random().toString(36).slice(2);
+    const orgId = `org_${tag}`;
+    const store = mockAdmetosStore();
+    const out = await store.signIn({ issuer: ISSUER, subject: `sub_${tag}`, email: `${tag}@example.com`, emailVerified: true, name: "Dee", sid: null, org: { id: orgId, slug: "acme", name: "Acme", role: "member" }, expiresAt: Date.now() + 60_000 });
+    if (!out.ok) throw new Error(out.reason);
+    await store.saveSubscription({ orgId, subscriptionId: `sub_${tag}`, filter: MEMBER_REMOVED, endpoint: "https://pipes.test/api/auth/admetos/events", sealedSecret: await sealSecret(cfg.secretKey, "whsec_route", secretAad(orgId, `sub_${tag}`)) });
+    const body = envelope(MEMBER_REMOVED, `sub_${tag}`, { org: orgId }, { orgid: orgId });
+    const post = (signature: string) => POST(new Request("https://pipes.test/api/auth/admetos/events", { method: "POST", body, headers: { "admetos-signature": signature } }));
+    expect((await post(await signWebhook("whsec_wrong", body))).status).toBe(401);
+    expect(await store.session(out.sessionId)).not.toBeNull();
+    expect((await post(await signWebhook("whsec_route", body))).status).toBe(204);
+    expect(await store.session(out.sessionId)).toBeNull();
+  });
+
+  it("declares exactly the types it consumes, at this app's route, with the scope to subscribe", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public/.well-known/admetos-app.json"), "utf8"));
+    expect(manifest.events.subscribes.map((s: { filter: string }) => s.filter)).toEqual([...CONSUMED_EVENT_TYPES]);
+    for (const s of manifest.events.subscribes) expect(new URL(s.endpoint).pathname).toBe("/api/auth/admetos/events");
+    expect(manifest.auth.scopes).toContain("events:subscribe");
+  });
+});

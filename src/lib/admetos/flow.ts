@@ -57,7 +57,7 @@ export async function startSignIn(opts: {
 }
 
 export type CompleteResult =
-  | { ok: true; returnTo: string; sessionCookie: string; sessionId: string; linked: boolean }
+  | { ok: true; returnTo: string; sessionCookie: string; sessionId: string; linked: boolean; orgId: string }
   | { ok: false; reason: string };
 
 export async function completeSignIn(opts: {
@@ -120,7 +120,7 @@ export async function completeSignIn(opts: {
     if (!outcome.ok) throw new AdmetosError(outcome.reason);
 
     const sessionCookie = await seal("session", { sessionId: outcome.sessionId }, opts.secret, SESSION_TTL_SECONDS, now());
-    return { ok: true, returnTo: flow.returnTo, sessionCookie, sessionId: outcome.sessionId, linked: outcome.linked };
+    return { ok: true, returnTo: flow.returnTo, sessionCookie, sessionId: outcome.sessionId, linked: outcome.linked, orgId: access.org.id };
   } catch (e) {
     if (e instanceof AdmetosError) return { ok: false, reason: e.reason };
     throw e;

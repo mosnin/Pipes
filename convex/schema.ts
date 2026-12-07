@@ -93,7 +93,7 @@ export default defineSchema({
     revokedAt: v.optional(v.string())
   }).index("by_workspace", ["workspaceId"]).index("by_token_hash", ["tokenHash"]).index("by_creator", ["createdByUserId"]),
   audit_events: defineTable({
-    actorType: v.union(v.literal("user"), v.literal("agent")),
+    actorType: v.union(v.literal("user"), v.literal("agent"), v.literal("system")),
     actorId: v.string(),
     workspaceId: v.id("workspaces"),
     action: v.string(),
@@ -456,5 +456,21 @@ export default defineSchema({
     issuer: v.string(),
     jti: v.string(),
     expiresAt: v.number()
-  }).index("by_jti", ["issuer", "jti"]).index("by_expiry", ["expiresAt"])
+  }).index("by_jti", ["issuer", "jti"]).index("by_expiry", ["expiresAt"]),
+  // Bus subscriptions per org; the signing secret is sealed by the Next.js server (src/lib/admetos/subscriptions.ts).
+  admetos_subscriptions: defineTable({
+    orgId: v.string(),
+    subscriptionId: v.string(),
+    filter: v.string(),
+    endpoint: v.string(),
+    sealedSecret: v.string(),
+    createdAt: v.number()
+  }).index("by_org", ["orgId"]),
+  // One row per (org, event id), written in the mutation that applies the event, so a redelivery changes nothing.
+  admetos_inbound_events: defineTable({
+    orgId: v.string(),
+    eventId: v.string(),
+    type: v.string(),
+    receivedAt: v.number()
+  }).index("by_org_event", ["orgId", "eventId"])
 });

@@ -4,6 +4,7 @@ import { ADMETOS_ROUTE_BASE, appOrigin } from "@/lib/admetos/config";
 import { FLOW_COOKIE, SESSION_COOKIE, SESSION_TTL_SECONDS, cookieOptions } from "@/lib/admetos/cookies";
 import { completeSignIn } from "@/lib/admetos/flow";
 import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
+import { ensureSubscriptionsAfterSignIn } from "@/lib/admetos/subscriptions";
 
 export const dynamic = "force-dynamic";
 
@@ -29,5 +30,7 @@ export async function GET(request: Request) {
     return response;
   }
   response.cookies.set(SESSION_COOKIE, result.sessionCookie, cookieOptions(SESSION_TTL_SECONDS));
+  // Subscribe the org to Accounts' member events if it is not yet (after the response).
+  ensureSubscriptionsAfterSignIn(result.orgId, runtime.value.store);
   return response;
 }
