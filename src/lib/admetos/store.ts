@@ -23,6 +23,10 @@ export interface AdmetosStore {
   endSession(sessionId: string): Promise<void>;
   revoke(input: { issuer: string; sid: string | null; sub: string | null }): Promise<number>;
   consumeLogoutToken(input: { issuer: string; jti: string; expiresAt: number }): Promise<boolean>;
+  /** The workspace that mirrors an org: where an agent token for it acts. */
+  workspaceForOrg(orgId: string): Promise<{ id: string; ownerId: string } | null>;
+  /** The org a workspace mirrors, if any: where its events go. */
+  orgOfWorkspace(workspaceId: string): Promise<string | null>;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
@@ -127,7 +131,12 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
     session: (sessionId) => run((repo) => activeSession(repo, sessionId, now()), false),
     endSession: (sessionId) => run((repo) => endSession(repo, sessionId, now())),
     revoke: (input) => run((repo) => revoke(repo, input, now())),
-    consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now()))
+    consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now())),
+    workspaceForOrg: async (orgId) => {
+      const workspace = store.readDb().workspaces.find((w) => w.admetosOrgId === orgId);
+      return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
+    },
+    orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null
   };
 }
 
@@ -146,6 +155,8 @@ export function convexAdmetosStore(): AdmetosStore {
       await call("endAdmetosSession", { sessionId });
     },
     revoke: async (input) => Number(await call("revokeAdmetosSessions", input)),
-    consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true
+    consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true,
+    workspaceForOrg: async (orgId) => (await call("workspaceForOrg", { orgId })) ?? null,
+    orgOfWorkspace: async (workspaceId) => (await call("orgOfWorkspace", { workspaceId })) ?? null
   };
 }

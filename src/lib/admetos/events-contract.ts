@@ -1,0 +1,104 @@
+/**
+ * The Admetos shared-model shapes Pipes publishes, copied from the platform contract (Admetos
+ * `packages/contracts/src/objects.ts`, `events.ts`) so Pipes does not depend on Admetos packages.
+ * `tests/unit/admetos-events.test.ts` pins them to the contract when it is checked out beside this repo.
+ */
+import { ADMETOS_APP_ID } from "./config";
+
+/** `EVENTS_AUDIENCE` in the contract: the bus's machine tokens. */
+export const EVENTS_AUDIENCE = "urn:admetos:events";
+
+export const UNIVERSAL_KINDS = ["person", "organization", "agent", "work", "document", "thread", "message", "meeting", "run", "file"] as const;
+export type UniversalKind = (typeof UNIVERSAL_KINDS)[number];
+
+export const LINK_RELATIONS = ["from", "about", "part_of", "blocks", "mentions", "result_of", "same_as"] as const;
+export type LinkRelation = (typeof LINK_RELATIONS)[number];
+export const MAX_LINKS = 20;
+
+export const OBJECT_URN_PATTERN = /^urn:admetos:([a-z][a-z0-9-]*[a-z0-9]):([a-z][a-z0-9_]{0,39}):([A-Za-z0-9._~-]{1,128})$/;
+export const EVENT_TYPE_PATTERN = /^com\.admetos\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
+
+export type Link = { rel: LinkRelation; urn: string; is?: UniversalKind; title?: string };
+export type ObjectCard = { is: "document"; title: string; excerpt?: string };
+
+/**
+ * Pipes' nouns in the shared model. A system is the workflow an agent follows: a document. Its
+ * page checks workspace access.
+ */
+export const ADMETOS_OBJECTS = [
+  { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" }
+] as const satisfies readonly { kind: string; is: UniversalKind; path: string; description: string }[];
+export type ObjectKind = (typeof ADMETOS_OBJECTS)[number]["kind"];
+
+/** The events Pipes publishes. Anything not here never leaves the deployment. */
+export const ADMETOS_PUBLISHES = [
+  { type: "system.created", description: "A system was created" },
+  { type: "system.archived", description: "A system was archived" }
+] as const;
+export type AdmetosChange = (typeof ADMETOS_PUBLISHES)[number]["type"];
+
+export function eventType(change: AdmetosChange): string {
+  return `com.admetos.${ADMETOS_APP_ID}.${change}`;
+}
+
+export function objectUrn(kind: ObjectKind, id: string): string {
+  const urn = `urn:admetos:${ADMETOS_APP_ID}:${kind}:${id}`;
+  if (!OBJECT_URN_PATTERN.test(urn)) throw new Error(`cannot form an object urn from ${kind}/${id}`);
+  return urn;
+}
+
+/** CloudEvents 1.0 + the Admetos extensions, field for field. */
+export type AdmetosEnvelope = {
+  specversion: "1.0";
+  id: string;
+  source: string;
+  type: string;
+  time: string;
+  subject: string;
+  datacontenttype: "application/json";
+  data: { object: ObjectCard; links?: Link[]; workspaceId: string };
+  orgid: string;
+  actortype: "system";
+  actorid: string;
+};
+
+const B32 = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
+
+/** A ULID-layout id deterministic in the change, so a retry is the same event to the bus. */
+export async function envelopeId(time: number, key: string): Promise<string> {
+  let ts = "";
+  let t = Math.max(0, Math.floor(time));
+  for (let i = 0; i < 10; i++) {
+    ts = B32[t % 32] + ts;
+    t = Math.floor(t / 32);
+  }
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${ADMETOS_APP_ID}-object:${key}`)));
+  let r = "";
+  for (let i = 0; i < 16; i++) r += B32[digest[i]! % 32];
+  return ts + r;
+}
+
+export type RecordChange = { change: AdmetosChange; kind: ObjectKind; id: string; card: ObjectCard; links?: Link[]; at: number; version?: string | number };
+
+export async function buildEnvelope(change: RecordChange, orgId: string, workspaceId: string): Promise<AdmetosEnvelope> {
+  const subject = objectUrn(change.kind, change.id);
+  const links = (change.links ?? []).slice(0, MAX_LINKS);
+  return {
+    specversion: "1.0",
+    id: await envelopeId(change.at, `${subject}|${change.change}|${change.version ?? ""}`),
+    source: `adm://${ADMETOS_APP_ID}`,
+    type: eventType(change.change),
+    time: new Date(change.at).toISOString(),
+    subject,
+    datacontenttype: "application/json",
+    data: { object: change.card, ...(links.length ? { links } : {}), workspaceId },
+    orgid: orgId,
+    actortype: "system",
+    actorid: ADMETOS_APP_ID
+  };
+}
+
+export function cardTitle(value: string | null | undefined, fallback: string): string {
+  const t = (value ?? "").replace(/\s+/g, " ").trim() || fallback;
+  return t.length <= 200 ? t : `${t.slice(0, 199)}…`;
+}

@@ -4,7 +4,7 @@
   "id": "pipes",
   "name": "Pipes",
   "description": "System design for agentic systems, visual and machine-readable.",
-  "homepage": "https://pipes.example.com",
+  "homepage": "https://pipes.admetos.org/",
   "publisher": {
     "name": "Admetos",
     "url": "https://admetos.org",
@@ -12,19 +12,49 @@
   },
   "auth": {
     "redirectUris": [
-      "https://pipes.example.com/api/auth/admetos/callback"
+      "https://pipes.admetos.org/api/auth/admetos/callback"
     ],
     "postLogoutRedirectUris": [
-      "https://pipes.example.com/"
+      "https://pipes.admetos.org/"
     ],
-    "backchannelLogoutUri": "https://pipes.example.com/api/auth/admetos/backchannel-logout",
+    "backchannelLogoutUri": "https://pipes.admetos.org/api/auth/admetos/backchannel-logout",
     "scopes": [
       "openid",
       "profile",
       "email",
-      "org:read"
-    ]
+      "org:read",
+      "events:publish",
+      "context:read",
+      "context:write"
+    ],
+    "agents": {
+      "scopes": [
+        "context:read",
+        "context:write"
+      ]
+    }
   },
+  "events": {
+    "publishes": [
+      {
+        "type": "com.admetos.pipes.system.created",
+        "description": "A system was created"
+      },
+      {
+        "type": "com.admetos.pipes.system.archived",
+        "description": "A system was archived"
+      }
+    ],
+    "subscribes": []
+  },
+  "objects": [
+    {
+      "kind": "system",
+      "is": "document",
+      "url": "https://pipes.admetos.org/systems/{id}",
+      "description": "A system: the workflow and loops agents follow"
+    }
+  ],
   "categories": [
     "Infrastructure"
   ]

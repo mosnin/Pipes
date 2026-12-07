@@ -12,6 +12,7 @@ Set all three, and Admetos is the **only** human sign-in:
 | `ADMETOS_CLIENT_ID` | Next.js | The confidential web client registered for app id `pipes`. |
 | `ADMETOS_CLIENT_SECRET` | Next.js | |
 | `ADMETOS_SESSION_SECRET` | Next.js | 32+ random characters. Seals the session and sign-in cookies. |
+| `ADMETOS_EVENTS_URL` | Next.js | Optional. The event bus; with the three above, Pipes publishes the events below. |
 | `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
 
 Leave any of the first three unset and nothing changes: Auth0 (or the mock
@@ -29,7 +30,7 @@ When on:
 
 No Pipes backend verifies Auth0 tokens: Auth0 was only used by the Next.js
 callback, which is refused. Protocol (agent) tokens are Pipes' own and are
-unaffected.
+unaffected; Admetos agent tokens (below) are accepted beside them.
 
 ## Flow
 
@@ -72,14 +73,74 @@ minutes old, `jti` not seen before (replays get 400). Ends the sessions with tha
 
 ## Manifest
 
-`public/.well-known/admetos-app.json` (id `pipes`). Its URLs use the placeholder
-host `pipes.example.com` until Pipes has a production domain. The unit test
-validates it against `AppManifest` from `@admetos/contracts` when that package
-is checked out beside this repo (or `ADMETOS_CONTRACTS_DIR` points at it).
+`public/.well-known/admetos-app.json` (id `pipes`, host `https://pipes.admetos.org`).
+It names the callback, the back-channel logout URL, the scopes, the agent scopes,
+the events below and the objects Pipes shares. The unit test validates it against
+`AppManifest` from `@admetos/contracts` when that package is checked out beside
+this repo (or `ADMETOS_CONTRACTS_DIR` points at it).
+
+Pipes does not declare an MCP server to the Admetos gateway: its MCP and protocol
+API take agent tokens, not person tokens from the gateway.
+
+## Agent tokens
+
+An agent Admetos Govern verified can call the protocol API and MCP with an
+Admetos agent token (Admetos ADR 0011) instead of a Pipes `ptk_` token. Anything
+shaped like a JWT goes to `src/lib/admetos/agent-token.ts`, which checks it
+offline against the issuer's JWKS: ES256, `typ: at+jwt`, audience
+`urn:admetos:app:pipes` alone, at most five minutes long, a `jti`, no `act` or
+`sid`, an `agent` claim whose id is the subject (`agent:agt_...`), and one `org`
+with the role `agent`.
+
+- **Where it acts.** In the workspace that mirrors the token's org. An org no
+  workspace mirrors is refused (403), and so is every token while Admetos is not
+  configured (401).
+- **What it may do.** `context:read` grants the read capabilities (systems,
+  schema, templates, versions, validation); `context:write` grants every
+  capability a Pipes protocol token can hold. Without `context:write` the agent
+  is a Viewer.
+- **Who it is.** It acts as the workspace owner and every change is recorded
+  with the actor `admetos:<agent id>`, so the audit trail names the agent, not
+  the owner.
+
+Refusals are logged by reason code, never with the token.
+
+## Objects
+
+Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
+
+| Kind | Universal kind | Opens at |
+|---|---|---|
+| system | document | `/systems/{id}` |
+
+The system page checks workspace access itself.
+
+## Events
+
+`src/lib/admetos/events.ts` publishes `com.admetos.pipes.system.created` and
+`com.admetos.pipes.system.archived`, from `SystemService`. Anything else never
+leaves the deployment.
+
+- **When.** Only when `ADMETOS_EVENTS_URL` and the sign-in client are configured
+  and the workspace mirrors an org. The publish runs after the response
+  (Next.js `after`), so a request never waits on, or fails because of, the bus.
+- **The envelope** is CloudEvents with the Admetos extensions: `subject` is the
+  system's URN, `data.object` its card (`{is: "document", title}`), plus
+  `data.workspaceId`. The id is deterministic in the change, so a retry is the
+  same event. The publisher is a machine token for the org (client credentials,
+  `resource=urn:admetos:events`, `scope=events:publish`), cached until shortly
+  before it expires.
+- **Failures.** Outages retry twice with backoff; a refusal is logged and
+  dropped, and a token refusal is remembered for five minutes.
+- **Privacy.** The card is the system's name. Never its description, nodes,
+  comments or anything an agent wrote into it.
 
 ## Tests
 
-`tests/unit/admetos.test.ts` runs offline against a fake ES256 issuer.
+`tests/unit/admetos.test.ts` (sign-in, sessions, logout, manifest) and
+`tests/unit/admetos-events.test.ts` (agent tokens with each refusal, scopes to
+capabilities, envelopes, publishing through a fake bus, and the copied shapes
+pinned to the platform contract) run offline against a fake ES256 issuer.
 
 ## Convex is server-only
 

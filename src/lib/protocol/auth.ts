@@ -6,6 +6,8 @@ import { createMockRepositories } from "@/lib/repositories/mock";
 import { hashAgentToken, hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import { getServerApp } from "@/lib/composition/server";
 import { ProtocolError } from "@/lib/protocol/errors";
+import { AgentTokenError, looksLikeJwt, verifyAgentToken } from "@/lib/admetos/agent-token";
+import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
 
 function createRepositories() {
   return !runtimeFlags.useMocks && runtimeFlags.hasConvex
@@ -25,6 +27,7 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
     return getServerApp();
   }
   const repositories = createRepositories();
+  if (looksLikeJwt(bearer)) return { ctx: await admetosAgentContext(bearer, repositories), services: createBoundedServices(repositories) };
   const token = await repositories.agentTokens.findByHash(hashAgentToken(bearer));
   if (!token || token.revokedAt) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
   await repositories.agentTokens.touchLastUsed(token.id);
@@ -40,6 +43,34 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
     systemScope: token.systemId
   };
   return { ctx, services: createBoundedServices(repositories) };
+}
+
+/**
+ * An agent Govern verified, acting with an Admetos agent token (docs/admetos.md "Agent tokens"). It
+ * acts in the workspace that mirrors its org, with the capabilities its scopes grant, and is recorded
+ * as `admetos:<agent id>`. Without Admetos configured, or for an org no workspace mirrors, it is refused.
+ */
+async function admetosAgentContext(bearer: string, repositories: ReturnType<typeof createRepositories>): Promise<AppContext> {
+  const runtime = await admetosRuntime();
+  if (runtime.status !== "ready") throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  let verified;
+  try {
+    verified = await verifyAgentToken(bearer, { jwks: runtime.value.jwks, issuer: runtime.value.config.issuer });
+  } catch (error) {
+    logAdmetos("agent token refused", error instanceof AgentTokenError ? error.reason : "error");
+    throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  }
+  const workspace = await runtime.value.store.workspaceForOrg(verified.orgId);
+  if (!workspace) throw new ProtocolError("PERMISSION_DENIED", "No workspace mirrors this organization.", 403);
+  return {
+    userId: workspace.ownerId,
+    workspaceId: workspace.id,
+    role: verified.canWrite ? "Editor" : "Viewer",
+    plan: await repositories.entitlements.getPlan(workspace.id),
+    actorType: "agent",
+    actorId: `admetos:${verified.agent.id}`,
+    capabilities: verified.capabilities
+  };
 }
 
 export function requireCapability(ctx: AppContext, capability: AgentCapability, systemId?: string) {

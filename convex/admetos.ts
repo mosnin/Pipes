@@ -146,3 +146,22 @@ export const consumeAdmetosLogoutToken = mutation({
     return consumeLogoutToken(convexRepo(ctx), { issuer: args.issuer, jti: args.jti, expiresAt: args.expiresAt }, Date.now());
   }
 });
+
+// The workspace that mirrors an Admetos org: where an agent token for that org acts.
+export const workspaceForOrg = mutation({
+  args: { orgId: v.string() },
+  handler: async (ctx, args) => {
+    const workspace = await ctx.db.query("workspaces").withIndex("by_admetos_org", (q) => q.eq("admetosOrgId", args.orgId)).first();
+    return workspace ? { id: String(workspace._id), ownerId: String(workspace.ownerId) } : null;
+  }
+});
+
+// The Admetos org a workspace mirrors, if any: where its events are published.
+export const orgOfWorkspace = mutation({
+  args: { workspaceId: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("workspaces", args.workspaceId);
+    const workspace = id ? await ctx.db.get(id) : null;
+    return workspace?.admetosOrgId ?? null;
+  }
+});

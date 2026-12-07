@@ -90,7 +90,12 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
     session: (id) => activeSession(repo, id, now()),
     endSession: (id) => endSession(repo, id, now()),
     revoke: (input) => revoke(repo, input, now()),
-    consumeLogoutToken: (input) => consumeLogoutToken(repo, input, now())
+    consumeLogoutToken: (input) => consumeLogoutToken(repo, input, now()),
+    workspaceForOrg: async (orgId) => {
+      const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
+      return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
+    },
+    orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null
   };
 }
 
@@ -396,8 +401,14 @@ describe("manifest and deploy guard", () => {
   it("is the pipes app, https only, and points at this app's routes", () => {
     expect(manifest.manifestVersion).toBe(1);
     expect(manifest.id).toBe("pipes");
-    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read"]);
-    const urls = [manifest.homepage, manifest.publisher.url, ...manifest.auth.redirectUris, ...manifest.auth.postLogoutRedirectUris, manifest.auth.backchannelLogoutUri];
+    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "context:read", "context:write"]);
+    expect(manifest.auth.agents.scopes).toEqual(["context:read", "context:write"]);
+    expect(new URL(manifest.homepage).host).toBe("pipes.admetos.org");
+    for (const o of manifest.objects) {
+      expect(o.url.split("{id}")).toHaveLength(2);
+      expect(new URL(o.url.replace("{id}", "x")).host).toBe("pipes.admetos.org");
+    }
+    const urls = [manifest.homepage, manifest.publisher.url, ...manifest.objects.map((o: { url: string }) => o.url.replace("{id}", "x")), ...manifest.auth.redirectUris, ...manifest.auth.postLogoutRedirectUris, manifest.auth.backchannelLogoutUri];
     for (const u of urls) expect(new URL(u).protocol).toBe("https:");
     expect(new URL(manifest.auth.redirectUris[0]).pathname).toBe(ADMETOS_CALLBACK_PATH);
     expect(new URL(manifest.auth.backchannelLogoutUri).pathname).toBe(ADMETOS_BACKCHANNEL_PATH);
