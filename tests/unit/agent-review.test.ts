@@ -149,3 +149,32 @@ describe("agent review diff + selective flow", () => {
     expect(proposals.find((row) => row.id === noOp.id)?.status).toBe("rejected");
   });
 });
+
+describe("batch review is an approval", () => {
+  it("refuses Editors and below, applying and rejecting nothing, and lets Owners and Admins decide", async () => {
+    const repos = createMockRepositories();
+    const runService = new AgentRunService(repos);
+    const systemId = (await repos.systems.list(ctx.workspaceId))[0]!.id;
+    const session = await runService.createSession(ctx as never, { systemId, title: "Batch roles" });
+    const run = (await runService.createRun(ctx as never, { sessionId: session.id, systemId, message: "review" })).run;
+    const note = await repos.agentBuilder.addProposal({
+      runId: run.id, sessionId: session.id, workspaceId: ctx.workspaceId, targetSystemId: systemId, actionId: "a9", actionType: "add_annotation",
+      actor: { actorType: "user", actorId: ctx.userId, workspaceId: ctx.workspaceId }, payload: { actionType: "add_annotation", body: "note", nodeId: "n_input" },
+      rationale: "annotate", riskClass: "safe_auto_apply", applyMode: "auto_apply", sequence: 1, validationStatus: "valid", status: "pending_review", proposedAt: now()
+    });
+    await repos.agentBuilder.addProposalBatch({ runId: run.id, workspaceId: ctx.workspaceId, systemId, stage: "propose_actions", summary: "batch", rationale: "review", proposalIds: [note.id], status: "review_required", createdAt: now(), updatedAt: now() });
+    const batch = (await repos.agentBuilder.listProposalBatches({ runId: run.id }))[0]!;
+
+    for (const role of ["Editor", "Commenter", "Viewer"]) {
+      for (const decision of ["approve_all", "reject_all"] as const) {
+        await expect(runService.reviewBatchSelection({ ...ctx, role } as never, { runId: run.id, batchId: batch.id, decision })).rejects.toThrow("final_approval_requires_owner_or_admin");
+      }
+    }
+    expect((await runService.listProposals(ctx as never, { runId: run.id })).find((p) => p.id === note.id)?.status).toBe("pending_review");
+    expect(await runService.listAppliedActions(ctx as never, { runId: run.id })).toHaveLength(0);
+
+    const result = await runService.reviewBatchSelection({ ...ctx, role: "Admin" } as never, { runId: run.id, batchId: batch.id, decision: "approve_all" });
+    expect(result.status).toBe("applied");
+    expect((await runService.listAppliedActions(ctx as never, { runId: run.id })).some((row) => row.proposalId === note.id)).toBe(true);
+  });
+});
