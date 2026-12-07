@@ -1,6 +1,7 @@
 import { store, type AdmetosSubscriptionRow, type DbShape } from "@/lib/convex/store";
 import {
   ACCOUNTS_ACTOR_ID,
+  FORMER_MEMBER,
   activeSession,
   applyMemberEvent,
   consumeLogoutToken,
@@ -180,6 +181,45 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
     },
     async audit(row, now) {
       db.audits.push({ id: store.createId("aud"), actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: row.workspaceId, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    },
+    async eraseInWorkspace(workspaceId, userId, now) {
+      let count = 0;
+      for (const f of db.feedback ?? []) {
+        if (f.workspaceId !== workspaceId || f.createdBy !== userId || f.userEmail === undefined) continue;
+        delete f.userEmail;
+        count += 1;
+      }
+      const email = db.users.find((u) => u.id === userId)?.email.toLowerCase();
+      for (const i of db.invites ?? []) {
+        if (!email || i.workspaceId !== workspaceId || i.status !== "pending" || i.email.toLowerCase() !== email) continue;
+        i.status = "canceled";
+        i.canceledAt = iso(now);
+        count += 1;
+      }
+      return count;
+    },
+    async sharedMemberships(userId) {
+      return db.memberships.filter((m) => {
+        if (m.userId !== userId) return false;
+        const w = db.workspaces.find((x) => x.id === m.workspaceId);
+        return !w || w.ownerId !== userId || Boolean(w.admetosOrgId);
+      }).length;
+    },
+    async eraseAccount(externalId, userId, now) {
+      const user = db.users.find((u) => u.id === userId);
+      if (user) {
+        user.name = FORMER_MEMBER;
+        user.email = "";
+      }
+      for (const s of db.admetosSessions) {
+        if (s.externalId !== externalId) continue;
+        if (s.revokedAt === null) s.revokedAt = now;
+        s.email = "";
+        s.name = FORMER_MEMBER;
+      }
+      for (const t of db.agentTokens) {
+        if (t.createdByUserId === userId && !t.revokedAt) t.revokedAt = iso(now);
+      }
     }
   };
 }

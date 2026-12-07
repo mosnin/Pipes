@@ -4,7 +4,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { applyMemberEvent, signIn } from "@/lib/admetos/core";
-import { CONSUMED_EVENT_TYPES, MEMBER_REMOVED, MEMBER_ROLE_CHANGED, admetosConsumerConfig, memberChange, parseEnvelope, receiveDelivery, sealSecret, secretAad, signWebhook, type InboundStore } from "@/lib/admetos/inbound";
+import { CONSUMED_EVENT_TYPES, MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED, admetosConsumerConfig, memberChange, parseEnvelope, receiveDelivery, sealSecret, secretAad, signWebhook, type InboundStore } from "@/lib/admetos/inbound";
 import { dbMemberRepo, dbRepo } from "@/lib/admetos/store";
 import { store as mockStore, type DbShape } from "@/lib/convex/store";
 import { createMockRepositories } from "@/lib/repositories/mock";
@@ -218,12 +218,87 @@ describe("Accounts' member events", () => {
     expect(await call().catch((e: unknown) => e)).toMatchObject({ code: "AUTH_INVALID", status: 401 });
   });
 
+  const erasure = (subject: string, data: Record<string, unknown> = {}, over: Record<string, unknown> = {}) =>
+    envelope(PERSON_ERASED, subject, { memberId: undefined, role: undefined, previousRole: undefined, ...data }, over);
+
+  it("a signed erasure ends the membership and the person's data in that org, and the account once no org holds them", async () => {
+    const w = await world();
+    (w.db as unknown as { feedback: unknown[] }).feedback = [
+      { id: "fb_bo", workspaceId: w.workspaceId, createdBy: w.boId, actorType: "user", actorId: w.boId, category: "bug", severity: "low", summary: "s", details: "d", page: "/", userEmail: "bo@example.com", status: "new", createdAt: "", updatedAt: "" },
+      { id: "fb_bo_other", workspaceId: w.otherWorkspaceId, createdBy: w.boId, actorType: "user", actorId: w.boId, category: "bug", severity: "low", summary: "s", details: "d", page: "/", userEmail: "bo@example.com", status: "new", createdAt: "", updatedAt: "" }
+    ];
+    (w.db as unknown as { invites: unknown[] }).invites = [{ id: "inv_bo", workspaceId: w.workspaceId, email: "Bo@example.com", role: "Editor", token: "t", status: "pending", createdAt: "", expiresAt: "" }];
+    const body = erasure("sub_bo");
+    expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.member(w.boId)).toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boSession)?.revokedAt).not.toBeNull();
+    expect(w.db.feedback.find((f) => f.id === "fb_bo")?.userEmail).toBeUndefined();
+    expect(w.db.feedback.find((f) => f.id === "fb_bo_other")?.userEmail).toBe("bo@example.com");
+    expect(w.db.invites[0].status).toBe("canceled");
+    // Still in org_2's workspace: the account, that membership and its session stay.
+    const bo = () => w.db.users.find((u) => u.id === w.boId)!;
+    expect(bo()).toMatchObject({ name: "Bo", email: "bo@example.com" });
+    expect(w.member(w.boId, w.otherWorkspaceId)).not.toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).toBeNull();
+    expect(w.db.audits.map((a) => a.action)).toEqual(["member.removed", "person.erased"]);
+
+    // Org_2's erasure arrives: now nothing holds them, and the account is erased.
+    const other = erasure("sub_bo", { org: "org_2" }, { orgid: "org_2" });
+    expect(await receiveDelivery(cfg, w.store, other, await signed(other, SECRETS.org_2))).toEqual({ status: 204, outcome: "applied" });
+    expect(bo()).toMatchObject({ name: "Former member", email: "" });
+    expect(w.db.admetosSessions.filter((s) => s.subject === "sub_bo").every((s) => s.revokedAt !== null && s.email === "" && s.name === "Former member")).toBe(true);
+    expect(w.db.agentTokens.filter((t) => t.createdByUserId === w.boId).every((t) => t.revokedAt)).toBe(true);
+    // Ada is untouched.
+    expect(w.db.users.find((u) => u.id === w.adaId)).toMatchObject({ name: "Ada", email: "ada@example.com" });
+    expect(w.member(w.adaId)).not.toBeNull();
+  });
+
+  it("an erasure replayed changes nothing", async () => {
+    const w = await world();
+    const body = erasure("sub_bo");
+    const signature = await signed(body);
+    await receiveDelivery(cfg, w.store, body, signature);
+    w.db.memberships.push({ id: "mem_back", workspaceId: w.workspaceId, userId: w.boId, role: "Editor", createdAt: "" });
+    expect(await receiveDelivery(cfg, w.store, body, signature)).toEqual({ status: 204, outcome: "duplicate" });
+    expect(w.member(w.boId)).not.toBeNull();
+    expect(w.db.audits).toHaveLength(2);
+  });
+
+  it("another org's erasure touches nothing in this org", async () => {
+    const w = await world();
+    // Ada is in no workspace of org_2's: nothing of hers moves.
+    const foreign = erasure("sub_ada", { org: "org_2" }, { orgid: "org_2" });
+    expect((await receiveDelivery(cfg, w.store, foreign, await signed(foreign))).status).toBe(401);
+    expect(await receiveDelivery(cfg, w.store, foreign, await signed(foreign, SECRETS.org_2))).toEqual({ status: 204, outcome: "no_member" });
+    expect(w.member(w.adaId)).not.toBeNull();
+    expect(w.db.users.find((u) => u.id === w.adaId)).toMatchObject({ name: "Ada", email: "ada@example.com" });
+    expect(w.db.admetosSessions.every((s) => s.revokedAt === null)).toBe(true);
+    // Bo erased in org_2 keeps org_1.
+    const bo = erasure("sub_bo", { org: "org_2" }, { orgid: "org_2" });
+    await receiveDelivery(cfg, w.store, bo, await signed(bo, SECRETS.org_2));
+    expect(w.member(w.boId)).not.toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boSession)?.revokedAt).toBeNull();
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeUndefined();
+  });
+
+  it("an erasure before member.removed still ends access, and the removal after it does nothing", async () => {
+    const w = await world();
+    const erased = erasure("sub_bo");
+    await receiveDelivery(cfg, w.store, erased, await signed(erased));
+    expect(w.member(w.boId)).toBeNull();
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeTruthy();
+    const removed = envelope(MEMBER_REMOVED, "sub_bo");
+    expect(await receiveDelivery(cfg, w.store, removed, await signed(removed))).toEqual({ status: 204, outcome: "no_member" });
+  });
+
   it("acts only on Accounts events whose payload and subject agree with the envelope", () => {
     const read = (b: string) => memberChange(parseEnvelope(b)!);
     expect(read(envelope(MEMBER_REMOVED, "sub_bo", { reason: "left" }))).toEqual({ kind: "removed", subject: "sub_bo", role: "member", reason: "left" });
     expect(read(envelope(MEMBER_REMOVED, "sub_bo", {}, { source: "adm://govern" }))).toBeNull();
     expect(read(envelope(MEMBER_REMOVED, "sub_bo", {}, { subject: "urn:admetos:accounts:person:sub_ada" }))).toBeNull();
     expect(read(envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: "agent" }))).toBeNull();
+    expect(read(erasure("sub_bo"))).toEqual({ kind: "erased", subject: "sub_bo" });
+    expect(read(erasure("sub_bo", { org: "org_2" }))).toBeNull();
   });
 
   it("is off, and the route answers 404, without the sealing key", async () => {

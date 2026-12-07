@@ -156,10 +156,14 @@ export async function consumeLogoutToken(
 /** What one Accounts member event asks (`memberChange` in ./inbound.ts), or null to acknowledge and ignore. */
 export type MemberEventChange =
   | { kind: "removed"; subject: string; role: AdmetosRole; reason: "removed" | "left" }
-  | { kind: "role_changed"; subject: string; role: AdmetosRole };
+  | { kind: "role_changed"; subject: string; role: AdmetosRole }
+  | { kind: "erased"; subject: string };
 
 export type MemberEventInput = { issuer: string; orgId: string; eventId: string; type: string; change: MemberEventChange | null };
-export type MemberEventResult = { outcome: "applied" | "duplicate" | "no_member" | "ignored"; sessions?: number; tokens?: number };
+export type MemberEventResult = { outcome: "applied" | "duplicate" | "no_member" | "ignored"; sessions?: number; tokens?: number; erased?: boolean };
+
+/** The name an erased person's work shows. */
+export const FORMER_MEMBER = "Former member";
 
 export interface AdmetosMemberRepo {
   /** Records (org, event id); false when it was already recorded. Same transaction as the change. */
@@ -176,6 +180,19 @@ export interface AdmetosMemberRepo {
   /** Revokes the agent tokens this user created in this workspace. */
   revokeCreatedTokens(workspaceId: string, userId: string, now: number): Promise<number>;
   audit(row: { workspaceId: string; action: string; targetId: string; metadata: string }, now: number): Promise<void>;
+  /**
+   * person.erased, in this workspace: the email on their feedback is dropped
+   * and pending invites to their address are canceled. Returns rows changed.
+   */
+  eraseInWorkspace(workspaceId: string, userId: string, now: number): Promise<number>;
+  /** Memberships they still hold in an org's workspace or in someone else's (their own personal workspace does not count). */
+  sharedMemberships(userId: string): Promise<number>;
+  /**
+   * person.erased, once no shared membership is left: the account is named
+   * FORMER_MEMBER with no email, every Admetos session ends and is scrubbed of
+   * their name and email, and every agent token they created is revoked.
+   */
+  eraseAccount(externalId: string, userId: string, now: number): Promise<void>;
 }
 
 /** The actor recorded for a change Admetos Accounts made. */
@@ -191,6 +208,11 @@ export const ACCOUNTS_ACTOR_ID = "admetos:accounts";
  * and account stay, so signing in through another org still works.
  * role_changed: an existing membership there gets the role signing in would
  * give (ROLE_FROM_ADMETOS). It never creates a membership.
+ * erased (they deleted their Admetos account): the removal above, whichever of
+ * the two arrives first, then their personal data in that workspace goes, and
+ * once they hold no membership in an org's workspace or anyone else's, the
+ * account is erased. Work they authored keeps its author id and shows
+ * FORMER_MEMBER; their own personal workspace stays.
  */
 export async function applyMemberEvent(repo: AdmetosMemberRepo, input: MemberEventInput, now: number): Promise<MemberEventResult> {
   if (!(await repo.recordInboundEvent({ orgId: input.orgId, eventId: input.eventId, type: input.type.slice(0, 200) }, now))) return { outcome: "duplicate" };
@@ -213,7 +235,15 @@ export async function applyMemberEvent(repo: AdmetosMemberRepo, input: MemberEve
   if (current) await repo.removeMembership(workspace.id, userId);
   const sessions = await repo.revokeWorkspaceSessions({ issuer: input.issuer, subject: change.subject, workspaceId: workspace.id }, now);
   const tokens = await repo.revokeCreatedTokens(workspace.id, userId, now);
-  if (!current && sessions === 0 && tokens === 0) return { outcome: "no_member" };
-  await repo.audit({ workspaceId: workspace.id, action: "member.removed", targetId: userId, metadata: JSON.stringify({ via: "admetos_accounts", reason: change.reason, role: current, sessions, tokens, eventId: input.eventId }) }, now);
-  return { outcome: "applied", sessions, tokens };
+  const reason = change.kind === "erased" ? "erased" : change.reason;
+  const removed = Boolean(current) || sessions > 0 || tokens > 0;
+  if (removed) await repo.audit({ workspaceId: workspace.id, action: "member.removed", targetId: userId, metadata: JSON.stringify({ via: "admetos_accounts", reason, role: current, sessions, tokens, eventId: input.eventId }) }, now);
+  if (change.kind !== "erased") return removed ? { outcome: "applied", sessions, tokens } : { outcome: "no_member" };
+
+  const changed = await repo.eraseInWorkspace(workspace.id, userId, now);
+  const erased = (await repo.sharedMemberships(userId)) === 0;
+  if (!removed && changed === 0 && !erased) return { outcome: "no_member" };
+  if (erased) await repo.eraseAccount(identity!.externalId, userId, now);
+  await repo.audit({ workspaceId: workspace.id, action: "person.erased", targetId: userId, metadata: JSON.stringify({ via: "admetos_accounts", account: erased, rows: changed, eventId: input.eventId }) }, now);
+  return { outcome: "applied", sessions, tokens, erased };
 }

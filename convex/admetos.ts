@@ -3,6 +3,7 @@ import { serverMutation as mutation } from "./_server";
 import { v } from "convex/values";
 import {
   ACCOUNTS_ACTOR_ID,
+  FORMER_MEMBER,
   activeSession,
   applyMemberEvent as applyMemberEventCore,
   consumeLogoutToken,
@@ -237,6 +238,48 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
       const w = workspaceDoc(row.workspaceId);
       if (!w) return;
       await ctx.db.insert("audit_events", { actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: w, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    },
+    async eraseInWorkspace(workspaceId, userId, now) {
+      const w = workspaceDoc(workspaceId);
+      const u = userDoc(userId);
+      if (!w || !u) return 0;
+      let count = 0;
+      for (const f of await ctx.db.query("feedback_items").withIndex("by_workspace", (q) => q.eq("workspaceId", w)).take(2000)) {
+        if (f.createdBy !== u || f.userEmail === undefined) continue;
+        await ctx.db.patch(f._id, { userEmail: undefined, updatedAt: iso(now) });
+        count += 1;
+      }
+      const email = (await ctx.db.get(u))?.email?.toLowerCase();
+      if (email) {
+        for (const i of await ctx.db.query("system_invites").withIndex("by_workspace", (q) => q.eq("workspaceId", w)).take(2000)) {
+          if (i.status !== "pending" || i.email.toLowerCase() !== email) continue;
+          await ctx.db.patch(i._id, { status: "canceled", canceledAt: iso(now) });
+          count += 1;
+        }
+      }
+      return count;
+    },
+    async sharedMemberships(userId) {
+      const u = userDoc(userId);
+      if (!u) return 0;
+      let count = 0;
+      for (const m of await ctx.db.query("workspace_members").withIndex("by_user", (q) => q.eq("userId", u)).take(500)) {
+        const w = await ctx.db.get(m.workspaceId);
+        if (!w || w.ownerId !== u || w.admetosOrgId) count += 1;
+      }
+      return count;
+    },
+    async eraseAccount(externalId, userId, now) {
+      const u = userDoc(userId);
+      if (u) await ctx.db.patch(u, { name: FORMER_MEMBER, email: "", updatedAt: iso(now) });
+      for (const s of await ctx.db.query("admetos_sessions").withIndex("by_external", (q) => q.eq("externalId", externalId)).take(1000)) {
+        await ctx.db.patch(s._id, { revokedAt: s.revokedAt ?? now, email: "", name: FORMER_MEMBER });
+      }
+      if (u) {
+        for (const t of await ctx.db.query("agent_tokens").withIndex("by_creator", (q) => q.eq("createdByUserId", u)).take(1000)) {
+          if (!t.revokedAt) await ctx.db.patch(t._id, { revokedAt: iso(now) });
+        }
+      }
     }
   };
 }
@@ -245,7 +288,8 @@ const role = v.union(v.literal("owner"), v.literal("admin"), v.literal("member")
 const change = v.union(
   v.null(),
   v.object({ kind: v.literal("removed"), subject: v.string(), role, reason: v.union(v.literal("removed"), v.literal("left")) }),
-  v.object({ kind: v.literal("role_changed"), subject: v.string(), role })
+  v.object({ kind: v.literal("role_changed"), subject: v.string(), role }),
+  v.object({ kind: v.literal("erased"), subject: v.string() })
 );
 
 export const applyMemberEvent = mutation({

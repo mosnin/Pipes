@@ -139,8 +139,9 @@ leaves the deployment.
 
 ## Leaving an org
 
-Pipes consumes `com.admetos.accounts.member.removed` and
-`com.admetos.accounts.member.role_changed`, so a person removed from an org in
+Pipes consumes `com.admetos.accounts.member.removed`,
+`com.admetos.accounts.member.role_changed` and
+`com.admetos.accounts.person.erased`, so a person removed from an org in
 Admetos loses its workspace at once rather than when their session runs out.
 
 - **Subscriptions.** On only when the bus settings and
@@ -150,8 +151,8 @@ Admetos loses its workspace at once rather than when their session runs out.
   `src/lib/admetos/subscriptions.ts` creates them (`POST /v1/subscriptions`,
   machine token with `events:subscribe`), seals each once-returned signing
   secret (AES-256-GCM, additional data `<org>/<subscription>`) and deletes
-  subscriptions whose secret it no longer holds. The manifest declares both
-  types in `events.subscribes`.
+  subscriptions whose secret it no longer holds. The manifest declares the
+  same types in `events.subscribes`.
 - **Delivery.** `src/lib/admetos/inbound.ts` checks `admetos-signature`
   (HMAC-SHA256 over `t.body`, a 5-minute window, constant time, against every
   secret held for the org); every refusal is 401. It requires `data.org` to
@@ -166,6 +167,15 @@ Admetos loses its workspace at once rather than when their session runs out.
 - **Role changed.** Sets the role of a membership Pipes already holds, mapped
   as signing in would. It never creates a membership. Audited as
   `member.role_changed`.
+- **Erased.** The person deleted their Admetos account. Pipes does the removal
+  above (whichever of the two events arrives first), drops the email on their
+  feedback in that workspace and cancels pending invites to their address
+  there, audited as `person.erased`. Once they hold no membership in an org's
+  workspace or anyone else's, the account is named "Former member" with no
+  email, every Admetos session ends and loses their name and email, and every
+  agent token they created is revoked. Systems, comments and versions they
+  authored keep their author id and show "Former member"; their own personal
+  workspace stays.
 
 ## Ownerless workspaces
 

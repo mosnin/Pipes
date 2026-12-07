@@ -5,7 +5,7 @@
 // subscriptions that deliver the events; src/app/api/auth/admetos/events/route.ts
 // is the endpoint.
 //
-// Pipes consumes two Accounts events, so a person removed from an org loses
+// Pipes consumes three Accounts events, so a person removed from an org loses
 // its workspace the moment Accounts says so, not when their session runs out:
 //
 //   com.admetos.accounts.member.removed       their membership in the workspace
@@ -13,6 +13,8 @@
 //     agent tokens they created there
 //   com.admetos.accounts.member.role_changed  an existing membership there gets
 //     the role signing in would give; never a new one
+//   com.admetos.accounts.person.erased        they deleted their Admetos
+//     account: the removal above, then their personal data is erased
 //
 // Inert unless the bus is configured (ADMETOS_EVENTS_URL, ADMETOS_ISSUER,
 // ADMETOS_CLIENT_ID, ADMETOS_CLIENT_SECRET) AND ADMETOS_WEBHOOK_SECRET_KEY
@@ -23,8 +25,9 @@ import { admetosBusConfig, type AdmetosBusConfig } from "./bus";
 
 export const MEMBER_REMOVED = "com.admetos.accounts.member.removed";
 export const MEMBER_ROLE_CHANGED = "com.admetos.accounts.member.role_changed";
+export const PERSON_ERASED = "com.admetos.accounts.person.erased";
 /** What Pipes subscribes to, one subscription per type per org. Must equal the manifest's `events.subscribes`. */
-export const CONSUMED_EVENT_TYPES = [MEMBER_REMOVED, MEMBER_ROLE_CHANGED] as const;
+export const CONSUMED_EVENT_TYPES = [MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED] as const;
 
 const ACCOUNTS_SOURCE = "adm://accounts";
 const ROLES = ["owner", "admin", "member"] as const;
@@ -182,7 +185,8 @@ export function parseEnvelope(rawBody: string): InboundEnvelope | null {
 
 export type MemberChange =
   | { kind: "removed"; subject: string; role: OrgRole; reason: "removed" | "left" }
-  | { kind: "role_changed"; subject: string; role: OrgRole };
+  | { kind: "role_changed"; subject: string; role: OrgRole }
+  | { kind: "erased"; subject: string };
 
 /**
  * What an Accounts member event asks of Pipes, or null: not from Accounts,
@@ -190,12 +194,13 @@ export type MemberChange =
  * or a role Accounts does not define.
  */
 export function memberChange(e: InboundEnvelope): MemberChange | null {
-  if (e.type !== MEMBER_REMOVED && e.type !== MEMBER_ROLE_CHANGED) return null;
+  if (e.type !== MEMBER_REMOVED && e.type !== MEMBER_ROLE_CHANGED && e.type !== PERSON_ERASED) return null;
   if (e.source !== ACCOUNTS_SOURCE) return null;
   const d = e.data;
   const id = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 128;
   if (!id(d.org) || d.org !== e.orgid || !id(d.userId)) return null;
   if (e.subject !== `urn:admetos:accounts:person:${d.userId}`) return null;
+  if (e.type === PERSON_ERASED) return { kind: "erased", subject: d.userId };
   if (typeof d.role !== "string" || !(ROLES as readonly string[]).includes(d.role)) return null;
   const role = d.role as OrgRole;
   if (e.type === MEMBER_ROLE_CHANGED) return { kind: "role_changed", subject: d.userId, role };
@@ -207,7 +212,7 @@ export function memberChange(e: InboundEnvelope): MemberChange | null {
 
 export type MemberOutcome = "applied" | "duplicate" | "no_member" | "ignored";
 
-export type ApplyResult = { outcome: MemberOutcome; sessions?: number; tokens?: number };
+export type ApplyResult = { outcome: MemberOutcome; sessions?: number; tokens?: number; erased?: boolean };
 
 export interface InboundStore {
   /** Sealed secrets of this org's subscriptions. */

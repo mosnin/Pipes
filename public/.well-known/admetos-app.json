@@ -54,6 +54,10 @@
       {
         "filter": "com.admetos.accounts.member.role_changed",
         "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.person.erased",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
       }
     ]
   },
