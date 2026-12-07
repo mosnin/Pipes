@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { appOrigin, ADMETOS_EVENTS_PATH } from "./config";
-import { BusTokenCache, machineToken, type PublishDeps } from "./bus";
+import { BusTokenCache, machineToken, timedFetch, type PublishDeps } from "./bus";
+import { childTraceparent, traceIdOf } from "./trace";
 import { CONSUMED_EVENT_TYPES, admetosConsumerConfig, sealSecret, secretAad, type AdmetosConsumerConfig } from "./inbound";
 import { logAdmetos } from "./server";
 import type { AdmetosStore } from "./store";
@@ -23,7 +24,6 @@ import type { AdmetosStore } from "./store";
  */
 
 const tokens = new BusTokenCache();
-const TIMEOUT_MS = 10_000;
 
 type EnvSource = Record<string, string | undefined>;
 
@@ -35,20 +35,19 @@ export function webhookEndpoint(source: EnvSource = process.env): string {
 type Remote = { id: string; filter: string; endpoint: string; status?: string };
 export type EnsureResult = { ok: false; reason: string } | { ok: true; kept: string[]; created: string[]; removed: string[] };
 
-async function call(deps: PublishDeps, cfg: AdmetosConsumerConfig, token: string, method: "GET" | "POST" | "DELETE", path: string, body?: unknown): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-  try {
-    return await deps.fetch(`${cfg.eventsUrl}${path}`, {
+/** One subscriptions API call, as a span of `trace` (timedFetch: deadline, traceparent, log line). */
+async function call(deps: PublishDeps, cfg: AdmetosConsumerConfig, token: string, trace: string, method: "GET" | "POST" | "DELETE", path: string, body?: unknown): Promise<Response> {
+  return await timedFetch(
+    deps.fetch,
+    `${cfg.eventsUrl}${path}`,
+    {
       method,
       redirect: "error",
-      signal: controller.signal,
       headers: { authorization: `Bearer ${token}`, accept: "application/json", ...(body ? { "content-type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined
-    });
-  } finally {
-    clearTimeout(timer);
-  }
+    },
+    trace
+  );
 }
 
 export async function ensureSubscriptions(
@@ -57,11 +56,14 @@ export async function ensureSubscriptions(
 ): Promise<EnsureResult> {
   const { cfg, store, endpoint } = opts;
   const deps = opts.deps ?? { fetch, now: Date.now, cache: tokens };
-  const tok = await machineToken(cfg, orgId, deps, "events:subscribe");
-  if (!tok.ok) return { ok: false, reason: tok.outcome.kind === "published" ? "no token" : tok.outcome.reason };
+  // One run, one trace: the token mint and every subscriptions call share its id, and so does a failure reason.
+  const trace = childTraceparent();
+  const failed = (reason: string): EnsureResult => ({ ok: false, reason: `${reason} (trace=${traceIdOf(trace)})` });
+  const tok = await machineToken(cfg, orgId, deps, "events:subscribe", trace);
+  if (!tok.ok) return failed(tok.outcome.kind === "published" ? "no token" : tok.outcome.reason);
   try {
-    const listed = await call(deps, cfg, tok.token, "GET", "/v1/subscriptions");
-    if (!listed.ok) return { ok: false, reason: `list: HTTP ${listed.status}` };
+    const listed = await call(deps, cfg, tok.token, trace, "GET", "/v1/subscriptions");
+    if (!listed.ok) return failed(`list: HTTP ${listed.status}`);
     const remote = (((await listed.json().catch(() => ({}))) as { subscriptions?: Remote[] }).subscriptions ?? []).filter((s) => (CONSUMED_EVENT_TYPES as readonly string[]).includes(s.filter));
     const held = await store.subscriptions(orgId);
     const kept: string[] = [];
@@ -76,16 +78,16 @@ export async function ensureSubscriptions(
           continue;
         }
         // A subscription whose secret Pipes does not hold delivers events it can only refuse.
-        const del = await call(deps, cfg, tok.token, "DELETE", `/v1/subscriptions/${encodeURIComponent(sub.id)}`);
-        if (!del.ok && del.status !== 404) return { ok: false, reason: `delete ${filter}: HTTP ${del.status}` };
+        const del = await call(deps, cfg, tok.token, trace, "DELETE", `/v1/subscriptions/${encodeURIComponent(sub.id)}`);
+        if (!del.ok && del.status !== 404) return failed(`delete ${filter}: HTTP ${del.status}`);
         removed.push(sub.id);
         await store.forgetSubscription(orgId, sub.id);
       }
       if (have) continue;
-      const res = await call(deps, cfg, tok.token, "POST", "/v1/subscriptions", { filter, endpoint });
-      if (!res.ok) return { ok: false, reason: `create ${filter}: HTTP ${res.status}` };
+      const res = await call(deps, cfg, tok.token, trace, "POST", "/v1/subscriptions", { filter, endpoint });
+      if (!res.ok) return failed(`create ${filter}: HTTP ${res.status}`);
       const made = (await res.json().catch(() => ({}))) as { id?: unknown; secret?: unknown };
-      if (typeof made.id !== "string" || typeof made.secret !== "string" || !made.id || !made.secret) return { ok: false, reason: `create ${filter}: no id or secret` };
+      if (typeof made.id !== "string" || typeof made.secret !== "string" || !made.id || !made.secret) return failed(`create ${filter}: no id or secret`);
       const id = made.id.slice(0, 128);
       await store.saveSubscription({ orgId, subscriptionId: id, filter, endpoint, sealedSecret: await sealSecret(cfg.secretKey, made.secret, secretAad(orgId, id)) });
       created.push(id);
@@ -99,7 +101,7 @@ export async function ensureSubscriptions(
     }
     return { ok: true, kept, created, removed };
   } catch (e) {
-    return { ok: false, reason: `subscriptions: ${e instanceof Error ? e.name : "error"}` };
+    return failed(`subscriptions: ${e instanceof Error ? e.name : "error"}`);
   }
 }
 

@@ -134,6 +134,12 @@ leaves the deployment.
   before it expires.
 - **Failures.** Outages retry twice with backoff; a refusal is logged and
   dropped, and a token refusal is remembered for five minutes.
+- **Trace.** Every call to Admetos (token mint, publish, the subscriptions API)
+  sends a W3C `traceparent` and logs one line,
+  `[admetos] METHOD path trace=<id> -> status`. An event's trace id is derived
+  from its envelope id, so its retries share one trace; one `ensure` run is one
+  trace. Inbound events and back-channel logouts log refusals with the trace id
+  of the `traceparent` they arrived with.
 - **Privacy.** The card is the system's name. Never its description, nodes,
   comments or anything an agent wrote into it.
 

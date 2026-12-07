@@ -2,6 +2,7 @@ import { after } from "next/server";
 import { BUS_RETRY_DELAYS_MS, BusTokenCache, admetosBusConfig, publishToBus, type AdmetosBusConfig, type PublishDeps } from "./bus";
 import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope } from "./events-contract";
 import { logAdmetos } from "./server";
+import { traceIdOf, traceparentFor } from "./trace";
 import { convexAdmetosStore, mockAdmetosStore } from "./store";
 
 /**
@@ -41,7 +42,7 @@ export async function deliver(envelope: AdmetosEnvelope, cfg: AdmetosBusConfig, 
     const outcome = await publishToBus(envelope, cfg, deps);
     if (outcome.kind === "published") return true;
     if (outcome.kind === "dropped" || attempt >= BUS_RETRY_DELAYS_MS.length) {
-      logAdmetos("event dropped", `${envelope.type} ${outcome.reason}`);
+      logAdmetos("event dropped", `${envelope.type} ${outcome.reason} trace=${traceIdOf(await traceparentFor(envelope.id))}`);
       return false;
     }
     await sleep(BUS_RETRY_DELAYS_MS[attempt]!);

@@ -9,6 +9,7 @@ import { admetosBusConfig, BusTokenCache } from "@/lib/admetos/bus";
 import { ADMETOS_OBJECTS, ADMETOS_PUBLISHES, envelopeId, LINK_RELATIONS, objectUrn, UNIVERSAL_KINDS } from "@/lib/admetos/events-contract";
 import { announceSystem, deliver, systemEnvelope } from "@/lib/admetos/events";
 import { AGENT_CAPABILITIES } from "@/lib/protocol/tokens";
+import { fetchInTrace, parseTraceparent } from "@/lib/admetos/trace";
 
 const ISSUER = "https://accounts.test";
 const AUDIENCE = "urn:admetos:app:pipes";
@@ -144,6 +145,44 @@ describe("Admetos events", () => {
 
     busAnswers = [400];
     expect(await deliver(env, cfg, { fetch: fake, now: Date.now, cache: new BusTokenCache(), sleep })).toBe(false);
+  });
+});
+
+describe("trace context on Admetos calls", () => {
+  it("sends an event's token mint and every publish attempt in one trace, each call a new span", async () => {
+    const cfg = admetosBusConfig(BUS_ENV)!;
+    const env = (await systemEnvelope("system.created", SYSTEM, { orgOf }))!;
+    const sent: (string | null)[] = [];
+    let busAnswers = [503, 202];
+    const fake = (async (url: string, init?: RequestInit) => {
+      sent.push(new Headers(init?.headers).get("traceparent"));
+      if (String(url).endsWith("/oauth2/token")) return Response.json({ access_token: "machine", expires_in: 300 });
+      return new Response(null, { status: busAnswers.shift() ?? 202 });
+    }) as typeof fetch;
+    expect(await deliver(env, cfg, { fetch: fake, now: Date.now, cache: new BusTokenCache(), sleep: async () => {} })).toBe(true);
+    const parts = sent.map((tp) => parseTraceparent(tp));
+    expect(parts).toHaveLength(3);
+    for (const p of parts) expect(p).not.toBeNull();
+    expect(new Set(parts.map((p) => p!.traceId)).size).toBe(1);
+    expect(new Set(parts.map((p) => p!.spanId)).size).toBe(3);
+    busAnswers = [];
+  });
+
+  it("continues an inbound request's traceparent on calls made for it, each a new span", async () => {
+    const seen: (string | null)[] = [];
+    const fake = (async (_url: string, init?: RequestInit) => {
+      seen.push(new Headers(init?.headers).get("traceparent"));
+      return new Response(null, { status: 204 });
+    }) as typeof fetch;
+    const inbound = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
+    const traced = fetchInTrace(inbound, fake);
+    await traced("https://accounts.admetos.test/oauth2/token", { method: "POST" });
+    await traced("https://accounts.admetos.test/oauth2/token", { method: "POST" });
+    const parts = seen.map((tp) => parseTraceparent(tp)!);
+    expect(parts.map((p) => p.traceId)).toEqual(["4bf92f3577b34da6a3ce929d0e0e4736", "4bf92f3577b34da6a3ce929d0e0e4736"]);
+    expect(parts.map((p) => p.spanId)).not.toContain("00f067aa0ba902b7");
+    expect(parts[0]!.spanId).not.toBe(parts[1]!.spanId);
+    expect(fetchInTrace("garbage", fake)).toBe(fake);
   });
 });
 

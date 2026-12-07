@@ -7,6 +7,7 @@
  * all set, and then only for workspaces that mirror an Admetos org.
  */
 import { EVENTS_AUDIENCE, type AdmetosEnvelope } from "./events-contract";
+import { childTraceparent, TRACEPARENT_HEADER, traceIdOf, traceparentFor } from "./trace";
 
 export type AdmetosBusConfig = { eventsUrl: string; issuer: string; clientId: string; clientSecret: string };
 
@@ -98,11 +99,24 @@ export type PublishDeps = {
   cache: BusTokenCache;
 };
 
-async function timedFetch(doFetch: typeof fetch, url: string, init: RequestInit): Promise<Response> {
+/**
+ * Every call to Admetos: a deadline, a traceparent (a new span of `trace`, or of a new trace), and one log line
+ * naming the call, its trace and its answer, so a failure here can be found on the Admetos side.
+ */
+export async function timedFetch(doFetch: typeof fetch, url: string, init: RequestInit, trace?: string): Promise<Response> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const traceparent = childTraceparent(trace);
+  const headers = new Headers(init.headers);
+  headers.set(TRACEPARENT_HEADER, traceparent);
+  const line = `[admetos] ${init.method ?? "GET"} ${new URL(url).pathname} trace=${traceIdOf(traceparent)}`;
   try {
-    return await doFetch(url, { ...init, signal: controller.signal });
+    const res = await doFetch(url, { ...init, headers, signal: controller.signal });
+    console.log(`${line} -> ${res.status}`);
+    return res;
+  } catch (err) {
+    console.log(`${line} -> failed`);
+    throw err;
   } finally {
     clearTimeout(timer);
   }
@@ -129,7 +143,13 @@ export function busTokenKey(cfg: AdmetosBusConfig, orgId: string, scope: string)
  * A machine token for the bus in one org, with one scope: `events:publish`
  * to publish, `events:subscribe` to manage webhook subscriptions.
  */
-export async function machineToken(cfg: AdmetosBusConfig, orgId: string, deps: PublishDeps, scope: "events:publish" | "events:subscribe" = "events:publish"): Promise<TokenResult> {
+export async function machineToken(
+  cfg: AdmetosBusConfig,
+  orgId: string,
+  deps: PublishDeps,
+  scope: "events:publish" | "events:subscribe" = "events:publish",
+  trace?: string
+): Promise<TokenResult> {
   const key = busTokenKey(cfg, orgId, scope);
   const now = deps.now();
   if (deps.cache.isRefused(key, now)) {
@@ -157,7 +177,7 @@ export async function machineToken(cfg: AdmetosBusConfig, orgId: string, deps: P
         authorization: basicAuth(cfg.clientId, cfg.clientSecret)
       },
       body: body.toString()
-    });
+    }, trace);
   } catch (err) {
     return {
       ok: false,
@@ -190,9 +210,13 @@ export async function machineToken(cfg: AdmetosBusConfig, orgId: string, deps: P
   };
 }
 
-/** One attempt. The caller owns retry scheduling. */
+/**
+ * One attempt. The caller owns retry scheduling. Every attempt at one event runs in one trace, derived from its id
+ * (the bus carries it on to subscribers), so the token mint, the publish and a drop line share an id.
+ */
 export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusConfig, deps: PublishDeps): Promise<PublishOutcome> {
-  const tok = await machineToken(cfg, envelope.orgid, deps);
+  const trace = await traceparentFor(envelope.id);
+  const tok = await machineToken(cfg, envelope.orgid, deps, "events:publish", trace);
   if (!tok.ok) return tok.outcome;
 
   let res: Response;
@@ -204,7 +228,7 @@ export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusCon
         "content-type": "application/json"
       },
       body: JSON.stringify({ events: [envelope] })
-    });
+    }, trace);
   } catch (err) {
     return {
       kind: "retry",
