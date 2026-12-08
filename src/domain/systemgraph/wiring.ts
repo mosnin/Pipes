@@ -39,7 +39,9 @@ const keyOf = (s: Source) => (isOuter(s) ? `outer:${s.outer}` : `${s.box}:${s.po
 
 /**
  * Checks a diagram. Errors: P1 (a wire whose kind, unit or schema does not
- * match), P2 (a material source feeding more than one input), and structural
+ * match), P2 (a material source feeding more than one input), P3 (a drain
+ * fed by anything but an outer drain, or an outer drain feeding an ordinary
+ * input), and structural
  * faults (a missing or unknown port, a box list that disagrees with its wiring).
  * Warning: a material source that feeds nothing, which leaks material and so
  * breaks conservation (law L6) unless an explicit loss is intended.
@@ -68,6 +70,8 @@ export function validateDiagram(d: Diagram): WireProblem[] {
       }
       const why = checkWire(from, input);
       if (why) error("P1", `Rule P1: ${describe(source)} cannot feed box ${k} input ${input.name}. ${why}`);
+      const drainWhy = checkDrain(source, from, input);
+      if (drainWhy) error("P3", `Rule P3: ${describe(source)} cannot feed box ${k} input ${input.name}. ${drainWhy}`);
       count(source);
     }
   });
@@ -99,6 +103,20 @@ export function validateDiagram(d: Diagram): WireProblem[] {
     if (n === 0) problems.push({ code: "material_unconsumed", severity: "warning", message: `${describe(s)} is material and feeds nothing, so what it carries is lost.` });
   }
   return problems;
+}
+
+/**
+ * Rule P3: a drain takes material out, so it is fed only from outside the
+ * diagram, by an outer input that is itself a drain. A box's material output
+ * wired into another box's drain would count the same material as leaving
+ * twice; an outer drain wired into an ordinary input would count leaving
+ * material as arriving. Either way the books (L6) stop balancing.
+ */
+function checkDrain(source: Source, from: PortType, to: PortType): string | null {
+  if (to.drain && !isOuter(source)) return `${to.name} is a drain, and only an outer drain may feed a drain; a box's output may not.`;
+  if (to.drain && !from.drain) return `${to.name} is a drain, and ${from.name} is not.`;
+  if (from.drain && !to.drain) return `${from.name} is a drain and may feed only a drain.`;
+  return null;
 }
 
 export const errorsOf = (problems: WireProblem[]) => problems.filter((p) => p.severity === "error");

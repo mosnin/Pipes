@@ -50,6 +50,18 @@ contains only legal wires".
 **Rule P2 (material fan-out).** A material output feeds at most one input.
 Same module and test.
 
+**Rule P3 (drains).** A material input may be marked a **drain**: the rate it
+is fed at is material leaving the system, as an S1 outflow port is (the
+adapter marks outflow ports this way). A drain is fed only from outside the
+diagram, by an outer input that is itself a drain; a box's material output
+never feeds another box's drain, and an outer drain never feeds an ordinary
+input. Only material inputs may be drains. Without P3 the same material would
+count as leaving twice, or as arriving when it leaves, and L6 would fail.
+Module: `src/domain/systemgraph/wiring.ts` (`checkDrain`). Tests: a refusal
+test in `systemgraph-ports.test.ts`, and the L6 property, which wires drains
+both ways and checks that P3 refuses exactly the box-fed ones and the books
+balance on every diagram it accepts.
+
 ## 2. A system is an open dynamical system
 
 Following Vagner, Spivak and Lerman (dossier §4.1), a **system** with interface
@@ -131,8 +143,18 @@ fast-check, seed 20261208):
 | L2 associativity | `(Φ ∘ₖ Ψ) ∘ⱼ Θ = Φ ∘ₖ (Ψ ∘ⱼ' Θ)` as diagrams, where `j'` is `j` renumbered. | "associativity of substitution" |
 | L3 equivariance | Renumbering the inner boxes and permuting the systems to match gives the same composite. | "equivariance" |
 | L4 algebra | `Φ ∘ₖ Ψ` filled with systems equals `Φ` filled with `Ψ`'s composite in box `k`, as trajectories for every input sequence. This is "nested equals flattened". | "nested simulation equals flattened simulation" |
-| L5 typing | Every composite of legal diagrams is legal (P1, P2 hold after substitution). | "composition preserves typing" |
-| L6 conservation | For material ports, total stock plus total outflow minus total inflow is constant across one composite step, up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). | "material is conserved through composition" |
+| L5 typing | Every composite of legal diagrams is legal (P1, P2, P3 hold after substitution). | "composition preserves typing" |
+| L6 conservation | Over one composite step of length `dt`, the material held inside changes by `dt` times (material in minus material out across the outer ports, with outer drains counted as out, plus the net flow from clouds inside any box), up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). Held material counts stocks and material in transit inside delays. | "material is conserved through composition" |
+
+**Material ports carry rates.** A value on a material port is a rate per unit
+of time (tasks per week, say), never an amount per step; this is the system
+dynamics convention, and it keeps units honest, since the port's unit is the
+stock's unit over time and the same wiring means the same thing at any step
+size. A step of length `dt` moves `dt` times the rate. Every box in one
+composite steps with the same `dt`. The L6 property runs random diagrams of
+finite state machines with `dt` of 0.25, 0.5 or 1, joined to one or two S1
+models through the adapter, each with a third order material delay and its own
+clouds, so transit and boundary flow are both exercised.
 
 Trajectory equality is checked for 200 random input sequences of length 50
 per generated case.
@@ -180,8 +202,23 @@ levels, each instance its own node. A template that instantiates itself must
 carry a depth argument that strictly decreases, and stops at zero (an
 L-system with a depth bound, dossier §7.6).
 
-Checks (S3), `src/domain/systemgraph/recursion.ts`, test
-`systemgraph-recursion.test.ts`:
+How it is built (S3). A node holds exactly one of a primitive `behaviour`, an
+`expansion`, a `ref` to another system's published graph, or an `instance` of a
+template (with an absolute `depth` or, inside a template's own body, `minus`,
+a decrease of at least one). `flattenGraph` names each primitive by its dotted
+path of node ids (`tree.b0.j1`), and a box's depth is the number of segments in
+that path. A template at depth 0 is its base behaviour; above 0 it is its body
+with each self instance one level lower. Instances are built once per template
+and depth, so a depth 12 tree costs twelve builds, not thousands. The modules
+are `recursion.ts` (types, validation, flatten, expand, the reference graph),
+`templates.ts`, `levels.ts` (the level-k view), `version.ts` (content hash)
+and `normalize.ts` (a strict reader for content sent by people and agents,
+which refuses what it cannot read and names the field). The store is the
+service `src/domain/services/system_graph.ts` and the route
+`/api/systems/[systemId]/graph`.
+
+Checks (S3), tests `systemgraph-recursion.test.ts` and
+`systemgraph-version.test.ts`:
 
 - R1: expansion is acyclic (property: random insertions that would create a
   cycle are refused, and nothing else is).
@@ -191,6 +228,15 @@ Checks (S3), `src/domain/systemgraph/recursion.ts`, test
   every primitive belongs to exactly one visible node.
 - R4: L-system generated graphs of depth up to 12 and 10,000 primitives
   flatten in under one second (performance budget).
+- The general flatten agrees with S2 substitution applied by hand, so L4
+  carries over to it, and it agrees with S1 in behaviour: a ring of S1 models
+  joined through their ports and run through `flattenGraph` gives the same
+  trajectory as the S1 Euler run, to a relative 1e-9.
+- A version id is `sgv_` and the first 32 hex characters of the SHA-256 of the
+  canonical content, so it does not change when keys are reordered.
+- Publishing refuses a graph with errors, including a reference that would make
+  a system contain itself across systems, and publishing the same content twice
+  returns the same version.
 
 ### 4.3 The Viable System Model as a typed recursion
 

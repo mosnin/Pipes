@@ -20,13 +20,18 @@ export type Schema =
   | { type: "record"; fields: Readonly<Record<string, Schema>> }
   | { type: "event"; eventType: string };
 
-export type PortType = { name: string; kind: WireKind; unit: Dimensions; schema: Schema };
+/**
+ * `drain` marks a material input that takes material out rather than in: the
+ * rate it is fed at is the rate the system loses, as an S1 outflow port does.
+ * Only material inputs may carry it, and only an outer drain may feed it (P3).
+ */
+export type PortType = { name: string; kind: WireKind; unit: Dimensions; schema: Schema; drain?: true };
 
 /** What a system takes in and gives out. Names are unique within each list. */
 export type Interface = { inputs: readonly PortType[]; outputs: readonly PortType[] };
 
 export type WireProblem = {
-  code: "P1" | "P2" | "unknown_port" | "missing_source" | "missing_output" | "duplicate_port" | "box_mismatch" | "material_unconsumed";
+  code: "P1" | "P2" | "P3" | "unknown_port" | "missing_source" | "missing_output" | "duplicate_port" | "box_mismatch" | "material_unconsumed";
   severity: "error" | "warning";
   message: string;
 };
@@ -87,7 +92,7 @@ export function formatDimensions(u: Dimensions): string {
 }
 
 export function samePortType(a: PortType, b: PortType): boolean {
-  return a.name === b.name && a.kind === b.kind && sameDimensions(a.unit, b.unit) && accepts(a.schema, b.schema) && accepts(b.schema, a.schema);
+  return a.name === b.name && a.kind === b.kind && !a.drain === !b.drain && sameDimensions(a.unit, b.unit) && accepts(a.schema, b.schema) && accepts(b.schema, a.schema);
 }
 
 /** Two interfaces are the same when their port lists match in order. */
@@ -107,6 +112,7 @@ export function interfaceProblems(iface: Interface, where: string): WireProblem[
     for (const p of list) {
       if (seen.has(p.name)) out.push({ code: "duplicate_port", severity: "error", message: `${where} has two ${side} ports named ${p.name}.` });
       seen.add(p.name);
+      if (p.drain && (side === "output" || p.kind !== "material")) out.push({ code: "P3", severity: "error", message: `Rule P3: ${where} ${side} ${p.name} is marked as a drain; only a material input can be one.` });
     }
   }
   return out;

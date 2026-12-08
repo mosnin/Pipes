@@ -14,12 +14,15 @@ import type { Signals, System } from "./system";
  * - `info_in` becomes an information input: the bound auxiliary or constant
  *   takes the input's value for the step.
  * - `inflow` becomes a material input: a rate added to the bound stock.
- * - `outflow` becomes a material input too: the rate the outer flow drains the
+ * - `outflow` becomes a material input marked `drain` (rule P3): the rate the outer flow drains the
  *   bound stock at, set outside the system, so it is subtracted.
  * - `info_out` becomes an information output: the bound variable's value.
  *   The readout must depend on state alone, so an output whose value depends,
  *   without passing through a stock or a delay, on an input is refused
  *   (`not_moore`).
+ *
+ * `held` is every stock plus the material in transit inside material delays,
+ * so conservation (law L6) holds across a delay as well as across a stock.
  *
  * The update is the dynamics engine's own step (`createStepper`), the one
  * `simulate` loops over, so delays step exactly as they simulate and a test
@@ -83,7 +86,7 @@ export function fromDynamics(node: SystemNode, opts: AdaptOptions = {}): Adapted
 
   const rate = (p: { binds: string }) => multiply(unitOf(p.binds), raise(timeUnit, -1));
   const iface = {
-    inputs: [...infoIn.map((p) => portType(p.id, "information", unitOf(p.binds))), ...inflow.map((p) => portType(p.id, "material", rate(p))), ...outflow.map((p) => portType(p.id, "material", rate(p)))],
+    inputs: [...infoIn.map((p) => portType(p.id, "information", unitOf(p.binds))), ...inflow.map((p) => portType(p.id, "material", rate(p))), ...outflow.map((p): PortType => ({ ...portType(p.id, "material", rate(p)), drain: true }))],
     outputs: infoOut.map((p) => portType(p.id, "information", unitOf(p.binds)))
   };
 
@@ -107,6 +110,13 @@ export function fromDynamics(node: SystemNode, opts: AdaptOptions = {}): Adapted
     },
     update(x, inputs) {
       return stepper.step(x, toInputs(inputs), dt).next;
+    },
+    // Material inside: every stock plus what is in transit inside material delays (law L6).
+    // It adds stocks as they are, so it means one material when the model carries one.
+    held(x) {
+      let sum = stepper.held(x);
+      for (let i = 0; i < stepper.stocks.length; i++) sum += x.stocks[i];
+      return sum;
     }
   };
   return { system, problems };

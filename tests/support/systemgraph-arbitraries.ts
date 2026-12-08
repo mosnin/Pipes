@@ -5,6 +5,7 @@ import type { Interface, PortType, Schema } from "@/domain/systemgraph/ports";
 import type { Signals, System, Value } from "@/domain/systemgraph/system";
 import type { Diagram, Source } from "@/domain/systemgraph/wiring";
 import type { OpenModel } from "@/domain/systemgraph/shared_stock";
+import type { SgGraph, SgNode, SgSource } from "@/domain/systemgraph/recursion";
 
 /**
  * Generators for the system graph laws (spec section 3.3): random finite
@@ -106,7 +107,10 @@ export function randomInterface(r: Rng): Interface {
     if (material && r.chance(0.5)) out.push({ name: `${prefix}${out.length}`, ...MATERIAL });
     return out;
   };
-  return { inputs: ports("x", 2, true), outputs: ports("y", 2, true) };
+  const inputs = ports("x", 2, true);
+  // Sometimes an outer drain too: material taken out from outside (rule P3).
+  if (r.chance(0.3)) inputs.push({ name: `x${inputs.length}`, ...MATERIAL, drain: true });
+  return { inputs, outputs: ports("y", 2, true) };
 }
 
 export const diagrams = (maxBoxes = 3) => seeds.map((s) => randomDiagram(rng(s), randomInterface(rng(s ^ 0x5bd1e995)), maxBoxes));
@@ -125,9 +129,13 @@ export type MachineState = { q: number; stock: number };
  * A random finite state Moore machine with interface `iface`: `q` moves by a
  * random table indexed by state and a hash of the inputs; information outputs
  * read a random table on `q`; it holds a stock that material inputs fill and
- * material outputs drain, each output a state-dependent fraction of the stock.
+ * material outputs drain. Material ports carry rates per unit time (spec
+ * section 3.3, L6): each material output is a state-dependent fraction of the
+ * stock per unit time, and one step of `dt` moves the stock by `dt` times
+ * inflow minus outflow. The shares sum to at most 0.5, so `dt` up to 2 keeps
+ * the stock from going below zero.
  */
-export function randomMachine(r: Rng, iface: Interface): System<MachineState> {
+export function randomMachine(r: Rng, iface: Interface, dt = 1): System<MachineState> {
   const m = r.int(1, 5);
   const K = 11;
   const next = Array.from({ length: m }, () => Array.from({ length: K }, () => r.int(0, m - 1)));
@@ -148,10 +156,10 @@ export function randomMachine(r: Rng, iface: Interface): System<MachineState> {
       let flow = 0;
       for (const p of iface.inputs) {
         h = (h * 13 + code(u[p.name])) % 1_000_003;
-        if (p.kind === "material") flow += u[p.name] as number;
+        if (p.kind === "material") flow += (p.drain ? -1 : 1) * (u[p.name] as number);
       }
       const out = materialOut.length * x.stock * share[x.q];
-      return { q: next[x.q][h % K], stock: x.stock + flow - out };
+      return { q: next[x.q][h % K], stock: x.stock + dt * (flow - out) };
     },
     readout(x) {
       return Object.fromEntries(iface.outputs.map((p, j) => [p.name, p.kind === "material" ? x.stock * share[x.q] : table[x.q][j]]));
@@ -196,4 +204,26 @@ export function randomModel(r: Rng, prefix = "m"): OpenModel {
   }
   const graph: SystemGraph = { ...g, method: r.chance(0.5) ? "euler" : "rk4", time: { start: 0, stop: 10, dt: 0.25, unit: "week" }, nodes, edges };
   return { prefix, graph, feet: stocks };
+}
+
+/**
+ * A random system graph of nested inline expansions with outer interface
+ * `outer`: each level is a random legal diagram, and each box is a primitive
+ * or, while `depth` lasts, a graph drawn for its interface.
+ */
+export function randomSgGraph(r: Rng, outer: Interface, depth: number, maxBoxes = 3): SgGraph {
+  const d = randomDiagram(r, outer, maxBoxes);
+  const ids = d.boxes.map((_, k) => `n${k}`);
+  const nodes: SgNode[] = d.boxes.map((iface, k) =>
+    depth > 0 && r.chance(0.6)
+      ? { id: ids[k], name: `Node ${k}`, iface, expansion: randomSgGraph(r, iface, depth - 1, maxBoxes) }
+      : { id: ids[k], name: `Node ${k}`, iface, behaviour: { kind: "opaque" } }
+  );
+  const map = (s: Source): SgSource => ("outer" in s ? s : { node: ids[s.box], port: s.port });
+  return {
+    outer,
+    nodes,
+    inputs: Object.fromEntries(d.inputs.map((w, k) => [ids[k], Object.fromEntries(Object.entries(w).map(([p, s]) => [p, map(s)]))])),
+    outputs: Object.fromEntries(Object.entries(d.outputs).map(([p, t]) => [p, { node: ids[t.box], port: t.port }]))
+  };
 }

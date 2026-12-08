@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
-import { simulate } from "@/domain/dynamics";
+import { createStepper, simulate, type StepState } from "@/domain/dynamics";
 import type { SystemGraph, SystemNode } from "@/domain/dynamics/types";
 import { compile } from "@/domain/dynamics/compile";
 import { MODEL_TEMPLATES } from "@/domain/dynamics/archetypes";
@@ -138,6 +138,36 @@ describe("the dynamics adapter", () => {
     const still = run(system!, [{ drain: 0 }]).states[1].stocks[0];
     const drained = run(system!, [{ drain: 3 }]).states[1].stocks[0];
     expect(still - drained).toBeCloseTo(3 * model.time.dt, 12);
+  });
+
+  it("L6: stocks plus material in transit change only by what crosses the boundary, and stocks alone do not", () => {
+    // A delay template with a material delay on the pipe into its first stock, fed and drained through ports.
+    const t = MODEL_TEMPLATES.find((m) => m.id === "fixes-that-fail")!;
+    const into = t.graph.edges.find((e) => e.kind === "material" && t.graph.nodes.find((n) => n.id === e.to)?.kind === "stock")!;
+    const graph: SystemGraph = { ...t.graph, edges: t.graph.edges.map((e) => (e === into ? { ...e, delay: { order: 3 as const, time: 4 } } : e)) };
+    const stock = into.to;
+    const ports: SystemNode["ports"] = [
+      { id: "feed", kind: "inflow", name: "feed", binds: stock },
+      { id: "drain", kind: "outflow", name: "drain", binds: stock }
+    ];
+    const { system } = fromDynamics(asNode(graph, ports), { method: "euler" });
+    const { stepper } = createStepper(graph, { method: "euler" });
+    const dt = graph.time.dt;
+    const stocksOnly = (x: StepState) => stepper!.stocks.reduce((a, _, i) => a + x.stocks[i], 0);
+    const r = rng(11);
+    let x = system!.initial;
+    let stocksOnlyHeld = true;
+    for (let k = 0; k < 200; k++) {
+      const u = { feed: r.int(0, 8), drain: r.int(0, 4) };
+      const crossing = dt * (u.feed - u.drain + stepper!.boundary(stepper!.observe(x, { rates: { [stock]: u.feed - u.drain } })));
+      const next = system!.update(x, u);
+      const expected = system!.held!(x) + crossing;
+      expect(Math.abs(system!.held!(next) - expected)).toBeLessThanOrEqual(1e-9 * Math.max(1, Math.abs(expected)));
+      if (Math.abs(stocksOnly(next) - (stocksOnly(x) + crossing)) > 1e-6) stocksOnlyHeld = false;
+      x = next;
+    }
+    // Without the material in transit, the books do not balance while the delay fills and drains.
+    expect(stocksOnlyHeld).toBe(false);
   });
 
   it("steps models with delays exactly as simulate does", () => {
