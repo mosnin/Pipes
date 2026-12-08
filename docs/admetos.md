@@ -129,6 +129,8 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 | workflow | document | `/systems/{id}` (a workflow is its system as agents walk it) |
 | run | run | `/runs/{id}` |
 | approval_step | work | `/o/approval_step/{id}`, id `<runId>.<nodeId>`, opens the run |
+| loop | document | `/loops/{id}` |
+| loop_version | document | `/o/loop_version/{id}`, opens its loop |
 
 `ADMETOS_OBJECTS` in `src/lib/admetos/events-contract.ts` is the one list; the
 manifest test fails if the two disagree.
@@ -141,8 +143,15 @@ proposal or approval id checks that the object belongs to the caller's workspace
 
 ## Events
 
-Pipes publishes `com.admetos.pipes.system.created` and
-`com.admetos.pipes.system.archived`. Anything else never leaves the deployment.
+Pipes publishes `com.admetos.pipes.system.created`,
+`com.admetos.pipes.system.archived`, `com.admetos.pipes.loop.created`,
+`com.admetos.pipes.loop.version_published` and
+`com.admetos.pipes.loop.activated` (`ADMETOS_PUBLISHES`). Anything else never
+leaves the deployment. A loop event's subject is the loop's URN, its card the
+loop's name, and its one link (`about`) names the loop version; never the
+objective, measures or triggers. Loop events ride the documents commit that
+changes the loop (`events` on `documents.commit`), so they are in the outbox
+exactly when the change is.
 
 - **When.** Only when `ADMETOS_EVENTS_URL` and the sign-in client are configured
   and the workspace mirrors an org. In provider mode these four variables

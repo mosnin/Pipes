@@ -26,6 +26,8 @@ const STATUS_BY_CODE: Record<string, number> = {
   invalid_output: 422,
   outcome_not_allowed: 422,
   conflict: 409,
+  // Loops (docs/loops.md)
+  not_active: 409,
   // Memory (docs/memory.md)
   not_found: 404,
   memory_full: 409,

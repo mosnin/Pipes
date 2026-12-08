@@ -1,4 +1,5 @@
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
+import type { RecordChange } from "@/lib/admetos/events-contract";
 import type { InviteAcceptor } from "@/lib/invites/accept";
 import type { AgentRun, AgentSession, ApprovalRequest, RunEvent, RunMessage, RunPlan, RunStatus, ToolCallRecord } from "@/domain/agent_builder/model";
 import type { AppliedGraphActionRecord, GraphActionProposal, GraphActionProposalStatus } from "@/domain/agent_builder/actions";
@@ -201,6 +202,11 @@ export interface DocumentsRepository {
   commit<T>(input: {
     put: { kind: string; id: string; workspaceId: string; refId?: string; data: T; expectedRev: number };
     inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>;
+    /**
+     * Admetos events the change publishes, written to the outbox in the same transaction (only
+     * when the bus is configured and the put's workspace mirrors an Admetos org).
+     */
+    events?: RecordChange[];
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 

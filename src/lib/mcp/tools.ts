@@ -3,6 +3,7 @@ import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
 import type { createBoundedServices } from "@/domain/services/bounded";
 import type { WorkflowServices } from "@/domain/workflow";
+import type { Loop } from "@/domain/loops/types";
 import { ensureSystemInWorkspace } from "@/lib/api/workflow";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
@@ -52,6 +53,17 @@ async function ownedRun(tc: ToolContext, runId: unknown) {
   return run;
 }
 
+async function ownedLoop(tc: ToolContext, loopId: unknown) {
+  const loop = await tc.workflow.loops.get(tc.ctx, String(loopId ?? ""));
+  if (tc.ctx.systemScope && tc.ctx.systemScope !== loop.systemId) throw new RunError("not_found", "Loop not found.");
+  return loop;
+}
+
+const loopSummary = (loop: Loop) => ({ id: loop.id, name: loop.name, systemId: loop.systemId, objective: loop.objective, state: loop.state, activeVersionId: loop.activeVersionId, latestVersionId: loop.latestVersionId, versionCount: loop.versionCount, updatedAt: loop.updatedAt });
+
+const LOOP_VERSION_HELP =
+  'A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: "manual" } or { type: "schedule", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one.';
+
 const SCOPE_HELP = 'private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.';
 const scopeArg = (description: string) => ({ type: "string", enum: ["private", "team", "workflow"], description });
 const scopeList = (value: unknown): MemoryScope[] | undefined => (Array.isArray(value) ? value.filter((v): v is MemoryScope => v === "private" || v === "team" || v === "workflow") : undefined);
@@ -82,7 +94,7 @@ export const MCP_TOOLS: McpTool[] = [
     handler: async (args, tc) => {
       const systemId = await ownedSystem(tc, args.systemId);
       const frozen = await tc.workflow.runs.snapshot(systemId);
-      return { id: systemId, name: frozen.systemName, latestVersion: frozen.versionName, ...frozen.snapshot };
+      return { id: systemId, name: frozen.systemName, versionId: frozen.versionId, latestVersion: frozen.versionName, ...frozen.snapshot };
     }
   },
   {
@@ -317,6 +329,72 @@ export const MCP_TOOLS: McpTool[] = [
       const systemId = await ownedSystem(tc, args.systemId);
       await tc.services.comments.add(tc.ctx, { systemId, body: String(args.body), nodeId: args.nodeId });
       return { ok: true };
+    }
+  },
+  {
+    name: "list_loops",
+    title: "List loops",
+    description: "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ systemId: str("Optional. Only the loops that run this workflow.") }),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const systemId = args.systemId ? await ownedSystem(tc, args.systemId) : undefined;
+      const loops = await tc.workflow.loops.list(tc.ctx, { systemId });
+      return { loops: loops.filter((l) => !tc.ctx.systemScope || l.systemId === tc.ctx.systemScope).map(loopSummary) };
+    }
+  },
+  {
+    name: "get_loop",
+    title: "Get a loop",
+    description: "Get a loop with every version: the objective, measures, triggers, autonomy and the workflow version each one pins. The active version is the one runs use.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ loopId: str("The loop id.") }, ["loopId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      return { ...loopSummary(loop), versions: await tc.workflow.loops.history(tc.ctx, loop.id) };
+    }
+  },
+  {
+    name: "create_loop",
+    title: "Create a loop",
+    description: `Create a loop for a workflow, as a draft. ${LOOP_VERSION_HELP} A person with the Admin role activates it in Pipes; until then it never runs.`,
+    capability: "systems:write",
+    effect: "write",
+    inputSchema: obj({ systemId: str("The workflow the loop runs."), name: str("A short name for the loop."), version: { type: "object", description: "The first version: objective, measures, triggers, autonomy, and optionally rails, skills and workflow.versionId." } }, ["systemId", "name", "version"]),
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      const { loop, version } = await tc.workflow.loops.create(tc.ctx, { systemId, name: String(args.name ?? ""), version: args.version });
+      return { loop: loopSummary(loop), version };
+    }
+  },
+  {
+    name: "propose_loop_version",
+    title: "Propose a loop version",
+    description: `Propose a new version of a loop. ${LOOP_VERSION_HELP} The same content returns the version that already has it. A proposal never runs until a person with the Admin role activates it.`,
+    capability: "systems:write",
+    effect: "write",
+    inputSchema: obj({ loopId: str("The loop id."), version: { type: "object", description: "The full version. The objective must be the loop's own: a different objective is a different loop." } }, ["loopId", "version"]),
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      const result = await tc.workflow.loops.publishVersion(tc.ctx, loop.id, args.version);
+      return { loop: loopSummary(result.loop), version: result.version, created: result.created };
+    }
+  },
+  {
+    name: "start_loop_run",
+    title: "Start a loop run",
+    description: "Start a run of an active loop. It runs the workflow version the active loop version pins, not the workflow as it is now. Returns the first step; then walk it like any run.",
+    capability: "runs:write",
+    effect: "write",
+    inputSchema: obj({ loopId: str("The loop id."), input: { description: "Optional input for the run." }, idempotencyKey: str("Optional. Any unique string for this start. A retry with the same key returns the same run.") }, ["loopId"]),
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
+      return tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") });
     }
   }
 ];

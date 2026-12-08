@@ -58,13 +58,15 @@ describe("manifest mcp against /api/mcp", () => {
 });
 
 describe("manifest objects", () => {
-  it("declares the workflow, its runs and the approvals they wait on", () => {
+  it("declares the workflow, its runs, the approvals they wait on and loops", () => {
     const kinds = Object.fromEntries(manifest.objects.map((o: { kind: string; is: string }) => [o.kind, o.is]));
-    expect(kinds).toMatchObject({ workflow: "document", run: "run", approval_step: "work" });
+    expect(kinds).toMatchObject({ workflow: "document", run: "run", approval_step: "work", loop: "document", loop_version: "document" });
   });
 
   it("opens every declared object inside Pipes", () => {
-    for (const o of ADMETOS_OBJECTS) expect(locateObject(o.kind, "abc123"), o.kind).toMatch(/^\/[a-z]/);
+    // A loop version needs a lookup to find its loop; the object page does it.
+    for (const o of ADMETOS_OBJECTS) if (o.kind !== "loop_version") expect(locateObject(o.kind, "abc123"), o.kind).toMatch(/^\/[a-z]/);
+    expect(locateObject("loop", "loop_1")).toBe("/loops/loop_1");
     expect(locateObject("run", "run_1")).toBe("/runs/run_1");
     expect(locateObject("workflow", "sys_1")).toBe("/systems/sys_1");
     expect(locateObject("approval_step", approvalStepId("run_1", "node_2"))).toBe("/runs/run_1");

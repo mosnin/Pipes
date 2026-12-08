@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   "tokens.manage": { min: "Admin", label: "Create and revoke API tokens" },
   "audit.view": { min: "Admin", label: "Read the audit log and security activity" },
   "rails.manage": { min: "Admin", label: "Stop runs with kill switches and set token limits" },
+  "loops.manage": { min: "Admin", label: "Activate, pause and archive loops (people only, never an agent)" },
   "security.manage": { min: "Admin", label: "Set sign-in policies: two-step sign-in, session length, allowed email domains" },
   "feedback.manage": { min: "Admin", label: "Triage feedback" },
   "billing.manage": { min: "Owner", label: "Change the plan and billing details" },

@@ -26,13 +26,16 @@ export type ObjectCard = { is: "document"; title: string; excerpt?: string };
  * A system is the design; a workflow is the same record as agents walk it (the run tools take its
  * system id), so both open the system page. A run is one walk of a workflow. An approval step is a
  * run waiting on a person at one step: its id is `<runId>.<nodeId>` (`approvalStepId`), and
- * `/o/approval_step/{id}` opens the run. Every page checks workspace access itself.
+ * `/o/approval_step/{id}` opens the run. A loop version opens on its loop, which the object page
+ * looks up. Every page checks workspace access itself.
  */
 export const ADMETOS_OBJECTS = [
   { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" },
   { kind: "workflow", is: "document", path: "/systems/{id}", description: "A workflow agents walk, step by step" },
   { kind: "run", is: "run", path: "/runs/{id}", description: "One walk of a workflow, with its journal" },
-  { kind: "approval_step", is: "work", path: "/o/approval_step/{id}", description: "A run step waiting on a person to decide" }
+  { kind: "approval_step", is: "work", path: "/o/approval_step/{id}", description: "A run step waiting on a person to decide" },
+  { kind: "loop", is: "document", path: "/loops/{id}", description: "A standing objective and the workflow version that pursues it" },
+  { kind: "loop_version", is: "document", path: "/o/loop_version/{id}", description: "One immutable version of a loop, named by its content hash" }
 ] as const satisfies readonly { kind: string; is: UniversalKind; path: string; description: string }[];
 export type ObjectKind = (typeof ADMETOS_OBJECTS)[number]["kind"];
 
@@ -47,6 +50,7 @@ export function approvalStepId(runId: string, nodeId: string): string {
  */
 export function locateObject(kind: string, id: string): string | null {
   if (!/^[A-Za-z0-9._~-]{1,128}$/.test(id)) return null;
+  if (kind === "loop_version") return null; // needs a lookup: src/app/(app)/o/[kind]/[id]/page.tsx
   if (kind === "approval_step") {
     const runId = id.split(".")[0];
     return runId ? `/runs/${runId}` : null;
@@ -58,7 +62,10 @@ export function locateObject(kind: string, id: string): string | null {
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [
   { type: "system.created", description: "A system was created" },
-  { type: "system.archived", description: "A system was archived" }
+  { type: "system.archived", description: "A system was archived" },
+  { type: "loop.created", description: "A loop was created, as a draft" },
+  { type: "loop.version_published", description: "A loop has a new version (not yet active)" },
+  { type: "loop.activated", description: "A person activated a loop version" }
 ] as const;
 export type AdmetosChange = (typeof ADMETOS_PUBLISHES)[number]["type"];
 

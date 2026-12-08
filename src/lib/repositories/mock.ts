@@ -2,8 +2,8 @@ import { store, type DbShape } from "@/lib/convex/store";
 import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
-import { systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
-import type { AdmetosChange } from "@/lib/admetos/events-contract";
+import { recordOutboxRow, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
+import type { AdmetosChange, RecordChange } from "@/lib/admetos/events-contract";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import { AUDIT_PAGE_SIZE, type AppContext, type AuditFilter, type AuditRecord, type ProvisionIdentity, type RepositorySet, type SystemBundle } from "@/lib/repositories/contracts";
 
@@ -16,6 +16,13 @@ async function systemEvent(change: AdmetosChange, system: { id: string; workspac
   if (!admetosBusConfig()) return null;
   const orgId = store.readDb().workspaces.find((w) => w.id === system.workspaceId)?.admetosOrgId;
   return orgId ? systemOutboxRow({ change, system, orgId, at, version }) : null;
+}
+
+/** Outbox rows for record changes in one workspace, built before the write that stores them. */
+async function recordEvents(workspaceId: string, records: RecordChange[] | undefined): Promise<OutboxRow[]> {
+  if (!records?.length || !admetosBusConfig()) return [];
+  const orgId = store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId;
+  return orgId ? Promise.all(records.map((record) => recordOutboxRow({ record, orgId, workspaceId }))) : [];
 }
 
 function enqueue(db: DbShape, row: OutboxRow | null) {
@@ -133,6 +140,7 @@ export function createMockRepositories(): RepositorySet {
         store.writeDb(db);
       },
       async commit(input) {
+        const events = await recordEvents(input.put.workspaceId, input.events);
         // Read, compare and write in one synchronous step: nothing can interleave.
         const db = store.readDb();
         const ts = now();
@@ -145,6 +153,7 @@ export function createMockRepositories(): RepositorySet {
           if (found) Object.assign(found, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
           else db.documents.push({ ...doc, createdAt: ts, updatedAt: ts } as never);
         }
+        for (const row of events) enqueue(db, row);
         store.writeDb(db);
         return { ok: true as const };
       }

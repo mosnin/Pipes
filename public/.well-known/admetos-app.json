@@ -44,6 +44,18 @@
       {
         "type": "com.admetos.pipes.system.archived",
         "description": "A system was archived"
+      },
+      {
+        "type": "com.admetos.pipes.loop.created",
+        "description": "A loop was created, as a draft"
+      },
+      {
+        "type": "com.admetos.pipes.loop.version_published",
+        "description": "A loop has a new version (not yet active)"
+      },
+      {
+        "type": "com.admetos.pipes.loop.activated",
+        "description": "A person activated a loop version"
       }
     ],
     "subscribes": [
@@ -109,6 +121,18 @@
       "is": "work",
       "url": "https://pipes.admetos.org/o/approval_step/{id}",
       "description": "A run step waiting on a person to decide"
+    },
+    {
+      "kind": "loop",
+      "is": "document",
+      "url": "https://pipes.admetos.org/loops/{id}",
+      "description": "A standing objective and the workflow version that pursues it"
+    },
+    {
+      "kind": "loop_version",
+      "is": "document",
+      "url": "https://pipes.admetos.org/o/loop_version/{id}",
+      "description": "One immutable version of a loop, named by its content hash"
     }
   ],
   "mcp": {
@@ -184,6 +208,26 @@
       },
       {
         "name": "add_comment",
+        "effect": "write"
+      },
+      {
+        "name": "list_loops",
+        "effect": "read"
+      },
+      {
+        "name": "get_loop",
+        "effect": "read"
+      },
+      {
+        "name": "create_loop",
+        "effect": "write"
+      },
+      {
+        "name": "propose_loop_version",
+        "effect": "write"
+      },
+      {
+        "name": "start_loop_run",
         "effect": "write"
       }
     ]

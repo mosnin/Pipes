@@ -3,8 +3,8 @@ import { internalAction, internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { BusTokenCache, admetosBusConfig } from "../src/lib/admetos/bus";
-import type { AdmetosChange } from "../src/lib/admetos/events-contract";
-import { OUTBOX_BATCH, claimDueRows, drainOutbox, isPrunable, settleRow, systemOutboxRow } from "../src/lib/admetos/outbox";
+import type { AdmetosChange, RecordChange } from "../src/lib/admetos/events-contract";
+import { OUTBOX_BATCH, claimDueRows, drainOutbox, isPrunable, recordOutboxRow, settleRow, systemOutboxRow } from "../src/lib/admetos/outbox";
 
 // The Admetos event outbox in Convex. `enqueueSystemEvent` runs inside the
 // mutation that changes the system, so the row commits with the change or not
@@ -44,6 +44,19 @@ export async function enqueueSystemEvent(ctx, change: AdmetosChange, system: { i
   const workspace = workspaceId ? await ctx.db.get(workspaceId) : null;
   if (!workspace?.admetosOrgId) return;
   const row = await systemOutboxRow({ change, system, orgId: workspace.admetosOrgId, at, version });
+  const existing = await ctx.db.query("admetos_outbox").withIndex("by_event", (q) => q.eq("eventId", row.eventId)).first();
+  if (existing) return;
+  await ctx.db.insert("admetos_outbox", defined(row));
+  await ctx.scheduler.runAfter(0, internal.admetosOutbox.drain, {});
+}
+
+/** Called from a mutation that changed any other record Pipes publishes (a loop): same rules. */
+export async function enqueueRecordEvent(ctx, record: RecordChange, workspaceIdText: string) {
+  if (!admetosBusConfig(process.env)) return;
+  const workspaceId = ctx.db.normalizeId("workspaces", workspaceIdText);
+  const workspace = workspaceId ? await ctx.db.get(workspaceId) : null;
+  if (!workspace?.admetosOrgId) return;
+  const row = await recordOutboxRow({ record, orgId: workspace.admetosOrgId, workspaceId: workspaceIdText });
   const existing = await ctx.db.query("admetos_outbox").withIndex("by_event", (q) => q.eq("eventId", row.eventId)).first();
   if (existing) return;
   await ctx.db.insert("admetos_outbox", defined(row));

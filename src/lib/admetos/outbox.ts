@@ -15,7 +15,7 @@
  * Pure apart from the injected store and fetch, and free of Next.js and path aliases, so the
  * Convex deployment (convex/admetosOutbox.ts) and the mock store run the same code.
  */
-import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope } from "./events-contract";
+import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope, type RecordChange } from "./events-contract";
 import { publishToBus, type AdmetosBusConfig, type PublishDeps, type PublishOutcome } from "./bus";
 import { traceIdOf, traceparentFor } from "./trace";
 
@@ -77,21 +77,27 @@ export async function systemOutboxRow(input: {
   /** The trace of the request that made the change, when there is one. */
   traceparent?: string;
 }): Promise<OutboxRow> {
-  const envelope = await buildEnvelope(
-    { change: input.change, kind: "system", id: input.system.id, card: { is: "document", title: cardTitle(input.system.name, "System") }, at: input.at, version: input.version },
-    input.orgId,
-    input.system.workspaceId
-  );
+  return recordOutboxRow({
+    record: { change: input.change, kind: "system", id: input.system.id, card: { is: "document", title: cardTitle(input.system.name, "System") }, at: input.at, version: input.version },
+    orgId: input.orgId,
+    workspaceId: input.system.workspaceId,
+    traceparent: input.traceparent
+  });
+}
+
+/** The outbox row for any record change Pipes publishes (`ADMETOS_PUBLISHES`). */
+export async function recordOutboxRow(input: { record: RecordChange; orgId: string; workspaceId: string; traceparent?: string }): Promise<OutboxRow> {
+  const envelope = await buildEnvelope(input.record, input.orgId, input.workspaceId);
   return {
     eventId: envelope.id,
     orgId: input.orgId,
-    workspaceId: input.system.workspaceId,
+    workspaceId: input.workspaceId,
     envelope,
     traceparent: input.traceparent ?? (await traceparentFor(envelope.id)),
     status: "pending",
     attempts: 0,
-    nextAttemptAt: input.at,
-    createdAt: input.at
+    nextAttemptAt: input.record.at,
+    createdAt: input.record.at
   };
 }
 

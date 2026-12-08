@@ -29,6 +29,7 @@ this page and that table disagree.
 | `tokens.manage` | Admin | Create and revoke API tokens |
 | `audit.view` | Admin | Read the audit log and security activity |
 | `rails.manage` | Admin | Stop runs with kill switches and set token limits |
+| `loops.manage` | Admin | Activate, pause and archive loops (people only, never an agent) |
 | `security.manage` | Admin | Set sign-in policies: two-step sign-in, session length, allowed email domains |
 | `feedback.manage` | Admin | Triage feedback |
 | `billing.manage` | Owner | Change the plan and billing details |

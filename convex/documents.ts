@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { enqueueRecordEvent } from "./admetosOutbox";
 
 const now = () => new Date().toISOString();
 
@@ -57,7 +58,7 @@ export const remove = mutation({
  */
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
 export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))) },
+  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())) },
   handler: async (ctx, args) => {
     const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
     const existing = await find(args.put.kind, args.put.id);
@@ -70,6 +71,8 @@ export const commit = mutation({
       if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
       else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
     }
+    // The events commit with the change or not at all (convex/admetosOutbox.ts).
+    for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
     return { ok: true };
   }
 });

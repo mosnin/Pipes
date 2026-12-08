@@ -27,6 +27,8 @@ export type StartData = {
   input?: unknown;
   versionId?: string;
   versionName?: string;
+  loopId?: string;
+  loopVersionId?: string;
   startNodeId: string;
 };
 
