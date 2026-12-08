@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { simulate } from "@/domain/dynamics";
 import type { SystemGraph, SystemNode } from "@/domain/dynamics/types";
 import { compile } from "@/domain/dynamics/compile";
+import { MODEL_TEMPLATES } from "@/domain/dynamics/archetypes";
 import { fromDynamics } from "@/domain/systemgraph/from_dynamics";
 import { addEquations, composeShared, deriveEquations, renameEquations, renamer, type OpenModel, type Sharing } from "@/domain/systemgraph/shared_stock";
 import { run } from "@/domain/systemgraph/system";
@@ -117,7 +118,7 @@ describe("the dynamics adapter", () => {
       ["add", "material", { tasks: 1, week: -1 }]
     ]);
     expect(system!.iface.outputs[0].unit).toEqual({ tasks: 1 });
-    expect(fromDynamics(asNode(model, [{ id: "o", kind: "outflow", name: "o", binds: "s0" }])).problems[0].code).toBe("adapter_outflow");
+    expect(fromDynamics(asNode(model, [{ id: "o", kind: "outflow", name: "o", binds: "k0" }])).problems[0].code).toBe("port_binding");
     expect(fromDynamics(asNode(model, [{ id: "rate", kind: "info_in", name: "rate", binds: "k0" }, { id: "f", kind: "info_out", name: "f", binds: "f0" }])).problems[0].code).toBe("not_moore");
     expect(fromDynamics({ id: "bb", name: "bb", kind: "system", ports: [] }).problems[0].code).toBe("black_box");
   });
@@ -128,5 +129,33 @@ describe("the dynamics adapter", () => {
     const still = run(system!, [{ add: 0 }]).states[1].stocks[0];
     const fed = run(system!, [{ add: 4 }]).states[1].stocks[0];
     expect(fed - still).toBeCloseTo(4 * model.time.dt, 12);
+  });
+
+  it("a material outflow port drains the bound stock at its rate", () => {
+    const model = randomModel(rng(5)).graph;
+    const { system } = fromDynamics(asNode(model, [{ id: "drain", kind: "outflow", name: "drain", binds: "s0" }]), { method: "euler" });
+    expect(system!.iface.inputs.map((p) => [p.name, p.kind])).toEqual([["drain", "material"]]);
+    const still = run(system!, [{ drain: 0 }]).states[1].stocks[0];
+    const drained = run(system!, [{ drain: 3 }]).states[1].stocks[0];
+    expect(still - drained).toBeCloseTo(3 * model.time.dt, 12);
+  });
+
+  it("steps models with delays exactly as simulate does", () => {
+    const base = MODEL_TEMPLATES.filter((t) => compile(t.graph).compiled!.delays.length);
+    expect(base.length).toBeGreaterThan(0);
+    // The same models with every delay a pipeline, and with the first pipe into a stock delayed too.
+    const pipelined = base.map((t) => ({ graph: { ...t.graph, edges: t.graph.edges.map((e) => (e.delay ? { ...e, delay: { order: "pipeline" as const, time: e.delay.time } } : e)) } }));
+    const material = base.map((t) => {
+      const into = t.graph.edges.find((e) => e.kind === "material" && t.graph.nodes.find((n) => n.id === e.to)?.kind === "stock");
+      return { graph: { ...t.graph, edges: t.graph.edges.map((e) => (e === into ? { ...e, delay: { order: 3 as const, time: 2 } } : e)) } };
+    });
+    const withDelays = [...base, ...pipelined, ...material];
+    for (const t of withDelays) expect(compile(t.graph).compiled).not.toBeNull();
+    for (const t of withDelays) {
+      const direct = simulate(t.graph);
+      const { system } = fromDynamics(asNode(t.graph));
+      const states = run(system!, Array(direct.times.length - 1).fill({})).states;
+      compile(t.graph).compiled!.stocks.forEach((id, j) => expect(states.map((x) => x.stocks[j])).toEqual(direct.series[id]));
+    }
   });
 });

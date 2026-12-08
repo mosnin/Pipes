@@ -81,6 +81,12 @@ a model many times and get the same answer:
   first and third order (hidden stocks) and pipeline (a pure time shift), on
   information links (smoothing) or material links (the material in transit is
   held and counted). Table functions interpolate and hold their ends.
+- `createStepper` is one step of that: (state, inputs, dt) to (next state,
+  outputs), where the state is plain data (stocks, hidden delay stages and
+  pipeline histories) and inputs replace a variable for the step or add a rate
+  to a stock. `simulate` is a loop over it, and so is the system graph adapter
+  (`src/domain/systemgraph/from_dynamics.ts`), which is how a model with
+  delays or outflow ports becomes a system that steps exactly as it simulates.
 - `loopDominance` follows the "loops that matter" method: each link's share
   of the change in its target, multiplied around the loop, normalised over all
   loops, averaged over windows; a change of dominant loop is a shift in
