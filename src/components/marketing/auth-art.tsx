@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { AgentMark } from "@/components/ui/avatar";
-import { Bot, CircleCheck, Stamp, Workflow } from "@/components/ui/icon";
+import { Bot, CheckmarkCircle, Flowchart, Stamp } from "@/components/ui/icon";
 import { Shader } from "@/components/ui/shader";
 import { Sticker } from "@/components/ui/stickers";
 
@@ -30,7 +30,7 @@ export function AuthArt(): ReactNode {
           <div className="relative rounded-[14px] bg-white/90 p-4 text-[#1b1b2a] shadow-[0_24px_60px_-20px_rgb(40_30_90/0.45)] backdrop-blur">
             <div className="mb-3 flex items-center justify-between text-[13px]">
               <span className="flex items-center gap-1.5 font-semibold">
-                <Workflow className="size-4" /> Support reply
+                <Flowchart animate="none" className="size-4" /> Support reply
               </span>
               <span className="flex items-center gap-1.5 text-[#1f9d55]">
                 <span className="live-dot size-1.5 rounded-full bg-[#1f9d55]" /> Running
@@ -43,7 +43,7 @@ export function AuthArt(): ReactNode {
                     className="flex size-7 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold"
                     style={s.agent ? { background: "linear-gradient(150deg, #f5a8d8, #ff9a6b)", color: "rgb(0 0 0 / 0.72)" } : { background: "linear-gradient(160deg, hsl(211 78% 88%), hsl(211 62% 75%))", color: "hsl(211 45% 24%)" }}
                   >
-                    {s.agent ? <Bot className="size-3.5" /> : "Y"}
+                    {s.agent ? <Bot animate="none" className="size-3.5" /> : "Y"}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13px] font-medium">{s.name}</span>
@@ -52,10 +52,10 @@ export function AuthArt(): ReactNode {
                       {s.who}
                     </span>
                   </span>
-                  {s.state === "done" ? <CircleCheck className="size-4 text-[#1f9d55]" /> : null}
+                  {s.state === "done" ? <CheckmarkCircle animate="none" className="size-4 text-[#1f9d55]" /> : null}
                   {s.state === "waiting" ? (
                     <span className="flex items-center gap-1 rounded-full bg-[#ff8000]/15 px-2 py-0.5 text-[11px] font-medium text-[#9a4d00]">
-                      <Stamp className="size-3" /> Waiting
+                      <Stamp animate="none" className="size-3" /> Waiting
                     </span>
                   ) : null}
                 </li>

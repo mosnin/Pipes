@@ -18,8 +18,9 @@ any UI, page, component or piece of user-facing copy:
 2. Read [anti-slop.md](anti-slop.md). Its rules are blocking: no italics, no em
    dashes in copy, no decorative icons, no border-accent bars, sentence case,
    human copy. Its "Argued exceptions" section lists where Podium's shader
-   light, glass icons and grain are allowed (named art surfaces only), lucide
-   as the icon set, and the phone navigation drawer.
+   light, glass icons and grain are allowed (named art surfaces only), Jiggicons
+   as the icon set (sparkle and lightning icons banned), and the phone
+   navigation drawer.
 3. Reuse the primitive, don't restyle by hand. Build from
    `src/components/ui/*`, `src/components/data/*`,
    `src/components/layouts/archetypes.tsx` and `src/components/shell/*`, each

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { CellStack, DataTable, TBody, TD, TH, THead, TR, Table, TableFooter } from "@/components/data/table";
 import { RelativeTime } from "@/components/ledger/relative-time";
-import { CirclePlay, CircleDot, Clock, GitBranch, ListChecks, Timer, User, Workflow } from "@/components/ui/icon";
+import { Branch, Clock, Flowchart, Person, PlayCircle, RadioButton, TaskList, Timer } from "@/components/ui/icon";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNow } from "@/lib/now";
 import { RunStatusPill } from "@/components/runs/run-status-pill";
@@ -92,14 +92,14 @@ export function RunsTable({ label, rows, loading, showWorkflow = false, empty }:
             </colgroup>
             <THead>
               <TR>
-                {showWorkflow ? <TH icon={Workflow}>Workflow</TH> : null}
-                <TH icon={CircleDot}>Status</TH>
+                {showWorkflow ? <TH icon={Flowchart}>Workflow</TH> : null}
+                <TH icon={RadioButton}>Status</TH>
                 <TH icon={Clock}>Started</TH>
-                <TH icon={CirclePlay}>Trigger</TH>
-                <TH icon={User}>Started by</TH>
-                <TH icon={ListChecks} numeric>Steps</TH>
+                <TH icon={PlayCircle}>Trigger</TH>
+                <TH icon={Person}>Started by</TH>
+                <TH icon={TaskList} numeric>Steps</TH>
                 <TH icon={Timer} numeric>Duration</TH>
-                <TH icon={GitBranch}>Version</TH>
+                <TH icon={Branch}>Version</TH>
               </TR>
             </THead>
             <TBody>

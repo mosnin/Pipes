@@ -11,22 +11,7 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
-import {
-  Archive,
-  Bot,
-  Check,
-  Clock,
-  FileInput,
-  Hash,
-  MoreHorizontal,
-  PencilLine,
-  Plus,
-  RotateCcw,
-  Sparkles,
-  Star,
-  Tag,
-  Workflow
-} from "@/components/ui/icon";
+import { Add, Agents, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
 import { Field, Input, SearchInput, Textarea } from "@/components/ui/input";
 import { PageHeader, SectionHeading, Toolbar } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
@@ -141,9 +126,9 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
           <span id="start-heading">Start something</span>
         </SectionTitle>
         <div className="grid gap-3 sm:grid-cols-3">
-          <StartCard palette="sky" icons={[Workflow, Plus, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
-          <StartCard palette="bloom" icons={[Sparkles, Workflow, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
-          <StartCard palette="lagoon" icons={[FileInput, Workflow, Check]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
+          <StartCard palette="sky" icons={[Flowchart, Add, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
+          <StartCard palette="bloom" icons={[Agents, Flowchart, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
+          <StartCard palette="lagoon" icons={[DocumentArrowRight, Flowchart, Checkmark]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
         </div>
       </section>
 
@@ -211,7 +196,7 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
                 <TH>
                   <span className="sr-only">Favorite</span>
                 </TH>
-                <TH icon={Workflow}>Workflow</TH>
+                <TH icon={Flowchart}>Workflow</TH>
                 <TH icon={Tag}>Tags</TH>
                 <TH icon={Clock}>Updated</TH>
                 <TH>
@@ -349,22 +334,22 @@ function RowActions({ row, onRename, onTags, onArchive }: { row: LibraryRow; onR
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <IconButton label={`More actions for ${row.name}`} size="sm">
-            <MoreHorizontal className="size-[16px]" />
+            <More className="size-[16px]" />
           </IconButton>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-[200px]">
           <DropdownMenuItem onSelect={onRename}>
-            <PencilLine />
+            <Edit />
             Rename
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={onTags}>
-            <Hash />
+            <NumberSymbol />
             Edit tags
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           {row.archivedAt ? (
             <DropdownMenuItem onSelect={() => onArchive(false)}>
-              <RotateCcw />
+              <ArrowCounterclockwise />
               Restore
             </DropdownMenuItem>
           ) : (
@@ -384,13 +369,13 @@ function SystemsEmpty({ variant, onClear, onNew }: { variant: "never" | "filtere
     return (
       <EmptyState
         className="py-8"
-        icon={Workflow}
+        icon={Flowchart}
         variant="never"
         title="No workflows yet"
         body="A workflow is what your agents follow: steps, tools, approvals and loops, saved with every version."
         action={
           <Button variant="primary" size="md" onClick={onNew}>
-            <Plus />
+            <Add />
             Create your first workflow
           </Button>
         }

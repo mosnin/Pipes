@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
-import { ChevronsUpDown, Contrast, CreditCard, LogOut, PanelLeft, Search, UserRound, Users } from "@/components/ui/icon";
+import { ChevronUpDown, DarkTheme, PanelLeft, Payment, People, Person, Search, SignOut } from "@/components/ui/icon";
 import { FOOTER_ITEMS, isActive, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
 import { cn } from "@/lib/utils";
 
@@ -127,7 +127,7 @@ function ThemeButton({ className }: { className?: string }): ReactNode {
       title="Toggle theme"
       className={cn("press flex size-7 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground", className)}
     >
-      <Contrast className="size-[16px]" strokeWidth={1.7} />
+      <DarkTheme className="size-[16px]" strokeWidth={1.7} />
     </button>
   );
 }
@@ -156,25 +156,25 @@ function WorkspaceMenu({ user, workspaceLabel, plan, children }: { user: ShellUs
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/settings/account">
-            <UserRound />
+            <Person />
             Account
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings/collaboration">
-            <Users />
+            <People />
             Invite members
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/settings/billing">
-            <CreditCard />
+            <Payment />
             Billing and usage
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOutAndLeave()}>
-          <LogOut />
+          <SignOut />
           Sign out
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -216,7 +216,7 @@ export function NavSidebar({
             <button type="button" className="press -ml-1 flex min-w-0 items-center gap-[7px] rounded-lg px-1 py-0.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-accent/50">
               <WorkspaceLogo name={workspaceLabel} />
               <span className="truncate text-[14px] font-semibold tracking-[-0.01em]">{workspaceLabel}</span>
-              <ChevronsUpDown className="size-[13px] shrink-0 text-muted-foreground" strokeWidth={1.8} />
+              <ChevronUpDown className="size-[13px] shrink-0 text-muted-foreground" strokeWidth={1.8} />
             </button>
           </WorkspaceMenu>
           <div className="ml-auto flex items-center gap-0.5">

@@ -3,6 +3,7 @@
 import type { CSSProperties, ReactNode } from "react";
 import { Avatar as ArcAvatar } from "@/components/arc/avatar/avatar";
 import { fieldGradient, paletteFor } from "@/components/ui/shader";
+import { Bot } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -35,9 +36,7 @@ export function agentField(name: string): CSSProperties {
 
 export function AgentMark({ className, style }: { className?: string; style?: CSSProperties }): ReactNode {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" className={className} style={style} aria-hidden>
-      <path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6 5.6 18.4" />
-    </svg>
+    <Bot animate="none" aria-hidden className={className} style={style} />
   );
 }
 

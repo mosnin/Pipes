@@ -273,14 +273,30 @@ Tokens and classes come from Podium's `styles.css`:
 - Never animate from `scale(0)`; start at 0.96 to 0.97 with opacity and a
   1 to 3px blur. Only transform, opacity and filter animate.
 - Classes: `press`, `t-enter`, `t-stagger`, `t-pop`, `t-toast`, `t-shimmer`,
-  `t-check`, `live-dot`.
+  `live-dot`. The done check is the checkmark-circle icon's own motion.
 - Everything collapses under `prefers-reduced-motion`.
 
 ## Iconography
 
-lucide, as Podium uses it, imported only from `@/components/ui/icon`. 15 to
-18px with a 1.7 to 1.75 stroke in navigation, 16px in buttons. One icon per
+Jiggicons, imported only from `@/components/ui/icon` (anti-slop.md, argued
+exception to rule 9). 15 to 18px in navigation, 16px in buttons. One icon per
 row; icons do work (navigation, a control, a type marker), never decoration.
+
+- The drawings are built into `src/components/jiggicons/` from
+  `jiggicons.icons.json` by `scripts/sync-jiggicons.mjs`, before dev, build,
+  typecheck and test. That folder is never committed: the paid drawings are
+  licensed to the key holder. Hosts need `JIGGICONS_LICENSE_KEY` at build time;
+  without it paid icons render as a neutral square and everything still builds.
+  A new icon is a new id in the manifest and a new export in `icon.tsx`.
+- Outline by default; solid for the active nav row or a toggled-on state.
+  Glass and tonal only on the art surfaces named in anti-slop.md.
+- Motion: an icon inside a control moves on hover and focus (the default).
+  Rows, chips, badges, status marks and decoration use `animate="none"`.
+- Sound only when the person runs or publishes a workflow version, or copies.
+  Settings has the one Sounds switch, which sets the runtime volume.
+- Sparkle, magic, wand and lightning icons are banned, and so are the emoji
+  ✨ ⚡ 🪄 🌟 💫. An agent moment uses `Agents` or `Bot`.
+  `tests/unit/icon-guard.test.ts` enforces this.
 
 ## Accessibility
 

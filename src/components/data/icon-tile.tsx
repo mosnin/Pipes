@@ -1,10 +1,10 @@
-import type { LucideIcon } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import type { ReactNode } from "react";
 import type { SignalRole } from "@/components/ledger/status";
 import { cn } from "@/lib/utils";
 
 export interface IconTileProps {
-  icon: LucideIcon;
+  icon: JiggiconComponent;
   /** 28 dense row · 32 list row (default) · 40 card/banner · 48 empty state. */
   size?: 28 | 32 | 40 | 48;
   /**
