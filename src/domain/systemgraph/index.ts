@@ -4,3 +4,8 @@ export * from "./wiring";
 export * from "./compose";
 export * from "./from_dynamics";
 export * from "./shared_stock";
+export * from "./recursion";
+export * from "./templates";
+export * from "./levels";
+export * from "./version";
+export * from "./normalize";

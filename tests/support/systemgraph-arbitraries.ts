@@ -5,6 +5,7 @@ import type { Interface, PortType, Schema } from "@/domain/systemgraph/ports";
 import type { Signals, System, Value } from "@/domain/systemgraph/system";
 import type { Diagram, Source } from "@/domain/systemgraph/wiring";
 import type { OpenModel } from "@/domain/systemgraph/shared_stock";
+import type { SgGraph, SgNode, SgSource } from "@/domain/systemgraph/recursion";
 
 /**
  * Generators for the system graph laws (spec section 3.3): random finite
@@ -200,4 +201,26 @@ export function randomModel(r: Rng, prefix = "m"): OpenModel {
   }
   const graph: SystemGraph = { ...g, method: r.chance(0.5) ? "euler" : "rk4", time: { start: 0, stop: 10, dt: 0.25, unit: "week" }, nodes, edges };
   return { prefix, graph, feet: stocks };
+}
+
+/**
+ * A random system graph of nested inline expansions with outer interface
+ * `outer`: each level is a random legal diagram, and each box is a primitive
+ * or, while `depth` lasts, a graph drawn for its interface.
+ */
+export function randomSgGraph(r: Rng, outer: Interface, depth: number, maxBoxes = 3): SgGraph {
+  const d = randomDiagram(r, outer, maxBoxes);
+  const ids = d.boxes.map((_, k) => `n${k}`);
+  const nodes: SgNode[] = d.boxes.map((iface, k) =>
+    depth > 0 && r.chance(0.6)
+      ? { id: ids[k], name: `Node ${k}`, iface, expansion: randomSgGraph(r, iface, depth - 1, maxBoxes) }
+      : { id: ids[k], name: `Node ${k}`, iface, behaviour: { kind: "opaque" } }
+  );
+  const map = (s: Source): SgSource => ("outer" in s ? s : { node: ids[s.box], port: s.port });
+  return {
+    outer,
+    nodes,
+    inputs: Object.fromEntries(d.inputs.map((w, k) => [ids[k], Object.fromEntries(Object.entries(w).map(([p, s]) => [p, map(s)]))])),
+    outputs: Object.fromEntries(Object.entries(d.outputs).map(([p, t]) => [p, { node: ids[t.box], port: t.port }]))
+  };
 }

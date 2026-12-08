@@ -190,8 +190,23 @@ levels, each instance its own node. A template that instantiates itself must
 carry a depth argument that strictly decreases, and stops at zero (an
 L-system with a depth bound, dossier §7.6).
 
-Checks (S3), `src/domain/systemgraph/recursion.ts`, test
-`systemgraph-recursion.test.ts`:
+How it is built (S3). A node holds exactly one of a primitive `behaviour`, an
+`expansion`, a `ref` to another system's published graph, or an `instance` of a
+template (with an absolute `depth` or, inside a template's own body, `minus`,
+a decrease of at least one). `flattenGraph` names each primitive by its dotted
+path of node ids (`tree.b0.j1`), and a box's depth is the number of segments in
+that path. A template at depth 0 is its base behaviour; above 0 it is its body
+with each self instance one level lower. Instances are built once per template
+and depth, so a depth 12 tree costs twelve builds, not thousands. The modules
+are `recursion.ts` (types, validation, flatten, expand, the reference graph),
+`templates.ts`, `levels.ts` (the level-k view), `version.ts` (content hash)
+and `normalize.ts` (a strict reader for content sent by people and agents,
+which refuses what it cannot read and names the field). The store is the
+service `src/domain/services/system_graph.ts` and the route
+`/api/systems/[systemId]/graph`.
+
+Checks (S3), tests `systemgraph-recursion.test.ts` and
+`systemgraph-version.test.ts`:
 
 - R1: expansion is acyclic (property: random insertions that would create a
   cycle are refused, and nothing else is).
@@ -201,6 +216,15 @@ Checks (S3), `src/domain/systemgraph/recursion.ts`, test
   every primitive belongs to exactly one visible node.
 - R4: L-system generated graphs of depth up to 12 and 10,000 primitives
   flatten in under one second (performance budget).
+- The general flatten agrees with S2 substitution applied by hand, so L4
+  carries over to it, and it agrees with S1 in behaviour: a ring of S1 models
+  joined through their ports and run through `flattenGraph` gives the same
+  trajectory as the S1 Euler run, to a relative 1e-9.
+- A version id is `sgv_` and the first 32 hex characters of the SHA-256 of the
+  canonical content, so it does not change when keys are reordered.
+- Publishing refuses a graph with errors, including a reference that would make
+  a system contain itself across systems, and publishing the same content twice
+  returns the same version.
 
 ### 4.3 The Viable System Model as a typed recursion
 

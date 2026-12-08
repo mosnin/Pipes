@@ -96,8 +96,12 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   `system_version` document with content hash (as `loop_version`); a service
   that loads, edits drafts and publishes versions; read routes for a system's
   graph at a level. Spec section 4.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory.
 - **Files:** `src/domain/systemgraph/recursion.ts`, `templates.ts`,
-  `levels.ts`, `version.ts`; `src/domain/services/system_graph.ts`;
+  `levels.ts`, `version.ts`, `normalize.ts`;
+  `src/domain/services/system_graph.ts` (wired as `systemGraphs` in
+  `src/domain/workflow/index.ts`);
   `src/app/api/systems/[systemId]/graph/route.ts`;
   `tests/unit/systemgraph-recursion.test.ts`, `systemgraph-version.test.ts`;
   an L-system generator in `tests/support/lsystem.ts`.
