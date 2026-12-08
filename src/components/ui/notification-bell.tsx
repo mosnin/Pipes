@@ -30,7 +30,6 @@ const COLORS = {
 // all sizes are a fraction of the size prop
 const ICON = 0.56;
 const BADGE = 0.38;
-const DOT = 0.22;
 const FONT = 0.21;
 const PAD = 0.09;
 // how far out the badge sits, 1 puts it right on the edge
@@ -69,8 +68,8 @@ const clamp = (value: number, limit: number) =>
 
 const digitOf = (value: number) => ((value % 10) + 10) % 10;
 
-function badgeMetrics(size: number, dot: boolean) {
-  const side = size * (dot ? DOT : BADGE);
+function badgeMetrics(size: number) {
+  const side = size * BADGE;
   return {
     side,
     // puts the badge on the circle so it lines up at any size
@@ -200,17 +199,15 @@ function CountBadge({
   max,
   size,
   color,
-  dot,
   reduced,
 }: {
   total: number;
   max: number;
   size: number;
   color: keyof typeof COLORS;
-  dot: boolean;
   reduced: boolean;
 }) {
-  const { side, inset } = badgeMetrics(size, dot);
+  const { side, inset } = badgeMetrics(size);
   const clamped = total > max;
   const places = clamped ? 0 : String(total).length;
 
@@ -231,7 +228,7 @@ function CountBadge({
             right: inset,
             height: side,
             minWidth: side,
-            paddingInline: dot ? 0 : size * PAD,
+            paddingInline: size * PAD,
             fontSize: size * FONT,
           }}
           initial={{ scale: 0, opacity: 0 }}
@@ -239,7 +236,7 @@ function CountBadge({
           exit={{ scale: 0, opacity: 0 }}
           transition={reduced ? FADE : ENTER_SPRING}
         >
-          {!dot && (
+          {(
             <span
               className="flex t-body-strong leading-none tracking-tight text-white"
               // digits need the same width or the columns shift
@@ -276,7 +273,6 @@ export type NotificationBellProps = Omit<
 > & {
   count?: number;
   max?: number;
-  variant?: "count" | "dot";
   size?: number;
   color?: keyof typeof COLORS;
   asChild?: boolean;
@@ -286,7 +282,6 @@ export type NotificationBellProps = Omit<
 export function NotificationBell({
   count = 0,
   max = 99,
-  variant = "count",
   size = 48,
   color = "red",
   asChild = false,
@@ -306,7 +301,6 @@ export function NotificationBell({
       max={max}
       size={size}
       color={color}
-      dot={variant === "dot"}
       reduced={reduced}
     />
   );

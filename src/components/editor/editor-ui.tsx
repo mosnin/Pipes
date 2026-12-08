@@ -22,20 +22,10 @@ const TONE_PILL: Record<Tone, string> = {
   neutral: "bg-neutral-wash text-ink-2"
 };
 
-const TONE_DOT: Record<Tone, string> = {
-  positive: "bg-positive",
-  caution: "bg-caution",
-  critical: "bg-critical",
-  agent: "bg-agent",
-  info: "bg-info",
-  neutral: "bg-neutral"
-};
-
-/** A status pill: a dot plus a word, so colour is never the only carrier. */
+/** A status pill: the word on a tint. */
 export function StatusPill({ tone, children, className }: { tone: Tone; children: ReactNode; className?: string }): ReactNode {
   return (
     <span className={cn("inline-flex h-[20px] shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-1.5 t-micro", TONE_PILL[tone], className)}>
-      <span aria-hidden="true" className={cn("size-[6px] shrink-0 rounded-full", TONE_DOT[tone])} />
       {children}
     </span>
   );

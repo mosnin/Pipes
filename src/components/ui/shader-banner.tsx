@@ -16,13 +16,6 @@ export function BlockTiles({ icons, solid, small, palette = "sky" }: { icons: Lu
     <div className="flex items-center justify-center gap-2.5">
       {icons.map((Icon, i) => (
         <div key={i} className="flex items-center gap-2.5">
-          {i > 0 && !solid ? (
-            <span className="flex gap-1" aria-hidden>
-              {[0, 1, 2].map((d) => (
-                <span key={d} className="size-1.5" style={{ background: ink, animation: `live-dot 1.2s steps(2, jump-none) ${d * 0.2}s infinite` }} />
-              ))}
-            </span>
-          ) : null}
           <div
             className={cn("flex items-center justify-center rounded-lg bg-white/95", small ? "size-[44px]" : "size-[50px]")}
             style={{ boxShadow: `3px 3px 0 0 ${ink}, inset 0 0 0 1px rgb(0 0 0 / 0.06)`, color: ink, animation: `t-enter 500ms var(--ease-podium-out) ${120 + i * 70}ms both` }}

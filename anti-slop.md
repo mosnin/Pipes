@@ -189,3 +189,12 @@ at 375px and 1440px wide, in every theme shipped, and look at it.
     anything but the navigation rail, and for `slide-in-from-right` or
     `slide-in-from-left`. Open a record in every app and confirm the URL
     changed.
+
+22. **No dots. (render)** The only acceptable dot shows whether a human is
+    online, plus when they were last online. Status, unread, live,
+    recording, bullet, "connected" and decorative dots are gone, and so are
+    ping, pulse and radar animations. Use a word, a count, or nothing.
+    Legend swatches are squares. This overrides any dot in the Podium
+    design system.
+    *Check:* `tests/unit/no-dots.test.ts` runs in `npm test`; it has no
+    allow-list because no surface here shows human presence.
