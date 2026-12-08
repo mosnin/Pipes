@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as appFunctions from "../../convex/app";
 import { createBoundedServices } from "@/domain/services/bounded";
-import { INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable } from "@/lib/invites/accept";
+import { EMAIL_UNVERIFIED, INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable } from "@/lib/invites/accept";
 import { createMockRepositories } from "@/lib/repositories/mock";
 
 async function setup() {
@@ -33,12 +33,16 @@ describe("who may accept an invite", () => {
     expect(await roleIn(ada.userId)).toBe("Editor");
   });
 
-  it("refuses the invited address when the identity provider has not verified it", async () => {
+  it("refuses an unverified address with its own reason, the same whether or not the invite exists", async () => {
     const { services, owner, person, roleIn } = await setup();
     const { token } = await services.collaboration.invite(owner, "ada@pipes.local", "Editor");
     const ada = await person("ada");
-    await expect(services.collaboration.acceptInvite(ada, token, { email: "ada@pipes.local", emailVerified: false })).rejects.toThrow(INVITE_INVALID);
+    await expect(services.collaboration.acceptInvite(ada, token, { email: "ada@pipes.local", emailVerified: false })).rejects.toThrow(EMAIL_UNVERIFIED);
+    await expect(services.collaboration.acceptInvite(ada, "no-such-token", { email: "ada@pipes.local", emailVerified: false })).rejects.toThrow(EMAIL_UNVERIFIED);
     expect(await roleIn(ada.userId)).toBeUndefined();
+    // Once the address is verified the same invite goes through.
+    await services.collaboration.acceptInvite(ada, token, verified("ada@pipes.local"));
+    expect(await roleIn(ada.userId)).toBe("Editor");
   });
 
   it("matches the address trimmed and case-insensitively", async () => {

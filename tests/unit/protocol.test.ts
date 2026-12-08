@@ -5,7 +5,7 @@ import { createMockRepositories } from "@/lib/repositories/mock";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { getProtocolContext, requireCapability } from "@/lib/protocol/auth";
 import { hashAgentToken } from "@/lib/protocol/tokens";
-import { POST as mcpPost } from "@/app/api/protocol/mcp/route";
+import { POST as mcpPost } from "@/app/api/mcp/route";
 import { POST as createSystemPost } from "@/app/api/protocol/systems/route";
 import { mapProtocolError, ProtocolError } from "@/lib/protocol/errors";
 
@@ -92,16 +92,16 @@ describe("protocol token and hardening flow", () => {
     const userCtx = await repos.users.provision({ externalId: "mock|usr_1", email: "owner@pipes.local", name: "Alex Rivera" });
     const token = await services.protocol.createToken(userCtx, { name: "MCP Reader", capabilities: ["systems:read"] });
 
-    const request = new Request("http://localhost/api/protocol/mcp", {
+    const request = new Request("http://localhost/api/mcp", {
       method: "POST",
       headers: { authorization: `Bearer ${token.secret}`, "content-type": "application/json" },
-      body: JSON.stringify({ tool: "list_systems", input: {} })
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_workflows", arguments: {} } })
     });
 
     const response = await mcpPost(request);
     const body = await response.json();
-    expect(body.ok).toBe(true);
-    expect(Array.isArray(body.data)).toBe(true);
+    expect(body.result.isError).toBeUndefined();
+    expect(Array.isArray(body.result.structuredContent.items ?? body.result.structuredContent.workflows)).toBe(true);
 
     const protocolCtx = await getProtocolContext(new Request("http://localhost", { headers: { authorization: `Bearer ${token.secret}` } }));
     expect(protocolCtx.ctx.actorType).toBe("agent");

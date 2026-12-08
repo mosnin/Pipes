@@ -86,12 +86,13 @@ this repo (or `ADMETOS_CONTRACTS_DIR` points at it).
 
 `mcp.url` is `/api/mcp`, and `mcp.tools` names every tool it serves with its
 effect (Admetos ADR 0025): `read`, `write` (Pipes can change it back), or
-`destructive` (`cancel_run`, `forget_memory`). The effect lives on each tool in
+`destructive` (`cancel_run`, `forget_memory`, `edit_workflow_graph`, which can
+delete steps). The effect lives on each tool in
 `src/lib/mcp/tools.ts`, which also meters every non-read tool as a write, and
 `tests/unit/admetos-mcp-manifest.test.ts` holds the manifest equal to the
 route's `tools/list`. The gateway treats a tool the manifest leaves out as
-destructive and irreversible, so a new tool is declared in the same change. The
-older design API at `/api/protocol/mcp` is not declared.
+destructive and irreversible, so a new tool is declared in the same change. `/api/mcp`
+is the one declared `mcp.url`; the older design endpoint was folded into it.
 
 ## Agent tokens
 

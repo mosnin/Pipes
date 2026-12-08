@@ -9,7 +9,7 @@ import { getBillingService } from "@/lib/billing";
 import { readBillingWebhook } from "@/lib/billing/webhook";
 import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
 import { getEmailService } from "@/lib/email";
-import { INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
+import { EMAIL_UNVERIFIED, INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
 import { getAiService } from "@/lib/ai";
 import { starterTemplates } from "@/domain/templates/catalog";
 import { validateSystem } from "@/domain/validation";
@@ -185,6 +185,8 @@ export class CollaborationService {
    * email-domain rule, which names the domains.
    */
   async acceptInvite(ctx: AppContext, token: string, acceptor: InviteAcceptor) {
+    // Before the lookup, so this refusal says nothing about the invite.
+    if (acceptor.emailVerified !== true) throw new Error(EMAIL_UNVERIFIED);
     const invite = await this.repos.invites.getByToken(token);
     if (!inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
     // Checked again here, not only when the invite was made: an invite stored before this check

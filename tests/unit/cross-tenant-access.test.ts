@@ -144,7 +144,7 @@ describe("cross-tenant refusal: systems, graph, versions, export", () => {
     const { repos, services, b, systemId, nodeId } = await world();
     // Protocol tokens are a Pro feature: B pays, and still reaches nothing of A's.
     await repos.entitlements.upsertPlanState({ workspaceId: b.workspaceId, plan: "Builder", status: "active" });
-    const token = await services.protocol.createToken({ ...b, plan: "Builder" }, { name: "B agent", capabilities: ["systems:read", "schema:read", "versions:read", "graph:write"] });
+    const token = await services.protocol.createToken({ ...b, plan: "Builder" }, { name: "B agent", capabilities: ["systems:read", "schema:read", "versions:read", "graph:write", "validation:read"] });
     const auth = { authorization: `Bearer ${token.secret}`, "content-type": "application/json" };
     const params = { params: Promise.resolve({ systemId }) };
 
@@ -163,9 +163,13 @@ describe("cross-tenant refusal: systems, graph, versions, export", () => {
     const mutate = await graph.POST(new Request("http://localhost", { method: "POST", headers: auth, body: JSON.stringify({ action: "deleteNode", nodeId }) }));
     expect(mutate.status).toBe(404);
 
-    const mcp = await import("@/app/api/protocol/mcp/route");
-    const viaMcp = await mcp.POST(new Request("http://localhost", { method: "POST", headers: auth, body: JSON.stringify({ tool: "get_system", input: { systemId } }) }));
-    expect((await viaMcp.json()).error.code).toBe("NOT_FOUND");
+    const mcp = await import("@/app/api/mcp/route");
+    const call = async (name: string, args: Record<string, unknown>) => (await (await mcp.POST(new Request("http://localhost", { method: "POST", headers: auth, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }) }))).json()).result;
+    for (const [name, args] of [["get_workflow", { systemId }], ["validate_workflow", { systemId }], ["edit_workflow_graph", { systemId, action: "deleteNode", nodeId }]] as const) {
+      const res = await call(name, args);
+      expect(res.isError).toBe(true);
+      expect(res.content[0].text).not.toMatch(/capability/);
+    }
   });
 });
 

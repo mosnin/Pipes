@@ -8,6 +8,7 @@ import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiErrorMessage } from "@/components/shell/api-error";
+import { authCall } from "@/lib/auth/client";
 
 type Invite = { status: "pending" | "accepted" | "canceled" | "cancelled" | "expired"; valid: boolean; email: string; role: string };
 
@@ -17,7 +18,8 @@ type State =
   | { kind: "ready"; invite: Invite }
   | { kind: "pending"; invite: Invite }
   | { kind: "accepted" }
-  | { kind: "failed"; invite: Invite; message: string };
+  | { kind: "failed"; invite: Invite; message: string }
+  | { kind: "unverified"; invite: Invite; message: string; email: string; sending?: boolean; sent?: boolean; sendError?: string };
 
 const INVALID_REASON: Record<string, string> = {
   accepted: "It has already been accepted. If that was you, open the workspace.",
@@ -54,13 +56,22 @@ export default function InviteAcceptPage() {
     try {
       const res = await fetch(`/api/invites/${encodeURIComponent(params.token)}/accept`, { method: "POST" });
       const data = await res.json().catch(() => null);
+      if (data?.code === "email_unverified") return setState({ kind: "unverified", invite, message: apiErrorMessage(data, "Confirm your email address first."), email: String(data.email ?? "") });
       setState(data?.ok ? { kind: "accepted" } : { kind: "failed", invite, message: apiErrorMessage(data, "The invite could not be accepted. Try again.") });
     } catch {
       setState({ kind: "failed", invite, message: "Pipes could not be reached. Check your connection and try again." });
     }
   }
 
-  const invite = state.kind === "ready" || state.kind === "pending" || state.kind === "failed" ? state.invite : null;
+  // A password sign-up confirms its address through a link; it comes back here once opened.
+  async function sendConfirmation(current: Extract<State, { kind: "unverified" }>) {
+    setState({ ...current, sending: true, sendError: undefined });
+    const r = await authCall("/send-verification-email", { email: current.email, callbackURL: `/invites/${encodeURIComponent(params.token)}` });
+    if (r.ok) return setState({ ...current, sending: false, sent: true });
+    setState({ ...current, sending: false, sendError: r.status === 404 ? "Confirm your email with the service you signed in with, then try again." : r.message });
+  }
+
+  const invite = state.kind === "ready" || state.kind === "pending" || state.kind === "failed" || state.kind === "unverified" ? state.invite : null;
 
   return (
     <AuthFrame
@@ -88,6 +99,23 @@ export default function InviteAcceptPage() {
             <Button asChild variant="primary" size="lg" className="w-full">
               <Link href="/dashboard">Open the workspace</Link>
             </Button>
+          </>
+        ) : state.kind === "unverified" ? (
+          <>
+            <div role="alert">
+              <Banner role={state.sent ? "positive" : "caution"} title={state.sent ? "Check your email" : "Confirm your email"}>
+                {state.sent ? `We sent a link to ${state.email}. Open it to confirm your address and come back here.` : state.sendError ?? state.message}
+              </Banner>
+            </div>
+            {state.sent ? (
+              <Button variant="secondary" size="lg" className="w-full" onClick={() => accept(state.invite)}>
+                Accept invite
+              </Button>
+            ) : (
+              <Button variant="primary" size="lg" className="w-full" loading={state.sending} onClick={() => sendConfirmation(state)}>
+                Send confirmation link
+              </Button>
+            )}
           </>
         ) : invite ? (
           <>

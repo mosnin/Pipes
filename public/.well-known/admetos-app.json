@@ -187,6 +187,22 @@
         "effect": "read"
       },
       {
+        "name": "import_workflow",
+        "effect": "write"
+      },
+      {
+        "name": "create_workflow_version",
+        "effect": "write"
+      },
+      {
+        "name": "edit_workflow_graph",
+        "effect": "destructive"
+      },
+      {
+        "name": "validate_workflow",
+        "effect": "read"
+      },
+      {
         "name": "list_skills",
         "effect": "read"
       },

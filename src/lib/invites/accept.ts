@@ -9,7 +9,10 @@
  * open-link or domain invite: holding the link is not enough. An invite is single-use (only a
  * pending one is accepted, and accepting marks it accepted) and lapses INVITE_TTL_MS after it is
  * made. Every refusal is the same INVITE_INVALID error an unknown token gets, so a refusal does
- * not tell anyone that an invite exists or whom it is for.
+ * not tell anyone that an invite exists or whom it is for. The one exception is a person whose
+ * own address is not verified yet (a password sign-up before they open the link Pipes emails):
+ * they get EMAIL_UNVERIFIED, decided before the invite is looked up, so it says something only
+ * about them.
  */
 
 /** Invites lapse seven days after they are made. */
@@ -17,6 +20,9 @@ export const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** The single error for an unknown, used, canceled, expired or misaddressed invite. */
 export const INVITE_INVALID = "Invite invalid.";
+
+/** The refusal for a person whose own email address is not verified yet. */
+export const EMAIL_UNVERIFIED = "Confirm your email address first, then accept the invite.";
 
 /** The accepting person as their identity provider describes them, never as a client does. */
 export type InviteAcceptor = { email: string; emailVerified: boolean };
