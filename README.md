@@ -121,6 +121,7 @@ npm run lint
 npm run typecheck
 npm run test          # unit tests (vitest, tests/unit)
 npm run test:e2e      # end-to-end tests (playwright, tests/e2e)
+npm run mcp:check     # the MCP server check (MCPJam) on /api/mcp, also part of npm run test; set MCP_CHECK_UPDATE=1 to rewrite tests/mcp-surface/pipes.json
 ```
 
 Smoke tests against a running server in real mode:
