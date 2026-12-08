@@ -97,7 +97,10 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
 }
 
 export async function POST(request: Request) {
-  if (!request.headers.get("authorization")) return unauthorized(request);
+  // The caller comes from the Authorization bearer alone. getProtocolContext falls back to the
+  // browser session when it finds no bearer, so any other scheme ("Basic", "Token") beside a
+  // session cookie would otherwise run as the cookie's owner.
+  if (!/^bearer\s+\S/i.test(request.headers.get("authorization") ?? "")) return unauthorized(request);
   let auth: Awaited<ReturnType<typeof getProtocolContext>>;
   try {
     auth = await getProtocolContext(request);
