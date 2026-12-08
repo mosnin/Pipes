@@ -121,11 +121,19 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   the ten observation types, binding attributes, idempotent ingest from the run
   journal and OTLP JSON, a Langfuse export adapter, the aggregated observed
   graph and its comparison with the designed graph, bus lineage edges.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. Retention by workspace setting (ADR 0006,
+  consequences) is not in this slice; a system keeps at most 50,000
+  observations until it is.
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
-  `aggregate.ts`, `compare.ts`, `sources/journal.ts`, `sources/otlp.ts`,
-  `sources/langfuse.ts`; `src/app/api/observations/route.ts`;
-  `tests/unit/observability-*.test.ts`; OTLP and Langfuse fixtures with
-  invented ids only.
+  `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
+  `sources/otlp.ts`, `sources/langfuse.ts`;
+  `src/domain/services/observability.ts` (wired as `observability` in
+  `src/domain/workflow/index.ts`); `src/app/api/observations/route.ts`;
+  `tests/unit/observability-trace.test.ts`, `observability-sources.test.ts`,
+  `observability-store.test.ts`; generators in
+  `tests/support/observability-arbitraries.ts`; OTLP and Langfuse fixtures
+  with invented ids only in `tests/support/observability-fixtures.ts`.
 - **Tests:** properties: aggregation invariant under permutation of
   observations; ingesting twice equals once; every observation binds to at
   most one node; no payload field survives ingest (a fixture with prompt and

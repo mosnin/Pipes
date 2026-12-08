@@ -39,6 +39,34 @@ onto its nodes and edges.
 - Retention follows the workspace's settings; aggregated counts outlive raw
   observations.
 
+## How it is built (S4)
+
+- **Payload never enters.** Every source reader ends in
+  `normalizeObservation`, which copies the fields of decision 1 and nothing
+  else, so a prompt, output or argument passed along is dropped rather than
+  filtered. A status message is kept only as a short reason (300 characters).
+  Bus events keep id, type, source, time, cause, correlation and binding; their
+  data is never read. A test ingests fixtures carrying a planted prompt and
+  output and reads the persisted rows.
+- **Node keys.** An observation bound to a node is keyed by it
+  (`node:<id>`), an unbound one by its name (`name:<name>`), and an unbound
+  trace root by `trace:<name>`: a root stands for the whole execution, so it is
+  left out of the designed-versus-observed comparison. Each observation lands
+  on exactly one key.
+- **Edges from the trace** are Langfuse's: nesting (parent to child) and
+  timing (a child to the next sibling it finished before). A step repeating
+  under one parent draws a self edge.
+- **A reused id with different content** keeps the first copy and is
+  reported as a conflict, so a source that reuses ids cannot rewrite history.
+- **Cost.** Langfuse's decimal `cost_details` are summed exactly in integer
+  picodollars and rounded once, half up, to micro-dollars.
+- **Binding by name.** A person's confirmed mapping (`PUT /api/observations`)
+  applies to observations ingested afterwards; an explicit `pipes.node.id`
+  always wins. An observation naming another system is refused, not re-bound.
+- **The journal source** emits one `chain` root per run and one observation
+  per completed or timed out step, typed from the node (Agent to agent, Tool
+  to tool, Model to generation, Memory to retriever, routing nodes to chain).
+
 ## Rejected
 
 - **Storing full prompts and outputs in the graph.** Privacy and cost, and the
