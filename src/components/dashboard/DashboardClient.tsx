@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { DataTable, TBody, TD, TH, THead, TR, Table, CellStack, TableFooter, type Density } from "@/components/data/table";
-import { PageShell } from "@/components/layouts/archetypes";
+import { type Density } from "@/components/data/table";
 import { RelativeTime } from "@/components/ledger/relative-time";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
-import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
+import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 import { Add, Agents, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
 import { Field, Input, SearchInput, Textarea } from "@/components/ui/input";
-import { PageHeader, SectionHeading, Toolbar } from "@/components/ui/page-header";
+import { Toolbar } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -66,6 +65,7 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
   const [renameTarget, setRenameTarget] = useState<LibraryRow | null>(null);
   const billing = useBillingStatus();
   const toast = useToast();
+  const groups = useGroupState("workflows");
   useIntro("workflows");
   // Unknown until the plan loads: leave AI drafting open and let the server answer.
   const aiAllowed = billing ? billing.entitlements.aiGeneration : true;
@@ -117,175 +117,145 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
     setStatus("active");
   };
 
+  const favorites = status === "archived" ? [] : rows.filter((row) => row.favorite);
+  const others = status === "active" ? rows.filter((row) => !row.favorite) : status === "archived" ? rows : [];
+  const othersTitle = status === "archived" ? "Archived" : "Workflows";
+  const empty = emptyVariant ? <SystemsEmpty variant={emptyVariant} onClear={clearFilters} onNew={() => setCreateMode("blank")} /> : undefined;
+  const dense = density === "compact";
+  const renderRow = (row: LibraryRow) => (
+    <GroupRow
+      key={row.id}
+      dense={dense}
+      muted={!!row.archivedAt}
+      href={`/systems/${row.id}`}
+      lead={
+        <IconButton label={row.favorite ? "Remove from favorites" : "Add to favorites"} size="sm" onClick={() => toggleFavorite(row)}>
+          <Star fill={row.favorite ? "currentColor" : "none"} className={cn("size-[16px]", row.favorite ? "text-ink" : "text-ink-4")} />
+        </IconButton>
+      }
+      title={row.name}
+      meta={
+        <>
+          <TagList tags={row.tags} />
+          <span className="min-w-0 truncate text-[12px] text-faint max-md:hidden">{row.description || "No description yet"}</span>
+        </>
+      }
+      right={
+        <>
+          <RelativeTime at={ts(row.updatedAt)} className="max-sm:hidden" />
+          <RowActions row={row} onRename={() => setRenameTarget(row)} onTags={() => setTagTarget(row)} onArchive={(archived) => setArchived(row, archived)} />
+        </>
+      }
+    />
+  );
+
   return (
-    <PageShell measure="page">
-      <GreetingBand name={firstName}>Every workflow your team and agents follow, versioned and ready to open.</GreetingBand>
+    <div className="flex flex-col">
+      <div className="max-w-[1100px] px-6 pt-5 max-[980px]:px-4">
+        <GreetingBand name={firstName}>Every workflow your team and agents follow, versioned and ready to open.</GreetingBand>
 
-      <section aria-labelledby="start-heading" className="mb-10">
-        <SectionTitle>
-          <span id="start-heading">Start something</span>
-        </SectionTitle>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StartCard palette="sky" icons={[Flowchart, Add, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
-          <StartCard palette="bloom" icons={[Agents, Flowchart, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
-          <StartCard palette="lagoon" icons={[DocumentArrowRight, Flowchart, Checkmark]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
-        </div>
-      </section>
+        <section aria-labelledby="start-heading" className="mb-8">
+          <SectionTitle>
+            <span id="start-heading">Start something</span>
+          </SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <StartCard palette="sky" icons={[Flowchart, Add, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
+            <StartCard palette="bloom" icons={[Agents, Flowchart, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
+            <StartCard palette="lagoon" icons={[DocumentArrowRight, Flowchart, Checkmark]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
+          </div>
+        </section>
 
-      <SectionTitle>
-        <span>Workflows</span>
-      </SectionTitle>
-      <Toolbar className="mb-4 flex-wrap">
-        <SearchInput
-          aria-label="Filter workflows"
-          placeholder="Filter by name, description or tag"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onClear={() => setQuery("")}
-          className="max-w-[320px]"
-        />
-        <Segmented<Status>
-          label="Which workflows"
-          size="sm"
-          value={status}
-          onValueChange={setStatus}
-          options={[
-            { value: "active", label: "Active" },
-            { value: "favorites", label: "Favorites" },
-            { value: "archived", label: "Archived" }
-          ]}
-        />
-        {library.availableTags.length > 0 ? (
-          <Select
-            size="sm"
-            value={selectedTag || "__all"}
-            onValueChange={(value) => setSelectedTag(value === "__all" ? "" : value)}
-            options={[{ value: "__all", label: "All tags" }, ...library.availableTags.map((tag) => ({ value: tag, label: tag }))]}
+        <Toolbar className="flex-wrap">
+          <SearchInput
+            aria-label="Filter workflows"
+            placeholder="Filter by name, description or tag"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            onClear={() => setQuery("")}
+            className="max-w-[320px]"
           />
-        ) : null}
-        <div className="ml-auto flex items-center gap-1.5">
-          <Select size="sm" value={sort} onValueChange={(value) => setSort(value as SortKey)} options={SORTS} />
-          <Segmented<Density>
-            className="hidden lg:flex"
-            label="Row density"
+          <Segmented<Status>
+            label="Which workflows"
             size="sm"
-            value={density}
-            onValueChange={setDensity}
+            value={status}
+            onValueChange={setStatus}
             options={[
-              { value: "comfortable", label: "Comfortable" },
-              { value: "compact", label: "Compact" }
+              { value: "active", label: "Active" },
+              { value: "favorites", label: "Favorites" },
+              { value: "archived", label: "Archived" }
             ]}
           />
-        </div>
-      </Toolbar>
-
-      <SystemsMobileList rows={rows} loading={loading} emptyVariant={emptyVariant} onClear={clearFilters} onNew={() => setCreateMode("blank")} />
-
-      <div className="hidden lg:block">
-        <DataTable density={density}>
-          <Table aria-label="Workflows" className="min-w-[880px] table-fixed">
-            <colgroup>
-              <col className="w-[56px]" />
-              <col />
-              <col className="w-[220px]" />
-              <col className="w-[160px]" />
-              <col className="w-[132px]" />
-            </colgroup>
-            <THead>
-              <TR>
-                <TH>
-                  <span className="sr-only">Favorite</span>
-                </TH>
-                <TH icon={Flowchart}>Workflow</TH>
-                <TH icon={Tag}>Tags</TH>
-                <TH icon={Clock}>Updated</TH>
-                <TH>
-                  <span className="sr-only">Actions</span>
-                </TH>
-              </TR>
-            </THead>
-            <TBody>
-              {loading && rows.length === 0 ? (
-                Array.from({ length: 4 }, (_, index) => (
-                  <TR key={index}>
-                    <TD><Skeleton className="size-[16px] rounded-4" /></TD>
-                    <TD><Skeleton className="h-[12px] w-[40%]" /></TD>
-                    <TD><Skeleton className="h-[12px] w-[60%]" /></TD>
-                    <TD><Skeleton className="h-[12px] w-[50%]" /></TD>
-                    <TD />
-                  </TR>
-                ))
-              ) : emptyVariant ? (
-                <TR>
-                  <TD colSpan={5} className="p-0">
-                    <div className="flex min-h-[240px] items-center justify-center">
-                      <SystemsEmpty variant={emptyVariant} onClear={clearFilters} onNew={() => setCreateMode("blank")} />
-                    </div>
-                  </TD>
-                </TR>
-              ) : (
-                rows.map((row) => (
-                  <TR key={row.id} disabled={!!row.archivedAt}>
-                    <TD>
-                      <IconButton label={row.favorite ? "Remove from favorites" : "Add to favorites"} size="sm" onClick={() => toggleFavorite(row)}>
-                        <Star fill={row.favorite ? "currentColor" : "none"} className={cn("size-[16px]", row.favorite ? "text-ink" : "text-ink-4")} />
-                      </IconButton>
-                    </TD>
-                    <TD>
-                      <Link href={`/systems/${row.id}`} data-row-link="" className="focus-ring-canvas block min-w-0 rounded-4 outline-none">
-                        <CellStack title={row.name} meta={row.description || "No description yet"} />
-                      </Link>
-                    </TD>
-                    <TD>
-                      <TagList tags={row.tags} />
-                    </TD>
-                    <TD>
-                      <RelativeTime at={ts(row.updatedAt)} />
-                    </TD>
-                    <TD className="text-right">
-                      <RowActions row={row} onRename={() => setRenameTarget(row)} onTags={() => setTagTarget(row)} onArchive={(archived) => setArchived(row, archived)} />
-                    </TD>
-                  </TR>
-                ))
-              )}
-            </TBody>
-          </Table>
-          {!emptyVariant && rows.length > 0 ? <TableFooter count={rows.length} noun="workflow" /> : null}
-        </DataTable>
+          {library.availableTags.length > 0 ? (
+            <Select
+              size="sm"
+              value={selectedTag || "__all"}
+              onValueChange={(value) => setSelectedTag(value === "__all" ? "" : value)}
+              options={[{ value: "__all", label: "All tags" }, ...library.availableTags.map((tag) => ({ value: tag, label: tag }))]}
+            />
+          ) : null}
+          <div className="ml-auto flex items-center gap-1.5">
+            <Select size="sm" value={sort} onValueChange={(value) => setSort(value as SortKey)} options={SORTS} />
+            <Segmented<Density>
+              className="hidden lg:flex"
+              label="Row density"
+              size="sm"
+              value={density}
+              onValueChange={setDensity}
+              options={[
+                { value: "comfortable", label: "Comfortable" },
+                { value: "compact", label: "Compact" }
+              ]}
+            />
+          </div>
+        </Toolbar>
       </div>
 
-      <section aria-labelledby="templates-heading" className="mt-8 flex flex-col gap-2">
-        <SectionHeading
-          action={
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/templates" className="group/arrow">
-                All templates
-                <MorphArrow />
-              </Link>
-            </Button>
-          }
-        >
-          <span id="templates-heading">Start from a template</span>
-        </SectionHeading>
-        {templates === null ? (
-          <Skeleton className="h-[224px] w-full rounded-12" />
+      <GroupList state={groups} hiddenLabels={{ favorites: "Favorites", workflows: "Workflows", archived: "Archived", templates: "Templates" }} className="pt-4">
+        {loading && rows.length === 0 ? (
+          <GroupSkeleton rows={4} />
         ) : (
-          <GroupedList empty="No templates are available yet">
-            {templates.slice(0, 4).map((template) => (
-              <GroupedRow
-                key={template.id}
-                title={template.title}
-                subtitle={`${template.category} · ${template.complexity}`}
-                trailing={
-                  <Button variant="secondary" size="sm" onClick={() => launchTemplate(template.id)}>
-                    Use template
-                  </Button>
-                }
-              />
-            ))}
-          </GroupedList>
+          <>
+            {/* Favorites leads, so the workflows you keep coming back to sit at the top. */}
+            <Group id="favorites" title="Favorites" count={favorites.length} state={groups} empty={status === "favorites" ? empty : undefined}>
+              {favorites.map(renderRow)}
+            </Group>
+            {status !== "favorites" ? (
+              <Group id={status === "archived" ? "archived" : "workflows"} title={othersTitle} count={others.length} state={groups} onAdd={status === "active" ? () => setCreateMode("blank") : undefined} addLabel="New workflow" empty={empty ?? (favorites.length ? "Every workflow here is a favorite" : undefined)}>
+                {others.map(renderRow)}
+              </Group>
+            ) : null}
+          </>
         )}
-      </section>
+        <Group
+          id="templates"
+          title="Start from a template"
+          state={groups}
+          note={
+            <Link href="/templates" className="text-muted-foreground transition-colors duration-150 hover:text-foreground">
+              All templates
+            </Link>
+          }
+          empty={templates === null ? "Loading templates" : "No templates are available yet"}
+        >
+          {(templates ?? []).slice(0, 4).map((template) => (
+            <GroupRow
+              key={template.id}
+              title={template.title}
+              meta={
+                <>
+                  <MetaPill>{template.category}</MetaPill>
+                  <MetaPill>{template.complexity}</MetaPill>
+                </>
+              }
+              right={
+                <Button variant="secondary" size="sm" onClick={() => launchTemplate(template.id)}>
+                  Use template
+                </Button>
+              }
+            />
+          ))}
+        </Group>
+      </GroupList>
 
       <CreateSystemDialog
         mode={createMode}
@@ -304,21 +274,21 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
         }}
       />
       <TagsDialog row={tagTarget} onClose={() => setTagTarget(null)} onSaved={() => { setTagTarget(null); void refreshLibrary(); }} />
-    </PageShell>
+    </div>
   );
 }
 
 function TagList({ tags }: { tags: string[] }): ReactNode {
-  if (tags.length === 0) return <span className="t-caption text-ink-3">No tags</span>;
+  if (tags.length === 0) return null;
   return (
-    <span className="flex min-w-0 flex-wrap gap-1">
+    <>
       {tags.slice(0, 3).map((tag) => (
-        <span key={tag} className="t-mono-micro inline-flex h-[20px] items-center rounded-6 bg-inset px-1 text-ink-2">
+        <MetaPill key={tag} mono>
           {tag}
-        </span>
+        </MetaPill>
       ))}
-      {tags.length > 3 ? <span className="t-caption text-ink-3">+{tags.length - 3}</span> : null}
-    </span>
+      {tags.length > 3 ? <span className="shrink-0 text-[12px] text-faint">+{tags.length - 3}</span> : null}
+    </>
   );
 }
 
@@ -394,55 +364,6 @@ function SystemsEmpty({ variant, onClear, onNew }: { variant: "never" | "filtere
         </Button>
       }
     />
-  );
-}
-
-function SystemsMobileList({
-  rows,
-  loading,
-  emptyVariant,
-  onClear,
-  onNew
-}: {
-  rows: LibraryRow[];
-  loading: boolean;
-  emptyVariant: "never" | "filtered" | null;
-  onClear: () => void;
-  onNew: () => void;
-}): ReactNode {
-  return (
-    <section aria-label="Workflows" className="overflow-hidden rounded-10 border border-border bg-raised lg:hidden">
-      {loading && rows.length === 0 ? (
-        <ul className="divide-y divide-border">
-          {Array.from({ length: 3 }, (_, index) => (
-            <li key={index} className="flex flex-col gap-1 p-4">
-              <Skeleton className="h-[13px] w-[55%]" />
-              <Skeleton className="h-[11px] w-[72%]" />
-            </li>
-          ))}
-        </ul>
-      ) : emptyVariant ? (
-        <div className="flex min-h-[280px] items-center justify-center p-4">
-          <SystemsEmpty variant={emptyVariant} onClear={onClear} onNew={onNew} />
-        </div>
-      ) : (
-        <ul className="divide-y divide-border">
-          {rows.map((row) => (
-            <li key={row.id}>
-              <Link href={`/systems/${row.id}`} className="focus-ring-canvas flex flex-col gap-1.5 p-4 transition-colors hover:bg-inset focus-visible:outline-none">
-                <span className="flex min-w-0 items-center gap-1.5">
-                  {row.favorite ? <Star fill="currentColor" className="size-[14px] shrink-0 text-ink" aria-label="Favorite" /> : null}
-                  <span className="t-body-strong min-w-0 flex-1 truncate text-ink">{row.name}</span>
-                  <RelativeTime at={ts(row.updatedAt)} className="shrink-0" />
-                </span>
-                <span className="t-caption line-clamp-2 text-ink-3">{row.description || "No description yet"}</span>
-                {row.tags.length ? <TagList tags={row.tags} /> : null}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }
 
