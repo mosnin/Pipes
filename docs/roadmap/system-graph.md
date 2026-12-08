@@ -152,7 +152,11 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 - **Scope:** spec section 10: Little's law with window-edge bounds,
   utilisation, bottleneck, Kingman wait, per node, from S4 aggregates.
-- **Files:** `src/domain/observability/operations.ts`;
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. The observed graph from
+  `/api/observations` now carries `operations` for its window.
+- **Files:** `src/domain/observability/operations.ts` (wired into
+  `src/domain/services/observability.ts`);
   `tests/unit/observability-operations.test.ts`.
 - **Tests:** property: for random closed windows `L = λW` to `1e-9`; for
   open windows the discrepancy stays within its bound; Kingman equals the

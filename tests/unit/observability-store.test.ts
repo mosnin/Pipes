@@ -59,6 +59,10 @@ describe("the observation store", () => {
     expect(g.comparison.both.edges).toEqual([[`node:${plan}`, `node:${fetch}`]]);
     expect(g.comparison.observedOnly).toEqual({ nodes: [], edges: [] });
     expect(g.trace?.expanded.nodes.map((n) => n.id)).toEqual(["obs-root-1", "obs-gen-1", "obs-tool-1"]);
+    // The window defaults to the span observed: one trace, the planner's steps on the bound nodes.
+    expect(g.operations).toMatchObject({ traces: 1, window: { start: "2026-12-01T10:00:00.000Z", end: "2026-12-01T10:00:09.000Z" } });
+    expect(g.operations?.nodes.map((n) => [n.key, n.visits])).toEqual([[`node:${fetch}`, 1], [`node:${plan}`, 1]].sort());
+    expect(g.operations?.bottleneck).toBe(`node:${plan}`);
     const empty = await obs.graph(viewer, systemId, { from: "2026-12-02T00:00:00Z" });
     expect(empty.observed.observations).toBe(0);
   });

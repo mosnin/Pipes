@@ -786,13 +786,27 @@ residual variances to `1e-9`.
 
 ## 10. Operations from traces
 
-`src/domain/observability/operations.ts` (S5).
+`src/domain/observability/operations.ts` (S5), test
+`tests/unit/observability-operations.test.ts`. Read per node of the observed
+graph: each observation is an item that arrives at its start and leaves at its
+end, at the node it is keyed to; trace roots stand for whole executions and
+are left out. The system's arrivals are traces whose root starts in the
+window, so a node's visit ratio is its visits per trace. One server per node.
+The service returns these with every observed graph, over the window asked
+for or, without one, the span of what was observed.
 
 - **Little's law.** For a window `[0, T]` and items with arrival `a_i` and
   departure `d_i`: `L = (1/T) ∫₀ᵀ N(t) dt`, `λ = n/T`, `W = (1/n) Σ (d_i − a_i)`.
   When every item arrives and leaves inside the window, `L = λW` exactly,
   because `∫ N(t) dt = Σ (d_i − a_i)`. With items crossing the window edges,
-  the discrepancy is bounded by the time those items spend inside it. Test:
+  the discrepancy is bounded by the time those items spend inside it.
+  As built: `L` is the exact integral over the window divided by `T`; `λ`
+  counts arrivals inside the window; `W` averages those arrivals' time in the
+  system, counted up to the window's end for an item still present then. Then
+  `T(L − λW)` is exactly the time spent inside the window by items already
+  present at its start, so `0 ≤ L − λW ≤ bound`, where `bound` is the time all
+  edge-crossing items spend inside the window over `T` (`littleHolds` checks a
+  separately measured `L` against that interval). Test:
   fast-check over random arrival and departure sets: exact equality (to
   `1e-9`) for closed windows; the discrepancy within its bound otherwise. A
   live check that fails beyond the bound flags the node's data or its

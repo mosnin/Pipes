@@ -2,6 +2,7 @@ import { assertCan } from "@/domain/permissions";
 import { aggregate, expandedView, inWindow } from "@/domain/observability/aggregate";
 import { compareShapes, observedShape, workflowShape } from "@/domain/observability/compare";
 import { ingest, type IngestResult } from "@/domain/observability/ingest";
+import { operations } from "@/domain/observability/operations";
 import { fromJournal } from "@/domain/observability/sources/journal";
 import { fromLangfuse } from "@/domain/observability/sources/langfuse";
 import { fromOtlp } from "@/domain/observability/sources/otlp";
@@ -223,12 +224,16 @@ export function createObservabilityService(repos: RepositorySet) {
       for (const t of [query.from, query.to]) if (t !== undefined && !Number.isFinite(Date.parse(t))) throw badRequest("from and to must be times.");
       // Rows past the window are never read, even before the sweep has removed them.
       const kept = cutoff(nowOf(clock), await windowDays(ctx.workspaceId));
-      const window = inWindow(await stored(ctx, id, kept), { from: query.from, to: query.to });
+      const all = await stored(ctx, id, kept);
+      const window = inWindow(all, { from: query.from, to: query.to });
       const lineage = (await repos.documents.list<BusEvent>(BUS_LINEAGE_KIND, { workspaceId: ctx.workspaceId, refId: id })).map((d) => d.data).filter((e) => e.time >= kept);
       const observed = aggregate(window, lineage);
       const bundle = await repos.systems.getBundle(id);
       const comparison = compareShapes(workflowShape(bundle.nodes, bundle.pipes), observedShape(observed));
-      return { observed, comparison, ...(query.traceId ? { trace: { aggregated: aggregate(window.filter((o) => o.traceId === query.traceId)), expanded: expandedView(window, query.traceId) } } : {}) };
+      // Operations need a window of positive length: the one asked for, else the span of what was observed.
+      const span = { start: query.from ?? window.map((o) => o.startTime).sort()[0], end: query.to ?? window.map((o) => o.endTime).sort().at(-1) };
+      const ops = span.start && span.end && Date.parse(span.end) > Date.parse(span.start) ? operations(all, { start: new Date(span.start).toISOString(), end: new Date(span.end).toISOString() }) : null;
+      return { observed, comparison, operations: ops, ...(query.traceId ? { trace: { aggregated: aggregate(window.filter((o) => o.traceId === query.traceId)), expanded: expandedView(window, query.traceId) } } : {}) };
     }
   };
 }
