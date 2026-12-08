@@ -30,8 +30,8 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 
 | Capability | Tools |
 | --- | --- |
-| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop` (and MCP prompts) |
-| `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop) |
+| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop`, the system model reads (below) (and MCP prompts) |
+| `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop), `create_model`, `update_model`, `delete_model` |
 | `runs:read` | `get_current_step`, `get_run`, `list_runs` |
 | `runs:write` | `start_run`, `complete_step`, `cancel_run`, `start_loop_run` |
 | `connections:secrets` | step payloads include connection headers (never implied by `systems:write`) |
@@ -98,6 +98,19 @@ See [memory.md](memory.md).
 `create_loop` and `propose_loop_version` store a loop version as a draft;
 `start_loop_run` runs an active loop's pinned workflow version. Nothing over
 MCP activates a loop. See [loops.md](loops.md).
+
+## System models
+
+A system model is a stock and flow model with its feedback loops
+([ADR 0004](adr/0004-system-dynamics-graphs.md), terms in
+[systems_glossary.md](systems_glossary.md)). Reads: `get_glossary`,
+`list_model_templates`, `list_models`, `get_model`, `check_model` (problems
+and loops labelled R or B), `simulate_model` (series, behaviour modes and the
+dominant loop over time), `explain_model` and `get_agent_observation` (what an
+agent node sees). The analysis tools take a stored `modelId` or an inline
+`graph`, and store nothing. Writes: `create_model` (from a template, a graph or
+blank) and `update_model` (compare and set on `rev`); `delete_model` is
+destructive. A token scoped to one workflow sees only the models that name it.
 
 ## Skills
 

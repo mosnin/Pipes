@@ -134,8 +134,9 @@ uses it, or that it is a concept explained but not computed.
 - Analysis and simulation are reads: they compute and store nothing.
 - MCP tools, declared in the Admetos manifest with their effect: reads are
   `get_glossary`, `list_model_templates`, `list_models`, `get_model`,
-  `check_model`, `simulate_model`, `explain_model`; writes are `create_model`
-  and `update_model`; `delete_model` is destructive.
+  `check_model`, `simulate_model`, `explain_model`, `get_agent_observation`;
+  writes are `create_model` and `update_model`; `delete_model` is
+  destructive.
 - The editor at `/models/{id}` draws standard notation: stocks as boxes, flows
   as valves on pipes, clouds at open ends, links with + or - and a delay mark,
   loops labelled R or B with their direction. The run view draws the

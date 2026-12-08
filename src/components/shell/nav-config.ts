@@ -23,6 +23,7 @@ import {
   Stamp,
   UserRound,
   Users,
+  Waypoints,
   Workflow,
   type LucideIcon
 } from "@/components/ui/icon";
@@ -49,6 +50,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard", label: "Workflows", icon: Workflow },
       { href: "/runs", label: "Runs", icon: CirclePlay },
       { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" },
+      { href: "/models", label: "Models", icon: Waypoints },
       { href: "/templates", label: "Templates", icon: LayoutGrid },
       { href: "/onboarding", label: "Get started", icon: ListChecks, exact: true }
     ]
