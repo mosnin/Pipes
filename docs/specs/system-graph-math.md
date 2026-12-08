@@ -420,7 +420,8 @@ eval = (target, unit_of_analysis, metric, data, estimator, uncertainty, decision
   judge's score, a forecast's Brier score.
 - `data`: which units: a **dev** set (visible to proposers), a **held-out**
   set (used for promotion decisions), a **protected** set (section 6.5), a
-  **canary** slice of live traffic.
+  **canary** slice of live traffic, or all **live** traffic (how a loop
+  measure reads, see 6.2).
 - `estimator θ̂`: how units become one number (a mean, a proportion, a
   quantile, a paired difference).
 - `uncertainty`: an interval or a confidence sequence (6.3).
@@ -431,7 +432,9 @@ An eval is versioned by the hash of its definition, as loop versions are
 
 ### 6.2 Loop evals and system evals
 
-- A **loop eval** has a loop as target and the iteration as unit: does each
+- A **loop eval** has a loop as target and the iteration as unit (a loop's
+  existing measures read as loop evals as they are, with no migration:
+  `loopMeasureEvals` in `src/domain/evals/definition.ts`): does each
   turn of the loop move toward its goal, at what cost. Core metrics: success
   per iteration; the gap `e_t` and its trend (a balancing loop should shrink
   it); iterations to settle; oscillation (sign changes of `Δe`); and, for agent
@@ -452,9 +455,13 @@ Implemented in `src/domain/evals/estimators.ts` (S6). Each with its test in
 `evals-estimators.test.ts`:
 
 - **Proportion** (success rate) with the Wilson interval:
-  `(p̂ + z²/2n ± z √(p̂(1−p̂)/n + z²/4n²)) / (1 + z²/n)`. Test: coverage on
-  10,000 simulated samples per case within 1.5 points of nominal for
-  `n ≥ 30`.
+  `(p̂ + z²/2n ± z √(p̂(1−p̂)/n + z²/4n²)) / (1 + z²/n)`. Test: simulated
+  coverage (10,000 samples per case) matches the exact binomial coverage, and
+  for `n ≥ 30` the exact coverage averaged over `p` from 0.05 to 0.95 is
+  within 1.5 points of nominal. It is not within 1.5 points at every `p`:
+  Wilson's coverage oscillates with `p` (Brown, Cai and DasGupta 2001) and
+  dips to about 93% at `n = 30`, `p = 0.3`, so the test bounds the worst case
+  at 2.5 points instead.
 - **Paired difference** between two versions on the same units: mean of
   `dᵢ = m(v′, i) − m(v, i)` with standard error `s_d / √n`; with **clustered**
   errors when units share a cluster (the same customer, the same document),
@@ -497,7 +504,10 @@ correction) and a normal mixing distribution of scale `τ²` on the effect:
 always-valid p-value  p_n = min(p_{n−1}, 1/Λ_n)
 ```
 
-Reject "no improvement" when `p_n ≤ α`. Because `Λ_n` is a nonnegative
+Reject "no improvement" when `p_n ≤ α`. As built, an unknown `σ²` is the
+running unbiased variance inflated by `(n + 1)/(n − 1)`, and the test does
+not look before 20 units; V3 measures the effect of that plug-in (4.2% ever
+rejected at `α = 0.05`, `τ² = 0.04`). Because `Λ_n` is a nonnegative
 martingale under the null, `P(ever p_n ≤ α) ≤ α` (Ville's inequality).
 
 **Confidence sequences** (Howard et al. 2021): a sequence of intervals `C_n`

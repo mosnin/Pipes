@@ -171,6 +171,14 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 ## S6. Evals and statistics
 
+- **Status:** built (2026-12-08). Two departures from the plan, both in the
+  spec: Wilson's coverage is tested as an average over `p` with a bound on
+  the worst case, because the exact coverage dips below 1.5 points of nominal
+  at some `p`; and a `live` data split names all real traffic, so loop
+  measures read as evals without migration. Every statistical test, V3
+  included at full size (2,000 runs of 5,000 steps), runs in the default
+  suite in under 10 seconds each, so none is nightly. The production build is
+  still owed.
 - **Scope:** spec 6.1 to 6.4: eval definition type and version hash; loop and
   system eval targets; estimators (Wilson, paired, clustered, quantile,
   bootstrap); proper scores and calibration; mixture SPRT, confidence
