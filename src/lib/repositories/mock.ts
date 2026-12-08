@@ -1,6 +1,33 @@
-import { store } from "@/lib/convex/store";
+import { store, type DbShape } from "@/lib/convex/store";
+import { billingEventOutcome } from "@/lib/billing/apply";
+import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
+import { admetosBusConfig } from "@/lib/admetos/bus";
+import { recordOutboxRow, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
+import type { AdmetosChange, RecordChange } from "@/lib/admetos/events-contract";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
-import { AUDIT_PAGE_SIZE, type AppContext, type AuditFilter, type AuditRecord, type RepositorySet, type SystemBundle } from "@/lib/repositories/contracts";
+import { AUDIT_PAGE_SIZE, type AppContext, type AuditFilter, type AuditRecord, type ProvisionIdentity, type RepositorySet, type SystemBundle } from "@/lib/repositories/contracts";
+
+/**
+ * The outbox row announcing a system change, when the bus is configured and the workspace mirrors
+ * an Admetos org; null otherwise. Built before the write, then stored by the same write as the
+ * change (`enqueue`), so the event exists exactly when the change does.
+ */
+async function systemEvent(change: AdmetosChange, system: { id: string; workspaceId: string; name: string }, at: number, version?: string): Promise<OutboxRow | null> {
+  if (!admetosBusConfig()) return null;
+  const orgId = store.readDb().workspaces.find((w) => w.id === system.workspaceId)?.admetosOrgId;
+  return orgId ? systemOutboxRow({ change, system, orgId, at, version }) : null;
+}
+
+/** Outbox rows for record changes in one workspace, built before the write that stores them. */
+async function recordEvents(workspaceId: string, records: RecordChange[] | undefined): Promise<OutboxRow[]> {
+  if (!records?.length || !admetosBusConfig()) return [];
+  const orgId = store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId;
+  return orgId ? Promise.all(records.map((record) => recordOutboxRow({ record, orgId, workspaceId }))) : [];
+}
+
+function enqueue(db: DbShape, row: OutboxRow | null) {
+  if (row && !db.admetosOutbox.some((r) => r.eventId === row.eventId)) db.admetosOutbox.push(row);
+}
 
 /** A workspace's audit events that match the filter, newest first. */
 function matchingAudits(workspaceId: string, filter?: AuditFilter): AuditRecord[] {
@@ -38,21 +65,28 @@ function matchingAudits(workspaceId: string, filter?: AuditFilter): AuditRecord[
 
 const now = () => new Date().toISOString();
 
-async function provision(identity: { externalId: string; email: string; name: string }): Promise<AppContext> {
+async function provision(identity: ProvisionIdentity): Promise<AppContext> {
   const db = store.readDb();
   let user = db.users.find((u) => u.externalId === identity.externalId);
 
   if (!user) {
     user = { id: store.createId("usr"), externalId: identity.externalId, email: identity.email, name: identity.name, createdAt: now() };
     db.users.push(user);
+  }
+  const userId = user.id;
+
+  // Only the user's own memberships; with none left (say they were removed from every workspace)
+  // they get a fresh personal workspace, never someone else's.
+  const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === userId && m.workspaceId === identity.workspaceId) : undefined;
+  let membership = preferred ?? db.memberships.find((m) => m.userId === userId);
+  if (!membership) {
     const workspaceId = store.createId("wks");
-    db.workspaces.push({ id: workspaceId, ownerId: user.id, name: `${identity.name.split(" ")[0]}'s Workspace`, slug: `${identity.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now() });
-    db.memberships.push({ id: store.createId("mem"), workspaceId, userId: user.id, role: "Owner", createdAt: now() });
+    db.workspaces.push({ id: workspaceId, ownerId: userId, name: `${identity.name.split(" ")[0]}'s Workspace`, slug: `${identity.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now() });
+    membership = { id: store.createId("mem"), workspaceId, userId, role: "Owner", createdAt: now() };
+    db.memberships.push(membership);
     db.planState.push({ workspaceId, plan: "Free", status: "trialing", updatedAt: now() });
     store.writeDb(db);
   }
-
-  const membership = db.memberships.find((m) => m.userId === user.id) ?? db.memberships[0];
   const plan = db.planState.find((p) => p.workspaceId === membership.workspaceId)?.plan ?? "Free";
   return { userId: user.id, workspaceId: membership.workspaceId, role: membership.role, plan, actorType: "user", actorId: user.id };
 }
@@ -106,6 +140,7 @@ export function createMockRepositories(): RepositorySet {
         store.writeDb(db);
       },
       async commit(input) {
+        const events = await recordEvents(input.put.workspaceId, input.events);
         // Read, compare and write in one synchronous step: nothing can interleave.
         const db = store.readDb();
         const ts = now();
@@ -118,6 +153,7 @@ export function createMockRepositories(): RepositorySet {
           if (found) Object.assign(found, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
           else db.documents.push({ ...doc, createdAt: ts, updatedAt: ts } as never);
         }
+        for (const row of events) enqueue(db, row);
         store.writeDb(db);
         return { ok: true as const };
       }
@@ -185,11 +221,18 @@ export function createMockRepositories(): RepositorySet {
         return store.readDb().systems.filter((system) => system.workspaceId === workspaceId);
       },
       async create(input) {
-        const db = store.readDb();
         const systemId = store.createId("sys");
-        db.systems.push({ id: systemId, workspaceId: input.workspaceId, name: input.name, description: input.description, createdBy: input.userId, createdAt: now(), updatedAt: now() });
+        const at = Date.now();
+        const event = await systemEvent("system.created", { id: systemId, workspaceId: input.workspaceId, name: input.name }, at);
+        // One read and one write: the system and its outbox row land together.
+        const db = store.readDb();
+        db.systems.push({ id: systemId, workspaceId: input.workspaceId, name: input.name, description: input.description, createdBy: input.userId, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString() });
+        enqueue(db, event);
         store.writeDb(db);
         return systemId;
+      },
+      async get(systemId) {
+        return store.readDb().systems.find((s) => s.id === systemId) ?? null;
       },
       async getBundle(systemId) {
         return getBundle(systemId);
@@ -210,11 +253,17 @@ export function createMockRepositories(): RepositorySet {
         store.writeDb(db);
       },
       async archive(systemId) {
+        const at = Date.now();
+        const archivedAt = new Date(at).toISOString();
+        const current = store.readDb().systems.find((s) => s.id === systemId);
+        if (!current) throw new Error("System not found.");
+        const event = await systemEvent("system.archived", current, at, archivedAt);
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
         if (!system) throw new Error("System not found.");
-        system.archivedAt = now();
-        system.updatedAt = now();
+        system.archivedAt = archivedAt;
+        system.updatedAt = archivedAt;
+        enqueue(db, event);
         store.writeDb(db);
       },
       async restore(systemId) {
@@ -227,6 +276,14 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     graph: {
+      async getNode(nodeId) {
+        const node = store.readDb().nodes.find((n) => n.id === nodeId);
+        return node ? { id: node.id, systemId: node.systemId } : null;
+      },
+      async getPipe(pipeId) {
+        const pipe = store.readDb().pipes.find((p) => p.id === pipeId);
+        return pipe ? { id: pipe.id, systemId: pipe.systemId } : null;
+      },
       async addNode(input) {
         const db = store.readDb();
         const id = store.createId("n");
@@ -308,15 +365,18 @@ export function createMockRepositories(): RepositorySet {
       async getByToken(token) {
         const invite = store.readDb().invites.find((i) => i.token === token) ?? null;
         if (!invite) return null;
-        return { workspaceId: invite.workspaceId, token: invite.token, email: invite.email, role: invite.role, status: invite.status, expiresAt: invite.expiresAt };
+        return { workspaceId: invite.workspaceId, token: invite.token, email: invite.email, role: invite.role, status: invite.status, expiresAt: invite.expiresAt, invitedBy: invite.invitedBy };
       },
-      async accept(token, userId) {
+      async accept(token, userId, acceptor) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite) throw new Error("Invite not found.");
+        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
         invite.status = "accepted";
         invite.acceptedBy = userId;
         invite.acceptedAt = now();
+        if (!db.memberships.some((m) => m.workspaceId === invite.workspaceId && m.userId === userId)) {
+          db.memberships.push({ id: store.createId("mem"), workspaceId: invite.workspaceId, userId, role: invite.role, createdAt: now() });
+        }
         store.writeDb(db);
       },
       async cancel(token) {
@@ -342,12 +402,31 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     entitlements: {
+      async applyBillingEvent(input) {
+        // One read and one write of the store: the event id and the plan change land together.
+        const db = store.readDb();
+        if (db.billingEvents.some((e) => e.eventId === input.eventId)) return "duplicate";
+        if (!db.workspaces.some((w) => w.id === input.workspaceId)) return "unknown_workspace";
+        const existing = db.planState.find((p) => p.workspaceId === input.workspaceId);
+        const outcome = billingEventOutcome(existing, input);
+        db.billingEvents.push({ eventId: input.eventId, workspaceId: input.workspaceId, occurredAt: input.occurredAt, outcome, receivedAt: now() });
+        if (outcome === "applied") {
+          const next = { workspaceId: input.workspaceId, plan: input.plan, status: input.status, externalCustomerId: input.externalCustomerId ?? existing?.externalCustomerId, externalSubscriptionId: input.externalSubscriptionId ?? existing?.externalSubscriptionId, lastEventAt: input.occurredAt, updatedAt: now() };
+          if (existing) Object.assign(existing, next);
+          else db.planState.push(next);
+        }
+        store.writeDb(db);
+        return outcome;
+      },
       async getPlan(workspaceId: string): Promise<Plan> {
         return store.readDb().planState.find((p) => p.workspaceId === workspaceId)?.plan ?? "Free";
       },
       async getPlanState(workspaceId) {
         const row = store.readDb().planState.find((p) => p.workspaceId === workspaceId);
         return { plan: row?.plan ?? "Free", status: row?.status ?? "trialing", externalCustomerId: row?.externalCustomerId };
+      },
+      async getBillingCustomerId(workspaceId) {
+        return store.readDb().planState.find((p) => p.workspaceId === workspaceId)?.externalCustomerId ?? null;
       },
       async upsertPlanState(input) {
         const db = store.readDb();
@@ -899,12 +978,13 @@ export function createMockRepositories(): RepositorySet {
       async listReviewThreads(input) { return store.readDb().reviewThreads.filter((row) => row.runId === input.runId && (!input.targetType || row.targetType === input.targetType) && (!input.targetId || row.targetId === input.targetId)); },
       async resolveReviewThread(input) {
         const db = store.readDb();
-        const row = db.reviewThreads.find((item) => item.id === input.threadId);
-        if (!row) return;
+        const row = db.reviewThreads.find((item) => item.id === input.threadId && item.workspaceId === input.workspaceId);
+        if (!row) return false;
         row.status = input.status;
         row.resolvedBy = input.resolvedBy;
         row.resolvedAt = input.resolvedAt;
         store.writeDb(db);
+        return true;
       },
       async addReviewComment(input) {
         const db = store.readDb();
@@ -940,11 +1020,12 @@ export function createMockRepositories(): RepositorySet {
       async listHandoffRecords(input) { return store.readDb().handoffRecords.filter((row) => row.runId === input.runId); },
       async updateHandoffStatus(input) {
         const db = store.readDb();
-        const row = db.handoffRecords.find((item) => item.id === input.handoffId);
-        if (!row) return;
+        const row = db.handoffRecords.find((item) => item.id === input.handoffId && item.workspaceId === input.workspaceId);
+        if (!row) return false;
         row.status = input.status;
         row.respondedAt = input.respondedAt ?? now();
         store.writeDb(db);
+        return true;
       },
       async addRevisionRequest(input) {
         const db = store.readDb();

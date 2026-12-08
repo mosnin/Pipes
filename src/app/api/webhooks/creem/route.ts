@@ -1,16 +1,17 @@
 import { NextResponse } from "next/server";
 import { createBoundedServices } from "@/domain/services/bounded";
-import { WebhookRejectedError } from "@/lib/billing";
+import { WebhookRefused } from "@/lib/billing/webhook";
 import { getRepositories } from "@/lib/composition/server";
 
 /** Creem subscription events. Real mode requires a valid signature; anything else is rejected. */
 export async function POST(request: Request) {
+  const services = createBoundedServices(getRepositories());
   try {
-    const services = createBoundedServices(getRepositories());
-    const ok = await services.billing.handleWebhook(request);
-    return NextResponse.json({ ok });
+    const outcome = await services.billing.handleWebhook(request);
+    return NextResponse.json({ ok: true, outcome });
   } catch (error) {
-    if (error instanceof WebhookRejectedError) return NextResponse.json({ ok: false, error: error.message }, { status: 401 });
-    return NextResponse.json({ ok: false, error: "Webhook could not be processed." }, { status: 400 });
+    if (error instanceof WebhookRefused) return NextResponse.json({ ok: false, error: error.message }, { status: error.status });
+    console.error("billing webhook: apply failed", (error as Error).message);
+    return NextResponse.json({ ok: false, error: "Billing event could not be applied." }, { status: 500 });
   }
 }

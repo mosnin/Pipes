@@ -86,6 +86,8 @@ export function startRun(input: {
   input?: unknown;
   versionId?: string;
   versionName?: string;
+  loopId?: string;
+  loopVersionId?: string;
   startNodeId?: string;
 }): WorkflowRun {
   const at = input.at ?? nowIso();
@@ -98,6 +100,7 @@ export function startRun(input: {
     systemName: input.systemName,
     versionId: input.versionId,
     versionName: input.versionName,
+    ...(input.loopId ? { loopId: input.loopId, loopVersionId: input.loopVersionId } : {}),
     status: "running",
     input: input.input,
     steps: [],

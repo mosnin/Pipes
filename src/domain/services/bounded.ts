@@ -1,13 +1,15 @@
 import crypto from "node:crypto";
 import { createSecurityService, domainAllowed } from "@/domain/auth/security";
-import { AccessDenied, assertCan, assignableRoles, roleChangeProblem, type Permission } from "@/domain/permissions";
+import { AccessDenied, assertCan, assignableRoles, canGrantRole, roleChangeProblem, type Permission } from "@/domain/permissions";
 import { PipesSchemaV1, type Role } from "@/domain/pipes_schema_v1/schema";
 import { serializePipesSchema } from "@/domain/pipes_schema_v1/serde";
 import { getEntitlements } from "@/domain/templates/plans";
-import type { AppContext, AuditFilter, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
+import type { AppContext, AuditFilter, BillingEventOutcome, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 import { getBillingService } from "@/lib/billing";
-import { env, resolveRuntimeMode } from "@/lib/env";
+import { readBillingWebhook } from "@/lib/billing/webhook";
+import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
 import { getEmailService } from "@/lib/email";
+import { INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
 import { getAiService } from "@/lib/ai";
 import { starterTemplates } from "@/domain/templates/catalog";
 import { validateSystem } from "@/domain/validation";
@@ -15,6 +17,8 @@ import { hashAgentToken, issueAgentTokenSecret, parseCapabilityList, type AgentC
 import { ProtocolError } from "@/lib/protocol/errors";
 import { canAccessAdmin } from "@/lib/admin/access";
 import { isProductSignalEvent, type ProductSignalEvent } from "@/domain/services/product_signals";
+import { drainSoon } from "@/lib/admetos/events";
+import { notFound, requireSystemInWorkspace } from "@/domain/services/object_access";
 
 function assertCanView(ctx: AppContext) { assertCan(ctx, "workflows.view"); }
 function assertCanEdit(ctx: AppContext) { assertCan(ctx, "workflows.edit"); }
@@ -28,8 +32,8 @@ export class AccessService {
   async ensureOwns(ctx: AppContext, ref: { systemId?: string; nodeId?: string; pipeId?: string }) {
     if (!this.repos) return;
     const owner = await this.repos.systems.ownerOf(ref).catch(() => null);
-    if (!owner || owner.workspaceId !== ctx.workspaceId) throw new Error("System not found.");
-    if (ctx.systemScope && owner.systemId !== ctx.systemScope) throw new Error("This token is scoped to another system.");
+    if (!owner || owner.workspaceId !== ctx.workspaceId) notFound(ref.nodeId ? "Node" : ref.pipeId ? "Pipe" : "System");
+    if (ctx.systemScope && owner.systemId !== ctx.systemScope) throw new ProtocolError("SCOPE_VIOLATION", "This token is scoped to another system.", 403);
     return owner;
   }
   ensureCanView = assertCanView;
@@ -63,10 +67,16 @@ export class SystemService {
     if (existing.length === 0) {
       await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.first_system_created", targetType: "system", targetId: created, outcome: "success", systemId: created });
     }
+    void drainSoon();
     return created;
   }
   async getBundle(ctx: AppContext, systemId: string): Promise<SystemBundle> { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.systems.getBundle(systemId); }
-  async archive(ctx: AppContext, systemId: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.systems.archive(systemId); }
+  async archive(ctx: AppContext, systemId: string) {
+    this.access.ensureCanEdit(ctx);
+    await this.access.ensureOwns(ctx, { systemId });
+    await this.repos.systems.archive(systemId);
+    void drainSoon();
+  }
   async restore(ctx: AppContext, systemId: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.systems.restore(systemId); }
   async update(ctx: AppContext, systemId: string, patch: { name?: string; description?: string }) {
     this.access.ensureCanEdit(ctx);
@@ -100,8 +110,8 @@ export class GraphService {
   }
 }
 
-export class CommentService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async add(ctx: AppContext, input: { systemId: string; body: string; nodeId?: string }) { this.access.ensureCanComment(ctx); await this.access.ensureOwns(ctx, { systemId: input.systemId }); await this.repos.comments.add({ ...input, authorId: ctx.userId }); } }
-export class PresenceService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.presence.list(systemId); } async upsert(ctx: AppContext, body: any) { await this.access.ensureOwns(ctx, { systemId: body.systemId }); await this.repos.presence.upsert({ systemId: body.systemId, userId: ctx.userId, sessionId: body.sessionId ?? "session", selectedNodeId: body.selectedNodeId, editingTarget: body.editingTarget, cursor: body.cursor }); } }
+export class CommentService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async add(ctx: AppContext, input: { systemId: string; body: string; nodeId?: string }) { this.access.ensureCanComment(ctx); await this.access.ensureOwns(ctx, { systemId: input.systemId }); if (input.nodeId && (await this.access.ensureOwns(ctx, { nodeId: input.nodeId }))?.systemId !== input.systemId) notFound("Node"); await this.repos.comments.add({ ...input, authorId: ctx.userId }); } }
+export class PresenceService { constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {} async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.presence.list(systemId); } async upsert(ctx: AppContext, body: any) { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId: body.systemId }); await this.repos.presence.upsert({ systemId: body.systemId, userId: ctx.userId, sessionId: body.sessionId ?? "session", selectedNodeId: body.selectedNodeId, editingTarget: body.editingTarget, cursor: body.cursor }); } }
 
 export class ProductSignalService {
   constructor(private readonly repos: RepositorySet) {}
@@ -148,15 +158,48 @@ export class VersionService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly exportService: SchemaExportService, private readonly entitlementService: EntitlementService) {}
   async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.versions.list(systemId); }
   async create(ctx: AppContext, systemId: string, name: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); if (!(await this.entitlementService.getWorkspaceEntitlements(ctx.workspaceId)).versionHistory) throw new Error("Plan does not include version history."); await this.repos.versions.add({ systemId, authorId: ctx.userId, name, snapshot: await this.exportService.export(ctx, systemId) }); }
-  async restore(ctx: AppContext, systemId: string, versionId: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); const version = await this.repos.versions.get(systemId, versionId); if (!version) throw new Error("Version not found."); await this.create(ctx, systemId, `Pre-restore ${new Date().toISOString()}`); PipesSchemaV1.parse(JSON.parse(version.snapshot)); await this.repos.versions.restoreSnapshot(systemId, version.snapshot); }
+  async restore(ctx: AppContext, systemId: string, versionId: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); const version = await this.repos.versions.get(systemId, versionId); if (!version) notFound("Version"); await this.create(ctx, systemId, `Pre-restore ${new Date().toISOString()}`); PipesSchemaV1.parse(JSON.parse(version.snapshot)); await this.repos.versions.restoreSnapshot(systemId, version.snapshot); }
 }
 
 export class CollaborationService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly entitlements: EntitlementService) {}
   async list(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return { members: await this.repos.memberships.list(ctx.workspaceId), invites: await this.repos.invites.list(ctx.workspaceId) }; }
-  async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!assignableRoles(ctx.role).includes(role)) throw new AccessDenied(role === "Admin" ? "admins.manage" : "members.manage", role === "Owner" ? "Nobody joins as Owner. Invite them, then transfer ownership." : `You cannot invite someone as ${role}.`); const policy = await createSecurityService(this.repos).policy(ctx.workspaceId); if (!domainAllowed(email, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}.`); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + 604800000).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
-  async acceptInvite(ctx: AppContext, token: string) { const invite = await this.repos.invites.getByToken(token); if (!invite || invite.status !== "pending" || new Date(invite.expiresAt).getTime() < Date.now()) throw new Error("Invite invalid."); const policy = await createSecurityService(this.repos).policy(invite.workspaceId); if (!domainAllowed(invite.email, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}. Ask an Admin.`); await this.repos.memberships.add(invite.workspaceId, ctx.userId, invite.role); await this.repos.invites.accept(token, ctx.userId); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
-  async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); await this.repos.invites.cancel(token); }
+  async invite(ctx: AppContext, email: string, role: Role) {
+    this.access.ensureCanManageMembers(ctx);
+    if (!canGrantRole(ctx.role, role)) throw new AccessDenied(role === "Admin" ? "admins.manage" : "members.manage", role === "Owner" ? "Nobody joins as Owner. Invite them, then transfer ownership." : `You cannot invite someone as ${role}.`);
+    const address = normalizeEmail(email);
+    if (!/^[^\s@]+@[^\s@]+$/.test(address)) throw new Error("Enter the email address to invite.");
+    const policy = await createSecurityService(this.repos).policy(ctx.workspaceId);
+    if (!domainAllowed(address, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}.`);
+    if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration.");
+    const token = crypto.randomBytes(18).toString("hex");
+    const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
+    await this.repos.invites.add({ workspaceId: ctx.workspaceId, email: address, role, token, invitedBy: ctx.userId, expiresAt });
+    await getEmailService().sendWorkspaceInvite({ email: address, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role });
+    return { token };
+  }
+  /**
+   * `acceptor` is the signed-in person as their identity provider describes them (getServerApp's
+   * identity), never anything from the request. Only the invite's own address, verified, accepts
+   * it; see src/lib/invites/accept.ts. Every refusal is INVITE_INVALID, except the workspace's
+   * email-domain rule, which names the domains.
+   */
+  async acceptInvite(ctx: AppContext, token: string, acceptor: InviteAcceptor) {
+    const invite = await this.repos.invites.getByToken(token);
+    if (!inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
+    // Checked again here, not only when the invite was made: an invite stored before this check
+    // existed, or by someone who has since lost the role, grants nothing above what its inviter
+    // may grant today.
+    const inviter = invite.invitedBy ? (await this.repos.memberships.list(invite.workspaceId)).find((m) => m.userId === invite.invitedBy) : undefined;
+    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new Error(INVITE_INVALID);
+    const policy = await createSecurityService(this.repos).policy(invite.workspaceId);
+    if (!domainAllowed(invite.email, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}. Ask an Admin.`);
+    // The store checks the invite again and claims it in the same step it adds the membership, so
+    // two acceptances racing on one token cannot both succeed.
+    await this.repos.invites.accept(token, ctx.userId, acceptor);
+    await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" });
+  }
+  async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); const invite = await this.repos.invites.getByToken(token); if (!invite || invite.workspaceId !== ctx.workspaceId) notFound("Invite"); await this.repos.invites.cancel(token); }
   async updateMemberRole(ctx: AppContext, userId: string, role: Role) {
     const target = await this.member(ctx, userId);
     const problem = roleChangeProblem({ actor: ctx.role, actorId: ctx.userId, targetId: userId, target: target.role, next: role });
@@ -218,14 +261,16 @@ export class BillingService {
   }
   async startPortal(ctx: AppContext) {
     this.access.ensure(ctx, "billing.manage");
-    const state = await this.repos.entitlements.getPlanState(ctx.workspaceId);
-    return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, customerId: state.externalCustomerId, returnUrl: this.returnUrl() });
+    return getBillingService().createPortalSession({ workspaceId: ctx.workspaceId, customerId: await this.repos.entitlements.getBillingCustomerId(ctx.workspaceId), returnUrl: this.returnUrl() });
   }
-  async handleWebhook(request: Request) {
-    const event = await getBillingService().parseWebhook(request);
-    if (!event) return false;
-    await this.repos.entitlements.upsertPlanState(event);
-    return true;
+  /** A verified Creem event: applied once, or acknowledged and ignored when Pipes does not act on it. */
+  async handleWebhook(request: Request): Promise<BillingEventOutcome | "ignored"> {
+    const parsed = await readBillingWebhook(request, process.env);
+    if (parsed.kind === "ignore") {
+      console.info(`billing webhook: ignored ${parsed.eventType} (${parsed.reason})`);
+      return "ignored";
+    }
+    return this.repos.entitlements.applyBillingEvent(parsed.event);
   }
 }
 
@@ -239,6 +284,7 @@ export class ProtocolService {
   }
   async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string }) {
     this.ensureCanManageTokens(ctx);
+    if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     if (!getEntitlements(ctx.plan).apiMcpAccess) throw new Error("API and MCP access start on the Pro plan. Upgrade to create tokens.");
     const secret = issueAgentTokenSecret();
     const tokenHash = hashAgentToken(secret);
@@ -287,8 +333,7 @@ export class ProtocolService {
   }
   async revokeToken(ctx: AppContext, tokenId: string) {
     this.ensureCanManageTokens(ctx);
-    const owned = (await this.repos.agentTokens.list(ctx.workspaceId)).some((token) => token.id === tokenId);
-    if (!owned) throw new Error("Token not found.");
+    if (!(await this.repos.agentTokens.list(ctx.workspaceId)).some((t) => t.id === tokenId)) notFound("Token");
     await this.repos.agentTokens.revoke(tokenId);
     await this.repos.audits.add({
       actorType: ctx.actorType,
@@ -774,7 +819,7 @@ export class ReleaseReviewService {
     const signal = (event: string) => audits.filter((row) => row.action === `signal.${event}`).length;
     const runtime = resolveRuntimeMode();
     return {
-      environment: { workspaceId: ctx.workspaceId, plan: plan.plan, billingStatus: plan.status, runtimeMode: runtime.mode, configurationWarning: runtime.warning ?? null, providerReadiness: { convexConfigured: !!env.CONVEX_URL, authConfigured: !!env.AUTH0_DOMAIN, billingConfigured: !!env.CREEM_API_KEY, aiConfigured: !!env.OPENAI_API_KEY } },
+      environment: { workspaceId: ctx.workspaceId, plan: plan.plan, billingStatus: plan.status, runtimeMode: runtime.mode, configurationWarning: runtime.warning ?? null, providerReadiness: { convexConfigured: !!env.CONVEX_URL, authConfigured: runtimeFlags.hasAdmetos || !!env.AUTH0_DOMAIN, billingConfigured: !!env.CREEM_API_KEY, aiConfigured: !!env.OPENAI_API_KEY } },
       checklist: {
         criticalFlows: [
           { key: "signup_onboarding", route: "/signup -> /onboarding", status: "review" },

@@ -19,8 +19,9 @@ function next(request: NextRequest) {
 
 export function proxy(request: NextRequest) {
   if (SAFE.has(request.method)) return next(request);
-  // Better Auth's cookies: pipes.session_token and, mid-sign-in, pipes.two_factor (with a __Secure- prefix in production).
-  const hasSession = request.cookies.getAll().some((c) => c.name.endsWith("pipes.session_token") || c.name.endsWith("pipes.two_factor"));
+  // Better Auth's cookies: pipes.session_token and, mid-sign-in, pipes.two_factor (with a __Secure- prefix in production);
+  // with Sign in with Admetos, its session cookie (src/lib/admetos/cookies.ts).
+  const hasSession = request.cookies.getAll().some((c) => c.name.endsWith("pipes.session_token") || c.name.endsWith("pipes.two_factor") || c.name === "pipes_admetos_session");
   if (!hasSession || request.headers.get("authorization")) return next(request);
   const origin = request.headers.get("origin");
   if (!origin) return next(request);

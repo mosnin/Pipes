@@ -1,4 +1,6 @@
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
+import type { RecordChange } from "@/lib/admetos/events-contract";
+import type { InviteAcceptor } from "@/lib/invites/accept";
 import type { AgentRun, AgentSession, ApprovalRequest, RunEvent, RunMessage, RunPlan, RunStatus, ToolCallRecord } from "@/domain/agent_builder/model";
 import type { AppliedGraphActionRecord, GraphActionProposal, GraphActionProposalStatus } from "@/domain/agent_builder/actions";
 import type { PlanRevision, ProposalBatch, RoleActivity, StageRecord } from "@/domain/agent_builder/staged";
@@ -20,7 +22,7 @@ export type AppContext = {
 };
 export type BillingStatus = "active" | "canceled" | "past_due" | "trialing";
 
-export type ProvisionIdentity = { externalId: string; email: string; name: string };
+export type ProvisionIdentity = { externalId: string; email: string; name: string; workspaceId?: string };
 
 export type SystemRecord = {
   id: string;
@@ -72,6 +74,8 @@ export interface MembershipsRepository {
 export interface SystemsRepository {
   list(workspaceId: string): Promise<SystemRecord[]>;
   create(input: { workspaceId: string; userId: string; name: string; description: string }): Promise<string>;
+  /** The system, archived or not, or null when no system has this id. */
+  get(systemId: string): Promise<SystemRecord | null>;
   getBundle(systemId: string): Promise<SystemBundle>;
   /** Which system and workspace a system, node or pipe belongs to; null when it does not exist. */
   ownerOf(ref: { systemId?: string; nodeId?: string; pipeId?: string }): Promise<{ systemId: string; workspaceId: string } | null>;
@@ -81,6 +85,9 @@ export interface SystemsRepository {
 }
 
 export interface GraphRepository {
+  /** Which system a node or pipe belongs to, or null when there is none with this id. */
+  getNode(nodeId: string): Promise<{ id: string; systemId: string } | null>;
+  getPipe(pipeId: string): Promise<{ id: string; systemId: string } | null>;
   addNode(input: { systemId: string; type: string; title: string; description?: string; x: number; y: number }): Promise<string>;
   updateNode(input: { nodeId: string; title?: string; description?: string; position?: { x: number; y: number } }): Promise<void>;
   deleteNode(nodeId: string): Promise<void>;
@@ -102,8 +109,13 @@ export interface VersionsRepository {
 export interface InvitesRepository {
   add(input: { workspaceId: string; email: string; role: Role; token: string; invitedBy: string; expiresAt: string }): Promise<void>;
   list(workspaceId: string): Promise<Array<{ token: string; email: string; role: Role; status: "pending" | "accepted" | "canceled" | "expired"; expiresAt: string }>>;
-  getByToken(token: string): Promise<{ workspaceId: string; token: string; email: string; role: Role; status: "pending" | "accepted" | "canceled" | "expired"; expiresAt: string } | null>;
-  accept(token: string, userId: string): Promise<void>;
+  getByToken(token: string): Promise<{ workspaceId: string; token: string; email: string; role: Role; status: "pending" | "accepted" | "canceled" | "expired"; expiresAt: string; invitedBy?: string } | null>;
+  /**
+   * In one step: refuses with INVITE_INVALID unless the invite is pending, unexpired and addressed
+   * to the acceptor's verified email (src/lib/invites/accept.ts), then marks it accepted and adds
+   * the membership. Single-use even when two acceptances race.
+   */
+  accept(token: string, userId: string, acceptor: InviteAcceptor): Promise<void>;
   cancel(token: string): Promise<void>;
 }
 
@@ -115,8 +127,21 @@ export interface PresenceRepository {
 export interface EntitlementsRepository {
   getPlan(workspaceId: string): Promise<Plan>;
   getPlanState(workspaceId: string): Promise<{ plan: Plan; status: BillingStatus; externalCustomerId?: string }>;
+  /** The Creem customer that pays for the workspace, once a billing event has named one. */
+  getBillingCustomerId(workspaceId: string): Promise<string | null>;
   upsertPlanState(input: { workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string }): Promise<void>;
+  /**
+   * Records a billing provider event and applies its plan change in one transaction: a known
+   * event id is a duplicate, and an event older than the last one applied to the workspace is
+   * stale; neither changes the plan. An event marked `ifCurrentSubscription` that names a
+   * subscription other than the workspace's current one is superseded: a cancellation of the
+   * subscription a workspace has since replaced does not take its new plan away.
+   */
+  applyBillingEvent(input: BillingEventInput): Promise<BillingEventOutcome>;
 }
+
+export type BillingEventInput = { eventId: string; occurredAt: number; workspaceId: string; plan: Plan; status: BillingStatus; externalCustomerId?: string; externalSubscriptionId?: string; ifCurrentSubscription?: boolean };
+export type BillingEventOutcome = "applied" | "duplicate" | "stale" | "superseded" | "unknown_workspace";
 
 export type FeedbackStatus = "new" | "reviewing" | "closed";
 export type FeedbackCategory = "bug" | "ux" | "feature_request" | "reliability" | "billing" | "other";
@@ -177,6 +202,11 @@ export interface DocumentsRepository {
   commit<T>(input: {
     put: { kind: string; id: string; workspaceId: string; refId?: string; data: T; expectedRev: number };
     inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>;
+    /**
+     * Admetos events the change publishes, written to the outbox in the same transaction (only
+     * when the bus is configured and the put's workspace mirrors an Admetos org).
+     */
+    events?: RecordChange[];
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 
@@ -281,7 +311,8 @@ export type RepositorySet = {
     listSharedRunVisibility(input: { runId: string }): Promise<SharedRunVisibilityState[]>;
     addReviewThread(input: Omit<ReviewThread, "id">): Promise<ReviewThread>;
     listReviewThreads(input: { runId: string; targetType?: ReviewThread["targetType"]; targetId?: string }): Promise<ReviewThread[]>;
-    resolveReviewThread(input: { threadId: string; status: "resolved" | "closed"; resolvedBy: string; resolvedAt: string }): Promise<void>;
+    /** Updates only a thread in `workspaceId`; false when there is none. */
+    resolveReviewThread(input: { threadId: string; workspaceId: string; status: "resolved" | "closed"; resolvedBy: string; resolvedAt: string }): Promise<boolean>;
     addReviewComment(input: Omit<ReviewComment, "id">): Promise<ReviewComment>;
     listReviewComments(input: { runId: string; threadId?: string; targetType?: ReviewComment["targetType"]; targetId?: string }): Promise<ReviewComment[]>;
     addReviewDecisionRecord(input: Omit<ReviewDecisionRecord, "id">): Promise<ReviewDecisionRecord>;
@@ -290,7 +321,8 @@ export type RepositorySet = {
     listApprovalParticipantRecords(input: { runId: string; approvalRequestId?: string }): Promise<ApprovalParticipantRecord[]>;
     addHandoffRecord(input: Omit<HandoffRecord, "id">): Promise<HandoffRecord>;
     listHandoffRecords(input: { runId: string }): Promise<HandoffRecord[]>;
-    updateHandoffStatus(input: { handoffId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<void>;
+    /** Updates only a handoff in `workspaceId`; false when there is none. */
+    updateHandoffStatus(input: { handoffId: string; workspaceId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<boolean>;
     addRevisionRequest(input: Omit<RevisionRequest, "id">): Promise<RevisionRequest>;
     listRevisionRequests(input: { runId: string; status?: RevisionRequest["status"] }): Promise<RevisionRequest[]>;
     updateRevisionRequest(input: { revisionRequestId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;

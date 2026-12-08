@@ -1,6 +1,7 @@
 import { createConnectionService } from "@/domain/connections/service";
 import { createDecisionService } from "@/domain/decisions/service";
 import { createDesignService } from "@/domain/design/service";
+import { createLoopService } from "@/domain/loops/service";
 import { recallProvider } from "@/domain/memory/recall";
 import { createMemoryService, publicFact } from "@/domain/memory/service";
 import { env } from "@/lib/env";
@@ -27,6 +28,7 @@ export function createWorkflowServices(repos: RepositorySet) {
     usage: createUsageService(repos),
     triggers,
     runs,
+    loops: createLoopService(repos, runs),
     decisions,
     connections,
     memory,

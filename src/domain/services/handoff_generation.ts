@@ -1,6 +1,7 @@
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { HandoffAcceptanceCriteria, HandoffArtifact, HandoffGenerationRecord, HandoffPackage, HandoffTarget, HandoffVersion } from "@/domain/handoff/model";
 import { SandboxArtifactService } from "@/domain/services/sandbox_artifact";
+import { requireSystemInWorkspace } from "@/domain/services/object_access";
 
 const now = () => new Date().toISOString();
 const id = (p: string) => `${p}_${Math.random().toString(36).slice(2, 10)}`;
@@ -12,6 +13,7 @@ export class HandoffGenerationService {
   }
 
   async generate(ctx: AppContext, input: { systemId: string; target: HandoffTarget; sourceRunId?: string }) {
+    await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     const bundle = await this.repos.systems.getBundle(input.systemId);
     const accepted = await this.repos.agentBuilder.listProposals({ systemId: input.systemId, status: "applied" });
     const evaluations = await this.repos.agentBuilder.listEvaluationRecords({ workspaceId: ctx.workspaceId, systemId: input.systemId });

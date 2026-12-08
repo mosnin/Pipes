@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { PasswordLoginForm, ProviderSignInButton } from "@/components/marketing/password-forms";
 import { resolveAuthMode } from "@/lib/auth";
 import { safeReturnTo } from "@/lib/auth/session";
+import { ADMETOS_LOGIN_PATH } from "@/lib/admetos/config";
 
 /* ==========================================================================
    GATE, /login. Shell suppressed, as Company OS's /signin is.
@@ -36,6 +37,25 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, returnTo, reset } = await searchParams;
   const passwordMode = resolveAuthMode() === "password";
   const message = error ? ERROR_MESSAGES[error] ?? "Sign-in failed. Please try again." : undefined;
+  if (resolveAuthMode() === "admetos") {
+    // Admetos is the only sign-in here, and accounts are made there, so there is no sign-up link.
+    return (
+      <AuthFrame title="Log in" subtitle="Continue to your Pipes workspace.">
+        <div className="flex flex-col gap-4">
+          {message ? (
+            <div role="alert">
+              <Banner role="critical" title="Sign-in didn't finish">
+                {message}
+              </Banner>
+            </div>
+          ) : null}
+          <Button asChild variant="primary" size="lg" className="w-full">
+            <a href={`${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`}>Continue with Admetos</a>
+          </Button>
+        </div>
+      </AuthFrame>
+    );
+  }
   return (
     <AuthFrame
       title="Log in"

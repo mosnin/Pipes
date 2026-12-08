@@ -30,9 +30,10 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 
 | Capability | Tools |
 | --- | --- |
-| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill` (and MCP prompts) |
+| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop` (and MCP prompts) |
+| `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop) |
 | `runs:read` | `get_current_step`, `get_run`, `list_runs` |
-| `runs:write` | `start_run`, `complete_step`, `cancel_run` |
+| `runs:write` | `start_run`, `complete_step`, `cancel_run`, `start_loop_run` |
 | `connections:secrets` | step payloads include connection headers (never implied by `systems:write`) |
 | `templates:read`, `templates:instantiate` | `list_templates`, `create_workflow_from_template` |
 | `schema:read` | `export_workflow` |
@@ -87,6 +88,12 @@ See [rails.md](rails.md) and [agent_contract.md](agent_contract.md).
 - `search_memory`, `remember` and `forget_memory` work outside a step.
 
 See [memory.md](memory.md).
+
+## Loops
+
+`create_loop` and `propose_loop_version` store a loop version as a draft;
+`start_loop_run` runs an active loop's pinned workflow version. Nothing over
+MCP activates a loop. See [loops.md](loops.md).
 
 ## Skills
 

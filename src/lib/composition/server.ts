@@ -29,7 +29,7 @@ export async function getServerApp(options: { skipPolicy?: boolean } = {}) {
   const repositories = getRepositories();
 
   // Only the identity fields: session details are not the user record (and Convex rejects unknown fields).
-  const ctx = await repositories.users.provision({ externalId: identity.externalId, email: identity.email, name: identity.name });
+  const ctx = await repositories.users.provision({ externalId: identity.externalId, email: identity.email, name: identity.name, ...(identity.workspaceId ? { workspaceId: identity.workspaceId } : {}) });
   const mode = resolveAuthMode();
   const security = createSecurityService(repositories);
   const policy = mode === "mock" ? DEFAULT_POLICY : await security.policy(ctx.workspaceId);

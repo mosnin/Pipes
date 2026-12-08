@@ -6,11 +6,19 @@ import { AgentRunService } from "@/domain/services/agent_builder";
 const ownerCtx = { userId: "usr_1", workspaceId: "wks_1", role: "Owner", plan: "Pro", actorType: "user" as const, actorId: "usr_1" };
 const editorCtx = { userId: "usr_2", workspaceId: "wks_1", role: "Editor", plan: "Pro", actorType: "user" as const, actorId: "usr_2" };
 
+async function startRun(repos: ReturnType<typeof createMockRepositories>) {
+  const runService = new AgentRunService(repos);
+  const systemId = (await repos.systems.list(ownerCtx.workspaceId))[0]?.id;
+  if (!systemId) throw new Error("missing system");
+  const session = await runService.createSession(ownerCtx as never, { systemId, title: "collab" });
+  return { systemId, runId: (await runService.createRun(ownerCtx as never, { sessionId: session.id, systemId, message: "start" })).run.id };
+}
+
 describe("agent collaboration", () => {
   it("validates comment target and supports threaded comments", async () => {
     const repos = createMockRepositories();
     const service = new AgentCollaborationService(repos);
-    const runId = "run_demo";
+    const { runId } = await startRun(repos);
     await expect(service.comments.addComment(ownerCtx as never, { runId, targetType: "invalid_target", targetId: "x", body: "bad" })).rejects.toThrow();
     await service.comments.addComment(ownerCtx as never, { runId, targetType: "proposal_batch", targetId: "batch_1", body: "please split" });
     const result = await service.comments.list(ownerCtx as never, { runId, targetType: "proposal_batch", targetId: "batch_1" });
@@ -21,17 +29,19 @@ describe("agent collaboration", () => {
   it("enforces final approval authority to owner/admin", async () => {
     const repos = createMockRepositories();
     const service = new AgentCollaborationService(repos);
-    await expect(service.approvals.addDecision(editorCtx as never, { runId: "r1", decision: "final_approved", note: "ship" })).rejects.toThrow("final_approval_requires_owner_or_admin");
-    await expect(service.approvals.addDecision(ownerCtx as never, { runId: "r1", decision: "final_approved", note: "ship" })).resolves.toBeTruthy();
+    const { runId } = await startRun(repos);
+    await expect(service.approvals.addDecision(editorCtx as never, { runId, decision: "final_approved", note: "ship" })).rejects.toThrow("final_approval_requires_owner_or_admin");
+    await expect(service.approvals.addDecision(ownerCtx as never, { runId, decision: "final_approved", note: "ship" })).resolves.toBeTruthy();
   });
 
   it("creates and accepts handoff with typed status", async () => {
     const repos = createMockRepositories();
     const service = new AgentCollaborationService(repos);
-    const handoff = await service.handoffs.create(ownerCtx as never, { runId: "r2", systemId: "sys_1", toUserId: "usr_2", note: "please continue review" });
+    const { runId, systemId } = await startRun(repos);
+    const handoff = await service.handoffs.create(ownerCtx as never, { runId, systemId, toUserId: "usr_2", note: "please continue review" });
     expect(handoff.status).toBe("pending");
-    await service.handoffs.accept(ownerCtx as never, { handoffId: handoff.id, systemId: "sys_1" });
-    const stored = await repos.agentBuilder.listHandoffRecords({ runId: "r2" });
+    await service.handoffs.accept(ownerCtx as never, { handoffId: handoff.id, systemId });
+    const stored = await repos.agentBuilder.listHandoffRecords({ runId });
     expect(stored[0]?.status).toBe("accepted");
   });
 

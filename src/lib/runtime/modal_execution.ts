@@ -2,6 +2,9 @@ import { env } from "@/lib/env";
 import type { SubAgentExecutionRequest, SubAgentProviderOutput } from "@/lib/ai/sub_agents";
 import { SubAgentProviderOutputSchema } from "@/lib/ai/sub_agents";
 
+/** A hung executor fails the run step instead of holding the request open. */
+const MODAL_TIMEOUT_MS = 120_000;
+
 export type ModalExecutionResult = { output: SubAgentProviderOutput; jobId?: string; runtime: "modal_worker" | "modal_sandbox" | "fallback_inline" };
 
 export class ModalExecutionService {
@@ -12,6 +15,7 @@ export class ModalExecutionService {
     }
     const res = await fetch(endpoint, {
       method: "POST",
+      signal: AbortSignal.timeout(MODAL_TIMEOUT_MS),
       headers: { "content-type": "application/json", authorization: `Bearer ${process.env.MODAL_EXECUTOR_TOKEN ?? ""}` },
       body: JSON.stringify({ mode: input.mode, request: input.request })
     });

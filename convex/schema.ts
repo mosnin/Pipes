@@ -14,16 +14,19 @@ export default defineSchema({
     name: v.string(),
     slug: v.string(),
     plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
+    admetosOrgId: v.optional(v.string()),
+    // Pipes was removed from the org, or the org deleted; cleared by the next sign-in through it.
+    admetosEndedAt: v.optional(v.number()),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_owner", ["ownerId"]),
+  }).index("by_owner", ["ownerId"]).index("by_admetos_org", ["admetosOrgId"]).index("by_slug", ["slug"]),
   workspace_members: defineTable({
     workspaceId: v.id("workspaces"),
     userId: v.id("users"),
     role: v.union(v.literal("Owner"), v.literal("Admin"), v.literal("Editor"), v.literal("Commenter"), v.literal("Viewer")),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_workspace", ["workspaceId"]).index("by_workspace_user", ["workspaceId", "userId"]),
+  }).index("by_workspace", ["workspaceId"]).index("by_workspace_user", ["workspaceId", "userId"]).index("by_user", ["userId"]),
   systems: defineTable({
     workspaceId: v.id("workspaces"),
     createdBy: v.id("users"),
@@ -77,8 +80,18 @@ export default defineSchema({
     status: v.union(v.literal("active"), v.literal("canceled"), v.literal("past_due"), v.literal("trialing")),
     externalCustomerId: v.optional(v.string()),
     externalSubscriptionId: v.optional(v.string()),
+    /** Provider timestamp of the last billing event applied; older events are ignored. */
+    lastEventAt: v.optional(v.number()),
     updatedAt: v.string()
   }).index("by_workspace", ["workspaceId"]),
+  /** Billing provider events seen, by event id, so a redelivery changes nothing. */
+  billing_events: defineTable({
+    eventId: v.string(),
+    workspaceId: v.id("workspaces"),
+    occurredAt: v.number(),
+    outcome: v.union(v.literal("applied"), v.literal("stale"), v.literal("superseded")),
+    receivedAt: v.string()
+  }).index("by_event", ["eventId"]),
   agent_tokens: defineTable({
     workspaceId: v.id("workspaces"),
     name: v.string(),
@@ -90,9 +103,9 @@ export default defineSchema({
     createdAt: v.string(),
     lastUsedAt: v.optional(v.string()),
     revokedAt: v.optional(v.string())
-  }).index("by_workspace", ["workspaceId"]).index("by_token_hash", ["tokenHash"]),
+  }).index("by_workspace", ["workspaceId"]).index("by_token_hash", ["tokenHash"]).index("by_creator", ["createdByUserId"]),
   audit_events: defineTable({
-    actorType: v.union(v.literal("user"), v.literal("agent")),
+    actorType: v.union(v.literal("user"), v.literal("agent"), v.literal("system")),
     actorId: v.string(),
     workspaceId: v.id("workspaces"),
     action: v.string(),
@@ -444,5 +457,74 @@ export default defineSchema({
     strategyId: v.optional(v.id("builder_strategies")),
     summary: v.string(),
     createdAt: v.string()
-  }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"])
+  }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"]),
+  admetos_identities: defineTable({
+    issuer: v.string(),
+    subject: v.string(),
+    externalId: v.string(),
+    createdAt: v.number(),
+    // person.erased named the subject: never signed in again.
+    erasedAt: v.optional(v.number())
+  }).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]),
+  admetos_sessions: defineTable({
+    issuer: v.string(),
+    subject: v.string(),
+    sid: v.union(v.string(), v.null()),
+    externalId: v.string(),
+    email: v.string(),
+    // Optional so rows stored before it was recorded still validate; those read as unverified.
+    emailVerified: v.optional(v.boolean()),
+    name: v.string(),
+    workspaceId: v.string(),
+    expiresAt: v.number(),
+    revokedAt: v.union(v.number(), v.null()),
+    createdAt: v.number()
+  }).index("by_sid", ["issuer", "sid"]).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]).index("by_workspace", ["workspaceId"]),
+  admetos_logout_jtis: defineTable({
+    issuer: v.string(),
+    jti: v.string(),
+    expiresAt: v.number()
+  }).index("by_jti", ["issuer", "jti"]).index("by_expiry", ["expiresAt"]),
+  // Bus subscriptions per org; the signing secret is sealed by the Next.js server (src/lib/admetos/subscriptions.ts).
+  admetos_subscriptions: defineTable({
+    orgId: v.string(),
+    subscriptionId: v.string(),
+    filter: v.string(),
+    endpoint: v.string(),
+    sealedSecret: v.string(),
+    createdAt: v.number()
+  }).index("by_org", ["orgId"]),
+  // One row per (org, event id), written in the mutation that applies the event, so a redelivery changes nothing.
+  admetos_inbound_events: defineTable({
+    orgId: v.string(),
+    eventId: v.string(),
+    type: v.string(),
+    receivedAt: v.number()
+  }).index("by_org_event", ["orgId", "eventId"]),
+  // Admetos agents whose tokens for an org are refused: agent.revoked, Govern's agent events.
+  admetos_agent_blocks: defineTable({
+    orgId: v.string(),
+    agentId: v.string(),
+    reason: v.union(v.literal("revoked"), v.literal("govern_deleted"), v.literal("govern_status")),
+    at: v.number()
+  }).index("by_org_agent", ["orgId", "agentId"]),
+  // Events written in the same mutation as the change they announce, drained by
+  // convex/admetosOutbox.ts. Rules in src/lib/admetos/outbox.ts.
+  admetos_outbox: defineTable({
+    eventId: v.string(),
+    orgId: v.string(),
+    workspaceId: v.string(),
+    envelope: v.any(),
+    traceparent: v.string(),
+    status: v.union(v.literal("pending"), v.literal("sent"), v.literal("dead")),
+    attempts: v.number(),
+    nextAttemptAt: v.number(),
+    claimId: v.optional(v.string()),
+    lastError: v.optional(v.string()),
+    createdAt: v.number(),
+    sentAt: v.optional(v.number())
+  })
+    .index("by_event", ["eventId"])
+    .index("by_status_due", ["status", "nextAttemptAt"])
+    .index("by_status_sent", ["status", "sentAt"])
 });

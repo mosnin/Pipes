@@ -3,6 +3,9 @@ import { env, runtimeFlags } from "@/lib/env";
 import type { SubAgentContextPack, SubAgentTask } from "@/domain/agent_builder/sub_agents";
 import { getSkillDefinition } from "@/domain/services/agent_skills";
 
+/** A hung provider fails the request instead of holding it open. */
+const OPENAI_TIMEOUT_MS = 60_000;
+
 export const SubAgentProviderOutputSchema = z.object({
   planRefinement: z.string().optional(),
   critique: z.string().optional(),
@@ -49,6 +52,7 @@ class OpenAiSubAgentProvider implements SubAgentProvider {
     };
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       headers: { authorization: `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({
         model: process.env.OPENAI_MODEL ?? "gpt-4.1-mini",

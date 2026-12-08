@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthFrame } from "@/components/marketing/auth-frame";
 import { CutButton } from "@/components/marketing/cut-button";
 import { SignupSourceTracker } from "@/components/marketing/SignupSourceTracker";
@@ -28,6 +29,8 @@ const STEPS = ["Account", "Workspace", "First workflow"] as const;
 export const dynamic = "force-dynamic";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
+  // With Sign in with Admetos, accounts are made in Admetos: the first sign-in creates the workspace.
+  if (resolveAuthMode() === "admetos") redirect("/login");
   const params = await searchParams;
   const source = params.source ?? "direct";
   const free = getEntitlements("Free");

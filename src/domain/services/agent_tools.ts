@@ -4,6 +4,7 @@ import { nodeLibraryCatalog } from "@/domain/templates/node_library";
 import { validateSystem } from "@/domain/validation";
 import { simulateSystem } from "@/domain/simulation";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { requireSystemInWorkspace } from "@/domain/services/object_access";
 
 export const ToolNameSchema = z.enum([
   "get_system_summary",
@@ -24,6 +25,7 @@ export class AgentToolService {
   constructor(private readonly repos: RepositorySet) {}
 
   async runTool(ctx: AppContext, systemId: string, toolName: z.infer<typeof ToolNameSchema>, input: Record<string, unknown>) {
+    await requireSystemInWorkspace(this.repos, ctx, systemId);
     if (toolName === "get_system_summary") {
       const bundle = await this.repos.systems.getBundle(systemId);
       return { system: bundle.system, nodeCount: bundle.nodes.length, pipeCount: bundle.pipes.length };

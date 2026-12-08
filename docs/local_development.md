@@ -10,7 +10,6 @@
 ```bash
 cp .env.example .env.local
 # PIPES_USE_MOCKS=true
-# NEXT_PUBLIC_PIPES_USE_MOCKS=true
 # PIPES_ADMIN_ALLOWLIST=owner@pipes.local
 npm install
 npm run dev
@@ -20,9 +19,8 @@ npm run dev
 ```bash
 cp .env.example .env.local
 # PIPES_USE_MOCKS=false
-# NEXT_PUBLIC_PIPES_USE_MOCKS=false
 # CONVEX_URL=...
-# NEXT_PUBLIC_CONVEX_URL=...
+# PIPES_CONVEX_SECRET=...   # 32+ random characters; set on Convex too
 # OPENAI_API_KEY=...
 # OPENAI_MODEL=gpt-4.1-mini
 # PIPES_ADMIN_ALLOWLIST=ops@example.com,admin@example.com

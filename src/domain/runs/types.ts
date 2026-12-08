@@ -87,6 +87,9 @@ export type WorkflowRun = {
   systemName: string;
   versionId?: string;
   versionName?: string;
+  /** Set when a loop started the run: the loop and the loop version whose workflow it froze. */
+  loopId?: string;
+  loopVersionId?: string;
   status: RunStatus;
   input?: unknown;
   currentNodeId?: string;

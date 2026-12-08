@@ -25,6 +25,7 @@ export const PERMISSIONS = {
   "tokens.manage": { min: "Admin", label: "Create and revoke API tokens" },
   "audit.view": { min: "Admin", label: "Read the audit log and security activity" },
   "rails.manage": { min: "Admin", label: "Stop runs with kill switches and set token limits" },
+  "loops.manage": { min: "Admin", label: "Activate, pause and archive loops (people only, never an agent)" },
   "security.manage": { min: "Admin", label: "Set sign-in policies: two-step sign-in, session length, allowed email domains" },
   "feedback.manage": { min: "Admin", label: "Triage feedback" },
   "billing.manage": { min: "Owner", label: "Change the plan and billing details" },
@@ -92,3 +93,12 @@ export const canComment = (role: Role) => can(role, "comments.write");
 export const canManageMembers = (role: Role) => can(role, "members.manage");
 export const canExportSchema = (role: Role) => can(role, "workflows.edit");
 export const canUseAiFeatures = (role: Role) => can(role, "workflows.edit");
+
+/**
+ * Whether someone holding `granter` may give another person `role`, by invite or role change:
+ * exactly the roles `assignableRoles` offers them. Checked again when an invite is accepted, so
+ * an invite never grants more than its inviter may grant at that moment.
+ */
+export function canGrantRole(granter: Role, role: unknown): role is Role {
+  return typeof role === "string" && (assignableRoles(granter) as string[]).includes(role);
+}

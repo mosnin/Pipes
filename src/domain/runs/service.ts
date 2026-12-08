@@ -10,6 +10,7 @@ import { cancelRun, completeStep, decideApproval, describeCurrentStep, findStart
 import type { Actor, CurrentStep, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { createUsageService, type UsageReporter } from "@/domain/usage/service";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { namedVersionFor, snapshotVersionId } from "./version";
 
 export const RUN_KIND = "workflow_run";
 export const RUN_START_KEY_KIND = "run_start_key";
@@ -179,34 +180,47 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
     design,
     usage,
 
-    /** The workflow as it stands now, frozen for a run. */
-    async snapshot(systemId: string): Promise<{ snapshot: WorkflowSnapshot; systemName: string; workspaceId: string; versionId?: string; versionName?: string }> {
+    /**
+     * The workflow as it stands now, frozen for a run. Its version id is the hash of exactly what
+     * froze (src/domain/runs/version.ts); the name is a named version's only when that version's
+     * graph is this graph.
+     */
+    async snapshot(systemId: string): Promise<{ snapshot: WorkflowSnapshot; systemName: string; workspaceId: string; versionId: string; versionName?: string }> {
       const bundle = await repos.systems.getBundle(systemId);
       const spec = await design.get(systemId);
-      const latest = [...(bundle.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      const snapshot: WorkflowSnapshot = {
+        nodes: bundle.nodes.map((n) => ({ id: n.id, type: n.type, title: n.title, description: n.description })),
+        pipes: bundle.pipes.filter((p) => p.fromNodeId && p.toNodeId).map((p) => ({ id: p.id, fromNodeId: String(p.fromNodeId), toNodeId: String(p.toNodeId) })),
+        steps: spec.steps,
+        routes: spec.routes,
+        rails: spec.rails
+      };
       return {
         systemName: bundle.system.name,
         workspaceId: bundle.system.workspaceId,
-        versionId: latest?.id,
-        versionName: latest?.name,
-        snapshot: {
-          nodes: bundle.nodes.map((n) => ({ id: n.id, type: n.type, title: n.title, description: n.description })),
-          pipes: bundle.pipes.filter((p) => p.fromNodeId && p.toNodeId).map((p) => ({ id: p.id, fromNodeId: String(p.fromNodeId), toNodeId: String(p.toNodeId) })),
-          steps: spec.steps,
-          routes: spec.routes,
-          rails: spec.rails
-        }
+        versionId: await snapshotVersionId(snapshot),
+        versionName: namedVersionFor(bundle.versions ?? [], systemId, snapshot)?.name,
+        snapshot
       };
     },
 
-    async start(ctx: AppContext, input: { systemId: string; trigger: WorkflowRun["trigger"]; input?: unknown; startNodeId?: string; actorLabel?: string; idempotencyKey?: string }): Promise<WorkflowRun> {
+    /**
+     * Start a run. `pinned` (a loop's run) supplies the frozen workflow instead of the live one, so
+     * the run does exactly the version the loop names, whatever was edited since.
+     */
+    async start(
+      ctx: AppContext,
+      input: { systemId: string; trigger: WorkflowRun["trigger"]; input?: unknown; startNodeId?: string; actorLabel?: string; idempotencyKey?: string; pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string } }
+    ): Promise<WorkflowRun> {
       const key = input.idempotencyKey?.trim().slice(0, 200);
       const keyId = key ? `${ctx.workspaceId}:${key}` : undefined;
       if (keyId) {
         const seen = await repos.documents.get<{ runId: string }>(RUN_START_KEY_KIND, keyId);
         if (seen && seen.workspaceId === ctx.workspaceId) return load(ctx, seen.data.runId);
       }
-      const frozen = await this.snapshot(input.systemId);
+      const current = await this.snapshot(input.systemId);
+      const pinned = input.pinned;
+      const frozen = pinned ? { ...current, snapshot: pinned.snapshot, versionId: pinned.versionId, versionName: current.versionId === pinned.versionId ? current.versionName : undefined } : current;
       if (frozen.workspaceId !== ctx.workspaceId) throw new RunError("system_not_found", "System not found.");
       const live = await switches.forWorkflow(ctx.workspaceId, input.systemId);
       const active = (await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: input.systemId })).filter((d) => d.workspaceId === ctx.workspaceId && !isTerminal(d.data)).length;
@@ -224,6 +238,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         input: input.input,
         versionId: frozen.versionId,
         versionName: frozen.versionName,
+        ...(pinned ? { loopId: pinned.loopId, loopVersionId: pinned.loopVersionId } : {}),
         startNodeId: findStartNode(frozen.snapshot, input.startNodeId)
       };
       const run = startRun({ id: `run_${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`, snapshot: frozen.snapshot, startedBy, at, ...start });

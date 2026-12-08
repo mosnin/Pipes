@@ -1,19 +1,28 @@
 import "server-only";
 import { cache } from "react";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestMeta, type RequestMeta } from "@/domain/auth/security";
 import { authSecret } from "@/lib/auth/secret";
 
 // Better Auth is loaded only when a real sign-in mode needs it, so demo mode never compiles or runs it.
 const loadAuth = async () => (await import("@/lib/auth/server")).getAuth();
+
 import { runtimeFlags } from "@/lib/env";
+import { ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
+import { currentSession as admetosSession } from "@/lib/admetos/flow";
+import { admetosSessionDeps } from "@/lib/admetos/server";
 
 /** Who is signed in, as the rest of Pipes sees them. */
 export type AppUser = {
   externalId: string;
   email: string;
+  /** True only when the identity provider vouches for `email` (an invite is accepted only by a verified address). */
+  emailVerified: boolean;
   name: string;
+  /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
+  workspaceId?: string;
   /** The Better Auth session id. Absent only in demo mode. */
   sid?: string;
   /** Whether this session passed a second factor. */
@@ -34,6 +43,7 @@ export interface AuthService {
 export const MOCK_USER: AppUser = {
   externalId: "mock|usr_1",
   email: "owner@pipes.local",
+  emailVerified: true,
   name: "Alex Rivera"
 };
 
@@ -43,11 +53,15 @@ export const MOCK_USER: AppUser = {
  *   PIPES_USE_MOCKS=true is set explicitly (a deliberate demo deployment, never a default).
  * - password: Better Auth with email and password (and two-step sign-in).
  * - auth0: Better Auth signing in through Auth0 (OIDC).
+ * - admetos: Sign in with Admetos (docs/admetos.md). When it is configured it is the only sign-in:
+ *   Better Auth, Auth0 and the demo user are all refused, and unusable Admetos configuration
+ *   signs everyone out rather than falling back.
  * - unconfigured: real mode was asked for without a secret. Fail closed: nobody is signed in.
  */
-export type AuthMode = "mock" | "password" | "auth0" | "unconfigured";
+export type AuthMode = "mock" | "password" | "auth0" | "admetos" | "unconfigured";
 
 export function resolveAuthMode(): AuthMode {
+  if (isAdmetosEnabled()) return "admetos";
   if (runtimeFlags.useMocks) {
     const explicitlyEnabled = process.env.PIPES_USE_MOCKS === "true";
     return process.env.NODE_ENV !== "production" || explicitlyEnabled ? "mock" : "unconfigured";
@@ -71,6 +85,7 @@ const currentSession = cache(async (): Promise<AppUser | null> => {
   return {
     externalId: user.externalId ?? `ba|${user.id}`,
     email: user.email,
+    emailVerified: user.emailVerified === true,
     name: user.name || user.email,
     sid: session.id,
     mfa: Boolean(session.mfa),
@@ -110,6 +125,31 @@ class BetterAuthService implements AuthService {
   }
 }
 
+/**
+ * Sign in with Admetos. The session cookie names a server-side session row; anything that no
+ * longer resolves to an active row (signed out, back-channel logout, linked away, expired) is
+ * signed out.
+ */
+class AdmetosAuthService implements AuthService {
+  async getCurrentUser(): Promise<AppUser | null> {
+    const deps = admetosSessionDeps();
+    if (deps.status !== "ready") return null;
+    const session = await admetosSession({ ...deps.value, cookie: (await cookies()).get(ADMETOS_SESSION_COOKIE)?.value });
+    if (!session) return null;
+    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId };
+  }
+
+  async requireUser() {
+    const user = await this.getCurrentUser();
+    if (!user) redirect("/login");
+    return user;
+  }
+
+  getLogoutUrl() {
+    return ADMETOS_LOGOUT_PATH;
+  }
+}
+
 class UnconfiguredAuthService implements AuthService {
   async getCurrentUser() {
     return null;
@@ -126,6 +166,7 @@ class UnconfiguredAuthService implements AuthService {
 
 export function getAuthService(): AuthService {
   const mode = resolveAuthMode();
+  if (mode === "admetos") return new AdmetosAuthService();
   if (mode === "mock") return new MockAuthService();
   if (mode === "password" || mode === "auth0") return new BetterAuthService();
   return new UnconfiguredAuthService();

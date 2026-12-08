@@ -3,6 +3,7 @@ import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
 import type { createBoundedServices } from "@/domain/services/bounded";
 import type { WorkflowServices } from "@/domain/workflow";
+import type { Loop } from "@/domain/loops/types";
 import { ensureSystemInWorkspace } from "@/lib/api/workflow";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
@@ -11,6 +12,8 @@ import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 type Services = ReturnType<typeof createBoundedServices>;
 export type ToolContext = { ctx: AppContext; services: Services; workflow: WorkflowServices; repositories: RepositorySet };
 
+export type ToolEffect = "read" | "write" | "destructive" | "external";
+
 type JsonSchema = { type: "object"; properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
 
 export type McpTool = {
@@ -18,6 +21,12 @@ export type McpTool = {
   title: string;
   description: string;
   capability: AgentCapability;
+  /**
+   * What a call does, as the Admetos manifest declares it (ADR 0025): read,
+   * write (Pipes can change it back), destructive (it cannot) or external.
+   * The gateway trusts only the manifest, and a test holds the two equal.
+   */
+  effect: ToolEffect;
   inputSchema: JsonSchema;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
   handler: (args: Record<string, any>, tc: ToolContext) => Promise<unknown>;
@@ -44,6 +53,17 @@ async function ownedRun(tc: ToolContext, runId: unknown) {
   return run;
 }
 
+async function ownedLoop(tc: ToolContext, loopId: unknown) {
+  const loop = await tc.workflow.loops.get(tc.ctx, String(loopId ?? ""));
+  if (tc.ctx.systemScope && tc.ctx.systemScope !== loop.systemId) throw new RunError("not_found", "Loop not found.");
+  return loop;
+}
+
+const loopSummary = (loop: Loop) => ({ id: loop.id, name: loop.name, systemId: loop.systemId, objective: loop.objective, state: loop.state, activeVersionId: loop.activeVersionId, latestVersionId: loop.latestVersionId, versionCount: loop.versionCount, updatedAt: loop.updatedAt });
+
+const LOOP_VERSION_HELP =
+  'A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: "manual" } or { type: "schedule", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one.';
+
 const SCOPE_HELP = 'private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.';
 const scopeArg = (description: string) => ({ type: "string", enum: ["private", "team", "workflow"], description });
 const scopeList = (value: unknown): MemoryScope[] | undefined => (Array.isArray(value) ? value.filter((v): v is MemoryScope => v === "private" || v === "team" || v === "workflow") : undefined);
@@ -55,6 +75,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List workflows",
     description: "List the workflows (systems) in this workspace. Use a workflow's id with start_run or get_workflow.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async (_args, tc) => {
@@ -67,12 +88,13 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a workflow",
     description: "Get a workflow's steps, routes and per-step instructions, so you can understand the procedure before running it.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
       const systemId = await ownedSystem(tc, args.systemId);
       const frozen = await tc.workflow.runs.snapshot(systemId);
-      return { id: systemId, name: frozen.systemName, latestVersion: frozen.versionName, ...frozen.snapshot };
+      return { id: systemId, name: frozen.systemName, versionId: frozen.versionId, latestVersion: frozen.versionName, ...frozen.snapshot };
     }
   },
   {
@@ -81,6 +103,7 @@ export const MCP_TOOLS: McpTool[] = [
     description:
       "Start running a workflow. Returns the first step to do. Then loop: do the step, call complete_step, and follow the next step it returns until the run is completed.",
     capability: "runs:write",
+    effect: "write",
     inputSchema: obj(
       {
         systemId: str("The workflow id."),
@@ -100,6 +123,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get the current step",
     description: "Get the step a run is on now: its instructions, how to tell it is done, skills and connections to use, and the routes out of it.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id.") }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -113,6 +137,7 @@ export const MCP_TOOLS: McpTool[] = [
     description:
       'Report the result of the current step. outcome is "success", "failure", "retry", or the label of a route. When a step has several routes, pass the route label as outcome or a pipe id as next. Returns the next step.',
     capability: "runs:write",
+    effect: "write",
     inputSchema: obj(
       {
         runId: str("The run id."),
@@ -146,6 +171,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a run",
     description: "Get a run's status and the full record of steps taken so far.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id.") }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -159,6 +185,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a run's journal",
     description: "Get a run's journal: every change to the run in order, with who made it and when. Use afterSeq to read only what happened since you last looked, for example after reconnecting.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id."), afterSeq: { type: "integer", minimum: 0, description: "Only events after this sequence number." } }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -172,6 +199,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List runs",
     description: "List recent runs, optionally for one workflow or with one status (running, waiting_approval, completed, failed, canceled).",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("Only runs of this workflow."), status: str("Only runs with this status.") }),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -184,6 +212,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Cancel a run",
     description: "Stop a run that should not continue.",
     capability: "runs:write",
+    effect: "destructive",
     inputSchema: obj({ runId: str("The run id."), reason: str("Why it was canceled.") }, ["runId"]),
     annotations: { destructiveHint: true },
     handler: async (args, tc) => {
@@ -197,6 +226,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List templates",
     description: "List starter workflow templates.",
     capability: "templates:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async (_args, tc) => tc.services.templates.list()
@@ -206,6 +236,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Create a workflow from a template",
     description: "Create a new workflow from a template id returned by list_templates.",
     capability: "templates:instantiate",
+    effect: "write",
     inputSchema: obj({ templateId: str("The template id."), name: str("Name for the new workflow.") }, ["templateId"]),
     handler: async (args, tc) => tc.services.templates.instantiate(tc.ctx, String(args.templateId), args.name)
   },
@@ -214,6 +245,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Export a workflow",
     description: "Export a workflow as a portable pipes_schema_v1 document.",
     capability: "schema:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => tc.services.schema.export(tc.ctx, await ownedSystem(tc, args.systemId))
@@ -223,6 +255,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List skills",
     description: "List the procedures Pipes ships for agents working inside it: walking a run, reporting a step, choosing a route, recovering from a refusal, remembering facts, reviewing and designing workflows. Load one with get_skill before a task it covers.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async () => ({ skills: listSkills().map((s) => ({ name: s.name, description: s.description, triggers: s.triggers, tools: s.tools })) })
@@ -232,6 +265,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a skill",
     description: "Read one skill's full procedure: when to use it, the steps, the rules and how to tell it is done.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({ name: str("The skill name from list_skills, such as walk-a-run.") }, ["name"]),
     annotations: { readOnlyHint: true },
     handler: async (args) => {
@@ -245,6 +279,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Search workflow memory",
     description: `Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. ${SCOPE_HELP} Facts that were replaced or forgotten are not returned.`,
     capability: "memory:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id, to include its workflow memory."), query: str("What you want to know, in a few words. Omit for the newest facts."), scopes: { type: "array", items: { type: "string", enum: ["private", "team", "workflow"] }, description: "Which scopes to search. Default: all you can see." }, limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 10." } }),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -258,6 +293,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Remember a fact",
     description: `Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run ("Acme wants invoices in EUR", not "I am on step 3"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. ${SCOPE_HELP}`,
     capability: "memory:write",
+    effect: "write",
     inputSchema: obj({ scope: scopeArg("Where the fact goes. Default: workflow when systemId is given, otherwise team."), systemId: str("The workflow the fact belongs to, for workflow scope."), text: str("The fact, one sentence."), key: str("Optional. A short name for what the fact is about, such as acme-invoice-currency."), runId: str("Optional. The run that taught you this, for provenance.") }, ["text"]),
     handler: async (args, tc) => {
       const systemId = args.systemId ? await ownedSystem(tc, args.systemId) : undefined;
@@ -272,6 +308,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Forget a fact",
     description: "Mark a fact as no longer true, with a reason. It stops appearing in steps and searches but stays in the memory history. To correct a fact, remember the new one with the same key instead. You can only forget facts you can see.",
     capability: "memory:write",
+    effect: "destructive",
     inputSchema: obj({ factId: str("The fact id, from search_memory or get_current_step."), reason: str("Why it no longer holds.") }, ["factId"]),
     annotations: { destructiveHint: true, idempotentHint: true },
     handler: async (args, tc) => {
@@ -286,14 +323,84 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Comment on a workflow",
     description: "Leave a comment on a workflow, optionally on one step, for the people who own it.",
     capability: "comments:write",
+    effect: "write",
     inputSchema: obj({ systemId: str("The workflow id."), body: str("The comment."), nodeId: str("The step it is about.") }, ["systemId", "body"]),
     handler: async (args, tc) => {
       const systemId = await ownedSystem(tc, args.systemId);
       await tc.services.comments.add(tc.ctx, { systemId, body: String(args.body), nodeId: args.nodeId });
       return { ok: true };
     }
+  },
+  {
+    name: "list_loops",
+    title: "List loops",
+    description: "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ systemId: str("Optional. Only the loops that run this workflow.") }),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const systemId = args.systemId ? await ownedSystem(tc, args.systemId) : undefined;
+      const loops = await tc.workflow.loops.list(tc.ctx, { systemId });
+      return { loops: loops.filter((l) => !tc.ctx.systemScope || l.systemId === tc.ctx.systemScope).map(loopSummary) };
+    }
+  },
+  {
+    name: "get_loop",
+    title: "Get a loop",
+    description: "Get a loop with every version: the objective, measures, triggers, autonomy and the workflow version each one pins. The active version is the one runs use.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ loopId: str("The loop id.") }, ["loopId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      return { ...loopSummary(loop), versions: await tc.workflow.loops.history(tc.ctx, loop.id) };
+    }
+  },
+  {
+    name: "create_loop",
+    title: "Create a loop",
+    description: `Create a loop for a workflow, as a draft. ${LOOP_VERSION_HELP} A person with the Admin role activates it in Pipes; until then it never runs.`,
+    capability: "systems:write",
+    effect: "write",
+    inputSchema: obj({ systemId: str("The workflow the loop runs."), name: str("A short name for the loop."), version: { type: "object", description: "The first version: objective, measures, triggers, autonomy, and optionally rails, skills and workflow.versionId." } }, ["systemId", "name", "version"]),
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      const { loop, version } = await tc.workflow.loops.create(tc.ctx, { systemId, name: String(args.name ?? ""), version: args.version });
+      return { loop: loopSummary(loop), version };
+    }
+  },
+  {
+    name: "propose_loop_version",
+    title: "Propose a loop version",
+    description: `Propose a new version of a loop. ${LOOP_VERSION_HELP} The same content returns the version that already has it. A proposal never runs until a person with the Admin role activates it.`,
+    capability: "systems:write",
+    effect: "write",
+    inputSchema: obj({ loopId: str("The loop id."), version: { type: "object", description: "The full version. The objective must be the loop's own: a different objective is a different loop." } }, ["loopId", "version"]),
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      const result = await tc.workflow.loops.publishVersion(tc.ctx, loop.id, args.version);
+      return { loop: loopSummary(result.loop), version: result.version, created: result.created };
+    }
+  },
+  {
+    name: "start_loop_run",
+    title: "Start a loop run",
+    description: "Start a run of an active loop. It runs the workflow version the active loop version pins, not the workflow as it is now. Returns the first step; then walk it like any run.",
+    capability: "runs:write",
+    effect: "write",
+    inputSchema: obj({ loopId: str("The loop id."), input: { description: "Optional input for the run." }, idempotencyKey: str("Optional. Any unique string for this start. A retry with the same key returns the same run.") }, ["loopId"]),
+    handler: async (args, tc) => {
+      const loop = await ownedLoop(tc, args.loopId);
+      const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
+      return tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") });
+    }
   }
 ];
+
+/** Tools that change something, metered against a token's write limit. */
+export const WRITE_TOOLS: ReadonlySet<string> = new Set(MCP_TOOLS.filter((t) => t.effect !== "read").map((t) => t.name));
 
 export function toolDescriptors() {
   return MCP_TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));

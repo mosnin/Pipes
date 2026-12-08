@@ -2,15 +2,12 @@ import { NextResponse } from "next/server";
 import { RunError } from "@/domain/runs/engine";
 import { createWorkflowServices } from "@/domain/workflow";
 import { env } from "@/lib/env";
-import { MCP_TOOLS, toolDescriptors } from "@/lib/mcp/tools";
+import { MCP_TOOLS, WRITE_TOOLS, toolDescriptors } from "@/lib/mcp/tools";
 import { getProtocolContext } from "@/lib/protocol/auth";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability } from "@/lib/protocol/tokens";
 import { createSwitchService } from "@/domain/rails/switches";
 import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
-
-/** Tools that change runs, metered against the token's write limit. */
-const WRITE_TOOLS = new Set(["start_run", "complete_step", "cancel_run", "add_comment", "create_workflow_from_template", "remember", "forget_memory"]);
 
 /**
  * The Pipes MCP server (Streamable HTTP, JSON responses).
@@ -20,7 +17,7 @@ const WRITE_TOOLS = new Set(["start_run", "complete_step", "cancel_run", "add_co
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 const SERVER_INFO = { name: "pipes", title: "Pipes", version: "1.0.0" };
 const INSTRUCTIONS =
-  "Pipes holds the workflows your team wants agents to follow. To run one: list_workflows, start_run, then repeat (do the step you are given, call complete_step) until the run is completed. Follow each step's instructions and doneWhen. If a step is waiting for approval, a person decides it in Pipes; check back with get_current_step. Some steps carry rails (a deadline, allowed outcomes, an output contract, a cost limit): they are listed under rails in the step you get, and Pipes refuses a completion that breaks them with the reason. Send an idempotencyKey with start_run and complete_step so a retry never acts twice. Each step lists what the workflow remembers under memory; pass remember on complete_step for facts later runs should know. For a procedure on any of this, list_skills and get_skill (walk-a-run first).";
+  "Pipes holds the workflows your team wants agents to follow, and the loops that pursue an objective with them. To run one: list_workflows, start_run, then repeat (do the step you are given, call complete_step) until the run is completed. Follow each step's instructions and doneWhen. If a step is waiting for approval, a person decides it in Pipes; check back with get_current_step. Some steps carry rails (a deadline, allowed outcomes, an output contract, a cost limit): they are listed under rails in the step you get, and Pipes refuses a completion that breaks them with the reason. Send an idempotencyKey with start_run and complete_step so a retry never acts twice. Each step lists what the workflow remembers under memory; pass remember on complete_step for facts later runs should know. For a procedure on any of this, list_skills and get_skill (walk-a-run first).";
 
 type JsonRpcRequest = { jsonrpc: "2.0"; id?: string | number | null; method: string; params?: any };
 
@@ -76,7 +73,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           const now = new Date().toISOString();
           const writes = await auth.repositories.rateLimits.consume({ bucket: `mcp:w:${auth.ctx.actorId}`, windowSeconds: 60, limit: limits.writesPerMinute, now });
           if (!writes.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.writesPerMinute} run changes a minute. Try again in ${writes.retryAfterSeconds}s.`, 429);
-          if (tool.name === "start_run") {
+          if (tool.name === "start_run" || tool.name === "start_loop_run") {
             const starts = await auth.repositories.rateLimits.consume({ bucket: `mcp:s:${auth.ctx.actorId}`, windowSeconds: 3600, limit: limits.startsPerHour, now });
             if (!starts.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.startsPerHour} runs an hour.`, 429);
           }

@@ -42,7 +42,7 @@ describe("billing + invite business flow", () => {
     await repos.entitlements.upsertPlanState({ workspaceId: owner.workspaceId, plan: "Pro", status: "active" });
     const invite = await services.collaboration.invite(owner, "invitee@pipes.local", "Editor");
     const recipient = await repos.users.provision({ externalId: "mock|recipient", email: "invitee@pipes.local", name: "Recipient" });
-    await services.collaboration.acceptInvite(recipient, invite.token);
+    await services.collaboration.acceptInvite(recipient, invite.token, { email: "invitee@pipes.local", emailVerified: true });
 
     const members = await repos.memberships.list(owner.workspaceId);
     expect(members.some((m) => m.userId === recipient.userId && m.role === "Editor")).toBe(true);

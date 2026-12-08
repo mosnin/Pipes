@@ -1,4 +1,5 @@
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { notFound, requireApprovalInWorkspace, requireRunInWorkspace } from "@/domain/services/object_access";
 import { CommentTargetTypeSchema, HandoffRecordSchema, ReviewCommentSchema, ReviewDecisionRecordSchema, RevisionRequestSchema, type HandoffRecord } from "@/domain/agent_builder/collaboration";
 
 const now = () => new Date().toISOString();
@@ -6,8 +7,10 @@ const now = () => new Date().toISOString();
 export class ReviewCommentService {
   constructor(private readonly repos: RepositorySet) {}
   async addComment(ctx: AppContext, input: { runId: string; systemId?: string; targetType: string; targetId: string; threadId?: string; body: string; diffLineageRef?: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const targetType = CommentTargetTypeSchema.parse(input.targetType);
     let threadId = input.threadId;
+    if (threadId && !(await this.repos.agentBuilder.listReviewThreads({ runId: input.runId })).some((t) => t.id === threadId)) notFound("Thread");
     if (!threadId) {
       const thread = await this.repos.agentBuilder.addReviewThread({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, targetType, targetId: input.targetId, diffLineageRef: input.diffLineageRef, status: "open", createdBy: ctx.userId, createdAt: now() });
       threadId = thread.id;
@@ -17,6 +20,7 @@ export class ReviewCommentService {
     return comment;
   }
   async list(ctx: AppContext, input: { runId: string; targetType?: string; targetId?: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const [threads, comments] = await Promise.all([
       this.repos.agentBuilder.listReviewThreads({ runId: input.runId, targetType: input.targetType as any, targetId: input.targetId }),
       this.repos.agentBuilder.listReviewComments({ runId: input.runId, targetType: input.targetType as any, targetId: input.targetId })
@@ -24,7 +28,7 @@ export class ReviewCommentService {
     return { threads, comments };
   }
   async resolveThread(ctx: AppContext, input: { threadId: string; systemId?: string }) {
-    await this.repos.agentBuilder.resolveReviewThread({ threadId: input.threadId, status: "resolved", resolvedBy: ctx.userId, resolvedAt: now() });
+    if (!(await this.repos.agentBuilder.resolveReviewThread({ threadId: input.threadId, workspaceId: ctx.workspaceId, status: "resolved", resolvedBy: ctx.userId, resolvedAt: now() }))) notFound("Thread");
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: input.systemId as any, action: "review_thread_resolved", targetType: "review_thread", targetId: input.threadId, outcome: "success" });
   }
 }
@@ -34,6 +38,8 @@ export class ApprovalCollaborationService {
   private canFinalApprove(ctx: AppContext) { return ctx.role === "Owner" || ctx.role === "Admin"; }
 
   async addApprovalFeedback(ctx: AppContext, input: { runId: string; approvalRequestId: string; recommendation: "approve" | "reject" | "needs_revision" | "comment_only"; note?: string; systemId?: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
+    await requireApprovalInWorkspace(this.repos, ctx, input.approvalRequestId);
     const record = await this.repos.agentBuilder.addApprovalParticipantRecord({ approvalRequestId: input.approvalRequestId, runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, actorId: ctx.userId, recommendation: input.recommendation, note: input.note, createdAt: now() });
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: input.systemId as any, action: "approval_feedback_added", targetType: "approval_feedback", targetId: record.id, outcome: "success" });
     return record;
@@ -41,6 +47,8 @@ export class ApprovalCollaborationService {
 
   async addDecision(ctx: AppContext, input: { runId: string; approvalRequestId?: string; batchId?: string; decision: "recommend_approve" | "recommend_reject" | "object" | "final_approved" | "final_rejected"; note: string; systemId?: string }) {
     if ((input.decision === "final_approved" || input.decision === "final_rejected") && !this.canFinalApprove(ctx)) throw new Error("final_approval_requires_owner_or_admin");
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
+    if (input.approvalRequestId) await requireApprovalInWorkspace(this.repos, ctx, input.approvalRequestId);
     const record = await this.repos.agentBuilder.addReviewDecisionRecord(ReviewDecisionRecordSchema.omit({ id: true }).parse({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, approvalRequestId: input.approvalRequestId, batchId: input.batchId, actorId: ctx.userId, decision: input.decision, note: input.note, createdAt: now() }));
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: input.systemId as any, action: input.decision === "final_approved" ? "final_approval_granted" : input.decision === "final_rejected" ? "final_approval_rejected" : "approval_feedback_added", targetType: "review_decision", targetId: record.id, outcome: "success" });
     return record;
@@ -50,6 +58,7 @@ export class ApprovalCollaborationService {
 export class RunHandoffService {
   constructor(private readonly repos: RepositorySet) {}
   async create(ctx: AppContext, input: { runId: string; systemId?: string; toUserId: string; note: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const [stages, approvals, revisions, threads] = await Promise.all([
       this.repos.agentBuilder.listStageRecords({ runId: input.runId }),
       this.repos.agentBuilder.listApprovalRequests({ runId: input.runId, status: "pending" }),
@@ -74,7 +83,7 @@ export class RunHandoffService {
     return handoff;
   }
   async accept(ctx: AppContext, input: { handoffId: string; systemId?: string }) {
-    await this.repos.agentBuilder.updateHandoffStatus({ handoffId: input.handoffId, status: "accepted", respondedAt: now() });
+    if (!(await this.repos.agentBuilder.updateHandoffStatus({ handoffId: input.handoffId, workspaceId: ctx.workspaceId, status: "accepted", respondedAt: now() }))) notFound("Handoff");
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: input.systemId as any, action: "run_handoff_accepted", targetType: "handoff", targetId: input.handoffId, outcome: "success" });
   }
 }
@@ -82,6 +91,7 @@ export class RunHandoffService {
 export class ReviewNegotiationService {
   constructor(private readonly repos: RepositorySet) {}
   async requestRevision(ctx: AppContext, input: { runId: string; systemId?: string; targetType: "proposal_batch" | "diff_item"; targetId: string; rationale: string; requestedOutcome: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const revision = await this.repos.agentBuilder.addRevisionRequest(RevisionRequestSchema.omit({ id: true }).parse({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, targetType: input.targetType, targetId: input.targetId, requestedBy: ctx.userId, rationale: input.rationale, requestedOutcome: input.requestedOutcome, status: "open", createdAt: now() }));
     await this.repos.agentBuilder.updateRun({ runId: input.runId, status: "revision_requested", error: "revision_requested" });
     await this.repos.agentBuilder.addStageRecord({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId!, stage: "validate_design", status: "revisited", summary: `revision requested: ${input.targetType}:${input.targetId}`, at: now() });
@@ -103,6 +113,7 @@ export class AgentCollaborationService {
   }
 
   async upsertPresence(ctx: AppContext, input: { runId: string; systemId?: string; mode: "viewing" | "reviewing" | "approving" | "handoff"; currentStage?: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const reviewer = await this.repos.agentBuilder.upsertRunReviewer({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, userId: ctx.userId, role: ctx.role, status: input.mode === "reviewing" ? "reviewing" : "active", joinedAt: now(), updatedAt: now() });
     const visibility = await this.repos.agentBuilder.upsertSharedRunVisibility({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, userId: ctx.userId, mode: input.mode, currentStage: input.currentStage, viewedAt: now(), updatedAt: now() });
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: input.systemId as any, action: "run_shared_view_opened", targetType: "agent_run", targetId: input.runId, outcome: "success" });
@@ -110,6 +121,7 @@ export class AgentCollaborationService {
   }
 
   async getRunCollaboration(ctx: AppContext, input: { runId: string }) {
+    await requireRunInWorkspace(this.repos, ctx, input.runId);
     const [reviewers, visibility, threads, comments, handoffs, decisions, approvalParticipants, revisions] = await Promise.all([
       this.repos.agentBuilder.listRunReviewers({ runId: input.runId }),
       this.repos.agentBuilder.listSharedRunVisibility({ runId: input.runId }),

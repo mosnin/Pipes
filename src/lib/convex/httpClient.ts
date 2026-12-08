@@ -1,16 +1,20 @@
 import { ConvexHttpClient } from "convex/browser";
 import type { FunctionReference } from "convex/server";
+import { serverSecretFrom } from "@/lib/convex/serverSecret";
+
+type EnvSource = Record<string, string | undefined>;
 
 /**
  * Server-only Convex access. Every Pipes Convex function requires the shared
  * server key (see convex/lib.ts), which this client adds to each call. The key
- * never reaches the browser.
+ * never reaches the browser. Without a usable key this refuses to build a
+ * client at all.
  */
-export function getConvexHttpClient() {
-  const url = process.env.CONVEX_URL ?? process.env.NEXT_PUBLIC_CONVEX_URL;
+export function getConvexHttpClient(source: EnvSource = process.env) {
+  const url = source.CONVEX_URL ?? source.NEXT_PUBLIC_CONVEX_URL;
   if (!url) throw new Error("Convex URL is required in real integration mode.");
-  const serverKey = process.env.PIPES_CONVEX_SERVER_KEY;
-  if (!serverKey) throw new Error("PIPES_CONVEX_SERVER_KEY is required in real integration mode. Set the same value on the Convex deployment.");
+  const serverKey = serverSecretFrom(source);
+  if (!serverKey) throw new Error("PIPES_CONVEX_SERVER_KEY (32+ characters; PIPES_CONVEX_SECRET is read as an alias) is required in real integration mode. Set the same value on the Convex deployment.");
   const client = new ConvexHttpClient(url);
   return {
     query<F extends FunctionReference<"query">>(fn: F, args: Omit<F["_args"], "serverKey">): Promise<F["_returnType"]> {

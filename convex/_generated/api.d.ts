@@ -8,8 +8,11 @@
  * @module
  */
 
+import type * as admetos from "../admetos.js";
+import type * as admetosOutbox from "../admetosOutbox.js";
 import type * as app from "../app.js";
 import type * as authBridge from "../authBridge.js";
+import type * as crons from "../crons.js";
 import type * as documents from "../documents.js";
 import type * as lib from "../lib.js";
 
@@ -20,8 +23,11 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  admetos: typeof admetos;
+  admetosOutbox: typeof admetosOutbox;
   app: typeof app;
   authBridge: typeof authBridge;
+  crons: typeof crons;
   documents: typeof documents;
   lib: typeof lib;
 }>;

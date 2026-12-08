@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isAdmetosEnabled } from "@/lib/admetos/config";
 
 const emptyToUndefined = (value: unknown) => {
   if (typeof value !== "string") return value;
@@ -21,6 +22,11 @@ const envSchema = z.object({
   CONVEX_URL: optionalUrl,
   CREEM_API_KEY: optionalString,
   CREEM_WEBHOOK_SECRET: optionalString,
+  CREEM_PRODUCT_PRO: optionalString,
+  CREEM_PRODUCT_BUILDER: optionalString,
+  // "1" sends Creem calls to Creem's test API, the way the official SDK's testMode / serverIdx
+  // does; unset or "0" sends them to the live API. The key's prefix is not consulted.
+  CREEM_TEST_MODE: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()).transform((value) => value === "1"),
   RESEND_API_KEY: optionalString,
   OPENAI_API_KEY: optionalString,
   OPENAI_MODEL: optionalString,
@@ -47,7 +53,18 @@ const envSchema = z.object({
   /** Point at the Cloudflare memory gateway (cloudflare/memory-gateway) instead of Supermemory directly. */
   SUPERMEMORY_BASE_URL: optionalUrl,
   /** Shared secret for signing requests to the Cloudflare memory gateway. */
-  PIPES_MEMORY_GATEWAY_SECRET: optionalString
+  PIPES_MEMORY_GATEWAY_SECRET: optionalString,
+  // Set by Vercel. Previews build with NODE_ENV=production too, and they are exactly where test
+  // payments belong, so a preview may use the test API; the production deployment may not.
+  VERCEL_ENV: optionalString
+}).superRefine((value, ctx) => {
+  // There is no production override: a production deployment that would bill through Creem's
+  // test API refuses to start instead of handing out plans for test payments. Off Vercel, a
+  // production build counts as production.
+  const isProductionDeployment = value.VERCEL_ENV ? value.VERCEL_ENV === "production" : value.NODE_ENV === "production";
+  if (isProductionDeployment && value.CREEM_TEST_MODE) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["CREEM_TEST_MODE"], message: "CREEM_TEST_MODE must be unset in production." });
+  }
 });
 
 export function buildEnv(source: NodeJS.ProcessEnv) {
@@ -58,7 +75,9 @@ export const env = buildEnv(process.env);
 
 export const runtimeFlags = {
   useMocks: env.PIPES_USE_MOCKS,
-  hasAuth0: Boolean(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET),
+  /** Admetos, when configured, replaces Auth0 entirely. */
+  hasAdmetos: isAdmetosEnabled(process.env),
+  hasAuth0: !isAdmetosEnabled(process.env) && Boolean(env.AUTH0_DOMAIN && env.AUTH0_CLIENT_ID && env.AUTH0_CLIENT_SECRET),
   hasConvex: Boolean(env.CONVEX_URL),
   hasCreem: Boolean(env.CREEM_API_KEY),
   hasResend: Boolean(env.RESEND_API_KEY),
