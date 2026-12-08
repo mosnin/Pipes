@@ -8,6 +8,8 @@ import type { AppContext } from "@/lib/repositories/contracts";
 import { LANGFUSE_ROWS, OTLP_REQUEST, PLANTED_OUTPUT, PLANTED_PROMPT } from "../support/observability-fixtures";
 
 vi.setConfig({ testTimeout: 300_000 });
+// The fixtures are dated 2026-12-01; pin the clock so the default thirty-day retention window keeps them.
+vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-08T00:00:00Z") });
 
 async function world() {
   const repos = createMockRepositories();
@@ -103,7 +105,7 @@ describe("the observation store", () => {
       { id: "ev-2", type: "b", source: "y", time: "2026-12-01T10:00:01Z", causationid: "ev-1", pipesnodeid: fetch },
       { id: "ev-2", type: "b", source: "y", time: "2026-12-01T10:00:01Z", causationid: "ev-1", pipesnodeid: fetch }
     ]);
-    expect(added).toEqual({ added: 2, duplicates: 1 });
+    expect(added).toEqual({ added: 2, duplicates: 1, expired: 0 });
     const g = await obs.graph(owner, systemId);
     expect(g.observed.edges).toEqual([{ from: `node:${plan}`, to: `node:${fetch}`, evidence: "bus", count: 1 }]);
     expect(g.comparison.both.edges).toEqual([[`node:${plan}`, `node:${fetch}`]]);

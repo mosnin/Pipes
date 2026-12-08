@@ -122,9 +122,13 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   journal and OTLP JSON, a Langfuse export adapter, the aggregated observed
   graph and its comparison with the designed graph, bus lineage edges.
 - **Status:** built (2026-12-08). The production build is owed: it waits for
-  more than 5 GB of free memory. Retention by workspace setting (ADR 0006,
-  consequences) is not in this slice; a system keeps at most 50,000
-  observations until it is.
+  more than 5 GB of free memory. Retention by workspace setting followed as
+  its own change: `src/domain/observability/retention.ts`, the
+  `observationRetentionDays` trust setting (default 30 days, 1 to 400), a
+  sweep in `src/app/api/cron/observations/route.ts` and before every ingest,
+  test `observability-retention.test.ts`. The cap of 50,000 observations per
+  system stays as a hard ceiling. Rolling expired rows into aggregated counts
+  that outlive them is not built yet.
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
   `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
   `sources/otlp.ts`, `sources/langfuse.ts`;

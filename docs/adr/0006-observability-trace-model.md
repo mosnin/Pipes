@@ -38,6 +38,16 @@ onto its nodes and edges.
   at most one node; Little's law holds exactly on closed windows.
 - Retention follows the workspace's settings; aggregated counts outlive raw
   observations.
+- **As built:** the window is `observationRetentionDays` in the trust
+  settings' retention policy (default 30 days, allowed 1 to 400; anything
+  unreadable reads as the default). Rows are ordered by (start time, id); the
+  expired rows are a prefix of that order, so the sweep finds the cut by binary
+  search and deletes that range. It runs from `/api/cron/observations` and
+  before every ingest; reads ignore expired rows even before the sweep, and a
+  row that arrives already expired is counted and not stored. A system keeps
+  at most 50,000 observations whatever the window. The aggregated counts that
+  should outlive raw rows are not built yet: today the views are computed from
+  what is kept.
 
 ## How it is built (S4)
 
