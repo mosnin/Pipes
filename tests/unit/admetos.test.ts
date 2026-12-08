@@ -303,7 +303,9 @@ describe("sessions", () => {
     const { result } = await callback(db, good);
     if (!result.ok) throw new Error("sign-in failed");
     const store = memoryStore(db);
-    const tampered = result.sessionCookie.slice(0, -2) + (result.sessionCookie.endsWith("A") ? "B" : "A") + result.sessionCookie.slice(-1);
+    const flip = result.sessionCookie.at(-2) === "A" ? "B" : "A";
+    const tampered = result.sessionCookie.slice(0, -2) + flip + result.sessionCookie.slice(-1);
+    expect(tampered).not.toBe(result.sessionCookie);
     expect(await currentSession({ store, secret: SECRET, cookie: tampered })).toBeNull();
     expect(await currentSession({ store, secret: "y".repeat(40), cookie: result.sessionCookie })).toBeNull();
     expect(await openSessionCookie(await seal("session", { sessionId: "s" }, SECRET, 1, Date.now() - 5000), SECRET)).toBeNull();
