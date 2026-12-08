@@ -19,6 +19,7 @@ meeting, run, file, claim. The system graph maps onto them as follows.
 |---|---|---|---|
 | `system` (exists) | document | `urn:admetos:pipes:system:<id>` | A system is a written, versioned design. Its card stays its name. |
 | `system_version` | document | `urn:admetos:pipes:system_version:<id>` | Immutable, content-hashed like `loop_version`; links `part_of` its system. |
+| `system_node` | document | `urn:admetos:pipes:system_node:<sgv id>.<path>` | One node inside a published system version, addressed by the version and its S3 path, so the address never changes under it (ADR 0010). Links `part_of` its system version. |
 | `system_model` (ADR 0004) | document | `urn:admetos:pipes:system_model:<id>` | A dynamics model is a document. |
 | `loop`, `loop_version` (exist) | document | as today | Unchanged (docs/loops.md). |
 | `eval` | document | `urn:admetos:pipes:eval:<id>` | An eval definition is a written spec of a measurement, versioned by hash. |
@@ -233,6 +234,12 @@ Operate record, and turns escalations into Operate plan questions linked
 None of this requires those products to change to begin with: the top level
 comes from manifests and the bus. Each product can go further by publishing
 observations (ADR 0006) for its own systems or by calling Pipes' MCP tools.
+
+The graph itself (nodes, `system_node` addresses, wires and levels), the
+graph-theory library run over it and the map that draws it are specified in
+[org-graph-theory.md](org-graph-theory.md) (ADR 0010). An inside node's
+address is `urn:admetos:pipes:system_node:<sgv id>.<path>`: the published
+`system_version` and the node's S3 path.
 
 ## 7. Conformance
 

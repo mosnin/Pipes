@@ -319,14 +319,23 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   installed manifests (publishes, subscribes, tools), overlay bus lineage and
   volumes from consumed events (counts only), the level-0 view of a
   workspace.
-- **Files:** `src/domain/systemgraph/org_graph.ts`;
-  `src/lib/admetos/org_graph_source.ts`; `tests/unit/org-graph.test.ts` with
-  manifest fixtures copied from the platform's example manifests.
+- **Built (ADR 0010, spec [org-graph-theory.md](../specs/org-graph-theory.md)):**
+  the graph is built on S3 (apps' insides are their published `SgGraph`s,
+  addressed by `system_version` and path) and goes past level 0: people,
+  teams, mandates and claims, a graph-theory library and the `/map` page.
+- **Files:** `src/domain/orggraph/` (model, sources, systems, fixture,
+  analysis, layout, views); `src/domain/graph/` (the algorithms);
+  `src/lib/orggraph/source.ts` (composition root); `src/components/orgmap/`
+  and `src/app/(app)/map/page.tsx`; `tests/unit/orggraph/org-graph.test.ts`
+  and `tests/unit/graph/algorithms.test.ts`.
 - **Tests:** wires correspond exactly to publish and subscribe type matches
-  (property over random manifest sets); deterministic output order; lineage
-  edges only between nodes whose events were observed; no event data stored.
-- **Verification:** typecheck, lint, tests.
-- **Screenshots:** none.
+  (property over random manifest sets); deterministic output order; every
+  wire passes P1; volume conserved at every level and the level view equals
+  S3's (R3); no data from another workspace; algorithms against brute force.
+- **Still to do:** the provider source (manifests from the installed apps and
+  counts from the bus); until then provider mode shows an empty map.
+- **Verification:** typecheck, lint, tests, build.
+- **Screenshots:** every map view at 390px and 1440px, light and dark.
 
 ## S14. Visualisation one: the canvas
 
