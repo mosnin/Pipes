@@ -4,7 +4,7 @@ import { createBoundedServices } from "@/domain/services/bounded";
 import { createWorkflowServices } from "@/domain/workflow";
 import { cutIndex, cutoff, indexOrder, observationKey, OBSERVATION_RETENTION, retentionDays, retentionProblem, sweepRange } from "@/domain/observability/retention";
 import { normalizeObservation } from "@/domain/observability/trace";
-import { BUS_LINEAGE_KIND, OBSERVATION_KIND } from "@/domain/services/observability";
+import { BUS_LINEAGE_KIND, OBSERVATION_KIND, ROLLUP_KIND } from "@/domain/services/observability";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import type { AppContext } from "@/lib/repositories/contracts";
 import { randomObservations, shuffled } from "../support/observability-arbitraries";
@@ -45,7 +45,8 @@ describe("retention windows", () => {
 
 describe("retention in the store", () => {
   const at = (iso: string) => ({ now: iso });
-  const ob = (id: string, start: string) => normalizeObservation({ id, traceId: "t", name: "step", startTime: start, endTime: start, ...(id === "root" ? {} : { parentObservationId: "root" }) });
+  // Each row is its own trace: traces are kept, rolled and deleted whole.
+  const ob = (id: string, start: string) => normalizeObservation({ id, traceId: `t-${id}`, name: "step", startTime: start, endTime: start });
 
   async function world() {
     const repos = createMockRepositories();
@@ -72,7 +73,10 @@ describe("retention in the store", () => {
     const first = await obs.record(owner, systemId, { source: "pipes", payload: batch }, at("2026-11-28T00:00:00Z"));
     expect([first.added.length, first.expired]).toEqual([4, 0]);
     const late = at("2026-12-08T00:00:00Z");
-    expect((await obs.graph(owner, systemId, {}, late)).observed.observations).toBe(2);
+    // The two expired traces are rolled into their days, so the observed graph still counts all four.
+    const seen = await obs.graph(owner, systemId, {}, late);
+    expect([seen.observed.observations, seen.observed.traces, seen.observed.days]).toEqual([4, 4, { first: "2026-11-22", last: "2026-12-05" }]);
+    expect((await repos.documents.list<{ day: string }>(ROLLUP_KIND, { workspaceId: owner.workspaceId, refId: systemId })).map((d) => d.data.day).sort()).toEqual(["2026-11-22", "2026-11-25"]);
     const again = await obs.record(owner, systemId, { source: "pipes", payload: [ob("d", "2026-11-30T00:00:00Z"), ob("e", "2026-12-07T00:00:00Z")] }, late);
     expect([again.added.map((o) => o.id), again.expired, again.observations]).toEqual([["e"], 1, 3]);
     const stored = (await repos.documents.list<{ id: string }>(OBSERVATION_KIND, { workspaceId: owner.workspaceId, refId: systemId })).map((d) => d.data.id).sort();
@@ -86,5 +90,13 @@ describe("retention in the store", () => {
     expect(left).toEqual(["c", "e"]);
     expect(await repos.documents.list(BUS_LINEAGE_KIND, { workspaceId: owner.workspaceId, refId: systemId })).toEqual([]);
     expect(await obs.sweepAll(at("2026-12-11T00:00:00Z"))).toMatchObject({ observations: 0, lineage: 0 });
+    // Counts outlive the rows: five traces, three of them rolled, one bus event rolled.
+    expect((await obs.graph(owner, systemId, {}, at("2026-12-11T00:00:00Z"))).observed).toMatchObject({ traces: 5, observations: 5 });
+    // A longer window does not reopen a rolled day: a row for it is refused.
+    await governance.updateRetentionPolicy(owner, { ...base, observationRetentionDays: 400 });
+    const reopened = await obs.record(owner, systemId, { source: "pipes", payload: [ob("f", "2026-12-02T05:00:00Z"), ob("g", "2026-12-06T00:00:00Z")] }, at("2026-12-11T00:00:00Z"));
+    expect([reopened.added.map((o) => o.id), reopened.expired]).toEqual([["g"], 1]);
+    const late2 = await obs.recordLineage(owner, systemId, [{ id: "ev-old", type: "x", source: "s", time: "2026-12-09T00:00:00Z" }, { id: "ev-day", type: "x", source: "s", time: "2026-12-03T01:00:00Z" }], at("2026-12-11T00:00:00Z"));
+    expect(late2).toEqual({ added: 0, duplicates: 0, expired: 2 });
   });
 });

@@ -795,6 +795,13 @@ window, so a node's visit ratio is its visits per trace. One server per node.
 The service returns these with every observed graph, over the window asked
 for or, without one, the span of what was observed.
 
+Past the retention window the same figures are kept as daily sums
+(`src/domain/observability/rollup.ts`, ADR 0006): per node and UTC day,
+`n`, `Σd`, `Σd²` of durations and `Σg`, `Σg²` of interarrival gaps within the
+day, all exact. Summed over days they give the service time, `ρ = Σd/T` over
+the days' span, both coefficients of variation and Kingman's wait; a view
+over raw rows equals the view over rollups plus the raw remainder.
+
 - **Little's law.** For a window `[0, T]` and items with arrival `a_i` and
   departure `d_i`: `L = (1/T) ∫₀ᵀ N(t) dt`, `λ = n/T`, `W = (1/n) Σ (d_i − a_i)`.
   When every item arrives and leaves inside the window, `L = λW` exactly,
