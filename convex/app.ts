@@ -2,6 +2,7 @@
 import { serverMutation as mutation, serverQuery as query } from "./_server";
 import { v } from "convex/values";
 import { billingEventOutcome } from "../src/lib/billing/apply";
+import { enqueueSystemEvent } from "./admetosOutbox";
 
 const now = () => new Date().toISOString();
 
@@ -42,14 +43,27 @@ export const listSystems = query({
   }
 });
 
+// Creating and archiving a system also writes its Admetos event, in the same transaction.
 export const createSystem = mutation({
   args: { workspaceId: v.id("workspaces"), userId: v.id("users"), name: v.string(), description: v.string() },
-  handler: async (ctx, args) => ctx.db.insert("systems", { ...args, createdBy: args.userId, createdAt: now(), updatedAt: now() })
+  handler: async (ctx, args) => {
+    const at = Date.now();
+    const id = await ctx.db.insert("systems", { ...args, createdBy: args.userId, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString() });
+    await enqueueSystemEvent(ctx, "system.created", { id: String(id), workspaceId: String(args.workspaceId), name: args.name }, at);
+    return id;
+  }
 });
 
 export const archiveSystem = mutation({
   args: { systemId: v.id("systems") },
-  handler: async (ctx, args) => ctx.db.patch(args.systemId, { archivedAt: now(), updatedAt: now() })
+  handler: async (ctx, args) => {
+    const system = await ctx.db.get(args.systemId);
+    if (!system) throw new Error("System not found.");
+    const at = Date.now();
+    const archivedAt = new Date(at).toISOString();
+    await ctx.db.patch(args.systemId, { archivedAt, updatedAt: archivedAt });
+    await enqueueSystemEvent(ctx, "system.archived", { id: String(system._id), workspaceId: String(system.workspaceId), name: system.name }, at, archivedAt);
+  }
 });
 
 

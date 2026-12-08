@@ -1,7 +1,25 @@
-import { store } from "@/lib/convex/store";
+import { store, type DbShape } from "@/lib/convex/store";
 import { billingEventOutcome } from "@/lib/billing/apply";
+import { admetosBusConfig } from "@/lib/admetos/bus";
+import { systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
+import type { AdmetosChange } from "@/lib/admetos/events-contract";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { AppContext, ProvisionIdentity, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
+
+/**
+ * The outbox row announcing a system change, when the bus is configured and the workspace mirrors
+ * an Admetos org; null otherwise. Built before the write, then stored by the same write as the
+ * change (`enqueue`), so the event exists exactly when the change does.
+ */
+async function systemEvent(change: AdmetosChange, system: { id: string; workspaceId: string; name: string }, at: number, version?: string): Promise<OutboxRow | null> {
+  if (!admetosBusConfig()) return null;
+  const orgId = store.readDb().workspaces.find((w) => w.id === system.workspaceId)?.admetosOrgId;
+  return orgId ? systemOutboxRow({ change, system, orgId, at, version }) : null;
+}
+
+function enqueue(db: DbShape, row: OutboxRow | null) {
+  if (row && !db.admetosOutbox.some((r) => r.eventId === row.eventId)) db.admetosOutbox.push(row);
+}
 
 const now = () => new Date().toISOString();
 
@@ -87,9 +105,13 @@ export function createMockRepositories(): RepositorySet {
         return store.readDb().systems.filter((system) => system.workspaceId === workspaceId);
       },
       async create(input) {
-        const db = store.readDb();
         const systemId = store.createId("sys");
-        db.systems.push({ id: systemId, workspaceId: input.workspaceId, name: input.name, description: input.description, createdBy: input.userId, createdAt: now(), updatedAt: now() });
+        const at = Date.now();
+        const event = await systemEvent("system.created", { id: systemId, workspaceId: input.workspaceId, name: input.name }, at);
+        // One read and one write: the system and its outbox row land together.
+        const db = store.readDb();
+        db.systems.push({ id: systemId, workspaceId: input.workspaceId, name: input.name, description: input.description, createdBy: input.userId, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString() });
+        enqueue(db, event);
         store.writeDb(db);
         return systemId;
       },
@@ -100,11 +122,17 @@ export function createMockRepositories(): RepositorySet {
         return getBundle(systemId);
       },
       async archive(systemId) {
+        const at = Date.now();
+        const archivedAt = new Date(at).toISOString();
+        const current = store.readDb().systems.find((s) => s.id === systemId);
+        if (!current) throw new Error("System not found.");
+        const event = await systemEvent("system.archived", current, at, archivedAt);
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
         if (!system) throw new Error("System not found.");
-        system.archivedAt = now();
-        system.updatedAt = now();
+        system.archivedAt = archivedAt;
+        system.updatedAt = archivedAt;
+        enqueue(db, event);
         store.writeDb(db);
       },
       async restore(systemId) {

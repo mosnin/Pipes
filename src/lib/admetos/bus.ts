@@ -211,11 +211,12 @@ export async function machineToken(
 }
 
 /**
- * One attempt. The caller owns retry scheduling. Every attempt at one event runs in one trace, derived from its id
- * (the bus carries it on to subscribers), so the token mint, the publish and a drop line share an id.
+ * One attempt. The caller owns retry scheduling (src/lib/admetos/outbox.ts). Every attempt at one event runs in one
+ * trace, the one stored with it in the outbox (by default derived from its id), and the bus carries it on to
+ * subscribers, so the token mint, the publish and a dead-letter line share an id.
  */
-export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusConfig, deps: PublishDeps): Promise<PublishOutcome> {
-  const trace = await traceparentFor(envelope.id);
+export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusConfig, deps: PublishDeps, traceparent?: string): Promise<PublishOutcome> {
+  const trace = traceparent ?? (await traceparentFor(envelope.id));
   const tok = await machineToken(cfg, envelope.orgid, deps, "events:publish", trace);
   if (!tok.ok) return tok.outcome;
 
@@ -247,6 +248,3 @@ export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusCon
   const detail = (await res.text().catch(() => "")).slice(0, 300);
   return { kind: "dropped", reason: `bus HTTP ${res.status} ${detail}`.trim() };
 }
-
-/** Backoff between attempts inside one request's after-work; one entry per retry. */
-export const BUS_RETRY_DELAYS_MS = [1_000, 4_000];

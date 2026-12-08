@@ -15,7 +15,7 @@ import { hashAgentToken, issueAgentTokenSecret, parseCapabilityList, type AgentC
 import { ProtocolError } from "@/lib/protocol/errors";
 import { canAccessAdmin } from "@/lib/admin/access";
 import { isProductSignalEvent, type ProductSignalEvent } from "@/domain/services/product_signals";
-import { announceSystem } from "@/lib/admetos/events";
+import { drainSoon } from "@/lib/admetos/events";
 import { notFound, requireNodeInWorkspace, requirePipeInWorkspace, requireSystemInWorkspace } from "@/domain/services/object_access";
 
 function assertCanView(ctx: AppContext) { if (!canViewSystem(ctx.role)) throw new Error("Insufficient permissions."); }
@@ -51,7 +51,7 @@ export class SystemService {
     if (existing.length === 0) {
       await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.first_system_created", targetType: "system", targetId: created, outcome: "success", systemId: created });
     }
-    announceSystem("system.created", { id: created, workspaceId: ctx.workspaceId, name: input.name });
+    void drainSoon();
     return created;
   }
   async getBundle(ctx: AppContext, systemId: string): Promise<SystemBundle> { this.access.ensureCanView(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.systems.getBundle(systemId); }
@@ -59,8 +59,7 @@ export class SystemService {
     this.access.ensureCanEdit(ctx);
     await requireSystemInWorkspace(this.repos, ctx, systemId);
     await this.repos.systems.archive(systemId);
-    const system = (await this.repos.systems.list(ctx.workspaceId)).find((s) => s.id === systemId);
-    if (system) announceSystem("system.archived", system, system.archivedAt ?? Date.now());
+    void drainSoon();
   }
   async restore(ctx: AppContext, systemId: string) { this.access.ensureCanEdit(ctx); await requireSystemInWorkspace(this.repos, ctx, systemId); return this.repos.systems.restore(systemId); }
 }

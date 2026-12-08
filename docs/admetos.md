@@ -123,25 +123,41 @@ proposal or approval id checks that the object belongs to the caller's workspace
 
 ## Events
 
-`src/lib/admetos/events.ts` publishes `com.admetos.pipes.system.created` and
-`com.admetos.pipes.system.archived`, from `SystemService`. Anything else never
-leaves the deployment.
+Pipes publishes `com.admetos.pipes.system.created` and
+`com.admetos.pipes.system.archived`. Anything else never leaves the deployment.
 
 - **When.** Only when `ADMETOS_EVENTS_URL` and the sign-in client are configured
-  and the workspace mirrors an org. The publish runs after the response
-  (Next.js `after`), so a request never waits on, or fails because of, the bus.
+  and the workspace mirrors an org. In provider mode these four variables
+  (`ADMETOS_EVENTS_URL`, `ADMETOS_ISSUER`, `ADMETOS_CLIENT_ID`,
+  `ADMETOS_CLIENT_SECRET`) must be set on the Convex deployment, because Convex
+  publishes; without them nothing is recorded.
+- **Outbox.** The event is written to an outbox in the same transaction as the
+  change (`convex/admetosOutbox.ts` in Convex, the mock store otherwise; rules
+  in `src/lib/admetos/outbox.ts`), so it is published if and only if the change
+  commits, and a crash between the two loses nothing. The mutation schedules a
+  drain at once; a Convex cron drains every minute as well, which is what picks
+  up a row whose drain never ran or died mid-publish. In mock mode the request
+  drains after its response. A drain claims due rows with a claim id and an
+  11-minute lease, so two drains never send one row twice, and a drain whose
+  lease lapsed cannot record an outcome over a newer claim.
 - **The envelope** is CloudEvents with the Admetos extensions: `subject` is the
   system's URN, `data.object` its card (`{is: "document", title}`), plus
   `data.workspaceId`. The id is deterministic in the change, so a retry is the
   same event. The publisher is a machine token for the org (client credentials,
   `resource=urn:admetos:events`, `scope=events:publish`), cached until shortly
   before it expires.
-- **Failures.** Outages retry twice with backoff; a refusal is logged and
-  dropped, and a token refusal is remembered for five minutes.
+- **Failures.** An outage is retried with exponential backoff (30 seconds,
+  doubling, at most an hour apart). After 8 attempts, or at once on a refusal
+  (a 4xx other than 401 and 429 from the bus, or an installation refused at
+  the token endpoint), the row is kept as a dead letter
+  (`status: "dead"`, with `lastError`) and a warning naming the event and its
+  trace is logged. A token refusal is remembered for five minutes. Sent rows
+  are pruned after seven days by a daily cron; dead letters are kept.
 - **Trace.** Every call to Admetos (token mint, publish, the subscriptions API)
   sends a W3C `traceparent` and logs one line,
-  `[admetos] METHOD path trace=<id> -> status`. An event's trace id is derived
-  from its envelope id, so its retries share one trace; one `ensure` run is one
+  `[admetos] METHOD path trace=<id> -> status`. An event's traceparent is
+  stored on its outbox row (derived from its envelope id), so every resend,
+  across restarts, continues one trace; one `ensure` run is one
   trace. Inbound events and back-channel logouts log refusals with the trace id
   of the `traceparent` they arrived with.
 - **Privacy.** The card is the system's name. Never its description, nodes,

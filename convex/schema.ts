@@ -482,5 +482,24 @@ export default defineSchema({
     eventId: v.string(),
     type: v.string(),
     receivedAt: v.number()
-  }).index("by_org_event", ["orgId", "eventId"])
+  }).index("by_org_event", ["orgId", "eventId"]),
+  // Events written in the same mutation as the change they announce, drained by
+  // convex/admetosOutbox.ts. Rules in src/lib/admetos/outbox.ts.
+  admetos_outbox: defineTable({
+    eventId: v.string(),
+    orgId: v.string(),
+    workspaceId: v.string(),
+    envelope: v.any(),
+    traceparent: v.string(),
+    status: v.union(v.literal("pending"), v.literal("sent"), v.literal("dead")),
+    attempts: v.number(),
+    nextAttemptAt: v.number(),
+    claimId: v.optional(v.string()),
+    lastError: v.optional(v.string()),
+    createdAt: v.number(),
+    sentAt: v.optional(v.number())
+  })
+    .index("by_event", ["eventId"])
+    .index("by_status_due", ["status", "nextAttemptAt"])
+    .index("by_status_sent", ["status", "sentAt"])
 });

@@ -1,28 +1,26 @@
 import { after } from "next/server";
-import { BUS_RETRY_DELAYS_MS, BusTokenCache, admetosBusConfig, publishToBus, type AdmetosBusConfig, type PublishDeps } from "./bus";
+import { store } from "@/lib/convex/store";
+import { BusTokenCache, admetosBusConfig } from "./bus";
 import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope } from "./events-contract";
+import { drainOutbox, rowsOutboxStore, type DrainResult, type OutboxStore } from "./outbox";
 import { logAdmetos } from "./server";
-import { traceIdOf, traceparentFor } from "./trace";
-import { convexAdmetosStore, mockAdmetosStore } from "./store";
 
 /**
- * Pipes' systems on the Admetos event bus (docs/admetos.md "Events"). `SystemService` calls
- * `announceSystem` after a system is created or archived; the publish runs after the response
- * (Next.js `after`), so a request never waits on, or fails because of, the bus. Nothing happens
- * unless the bus is configured and the workspace mirrors an Admetos org.
+ * Pipes' systems on the Admetos event bus (docs/admetos.md "Events"). A system created or archived
+ * is written to the outbox in the same transaction as the change (src/lib/admetos/outbox.ts):
+ * Convex in provider mode (convex/admetosOutbox.ts, drained by its scheduler and a cron), the mock
+ * store otherwise. Nothing is written unless the bus is configured and the workspace mirrors an
+ * Admetos org.
  *
  * A card carries the system's name and nothing else: never its description, nodes or comments.
  */
 
 const tokens = new BusTokenCache();
 
+type EnvSource = Record<string, string | undefined>;
 type OrgLookup = (workspaceId: string) => Promise<string | null>;
 
-function orgLookup(source: Record<string, string | undefined> = process.env): OrgLookup {
-  const convex = source.PIPES_USE_MOCKS === "false" && Boolean(source.CONVEX_URL?.trim());
-  const store = convex ? convexAdmetosStore() : mockAdmetosStore();
-  return (workspaceId) => store.orgOfWorkspace(workspaceId);
-}
+const convexMode = (source: EnvSource) => source.PIPES_USE_MOCKS === "false" && Boolean(source.CONVEX_URL?.trim());
 
 /** Build the envelope for one change, or null when it is not published. Never throws. */
 export async function systemEnvelope(
@@ -35,36 +33,41 @@ export async function systemEnvelope(
   return buildEnvelope({ change, kind: "system", id: system.id, card: { is: "document", title: cardTitle(system.name, "System") }, at: deps.now ?? Date.now(), version: deps.version }, orgId, system.workspaceId);
 }
 
-/** Publish with a couple of short retries; refusals are logged and dropped. */
-export async function deliver(envelope: AdmetosEnvelope, cfg: AdmetosBusConfig, deps: PublishDeps & { sleep?: (ms: number) => Promise<void> }): Promise<boolean> {
-  const sleep = deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
-  for (let attempt = 0; ; attempt++) {
-    const outcome = await publishToBus(envelope, cfg, deps);
-    if (outcome.kind === "published") return true;
-    if (outcome.kind === "dropped" || attempt >= BUS_RETRY_DELAYS_MS.length) {
-      logAdmetos("event dropped", `${envelope.type} ${outcome.reason} trace=${traceIdOf(await traceparentFor(envelope.id))}`);
-      return false;
+/** The mock store's outbox. */
+export function mockOutboxStore(): OutboxStore {
+  return rowsOutboxStore(
+    () => store.readDb().admetosOutbox,
+    (rows) => {
+      const db = store.readDb();
+      db.admetosOutbox = rows;
+      store.writeDb(db);
     }
-    await sleep(BUS_RETRY_DELAYS_MS[attempt]!);
-  }
+  );
 }
 
-/** Fire and forget, after the response. */
-export function announceSystem(change: AdmetosChange, system: { id: string; workspaceId: string; name: string }, version?: string | number): void {
-  const cfg = admetosBusConfig();
-  if (!cfg) return;
+/**
+ * Drains the mock store's outbox after the response (Next.js `after`), so a request never waits
+ * on the bus. Convex drains its own outbox, so this does nothing in provider mode. A row this does
+ * not get to (a crash, an outage) stays pending and the next drain sends it.
+ */
+export function drainSoon(source: EnvSource = process.env): Promise<DrainResult | null> | void {
+  const cfg = admetosBusConfig(source);
+  if (!cfg || convexMode(source)) return;
   const work = async () => {
     try {
-      const envelope = await systemEnvelope(change, system, { orgOf: orgLookup(), version });
-      if (envelope) await deliver(envelope, cfg, { fetch, now: Date.now, cache: tokens });
+      const outbox = mockOutboxStore();
+      const result = await drainOutbox(outbox, cfg, { fetch, now: Date.now, cache: tokens });
+      await outbox.prune(Date.now());
+      return result;
     } catch (error) {
-      logAdmetos("event not published", error instanceof Error ? error.message : "error");
+      logAdmetos("outbox drain failed", error instanceof Error ? error.message : "error");
+      return null;
     }
   };
   try {
     after(work);
   } catch {
-    // Outside a request (a script or a test): run it now, still without awaiting it.
-    void work();
+    // Outside a request (a script or a test): run it now and hand back the promise.
+    return work();
   }
 }

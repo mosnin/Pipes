@@ -11,6 +11,7 @@ import type { BuilderStrategy, DecisionRecord, MemoryEntry, PatternArtifact, Reu
 import type { EvaluationRecord, LearningArtifact, PatternDemotionRecord, PatternPromotionRecord, SkillPerformanceRecord, StrategyPerformanceRecord } from "@/domain/agent_builder/evaluation";
 import type { ApprovalParticipantRecord, HandoffRecord, ReviewComment, ReviewDecisionRecord, ReviewThread, RevisionRequest, RunReviewer, SharedRunVisibilityState } from "@/domain/agent_builder/collaboration";
 import type { SessionRow } from "@/lib/admetos/core";
+import type { OutboxRow } from "@/lib/admetos/outbox";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
 /** The local file-backed store. Tests point PIPES_MOCK_DB_FILE at a throwaway file. */
@@ -132,6 +133,8 @@ type DbShape = {
   admetosSubscriptions: AdmetosSubscriptionRow[];
   /** (org, event id) of every bus delivery applied, so a redelivery changes nothing. */
   admetosInboundEvents: Array<{ orgId: string; eventId: string; type: string; receivedAt: number }>;
+  /** Events written with the change they announce, until the bus has them (src/lib/admetos/outbox.ts). */
+  admetosOutbox: OutboxRow[];
 };
 
 export type AdmetosSubscriptionRow = { orgId: string; subscriptionId: string; filter: string; endpoint: string; sealedSecret: string; createdAt: number };
@@ -215,7 +218,8 @@ function seed(): DbShape {
     admetosSessions: [],
     admetosLogoutJtis: [],
     admetosSubscriptions: [],
-    admetosInboundEvents: []
+    admetosInboundEvents: [],
+    admetosOutbox: []
   };
 }
 
@@ -276,7 +280,8 @@ function readDb(): DbShape {
     admetosSessions: parsed.admetosSessions ?? [],
     admetosLogoutJtis: parsed.admetosLogoutJtis ?? [],
     admetosSubscriptions: parsed.admetosSubscriptions ?? [],
-    admetosInboundEvents: parsed.admetosInboundEvents ?? []
+    admetosInboundEvents: parsed.admetosInboundEvents ?? [],
+    admetosOutbox: parsed.admetosOutbox ?? []
   };
 }
 

@@ -7,7 +7,8 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import { AgentTokenError, capabilitiesFor, looksLikeJwt, verifyAgentToken } from "@/lib/admetos/agent-token";
 import { admetosBusConfig, BusTokenCache } from "@/lib/admetos/bus";
 import { ADMETOS_OBJECTS, ADMETOS_PUBLISHES, envelopeId, LINK_RELATIONS, objectUrn, UNIVERSAL_KINDS } from "@/lib/admetos/events-contract";
-import { announceSystem, deliver, systemEnvelope } from "@/lib/admetos/events";
+import { drainSoon, systemEnvelope } from "@/lib/admetos/events";
+import { drainOutbox, rowsOutboxStore, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
 import { AGENT_CAPABILITIES } from "@/lib/protocol/tokens";
 import { fetchInTrace, parseTraceparent } from "@/lib/admetos/trace";
 
@@ -92,7 +93,7 @@ describe("Admetos events", () => {
   it("announces nothing when the bus is not configured", () => {
     const spy = vi.spyOn(globalThis, "fetch");
     for (const key of Object.keys(BUS_ENV)) vi.stubEnv(key, "");
-    announceSystem("system.created", SYSTEM);
+    expect(drainSoon()).toBeUndefined();
     expect(spy).not.toHaveBeenCalled();
     vi.unstubAllEnvs();
     spy.mockRestore();
@@ -124,9 +125,11 @@ describe("Admetos events", () => {
     expect(await envelopeId(1, "k")).toMatch(/^[0-9A-HJKMNP-TV-Z]{26}$/);
   });
 
-  it("publishes with a machine token, retrying an outage and dropping a refusal", async () => {
+  it("publishes with a machine token, retrying an outage and dead-lettering a refusal", async () => {
     const cfg = admetosBusConfig(BUS_ENV)!;
-    const env = (await systemEnvelope("system.created", SYSTEM, { orgOf }))!;
+    const row = await systemOutboxRow({ change: "system.created", system: SYSTEM, orgId: ORG.id, at: 1_700_000_000_000 });
+    let rows: OutboxRow[] = [row];
+    const outbox = rowsOutboxStore(() => rows, (next) => { rows = next; });
     const calls: string[] = [];
     let busAnswers = [503, 202];
     const fake = (async (url: string, init?: RequestInit) => {
@@ -135,23 +138,28 @@ describe("Admetos events", () => {
         expect(String(init?.body)).toContain("scope=events%3Apublish");
         return Response.json({ access_token: "machine", expires_in: 300 });
       }
-      expect(JSON.parse(String(init?.body)).events[0].subject).toBe(env.subject);
+      expect(JSON.parse(String(init?.body)).events[0].subject).toBe(row.envelope.subject);
       return new Response(null, { status: busAnswers.shift() ?? 202 });
     }) as typeof fetch;
-    const sleep = vi.fn(async () => {});
-    expect(await deliver(env, cfg, { fetch: fake, now: Date.now, cache: new BusTokenCache(), sleep })).toBe(true);
+    let now = 1_700_000_000_000;
+    const deps = { fetch: fake, now: () => now, cache: new BusTokenCache() };
+    expect(await drainOutbox(outbox, cfg, deps)).toMatchObject({ claimed: 1, retrying: 1 });
+    now = rows[0]!.nextAttemptAt;
+    expect(await drainOutbox(outbox, cfg, deps)).toMatchObject({ claimed: 1, sent: 1 });
     expect(calls.filter((u) => u.endsWith("/v1/events"))).toHaveLength(2);
-    expect(sleep).toHaveBeenCalledTimes(1);
 
     busAnswers = [400];
-    expect(await deliver(env, cfg, { fetch: fake, now: Date.now, cache: new BusTokenCache(), sleep })).toBe(false);
+    rows = [await systemOutboxRow({ change: "system.archived", system: SYSTEM, orgId: ORG.id, at: now })];
+    expect(await drainOutbox(outbox, cfg, deps)).toMatchObject({ dead: 1 });
+    expect(rows[0]!.status).toBe("dead");
   });
 });
 
 describe("trace context on Admetos calls", () => {
   it("sends an event's token mint and every publish attempt in one trace, each call a new span", async () => {
     const cfg = admetosBusConfig(BUS_ENV)!;
-    const env = (await systemEnvelope("system.created", SYSTEM, { orgOf }))!;
+    let rows: OutboxRow[] = [await systemOutboxRow({ change: "system.created", system: SYSTEM, orgId: ORG.id, at: 1_700_000_000_000 })];
+    const outbox = rowsOutboxStore(() => rows, (next) => { rows = next; });
     const sent: (string | null)[] = [];
     let busAnswers = [503, 202];
     const fake = (async (url: string, init?: RequestInit) => {
@@ -159,7 +167,11 @@ describe("trace context on Admetos calls", () => {
       if (String(url).endsWith("/oauth2/token")) return Response.json({ access_token: "machine", expires_in: 300 });
       return new Response(null, { status: busAnswers.shift() ?? 202 });
     }) as typeof fetch;
-    expect(await deliver(env, cfg, { fetch: fake, now: Date.now, cache: new BusTokenCache(), sleep: async () => {} })).toBe(true);
+    let now = 1_700_000_000_000;
+    const deps = { fetch: fake, now: () => now, cache: new BusTokenCache() };
+    await drainOutbox(outbox, cfg, deps);
+    now = rows[0]!.nextAttemptAt;
+    expect(await drainOutbox(outbox, cfg, deps)).toMatchObject({ sent: 1 });
     const parts = sent.map((tp) => parseTraceparent(tp));
     expect(parts).toHaveLength(3);
     for (const p of parts) expect(p).not.toBeNull();
