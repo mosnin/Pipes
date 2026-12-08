@@ -158,9 +158,9 @@ export function createConvexRepositories(): RepositorySet {
         if (!row) return null;
         return { workspaceId: String(row.workspaceId), token: row.token, email: row.email, role: row.role, status: row.status, expiresAt: row.expiresAt, invitedBy: row.invitedBy ? String(row.invitedBy) : undefined };
       },
-      async accept(token, userId) {
+      async accept(token, userId, acceptor) {
         const client = getConvexHttpClient();
-        await client.mutation(api.app.acceptInvite, { token, userId: userId as never });
+        await client.mutation(api.app.acceptInvite, { token, userId: userId as never, email: acceptor.email, emailVerified: acceptor.emailVerified });
       },
       async cancel(token) {
         const client = getConvexHttpClient();

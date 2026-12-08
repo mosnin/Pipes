@@ -2,6 +2,7 @@
 import { serverMutation as mutation, serverQuery as query } from "./_server";
 import { v } from "convex/values";
 import { billingEventOutcome } from "../src/lib/billing/apply";
+import { INVITE_INVALID, inviteAcceptable } from "../src/lib/invites/accept";
 import { enqueueSystemEvent } from "./admetosOutbox";
 
 const now = () => new Date().toISOString();
@@ -179,14 +180,14 @@ export const upsertPresence = mutation({
   }
 });
 
+// Adds a known user to a workspace. There is no email-only branch: an invite is made by
+// createInvite and addressed to one person, never an open link (src/lib/invites/accept.ts).
 export const addCollaborator = mutation({
-  args: { workspaceId: v.id("workspaces"), userId: v.optional(v.id("users")), email: v.string(), role: v.string() },
+  args: { workspaceId: v.id("workspaces"), userId: v.id("users"), email: v.string(), role: v.string() },
   handler: async (ctx, args) => {
-    if (args.userId) {
-      await ctx.db.insert("workspace_members", { workspaceId: args.workspaceId, userId: args.userId, role: args.role as never, createdAt: now(), updatedAt: now() });
-      return;
-    }
-    await ctx.db.insert("system_invites", { workspaceId: args.workspaceId, email: args.email, role: args.role, createdAt: now() });
+    const existing = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", args.userId)).first();
+    if (existing) return;
+    await ctx.db.insert("workspace_members", { workspaceId: args.workspaceId, userId: args.userId, role: args.role as never, createdAt: now(), updatedAt: now() });
   }
 });
 
@@ -219,12 +220,14 @@ export const getInviteByToken = query({
   handler: async (ctx, args) => ctx.db.query("system_invites").withIndex("by_token", (q) => q.eq("token", args.token)).first()
 });
 
+// email and emailVerified are what the accepting person's identity provider says, read by the
+// Next.js server from their session; this mutation answers only that server (./_server).
+// Every refusal is the same error, whether or not the token exists.
 export const acceptInvite = mutation({
-  args: { token: v.string(), userId: v.id("users") },
+  args: { token: v.string(), userId: v.id("users"), email: v.string(), emailVerified: v.boolean() },
   handler: async (ctx, args) => {
     const invite = await ctx.db.query("system_invites").withIndex("by_token", (q) => q.eq("token", args.token)).first();
-    if (!invite) throw new Error("Invite not found.");
-    if (invite.status !== "pending" || invite.role === "Owner") throw new Error("Invite invalid.");
+    if (!invite || invite.role === "Owner" || !inviteAcceptable(invite, { email: args.email, emailVerified: args.emailVerified }, Date.now())) throw new Error(INVITE_INVALID);
     await ctx.db.patch(invite._id, { status: "accepted", acceptedBy: args.userId, acceptedAt: now() });
     const existing = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", invite.workspaceId).eq("userId", args.userId)).first();
     if (!existing) {

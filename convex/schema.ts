@@ -456,6 +456,8 @@ export default defineSchema({
     sid: v.union(v.string(), v.null()),
     externalId: v.string(),
     email: v.string(),
+    // Optional so rows stored before it was recorded still validate; those read as unverified.
+    emailVerified: v.optional(v.boolean()),
     name: v.string(),
     workspaceId: v.string(),
     expiresAt: v.number(),

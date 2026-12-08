@@ -8,6 +8,7 @@ import { getBillingService } from "@/lib/billing";
 import { readBillingWebhook } from "@/lib/billing/webhook";
 import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
 import { getEmailService } from "@/lib/email";
+import { INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
 import { getAiService } from "@/lib/ai";
 import { starterTemplates } from "@/domain/templates/catalog";
 import { validateSystem } from "@/domain/validation";
@@ -164,16 +165,23 @@ export class VersionService {
 export class CollaborationService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly entitlements: EntitlementService) {}
   async list(ctx: AppContext) { this.access.ensureCanManageMembers(ctx); return { members: await this.repos.memberships.list(ctx.workspaceId), invites: await this.repos.invites.list(ctx.workspaceId) }; }
-  async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!canGrantRole(ctx.role, role)) throw new Error("You cannot invite someone with that role."); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + 604800000).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
-  async acceptInvite(ctx: AppContext, token: string) {
+  async invite(ctx: AppContext, email: string, role: Role) { this.access.ensureCanManageMembers(ctx); if (!canGrantRole(ctx.role, role)) throw new Error("You cannot invite someone with that role."); if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration."); const address = normalizeEmail(email); if (!/^[^\s@]+@[^\s@]+$/.test(address)) throw new Error("Enter the email address to invite."); const token = crypto.randomBytes(18).toString("hex"); const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString(); await this.repos.invites.add({ workspaceId: ctx.workspaceId, email: address, role, token, invitedBy: ctx.userId, expiresAt }); await getEmailService().sendWorkspaceInvite({ email: address, workspaceName: "Pipes Workspace", inviterName: "Pipes teammate", acceptUrl: `${env.NEXT_PUBLIC_APP_URL}/invites/${token}`, role }); return { token }; }
+  /**
+   * `acceptor` is the signed-in person as their identity provider describes them (getServerApp's
+   * identity), never anything from the request. Only the invite's own address, verified, accepts
+   * it; see src/lib/invites/accept.ts. Every refusal is INVITE_INVALID.
+   */
+  async acceptInvite(ctx: AppContext, token: string, acceptor: InviteAcceptor) {
     const invite = await this.repos.invites.getByToken(token);
-    if (!invite || invite.status !== "pending" || new Date(invite.expiresAt).getTime() < Date.now()) throw new Error("Invite invalid.");
+    if (!inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
     // Checked again here, not only when the invite was made: an invite stored before this check
     // existed, or by someone who has since lost the role, grants nothing above what its inviter
     // may grant today.
     const inviter = invite.invitedBy ? (await this.repos.memberships.list(invite.workspaceId)).find((m) => m.userId === invite.invitedBy) : undefined;
-    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new Error("Invite invalid.");
-    await this.repos.memberships.add(invite.workspaceId, ctx.userId, invite.role); await this.repos.invites.accept(token, ctx.userId); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
+    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new Error(INVITE_INVALID);
+    // The store checks the invite again and claims it in the same step it adds the membership, so
+    // two acceptances racing on one token cannot both succeed.
+    await this.repos.invites.accept(token, ctx.userId, acceptor); await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.invite_accepted", targetType: "invite", targetId: token, outcome: "success" }); }
   async cancelInvite(ctx: AppContext, token: string) { this.access.ensureCanManageMembers(ctx); const invite = await this.repos.invites.getByToken(token); if (!invite || invite.workspaceId !== ctx.workspaceId) notFound("Invite"); await this.repos.invites.cancel(token); }
   async updateMemberRole(ctx: AppContext, userId: string, role: Role) {
     this.access.ensureCanManageMembers(ctx);

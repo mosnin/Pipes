@@ -103,7 +103,8 @@ export function dbRepo(db: DbShape): AdmetosRepo {
       return id;
     },
     async getSession(id) {
-      return db.admetosSessions.find((s) => s.id === id) ?? null;
+      const row = db.admetosSessions.find((s) => s.id === id);
+      return row ? { ...row, emailVerified: row.emailVerified === true } : null;
     },
     async revokeSession(id, now) {
       const row = db.admetosSessions.find((s) => s.id === id);

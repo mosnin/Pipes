@@ -35,6 +35,7 @@ export async function GET(request: Request) {
   await setSessionCookie({
     externalId: profile.sub,
     email: profile.email,
+    emailVerified: profile.email_verified === true,
     name: profile.name ?? profile.nickname ?? "Pipes User"
   });
 

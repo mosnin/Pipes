@@ -11,6 +11,8 @@ import { LEGACY_SESSION_COOKIE, LEGACY_SESSION_TTL_SECONDS, openSessionUser, sea
 export type AppUser = {
   externalId: string;
   email: string;
+  /** True only when the identity provider says `email` is verified (`email_verified: true`). */
+  emailVerified: boolean;
   name: string;
   /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
   workspaceId?: string;
@@ -26,6 +28,7 @@ export interface AuthService {
 const mockUser: AppUser = {
   externalId: "mock|usr_1",
   email: "owner@pipes.local",
+  emailVerified: true,
   name: "Alex Rivera"
 };
 
@@ -108,7 +111,7 @@ class AdmetosAuthService implements AuthService {
     const cookieStore = await cookies();
     const session = await currentSession({ ...deps.value, cookie: cookieStore.get(ADMETOS_SESSION_COOKIE)?.value });
     if (!session) return null;
-    return { externalId: session.externalId, email: session.email, name: session.name, workspaceId: session.workspaceId };
+    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId };
   }
 
   async requireUser() {

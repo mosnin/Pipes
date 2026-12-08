@@ -1,5 +1,6 @@
 import { store, type DbShape } from "@/lib/convex/store";
 import { billingEventOutcome } from "@/lib/billing/apply";
+import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
 import { systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
 import type { AdmetosChange } from "@/lib/admetos/events-contract";
@@ -236,13 +237,16 @@ export function createMockRepositories(): RepositorySet {
         if (!invite) return null;
         return { workspaceId: invite.workspaceId, token: invite.token, email: invite.email, role: invite.role, status: invite.status, expiresAt: invite.expiresAt, invitedBy: invite.invitedBy };
       },
-      async accept(token, userId) {
+      async accept(token, userId, acceptor) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite) throw new Error("Invite not found.");
+        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
         invite.status = "accepted";
         invite.acceptedBy = userId;
         invite.acceptedAt = now();
+        if (!db.memberships.some((m) => m.workspaceId === invite.workspaceId && m.userId === userId)) {
+          db.memberships.push({ id: store.createId("mem"), workspaceId: invite.workspaceId, userId, role: invite.role, createdAt: now() });
+        }
         store.writeDb(db);
       },
       async cancel(token) {

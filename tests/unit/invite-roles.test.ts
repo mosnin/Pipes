@@ -22,6 +22,9 @@ async function setup() {
   return { repos, services, owner, member, recipient, roleIn };
 }
 
+/** What the identity provider says about `name`, who signed up as `${name}@pipes.local`. */
+const verified = (name: string) => ({ email: `${name}@pipes.local`, emailVerified: true });
+
 describe("who may grant which role", () => {
   it("lets Owners and Admins grant up to their own role, never Owner, and nobody else anything", () => {
     expect(["Admin", "Editor", "Commenter", "Viewer"].every((r) => canGrantRole("Owner", r))).toBe(true);
@@ -55,8 +58,8 @@ describe("invites", () => {
     }
     const a1 = await recipient("a1");
     const a2 = await recipient("a2");
-    await services.collaboration.acceptInvite(a1, fromOwner.token);
-    await services.collaboration.acceptInvite(a2, fromAdmin.token);
+    await services.collaboration.acceptInvite(a1, fromOwner.token, verified("a1"));
+    await services.collaboration.acceptInvite(a2, fromAdmin.token, verified("a2"));
     expect(await roleIn(a1.userId)).toBe("Admin");
     expect(await roleIn(a2.userId)).toBe("Admin");
   });
@@ -65,7 +68,7 @@ describe("invites", () => {
     const { repos, services, owner, recipient, roleIn } = await setup();
     await repos.invites.add({ workspaceId: owner.workspaceId, email: "x@pipes.local", role: "Owner", token: "tok_owner", invitedBy: owner.userId, expiresAt: new Date(Date.now() + 60_000).toISOString() });
     const x = await recipient("x");
-    await expect(services.collaboration.acceptInvite(x, "tok_owner")).rejects.toThrow("Invite invalid.");
+    await expect(services.collaboration.acceptInvite(x, "tok_owner", verified("x"))).rejects.toThrow("Invite invalid.");
     expect(await roleIn(x.userId)).toBeUndefined();
   });
 
@@ -75,7 +78,7 @@ describe("invites", () => {
     const { token } = await services.collaboration.invite(admin, "y@pipes.local", "Admin");
     await repos.memberships.updateRole(owner.workspaceId, admin.userId, "Editor");
     const y = await recipient("y");
-    await expect(services.collaboration.acceptInvite(y, token)).rejects.toThrow("Invite invalid.");
+    await expect(services.collaboration.acceptInvite(y, token, verified("y"))).rejects.toThrow("Invite invalid.");
     expect(await roleIn(y.userId)).toBeUndefined();
   });
 
@@ -84,7 +87,7 @@ describe("invites", () => {
     const db = store.readDb();
     db.invites.push({ id: "inv_orphan", workspaceId: owner.workspaceId, email: "z@pipes.local", role: "Editor", token: "tok_orphan", status: "pending", createdAt: "", expiresAt: new Date(Date.now() + 60_000).toISOString() });
     store.writeDb(db);
-    await expect(services.collaboration.acceptInvite(await recipient("z"), "tok_orphan")).rejects.toThrow("Invite invalid.");
+    await expect(services.collaboration.acceptInvite(await recipient("z"), "tok_orphan", verified("z"))).rejects.toThrow("Invite invalid.");
   });
 });
 

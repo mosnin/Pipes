@@ -1,4 +1,5 @@
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
+import type { InviteAcceptor } from "@/lib/invites/accept";
 import type { AgentRun, AgentSession, ApprovalRequest, RunEvent, RunMessage, RunPlan, RunStatus, ToolCallRecord } from "@/domain/agent_builder/model";
 import type { AppliedGraphActionRecord, GraphActionProposal, GraphActionProposalStatus } from "@/domain/agent_builder/actions";
 import type { PlanRevision, ProposalBatch, RoleActivity, StageRecord } from "@/domain/agent_builder/staged";
@@ -99,7 +100,12 @@ export interface InvitesRepository {
   add(input: { workspaceId: string; email: string; role: Role; token: string; invitedBy: string; expiresAt: string }): Promise<void>;
   list(workspaceId: string): Promise<Array<{ token: string; email: string; role: Role; status: "pending" | "accepted" | "canceled" | "expired"; expiresAt: string }>>;
   getByToken(token: string): Promise<{ workspaceId: string; token: string; email: string; role: Role; status: "pending" | "accepted" | "canceled" | "expired"; expiresAt: string; invitedBy?: string } | null>;
-  accept(token: string, userId: string): Promise<void>;
+  /**
+   * In one step: refuses with INVITE_INVALID unless the invite is pending, unexpired and addressed
+   * to the acceptor's verified email (src/lib/invites/accept.ts), then marks it accepted and adds
+   * the membership. Single-use even when two acceptances race.
+   */
+  accept(token: string, userId: string, acceptor: InviteAcceptor): Promise<void>;
   cancel(token: string): Promise<void>;
 }
 

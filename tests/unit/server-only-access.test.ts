@@ -90,10 +90,15 @@ describe("Convex answers only the Next.js server", () => {
 });
 
 describe("Auth0 session cookie", () => {
-  const user = { externalId: "auth0|abc", email: "person@example.test", name: "Person" };
+  const user = { externalId: "auth0|abc", email: "person@example.test", emailVerified: true, name: "Person" };
 
   it("opens a cookie it sealed", async () => {
     expect(await openSessionUser(await sealSessionUser(user, SECRET), SECRET)).toEqual(user);
+  });
+
+  it("reads a cookie sealed before email_verified was recorded as unverified", async () => {
+    const before = await seal("user", { externalId: user.externalId, email: user.email, name: user.name }, SECRET, 60);
+    expect(await openSessionUser(before, SECRET)).toEqual({ ...user, emailVerified: false });
   });
 
   it("refuses the old unsigned base64 JSON cookie, i.e. a forged one", async () => {

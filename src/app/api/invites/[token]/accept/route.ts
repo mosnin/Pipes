@@ -6,9 +6,10 @@ type Params = { params: Promise<{ token: string }> };
 
 export async function POST(_: Request, { params }: Params) {
   try {
-    const { ctx, services } = await getServerApp();
+    const { ctx, services, identity } = await getServerApp();
     const { token } = await params;
-    await services.collaboration.acceptInvite(ctx, token);
+    // Who is accepting comes from the identity provider's session, never from the request.
+    await services.collaboration.acceptInvite(ctx, token, { email: identity.email, emailVerified: identity.emailVerified });
     return NextResponse.json(success({ ok: true }));
   } catch (error) {
     return NextResponse.json(failure((error as Error).message), { status: 400 });

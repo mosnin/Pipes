@@ -223,7 +223,7 @@ describe("account linking", () => {
     db.workspaces.push({ id: "wks_old", ownerId: "usr_old", name: "Old", slug: "old", plan: "Free", createdAt: "" });
     db.memberships.push({ id: "mem_old", workspaceId: "wks_old", userId: "usr_old", role: "Owner", createdAt: "" });
     db.agentTokens.push({ id: "tok_1", workspaceId: "wks_old", name: "ci", capabilities: [], tokenHash: "h", tokenPreview: "p", createdByUserId: "usr_old", createdAt: "" });
-    db.admetosSessions.push({ id: "ses_old", issuer: ISSUER, subject: "sub_other", sid: "sid_x", externalId: "auth0|old", email: "ada@example.com", name: "Ada", workspaceId: "wks_old", expiresAt: Date.now() + 1e6, revokedAt: null, createdAt: 0 });
+    db.admetosSessions.push({ id: "ses_old", issuer: ISSUER, subject: "sub_other", sid: "sid_x", externalId: "auth0|old", email: "ada@example.com", emailVerified: true, name: "Ada", workspaceId: "wks_old", expiresAt: Date.now() + 1e6, revokedAt: null, createdAt: 0 });
     return db;
   }
 

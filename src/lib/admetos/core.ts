@@ -33,6 +33,8 @@ export type SessionRow = {
   sid: string | null;
   externalId: string;
   email: string;
+  /** The ID token's `email_verified: true`; rows stored before it was recorded read as false. */
+  emailVerified: boolean;
   name: string;
   workspaceId: string;
   expiresAt: number;
@@ -113,6 +115,7 @@ export async function signIn(repo: AdmetosRepo, input: SignInInput, now: number)
     sid: input.sid,
     externalId,
     email: input.email,
+    emailVerified: input.emailVerified === true,
     name,
     workspaceId,
     expiresAt: input.expiresAt,

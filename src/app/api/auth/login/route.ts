@@ -12,7 +12,7 @@ export async function GET(request: Request) {
   }
 
   if (runtimeFlags.useMocks || !runtimeFlags.hasAuth0) {
-    await setSessionCookie({ externalId: "mock|usr_1", email: "owner@pipes.local", name: "Alex Rivera" });
+    await setSessionCookie({ externalId: "mock|usr_1", email: "owner@pipes.local", emailVerified: true, name: "Alex Rivera" });
     return NextResponse.redirect(new URL(returnTo, request.url));
   }
 

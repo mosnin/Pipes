@@ -65,6 +65,7 @@
 ## Enterprise trust and governance boundaries
 - `WorkspaceGovernanceService` owns enterprise auth-readiness settings, retention metadata, workspace export manifest generation, and workspace deactivate/reactivate posture.
 - `CollaborationService` remains authority for invites/member role changes with explicit safety guards and audit emission for risky role transitions.
+- An invite is addressed to one email address and is accepted only by a person whose identity provider (Admetos or Auth0) reports that address as theirs with `email_verified: true`, compared trimmed and case-insensitively. Holding the link is not enough, and there are no open-link or domain invites. Invites are single-use and lapse 7 days after they are made. Every refusal (unknown, used, canceled, expired, or for someone else) is the same `Invite invalid.` error. The rule is `src/lib/invites/accept.ts`, applied by the service and again inside the store step that claims the invite and adds the membership (mock store and Convex `acceptInvite`).
 - Deletion posture is intentionally explicit: system archive/restore is supported; hard-delete flows are deferred.
 
 ## Conversion and growth boundaries

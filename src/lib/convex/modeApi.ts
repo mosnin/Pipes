@@ -61,7 +61,7 @@ export async function convexUpsertPresence(systemId: string, userId: string, ses
   return client.mutation(api.app.upsertPresence, { systemId: systemId as never, userId: userId as never, sessionId, selectedNodeId: selectedNodeId as never, editingTarget, cursorX: cursor?.x, cursorY: cursor?.y });
 }
 
-export async function convexAddCollaborator(workspaceId: string, userId: string | undefined, email: string, role: string) {
+export async function convexAddCollaborator(workspaceId: string, userId: string, email: string, role: string) {
   const client = getConvexHttpClient();
   return client.mutation(api.app.addCollaborator, { workspaceId: workspaceId as never, userId: userId as never, email, role });
 }
