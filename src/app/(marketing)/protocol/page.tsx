@@ -7,13 +7,14 @@ import { FinalCta } from "@/components/marketing/final-cta";
 import { PageIntro } from "@/components/marketing/page-intro";
 import { Container, Section, SectionHeading, SpecList } from "@/components/marketing/section";
 import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
+import { MCP_TOOLS } from "@/lib/mcp/tools";
 
 /* ==========================================================================
    PROTOCOL, /protocol. Public.
 
    Read off the MCP server (src/app/api/mcp, src/lib/mcp/tools.ts), the REST
-   routes (src/app/api/protocol/**) and docs/mcp.md. The capability list is
-   imported, so a new capability appears here the day it ships.
+   routes (src/app/api/protocol/**) and docs/mcp.md. The tool and capability
+   lists are imported, so a new tool or capability appears here the day it ships.
    ========================================================================== */
 
 export const metadata: Metadata = {
@@ -68,20 +69,9 @@ const RUN_LOOP = [
   },
 ];
 
-const MCP_TOOLS = [
-  { term: "list_workflows", detail: "The workflows in the workspace." },
-  { term: "get_workflow", detail: "A workflow's steps, routes and per-step instructions." },
-  { term: "start_run", detail: "Start a run and get the first step." },
-  { term: "get_current_step", detail: "The step a run is on now, with everything needed to do it." },
-  { term: "complete_step", detail: "Report the current step and get the next one." },
-  { term: "get_run", detail: "A run's status and every step taken so far." },
-  { term: "list_runs", detail: "Recent runs, by workflow or by status." },
-  { term: "cancel_run", detail: "Stop a run that should not continue." },
-  { term: "list_templates", detail: "The starter templates." },
-  { term: "create_workflow_from_template", detail: "A new workflow from a template." },
-  { term: "export_workflow", detail: "A workflow as a Pipes Schema v1 document." },
-  { term: "add_comment", detail: "A comment on a workflow, or on one step." },
-];
+/** Read off the server's own registry, so the page lists exactly what /api/mcp serves. */
+const firstSentence = (text: string) => text.match(/^.*?\.(?=\s|$)/)?.[0] ?? text;
+const TOOL_ROWS = MCP_TOOLS.map((tool) => ({ term: tool.name, detail: firstSentence(tool.description) }));
 
 const REST_READ = [
   { term: "GET /api/protocol/systems", detail: "List the workflows in the token's workspace." },
@@ -165,10 +155,10 @@ export default function ProtocolPage() {
           <SectionHeading
             id="mcp-heading"
             kicker="MCP tools"
-            title={`${MCP_TOOLS.length} tools, gated by capability.`}
+            title={`${TOOL_ROWS.length} tools, gated by capability.`}
             lead="OAuth clients get what you approve on the consent page. API tokens get the capabilities you pick when you create them: runs:write to start and complete runs, connections:secrets to receive connection headers in step payloads."
           />
-          <SpecList rows={MCP_TOOLS.map((row) => ({ ...row, mono: true }))} className="max-w-[860px]" />
+          <SpecList rows={TOOL_ROWS.map((row) => ({ ...row, mono: true }))} className="max-w-[860px]" />
           <div className="flex flex-col gap-2">
             <p className="t-label-caps text-ink-3">Capabilities</p>
             <ul className="flex flex-wrap gap-1.5">
