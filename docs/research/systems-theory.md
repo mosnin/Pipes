@@ -25,44 +25,63 @@ arXiv papers were checked against the arXiv API (titles, authors, years and
 abstracts, retrieved 2026-12-08); their identifiers are given. Classic books and
 journal papers that predate arXiv are cited by publication and were not
 re-read here; where a claim depends on their exact wording it says so.
-Four web pages named in the brief could not be fetched from this environment
-(the hosts are outside its network allowlist): the jadasquad agent loop
-glossary, the Oracle Developers post on the three levels of the agent loop, the
-Langfuse agent graph and data model pages, and the LaunchDarkly agent graph
-page. Their content below comes from search-engine summaries and the vendors'
-own SDK documentation as indexed, and is marked **(secondary)**. Each should be
-re-read directly before its details are relied on. Ford's system dynamics
-glossary (2019) sits behind a bot check and was not read; Pipes' system
-dynamics vocabulary built from it is ADR 0004 (`src/domain/dynamics/`) and is
-the foundation layer here.
+Three of the four industry pages named in the brief were read directly on
+2026-12-08: the jadasquad agent loop glossary, Langfuse's data model, observation
+types, agent graph and scores data model pages (in the Markdown form Langfuse
+publishes), and LaunchDarkly's agent graph page. Langfuse's export field list
+and log levels were confirmed through Langfuse's own documentation search; its
+API reference host was not reachable from here. The Oracle Developers post on
+the three levels of the agent loop answers with a bot block; it was not read
+and its content below comes from search-engine summaries, marked
+**(secondary)**. Ford's system dynamics glossary (2019) also sits behind a bot
+check and was not read; Pipes' system dynamics vocabulary built from it is ADR
+0004 (`src/domain/dynamics/`) and is the foundation layer here.
 
 ---
 
 ## 1. Agent loops and agent graphs (industry sources)
 
-### 1.1 The agent loop (secondary)
+### 1.1 The agent loop
 
-Glossaries agree on the core: an agent loop is a repeated cycle in which a
-model is given context, chooses an action (usually a tool call), the action is
-executed, and the observation is fed back, until a stop condition or a step
-limit is reached. Variants name the phases observe, think, act or reason, act,
-observe; some add an explicit memory step. Two points recur: every agent loop
-needs an unconditional step limit, and an agent loop differs from a workflow in
-that the agent decides the next step at run time while a workflow fixes it in
-advance. The jadasquad glossary itself could not be reached; these are the
-common definitions across the glossaries search returned (Glean, Real Python,
-PromptLayer, JetBrains and others).
+The jadasquad glossary (Sutton, "Agent Loop: What It Is, How It Works, and How
+to Run One in Production", jadasquad.com/glossary/agent-loop) defines an agent
+loop as the cycle in which the model reads its context, reasons about the goal,
+chooses an action such as a tool call, observes the result and feeds it into
+the next iteration, until the task is complete or a stopping condition (a turn
+limit or a budget cap) ends it. It names five stages: **perceive** (a request, a
+tool result or an error arrives), **reason** (decide what to do next, or that
+the task is done), **plan** (break a large goal into subtasks; simple tasks skip
+it), **act** (an API call, a query, a file edit) and **observe** (inspect the
+outcome and continue, adjust or finish). Reasoning is called "the control point
+of the loop". In code the whole pattern is a while loop that ends when the model
+replies without requesting a tool. The page sets the Claude Agent SDK loop and
+OpenAI's Codex loop side by side and finds them nearly identical; it lists four
+shapes (single-agent tool loop, plan and execute, multi-agent orchestration,
+deterministic workflow loops) and quotes Anthropic's figures of about 4 times
+the tokens of chat for an agent and about 15 times for a multi-agent system.
+Its production failure modes are runaway iteration, cost compounding, context
+bloat, opaque failures and overreach, and its stopping conditions are layered:
+a maximum number of turns per task type, token and cost budgets as hard stops,
+**no-progress detection** (exit when successive iterations yield nothing new),
+a separate **goal check** that confirms the objective was met, and **human
+approval gates** for irreversible actions, with every step logged. It advises
+against a loop where the sequence is fixed (a pipeline is cheaper and easier to
+audit), for single-step tasks, and on latency-critical paths.
 
-- **Status:** established as practice.
-- **Buys:** the `agent` loop kind (spec section 4.2) with its termination
-  predicate and step budget as required fields.
+- **Status:** established as practice; the token multiples are vendor figures,
+  quoted, not checked here.
+- **Buys:** the `agent` loop kind (spec section 5.2), with the step budget as a
+  required field and the other four stopping conditions as optional typed
+  guards; the "fixed sequence means pipeline, not loop" rule becomes a lint.
 - **Measured:** iterations per run, the distribution of stop reasons (answer,
-  limit, error), and tool calls per iteration, from traces.
+  turn limit, budget, no progress, goal check failed, approval refused, error),
+  and tool calls per iteration, from traces.
 
 ### 1.2 The three levels of the agent loop (Oracle, secondary)
 
 Richmond Alake's post on the Oracle Developers blog, "The agent loop decoded:
-three levels every agent engineer must know", as summarised by search:
+three levels every agent engineer must know", as summarised by search (the page
+itself answers with a bot block and was not read):
 **Level 1** is the minimal loop, a model, a handful of tools and a response.
 **Level 2** is where operations start to appear inside the loop (memory reads
 and writes, validation, retries). **Level 3** is where the harness becomes a
@@ -76,46 +95,97 @@ coding).
   system graph's recursion: the harness is a system whose subsystems are the
   loop and the operations around it.
 - **Measured:** level 2 and 3 operations appear as their own observations in a
-  trace (memory, guardrail and tool-discovery spans), so the level of an agent
-  is read from its traces rather than declared.
+  trace (retriever, guardrail, evaluator and tool observations), so the level
+  of an agent is read from its traces rather than declared.
 
-### 1.3 Langfuse traces and agent graphs (secondary)
+### 1.3 Langfuse traces and agent graphs
 
-Langfuse's data model has **observations** (individual steps, nestable),
-grouped into **traces** by a trace id, and traces optionally grouped into
-**sessions**. Trace-level attributes (user, session, tags, metadata) propagate
-to every observation. **Scores** attach to exactly one of a trace, an
-observation, a session or a dataset run, and are numeric, categorical, boolean
-or text. Observations have one of ten types: event, span, generation, agent,
-tool, chain, retriever, evaluator, embedding and guardrail. An **agent graph**
-is drawn when a trace contains an observation of a type other than span, event
-or generation; it is inferred from timings and nesting, with an aggregated view
-(the structure across runs) and an expanded view (one run step by step).
+Langfuse's data model (langfuse.com/docs/observability/data-model) has
+**observations**, the individual steps of an application (model calls, tool
+calls, retrieval), which nest; Langfuse notes that it calls spans observations
+and that `span` is also one observation type. A **trace** is one request or
+operation, "the logical grouping of all observations that share the same
+`trace_id`". Trace-level attributes (`user_id`, `session_id`, `tags`,
+`metadata`) live on every observation of the trace, and Langfuse stores one
+observations table in which each row carries a copy of them. Traces are
+optionally grouped into **sessions**; a session id is a US-ASCII string under
+200 characters and is dropped if longer. Langfuse is built on OpenTelemetry.
+The export's required observation fields are `id`, `trace_id`,
+`parent_observation_id`, `type`, `start_time`, `end_time` and `project_id`;
+the basic group adds `name`, `level`, `status_message`, `session_id`,
+`environment` and `version`, and the usage group `usage_details`,
+`cost_details` and `total_cost`. `level` is one of `DEBUG`, `DEFAULT`,
+`WARNING` and `ERROR`, with `status_message` for context; there is no separate
+status field.
 
-- **Status:** established as an industry data model (Langfuse is widely used
-  and its model is close to OpenTelemetry's generative AI conventions).
-- **Buys:** the trace model in ADR 0006. Observation types map onto system
-  graph node kinds; the aggregated agent graph is the observed structure of a
-  system, which can be compared with the designed structure; Langfuse's
-  `evaluator` type and scores are evaluation flows.
+There are ten **observation types** (observation-types page): `event` (a
+discrete event), `span` (a duration of work), `generation` (a model generation
+with prompt, token usage and cost), `agent` (decides the application flow),
+`tool` (one action, such as an API call), `chain` (a link passing context
+between steps), `retriever` (a look-up that does not change state),
+`evaluator` (assesses relevance, correctness or helpfulness of an output),
+`embedding`, and `guardrail` (protects against malicious content or
+jailbreaks).
+
+**Scores** (scores data model page) store evaluation results. Each references
+exactly one of a trace, an observation, a session or a **dataset run**; its
+`dataType` is `NUMERIC`, `CATEGORICAL`, `BOOLEAN` or `TEXT`; its `source` is
+`API`, `EVAL` or `ANNOTATION`; it has `name`, `value`, `stringValue`, `comment`
+and an optional `configId` naming an immutable **score config** that fixes the
+data type and the allowed range or categories.
+
+An **agent graph** (agent graphs page) appears for a trace in two ways: when
+the trace has an observation of any type other than `span`, `event` or
+`generation`, in which case Langfuse infers the graph from the observations'
+timings and nesting, or through its LangGraph integration. The same trace is
+drawn two ways. **Aggregated** (the default) has one node per unique step name,
+with a counter for repeats (`retrieve_docs (3/3)`), and draws loops as cycles;
+it shows the agent's shape. **Expanded** has one node per call and unrolls
+loops into a directed acyclic graph in execution order; it shows the run.
+Both views are of a single trace.
+
+- **Status:** established as an industry data model.
+- **Buys:** the trace model in ADR 0006, with Langfuse's field names, its ten
+  types, its four levels and its four score targets. Langfuse's two views are
+  the two readings Pipes needs: the aggregated graph is an observed structure
+  that can be compared with the designed one (Pipes extends the aggregation
+  from one trace to every trace of a system in a window), and the expanded
+  graph is the run. The `evaluator` type and scores are evaluation flows.
 - **Measured:** directly; this is the trace format.
 
-### 1.4 LaunchDarkly agent graphs (secondary)
+### 1.4 LaunchDarkly agent graphs
 
-An agent graph in LaunchDarkly's AgentControl is a rooted, directed graph
-whose nodes are agent configurations (model, instructions, tools) and whose
-edges are handoffs, each optionally carrying JSON data. Every node must be
-reachable from the root before the graph can be enabled. The SDK runs it with a
-model-driven router: from the root, outgoing edges are offered to the model as
-handoff choices, and the run ends on a final answer, a leaf, a detected cycle
-or a step limit. Configurations are targeted and rolled out per user like
-feature flags, and judged by evaluators.
+An agent graph in LaunchDarkly's AgentControl
+(launchdarkly.com/docs/home/agentcontrol/agent-graphs) is "a rooted, directed
+graph that uses existing agent-based configs as nodes"; edges define how
+execution moves from one agent to another and may carry **handoff** data, a
+JSON object the application interprets during traversal. A config can sit in
+several graphs. The constraints LaunchDarkly enforces on create, update and SDK
+evaluation are: a root agent; every referenced config exists; every node is
+reachable from the root (otherwise the graph is disabled); at most one edge from
+a given source to a given target. A graph is also disabled if any agent resolves
+to a disabled variation. Saving an edit replaces the whole structure. Cycles are
+allowed: "LaunchDarkly does not enforce acyclic graphs and does not impose
+recursion or termination rules." LaunchDarkly does not execute graphs or call
+model providers, and the SDK keeps no graph state and makes no traversal
+decisions; model calls, state, edge selection and termination are the
+application's. The SDK either hands the graph to a supported framework
+(LangGraph or the OpenAI Agents SDK) or offers `traverse` and
+`reverse_traverse` (children before parents) for the application to build its
+agents. Metrics recorded with a `graph_key` (duration, tokens, success, errors,
+evaluation scores, tool calls) appear per node (invocations, latency, error
+rate, tool calls, tool frequency) and for the whole graph over time
+(invocations, error rate, latency, tokens).
 
 - **Status:** established as an industry pattern.
-- **Buys:** two things. Reachability from a root is a cheap structural lint
-  Pipes adopts for agent subsystems. Rolling configurations out to a fraction
-  of traffic is the canary step of the improvement operator.
-- **Measured:** handoff counts per edge and cycle detections from traces.
+- **Buys:** three things. Reachability from a root and "one edge per ordered
+  pair" are cheap structural lints Pipes adopts for agent subsystems. Since
+  LaunchDarkly leaves termination to the application, a graph imported from it
+  has no stop rule of its own, which is why Pipes' rule A1 (spec 5.2) applies
+  to every agent loop whatever its source. Rolling configurations out to a
+  fraction of traffic is the canary step of the improvement operator.
+- **Measured:** invocations, latency, errors and tool calls per node and per
+  edge, from traces bound to the graph's nodes.
 
 ---
 
