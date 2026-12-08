@@ -273,7 +273,7 @@ Tokens and classes come from Podium's `styles.css`:
 - Never animate from `scale(0)`; start at 0.96 to 0.97 with opacity and a
   1 to 3px blur. Only transform, opacity and filter animate.
 - Classes: `press`, `t-enter`, `t-stagger`, `t-pop`, `t-toast`, `t-shimmer`,
-  `t-check`, `live-dot`.
+  `live-dot`. The done check is the checkmark-circle icon's own motion.
 - Everything collapses under `prefers-reduced-motion`.
 
 ## Iconography

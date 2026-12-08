@@ -12,7 +12,7 @@ export default defineConfig(
     {
       jsPlugins: [{ name: "design-system", specifier: "outtrue" }],
       categories: { correctness: "off" },
-      ignorePatterns: ["tests/**", "convex/_generated/**", "examples/**"],
+      ignorePatterns: ["tests/**", "convex/_generated/**", "examples/**", "src/components/jiggicons/**"],
       settings: {
         "design-system": {
           primitives: "src/components/ui",
@@ -28,6 +28,9 @@ export default defineConfig(
           "error",
           { elements: { button: "Button", input: "Input", "input[type=hidden]": "", "input[type=file]": "", textarea: "Textarea", select: "Select" } },
         ],
+        // Icons come through src/components/ui/icon, which re-exports Jiggicons.
+        "design-system/icon-button-label": ["error", { libraries: ["@/components/ui/icon"] }],
+        "design-system/one-way-imports": ["error", { layers: ["src/components/jiggicons", "src/components/ui", "src/components", "src/app"] }],
       },
     },
     baseline,

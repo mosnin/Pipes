@@ -138,13 +138,14 @@ export function Button({
  */
 function Spinner(): ReactNode {
   return (
-    <SpinnerArc
+    <span
       data-spinner=""
       aria-hidden="true"
-      animate="none"
-      className="size-[14px] shrink-0 animate-spin"
+      className="inline-flex size-[14px] shrink-0 animate-spin"
       style={{ animationDuration: "700ms", animationTimingFunction: "linear" }}
-    />
+    >
+      <SpinnerArc animate="none" className="size-full" />
+    </span>
   );
 }
 
