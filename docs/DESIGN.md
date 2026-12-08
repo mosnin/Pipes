@@ -113,6 +113,13 @@ Use `tabular` for anything that counts or updates.
   **14px** (cards, list groups, panels, menus, inputs), **20px** (dialogs and
   large surfaces), **full** (buttons, badges, avatars, dots). The `rounded-6`
   token resolves to 8, `rounded-10` and `rounded-12` to 14, `rounded-16` to 20.
+- Corners are squircles, as in Podium (the Admetos product standard, section
+  6). Each size is a ceiling: `lib/squircles.ts` sets an element's radius to
+  the smaller of 22% of its shorter side and its class's size, so nested
+  corners step down on their own. Every browser draws the Figma squircle at
+  smoothing 0.6: Chromium natively (`corner-shape: superellipse(1.614)` at
+  1.419 times the radius), Safari and Firefox through the engine's
+  `border-image` paint, with media clipped. `full` stays a circle.
 - Spacing is Tailwind's default 4px scale, the same as Podium's.
 - Elevation is shadow, not borders, for floating things: `shadow-pill`
   (segmented pill), `shadow-float` (menus, popovers, toasts), `shadow-modal`

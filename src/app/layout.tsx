@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
 import { Providers } from "@/components/Providers";
+import { SquircleRoot } from "@/components/squircle-root";
 
 /**
  * Pipes uses Podium's design system: Inter (variable, optical sizes) for the
@@ -37,6 +38,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     // The font variables sit on <html> so the :root tokens that read them (--font-sans, --font-mono) resolve.
     <html lang="en" className={`${inter.variable} ${GeistMono.variable}`} suppressHydrationWarning>
       <body className="font-sans">
+        <SquircleRoot />
         <Providers>{children}</Providers>
       </body>
     </html>

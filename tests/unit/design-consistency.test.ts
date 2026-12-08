@@ -64,4 +64,17 @@ describe("design consistency", () => {
     }
     expect(offenders, "Corners: 8px, 14px, 20px or full (see docs/DESIGN.md)").toEqual([]);
   });
+
+  it("draws every corner as a squircle, in every browser", () => {
+    const layout = readFileSync(join(src, "app", "layout.tsx"), "utf8");
+    const globals = readFileSync(join(src, "app", "globals.css"), "utf8");
+    const squircleCss = readFileSync(join(src, "app", "squircle.css"), "utf8");
+    const engine = readFileSync(join(src, "lib", "squircles.ts"), "utf8");
+    expect(layout.match(/<SquircleRoot \/>/g)?.length, "Mount <SquircleRoot /> once in the root layout").toBe(1);
+    expect(globals, "Import squircle.css in globals.css").toMatch(/@import "\.\/squircle\.css";/);
+    expect(squircleCss, "Chromium: the fitted Figma curve").toMatch(/corner-shape:\s*superellipse\(1\.614\)/);
+    expect(squircleCss, "Safari and Firefox: the paint path").toMatch(/\[data-squircle-paint\]\s*\{[^}]*border-image: var\(--squircle-paint\)/);
+    expect(engine, "One path generator: figma-squircle").toMatch(/from "figma-squircle"/);
+    expect(engine, "Each corner is capped at its class's tier, as in Podium").toMatch(/const CAP: "size" \| "tier" = "tier";/);
+  });
 });
