@@ -70,7 +70,10 @@ after sign-in works as before.
   up to a day. While locked, even the right password is refused (HTTP 423)
   before it is checked. A password reset still works.
 - **Rate limits.** Per IP address and endpoint: 30 sign-ins, 10 sign-ups, 5
-  reset requests per 15 minutes, stored in Pipes' rate-limit table.
+  reset requests per 15 minutes, stored in Pipes' rate-limit table. The OAuth
+  token endpoint refuses a client's 61st failing grant in a minute with 429
+  and `Retry-After`, keyed on the client, never the address; a valid grant is
+  never refused. OAuth requests over 16 KiB get 413.
 - **No account probing.** Better Auth answers an unknown email exactly like a
   wrong password, and reset requests the same whether or not the email has
   an account.

@@ -4,6 +4,8 @@ import { createWorkflowServices } from "@/domain/workflow";
 import { env } from "@/lib/env";
 import { MCP_TOOLS, WRITE_TOOLS, toolDescriptors } from "@/lib/mcp/tools";
 import { getProtocolContext } from "@/lib/protocol/auth";
+import { getRepositories } from "@/lib/composition/repositories";
+import { clientAddress, CREDENTIAL_FAILURES, rateLimited } from "@/lib/rate-limit";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability } from "@/lib/protocol/tokens";
 import { createSwitchService } from "@/domain/rails/switches";
@@ -105,11 +107,17 @@ export async function POST(request: Request) {
   try {
     auth = await getProtocolContext(request);
   } catch (error) {
+    // A bearer that fails counts against the caller's address (ADR 0062); past the limit the failure is
+    // answered with the wait. A valid bearer is never refused for its address, which is often shared.
+    const failures = await getRepositories()
+      .rateLimits.consume({ bucket: `credential-failure:${clientAddress(request)}`, windowSeconds: CREDENTIAL_FAILURES.windowSeconds, limit: CREDENTIAL_FAILURES.limit, now: new Date().toISOString() })
+      .catch(() => null);
+    if (failures && !failures.allowed) return rateLimited(failures.retryAfterSeconds, { rpcId: null });
     return unauthorized(request, error instanceof Error ? error.message : "Invalid token.");
   }
   const perMinute = auth.ctx.actorType === "agent" ? (await createSwitchService(auth.repositories).settings(auth.ctx.workspaceId)).tokenLimits.perMinute : 240;
   const limited = await auth.repositories.rateLimits.consume({ bucket: `mcp:${auth.ctx.actorId}`, windowSeconds: 60, limit: perMinute, now: new Date().toISOString() });
-  if (!limited.allowed) return NextResponse.json(rpcError(null, -32000, "Rate limit reached. Slow down."), { status: 429 });
+  if (!limited.allowed) return rateLimited(limited.retryAfterSeconds, { rpcId: null });
 
   let body: JsonRpcRequest | JsonRpcRequest[];
   try {

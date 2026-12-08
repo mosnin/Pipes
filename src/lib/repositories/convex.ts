@@ -1,4 +1,5 @@
 import { api } from "../../../convex/_generated/api";
+import { secondsToWindowEnd } from "@/lib/rate-window";
 import { getConvexHttpClient } from "@/lib/convex/httpClient";
 import { admetosBusConfig } from "@/lib/admetos/bus";
 import {
@@ -453,7 +454,7 @@ export function createConvexRepositories(): RepositorySet {
         const windowStart = new Date(Math.floor(new Date(input.now).getTime() / (input.windowSeconds * 1000)) * input.windowSeconds * 1000).toISOString();
         const count = await client.mutation(api.app.consumeRateLimit, { bucket: input.bucket, windowStart });
         const allowed = count <= input.limit;
-        return { allowed, remaining: Math.max(0, input.limit - count), retryAfterSeconds: allowed ? 0 : input.windowSeconds };
+        return { allowed, remaining: Math.max(0, input.limit - count), retryAfterSeconds: allowed ? 0 : secondsToWindowEnd(input.now, input.windowSeconds) };
       }
     },
     agentBuilder: {

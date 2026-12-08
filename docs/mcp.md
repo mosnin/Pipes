@@ -128,7 +128,11 @@ curl -s https://<host>/api/mcp \
 ```
 
 Every tool call is audited (`mcp.<tool>`) and metered as usage. Rate limit:
-240 requests a minute per token.
+240 requests a minute per token. Over it, the answer is HTTP 429 with
+`Retry-After` (seconds) and a JSON-RPC error, code `-32029`, whose `data` is
+`{"error": "rate_limited", "retryAfter": <seconds>}` (Admetos ADR 0062). An
+address that sends 60 failing tokens in a minute gets the same refusal in
+place of a 401 for its next failing token; a valid token is always served.
 
 ## The retired design endpoint
 

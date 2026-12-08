@@ -1,4 +1,5 @@
 import { store, type DbShape } from "@/lib/convex/store";
+import { secondsToWindowEnd } from "@/lib/rate-window";
 import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
@@ -608,7 +609,7 @@ export function createMockRepositories(): RepositorySet {
         row.updatedAt = input.now;
         store.writeDb(db);
         const allowed = row.count <= input.limit;
-        return { allowed, remaining: Math.max(0, input.limit - row.count), retryAfterSeconds: allowed ? 0 : input.windowSeconds };
+        return { allowed, remaining: Math.max(0, input.limit - row.count), retryAfterSeconds: allowed ? 0 : secondsToWindowEnd(input.now, input.windowSeconds) };
       }
     },
     agentBuilder: {
