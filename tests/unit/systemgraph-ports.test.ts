@@ -63,6 +63,33 @@ describe("diagram checks", () => {
     expect(codes).toContain("warning:material_unconsumed");
   });
 
+  it("names rule P3 when a box output feeds a drain, and allows only an outer drain there", () => {
+    const drain = (name: string): PortType => ({ ...mat(name), drain: true });
+    const tank: Interface = { inputs: [mat("in"), drain("out")], outputs: [] };
+    const source: Interface = { inputs: [], outputs: [mat("o")] };
+    const fedByBox: Diagram = {
+      outer: { inputs: [mat("x")], outputs: [] },
+      boxes: [tank, source],
+      inputs: [{ in: { outer: "x" }, out: { box: 1, port: "o" } }, {}],
+      outputs: {}
+    };
+    const p3 = errorsOf(validateDiagram(fedByBox)).filter((p) => p.code === "P3");
+    expect(p3).toHaveLength(1);
+    expect(p3[0].message).toMatch(/^Rule P3: box 1 output o cannot feed box 0 input out\./);
+
+    const fedByOuterDrain: Diagram = { outer: { inputs: [mat("x"), drain("y")], outputs: [] }, boxes: [tank], inputs: [{ in: { outer: "x" }, out: { outer: "y" } }], outputs: {} };
+    expect(errorsOf(validateDiagram(fedByOuterDrain))).toEqual([]);
+
+    const fedByPlainOuter: Diagram = { ...fedByOuterDrain, outer: { inputs: [mat("x"), mat("y")], outputs: [] } };
+    expect(errorsOf(validateDiagram(fedByPlainOuter)).map((p) => p.code)).toEqual(["P3"]);
+
+    const drainIntoPlain: Diagram = { outer: { inputs: [drain("y")], outputs: [] }, boxes: [{ inputs: [mat("in")], outputs: [] }], inputs: [{ in: { outer: "y" } }], outputs: {} };
+    expect(errorsOf(validateDiagram(drainIntoPlain)).map((p) => p.code)).toEqual(["P3"]);
+
+    const drainOutput: Diagram = { outer: { inputs: [], outputs: [] }, boxes: [{ inputs: [], outputs: [drain("o")] }], inputs: [{}], outputs: {} };
+    expect(errorsOf(validateDiagram(drainOutput)).map((p) => p.code)).toEqual(["P3"]);
+  });
+
   it("lets information fan out", () => {
     const d: Diagram = { outer: { inputs: [num("x")], outputs: [] }, boxes: [box, box], inputs: [{ in: { outer: "x" } }, { in: { outer: "x" } }], outputs: {} };
     expect(errorsOf(validateDiagram(d))).toEqual([]);

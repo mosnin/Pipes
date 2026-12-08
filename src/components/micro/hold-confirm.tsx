@@ -9,7 +9,7 @@
  * works the same. A click that didn't come from a hold (a screen reader, a
  * switch) gets a plain confirm dialog instead, so nobody is locked out.
  */
-import { Check } from "lucide-react";
+import { Checkmark } from "@/components/ui/icon";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -127,7 +127,7 @@ export function HoldConfirm({
         >
           {state === "confirmed" ? (
             <span className="t-pop inline-flex items-center gap-1.5">
-              <Check className="size-3.5" /> {confirmedLabel}
+              <Checkmark className="size-3.5" /> {confirmedLabel}
             </span>
           ) : (
             text

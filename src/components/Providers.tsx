@@ -4,7 +4,6 @@ import { MotionConfig } from "motion/react";
 import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { SWRConfig, type SWRConfiguration } from "swr";
-import { IconProvider } from "@/components/ui/icon";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SweepProvider } from "@/lib/sweep";
 import { fetcher } from "@/lib/swr";
@@ -27,11 +26,9 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <SWRConfig value={SWR_CONFIG}>
         <MotionConfig reducedMotion="user">
-          <IconProvider>
-            <TooltipProvider>
-              <SweepProvider>{children}</SweepProvider>
-            </TooltipProvider>
-          </IconProvider>
+          <TooltipProvider>
+            <SweepProvider>{children}</SweepProvider>
+          </TooltipProvider>
         </MotionConfig>
       </SWRConfig>
     </ThemeProvider>

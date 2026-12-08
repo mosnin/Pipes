@@ -3,7 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
-import { CirclePlay, Workflow, type LucideIcon } from "@/components/ui/icon";
+import { Flowchart, PlayCircle } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import { SearchInput } from "@/components/ui/input";
 import { FOOTER_ITEMS, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
 import { STATUS_LABEL } from "@/components/runs/run-format";
@@ -45,7 +46,7 @@ interface Entry {
   href: string;
   label: string;
   meta?: string;
-  icon: LucideIcon;
+  icon: JiggiconComponent;
   group: GroupName;
 }
 
@@ -100,7 +101,7 @@ export function SearchDialog({ controller, isAdmin }: { controller: SearchContro
       key: `workflow:${w.id}`,
       href: `/systems/${w.id}`,
       label: w.name,
-      icon: Workflow,
+      icon: Flowchart,
       group: "Workflows"
     }));
     const runEntries: Entry[] = (results?.runs ?? []).map((r) => ({
@@ -108,7 +109,7 @@ export function SearchDialog({ controller, isAdmin }: { controller: SearchContro
       href: `/runs/${r.id}`,
       label: r.workflowName,
       meta: STATUS_LABEL[r.status] ?? r.status,
-      icon: CirclePlay,
+      icon: PlayCircle,
       group: "Runs"
     }));
     return [...workflowEntries, ...runEntries, ...pageEntries];

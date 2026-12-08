@@ -1,121 +1,102 @@
 "use client";
 
 /**
- * The one icon set: lucide, as Podium uses it. Every icon in Pipes is imported
- * from here so a change of set stays a one-file decision.
+ * The one icon set: Jiggicons. Every icon in Pipes is imported from here so a
+ * change of set stays a one-file decision (anti-slop.md, rule 9 exception).
  *
- * Podium's rules (docs/DESIGN.md, Iconography): 15 to 18px with a 1.7 to 1.75
- * stroke in navigation, 16px in buttons, one icon per row, never mixed sets.
+ * The drawings are built into `@/components/jiggicons` from jiggicons.icons.json
+ * by scripts/sync-jiggicons.mjs and never committed; without a licence key the
+ * paid ones render as a neutral square. A new icon is a new id in the manifest
+ * and a new name below.
+ *
+ * Podium's sizes (docs/DESIGN.md, Iconography): 15 to 18px in navigation, 16px
+ * in buttons, one icon per row. Outline by default, solid for the active row.
+ * An icon inside a control moves on hover; anywhere else pass animate="none".
+ * Sparkle and lightning icons are banned (tests/unit/icon-guard.test.ts).
  */
-import type { ReactNode } from "react";
-import type { LucideIcon, LucideProps } from "lucide-react";
+import type { JiggiconComponent, JiggiconHandle, JiggiconProps } from "jiggicons-react";
 
-export type { LucideIcon, LucideProps };
-export type Icon = LucideIcon;
-export type IconProps = LucideProps;
-
-/** Kept so existing call sites compile; lucide needs no context. */
-export function IconProvider({ children }: { children: ReactNode }): ReactNode {
-  return children;
-}
-
-/** Navigation icons are the same stroke icons as everywhere else in Podium. */
-export function NavIcons({ children }: { children: ReactNode }): ReactNode {
-  return children;
-}
+export type { JiggiconComponent, JiggiconHandle, JiggiconProps };
+export type Icon = JiggiconComponent;
+export type IconProps = JiggiconProps;
 
 export {
-  Activity,
+  Add,
+  Agents,
   Archive,
+  ArrowCounterclockwise,
   ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowSort,
+  ArrowUndo,
   ArrowUp,
-  ArrowUpDown,
-  ArrowUpRight,
-  BarChart3,
   BookOpen,
   Bot,
-  Boxes,
-  Check,
+  BoxMultiple,
+  Branch,
+  Checkmark,
+  CheckmarkCircle,
+  ChevronDoubleLeft,
+  ChevronDoubleRight,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  ChevronUp,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUpDown,
+  ChevronUpDown,
   Circle,
-  CircleAlert,
-  CircleCheck,
-  CircleDashed,
-  CircleDot,
-  CirclePlay,
-  ClipboardList,
+  CircleDashes,
+  ClipboardBulletList,
   Clock,
-  Code2,
-  Contrast,
+  Code,
+  CommentAdd,
   Copy,
-  CreditCard,
+  DarkTheme,
+  Dashboard,
+  DataBarVertical,
+  Delete,
+  Dismiss,
+  DocumentArrowRight,
+  DocumentQuestionMark,
+  DocumentSearch,
   Download,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  FileInput,
-  FileQuestion,
-  FileText,
-  Funnel,
+  Edit,
+  ErrorCircle,
+  Flowchart,
   Gauge,
-  GitBranch,
-  Hash,
+  Grid,
   History,
-  House,
-  Inbox,
   Info,
-  KeyRound,
-  LayoutDashboard,
-  LayoutGrid,
-  LifeBuoy,
-  ListChecks,
-  Loader2,
+  Key,
+  LifeRing,
   Lock,
-  LogOut,
-  Menu,
-  MessageSquarePlus,
-  Minus,
-  Monitor,
-  Moon,
-  MoreHorizontal,
-  OctagonAlert,
+  More,
+  Navigation,
+  NumberSymbol,
+  Options,
   PanelLeft,
-  PencilLine,
-  Plug,
-  Plus,
+  Payment,
+  People,
+  Person,
+  PlayCircle,
+  PlugConnected,
+  Pulse,
+  RadioButton,
   Rocket,
-  RotateCcw,
-  ScanSearch,
+  Route,
   Search,
   Send,
-  Settings,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
+  ShieldCheckmark,
+  SignOut,
+  SpinnerArc,
   Stamp,
   Star,
-  Sun,
+  Subtract,
   Tag,
   Target,
+  TaskList,
   Timer,
-  Trash2,
-  TriangleAlert,
-  Undo2,
-  Upload,
-  User,
-  UserPlus,
-  UserRound,
-  Users,
-  Waypoints,
-  Workflow,
-  X,
-  Zap
-} from "lucide-react";
+  Warning,
+  WeatherMoon,
+  WeatherSunny,
+  Webhook
+} from "@/components/jiggicons";

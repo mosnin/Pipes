@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Check } from "@/components/ui/icon";
+import { Checkmark } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -43,7 +43,7 @@ export function CheckRow({
           checked ? "border-transparent bg-accent text-action-label" : "border-strong bg-transparent text-transparent"
         )}
       >
-        <Check size={12} strokeWidth={2} />
+        <Checkmark size={12} strokeWidth={2} />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className={cn(mono ? "t-mono-hash" : "t-body", "text-ink")}>{label}</span>

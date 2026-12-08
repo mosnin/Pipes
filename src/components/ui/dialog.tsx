@@ -1,7 +1,7 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import { TriangleAlert, X } from "@/components/ui/icon";
+import { Dismiss, Warning } from "@/components/ui/icon";
 import {
   useEffect,
   useId,
@@ -137,7 +137,7 @@ export function DialogContent({
               size="sm"
               className="absolute end-1.5 top-1"
             >
-              <X aria-hidden="true" />
+              <Dismiss aria-hidden="true" />
             </IconButton>
           </DialogPrimitive.Close>
         ) : null}
@@ -331,7 +331,7 @@ export function ConfirmDialog({
               aria-hidden="true"
               className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive"
             >
-              <TriangleAlert className="size-[18px]" strokeWidth={1.5} />
+              <Warning animate="none" className="size-[18px]" strokeWidth={1.5} />
             </span>
           ) : null}
           <div className="flex min-w-0 flex-col gap-1.5">

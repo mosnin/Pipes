@@ -16,6 +16,10 @@
     {
       "path": "/api/cron/rails",
       "schedule": "*/5 * * * *"
+    },
+    {
+      "path": "/api/cron/observations",
+      "schedule": "17 3 * * *"
     }
   ]
 }

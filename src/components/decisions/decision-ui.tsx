@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { StatusPill } from "@/components/ledger/status";
-import { Sparkles } from "@/components/ui/icon";
+import { Agents } from "@/components/ui/icon";
 import type { StepRecord } from "@/domain/runs/types";
 import type { DecisionSuggestion } from "@/domain/decisions/types";
 
@@ -44,7 +44,7 @@ export function DecisionNotes({ step }: { step: StepRecord }): ReactNode {
     <div className="flex flex-col gap-1 rounded-lg bg-subtle px-3 py-2 text-[13px] text-muted-foreground">
       {lines.map((line, i) => (
         <div key={i} className="flex items-start gap-2">
-          <Sparkles aria-hidden className="mt-[3px] size-3.5 shrink-0 text-agent" />
+          <Agents animate="none" aria-hidden className="mt-[3px] size-3.5 shrink-0 text-agent" />
           {line}
         </div>
       ))}
@@ -56,7 +56,7 @@ export function DecisionNotes({ step }: { step: StepRecord }): ReactNode {
 export function RouteSuggestion({ suggestion }: { suggestion: DecisionSuggestion }): ReactNode {
   return (
     <p className="flex items-start gap-2 rounded-lg bg-agent/10 px-3 py-2 text-[13px] text-foreground">
-      <Sparkles aria-hidden className="mt-[3px] size-3.5 shrink-0 text-agent" />
+      <Agents animate="none" aria-hidden className="mt-[3px] size-3.5 shrink-0 text-agent" />
       <span>
         Pipes suggests <span className="font-medium">{suggestion.label}</span> <span className="tabular text-muted-foreground">({pct(suggestion.confidence)})</span>
         <span className="text-muted-foreground">. {suggestion.reason}</span>
@@ -95,7 +95,7 @@ export function TriageSuggestion({ runId, rev }: { runId: string; rev?: number }
   return (
     <div className="flex flex-col gap-1.5 rounded-[14px] bg-agent/10 px-3.5 py-3">
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-foreground">
-        <Sparkles aria-hidden className="size-4 text-agent" />
+        <Agents animate="none" aria-hidden className="size-4 text-agent" />
         {triage.action === "suggest" && triage.choice ? (
           <span>
             Pipes suggests <span className="font-medium">{DECISION_LABEL[triage.choice] ?? triage.choice}</span> <span className="tabular text-muted-foreground">({pct(triage.confidence)})</span>

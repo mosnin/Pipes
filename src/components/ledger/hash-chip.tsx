@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy } from "@/components/ui/icon";
+import { Checkmark, Copy } from "@/components/ui/icon";
 import {
   useCallback,
   useEffect,
@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+import { chime } from "@/lib/sounds";
 
 export interface HashChipProps {
   hash: string;
@@ -58,6 +59,7 @@ export function HashChip({
     if (!clipboard || !value) return;
     clipboard.writeText(value).then(
       () => {
+        chime(Copy);
         setCopied(true);
         if (timer.current !== null) window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => setCopied(false), COPIED_MS);
@@ -115,7 +117,7 @@ export function HashChip({
         )}
       >
         {copied ? (
-          <Check size={glyph} strokeWidth={1.5} className="text-positive" />
+          <Checkmark size={glyph} strokeWidth={1.5} className="text-positive" />
         ) : (
           <Copy size={glyph} strokeWidth={glyph <= 14 ? 1.25 : 1.5} />
         )}

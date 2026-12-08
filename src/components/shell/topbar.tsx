@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, LayoutDashboard, Menu, Search } from "@/components/ui/icon";
+import { ChevronRight, Dashboard, Navigation, Search } from "@/components/ui/icon";
 import { findNavItem } from "@/components/shell/nav-config";
 import { cn } from "@/lib/utils";
 
@@ -54,7 +54,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   const systemId = pathname.startsWith("/systems/") ? pathname.split("/").filter(Boolean)[1] : undefined;
   const workflowName = useWorkflowName(systemId);
   const crumbs: Crumb[] = [];
-  let Icon = LayoutDashboard;
+  let Icon = Dashboard;
 
   if (pathname.startsWith("/systems/")) {
     const segments = pathname.split("/").filter(Boolean);
@@ -88,7 +88,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
         aria-label="Open menu"
         className="press -ml-1 flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground md:hidden"
       >
-        <Menu className="size-[18px]" />
+        <Navigation className="size-[18px]" />
       </button>
       <span aria-hidden="true" className="hidden shrink-0 text-muted-foreground md:flex">
         <Icon className="size-[16px]" strokeWidth={1.6} />
@@ -99,7 +99,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
             const isLast = index === crumbs.length - 1;
             return (
               <li key={`${crumb.label}-${index}`} className={cn("flex min-w-0 items-center", !isLast && "hidden sm:flex")}>
-                {index > 0 ? <ChevronRight aria-hidden="true" strokeWidth={1.6} className="mx-1 hidden size-[14px] shrink-0 text-faint sm:block" /> : null}
+                {index > 0 ? <ChevronRight animate="none" aria-hidden="true" strokeWidth={1.6} className="mx-1 hidden size-[14px] shrink-0 text-faint sm:block" /> : null}
                 {crumb.href && !isLast ? (
                   <Link
                     href={crumb.href}

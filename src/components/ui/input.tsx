@@ -1,7 +1,7 @@
 "use client";
 
 import * as LabelPrimitive from "@radix-ui/react-label";
-import { CircleAlert, Search, X } from "@/components/ui/icon";
+import { Dismiss, ErrorCircle, Search } from "@/components/ui/icon";
 import {
   useState,
   type ChangeEvent,
@@ -138,7 +138,7 @@ export function Field({
         {error ? (
           // Top-aligned rather than centred so it lands correctly on a textarea
           // as well as on a 32px input: 9px = (32 − 14) / 2.
-          <CircleAlert
+          <ErrorCircle animate="none"
             aria-hidden="true"
             size={14}
             strokeWidth={1.25}
@@ -196,7 +196,7 @@ export function SearchInput({
 
   return (
     <div className={cn("relative flex w-full items-center", className)}>
-      <Search
+      <Search animate="none"
         aria-hidden="true"
         size={14}
         strokeWidth={1.25}
@@ -231,7 +231,7 @@ export function SearchInput({
             "before:absolute before:-inset-2 before:content-[''] pointer-coarse:before:-inset-4",
           )}
         >
-          <X aria-hidden="true" size={14} strokeWidth={1.5} />
+          <Dismiss aria-hidden="true" size={14} strokeWidth={1.5} />
         </button>
       ) : null}
     </div>

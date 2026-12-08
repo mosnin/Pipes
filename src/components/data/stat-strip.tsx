@@ -1,4 +1,4 @@
-import type { LucideIcon } from "@/components/ui/icon";
+import { ArrowDown, ArrowUp, type JiggiconComponent } from "@/components/ui/icon";
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
 import { cn, NO_VALUE } from "@/lib/utils";
@@ -92,7 +92,7 @@ export interface StatCellProps {
    * sibling note below). `null`/`undefined` is the designed empty: `—`.
    */
   value: ReactNode;
-  icon?: LucideIcon;
+  icon?: JiggiconComponent;
   delta?: StatCellDelta;
   /** A 72×28 sparkline, sitting to the right of the value on its baseline. */
   chart?: ReactNode;
@@ -258,23 +258,12 @@ function DeltaArrow({
   className?: string;
 }): ReactNode {
   return (
-    // The reference's caret: a 10px filled triangle beside the figure.
-    <svg
-      aria-hidden="true"
-      width="10"
-      height="10"
-      viewBox="0 0 10 10"
-      fill="currentColor"
-      className={cn("shrink-0", className)}
-    >
-      <path
-        d={
-          direction === "up"
-            ? "M5 1.5 L9 7.5 L1 7.5 Z"
-            : "M5 8.5 L1 2.5 L9 2.5 Z"
-        }
-      />
-    </svg>
+    // A small arrow beside the figure, in the direction it moved.
+    direction === "up" ? (
+      <ArrowUp animate="none" aria-hidden size={12} className={cn("shrink-0", className)} />
+    ) : (
+      <ArrowDown animate="none" aria-hidden size={12} className={cn("shrink-0", className)} />
+    )
   );
 }
 

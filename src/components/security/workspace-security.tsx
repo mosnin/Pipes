@@ -7,7 +7,7 @@ import { RecordTable } from "@/components/settings/record-table";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Check, Minus } from "@/components/ui/icon";
+import { Checkmark, Subtract } from "@/components/ui/icon";
 import { Field, Input } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
@@ -129,11 +129,11 @@ export function WorkspaceSecurityView(): ReactNode {
               ...(data?.roles ?? []).map((r) =>
                 r.permissions.includes(p.key) ? (
                   <span key={r.role} className="flex justify-center">
-                    <Check aria-label={`${r.role} can`} className="size-4 text-positive-text" />
+                    <Checkmark animate="none" aria-label={`${r.role} can`} className="size-4 text-positive-text" />
                   </span>
                 ) : (
                   <span key={r.role} className="flex justify-center">
-                    <Minus aria-label={`${r.role} cannot`} className="size-4 text-ink-4" />
+                    <Subtract animate="none" aria-label={`${r.role} cannot`} className="size-4 text-ink-4" />
                   </span>
                 )
               )

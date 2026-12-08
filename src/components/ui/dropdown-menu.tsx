@@ -1,7 +1,7 @@
 "use client";
 
 import * as DropdownMenuPrimitive from "@radix-ui/react-dropdown-menu";
-import { Check, ChevronRight, Circle } from "@/components/ui/icon";
+import { Checkmark, ChevronRight, Circle } from "@/components/ui/icon";
 import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -141,7 +141,7 @@ export function DropdownMenuCheckboxItem({
     >
       <span className="absolute left-3 inline-flex size-[20px] items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
-          <Check aria-hidden="true" className="text-ink!" strokeWidth={1.5} />
+          <Checkmark animate="none" aria-hidden="true" className="text-ink!" strokeWidth={1.5} />
         </DropdownMenuPrimitive.ItemIndicator>
       </span>
       {children}
@@ -166,7 +166,7 @@ export function DropdownMenuRadioItem({
       <span className="absolute left-3 inline-flex size-[20px] items-center justify-center">
         <DropdownMenuPrimitive.ItemIndicator>
           {indicator ?? (
-            <Circle
+            <Circle animate="none"
               aria-hidden="true"
               className="size-[8px]! text-ink!"
               fill="currentColor"

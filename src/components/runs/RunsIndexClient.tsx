@@ -7,7 +7,7 @@ import { PageShell } from "@/components/layouts/archetypes";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Activity } from "@/components/ui/icon";
+import { Pulse } from "@/components/ui/icon";
 import { PageHeader, Toolbar } from "@/components/ui/page-header";
 import { GooeyNav } from "@/components/rare/gooey-nav";
 import { RunsTable } from "@/components/runs/runs-table";
@@ -74,7 +74,7 @@ export function RunsIndexClient(): ReactNode {
           filter === "all" ? (
             <EmptyState art="activity"
               className="py-8"
-              icon={Activity}
+              icon={Pulse}
               title="No runs yet"
               body="A run starts when an agent picks up a workflow over MCP or the API, or when someone starts one from a workflow's run history."
               action={

@@ -3,7 +3,7 @@ import nextTs from "eslint-config-next/typescript";
 
 const config = [
   {
-    ignores: [".next/**", "node_modules/**", "convex/_generated/**", "src/vendor/**", "tests/support/admetos-conformance/**", "playwright-report/**", "test-results/**"]
+    ignores: [".next/**", "node_modules/**", "convex/_generated/**", "src/vendor/**", "src/components/jiggicons/**", "tests/support/admetos-conformance/**", "playwright-report/**", "test-results/**"]
   },
   ...nextVitals,
   ...nextTs

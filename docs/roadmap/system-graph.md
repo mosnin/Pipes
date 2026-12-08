@@ -96,8 +96,12 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   `system_version` document with content hash (as `loop_version`); a service
   that loads, edits drafts and publishes versions; read routes for a system's
   graph at a level. Spec section 4.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory.
 - **Files:** `src/domain/systemgraph/recursion.ts`, `templates.ts`,
-  `levels.ts`, `version.ts`; `src/domain/services/system_graph.ts`;
+  `levels.ts`, `version.ts`, `normalize.ts`;
+  `src/domain/services/system_graph.ts` (wired as `systemGraphs` in
+  `src/domain/workflow/index.ts`);
   `src/app/api/systems/[systemId]/graph/route.ts`;
   `tests/unit/systemgraph-recursion.test.ts`, `systemgraph-version.test.ts`;
   an L-system generator in `tests/support/lsystem.ts`.
@@ -117,11 +121,23 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   the ten observation types, binding attributes, idempotent ingest from the run
   journal and OTLP JSON, a Langfuse export adapter, the aggregated observed
   graph and its comparison with the designed graph, bus lineage edges.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. Retention by workspace setting followed as
+  its own change: `src/domain/observability/retention.ts`, the
+  `observationRetentionDays` trust setting (default 30 days, 1 to 400), a
+  sweep in `src/app/api/cron/observations/route.ts` and before every ingest,
+  test `observability-retention.test.ts`. The cap of 50,000 observations per
+  system stays as a hard ceiling. Rolling expired rows into aggregated counts
+  that outlive them is not built yet.
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
-  `aggregate.ts`, `compare.ts`, `sources/journal.ts`, `sources/otlp.ts`,
-  `sources/langfuse.ts`; `src/app/api/observations/route.ts`;
-  `tests/unit/observability-*.test.ts`; OTLP and Langfuse fixtures with
-  invented ids only.
+  `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
+  `sources/otlp.ts`, `sources/langfuse.ts`;
+  `src/domain/services/observability.ts` (wired as `observability` in
+  `src/domain/workflow/index.ts`); `src/app/api/observations/route.ts`;
+  `tests/unit/observability-trace.test.ts`, `observability-sources.test.ts`,
+  `observability-store.test.ts`; generators in
+  `tests/support/observability-arbitraries.ts`; OTLP and Langfuse fixtures
+  with invented ids only in `tests/support/observability-fixtures.ts`.
 - **Tests:** properties: aggregation invariant under permutation of
   observations; ingesting twice equals once; every observation binds to at
   most one node; no payload field survives ingest (a fixture with prompt and
@@ -136,7 +152,11 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 - **Scope:** spec section 10: Little's law with window-edge bounds,
   utilisation, bottleneck, Kingman wait, per node, from S4 aggregates.
-- **Files:** `src/domain/observability/operations.ts`;
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. The observed graph from
+  `/api/observations` now carries `operations` for its window.
+- **Files:** `src/domain/observability/operations.ts` (wired into
+  `src/domain/services/observability.ts`);
   `tests/unit/observability-operations.test.ts`.
 - **Tests:** property: for random closed windows `L = λW` to `1e-9`; for
   open windows the discrepancy stays within its bound; Kingman equals the
