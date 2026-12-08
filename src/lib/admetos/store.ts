@@ -11,6 +11,7 @@ import {
   signIn,
   type AdmetosMemberRepo,
   type AdmetosRepo,
+  type AgentWorkspace,
   type MemberEventInput,
   type MemberEventResult,
   type SessionRow,
@@ -29,8 +30,12 @@ export interface AdmetosStore {
   endSession(sessionId: string): Promise<void>;
   revoke(input: { issuer: string; sid: string | null; sub: string | null }): Promise<number>;
   consumeLogoutToken(input: { issuer: string; jti: string; expiresAt: number }): Promise<boolean>;
-  /** The workspace that mirrors an org: where an agent token for it acts. */
-  workspaceForOrg(orgId: string): Promise<{ id: string; ownerId: string } | null>;
+  /**
+   * Where an Admetos agent token for an org acts: the workspace mirroring the
+   * org, unless Pipes was removed from it or the org deleted, or Admetos
+   * stopped that agent there.
+   */
+  agentWorkspace(orgId: string, agentId: string): Promise<AgentWorkspace>;
   /** The org a workspace mirrors, if any: where its events go. */
   orgOfWorkspace(workspaceId: string): Promise<string | null>;
   /** Applies one Accounts member event in one transaction with its (org, event id) record. */
@@ -52,7 +57,7 @@ export function dbRepo(db: DbShape): AdmetosRepo {
   return {
     async findIdentity(issuer, subject) {
       const row = db.admetosIdentities.find((i) => i.issuer === issuer && i.subject === subject);
-      return row ? { externalId: row.externalId } : null;
+      return row ? { externalId: row.externalId, ...(row.erasedAt !== undefined ? { erasedAt: row.erasedAt } : {}) } : null;
     },
     async isLinked(externalId) {
       return db.admetosIdentities.some((i) => i.externalId === externalId);
@@ -81,6 +86,7 @@ export function dbRepo(db: DbShape): AdmetosRepo {
         db.workspaces.push(workspace);
         db.planState.push({ workspaceId: workspace.id, plan: "Free", status: "trialing", updatedAt: iso(now) });
       }
+      delete workspace.admetosEndedAt;
       const role = ROLE_FROM_ADMETOS[org.role];
       const membership = db.memberships.find((m) => m.workspaceId === workspace.id && m.userId === userId);
       if (!membership) db.memberships.push({ id: store.createId("mem"), workspaceId: workspace.id, userId, role, createdAt: iso(now) });
@@ -141,7 +147,22 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
     },
     async findIdentity(issuer, subject) {
       const row = db.admetosIdentities.find((i) => i.issuer === issuer && i.subject === subject);
-      return row ? { externalId: row.externalId } : null;
+      return row ? { externalId: row.externalId, ...(row.erasedAt !== undefined ? { erasedAt: row.erasedAt } : {}) } : null;
+    },
+    async markErased(issuer, subject, now) {
+      const row = db.admetosIdentities.find((i) => i.issuer === issuer && i.subject === subject);
+      if (!row || row.erasedAt !== undefined) return false;
+      row.erasedAt = now;
+      return true;
+    },
+    async revokeSubjectSessions(match, now) {
+      let count = 0;
+      for (const s of db.admetosSessions) {
+        if (s.issuer !== match.issuer || s.subject !== match.subject || s.revokedAt !== null) continue;
+        s.revokedAt = now;
+        count += 1;
+      }
+      return count;
     },
     async userIdOf(externalId) {
       return db.users.find((u) => u.externalId === externalId)?.id ?? null;
@@ -181,7 +202,34 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
       return count;
     },
     async audit(row, now) {
-      db.audits.push({ id: store.createId("aud"), actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: row.workspaceId, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+      db.audits.push({ id: store.createId("aud"), actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: row.workspaceId, action: row.action, targetType: row.targetType ?? "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    },
+    async endWorkspace(workspaceId, now) {
+      const w = db.workspaces.find((x) => x.id === workspaceId);
+      if (!w || w.admetosEndedAt !== undefined) return false;
+      w.admetosEndedAt = now;
+      return true;
+    },
+    async revokeAllWorkspaceSessions(workspaceId, now) {
+      let count = 0;
+      for (const s of db.admetosSessions) {
+        if (s.workspaceId !== workspaceId || s.revokedAt !== null) continue;
+        s.revokedAt = now;
+        count += 1;
+      }
+      return count;
+    },
+    async memberIds(workspaceId) {
+      return db.memberships.filter((m) => m.workspaceId === workspaceId).map((m) => m.userId);
+    },
+    async agentBlock(orgId, agentId) {
+      return (db.admetosAgentBlocks ?? []).find((b) => b.orgId === orgId && b.agentId === agentId) ?? null;
+    },
+    async putAgentBlock(row) {
+      db.admetosAgentBlocks = [...(db.admetosAgentBlocks ?? []).filter((b) => !(b.orgId === row.orgId && b.agentId === row.agentId)), row];
+    },
+    async liftAgentBlock(orgId, agentId) {
+      db.admetosAgentBlocks = (db.admetosAgentBlocks ?? []).filter((b) => !(b.orgId === orgId && b.agentId === agentId));
     },
     async eraseInWorkspace(workspaceId, userId, now) {
       let count = 0;
@@ -196,6 +244,13 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
         i.status = "canceled";
         i.canceledAt = iso(now);
         count += 1;
+      }
+      // Their presence on the workspace's systems carries their name.
+      const systems = new Set((db.systems ?? []).filter((x) => x.workspaceId === workspaceId).map((x) => x.id));
+      const presence = (db.presence ?? []).filter((p) => p.userId === userId && systems.has(p.systemId));
+      if (presence.length) {
+        db.presence = db.presence.filter((p) => !presence.includes(p));
+        count += presence.length;
       }
       return count;
     },
@@ -225,6 +280,15 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
   };
 }
 
+/** `AdmetosStore.agentWorkspace` over one copy of the mock database. */
+export function agentWorkspaceIn(db: DbShape, orgId: string, agentId: string): AgentWorkspace {
+  const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
+  if (!workspace) return { ok: false, reason: "no_workspace" };
+  if (workspace.admetosEndedAt !== undefined) return { ok: false, reason: "ended" };
+  if ((db.admetosAgentBlocks ?? []).some((b) => b.orgId === orgId && b.agentId === agentId)) return { ok: false, reason: "agent_blocked" };
+  return { ok: true, workspace: { id: workspace.id, ownerId: workspace.ownerId } };
+}
+
 /** Each operation reads the mock database, runs the core, and writes it back. */
 export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
   async function run<T>(op: (repo: AdmetosRepo) => Promise<T>, write = true): Promise<T> {
@@ -239,10 +303,7 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
     endSession: (sessionId) => run((repo) => endSession(repo, sessionId, now())),
     revoke: (input) => run((repo) => revoke(repo, input, now())),
     consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now())),
-    workspaceForOrg: async (orgId) => {
-      const workspace = store.readDb().workspaces.find((w) => w.admetosOrgId === orgId);
-      return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
-    },
+    agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(store.readDb(), orgId, agentId),
     orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
     applyMemberEvent: async (input) => {
       const db = store.readDb();
@@ -280,7 +341,7 @@ export function convexAdmetosStore(): AdmetosStore {
     },
     revoke: async (input) => Number(await call("revokeAdmetosSessions", input)),
     consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true,
-    workspaceForOrg: async (orgId) => (await call("workspaceForOrg", { orgId })) ?? null,
+    agentWorkspace: async (orgId, agentId) => (await call("agentWorkspace", { orgId, agentId })) as AgentWorkspace,
     orgOfWorkspace: async (workspaceId) => (await call("orgOfWorkspace", { workspaceId })) ?? null,
     applyMemberEvent: async (input) => (await call("applyMemberEvent", { input })) as MemberEventResult,
     subscriptions: async (orgId) => ((await call("admetosSubscriptions", { orgId })) ?? []) as AdmetosSubscriptionRow[],

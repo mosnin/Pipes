@@ -99,7 +99,9 @@ with the role `agent`.
 
 - **Where it acts.** In the workspace that mirrors the token's org. An org no
   workspace mirrors is refused (403), and so is every token while Admetos is not
-  configured (401).
+  configured (401). So is an org Pipes was removed from or that was deleted,
+  and an agent Accounts revoked or Govern stopped there (403; see Leaving an
+  org).
 - **What it may do.** `context:read` grants the read capabilities (systems,
   schema, templates, versions, validation); `context:write` grants every
   capability a Pipes protocol token can hold. Without `context:write` the agent
@@ -170,9 +172,11 @@ Pipes publishes `com.admetos.pipes.system.created` and
 ## Leaving an org
 
 Pipes consumes `com.admetos.accounts.member.removed`,
-`com.admetos.accounts.member.role_changed` and
-`com.admetos.accounts.person.erased`, so a person removed from an org in
-Admetos loses its workspace at once rather than when their session runs out.
+`.member.role_changed`, `.person.erased`, `.installation.removed`,
+`.organization.deleted` and `.agent.revoked`, and Govern's
+`com.admetos.govern.agent.status_changed` and `.agent.deleted`, so access
+Admetos ends, ends here at once rather than when a session or a five-minute
+agent token runs out.
 
 It also consumes `com.admetos.accounts.signing_key.retired` (ADR 0028: an
 operator retired a signing key that may be stolen). The payload is `{kid}`
@@ -198,7 +202,11 @@ within two minutes, when their cached key set ages out.
 - **Delivery.** `src/lib/admetos/inbound.ts` checks `admetos-signature`
   (HMAC-SHA256 over `t.body`, a 5-minute window, constant time, against every
   secret held for the org); every refusal is 401. It requires `data.org` to
-  equal the envelope org and the subject to be that person's URN. One Convex
+  equal the envelope org and the subject to be that person's URN; org and
+  agent events from Accounts must come from `adm://accounts` and name the
+  envelope org, Govern's from `adm://govern` (or `adm://govern/<instance>`),
+  and an agent is named by its `agt_` id (a change named by DID is ignored).
+  One Convex
   mutation records `(org, event id)` and applies the change in the same
   transaction, so a redelivery changes nothing.
 - **Removed.** In the workspace mirroring the org only: the person's
@@ -209,15 +217,37 @@ within two minutes, when their cached key set ages out.
 - **Role changed.** Sets the role of a membership Pipes already holds, mapped
   as signing in would. It never creates a membership. Audited as
   `member.role_changed`.
-- **Erased.** The person deleted their Admetos account. Pipes does the removal
-  above (whichever of the two events arrives first), drops the email on their
-  feedback in that workspace and cancels pending invites to their address
-  there, audited as `person.erased`. Once they hold no membership in an org's
+- **Erased.** The person deleted their Admetos account. The first such event,
+  from any org, marks their Admetos identity erased and ends every Admetos
+  session of theirs: from then on signing in is refused (`account_erased`)
+  before anything is written, so no membership comes back and no session row
+  holds their name or email again. Pipes then does the removal above
+  (whichever of the two events arrives first), drops the email on their
+  feedback in that workspace, cancels pending invites to their address there
+  and deletes their presence on its systems, audited as `person.erased`. Once they hold no membership in an org's
   workspace or anyone else's, the account is named "Former member" with no
   email, every Admetos session ends and loses their name and email, and every
   agent token they created is revoked. Systems, comments and versions they
   authored keep their author id and show "Former member"; their own personal
   workspace stays.
+- **Uninstalled.** `installation.removed` with `appId` `pipes` (another app's
+  is ignored): every Admetos session opened in the workspace mirroring the org
+  ends and the workspace is marked ended, so agent tokens for the org are
+  refused. Members, their `ptk_` tokens (Pipes' own) and every record stay.
+  The next sign-in through the org means Pipes is in use there again and lifts
+  the mark. Audited as `installation.removed`.
+- **Org deleted.** `organization.deleted` does the same, and also ends every
+  membership of the workspace with the agent tokens its member made there, as
+  member.removed does. The workspace's records stay. Audited as
+  `organization.deleted`.
+- **Agents.** `agent.revoked` and Govern's `agent.deleted` refuse that agent's
+  tokens for the org for good (`admetos_agent_blocks`). Govern's
+  `agent.status_changed` to anything but `active` refuses them until Govern
+  says `active` again. Pipes never stops an agent for reasons of its own, so
+  that `active` lifts only the refusal Govern's status put on, never a
+  revocation or deletion; an older status never overrides a newer one, by the
+  envelope `time`. Audited in the workspace as `agent.blocked` or
+  `agent.unblocked`.
 - **Erased, outside Pipes.** An account linked on first sign-in from an
   earlier Auth0 account keeps that Auth0 user id as its `externalId` (anything
   not starting `admetos|` or `mock|`), and the Auth0 user itself still
@@ -258,7 +288,8 @@ capabilities, envelopes, publishing through a fake bus, and the copied shapes
 pinned to the platform contract) and `tests/unit/admetos-members.test.ts`
 (signed removal, replay, wrong signature, another org, role changes, a removed
 owner's agent and protocol tokens refused while the workspace stays open to its
-other members) run
+other members, erasure and the sign-in refusal after it, uninstall, org
+deletion, and agents revoked or stopped by Govern) run
 offline against a fake ES256 issuer.
 
 ## Convex is server-only

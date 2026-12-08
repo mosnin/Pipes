@@ -62,6 +62,26 @@
       {
         "filter": "com.admetos.accounts.signing_key.retired",
         "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.installation.removed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.organization.deleted",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.agent.revoked",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.govern.agent.status_changed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.govern.agent.deleted",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
       }
     ]
   },

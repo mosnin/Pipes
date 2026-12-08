@@ -3,9 +3,28 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { applyMemberEvent, signIn } from "@/lib/admetos/core";
-import { CONSUMED_EVENT_TYPES, MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED, admetosConsumerConfig, memberChange, parseEnvelope, receiveDelivery, sealSecret, secretAad, signWebhook, type InboundStore } from "@/lib/admetos/inbound";
-import { dbMemberRepo, dbRepo } from "@/lib/admetos/store";
+import { ACCOUNT_ERASED, applyMemberEvent, signIn } from "@/lib/admetos/core";
+import {
+  AGENT_REVOKED,
+  CONSUMED_EVENT_TYPES,
+  GOVERN_AGENT_DELETED,
+  GOVERN_AGENT_STATUS_CHANGED,
+  INSTALLATION_REMOVED,
+  MEMBER_REMOVED,
+  MEMBER_ROLE_CHANGED,
+  ORGANIZATION_DELETED,
+  PERSON_ERASED,
+  admetosConsumerConfig,
+  lifecycleChange,
+  memberChange,
+  parseEnvelope,
+  receiveDelivery,
+  sealSecret,
+  secretAad,
+  signWebhook,
+  type InboundStore
+} from "@/lib/admetos/inbound";
+import { agentWorkspaceIn, dbMemberRepo, dbRepo } from "@/lib/admetos/store";
 import { store as mockStore, type DbShape } from "@/lib/convex/store";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { actingOwner, admetosAgentWorkspaceContext, getProtocolContext } from "@/lib/protocol/auth";
@@ -235,11 +254,13 @@ describe("Accounts' member events", () => {
     expect(w.db.feedback.find((f) => f.id === "fb_bo")?.userEmail).toBeUndefined();
     expect(w.db.feedback.find((f) => f.id === "fb_bo_other")?.userEmail).toBe("bo@example.com");
     expect(w.db.invites[0].status).toBe("canceled");
-    // Still in org_2's workspace: the account, that membership and its session stay.
+    // Still in org_2's workspace: the account and that membership wait for org_2's event. Their
+    // Admetos account is gone, so the session there ends now and they are refused at sign-in.
     const bo = () => w.db.users.find((u) => u.id === w.boId)!;
     expect(bo()).toMatchObject({ name: "Bo", email: "bo@example.com" });
     expect(w.member(w.boId, w.otherWorkspaceId)).not.toBeNull();
-    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).not.toBeNull();
+    expect(w.db.admetosIdentities.find((i) => i.subject === "sub_bo")?.erasedAt).toEqual(expect.any(Number));
     expect(w.db.audits.map((a) => a.action)).toEqual(["member.removed", "person.erased"]);
 
     // Org_2's erasure arrives: now nothing holds them, and the account is erased.
@@ -264,20 +285,19 @@ describe("Accounts' member events", () => {
     expect(w.db.audits).toHaveLength(2);
   });
 
-  it("another org's erasure touches nothing in this org", async () => {
+  it("another org's erasure leaves this org's membership and records, and ends only the person's sessions", async () => {
     const w = await world();
-    // Ada is in no workspace of org_2's: nothing of hers moves.
+    // Ada is in no workspace of org_2's: her membership and account here wait for org_1's event.
     const foreign = erasure("sub_ada", { org: "org_2" }, { orgid: "org_2" });
     expect((await receiveDelivery(cfg, w.store, foreign, await signed(foreign))).status).toBe(401);
-    expect(await receiveDelivery(cfg, w.store, foreign, await signed(foreign, SECRETS.org_2))).toEqual({ status: 204, outcome: "no_member" });
+    expect(await receiveDelivery(cfg, w.store, foreign, await signed(foreign, SECRETS.org_2))).toEqual({ status: 204, outcome: "applied" });
     expect(w.member(w.adaId)).not.toBeNull();
     expect(w.db.users.find((u) => u.id === w.adaId)).toMatchObject({ name: "Ada", email: "ada@example.com" });
-    expect(w.db.admetosSessions.every((s) => s.revokedAt === null)).toBe(true);
-    // Bo erased in org_2 keeps org_1.
+    expect(w.db.admetosSessions.filter((s) => s.revokedAt !== null).map((s) => s.subject)).toEqual(["sub_ada"]);
+    // Bo erased in org_2 keeps org_1's membership and token until org_1's event.
     const bo = erasure("sub_bo", { org: "org_2" }, { orgid: "org_2" });
     await receiveDelivery(cfg, w.store, bo, await signed(bo, SECRETS.org_2));
     expect(w.member(w.boId)).not.toBeNull();
-    expect(w.db.admetosSessions.find((s) => s.id === w.boSession)?.revokedAt).toBeNull();
     expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeUndefined();
   });
 
@@ -289,6 +309,33 @@ describe("Accounts' member events", () => {
     expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeTruthy();
     const removed = envelope(MEMBER_REMOVED, "sub_bo");
     expect(await receiveDelivery(cfg, w.store, removed, await signed(removed))).toEqual({ status: 204, outcome: "no_member" });
+  });
+
+  it("refuses an erased person at sign-in: no membership comes back and no session holds their name or email", async () => {
+    const w = await world();
+    w.db.systems = [{ id: "sys_1", workspaceId: w.workspaceId } as never, { id: "sys_2", workspaceId: w.otherWorkspaceId } as never];
+    w.db.presence = [
+      { id: "pr_1", systemId: "sys_1", userId: w.boId, name: "Bo", updatedAt: "" },
+      { id: "pr_2", systemId: "sys_2", userId: w.boId, name: "Bo", updatedAt: "" },
+      { id: "pr_3", systemId: "sys_1", userId: w.adaId, name: "Ada", updatedAt: "" }
+    ];
+    const body = erasure("sub_bo");
+    await receiveDelivery(cfg, w.store, body, await signed(body));
+    // Their presence on this org's systems goes; the other org's waits for its own event.
+    expect(w.db.presence.map((p) => p.id)).toEqual(["pr_2", "pr_3"]);
+    const sessions = w.db.admetosSessions.length;
+    const again = await signIn(dbRepo(w.db), { issuer: ISSUER, subject: "sub_bo", email: "bo@example.com", emailVerified: true, name: "Bo", sid: "sid_again", org: { id: "org_1", slug: "org_1", name: "org_1", role: "member" }, expiresAt: Date.now() + 60_000 }, Date.now());
+    expect(again).toEqual({ ok: false, reason: ACCOUNT_ERASED });
+    expect(w.member(w.boId)).toBeNull();
+    expect(w.db.admetosSessions).toHaveLength(sessions);
+
+    // Fully erased, still refused, and the row keeps reading Former member.
+    const other = erasure("sub_bo", { org: "org_2" }, { orgid: "org_2" });
+    await receiveDelivery(cfg, w.store, other, await signed(other, SECRETS.org_2));
+    expect(await signIn(dbRepo(w.db), { issuer: ISSUER, subject: "sub_bo", email: "bo@example.com", emailVerified: true, name: "Bo", sid: null, org: { id: "org_2", slug: "org_2", name: "org_2", role: "member" }, expiresAt: Date.now() + 60_000 }, Date.now())).toEqual({ ok: false, reason: ACCOUNT_ERASED });
+    expect(w.db.users.find((u) => u.id === w.boId)).toMatchObject({ name: "Former member", email: "" });
+    expect(w.db.presence.map((p) => p.id)).toEqual(["pr_3"]);
+    expect(w.db.admetosSessions.filter((s) => s.subject === "sub_bo").every((s) => s.email === "" && s.name === "Former member")).toBe(true);
   });
 
   it("acts only on Accounts events whose payload and subject agree with the envelope", () => {
@@ -335,5 +382,138 @@ describe("Accounts' member events", () => {
     expect(manifest.events.subscribes.map((s: { filter: string }) => s.filter)).toEqual([...CONSUMED_EVENT_TYPES]);
     for (const s of manifest.events.subscribes) expect(new URL(s.endpoint).pathname).toBe("/api/auth/admetos/events");
     expect(manifest.auth.scopes).toContain("events:subscribe");
+  });
+});
+
+/** An Accounts or Govern lifecycle event about the org itself or one of its agents. */
+function lifecycle(type: string, data: Record<string, unknown> = {}, over: Record<string, unknown> = {}) {
+  const govern = type.startsWith("com.admetos.govern.");
+  return JSON.stringify({
+    specversion: "1.0",
+    id: `evt_${++counter}`,
+    source: govern ? "adm://govern" : "adm://accounts",
+    type,
+    time: new Date().toISOString(),
+    datacontenttype: "application/json",
+    orgid: "org_1",
+    actortype: "system",
+    actorid: govern ? "govern" : "accounts",
+    data: govern ? data : { org: "org_1", by: "usr_owner", ...data },
+    ...over
+  });
+}
+
+const AGENT = "agt_planner001";
+
+describe("the org's end", () => {
+  it("Pipes removed from the org ends the workspace's Admetos sessions and refuses its agents, and keeps the members", async () => {
+    const w = await world();
+    const body = lifecycle(INSTALLATION_REMOVED, { appId: "pipes", installationId: "ins_1" });
+    expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.db.workspaces.find((x) => x.id === w.workspaceId)?.admetosEndedAt).toEqual(expect.any(Number));
+    expect(w.db.admetosSessions.filter((s) => s.workspaceId === w.workspaceId).every((s) => s.revokedAt !== null)).toBe(true);
+    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).toBeNull();
+    expect(w.member(w.adaId)).not.toBeNull();
+    expect(w.member(w.boId)).not.toBeNull();
+    // Pipes' own protocol tokens of members who stay are Pipes' own.
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeUndefined();
+    expect(agentWorkspaceIn(w.db, "org_1", AGENT)).toEqual({ ok: false, reason: "ended" });
+    expect(agentWorkspaceIn(w.db, "org_2", AGENT)).toMatchObject({ ok: true });
+    expect(w.db.audits).toEqual([expect.objectContaining({ action: "installation.removed", targetType: "workspace", targetId: w.workspaceId })]);
+
+    // The same news again, under a new id: nothing more.
+    const again = lifecycle(INSTALLATION_REMOVED, { appId: "pipes", installationId: "ins_1" });
+    expect(await receiveDelivery(cfg, w.store, again, await signed(again))).toEqual({ status: 204, outcome: "no_member" });
+    expect(w.db.audits).toHaveLength(1);
+
+    // Someone signs in through the org again: Pipes is in use there again.
+    const back = await signIn(dbRepo(w.db), { issuer: ISSUER, subject: "sub_ada", email: "ada@example.com", emailVerified: true, name: "Ada", sid: null, org: { id: "org_1", slug: "org_1", name: "org_1", role: "owner" }, expiresAt: Date.now() + 60_000 }, Date.now());
+    expect(back.ok).toBe(true);
+    expect(agentWorkspaceIn(w.db, "org_1", AGENT)).toMatchObject({ ok: true, workspace: { id: w.workspaceId } });
+  });
+
+  it("another app's uninstall, or one from anyone but Accounts, changes nothing", async () => {
+    const w = await world();
+    for (const body of [
+      lifecycle(INSTALLATION_REMOVED, { appId: "operate", installationId: "ins_9" }),
+      lifecycle(INSTALLATION_REMOVED, { appId: "pipes", installationId: "ins_1" }, { source: "adm://govern" }),
+      lifecycle(ORGANIZATION_DELETED, { org: "org_2" })
+    ]) {
+      expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "ignored" });
+    }
+    expect(w.db.workspaces.find((x) => x.id === w.workspaceId)?.admetosEndedAt).toBeUndefined();
+    expect(w.db.admetosSessions.every((s) => s.revokedAt === null)).toBe(true);
+  });
+
+  it("a deleted org ends every membership of its workspace with the tokens made there, and keeps the records", async () => {
+    const w = await world();
+    w.db.systems = [{ id: "sys_1", workspaceId: w.workspaceId } as never];
+    const body = lifecycle(ORGANIZATION_DELETED);
+    expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "applied" });
+    expect(w.db.memberships.filter((m) => m.workspaceId === w.workspaceId)).toEqual([]);
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo")?.revokedAt).toBeTruthy();
+    expect(w.db.admetosSessions.filter((s) => s.workspaceId === w.workspaceId).every((s) => s.revokedAt !== null)).toBe(true);
+    expect(agentWorkspaceIn(w.db, "org_1", AGENT)).toEqual({ ok: false, reason: "ended" });
+    // Org_2's workspace, Bo's membership, session and token there are untouched.
+    expect(w.member(w.boId, w.otherWorkspaceId)).not.toBeNull();
+    expect(w.db.admetosSessions.find((s) => s.id === w.boOtherSession)?.revokedAt).toBeNull();
+    expect(w.db.agentTokens.find((t) => t.id === "tok_bo_other")?.revokedAt).toBeUndefined();
+    expect(w.db.systems.map((x) => x.id)).toEqual(["sys_1"]);
+    expect(w.db.audits).toEqual([expect.objectContaining({ action: "organization.deleted", metadata: expect.stringContaining('"members":2') })]);
+  });
+});
+
+describe("agents Admetos stopped", () => {
+  const stopped = (db: DbShape) => agentWorkspaceIn(db, "org_1", AGENT);
+
+  it("agent.revoked refuses the agent's tokens for that org for good", async () => {
+    const w = await world();
+    const body = lifecycle(AGENT_REVOKED, { agentId: AGENT });
+    expect(await receiveDelivery(cfg, w.store, body, await signed(body))).toEqual({ status: 204, outcome: "applied" });
+    expect(stopped(w.db)).toEqual({ ok: false, reason: "agent_blocked" });
+    expect(agentWorkspaceIn(w.db, "org_1", "agt_someoneelse")).toMatchObject({ ok: true });
+    expect(agentWorkspaceIn(w.db, "org_2", AGENT)).toMatchObject({ ok: true });
+    const active = lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "active" });
+    expect(await receiveDelivery(cfg, w.store, active, await signed(active))).toEqual({ status: 204, outcome: "no_member" });
+    expect(stopped(w.db)).toEqual({ ok: false, reason: "agent_blocked" });
+    expect(w.db.audits).toEqual([expect.objectContaining({ action: "agent.blocked", targetType: "agent", targetId: AGENT })]);
+  });
+
+  it("Govern stopping an agent refuses it until Govern says active again, in the order Govern said it; deleting it is for good", async () => {
+    const w = await world();
+    const at = (ms: number) => new Date(ms).toISOString();
+    const t0 = Date.now();
+    const suspended = lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "suspended" }, { time: at(t0) });
+    await receiveDelivery(cfg, w.store, suspended, await signed(suspended));
+    expect(stopped(w.db)).toEqual({ ok: false, reason: "agent_blocked" });
+    // An "active" older than the suspension arrives late: it does not lift it.
+    const stale = lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "active" }, { time: at(t0 - 1000) });
+    expect(await receiveDelivery(cfg, w.store, stale, await signed(stale))).toEqual({ status: 204, outcome: "no_member" });
+    expect(stopped(w.db)).toEqual({ ok: false, reason: "agent_blocked" });
+    const active = lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "active" }, { time: at(t0 + 1000) });
+    expect(await receiveDelivery(cfg, w.store, active, await signed(active))).toEqual({ status: 204, outcome: "applied" });
+    expect(stopped(w.db)).toMatchObject({ ok: true });
+
+    // Named by the subject alone, deleted: refused, and a later active changes nothing.
+    const deleted = lifecycle(GOVERN_AGENT_DELETED, {}, { subject: AGENT, time: at(t0 + 2000) });
+    await receiveDelivery(cfg, w.store, deleted, await signed(deleted));
+    const later = lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "active" }, { time: at(t0 + 3000) });
+    await receiveDelivery(cfg, w.store, later, await signed(later));
+    expect(stopped(w.db)).toEqual({ ok: false, reason: "agent_blocked" });
+    expect(w.db.admetosAgentBlocks).toEqual([expect.objectContaining({ reason: "govern_deleted" })]);
+  });
+
+  it("reads lifecycle events only from their own source, for Pipes, about an agt_ id", () => {
+    const read = (b: string) => lifecycleChange(parseEnvelope(b)!);
+    expect(read(lifecycle(ORGANIZATION_DELETED))).toEqual({ kind: "org_ended", reason: "organization_deleted" });
+    expect(read(lifecycle(INSTALLATION_REMOVED, { appId: "pipes" }))).toEqual({ kind: "org_ended", reason: "installation_removed" });
+    expect(read(lifecycle(INSTALLATION_REMOVED, { appId: "symbolic" }))).toBeNull();
+    expect(read(lifecycle(AGENT_REVOKED, { agentId: AGENT }))).toMatchObject({ kind: "agent_stopped", agentId: AGENT, block: "revoked" });
+    expect(read(lifecycle(AGENT_REVOKED, { agentId: "did:key:z6Mk" }))).toBeNull();
+    expect(read(lifecycle(AGENT_REVOKED, { agentId: AGENT }, { source: "adm://govern" }))).toBeNull();
+    expect(read(lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: AGENT, status: "paused" }, { source: "adm://govern/eu-1" }))).toMatchObject({ kind: "agent_stopped", block: "govern_status" });
+    expect(read(lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: "did:web:agent.example", status: "paused" }))).toBeNull();
+    expect(read(lifecycle(GOVERN_AGENT_DELETED, { agentId: AGENT }, { source: "adm://accounts" }))).toBeNull();
+    expect(read(lifecycle(GOVERN_AGENT_DELETED, { agentId: AGENT }))).toMatchObject({ kind: "agent_stopped", block: "govern_deleted" });
   });
 });

@@ -29,11 +29,14 @@ function toRow(doc) {
   return doc ? { id: String(doc._id), issuer: doc.issuer, subject: doc.subject, sid: doc.sid, externalId: doc.externalId, email: doc.email, emailVerified: doc.emailVerified === true, name: doc.name, workspaceId: doc.workspaceId, expiresAt: doc.expiresAt, revokedAt: doc.revokedAt, createdAt: doc.createdAt } : null;
 }
 
+function identityOf(row) {
+  return row ? { externalId: row.externalId, ...(row.erasedAt !== undefined ? { erasedAt: row.erasedAt } : {}) } : null;
+}
+
 function convexRepo(ctx): AdmetosRepo {
   return {
     async findIdentity(issuer, subject) {
-      const row = await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first();
-      return row ? { externalId: row.externalId } : null;
+      return identityOf(await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first());
     },
     async isLinked(externalId) {
       return Boolean(await ctx.db.query("admetos_identities").withIndex("by_external", (q) => q.eq("externalId", externalId)).first());
@@ -63,6 +66,7 @@ function convexRepo(ctx): AdmetosRepo {
         await ctx.db.insert("plan_state", { workspaceId: id, plan: "Free", status: "trialing", updatedAt: iso(now) });
         workspace = await ctx.db.get(id);
       }
+      if (workspace.admetosEndedAt !== undefined) await ctx.db.patch(workspace._id, { admetosEndedAt: undefined });
       const role = ROLE_FROM_ADMETOS[org.role];
       const membership = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", workspace._id).eq("userId", userId)).first();
       if (!membership) await ctx.db.insert("workspace_members", { workspaceId: workspace._id, userId, role, createdAt: iso(now), updatedAt: iso(now) });
@@ -151,12 +155,18 @@ export const consumeAdmetosLogoutToken = mutation({
   }
 });
 
-// The workspace that mirrors an Admetos org: where an agent token for that org acts.
-export const workspaceForOrg = mutation({
-  args: { orgId: v.string() },
+// Where an Admetos agent token for an org acts: the workspace that mirrors the
+// org, unless Pipes was removed from it or the org deleted, or Admetos stopped
+// that agent there (src/lib/admetos/store.ts `agentWorkspaceIn` is the same rule).
+export const agentWorkspace = mutation({
+  args: { orgId: v.string(), agentId: v.string() },
   handler: async (ctx, args) => {
     const workspace = await ctx.db.query("workspaces").withIndex("by_admetos_org", (q) => q.eq("admetosOrgId", args.orgId)).first();
-    return workspace ? { id: String(workspace._id), ownerId: String(workspace.ownerId) } : null;
+    if (!workspace) return { ok: false, reason: "no_workspace" };
+    if (workspace.admetosEndedAt !== undefined) return { ok: false, reason: "ended" };
+    const blocked = await ctx.db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) => q.eq("orgId", args.orgId).eq("agentId", args.agentId)).first();
+    if (blocked) return { ok: false, reason: "agent_blocked" };
+    return { ok: true, workspace: { id: String(workspace._id), ownerId: String(workspace.ownerId) } };
   }
 });
 
@@ -190,8 +200,22 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
       return true;
     },
     async findIdentity(issuer, subject) {
+      return identityOf(await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first());
+    },
+    async markErased(issuer, subject, now) {
       const row = await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first();
-      return row ? { externalId: row.externalId } : null;
+      if (!row || row.erasedAt !== undefined) return false;
+      await ctx.db.patch(row._id, { erasedAt: now });
+      return true;
+    },
+    async revokeSubjectSessions(match, now) {
+      let count = 0;
+      for (const s of await ctx.db.query("admetos_sessions").withIndex("by_subject", (q) => q.eq("issuer", match.issuer).eq("subject", match.subject)).take(1000)) {
+        if (s.revokedAt !== null) continue;
+        await ctx.db.patch(s._id, { revokedAt: now });
+        count += 1;
+      }
+      return count;
     },
     async userIdOf(externalId) {
       const user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", externalId)).first();
@@ -237,7 +261,41 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
     async audit(row, now) {
       const w = workspaceDoc(row.workspaceId);
       if (!w) return;
-      await ctx.db.insert("audit_events", { actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: w, action: row.action, targetType: "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+      await ctx.db.insert("audit_events", { actorType: "system", actorId: ACCOUNTS_ACTOR_ID, workspaceId: w, action: row.action, targetType: row.targetType ?? "user", targetId: row.targetId, outcome: "success", metadata: row.metadata, createdAt: iso(now) });
+    },
+    async endWorkspace(workspaceId, now) {
+      const w = workspaceDoc(workspaceId);
+      const doc = w ? await ctx.db.get(w) : null;
+      if (!doc || doc.admetosEndedAt !== undefined) return false;
+      await ctx.db.patch(doc._id, { admetosEndedAt: now });
+      return true;
+    },
+    async revokeAllWorkspaceSessions(workspaceId, now) {
+      let count = 0;
+      for (const s of await ctx.db.query("admetos_sessions").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).take(2000)) {
+        if (s.revokedAt !== null) continue;
+        await ctx.db.patch(s._id, { revokedAt: now });
+        count += 1;
+      }
+      return count;
+    },
+    async memberIds(workspaceId) {
+      const w = workspaceDoc(workspaceId);
+      if (!w) return [];
+      return (await ctx.db.query("workspace_members").withIndex("by_workspace", (q) => q.eq("workspaceId", w)).take(2000)).map((m) => String(m.userId));
+    },
+    async agentBlock(orgId, agentId) {
+      const row = await ctx.db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) => q.eq("orgId", orgId).eq("agentId", agentId)).first();
+      return row ? { orgId: row.orgId, agentId: row.agentId, reason: row.reason, at: row.at } : null;
+    },
+    async putAgentBlock(row) {
+      const existing = await ctx.db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) => q.eq("orgId", row.orgId).eq("agentId", row.agentId)).first();
+      if (existing) await ctx.db.patch(existing._id, { reason: row.reason, at: row.at });
+      else await ctx.db.insert("admetos_agent_blocks", row);
+    },
+    async liftAgentBlock(orgId, agentId) {
+      const existing = await ctx.db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) => q.eq("orgId", orgId).eq("agentId", agentId)).first();
+      if (existing) await ctx.db.delete(existing._id);
     },
     async eraseInWorkspace(workspaceId, userId, now) {
       const w = workspaceDoc(workspaceId);
@@ -254,6 +312,14 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
         for (const i of await ctx.db.query("system_invites").withIndex("by_workspace", (q) => q.eq("workspaceId", w)).take(2000)) {
           if (i.status !== "pending" || i.email.toLowerCase() !== email) continue;
           await ctx.db.patch(i._id, { status: "canceled", canceledAt: iso(now) });
+          count += 1;
+        }
+      }
+      // Their presence on the workspace's systems.
+      for (const system of await ctx.db.query("systems").withIndex("by_workspace", (q) => q.eq("workspaceId", w)).take(2000)) {
+        for (const p of await ctx.db.query("system_presence").withIndex("by_system", (q) => q.eq("systemId", system._id)).take(500)) {
+          if (p.userId !== u) continue;
+          await ctx.db.delete(p._id);
           count += 1;
         }
       }
@@ -289,7 +355,10 @@ const change = v.union(
   v.null(),
   v.object({ kind: v.literal("removed"), subject: v.string(), role, reason: v.union(v.literal("removed"), v.literal("left")) }),
   v.object({ kind: v.literal("role_changed"), subject: v.string(), role }),
-  v.object({ kind: v.literal("erased"), subject: v.string() })
+  v.object({ kind: v.literal("erased"), subject: v.string() }),
+  v.object({ kind: v.literal("org_ended"), reason: v.union(v.literal("installation_removed"), v.literal("organization_deleted")) }),
+  v.object({ kind: v.literal("agent_stopped"), agentId: v.string(), block: v.union(v.literal("revoked"), v.literal("govern_deleted"), v.literal("govern_status")), at: v.union(v.number(), v.null()) }),
+  v.object({ kind: v.literal("agent_active"), agentId: v.string(), at: v.union(v.number(), v.null()) })
 );
 
 export const applyMemberEvent = mutation({

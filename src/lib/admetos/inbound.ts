@@ -5,8 +5,9 @@
 // subscriptions that deliver the events; src/app/api/auth/admetos/events/route.ts
 // is the endpoint.
 //
-// Pipes consumes three Accounts events, so a person removed from an org loses
-// its workspace the moment Accounts says so, not when their session runs out:
+// Pipes consumes Accounts' lifecycle events and Govern's agent events, so
+// access Admetos ends, ends here the moment it says so, not when a session or
+// a five-minute agent token runs out:
 //
 //   com.admetos.accounts.member.removed       their membership in the workspace
 //     mirroring the org ends, with the Admetos sessions opened in it and the
@@ -14,7 +15,18 @@
 //   com.admetos.accounts.member.role_changed  an existing membership there gets
 //     the role signing in would give; never a new one
 //   com.admetos.accounts.person.erased        they deleted their Admetos
-//     account: the removal above, then their personal data is erased
+//     account: they are refused at sign-in from then on, every Admetos session
+//     of theirs ends, the removal above, then their personal data is erased
+//   com.admetos.accounts.installation.removed Pipes (appId `pipes` only) was
+//     removed from the org: the workspace's Admetos sessions end and agent
+//     tokens for the org are refused until someone signs in through it again
+//   com.admetos.accounts.organization.deleted the same, and every membership
+//     of the workspace ends as member.removed ends one
+//   com.admetos.accounts.agent.revoked        that agent's tokens for the org
+//     are refused for good
+//   com.admetos.govern.agent.deleted          the same
+//   com.admetos.govern.agent.status_changed   refused while Govern says it is
+//     anything but active; Govern saying active again lifts only that refusal
 //
 // and one more that is not about a member: com.admetos.accounts.signing_key.retired
 // (ADR 0028), an Accounts signing key that may be stolen, whose kid Pipes then
@@ -26,16 +38,35 @@
 // at rest. Without both the endpoint answers 404 and nothing subscribes.
 
 import { admetosBusConfig, type AdmetosBusConfig } from "./bus";
+import { ADMETOS_APP_ID } from "./config";
 
 export const MEMBER_REMOVED = "com.admetos.accounts.member.removed";
 export const MEMBER_ROLE_CHANGED = "com.admetos.accounts.member.role_changed";
 export const PERSON_ERASED = "com.admetos.accounts.person.erased";
+export const INSTALLATION_REMOVED = "com.admetos.accounts.installation.removed";
+export const ORGANIZATION_DELETED = "com.admetos.accounts.organization.deleted";
+export const AGENT_REVOKED = "com.admetos.accounts.agent.revoked";
+export const GOVERN_AGENT_STATUS_CHANGED = "com.admetos.govern.agent.status_changed";
+export const GOVERN_AGENT_DELETED = "com.admetos.govern.agent.deleted";
 /** Published in every workspace with `{kid}` alone (no `data.org`): the signature against the org's subscription is what makes it trusted. */
 export const SIGNING_KEY_RETIRED = "com.admetos.accounts.signing_key.retired";
 /** What Pipes subscribes to, one subscription per type per org. Must equal the manifest's `events.subscribes`. */
-export const CONSUMED_EVENT_TYPES = [MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED, SIGNING_KEY_RETIRED] as const;
+export const CONSUMED_EVENT_TYPES = [
+  MEMBER_REMOVED,
+  MEMBER_ROLE_CHANGED,
+  PERSON_ERASED,
+  SIGNING_KEY_RETIRED,
+  INSTALLATION_REMOVED,
+  ORGANIZATION_DELETED,
+  AGENT_REVOKED,
+  GOVERN_AGENT_STATUS_CHANGED,
+  GOVERN_AGENT_DELETED
+] as const;
 
 const ACCOUNTS_SOURCE = "adm://accounts";
+const GOVERN_SOURCE = "adm://govern";
+/** An agent as Accounts and Govern name it. A registry change named by DID is not about an agent Pipes sees. */
+const AGENT_ID = /^agt_[A-Za-z0-9_]{8,64}$/;
 const ROLES = ["owner", "admin", "member"] as const;
 export type OrgRole = (typeof ROLES)[number];
 
@@ -166,6 +197,8 @@ export type InboundEnvelope = {
   source: string;
   orgid: string;
   subject?: string;
+  /** The envelope's `time`, in ms; absent when missing or unreadable. */
+  time?: number;
   data: Record<string, unknown>;
 };
 
@@ -186,7 +219,8 @@ export function parseEnvelope(rawBody: string): InboundEnvelope | null {
   if (e.specversion !== "1.0" || !id || !type || !source || !orgid) return null;
   const data = e.data && typeof e.data === "object" && !Array.isArray(e.data) ? (e.data as Record<string, unknown>) : {};
   const subject = str(e.subject);
-  return { id, type, source, orgid, ...(subject ? { subject } : {}), data };
+  const time = typeof e.time === "string" ? Date.parse(e.time) : NaN;
+  return { id, type, source, orgid, ...(subject ? { subject } : {}), ...(Number.isFinite(time) ? { time } : {}), data };
 }
 
 export type MemberChange =
@@ -214,6 +248,40 @@ export function memberChange(e: InboundEnvelope): MemberChange | null {
   return { kind: "removed", subject: d.userId, role, reason: d.reason };
 }
 
+/** Why an agent's tokens are refused: revoked or deleted is for good; a Govern status lasts until Govern says active. */
+export type AgentBlockReason = "revoked" | "govern_deleted" | "govern_status";
+
+/** Everything a consumed event can ask of Pipes, besides retiring a key. */
+export type LifecycleChange =
+  | MemberChange
+  | { kind: "org_ended"; reason: "installation_removed" | "organization_deleted" }
+  | { kind: "agent_stopped"; agentId: string; block: AgentBlockReason; at: number | null }
+  | { kind: "agent_active"; agentId: string; at: number | null };
+
+/**
+ * What any consumed event asks, or null (acknowledge, change nothing).
+ * Accounts events come from Accounts and name the envelope's org in
+ * `data.org`; an uninstall is about Pipes only when its appId is `pipes`;
+ * Govern events come from Govern; an agent is named by its `agt_` id.
+ */
+export function lifecycleChange(e: InboundEnvelope): LifecycleChange | null {
+  if (e.type === GOVERN_AGENT_STATUS_CHANGED || e.type === GOVERN_AGENT_DELETED) {
+    if (e.source !== GOVERN_SOURCE && !e.source.startsWith(`${GOVERN_SOURCE}/`)) return null;
+    const agentId = typeof e.data.agentId === "string" ? e.data.agentId : (e.subject ?? "");
+    if (!AGENT_ID.test(agentId)) return null;
+    const at = e.time ?? null;
+    if (e.type === GOVERN_AGENT_DELETED) return { kind: "agent_stopped", agentId, block: "govern_deleted", at };
+    if (typeof e.data.status !== "string" || !e.data.status) return null;
+    return e.data.status === "active" ? { kind: "agent_active", agentId, at } : { kind: "agent_stopped", agentId, block: "govern_status", at };
+  }
+  if (e.type !== INSTALLATION_REMOVED && e.type !== ORGANIZATION_DELETED && e.type !== AGENT_REVOKED) return memberChange(e);
+  if (e.source !== ACCOUNTS_SOURCE || e.data.org !== e.orgid) return null;
+  if (e.type === ORGANIZATION_DELETED) return { kind: "org_ended", reason: "organization_deleted" };
+  if (e.type === INSTALLATION_REMOVED) return e.data.appId === ADMETOS_APP_ID ? { kind: "org_ended", reason: "installation_removed" } : null;
+  const agentId = typeof e.data.agentId === "string" ? e.data.agentId : "";
+  return AGENT_ID.test(agentId) ? { kind: "agent_stopped", agentId, block: "revoked", at: e.time ?? null } : null;
+}
+
 /**
  * The kid a signing_key.retired event retires, or null: not from Accounts, no
  * kid, or a subject naming another key. No `data.org` check: the payload has
@@ -237,7 +305,7 @@ export interface InboundStore {
   /** Sealed secrets of this org's subscriptions. */
   sealedSecrets(orgId: string): Promise<Array<{ subscriptionId: string; sealedSecret: string }>>;
   /** Record (org, event id) and apply the change (null: acknowledge and ignore) in one transaction; a recorded event is a duplicate. */
-  apply(input: { issuer: string; orgId: string; eventId: string; type: string; change: MemberChange | null }): Promise<ApplyResult>;
+  apply(input: { issuer: string; orgId: string; eventId: string; type: string; change: LifecycleChange | null }): Promise<ApplyResult>;
   /** Refuse a retired signing key's kid at once. Runs before `apply`, so a store failure cannot delay it. */
   forgetSigningKey?(kid: string): void;
 }
@@ -264,6 +332,6 @@ export async function receiveDelivery(
   const retired = retiredSigningKey(e);
   if (retired) store.forgetSigningKey?.(retired);
   // Database trouble throws: the route answers 5xx and the bus retries.
-  const r = await store.apply({ issuer: cfg.issuer, orgId: e.orgid, eventId: e.id, type: e.type, change: memberChange(e) });
+  const r = await store.apply({ issuer: cfg.issuer, orgId: e.orgid, eventId: e.id, type: e.type, change: lifecycleChange(e) });
   return { status: 204, outcome: r.outcome };
 }

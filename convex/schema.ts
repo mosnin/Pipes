@@ -15,6 +15,8 @@ export default defineSchema({
     slug: v.string(),
     plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
     admetosOrgId: v.optional(v.string()),
+    // Pipes was removed from the org, or the org deleted; cleared by the next sign-in through it.
+    admetosEndedAt: v.optional(v.number()),
     createdAt: v.string(),
     updatedAt: v.string()
   }).index("by_owner", ["ownerId"]).index("by_admetos_org", ["admetosOrgId"]).index("by_slug", ["slug"]),
@@ -448,7 +450,9 @@ export default defineSchema({
     issuer: v.string(),
     subject: v.string(),
     externalId: v.string(),
-    createdAt: v.number()
+    createdAt: v.number(),
+    // person.erased named the subject: never signed in again.
+    erasedAt: v.optional(v.number())
   }).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]),
   admetos_sessions: defineTable({
     issuer: v.string(),
@@ -463,7 +467,7 @@ export default defineSchema({
     expiresAt: v.number(),
     revokedAt: v.union(v.number(), v.null()),
     createdAt: v.number()
-  }).index("by_sid", ["issuer", "sid"]).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]),
+  }).index("by_sid", ["issuer", "sid"]).index("by_subject", ["issuer", "subject"]).index("by_external", ["externalId"]).index("by_workspace", ["workspaceId"]),
   admetos_logout_jtis: defineTable({
     issuer: v.string(),
     jti: v.string(),
@@ -485,6 +489,13 @@ export default defineSchema({
     type: v.string(),
     receivedAt: v.number()
   }).index("by_org_event", ["orgId", "eventId"]),
+  // Admetos agents whose tokens for an org are refused: agent.revoked, Govern's agent events.
+  admetos_agent_blocks: defineTable({
+    orgId: v.string(),
+    agentId: v.string(),
+    reason: v.union(v.literal("revoked"), v.literal("govern_deleted"), v.literal("govern_status")),
+    at: v.number()
+  }).index("by_org_agent", ["orgId", "agentId"]),
   // Events written in the same mutation as the change they announce, drained by
   // convex/admetosOutbox.ts. Rules in src/lib/admetos/outbox.ts.
   admetos_outbox: defineTable({

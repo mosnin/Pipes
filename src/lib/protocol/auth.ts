@@ -48,10 +48,17 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
   return { ctx, services: createBoundedServices(repositories) };
 }
 
+const AGENT_REFUSALS = {
+  no_workspace: "No workspace mirrors this organization.",
+  ended: "Pipes is not installed in this organization.",
+  agent_blocked: "This agent was stopped in Admetos."
+} as const;
+
 /**
  * An agent Govern verified, acting with an Admetos agent token (docs/admetos.md "Agent tokens"). It
  * acts in the workspace that mirrors its org, with the capabilities its scopes grant, and is recorded
- * as `admetos:<agent id>`. Without Admetos configured, or for an org no workspace mirrors, it is refused.
+ * as `admetos:<agent id>`. Without Admetos configured, for an org no workspace mirrors, once Pipes was
+ * removed from the org or the org deleted, or for an agent Admetos revoked or stopped, it is refused.
  */
 async function admetosAgentContext(bearer: string, repositories: ReturnType<typeof createRepositories>): Promise<AppContext> {
   const runtime = await admetosRuntime();
@@ -63,9 +70,12 @@ async function admetosAgentContext(bearer: string, repositories: ReturnType<type
     logAdmetos("agent token refused", error instanceof AgentTokenError ? error.reason : "error");
     throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
   }
-  const workspace = await runtime.value.store.workspaceForOrg(verified.orgId);
-  if (!workspace) throw new ProtocolError("PERMISSION_DENIED", "No workspace mirrors this organization.", 403);
-  return admetosAgentWorkspaceContext(repositories, workspace, verified);
+  const found = await runtime.value.store.agentWorkspace(verified.orgId, verified.agent.id);
+  if (!found.ok) {
+    logAdmetos("agent token refused", found.reason);
+    throw new ProtocolError("PERMISSION_DENIED", AGENT_REFUSALS[found.reason], 403);
+  }
+  return admetosAgentWorkspaceContext(repositories, found.workspace, verified);
 }
 
 /**

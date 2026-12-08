@@ -10,7 +10,7 @@ import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, applyMember
 import { backchannelLogout, completeSignIn, currentSession, safeRelativePath, startSignIn } from "@/lib/admetos/flow";
 import type { Discovery } from "@/lib/admetos/oidc";
 import { admetosSessionDeps } from "@/lib/admetos/server";
-import { dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
+import { agentWorkspaceIn, dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
 import type { DbShape } from "@/lib/convex/store";
 
 const ISSUER = "https://accounts.test";
@@ -94,10 +94,7 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
     endSession: (id) => endSession(repo, id, now()),
     revoke: (input) => revoke(repo, input, now()),
     consumeLogoutToken: (input) => consumeLogoutToken(repo, input, now()),
-    workspaceForOrg: async (orgId) => {
-      const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
-      return workspace ? { id: workspace.id, ownerId: workspace.ownerId } : null;
-    },
+    agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(db, orgId, agentId),
     orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
     applyMemberEvent: (input) => applyMemberEvent(dbMemberRepo(db), input, now()),
     subscriptions: async (orgId) => db.admetosSubscriptions.filter((r) => r.orgId === orgId),

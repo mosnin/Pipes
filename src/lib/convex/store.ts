@@ -10,7 +10,7 @@ import type { OrchestrationStep, ReconciliationRecord, SkillInvocation, SubAgent
 import type { BuilderStrategy, DecisionRecord, MemoryEntry, PatternArtifact, ReusableSubsystemPattern, SessionContinuationRef } from "@/domain/agent_builder/memory";
 import type { EvaluationRecord, LearningArtifact, PatternDemotionRecord, PatternPromotionRecord, SkillPerformanceRecord, StrategyPerformanceRecord } from "@/domain/agent_builder/evaluation";
 import type { ApprovalParticipantRecord, HandoffRecord, ReviewComment, ReviewDecisionRecord, ReviewThread, RevisionRequest, RunReviewer, SharedRunVisibilityState } from "@/domain/agent_builder/collaboration";
-import type { SessionRow } from "@/lib/admetos/core";
+import type { AgentBlockRow, SessionRow } from "@/lib/admetos/core";
 import type { OutboxRow } from "@/lib/admetos/outbox";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
@@ -66,7 +66,8 @@ type PresenceRecord = {
 
 type DbShape = {
   users: Array<{ id: string; externalId: string; email: string; name: string; createdAt: string }>;
-  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string; admetosOrgId?: string }>;
+  /** `admetosEndedAt`: Pipes was removed from the org, or the org deleted, and nobody has signed in through it since. */
+  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string; admetosOrgId?: string; admetosEndedAt?: number }>;
   memberships: Membership[];
   systems: PersistedSystem[];
   nodes: Node[];
@@ -133,13 +134,16 @@ type DbShape = {
   admetosSubscriptions: AdmetosSubscriptionRow[];
   /** (org, event id) of every bus delivery applied, so a redelivery changes nothing. */
   admetosInboundEvents: Array<{ orgId: string; eventId: string; type: string; receivedAt: number }>;
+  /** Admetos agents whose tokens for an org are refused (agent.revoked, Govern's agent events). */
+  admetosAgentBlocks: AgentBlockRow[];
   /** Events written with the change they announce, until the bus has them (src/lib/admetos/outbox.ts). */
   admetosOutbox: OutboxRow[];
 };
 
 export type AdmetosSubscriptionRow = { orgId: string; subscriptionId: string; filter: string; endpoint: string; sealedSecret: string; createdAt: number };
 
-type AdmetosIdentityRow = { issuer: string; subject: string; externalId: string; createdAt: number };
+/** `erasedAt`: person.erased named the subject; they are never signed in again. */
+type AdmetosIdentityRow = { issuer: string; subject: string; externalId: string; createdAt: number; erasedAt?: number };
 
 const createId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -219,6 +223,7 @@ function seed(): DbShape {
     admetosLogoutJtis: [],
     admetosSubscriptions: [],
     admetosInboundEvents: [],
+    admetosAgentBlocks: [],
     admetosOutbox: []
   };
 }
@@ -281,6 +286,7 @@ function readDb(): DbShape {
     admetosLogoutJtis: parsed.admetosLogoutJtis ?? [],
     admetosSubscriptions: parsed.admetosSubscriptions ?? [],
     admetosInboundEvents: parsed.admetosInboundEvents ?? [],
+    admetosAgentBlocks: parsed.admetosAgentBlocks ?? [],
     admetosOutbox: parsed.admetosOutbox ?? []
   };
 }
