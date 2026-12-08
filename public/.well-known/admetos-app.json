@@ -56,6 +56,10 @@
       {
         "type": "com.admetos.pipes.loop.activated",
         "description": "A person activated a loop version"
+      },
+      {
+        "type": "com.admetos.pipes.claim.graded",
+        "description": "A person marked an agent's run wrong"
       }
     ],
     "subscribes": [
@@ -133,6 +137,12 @@
       "is": "document",
       "url": "https://pipes.admetos.org/o/loop_version/{id}",
       "description": "One immutable version of a loop, named by its content hash"
+    },
+    {
+      "kind": "claim",
+      "is": "claim",
+      "url": "https://pipes.admetos.org/o/claim/{id}",
+      "description": "A person marked an agent's run wrong"
     }
   ],
   "mcp": {

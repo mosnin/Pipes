@@ -13,6 +13,8 @@ const STATUS_BY_CODE: Record<string, number> = {
   not_allowed: 403,
   quota_exceeded: 429,
   run_finished: 409,
+  not_completed: 409,
+  already_marked: 409,
   awaiting_approval: 409,
   stale_step: 409,
   not_awaiting_approval: 409,

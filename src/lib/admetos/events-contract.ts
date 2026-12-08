@@ -19,7 +19,9 @@ export const OBJECT_URN_PATTERN = /^urn:admetos:([a-z][a-z0-9-]*[a-z0-9]):([a-z]
 export const EVENT_TYPE_PATTERN = /^com\.admetos\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$/;
 
 export type Link = { rel: LinkRelation; urn: string; is?: UniversalKind; title?: string };
-export type ObjectCard = { is: "document"; title: string; excerpt?: string };
+export type ObjectCard =
+  | { is: "document"; title: string; excerpt?: string }
+  | { is: "claim"; title: string; state: "graded"; due: string; outcome: "refuted" };
 
 /**
  * Pipes' nouns in the shared model, and the one source of truth for the manifest's `objects`.
@@ -35,7 +37,8 @@ export const ADMETOS_OBJECTS = [
   { kind: "run", is: "run", path: "/runs/{id}", description: "One walk of a workflow, with its journal" },
   { kind: "approval_step", is: "work", path: "/o/approval_step/{id}", description: "A run step waiting on a person to decide" },
   { kind: "loop", is: "document", path: "/loops/{id}", description: "A standing objective and the workflow version that pursues it" },
-  { kind: "loop_version", is: "document", path: "/o/loop_version/{id}", description: "One immutable version of a loop, named by its content hash" }
+  { kind: "loop_version", is: "document", path: "/o/loop_version/{id}", description: "One immutable version of a loop, named by its content hash" },
+  { kind: "claim", is: "claim", path: "/o/claim/{id}", description: "A person marked an agent's run wrong" }
 ] as const satisfies readonly { kind: string; is: UniversalKind; path: string; description: string }[];
 export type ObjectKind = (typeof ADMETOS_OBJECTS)[number]["kind"];
 
@@ -51,6 +54,10 @@ export function approvalStepId(runId: string, nodeId: string): string {
 export function locateObject(kind: string, id: string): string | null {
   if (!/^[A-Za-z0-9._~-]{1,128}$/.test(id)) return null;
   if (kind === "loop_version") return null; // needs a lookup: src/app/(app)/o/[kind]/[id]/page.tsx
+  if (kind === "claim") {
+    const runId = /^correction\.reject\.run\.([A-Za-z0-9_~-]{1,100})$/.exec(id)?.[1];
+    return runId ? `/runs/${runId}` : null;
+  }
   if (kind === "approval_step") {
     const runId = id.split(".")[0];
     return runId ? `/runs/${runId}` : null;
@@ -65,7 +72,8 @@ export const ADMETOS_PUBLISHES = [
   { type: "system.archived", description: "A system was archived" },
   { type: "loop.created", description: "A loop was created, as a draft" },
   { type: "loop.version_published", description: "A loop has a new version (not yet active)" },
-  { type: "loop.activated", description: "A person activated a loop version" }
+  { type: "loop.activated", description: "A person activated a loop version" },
+  { type: "claim.graded", description: "A person marked an agent's run wrong" }
 ] as const;
 export type AdmetosChange = (typeof ADMETOS_PUBLISHES)[number]["type"];
 
@@ -88,7 +96,7 @@ export type AdmetosEnvelope = {
   time: string;
   subject: string;
   datacontenttype: "application/json";
-  data: { object: ObjectCard; links?: Link[]; workspaceId: string };
+  data: { object: ObjectCard; links?: Link[]; workspaceId: string } & Record<string, unknown>;
   orgid: string;
   actortype: "system";
   actorid: string;
@@ -110,7 +118,8 @@ export async function envelopeId(time: number, key: string): Promise<string> {
   return ts + r;
 }
 
-export type RecordChange = { change: AdmetosChange; kind: ObjectKind; id: string; card: ObjectCard; links?: Link[]; at: number; version?: string | number };
+/** `data` holds a payload's own fields beside the card (a claim and its verdict); never typed text. */
+export type RecordChange = { change: AdmetosChange; kind: ObjectKind; id: string; card: ObjectCard; links?: Link[]; at: number; version?: string | number; data?: Record<string, unknown> };
 
 export async function buildEnvelope(change: RecordChange, orgId: string, workspaceId: string): Promise<AdmetosEnvelope> {
   const subject = objectUrn(change.kind, change.id);
@@ -123,7 +132,7 @@ export async function buildEnvelope(change: RecordChange, orgId: string, workspa
     time: new Date(change.at).toISOString(),
     subject,
     datacontenttype: "application/json",
-    data: { object: change.card, ...(links.length ? { links } : {}), workspaceId },
+    data: { ...(change.data ?? {}), object: change.card, ...(links.length ? { links } : {}), workspaceId },
     orgid: orgId,
     actortype: "system",
     actorid: ADMETOS_APP_ID
