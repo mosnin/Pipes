@@ -50,6 +50,18 @@ contains only legal wires".
 **Rule P2 (material fan-out).** A material output feeds at most one input.
 Same module and test.
 
+**Rule P3 (drains).** A material input may be marked a **drain**: the rate it
+is fed at is material leaving the system, as an S1 outflow port is (the
+adapter marks outflow ports this way). A drain is fed only from outside the
+diagram, by an outer input that is itself a drain; a box's material output
+never feeds another box's drain, and an outer drain never feeds an ordinary
+input. Only material inputs may be drains. Without P3 the same material would
+count as leaving twice, or as arriving when it leaves, and L6 would fail.
+Module: `src/domain/systemgraph/wiring.ts` (`checkDrain`). Tests: a refusal
+test in `systemgraph-ports.test.ts`, and the L6 property, which wires drains
+both ways and checks that P3 refuses exactly the box-fed ones and the books
+balance on every diagram it accepts.
+
 ## 2. A system is an open dynamical system
 
 Following Vagner, Spivak and Lerman (dossier §4.1), a **system** with interface
@@ -131,8 +143,8 @@ fast-check, seed 20261208):
 | L2 associativity | `(Φ ∘ₖ Ψ) ∘ⱼ Θ = Φ ∘ₖ (Ψ ∘ⱼ' Θ)` as diagrams, where `j'` is `j` renumbered. | "associativity of substitution" |
 | L3 equivariance | Renumbering the inner boxes and permuting the systems to match gives the same composite. | "equivariance" |
 | L4 algebra | `Φ ∘ₖ Ψ` filled with systems equals `Φ` filled with `Ψ`'s composite in box `k`, as trajectories for every input sequence. This is "nested equals flattened". | "nested simulation equals flattened simulation" |
-| L5 typing | Every composite of legal diagrams is legal (P1, P2 hold after substitution). | "composition preserves typing" |
-| L6 conservation | Over one composite step of length `dt`, the material held inside changes by `dt` times (material in minus material out across the outer ports, plus the net flow from clouds inside any box), up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). Held material counts stocks and material in transit inside delays. | "material is conserved through composition" |
+| L5 typing | Every composite of legal diagrams is legal (P1, P2, P3 hold after substitution). | "composition preserves typing" |
+| L6 conservation | Over one composite step of length `dt`, the material held inside changes by `dt` times (material in minus material out across the outer ports, with outer drains counted as out, plus the net flow from clouds inside any box), up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). Held material counts stocks and material in transit inside delays. | "material is conserved through composition" |
 
 **Material ports carry rates.** A value on a material port is a rate per unit
 of time (tasks per week, say), never an amount per step; this is the system

@@ -14,7 +14,7 @@ import type { Signals, System } from "./system";
  * - `info_in` becomes an information input: the bound auxiliary or constant
  *   takes the input's value for the step.
  * - `inflow` becomes a material input: a rate added to the bound stock.
- * - `outflow` becomes a material input too: the rate the outer flow drains the
+ * - `outflow` becomes a material input marked `drain` (rule P3): the rate the outer flow drains the
  *   bound stock at, set outside the system, so it is subtracted.
  * - `info_out` becomes an information output: the bound variable's value.
  *   The readout must depend on state alone, so an output whose value depends,
@@ -86,7 +86,7 @@ export function fromDynamics(node: SystemNode, opts: AdaptOptions = {}): Adapted
 
   const rate = (p: { binds: string }) => multiply(unitOf(p.binds), raise(timeUnit, -1));
   const iface = {
-    inputs: [...infoIn.map((p) => portType(p.id, "information", unitOf(p.binds))), ...inflow.map((p) => portType(p.id, "material", rate(p))), ...outflow.map((p) => portType(p.id, "material", rate(p)))],
+    inputs: [...infoIn.map((p) => portType(p.id, "information", unitOf(p.binds))), ...inflow.map((p) => portType(p.id, "material", rate(p))), ...outflow.map((p): PortType => ({ ...portType(p.id, "material", rate(p)), drain: true }))],
     outputs: infoOut.map((p) => portType(p.id, "information", unitOf(p.binds)))
   };
 

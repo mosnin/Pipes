@@ -54,7 +54,7 @@ function dims(v: unknown, path: string): Dimensions {
 function port(v: unknown, path: string): PortType {
   const o = record(v, path);
   if (!WIRE_KINDS.includes(o.kind as WireKind)) fail(`${path}.kind`, `must be one of ${WIRE_KINDS.join(", ")}`);
-  return { name: text(o.name, `${path}.name`, 64), kind: o.kind as WireKind, unit: dims(o.unit, `${path}.unit`), schema: schema(o.schema, `${path}.schema`) };
+  return { name: text(o.name, `${path}.name`, 64), kind: o.kind as WireKind, unit: dims(o.unit, `${path}.unit`), schema: schema(o.schema, `${path}.schema`), ...(o.drain === undefined ? {} : o.drain === true ? { drain: true as const } : fail(`${path}.drain`, "must be true when present")) };
 }
 
 function iface(v: unknown, path: string): Interface {

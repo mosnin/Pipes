@@ -107,7 +107,10 @@ export function randomInterface(r: Rng): Interface {
     if (material && r.chance(0.5)) out.push({ name: `${prefix}${out.length}`, ...MATERIAL });
     return out;
   };
-  return { inputs: ports("x", 2, true), outputs: ports("y", 2, true) };
+  const inputs = ports("x", 2, true);
+  // Sometimes an outer drain too: material taken out from outside (rule P3).
+  if (r.chance(0.3)) inputs.push({ name: `x${inputs.length}`, ...MATERIAL, drain: true });
+  return { inputs, outputs: ports("y", 2, true) };
 }
 
 export const diagrams = (maxBoxes = 3) => seeds.map((s) => randomDiagram(rng(s), randomInterface(rng(s ^ 0x5bd1e995)), maxBoxes));
@@ -153,7 +156,7 @@ export function randomMachine(r: Rng, iface: Interface, dt = 1): System<MachineS
       let flow = 0;
       for (const p of iface.inputs) {
         h = (h * 13 + code(u[p.name])) % 1_000_003;
-        if (p.kind === "material") flow += u[p.name] as number;
+        if (p.kind === "material") flow += (p.drain ? -1 : 1) * (u[p.name] as number);
       }
       const out = materialOut.length * x.stock * share[x.q];
       return { q: next[x.q][h % K], stock: x.stock + dt * (flow - out) };
