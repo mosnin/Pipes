@@ -22,6 +22,7 @@ export type AuthDeps = {
   secret: string;
   production: boolean;
   sendPasswordReset?: (input: { email: string; name?: string; resetUrl: string }) => Promise<unknown>;
+  sendEmailVerification?: (input: { email: string; name?: string; verifyUrl: string }) => Promise<unknown>;
   auth0?: { clientId: string; clientSecret: string; domain: string };
 };
 
@@ -54,6 +55,16 @@ export function buildAuthOptions(deps: AuthDeps) {
         await security.record({ type: "password.reset", externalId: user.externalId ?? undefined, email: user.email });
       }
     },
+    // A password sign-up proves nothing about the address, so Pipes sends a link that does. Signing
+    // in does not wait for it; accepting an invite does (src/lib/invites/accept.ts).
+    emailVerification: {
+      sendOnSignUp: true,
+      autoSignInAfterVerification: true,
+      expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user, url }: { user: { email: string; name?: string }; url: string }) => {
+        await deps.sendEmailVerification?.({ email: user.email, name: user.name, verifyUrl: url });
+      }
+    },
     session: {
       ...authSchemaOptions.session,
       // The longest any workspace allows; each workspace's own idle limit is applied per request (getServerApp).
@@ -72,6 +83,7 @@ export function buildAuthOptions(deps: AuthDeps) {
         "/sign-in/email": { window: 15 * 60, max: 30 },
         "/sign-up/email": { window: 15 * 60, max: 10 },
         "/request-password-reset": { window: 15 * 60, max: 5 },
+        "/send-verification-email": { window: 15 * 60, max: 5 },
         "/reset-password": { window: 15 * 60, max: 10 },
         "/change-password": { window: 15 * 60, max: 10 }
       },

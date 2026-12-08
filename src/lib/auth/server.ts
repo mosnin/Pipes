@@ -31,6 +31,7 @@ async function createAuth() {
     secret,
     production: env.NODE_ENV === "production",
     sendPasswordReset: (input) => getEmailService().sendPasswordReset(input),
+    sendEmailVerification: (input) => getEmailService().sendEmailVerification(input),
     auth0: runtimeFlags.hasAuth0 ? { clientId: env.AUTH0_CLIENT_ID!, clientSecret: env.AUTH0_CLIENT_SECRET!, domain: env.AUTH0_DOMAIN! } : undefined
   });
   const auth = betterAuth(options);

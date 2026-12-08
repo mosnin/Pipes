@@ -5,6 +5,8 @@ import type { createBoundedServices } from "@/domain/services/bounded";
 import type { WorkflowServices } from "@/domain/workflow";
 import type { Loop } from "@/domain/loops/types";
 import { ensureSystemInWorkspace } from "@/lib/api/workflow";
+import { AgentToolService } from "@/domain/services/agent_tools";
+import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -64,6 +66,7 @@ const loopSummary = (loop: Loop) => ({ id: loop.id, name: loop.name, systemId: l
 const LOOP_VERSION_HELP =
   'A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: "manual" } or { type: "schedule", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one.';
 
+const GRAPH_ACTIONS = ["addNode", "updateNode", "deleteNode", "addPipe", "deletePipe"] as const;
 const SCOPE_HELP = 'private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.';
 const scopeArg = (description: string) => ({ type: "string", enum: ["private", "team", "workflow"], description });
 const scopeList = (value: unknown): MemoryScope[] | undefined => (Array.isArray(value) ? value.filter((v): v is MemoryScope => v === "private" || v === "team" || v === "workflow") : undefined);
@@ -249,6 +252,76 @@ export const MCP_TOOLS: McpTool[] = [
     inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => tc.services.schema.export(tc.ctx, await ownedSystem(tc, args.systemId))
+  },
+  {
+    name: "import_workflow",
+    title: "Import a workflow",
+    description: "Create a new workflow from a pipes_schema_v1 document, such as one export_workflow returned. Returns the new workflow id.",
+    capability: "import:write",
+    effect: "write",
+    inputSchema: obj({ schema: str("The pipes_schema_v1 document, as a JSON string.") }, ["schema"]),
+    handler: async (args, tc) => {
+      if (tc.ctx.systemScope) throw new ProtocolError("SCOPE_VIOLATION", "A token scoped to one workflow cannot create another.", 403);
+      const raw = typeof args.schema === "object" && args.schema ? JSON.stringify(args.schema) : String(args.schema ?? "");
+      try { JSON.parse(raw); } catch { throw new RunError("bad_request", "schema must be a JSON document."); }
+      return tc.services.importExport.importSchema(tc.ctx, raw, "new");
+    }
+  },
+  {
+    name: "create_workflow_version",
+    title: "Save a named version",
+    description: "Save the workflow's current design as a named version in its history.",
+    capability: "versions:write",
+    effect: "write",
+    inputSchema: obj({ systemId: str("The workflow id."), name: str("A name for the version.") }, ["systemId"]),
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      await tc.services.versions.create(tc.ctx, systemId, String(args.name ?? "").trim() || "MCP snapshot");
+      return { ok: true };
+    }
+  },
+  {
+    name: "edit_workflow_graph",
+    title: "Edit a workflow's steps",
+    description: "Change one thing in a workflow's design: add, rename or delete a step, or add or delete a connection between two steps. Deleting cannot be undone except by restoring a version.",
+    capability: "graph:write",
+    effect: "destructive",
+    inputSchema: obj({
+      systemId: str("The workflow id."),
+      action: { type: "string", enum: [...GRAPH_ACTIONS], description: "What to change." },
+      nodeId: str("The step, for updateNode and deleteNode."),
+      pipeId: str("The connection, for deletePipe."),
+      fromNodeId: str("The step a new connection leaves, for addPipe."),
+      toNodeId: str("The step a new connection enters, for addPipe."),
+      type: { type: "string", enum: [...nodeTypeValues], description: "The step type, for addNode. Defaults to Action." },
+      title: str("The step title, for addNode and updateNode."),
+      description: str("The step description, for addNode and updateNode.")
+    }, ["systemId", "action"]),
+    annotations: { destructiveHint: true },
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      const action = String(args.action ?? "");
+      if (!(GRAPH_ACTIONS as readonly string[]).includes(action)) throw new RunError("bad_request", `action must be one of ${GRAPH_ACTIONS.join(", ")}.`);
+      const bundle = await tc.services.systems.getBundle(tc.ctx, systemId);
+      const nodeIn = (id: unknown) => bundle.nodes.some((n) => n.id === id);
+      if ((action === "updateNode" || action === "deleteNode") && !nodeIn(args.nodeId)) throw new RunError("not_found", "Step not found in this workflow.");
+      if (action === "addPipe" && !(nodeIn(args.fromNodeId) && nodeIn(args.toNodeId))) throw new RunError("not_found", "Both steps must be in this workflow.");
+      if (action === "deletePipe" && !bundle.pipes.some((p) => p.id === args.pipeId)) throw new RunError("not_found", "Connection not found in this workflow.");
+      if (action === "addNode" && !String(args.title ?? "").trim()) throw new RunError("bad_request", "title is required for addNode.");
+      if (args.type !== undefined && !(nodeTypeValues as readonly string[]).includes(String(args.type))) throw new RunError("bad_request", "Unknown step type.");
+      const result = await tc.services.graph.mutate(tc.ctx, { action, systemId, nodeId: args.nodeId, pipeId: args.pipeId, fromNodeId: args.fromNodeId, toNodeId: args.toNodeId, type: args.type ?? "Action", title: args.title, description: args.description });
+      return { ok: true, id: typeof result === "string" ? result : undefined };
+    }
+  },
+  {
+    name: "validate_workflow",
+    title: "Check a workflow",
+    description: "Check a workflow's design for problems, such as steps with nothing connected or no way to finish, before running it.",
+    capability: "validation:read",
+    effect: "read",
+    inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => new AgentToolService(tc.repositories).runTool(tc.ctx, await ownedSystem(tc, args.systemId), "get_validation_report", {})
   },
   {
     name: "list_skills",

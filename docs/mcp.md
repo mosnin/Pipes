@@ -37,6 +37,10 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 | `connections:secrets` | step payloads include connection headers (never implied by `systems:write`) |
 | `templates:read`, `templates:instantiate` | `list_templates`, `create_workflow_from_template` |
 | `schema:read` | `export_workflow` |
+| `import:write` | `import_workflow` |
+| `versions:write` | `create_workflow_version` |
+| `graph:write` | `edit_workflow_graph` (add, rename or delete a step or a connection) |
+| `validation:read` | `validate_workflow` |
 | `comments:write` | `add_comment` |
 | `memory:read` | `search_memory` |
 | `memory:write` | `remember`, `forget_memory`, and `remember` on `complete_step` |
@@ -113,7 +117,13 @@ curl -s https://<host>/api/mcp \
 Every tool call is audited (`mcp.<tool>`) and metered as usage. Rate limit:
 240 requests a minute per token.
 
-## Legacy endpoint
+## The retired design endpoint
 
-`POST /api/protocol/mcp` with `{ "tool": "...", "input": {} }` still works for
-existing integrations but is not an MCP server. Prefer `/api/mcp`.
+`POST /api/protocol/mcp` (`{ "tool": "...", "input": {} }`) was removed. It was
+not an MCP server, and nothing in Pipes called it. Its tools live here now:
+`list_systems` is `list_workflows`, `get_system` is `get_workflow`,
+`export_system_schema` is `export_workflow`, `instantiate_template` is
+`create_workflow_from_template`, `create_system_from_schema` is
+`import_workflow`, `create_version` is `create_workflow_version`,
+`apply_graph_actions` is `edit_workflow_graph`, and `get_validation_report` is
+`validate_workflow`. `/api/mcp` is the one MCP endpoint.
