@@ -91,8 +91,103 @@
       "is": "document",
       "url": "https://pipes.admetos.org/systems/{id}",
       "description": "A system: the workflow and loops agents follow"
+    },
+    {
+      "kind": "workflow",
+      "is": "document",
+      "url": "https://pipes.admetos.org/systems/{id}",
+      "description": "A workflow agents walk, step by step"
+    },
+    {
+      "kind": "run",
+      "is": "run",
+      "url": "https://pipes.admetos.org/runs/{id}",
+      "description": "One walk of a workflow, with its journal"
+    },
+    {
+      "kind": "approval_step",
+      "is": "work",
+      "url": "https://pipes.admetos.org/o/approval_step/{id}",
+      "description": "A run step waiting on a person to decide"
     }
   ],
+  "mcp": {
+    "url": "https://pipes.admetos.org/api/mcp",
+    "tools": [
+      {
+        "name": "list_workflows",
+        "effect": "read"
+      },
+      {
+        "name": "get_workflow",
+        "effect": "read"
+      },
+      {
+        "name": "start_run",
+        "effect": "write"
+      },
+      {
+        "name": "get_current_step",
+        "effect": "read"
+      },
+      {
+        "name": "complete_step",
+        "effect": "write"
+      },
+      {
+        "name": "get_run",
+        "effect": "read"
+      },
+      {
+        "name": "get_run_events",
+        "effect": "read"
+      },
+      {
+        "name": "list_runs",
+        "effect": "read"
+      },
+      {
+        "name": "cancel_run",
+        "effect": "destructive"
+      },
+      {
+        "name": "list_templates",
+        "effect": "read"
+      },
+      {
+        "name": "create_workflow_from_template",
+        "effect": "write"
+      },
+      {
+        "name": "export_workflow",
+        "effect": "read"
+      },
+      {
+        "name": "list_skills",
+        "effect": "read"
+      },
+      {
+        "name": "get_skill",
+        "effect": "read"
+      },
+      {
+        "name": "search_memory",
+        "effect": "read"
+      },
+      {
+        "name": "remember",
+        "effect": "write"
+      },
+      {
+        "name": "forget_memory",
+        "effect": "destructive"
+      },
+      {
+        "name": "add_comment",
+        "effect": "write"
+      }
+    ]
+  },
   "categories": [
     "Infrastructure"
   ]

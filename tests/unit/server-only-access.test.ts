@@ -15,7 +15,7 @@ const WRONG = "w".repeat(40);
 /** A registered Convex function: the handler the server runs, and its argument validator. */
 type Fn = { isPublic?: boolean; exportArgs: () => string; _handler: (ctx: unknown, args: Record<string, unknown>) => Promise<unknown> };
 const functions = Object.entries({ ...appFunctions, ...admetosFunctions, ...documentFunctions } as Record<string, unknown>).filter(
-  (entry): entry is [string, Fn] => typeof entry[1] === "function" && (entry[1] as Fn).isPublic === true
+  (entry): entry is [string, Fn] => typeof entry[1] === "function" && (entry[1] as unknown as Fn).isPublic === true
 );
 
 /** Convex's registered-function types hide `args` and `handler`, which these tests call directly. */

@@ -84,8 +84,14 @@ the events below and the objects Pipes shares. The unit test validates it agains
 `AppManifest` from `@admetos/contracts` when that package is checked out beside
 this repo (or `ADMETOS_CONTRACTS_DIR` points at it).
 
-Pipes does not declare an MCP server to the Admetos gateway: its MCP and protocol
-API take agent tokens, not person tokens from the gateway.
+`mcp.url` is `/api/mcp`, and `mcp.tools` names every tool it serves with its
+effect (Admetos ADR 0025): `read`, `write` (Pipes can change it back), or
+`destructive` (`cancel_run`, `forget_memory`). The effect lives on each tool in
+`src/lib/mcp/tools.ts`, which also meters every non-read tool as a write, and
+`tests/unit/admetos-mcp-manifest.test.ts` holds the manifest equal to the
+route's `tools/list`. The gateway treats a tool the manifest leaves out as
+destructive and irreversible, so a new tool is declared in the same change. The
+older design API at `/api/protocol/mcp` is not declared.
 
 ## Agent tokens
 
@@ -120,6 +126,12 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 | Kind | Universal kind | Opens at |
 |---|---|---|
 | system | document | `/systems/{id}` |
+| workflow | document | `/systems/{id}` (a workflow is its system as agents walk it) |
+| run | run | `/runs/{id}` |
+| approval_step | work | `/o/approval_step/{id}`, id `<runId>.<nodeId>`, opens the run |
+
+`ADMETOS_OBJECTS` in `src/lib/admetos/events-contract.ts` is the one list; the
+manifest test fails if the two disagree.
 
 The page itself does not check access. Its data comes from `/api/systems/{id}`,
 and every service that takes a system, node, pipe, version, run, session,

@@ -22,13 +22,38 @@ export type Link = { rel: LinkRelation; urn: string; is?: UniversalKind; title?:
 export type ObjectCard = { is: "document"; title: string; excerpt?: string };
 
 /**
- * Pipes' nouns in the shared model. A system is the workflow an agent follows: a document. Its
- * page checks workspace access.
+ * Pipes' nouns in the shared model, and the one source of truth for the manifest's `objects`.
+ * A system is the design; a workflow is the same record as agents walk it (the run tools take its
+ * system id), so both open the system page. A run is one walk of a workflow. An approval step is a
+ * run waiting on a person at one step: its id is `<runId>.<nodeId>` (`approvalStepId`), and
+ * `/o/approval_step/{id}` opens the run. Every page checks workspace access itself.
  */
 export const ADMETOS_OBJECTS = [
-  { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" }
+  { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" },
+  { kind: "workflow", is: "document", path: "/systems/{id}", description: "A workflow agents walk, step by step" },
+  { kind: "run", is: "run", path: "/runs/{id}", description: "One walk of a workflow, with its journal" },
+  { kind: "approval_step", is: "work", path: "/o/approval_step/{id}", description: "A run step waiting on a person to decide" }
 ] as const satisfies readonly { kind: string; is: UniversalKind; path: string; description: string }[];
 export type ObjectKind = (typeof ADMETOS_OBJECTS)[number]["kind"];
+
+/** The id of the approval a run waits on at one step. */
+export function approvalStepId(runId: string, nodeId: string): string {
+  return `${runId}.${nodeId}`;
+}
+
+/**
+ * Where an object opens inside Pipes, or null for a kind Pipes does not declare. Never checks
+ * access: the page it names does.
+ */
+export function locateObject(kind: string, id: string): string | null {
+  if (!/^[A-Za-z0-9._~-]{1,128}$/.test(id)) return null;
+  if (kind === "approval_step") {
+    const runId = id.split(".")[0];
+    return runId ? `/runs/${runId}` : null;
+  }
+  const object = ADMETOS_OBJECTS.find((o) => o.kind === kind);
+  return object ? object.path.replace("{id}", id) : null;
+}
 
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [

@@ -2,15 +2,12 @@ import { NextResponse } from "next/server";
 import { RunError } from "@/domain/runs/engine";
 import { createWorkflowServices } from "@/domain/workflow";
 import { env } from "@/lib/env";
-import { MCP_TOOLS, toolDescriptors } from "@/lib/mcp/tools";
+import { MCP_TOOLS, WRITE_TOOLS, toolDescriptors } from "@/lib/mcp/tools";
 import { getProtocolContext } from "@/lib/protocol/auth";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { hasCapability } from "@/lib/protocol/tokens";
 import { createSwitchService } from "@/domain/rails/switches";
 import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
-
-/** Tools that change runs, metered against the token's write limit. */
-const WRITE_TOOLS = new Set(["start_run", "complete_step", "cancel_run", "add_comment", "create_workflow_from_template", "remember", "forget_memory"]);
 
 /**
  * The Pipes MCP server (Streamable HTTP, JSON responses).

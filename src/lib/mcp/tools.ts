@@ -11,6 +11,8 @@ import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 type Services = ReturnType<typeof createBoundedServices>;
 export type ToolContext = { ctx: AppContext; services: Services; workflow: WorkflowServices; repositories: RepositorySet };
 
+export type ToolEffect = "read" | "write" | "destructive" | "external";
+
 type JsonSchema = { type: "object"; properties: Record<string, unknown>; required?: string[]; additionalProperties?: boolean };
 
 export type McpTool = {
@@ -18,6 +20,12 @@ export type McpTool = {
   title: string;
   description: string;
   capability: AgentCapability;
+  /**
+   * What a call does, as the Admetos manifest declares it (ADR 0025): read,
+   * write (Pipes can change it back), destructive (it cannot) or external.
+   * The gateway trusts only the manifest, and a test holds the two equal.
+   */
+  effect: ToolEffect;
   inputSchema: JsonSchema;
   annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean; idempotentHint?: boolean };
   handler: (args: Record<string, any>, tc: ToolContext) => Promise<unknown>;
@@ -55,6 +63,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List workflows",
     description: "List the workflows (systems) in this workspace. Use a workflow's id with start_run or get_workflow.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async (_args, tc) => {
@@ -67,6 +76,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a workflow",
     description: "Get a workflow's steps, routes and per-step instructions, so you can understand the procedure before running it.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -81,6 +91,7 @@ export const MCP_TOOLS: McpTool[] = [
     description:
       "Start running a workflow. Returns the first step to do. Then loop: do the step, call complete_step, and follow the next step it returns until the run is completed.",
     capability: "runs:write",
+    effect: "write",
     inputSchema: obj(
       {
         systemId: str("The workflow id."),
@@ -100,6 +111,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get the current step",
     description: "Get the step a run is on now: its instructions, how to tell it is done, skills and connections to use, and the routes out of it.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id.") }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -113,6 +125,7 @@ export const MCP_TOOLS: McpTool[] = [
     description:
       'Report the result of the current step. outcome is "success", "failure", "retry", or the label of a route. When a step has several routes, pass the route label as outcome or a pipe id as next. Returns the next step.',
     capability: "runs:write",
+    effect: "write",
     inputSchema: obj(
       {
         runId: str("The run id."),
@@ -146,6 +159,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a run",
     description: "Get a run's status and the full record of steps taken so far.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id.") }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -159,6 +173,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a run's journal",
     description: "Get a run's journal: every change to the run in order, with who made it and when. Use afterSeq to read only what happened since you last looked, for example after reconnecting.",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ runId: str("The run id."), afterSeq: { type: "integer", minimum: 0, description: "Only events after this sequence number." } }, ["runId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -172,6 +187,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List runs",
     description: "List recent runs, optionally for one workflow or with one status (running, waiting_approval, completed, failed, canceled).",
     capability: "runs:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("Only runs of this workflow."), status: str("Only runs with this status.") }),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -184,6 +200,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Cancel a run",
     description: "Stop a run that should not continue.",
     capability: "runs:write",
+    effect: "destructive",
     inputSchema: obj({ runId: str("The run id."), reason: str("Why it was canceled.") }, ["runId"]),
     annotations: { destructiveHint: true },
     handler: async (args, tc) => {
@@ -197,6 +214,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List templates",
     description: "List starter workflow templates.",
     capability: "templates:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async (_args, tc) => tc.services.templates.list()
@@ -206,6 +224,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Create a workflow from a template",
     description: "Create a new workflow from a template id returned by list_templates.",
     capability: "templates:instantiate",
+    effect: "write",
     inputSchema: obj({ templateId: str("The template id."), name: str("Name for the new workflow.") }, ["templateId"]),
     handler: async (args, tc) => tc.services.templates.instantiate(tc.ctx, String(args.templateId), args.name)
   },
@@ -214,6 +233,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Export a workflow",
     description: "Export a workflow as a portable pipes_schema_v1 document.",
     capability: "schema:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => tc.services.schema.export(tc.ctx, await ownedSystem(tc, args.systemId))
@@ -223,6 +243,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "List skills",
     description: "List the procedures Pipes ships for agents working inside it: walking a run, reporting a step, choosing a route, recovering from a refusal, remembering facts, reviewing and designing workflows. Load one with get_skill before a task it covers.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({}),
     annotations: { readOnlyHint: true },
     handler: async () => ({ skills: listSkills().map((s) => ({ name: s.name, description: s.description, triggers: s.triggers, tools: s.tools })) })
@@ -232,6 +253,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Get a skill",
     description: "Read one skill's full procedure: when to use it, the steps, the rules and how to tell it is done.",
     capability: "systems:read",
+    effect: "read",
     inputSchema: obj({ name: str("The skill name from list_skills, such as walk-a-run.") }, ["name"]),
     annotations: { readOnlyHint: true },
     handler: async (args) => {
@@ -245,6 +267,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Search workflow memory",
     description: `Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. ${SCOPE_HELP} Facts that were replaced or forgotten are not returned.`,
     capability: "memory:read",
+    effect: "read",
     inputSchema: obj({ systemId: str("The workflow id, to include its workflow memory."), query: str("What you want to know, in a few words. Omit for the newest facts."), scopes: { type: "array", items: { type: "string", enum: ["private", "team", "workflow"] }, description: "Which scopes to search. Default: all you can see." }, limit: { type: "integer", minimum: 1, maximum: 50, description: "Default 10." } }),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
@@ -258,6 +281,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Remember a fact",
     description: `Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run ("Acme wants invoices in EUR", not "I am on step 3"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. ${SCOPE_HELP}`,
     capability: "memory:write",
+    effect: "write",
     inputSchema: obj({ scope: scopeArg("Where the fact goes. Default: workflow when systemId is given, otherwise team."), systemId: str("The workflow the fact belongs to, for workflow scope."), text: str("The fact, one sentence."), key: str("Optional. A short name for what the fact is about, such as acme-invoice-currency."), runId: str("Optional. The run that taught you this, for provenance.") }, ["text"]),
     handler: async (args, tc) => {
       const systemId = args.systemId ? await ownedSystem(tc, args.systemId) : undefined;
@@ -272,6 +296,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Forget a fact",
     description: "Mark a fact as no longer true, with a reason. It stops appearing in steps and searches but stays in the memory history. To correct a fact, remember the new one with the same key instead. You can only forget facts you can see.",
     capability: "memory:write",
+    effect: "destructive",
     inputSchema: obj({ factId: str("The fact id, from search_memory or get_current_step."), reason: str("Why it no longer holds.") }, ["factId"]),
     annotations: { destructiveHint: true, idempotentHint: true },
     handler: async (args, tc) => {
@@ -286,6 +311,7 @@ export const MCP_TOOLS: McpTool[] = [
     title: "Comment on a workflow",
     description: "Leave a comment on a workflow, optionally on one step, for the people who own it.",
     capability: "comments:write",
+    effect: "write",
     inputSchema: obj({ systemId: str("The workflow id."), body: str("The comment."), nodeId: str("The step it is about.") }, ["systemId", "body"]),
     handler: async (args, tc) => {
       const systemId = await ownedSystem(tc, args.systemId);
@@ -294,6 +320,9 @@ export const MCP_TOOLS: McpTool[] = [
     }
   }
 ];
+
+/** Tools that change something, metered against a token's write limit. */
+export const WRITE_TOOLS: ReadonlySet<string> = new Set(MCP_TOOLS.filter((t) => t.effect !== "read").map((t) => t.name));
 
 export function toolDescriptors() {
   return MCP_TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));

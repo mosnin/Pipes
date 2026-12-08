@@ -38,6 +38,11 @@ type RunEvent = {
 | `run.finished` | code, message (a rail ended the run, for example `budget_steps`) |
 | `run.canceled` | reason |
 
+`versionId` is `wfv_` and the content hash of the frozen snapshot
+(`src/domain/runs/version.ts`), so two runs share it only when they ran the
+same nodes, pipes, steps, routes and rails. `versionName` is set only when a
+named version's graph is the graph the run froze.
+
 ## Why it can replay
 
 The run engine (`src/domain/runs/engine.ts`) is a pure function of the

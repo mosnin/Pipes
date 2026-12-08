@@ -10,6 +10,7 @@ import { cancelRun, completeStep, decideApproval, describeCurrentStep, findStart
 import type { Actor, CurrentStep, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { createUsageService, type UsageReporter } from "@/domain/usage/service";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { namedVersionFor, snapshotVersionId } from "./version";
 
 export const RUN_KIND = "workflow_run";
 export const RUN_START_KEY_KIND = "run_start_key";
@@ -179,23 +180,27 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
     design,
     usage,
 
-    /** The workflow as it stands now, frozen for a run. */
-    async snapshot(systemId: string): Promise<{ snapshot: WorkflowSnapshot; systemName: string; workspaceId: string; versionId?: string; versionName?: string }> {
+    /**
+     * The workflow as it stands now, frozen for a run. Its version id is the hash of exactly what
+     * froze (src/domain/runs/version.ts); the name is a named version's only when that version's
+     * graph is this graph.
+     */
+    async snapshot(systemId: string): Promise<{ snapshot: WorkflowSnapshot; systemName: string; workspaceId: string; versionId: string; versionName?: string }> {
       const bundle = await repos.systems.getBundle(systemId);
       const spec = await design.get(systemId);
-      const latest = [...(bundle.versions ?? [])].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+      const snapshot: WorkflowSnapshot = {
+        nodes: bundle.nodes.map((n) => ({ id: n.id, type: n.type, title: n.title, description: n.description })),
+        pipes: bundle.pipes.filter((p) => p.fromNodeId && p.toNodeId).map((p) => ({ id: p.id, fromNodeId: String(p.fromNodeId), toNodeId: String(p.toNodeId) })),
+        steps: spec.steps,
+        routes: spec.routes,
+        rails: spec.rails
+      };
       return {
         systemName: bundle.system.name,
         workspaceId: bundle.system.workspaceId,
-        versionId: latest?.id,
-        versionName: latest?.name,
-        snapshot: {
-          nodes: bundle.nodes.map((n) => ({ id: n.id, type: n.type, title: n.title, description: n.description })),
-          pipes: bundle.pipes.filter((p) => p.fromNodeId && p.toNodeId).map((p) => ({ id: p.id, fromNodeId: String(p.fromNodeId), toNodeId: String(p.toNodeId) })),
-          steps: spec.steps,
-          routes: spec.routes,
-          rails: spec.rails
-        }
+        versionId: await snapshotVersionId(snapshot),
+        versionName: namedVersionFor(bundle.versions ?? [], systemId, snapshot)?.name,
+        snapshot
       };
     },
 
