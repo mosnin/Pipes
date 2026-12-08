@@ -122,9 +122,17 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   journal and OTLP JSON, a Langfuse export adapter, the aggregated observed
   graph and its comparison with the designed graph, bus lineage edges.
 - **Status:** built (2026-12-08). The production build is owed: it waits for
-  more than 5 GB of free memory. Retention by workspace setting (ADR 0006,
-  consequences) is not in this slice; a system keeps at most 50,000
-  observations until it is.
+  more than 5 GB of free memory. Retention by workspace setting followed as
+  its own change: `src/domain/observability/retention.ts`, the
+  `observationRetentionDays` trust setting (default 30 days, 1 to 400), a
+  sweep in `src/app/api/cron/observations/route.ts` and before every ingest,
+  test `observability-retention.test.ts`. The cap of 50,000 observations per
+  system stays as a hard ceiling. Daily rollups followed next:
+  `src/domain/observability/rollup.ts`, one `observation_rollup` document per
+  system and UTC day holding the counts and the sums behind the S5 figures,
+  written before the sweep deletes the rows; test
+  `observability-rollup.test.ts` (a view over raw rows equals the view over
+  rollups plus the remainder, through repeated and interrupted sweeps).
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
   `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
   `sources/otlp.ts`, `sources/langfuse.ts`;
@@ -148,7 +156,11 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 - **Scope:** spec section 10: Little's law with window-edge bounds,
   utilisation, bottleneck, Kingman wait, per node, from S4 aggregates.
-- **Files:** `src/domain/observability/operations.ts`;
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. The observed graph from
+  `/api/observations` now carries `operations` for its window.
+- **Files:** `src/domain/observability/operations.ts` (wired into
+  `src/domain/services/observability.ts`);
   `tests/unit/observability-operations.test.ts`.
 - **Tests:** property: for random closed windows `L = λW` to `1e-9`; for
   open windows the discrepancy stays within its bound; Kingman equals the
@@ -159,6 +171,14 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 ## S6. Evals and statistics
 
+- **Status:** built (2026-12-08). Two departures from the plan, both in the
+  spec: Wilson's coverage is tested as an average over `p` with a bound on
+  the worst case, because the exact coverage dips below 1.5 points of nominal
+  at some `p`; and a `live` data split names all real traffic, so loop
+  measures read as evals without migration. Every statistical test, V3
+  included at full size (2,000 runs of 5,000 steps), runs in the default
+  suite in under 10 seconds each, so none is nightly. The production build is
+  still owed.
 - **Scope:** spec 6.1 to 6.4: eval definition type and version hash; loop and
   system eval targets; estimators (Wilson, paired, clustered, quantile,
   bootstrap); proper scores and calibration; mixture SPRT, confidence

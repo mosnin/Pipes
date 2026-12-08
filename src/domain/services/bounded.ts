@@ -1,3 +1,4 @@
+import { OBSERVATION_RETENTION, retentionProblem } from "@/domain/observability/retention";
 import crypto from "node:crypto";
 import { createSecurityService, domainAllowed } from "@/domain/auth/security";
 import { AccessDenied, assertCan, assignableRoles, canGrantRole, roleChangeProblem, type Permission } from "@/domain/permissions";
@@ -870,6 +871,8 @@ type RetentionPolicy = {
   staleTokenDays: number;
   auditRetentionDays: number;
   signalRetentionDays: number;
+  /** Raw trace observations (ADR 0006); aggregated views are read from what is kept. */
+  observationRetentionDays: number;
 };
 
 export class WorkspaceGovernanceService {
@@ -891,7 +894,7 @@ export class WorkspaceGovernanceService {
   async getTrustSettings(ctx: AppContext) {
     this.access.ensure(ctx, "security.manage");
     const authDefaults: EnterpriseAuthSettings = { mode: "shared", allowedDomains: [], enforceDomainMatch: false };
-    const retentionDefaults: RetentionPolicy = { archivedSystemRetentionDays: 365, inviteExpiryDays: 7, staleTokenDays: 90, auditRetentionDays: 365, signalRetentionDays: 365 };
+    const retentionDefaults: RetentionPolicy = { archivedSystemRetentionDays: 365, inviteExpiryDays: 7, staleTokenDays: 90, auditRetentionDays: 365, signalRetentionDays: 365, observationRetentionDays: OBSERVATION_RETENTION.defaultDays };
     const [auth, retention, workspaceState] = await Promise.all([
       this.latestSettings(ctx, "governance.auth_settings.updated", authDefaults),
       this.latestSettings(ctx, "governance.retention_policy.updated", retentionDefaults),
@@ -929,6 +932,10 @@ export class WorkspaceGovernanceService {
     this.access.ensure(ctx, "security.manage");
     if (input.archivedSystemRetentionDays < 30) throw new Error("archivedSystemRetentionDays must be >= 30.");
     if (input.inviteExpiryDays < 1 || input.inviteExpiryDays > 30) throw new Error("inviteExpiryDays must be between 1 and 30.");
+    if (input.observationRetentionDays !== undefined) {
+      const problem = retentionProblem(input.observationRetentionDays);
+      if (problem) throw new Error(problem);
+    }
     await this.repos.audits.add({
       actorType: ctx.actorType,
       actorId: ctx.actorId,

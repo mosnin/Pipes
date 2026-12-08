@@ -1,4 +1,4 @@
-import { Agents, BookOpen, Bot, Branch, ClipboardBulletList, Code, CommentAdd, DataBarVertical, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
+import { Agents, BookOpen, Bot, Branch, ClipboardBulletList, Code, CommentAdd, DataBarVertical, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
 import type { JiggiconComponent } from "@/components/ui/icon";
 
 export interface NavItem {
@@ -23,6 +23,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/dashboard", label: "Workflows", icon: Flowchart },
       { href: "/runs", label: "Runs", icon: PlayCircle },
       { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" },
+      { href: "/models", label: "Models", icon: Route },
       { href: "/map", label: "Map", icon: Branch },
       { href: "/templates", label: "Templates", icon: Grid },
       { href: "/onboarding", label: "Get started", icon: TaskList, exact: true }

@@ -38,6 +38,32 @@ onto its nodes and edges.
   at most one node; Little's law holds exactly on closed windows.
 - Retention follows the workspace's settings; aggregated counts outlive raw
   observations.
+- **As built:** the window is `observationRetentionDays` in the trust
+  settings' retention policy (default 30 days, allowed 1 to 400; anything
+  unreadable reads as the default). Rows are ordered by (start time, id); the
+  expired rows are a prefix of that order, so the sweep finds the cut by binary
+  search and deletes that range. It runs from `/api/cron/observations` and
+  before every ingest; reads ignore expired rows even before the sweep, and a
+  row that arrives already expired is counted and not stored. A system keeps
+  at most 50,000 observations whatever the window.
+- **Rollups, as built:** before a row is deleted it is rolled into its UTC
+  day (`src/domain/observability/rollup.ts`). A trace is rolled whole, into the
+  day its first observation started; a bus event into the day it happened. The
+  cutoff is the start of a UTC day, so each day is rolled whole and once, and
+  ingest refuses a row of a rolled trace, event or day (even after the window
+  is lengthened). A day holds its node stats and edges (what `aggregate` gives
+  for those traces and events), each event's node key so later effects still
+  find their cause, and per node the exact sums behind the S5 figures: visits,
+  sum and sum of squares of durations, and the same for interarrival gaps
+  within the day (squares as BigInt). The rollup is written before the rows
+  are removed; an interrupted pass is finished by the next, which finds the
+  rows already rolled and only deletes them. The observed graph reads
+  rollups plus the raw rows no rollup covers, so nothing is counted twice; it
+  covers whole UTC days of trace start, and its figures (service time,
+  utilisation over the days' span, both coefficients of variation, Kingman,
+  the bottleneck) come from the summed sums. The exact S5 operations, with
+  Little's law and its edge bound, stay computed over raw rows. Rollups have
+  no expiry of their own yet; they go with their system.
 
 ## How it is built (S4)
 
