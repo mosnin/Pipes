@@ -21,6 +21,9 @@ import type { Signals, System } from "./system";
  *   without passing through a stock or a delay, on an input is refused
  *   (`not_moore`).
  *
+ * `held` is every stock plus the material in transit inside material delays,
+ * so conservation (law L6) holds across a delay as well as across a stock.
+ *
  * The update is the dynamics engine's own step (`createStepper`), the one
  * `simulate` loops over, so delays step exactly as they simulate and a test
  * holds the adapter to `simulate`.
@@ -107,6 +110,13 @@ export function fromDynamics(node: SystemNode, opts: AdaptOptions = {}): Adapted
     },
     update(x, inputs) {
       return stepper.step(x, toInputs(inputs), dt).next;
+    },
+    // Material inside: every stock plus what is in transit inside material delays (law L6).
+    // It adds stocks as they are, so it means one material when the model carries one.
+    held(x) {
+      let sum = stepper.held(x);
+      for (let i = 0; i < stepper.stocks.length; i++) sum += x.stocks[i];
+      return sum;
     }
   };
   return { system, problems };
