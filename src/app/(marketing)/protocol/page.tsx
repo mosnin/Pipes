@@ -249,11 +249,6 @@ export default function ProtocolPage() {
               },
             ]}
           />
-          <p className="t-caption max-w-[72ch] text-ink-3">
-            Older integrations may still post {"{ tool, input }"} to /api/protocol/mcp. That
-            endpoint keeps working but is not an MCP server; new integrations should use
-            /api/mcp.
-          </p>
         </Container>
       </Section>
 

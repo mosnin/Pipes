@@ -70,9 +70,9 @@ Write:
 ## MCP
 See [mcp.md](mcp.md) for the server, OAuth and the run loop.
 
-The older `POST /api/protocol/mcp` endpoint (`{ "tool": "...", "input": {} }`)
-still works for existing integrations, but it is not an MCP server and does
-not expose runs. New integrations should use `/api/mcp`.
+`/api/mcp` is the only MCP endpoint. The older `POST /api/protocol/mcp`
+design endpoint was retired and its tools folded into `/api/mcp` (see
+[mcp.md](mcp.md#the-retired-design-endpoint)).
 
 ## Observability
 - Audit entries include actor, action, target, outcome, timestamp.

@@ -58,10 +58,11 @@ function repos() {
 
 async function makeAuth() {
   const { r, docs, provisioned } = repos();
-  const options = buildAuthOptions({ database: new DatabaseSync(":memory:"), repos: r, baseURL: BASE, secret: "test-secret-test-secret-test-secret-123", production: false });
+  const verifications: { email: string; verifyUrl: string }[] = [];
+  const options = buildAuthOptions({ database: new DatabaseSync(":memory:"), repos: r, baseURL: BASE, secret: "test-secret-test-secret-test-secret-123", production: false, sendEmailVerification: async (m) => void verifications.push(m) });
   await (await getMigrations(options)).runMigrations();
   const auth = betterAuth(options);
-  return { auth, docs, provisioned, events: () => [...docs.values()].filter((d) => d.kind === AUTH_EVENT_KIND).map((d) => d.data.type as string) };
+  return { auth, docs, provisioned, verifications, events: () => [...docs.values()].filter((d) => d.kind === AUTH_EVENT_KIND).map((d) => d.data.type as string) };
 }
 
 type Auth = Awaited<ReturnType<typeof makeAuth>>["auth"];
@@ -113,6 +114,20 @@ describe("Better Auth sign-in for Pipes", () => {
     expect(t.provisioned).toEqual([res.json.user.externalId]);
     expect(t.events()).toContain("signup");
     expect([...b.jar.keys()].some((n) => n.endsWith("pipes.session_token"))).toBe(true);
+  });
+
+  it("emails a link on sign-up that verifies the address, which invites need", async () => {
+    const b = browser(t.auth);
+    await b.call("/sign-up/email", { name: "Bea", email, password });
+    expect((await b.call("/get-session", undefined, "GET")).json.user.emailVerified).toBe(false);
+    expect(t.verifications.map((v) => v.email)).toEqual([email]);
+    const link = new URL(t.verifications[0].verifyUrl);
+    expect(link.pathname).toBe("/api/auth/verify-email");
+    await b.call(`/verify-email${link.search}`, undefined, "GET");
+    expect((await b.call("/get-session", undefined, "GET")).json.user.emailVerified).toBe(true);
+    // Asking again sends another link, for someone who lost the first.
+    await browser(t.auth, "203.0.113.10").call("/send-verification-email", { email: "nobody@acme.test" });
+    expect(t.verifications).toHaveLength(1);
   });
 
   it("refuses leaked passwords and passwords built from the email", async () => {
