@@ -19,7 +19,6 @@ import {
 } from "@/components/ui/dialog";
 import { Rocket } from "@/components/ui/icon";
 import { ProgressRing, ShaderBanner } from "@/components/ui/shader-banner";
-import { Sticker } from "@/components/ui/stickers";
 import { INTROS, useOnboarding } from "@/lib/onboarding";
 import { useSweep } from "@/lib/sweep";
 import { cn } from "@/lib/utils";
@@ -112,12 +111,6 @@ export function CelebrationCard({
     >
       <DialogContent size="confirm" showClose={false} className={CARD}>
         <ShaderBanner palette="sunrise" className="h-[150px]">
-          <Sticker
-            kind="star-burst"
-            size={64}
-            tilt={10}
-            className="absolute right-5 top-5 z-[1]"
-          />
           <div
             className="absolute inset-x-0 bottom-0 flex justify-center"
             style={{

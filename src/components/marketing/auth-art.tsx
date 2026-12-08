@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { AgentMark } from "@/components/ui/avatar";
 import { Bot, CheckmarkCircle, Flowchart, Stamp } from "@/components/ui/icon";
 import { Shader } from "@/components/ui/shader";
-import { Sticker } from "@/components/ui/stickers";
 
 /**
  * The right half of the sign-in screens, as Podium draws its own: shader
@@ -25,7 +24,6 @@ export function AuthArt(): ReactNode {
       <div className="relative flex h-full flex-col items-center justify-center p-12">
         <div className="relative w-full max-w-[380px]" style={{ animation: "t-enter 700ms var(--ease-podium-out) 150ms both" }}>
           <div className="absolute -top-4 left-6 right-6 h-8 rounded-t-[20px] bg-white/45" aria-hidden />
-          <Sticker kind="star-burst" size={80} tilt={10} className="absolute -right-14 -top-16 z-10" />
           <div className="relative rounded-[14px] bg-white/90 p-4 text-[#1b1b2a] shadow-[0_24px_60px_-20px_rgb(40_30_90/0.45)] backdrop-blur">
             <div className="mb-3 flex items-center justify-between text-[13px]">
               <span className="flex items-center gap-1.5 font-semibold">

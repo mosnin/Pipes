@@ -6,7 +6,7 @@ Podium app (`mosnin/podium`, `apps/web`). When Podium's primitives change, port
 the change here rather than letting the two drift.
 
 Pipes is its own product on those primitives. Its decorative layer is its own:
-the "shift" block shader, block tiles, one shape sticker and its own sweep
+the "shift" block shader, block tiles and its own sweep
 palette, never Podium's gradient light, glass icons, mascots or glyph field.
 
 The code is the source of truth. Tokens live in `src/app/globals.css`,
@@ -212,7 +212,7 @@ Where shaders go, and nowhere else:
 
 - **Greeting band** on Workflows (`GreetingBand`): palette by the viewer's
   time of day (`sunrise` before noon, `sky` afternoon, `dusk` evening, `ember`
-  after midnight), dark text on a light scrim, and one shape sticker.
+  after midnight), dark text on a light scrim. No sticker.
 - **Start cards** on Workflows (`StartCard`): New workflow (`sky`), Draft with
   AI (`bloom`), Import a schema (`lagoon`), with block tiles.
 - **Intro cards** (`shell/intro.tsx`): the first time someone opens a section.
@@ -230,12 +230,10 @@ for state.
 
 ## Stickers
 
-`ui/stickers.tsx` (stick-it-up, MIT): one shape decal that peels on hover, a
-star burst, tilted a few degrees and hidden from screen readers. No sparkles:
-the owner bans sparkle imagery, and `tests/unit/icon-guard.test.ts` fails on a
-sparkle sticker. No characters. Three places only: the greeting band, the sign-in art
-and the celebration card. Never on working surfaces (lists, tables, the
-editor).
+There are none. The star burst had a face, which made it a character, and the
+sparkle trio was sparkle imagery, which the owner bans; both are gone, and so is
+stick-it-up. `tests/unit/icon-guard.test.ts` fails on any import from
+stick-it-up.
 
 ## Glimm
 

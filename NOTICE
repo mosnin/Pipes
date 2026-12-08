@@ -18,8 +18,6 @@ copied from the Podium app by the same owner.
   Juan Di Nella, MIT: hold to confirm, text swap and the chevron morph.
 - src/components/ui/empty-art.tsx and the onboarding cards are adapted from
   Podium. src/components/ui/shader.tsx is Pipes' own.
-- Stickers come from stick-it-up (https://stickitupx.com), Copyright (c) 2026
-  Samiran De, MIT, used as an npm dependency.
 - Ding (https://ding.yusufcengiz.dev), MIT, is used as an npm dependency for
   toasts. glimm (https://glimm.dev) is used as an npm dependency for sweeps.
 - Inter (https://rsms.me/inter), SIL Open Font License 1.1, via
