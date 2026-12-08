@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { env, runtimeFlags } from "@/lib/env";
 
+/** A hung provider fails the request instead of holding it open. */
+const OPENAI_TIMEOUT_MS = 60_000;
+
 export const AiDraftNodeSchema = z.object({ id: z.string(), type: z.string(), title: z.string(), description: z.string().optional(), x: z.number(), y: z.number() });
 export const AiDraftPipeSchema = z.object({ fromNodeId: z.string(), toNodeId: z.string() });
 
@@ -69,6 +72,7 @@ class OpenAiService implements AiService {
     const prompt = `Return JSON only. Build a structured agentic system draft. Prompt: ${input.prompt}`;
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       headers: { "authorization": `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ model: this.model, temperature: 0.2, messages: [{ role: "system", content: "You output strict JSON matching the schema." }, { role: "user", content: prompt }] })
     });
@@ -81,6 +85,7 @@ class OpenAiService implements AiService {
     const prompt = `Return JSON only. Suggest structured changes. Prompt: ${input.prompt}. System: ${input.systemSummary}. Nodes: ${JSON.stringify(input.nodes)}`;
     const res = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
+      signal: AbortSignal.timeout(OPENAI_TIMEOUT_MS),
       headers: { "authorization": `Bearer ${env.OPENAI_API_KEY}`, "content-type": "application/json" },
       body: JSON.stringify({ model: this.model, temperature: 0.2, messages: [{ role: "system", content: "You output strict JSON matching the schema." }, { role: "user", content: prompt }] })
     });

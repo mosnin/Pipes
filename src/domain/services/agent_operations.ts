@@ -1,5 +1,7 @@
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { AgentRun } from "@/domain/agent_builder/model";
+import { canEditSystem } from "@/domain/permissions";
+import { requireRunInWorkspace } from "@/domain/services/object_access";
 import type { RunComparisonRecord, RunControlAction, RunControlStatus, RunTraceSummary, StrategyPreset, PromptVersion, StrategyVersion, SkillVersionBinding, ActiveBuilderPreset, ExperimentRecord, ExperimentAssignment, ExperimentOutcomeSummary } from "@/domain/agent_builder/operations";
 
 const now = () => new Date().toISOString();
@@ -33,35 +35,35 @@ export class AgentOperationsService {
   }
 
   async pauseRun(ctx: AppContext, runId: string, reason: string) {
-    const run = await this.mustRun(runId);
+    const run = await this.mustRun(ctx, runId, "control");
     await this.repos.agentBuilder.updateRun({ runId, status: "blocked" });
     await this.control(ctx, run, "pause", "applied", reason);
     return run;
   }
 
   async resumeRun(ctx: AppContext, runId: string) {
-    const run = await this.mustRun(runId);
+    const run = await this.mustRun(ctx, runId, "control");
     await this.repos.agentBuilder.updateRun({ runId, status: "running" });
     await this.control(ctx, run, "resume", "applied");
     return run;
   }
 
   async cancelRun(ctx: AppContext, runId: string, reason: string) {
-    const run = await this.mustRun(runId);
+    const run = await this.mustRun(ctx, runId, "control");
     await this.repos.agentBuilder.updateRun({ runId, status: "canceled", endedAt: now(), error: reason });
     await this.control(ctx, run, "cancel", "applied", reason);
     return run;
   }
 
   async retryRun(ctx: AppContext, runId: string) {
-    const run = await this.mustRun(runId);
+    const run = await this.mustRun(ctx, runId, "control");
     const newRun = await this.repos.agentBuilder.createRun({ sessionId: run.sessionId, workspaceId: run.workspaceId, systemId: run.systemId, userMessageId: run.userMessageId });
     await this.control(ctx, run, "retry", "applied", `retry_to:${newRun.id}`);
     return newRun;
   }
 
   async forkRun(ctx: AppContext, runId: string) {
-    const run = await this.mustRun(runId);
+    const run = await this.mustRun(ctx, runId, "control");
     const fork = await this.repos.agentBuilder.createRun({ sessionId: run.sessionId, workspaceId: run.workspaceId, systemId: run.systemId, userMessageId: run.userMessageId });
     const snapshot = await this.repos.agentBuilder.getRunPolicySnapshot({ runId });
     if (snapshot) {
@@ -72,7 +74,7 @@ export class AgentOperationsService {
   }
 
   async getReplay(ctx: AppContext, runId: string) {
-    await this.mustRun(runId);
+    await this.mustRun(ctx, runId);
     const [stages, roles, tasks, tools, proposals, approvals, policyDecisions, escalations] = await Promise.all([
       this.repos.agentBuilder.listStageRecords({ runId }),
       this.repos.agentBuilder.listRoleActivities({ runId }),
@@ -129,6 +131,7 @@ export class AgentOperationsService {
   }
 
   async assignExperimentVariant(ctx: AppContext, input: { runId: string; experimentId: string; variantId: string }): Promise<ExperimentAssignment> {
+    await this.mustRun(ctx, input.runId, "control");
     const assignment: ExperimentAssignment = { id: id("expasg"), workspaceId: ctx.workspaceId, runId: input.runId, experimentId: input.experimentId, variantId: input.variantId, assignedAt: now() };
     await this.repos.agentMemory.addDecisionRecord({ workspaceId: ctx.workspaceId, runId: input.runId, category: "architecture_direction", title: `experiment:${input.experimentId}`, decision: input.variantId, rationale: "operator assigned variant", state: "accepted", confidence: "high", createdAt: now(), updatedAt: now() });
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "experiment_variant_assigned", targetType: "agent_run", targetId: input.runId, outcome: "success", metadata: JSON.stringify(assignment) });
@@ -151,9 +154,10 @@ export class AgentOperationsService {
     return { id: latest.id, workspaceId: latest.workspaceId, presetId: latest.summary, status: "active", createdAt: latest.createdAt, updatedAt: latest.updatedAt };
   }
 
-  private async mustRun(runId: string) {
-    const run = await this.repos.agentBuilder.getRun(runId);
-    if (!run) throw new Error("run_not_found");
+  /** The run, only when it is in the caller's workspace; changing it also needs an editing role. */
+  private async mustRun(ctx: AppContext, runId: string, intent: "read" | "control" = "read") {
+    const run = await requireRunInWorkspace(this.repos, ctx, runId);
+    if (intent === "control" && !canEditSystem(ctx.role)) throw new Error("Insufficient permissions.");
     return run;
   }
 }

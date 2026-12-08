@@ -1,3 +1,4 @@
+import type { MembershipMarkRow } from "@/lib/admetos/membership";
 import fs from "node:fs";
 import path from "node:path";
 import { sampleData } from "@/lib/convex/mockData";
@@ -10,9 +11,12 @@ import type { OrchestrationStep, ReconciliationRecord, SkillInvocation, SubAgent
 import type { BuilderStrategy, DecisionRecord, MemoryEntry, PatternArtifact, ReusableSubsystemPattern, SessionContinuationRef } from "@/domain/agent_builder/memory";
 import type { EvaluationRecord, LearningArtifact, PatternDemotionRecord, PatternPromotionRecord, SkillPerformanceRecord, StrategyPerformanceRecord } from "@/domain/agent_builder/evaluation";
 import type { ApprovalParticipantRecord, HandoffRecord, ReviewComment, ReviewDecisionRecord, ReviewThread, RevisionRequest, RunReviewer, SharedRunVisibilityState } from "@/domain/agent_builder/collaboration";
+import type { AgentBlockRow, SessionRow } from "@/lib/admetos/core";
+import type { OutboxRow } from "@/lib/admetos/outbox";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
-const DB_FILE = path.join(process.cwd(), ".pipes-db.json");
+/** The local file-backed store. Tests point PIPES_MOCK_DB_FILE at a throwaway file. */
+const dbFile = () => process.env.PIPES_MOCK_DB_FILE || path.join(process.cwd(), ".pipes-db.json");
 
 type Membership = {
   id: string;
@@ -63,7 +67,8 @@ type PresenceRecord = {
 
 type DbShape = {
   users: Array<{ id: string; externalId: string; email: string; name: string; createdAt: string }>;
-  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string }>;
+  /** `admetosEndedAt`: Pipes was removed from the org, or the org deleted, and nobody has signed in through it since. */
+  workspaces: Array<{ id: string; ownerId: string; name: string; slug: string; plan: Plan; createdAt: string; admetosOrgId?: string; admetosEndedAt?: number }>;
   memberships: Membership[];
   systems: PersistedSystem[];
   nodes: Node[];
@@ -72,11 +77,14 @@ type DbShape = {
   versions: VersionRecord[];
   invites: Array<{ id: string; workspaceId: string; email: string; role: Role; token: string; status: "pending" | "accepted" | "canceled" | "expired"; createdAt: string; expiresAt: string; invitedBy?: string; acceptedBy?: string; acceptedAt?: string; canceledAt?: string }>;
   presence: PresenceRecord[];
-  planState: Array<{ workspaceId: string; plan: Plan; status: "active" | "canceled" | "past_due" | "trialing"; updatedAt: string; externalCustomerId?: string; externalSubscriptionId?: string }>;
+  planState: Array<{ workspaceId: string; plan: Plan; status: "active" | "canceled" | "past_due" | "trialing"; updatedAt: string; externalCustomerId?: string; externalSubscriptionId?: string; lastEventAt?: number }>;
+  /** Billing provider events seen, by event id, so a redelivery changes nothing. */
+  billingEvents: Array<{ eventId: string; workspaceId: string; occurredAt: number; outcome: "applied" | "stale" | "superseded"; receivedAt: string }>;
   agentTokens: Array<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>;
-  audits: Array<{ id: string; actorType: "user" | "agent"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
+  audits: Array<{ id: string; actorType: "user" | "agent" | "system"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
   idempotency: Array<{ id: string; workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number; createdAt: string }>;
   rateLimits: Array<{ id: string; bucket: string; windowStart: string; count: number; updatedAt: string }>;
+  documents: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown; createdAt: string; updatedAt: string }>;
   feedback: Array<{ id: string; workspaceId: string; createdBy: string; actorType: "user" | "agent"; actorId: string; category: FeedbackCategory; severity: FeedbackSeverity; summary: string; details: string; page: string; systemId?: string; userEmail?: string; status: FeedbackStatus; createdAt: string; updatedAt: string }>;
   agentSessions: AgentSession[];
   agentRuns: AgentRun[];
@@ -121,7 +129,25 @@ type DbShape = {
   policyDecisionRecords: PolicyDecisionRecord[];
   runtimeUsageRecords: RuntimeUsageRecord[];
   escalationRecords: EscalationRecord[];
+  admetosIdentities: AdmetosIdentityRow[];
+  admetosSessions: SessionRow[];
+  admetosLogoutJtis: Array<{ issuer: string; jti: string; expiresAt: number }>;
+  /** Bus subscriptions per org, the signing secret sealed (src/lib/admetos/subscriptions.ts). */
+  admetosSubscriptions: AdmetosSubscriptionRow[];
+  /** (org, event id) of every bus delivery applied, so a redelivery changes nothing. */
+  admetosInboundEvents: Array<{ orgId: string; eventId: string; type: string; receivedAt: number }>;
+  /** Admetos agents whose tokens for an org are refused (agent.revoked, Govern's agent events). */
+  admetosAgentBlocks: AgentBlockRow[];
+  /** The newest Accounts membership version applied per (issuer, org, person) (src/lib/admetos/membership.ts). */
+  admetosMembershipMarks: MembershipMarkRow[];
+  /** Events written with the change they announce, until the bus has them (src/lib/admetos/outbox.ts). */
+  admetosOutbox: OutboxRow[];
 };
+
+export type AdmetosSubscriptionRow = { orgId: string; subscriptionId: string; filter: string; endpoint: string; sealedSecret: string; createdAt: number };
+
+/** `erasedAt`: person.erased named the subject; they are never signed in again. */
+type AdmetosIdentityRow = { issuer: string; subject: string; externalId: string; createdAt: number; erasedAt?: number };
 
 const createId = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
 
@@ -147,10 +173,12 @@ function seed(): DbShape {
     invites: [],
     presence: [],
     planState: [{ workspaceId: "wks_1", plan: "Pro", status: "active", updatedAt: new Date().toISOString() }],
+    billingEvents: [],
     agentTokens: [],
     audits: [],
     idempotency: [],
     rateLimits: [],
+    documents: [],
     feedback: [],
     agentSessions: [],
     agentRuns: [],
@@ -194,17 +222,25 @@ function seed(): DbShape {
     runPolicySnapshots: [],
     policyDecisionRecords: [],
     runtimeUsageRecords: [],
-    escalationRecords: []
+    escalationRecords: [],
+    admetosIdentities: [],
+    admetosSessions: [],
+    admetosLogoutJtis: [],
+    admetosSubscriptions: [],
+    admetosInboundEvents: [],
+    admetosAgentBlocks: [],
+    admetosMembershipMarks: [],
+    admetosOutbox: []
   };
 }
 
 function readDb(): DbShape {
-  if (!fs.existsSync(DB_FILE)) {
+  if (!fs.existsSync(dbFile())) {
     const initial = seed();
-    fs.writeFileSync(DB_FILE, JSON.stringify(initial, null, 2));
+    fs.writeFileSync(dbFile(), JSON.stringify(initial, null, 2));
     return initial;
   }
-  const parsed = JSON.parse(fs.readFileSync(DB_FILE, "utf8")) as Partial<DbShape>;
+  const parsed = JSON.parse(fs.readFileSync(dbFile(), "utf8")) as Partial<DbShape>;
   return {
     ...(seed() as DbShape),
     ...parsed,
@@ -250,12 +286,20 @@ function readDb(): DbShape {
     runPolicySnapshots: parsed.runPolicySnapshots ?? [],
     policyDecisionRecords: parsed.policyDecisionRecords ?? [],
     runtimeUsageRecords: parsed.runtimeUsageRecords ?? [],
-    escalationRecords: parsed.escalationRecords ?? []
+    escalationRecords: parsed.escalationRecords ?? [],
+    admetosIdentities: parsed.admetosIdentities ?? [],
+    admetosSessions: parsed.admetosSessions ?? [],
+    admetosLogoutJtis: parsed.admetosLogoutJtis ?? [],
+    admetosSubscriptions: parsed.admetosSubscriptions ?? [],
+    admetosInboundEvents: parsed.admetosInboundEvents ?? [],
+    admetosAgentBlocks: parsed.admetosAgentBlocks ?? [],
+    admetosMembershipMarks: parsed.admetosMembershipMarks ?? [],
+    admetosOutbox: parsed.admetosOutbox ?? []
   };
 }
 
 function writeDb(data: DbShape) {
-  fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2));
+  fs.writeFileSync(dbFile(), JSON.stringify(data, null, 2));
 }
 
 export const store = {

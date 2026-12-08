@@ -1,0 +1,308 @@
+{
+  "$schema": "https://admetos.org/schemas/admetos.app.schema.json",
+  "manifestVersion": 1,
+  "id": "pipes",
+  "name": "Pipes",
+  "description": "System design for agentic systems, visual and machine-readable.",
+  "homepage": "https://pipes.admetos.org/",
+  "publisher": {
+    "name": "Admetos",
+    "url": "https://admetos.org",
+    "firstParty": true
+  },
+  "auth": {
+    "redirectUris": [
+      "https://pipes.admetos.org/api/auth/admetos/callback"
+    ],
+    "postLogoutRedirectUris": [
+      "https://pipes.admetos.org/"
+    ],
+    "backchannelLogoutUri": "https://pipes.admetos.org/api/auth/admetos/backchannel-logout",
+    "scopes": [
+      "openid",
+      "profile",
+      "email",
+      "org:read",
+      "events:publish",
+      "events:subscribe",
+      "context:read",
+      "context:write"
+    ],
+    "agents": {
+      "scopes": [
+        "context:read",
+        "context:write"
+      ]
+    }
+  },
+  "events": {
+    "publishes": [
+      {
+        "type": "com.admetos.pipes.system.created",
+        "description": "A system was created"
+      },
+      {
+        "type": "com.admetos.pipes.system.archived",
+        "description": "A system was archived"
+      },
+      {
+        "type": "com.admetos.pipes.loop.created",
+        "description": "A loop was created, as a draft"
+      },
+      {
+        "type": "com.admetos.pipes.loop.version_published",
+        "description": "A loop has a new version (not yet active)"
+      },
+      {
+        "type": "com.admetos.pipes.loop.activated",
+        "description": "A person activated a loop version"
+      },
+      {
+        "type": "com.admetos.pipes.claim.graded",
+        "description": "A person marked an agent's run wrong"
+      }
+    ],
+    "subscribes": [
+      {
+        "filter": "com.admetos.accounts.member.removed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.member.role_changed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.person.erased",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.signing_key.retired",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.installation.removed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.organization.deleted",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.agent.revoked",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.govern.agent.status_changed",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.govern.agent.deleted",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      }
+    ]
+  },
+  "objects": [
+    {
+      "kind": "system",
+      "is": "document",
+      "url": "https://pipes.admetos.org/systems/{id}",
+      "description": "A system: the workflow and loops agents follow"
+    },
+    {
+      "kind": "workflow",
+      "is": "document",
+      "url": "https://pipes.admetos.org/systems/{id}",
+      "description": "A workflow agents walk, step by step"
+    },
+    {
+      "kind": "run",
+      "is": "run",
+      "url": "https://pipes.admetos.org/runs/{id}",
+      "description": "One walk of a workflow, with its journal"
+    },
+    {
+      "kind": "approval_step",
+      "is": "work",
+      "url": "https://pipes.admetos.org/o/approval_step/{id}",
+      "description": "A run step waiting on a person to decide"
+    },
+    {
+      "kind": "loop",
+      "is": "document",
+      "url": "https://pipes.admetos.org/loops/{id}",
+      "description": "A standing objective and the workflow version that pursues it"
+    },
+    {
+      "kind": "loop_version",
+      "is": "document",
+      "url": "https://pipes.admetos.org/o/loop_version/{id}",
+      "description": "One immutable version of a loop, named by its content hash"
+    },
+    {
+      "kind": "claim",
+      "is": "claim",
+      "url": "https://pipes.admetos.org/o/claim/{id}",
+      "description": "A person marked an agent's run wrong"
+    }
+  ],
+  "mcp": {
+    "url": "https://pipes.admetos.org/api/mcp",
+    "tools": [
+      {
+        "name": "list_workflows",
+        "effect": "read"
+      },
+      {
+        "name": "get_workflow",
+        "effect": "read"
+      },
+      {
+        "name": "start_run",
+        "effect": "write"
+      },
+      {
+        "name": "get_current_step",
+        "effect": "read"
+      },
+      {
+        "name": "complete_step",
+        "effect": "write"
+      },
+      {
+        "name": "get_run",
+        "effect": "read"
+      },
+      {
+        "name": "get_run_events",
+        "effect": "read"
+      },
+      {
+        "name": "list_runs",
+        "effect": "read"
+      },
+      {
+        "name": "cancel_run",
+        "effect": "destructive"
+      },
+      {
+        "name": "list_templates",
+        "effect": "read"
+      },
+      {
+        "name": "create_workflow_from_template",
+        "effect": "write"
+      },
+      {
+        "name": "export_workflow",
+        "effect": "read"
+      },
+      {
+        "name": "import_workflow",
+        "effect": "write"
+      },
+      {
+        "name": "create_workflow_version",
+        "effect": "write"
+      },
+      {
+        "name": "edit_workflow_graph",
+        "effect": "destructive"
+      },
+      {
+        "name": "validate_workflow",
+        "effect": "read"
+      },
+      {
+        "name": "list_skills",
+        "effect": "read"
+      },
+      {
+        "name": "get_skill",
+        "effect": "read"
+      },
+      {
+        "name": "search_memory",
+        "effect": "read"
+      },
+      {
+        "name": "remember",
+        "effect": "write"
+      },
+      {
+        "name": "forget_memory",
+        "effect": "destructive"
+      },
+      {
+        "name": "add_comment",
+        "effect": "write"
+      },
+      {
+        "name": "list_loops",
+        "effect": "read"
+      },
+      {
+        "name": "get_loop",
+        "effect": "read"
+      },
+      {
+        "name": "create_loop",
+        "effect": "write"
+      },
+      {
+        "name": "propose_loop_version",
+        "effect": "write"
+      },
+      {
+        "name": "start_loop_run",
+        "effect": "write"
+      },
+      {
+        "name": "get_glossary",
+        "effect": "read"
+      },
+      {
+        "name": "list_model_templates",
+        "effect": "read"
+      },
+      {
+        "name": "list_models",
+        "effect": "read"
+      },
+      {
+        "name": "get_model",
+        "effect": "read"
+      },
+      {
+        "name": "check_model",
+        "effect": "read"
+      },
+      {
+        "name": "simulate_model",
+        "effect": "read"
+      },
+      {
+        "name": "explain_model",
+        "effect": "read"
+      },
+      {
+        "name": "get_agent_observation",
+        "effect": "read"
+      },
+      {
+        "name": "create_model",
+        "effect": "write"
+      },
+      {
+        "name": "update_model",
+        "effect": "write"
+      },
+      {
+        "name": "delete_model",
+        "effect": "destructive"
+      }
+    ]
+  },
+  "categories": [
+    "Infrastructure"
+  ]
+}

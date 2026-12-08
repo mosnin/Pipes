@@ -1,22 +1,38 @@
 // @ts-nocheck
-import { mutation, query } from "./_generated/server";
+import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { billingEventOutcome } from "../src/lib/billing/apply";
+import { INVITE_INVALID, inviteAcceptable } from "../src/lib/invites/accept";
+import { enqueueSystemEvent } from "./admetosOutbox";
 
 const now = () => new Date().toISOString();
 
 export const provisionUser = mutation({
-  args: { externalId: v.string(), email: v.string(), name: v.string() },
+  args: { externalId: v.string(), email: v.string(), name: v.string(), workspaceId: v.optional(v.id("workspaces")) },
   handler: async (ctx, args) => {
     let user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", args.externalId)).first();
-    if (!user) {
-      const userId = await ctx.db.insert("users", { ...args, createdAt: now(), updatedAt: now() });
+    // The workspace a sign-in names (an Admetos org) wins when the user is a member of it.
+    if (user && args.workspaceId) {
+      const preferred = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", user._id)).first();
+      if (preferred) return { user, membership: preferred };
+    }
+    const personalWorkspace = async (userId) => {
       const workspaceId = await ctx.db.insert("workspaces", { ownerId: userId, name: `${args.name.split(" ")[0]}'s Workspace`, slug: `${args.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("workspace_members", { workspaceId, userId, role: "Owner", createdAt: now(), updatedAt: now() });
       await ctx.db.insert("plan_state", { workspaceId, plan: "Free", status: "trialing", updatedAt: now() });
+      return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", workspaceId).eq("userId", userId)).first();
+    };
+    if (!user) {
+      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
       user = await ctx.db.get(userId);
+      return { user, membership: await personalWorkspace(userId) };
     }
 
-    const membership = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("userId", user!._id).eq("workspaceId", (await ctx.db.query("workspaces").withIndex("by_owner", (qq) => qq.eq("ownerId", user!._id)).first())!._id)).first();
+    // A workspace the user owns, while they are still a member of it; else any membership they
+    // hold. Owning a workspace they were removed from gives them nothing there (docs/admetos.md).
+    const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).first();
+    const ownedMembership = owned ? await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned._id).eq("userId", user._id)).first() : null;
+    const membership = ownedMembership ?? (await ctx.db.query("workspace_members").withIndex("by_user", (q) => q.eq("userId", user._id)).first()) ?? (await personalWorkspace(user._id));
     return { user, membership };
   }
 });
@@ -28,14 +44,46 @@ export const listSystems = query({
   }
 });
 
+// Creating and archiving a system also writes its Admetos event, in the same transaction.
 export const createSystem = mutation({
   args: { workspaceId: v.id("workspaces"), userId: v.id("users"), name: v.string(), description: v.string() },
-  handler: async (ctx, args) => ctx.db.insert("systems", { ...args, createdBy: args.userId, createdAt: now(), updatedAt: now() })
+  handler: async (ctx, args) => {
+    const { userId, ...rest } = args;
+    const at = Date.now();
+    const id = await ctx.db.insert("systems", { ...rest, createdBy: userId, createdAt: new Date(at).toISOString(), updatedAt: new Date(at).toISOString() });
+    await enqueueSystemEvent(ctx, "system.created", { id: String(id), workspaceId: String(args.workspaceId), name: args.name }, at);
+    return id;
+  }
+});
+
+export const updateSystem = mutation({
+  args: { systemId: v.id("systems"), name: v.optional(v.string()), description: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    const patch: Record<string, string> = { updatedAt: now() };
+    if (args.name !== undefined) patch.name = args.name;
+    if (args.description !== undefined) patch.description = args.description;
+    await ctx.db.patch(args.systemId, patch);
+  }
+});
+
+export const updateUserName = mutation({
+  args: { externalId: v.string(), name: v.string() },
+  handler: async (ctx, args) => {
+    const user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", args.externalId)).first();
+    if (user) await ctx.db.patch(user._id, { name: args.name, updatedAt: now() });
+  }
 });
 
 export const archiveSystem = mutation({
   args: { systemId: v.id("systems") },
-  handler: async (ctx, args) => ctx.db.patch(args.systemId, { archivedAt: now(), updatedAt: now() })
+  handler: async (ctx, args) => {
+    const system = await ctx.db.get(args.systemId);
+    if (!system) throw new Error("System not found.");
+    const at = Date.now();
+    const archivedAt = new Date(at).toISOString();
+    await ctx.db.patch(args.systemId, { archivedAt, updatedAt: archivedAt });
+    await enqueueSystemEvent(ctx, "system.archived", { id: String(system._id), workspaceId: String(system.workspaceId), name: system.name }, at, archivedAt);
+  }
 });
 
 
@@ -43,6 +91,23 @@ export const restoreSystem = mutation({
   args: { systemId: v.id("systems") },
   handler: async (ctx, args) => ctx.db.patch(args.systemId, { archivedAt: undefined, updatedAt: now() })
 });
+export const ownerOf = query({
+  args: { systemId: v.optional(v.string()), nodeId: v.optional(v.string()), pipeId: v.optional(v.string()) },
+  handler: async (ctx, args) => {
+    let systemId = args.systemId ? ctx.db.normalizeId("systems", args.systemId) : null;
+    if (!systemId && args.nodeId) {
+      const nodeId = ctx.db.normalizeId("system_nodes", args.nodeId);
+      systemId = nodeId ? ((await ctx.db.get(nodeId))?.systemId ?? null) : null;
+    }
+    if (!systemId && args.pipeId) {
+      const pipeId = ctx.db.normalizeId("system_pipes", args.pipeId);
+      systemId = pipeId ? ((await ctx.db.get(pipeId))?.systemId ?? null) : null;
+    }
+    const system = systemId ? await ctx.db.get(systemId) : null;
+    return system ? { systemId: String(system._id), workspaceId: String(system.workspaceId) } : null;
+  }
+});
+
 export const getSystemBundle = query({
   args: { systemId: v.id("systems") },
   handler: async (ctx, args) => {
@@ -55,6 +120,34 @@ export const getSystemBundle = query({
       ctx.db.query("system_presence").withIndex("by_system", (q) => q.eq("systemId", args.systemId)).collect()
     ]);
     return { system, nodes, pipes, comments, versions, presence };
+  }
+});
+
+// Id lookups for the server's workspace checks (src/domain/services/object_access.ts). They take
+// a plain string so a malformed or foreign-table id answers null rather than a validation error.
+export const getSystem = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("systems", args.id);
+    return id ? ctx.db.get(id) : null;
+  }
+});
+
+export const getNodeRef = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("system_nodes", args.id);
+    const node = id ? await ctx.db.get(id) : null;
+    return node ? { id: node._id, systemId: node.systemId } : null;
+  }
+});
+
+export const getPipeRef = query({
+  args: { id: v.string() },
+  handler: async (ctx, args) => {
+    const id = ctx.db.normalizeId("system_pipes", args.id);
+    const pipe = id ? await ctx.db.get(id) : null;
+    return pipe ? { id: pipe._id, systemId: pipe.systemId } : null;
   }
 });
 
@@ -123,21 +216,26 @@ export const upsertPresence = mutation({
   }
 });
 
+// Adds a known user to a workspace. There is no email-only branch: an invite is made by
+// createInvite and addressed to one person, never an open link (src/lib/invites/accept.ts).
 export const addCollaborator = mutation({
-  args: { workspaceId: v.id("workspaces"), userId: v.optional(v.id("users")), email: v.string(), role: v.string() },
+  args: { workspaceId: v.id("workspaces"), userId: v.id("users"), email: v.string(), role: v.string() },
   handler: async (ctx, args) => {
-    if (args.userId) {
-      await ctx.db.insert("workspace_members", { workspaceId: args.workspaceId, userId: args.userId, role: args.role as never, createdAt: now(), updatedAt: now() });
-      return;
-    }
-    await ctx.db.insert("system_invites", { workspaceId: args.workspaceId, email: args.email, role: args.role, createdAt: now() });
+    const existing = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", args.userId)).first();
+    if (existing) return;
+    await ctx.db.insert("workspace_members", { workspaceId: args.workspaceId, userId: args.userId, role: args.role as never, createdAt: now(), updatedAt: now() });
   }
 });
 
 export const listWorkspaceMembers = query({
   args: { workspaceId: v.id("workspaces") },
   handler: async (ctx, args) => {
-    return ctx.db.query("workspace_members").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect();
+    const rows = await ctx.db.query("workspace_members").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect();
+    // With each member's name and email, so the Members page never shows ids.
+    return Promise.all(rows.map(async (row) => {
+      const user = await ctx.db.get(row.userId);
+      return { ...row, name: user?.name, email: user?.email };
+    }));
   }
 });
 
@@ -148,8 +246,11 @@ export const listInvites = query({
   }
 });
 
+// An invite never grants Owner (src/domain/permissions canGrantRole decides the rest).
+const invitableRole = v.union(v.literal("Admin"), v.literal("Editor"), v.literal("Commenter"), v.literal("Viewer"));
+
 export const createInvite = mutation({
-  args: { workspaceId: v.id("workspaces"), invitedBy: v.id("users"), email: v.string(), role: v.string(), token: v.string(), expiresAt: v.string() },
+  args: { workspaceId: v.id("workspaces"), invitedBy: v.id("users"), email: v.string(), role: invitableRole, token: v.string(), expiresAt: v.string() },
   handler: async (ctx, args) => {
     await ctx.db.insert("system_invites", { workspaceId: args.workspaceId, invitedBy: args.invitedBy, email: args.email, role: args.role, token: args.token, status: "pending", expiresAt: args.expiresAt, createdAt: now() });
   }
@@ -160,11 +261,14 @@ export const getInviteByToken = query({
   handler: async (ctx, args) => ctx.db.query("system_invites").withIndex("by_token", (q) => q.eq("token", args.token)).first()
 });
 
+// email and emailVerified are what the accepting person's identity provider says, read by the
+// Next.js server from their session; this mutation answers only that server (./_server).
+// Every refusal is the same error, whether or not the token exists.
 export const acceptInvite = mutation({
-  args: { token: v.string(), userId: v.id("users") },
+  args: { token: v.string(), userId: v.id("users"), email: v.string(), emailVerified: v.boolean() },
   handler: async (ctx, args) => {
     const invite = await ctx.db.query("system_invites").withIndex("by_token", (q) => q.eq("token", args.token)).first();
-    if (!invite) throw new Error("Invite not found.");
+    if (!invite || invite.role === "Owner" || !inviteAcceptable(invite, { email: args.email, emailVerified: args.emailVerified }, Date.now())) throw new Error(INVITE_INVALID);
     await ctx.db.patch(invite._id, { status: "accepted", acceptedBy: args.userId, acceptedAt: now() });
     const existing = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", invite.workspaceId).eq("userId", args.userId)).first();
     if (!existing) {
@@ -191,6 +295,29 @@ export const updateMemberRole = mutation({
   }
 });
 
+export const removeMember = mutation({
+  args: { workspaceId: v.id("workspaces"), userId: v.id("users") },
+  handler: async (ctx, args) => {
+    const row = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", args.userId)).first();
+    if (!row) throw new Error("Membership not found.");
+    if (row.role === "Owner") throw new Error("The Owner cannot be removed.");
+    await ctx.db.delete(row._id);
+  }
+});
+
+/** One transaction: the new Owner, the old Owner as Admin, and the workspace's owner field. */
+export const transferOwnership = mutation({
+  args: { workspaceId: v.id("workspaces"), fromUserId: v.id("users"), toUserId: v.id("users") },
+  handler: async (ctx, args) => {
+    const member = (userId: typeof args.fromUserId) => ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", userId)).first();
+    const [from, to] = await Promise.all([member(args.fromUserId), member(args.toUserId)]);
+    if (!from || !to || from.role !== "Owner") throw new Error("Ownership can only move from the Owner to another member.");
+    await ctx.db.patch(from._id, { role: "Admin" as never, updatedAt: now() });
+    await ctx.db.patch(to._id, { role: "Owner" as never, updatedAt: now() });
+    await ctx.db.patch(args.workspaceId, { ownerId: args.toUserId });
+  }
+});
+
 export const getPlanState = query({
   args: { workspaceId: v.id("workspaces") },
   handler: async (ctx, args) => ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).first()
@@ -202,6 +329,35 @@ export const upsertPlanState = mutation({
     const row = await ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).first();
     if (row) await ctx.db.patch(row._id, { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, updatedAt: now() });
     else await ctx.db.insert("plan_state", { workspaceId: args.workspaceId, plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId, updatedAt: now() });
+  }
+});
+
+// A Creem event, verified by the Next.js webhook route. The event id and the plan change are
+// written in this one mutation, so a redelivery is a no-op and a retry after a failure applies.
+export const applyBillingEvent = mutation({
+  args: {
+    eventId: v.string(),
+    occurredAt: v.number(),
+    workspaceId: v.string(),
+    plan: v.union(v.literal("Free"), v.literal("Pro"), v.literal("Builder")),
+    status: v.union(v.literal("active"), v.literal("canceled"), v.literal("past_due"), v.literal("trialing")),
+    externalCustomerId: v.optional(v.string()),
+    externalSubscriptionId: v.optional(v.string()),
+    ifCurrentSubscription: v.optional(v.boolean())
+  },
+  handler: async (ctx, args) => {
+    const seen = await ctx.db.query("billing_events").withIndex("by_event", (q) => q.eq("eventId", args.eventId)).first();
+    if (seen) return "duplicate";
+    const workspaceId = ctx.db.normalizeId("workspaces", args.workspaceId);
+    if (!workspaceId || !(await ctx.db.get(workspaceId))) return "unknown_workspace";
+    const row = await ctx.db.query("plan_state").withIndex("by_workspace", (q) => q.eq("workspaceId", workspaceId)).first();
+    const outcome = billingEventOutcome(row, args);
+    await ctx.db.insert("billing_events", { eventId: args.eventId, workspaceId, occurredAt: args.occurredAt, outcome, receivedAt: now() });
+    if (outcome !== "applied") return outcome;
+    const next = { plan: args.plan, status: args.status, externalCustomerId: args.externalCustomerId ?? row?.externalCustomerId, externalSubscriptionId: args.externalSubscriptionId ?? row?.externalSubscriptionId, lastEventAt: args.occurredAt, updatedAt: now() };
+    if (row) await ctx.db.patch(row._id, next);
+    else await ctx.db.insert("plan_state", { workspaceId, ...next });
+    return "applied";
   }
 });
 
@@ -266,9 +422,37 @@ export const addAuditEvent = mutation({
   }
 });
 
+/**
+ * One page of a workspace's audit events, newest first. Filters run inside
+ * the query so a page holds matching rows; `continueCursor` is null on the
+ * last page. Transport lives in the metadata JSON and is filtered by the caller.
+ */
 export const listAuditEvents = query({
-  args: { workspaceId: v.id("workspaces") },
-  handler: async (ctx, args) => ctx.db.query("audit_events").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect()
+  args: {
+    workspaceId: v.id("workspaces"),
+    actorType: v.optional(v.string()),
+    actorId: v.optional(v.string()),
+    actionPrefix: v.optional(v.string()),
+    systemId: v.optional(v.string()),
+    outcome: v.optional(v.string()),
+    since: v.optional(v.string()),
+    until: v.optional(v.string()),
+    numItems: v.optional(v.number()),
+    cursor: v.optional(v.union(v.string(), v.null()))
+  },
+  handler: async (ctx, args) => {
+    const numItems = Math.min(Math.max(Math.floor(args.numItems ?? 100), 1), 500);
+    let q = ctx.db.query("audit_events").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).order("desc");
+    if (args.actorType) q = q.filter((f) => f.eq(f.field("actorType"), args.actorType));
+    if (args.actorId) q = q.filter((f) => f.eq(f.field("actorId"), args.actorId));
+    if (args.actionPrefix) q = q.filter((f) => f.and(f.gte(f.field("action"), args.actionPrefix), f.lt(f.field("action"), `${args.actionPrefix}￿`)));
+    if (args.systemId) q = q.filter((f) => f.eq(f.field("systemId"), args.systemId));
+    if (args.outcome) q = q.filter((f) => f.eq(f.field("outcome"), args.outcome));
+    if (args.since) q = q.filter((f) => f.gte(f.field("createdAt"), args.since));
+    if (args.until) q = q.filter((f) => f.lte(f.field("createdAt"), args.until));
+    const result = await q.paginate({ numItems, cursor: args.cursor ?? null });
+    return { page: result.page, continueCursor: result.isDone ? null : result.continueCursor };
+  }
 });
 
 export const getIdempotencyKey = query({
