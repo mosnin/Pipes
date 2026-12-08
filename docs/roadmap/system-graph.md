@@ -127,8 +127,12 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   `observationRetentionDays` trust setting (default 30 days, 1 to 400), a
   sweep in `src/app/api/cron/observations/route.ts` and before every ingest,
   test `observability-retention.test.ts`. The cap of 50,000 observations per
-  system stays as a hard ceiling. Rolling expired rows into aggregated counts
-  that outlive them is not built yet.
+  system stays as a hard ceiling. Daily rollups followed next:
+  `src/domain/observability/rollup.ts`, one `observation_rollup` document per
+  system and UTC day holding the counts and the sums behind the S5 figures,
+  written before the sweep deletes the rows; test
+  `observability-rollup.test.ts` (a view over raw rows equals the view over
+  rollups plus the remainder, through repeated and interrupted sweeps).
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
   `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
   `sources/otlp.ts`, `sources/langfuse.ts`;

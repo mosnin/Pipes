@@ -7,7 +7,8 @@ import { fromJournal } from "@/domain/observability/sources/journal";
 import { fromLangfuse } from "@/domain/observability/sources/langfuse";
 import { fromOtlp } from "@/domain/observability/sources/otlp";
 import { bindByName, normalizeBusEvent, normalizeObservation, TraceShapeError, type BusEvent, type Observation } from "@/domain/observability/trace";
-import { busIndexKey, cutoff, observationKey, retentionDays, sweepRange } from "@/domain/observability/retention";
+import { cutoff, retentionDays } from "@/domain/observability/retention";
+import { dayOf, dayStart, planSweep, remainder, traceStarts, viewOf, type DayRollup } from "@/domain/observability/rollup";
 import { RUN_EVENT_KIND } from "@/domain/rails/journal";
 import type { RunEvent } from "@/domain/rails/types";
 import { RunError } from "@/domain/runs/engine";
@@ -26,11 +27,18 @@ import type { AppContext, RepositorySet, StoredDocument } from "@/lib/repositori
  * days unless set). Expired rows are swept by a cron pass and before every
  * ingest, never read once expired, and not accepted when they arrive already
  * expired. The per-system cap holds whatever the window.
+ *
+ * Rollups: before the sweep deletes a trace or an event it is rolled into its
+ * UTC day (domain/observability/rollup.ts), one document per system and day,
+ * written before the rows go. The cutoff is the start of a UTC day, so a day
+ * is rolled whole and once; ingest refuses rows of a rolled trace, event or
+ * day, and the observed graph reads rollups plus the raw rows none covers.
  */
 
 export const OBSERVATION_KIND = "observation";
 export const BUS_LINEAGE_KIND = "bus_lineage";
 export const NAME_BINDING_KIND = "observation_names";
+export const ROLLUP_KIND = "observation_rollup";
 
 export const INGEST_LIMITS = { batch: 5000, stored: 50_000, names: 500 } as const;
 
@@ -68,39 +76,48 @@ export function createObservabilityService(repos: RepositorySet) {
     }
   }
 
-  /**
-   * Deletes the expired range of each system's observations and bus lineage:
-   * rows in (start, id) order, cut where the window begins. `systemId` limits
-   * it to one system.
-   */
-  async function sweepWorkspace(workspaceId: string, clock?: Clock, systemId?: string): Promise<{ observations: number; lineage: number; cutoff: string }> {
-    const at = cutoff(nowOf(clock), await windowDays(workspaceId));
-    const filter = { workspaceId, ...(systemId ? { refId: systemId } : {}) };
-    const bySystem = <T>(docs: StoredDocument<T>[]) => {
-      const groups = new Map<string, StoredDocument<T>[]>();
-      for (const d of docs) groups.set(d.refId ?? "", [...(groups.get(d.refId ?? "") ?? []), d]);
-      return [...groups.values()];
-    };
-    let observations = 0;
-    let lineage = 0;
-    for (const group of bySystem(await repos.documents.list<Observation>(OBSERVATION_KIND, filter))) {
-      for (const d of sweepRange(group, (x) => observationKey(x.data), at).expired) {
-        await repos.documents.remove(OBSERVATION_KIND, d.id);
-        observations += 1;
-      }
-    }
-    for (const group of bySystem(await repos.documents.list<BusEvent>(BUS_LINEAGE_KIND, filter))) {
-      for (const d of sweepRange(group, (x) => busIndexKey(x.data), at).expired) {
-        await repos.documents.remove(BUS_LINEAGE_KIND, d.id);
-        lineage += 1;
-      }
-    }
-    return { observations, lineage, cutoff: at };
+  /** The instant before which rows are expired: the window's cutoff, at the start of its UTC day. */
+  async function cutoffFor(workspaceId: string, clock?: Clock): Promise<string> {
+    return dayStart(cutoff(nowOf(clock), await windowDays(workspaceId)));
   }
 
+  async function rollupsOf(workspaceId: string, systemId: string): Promise<DayRollup[]> {
+    return (await repos.documents.list<DayRollup>(ROLLUP_KIND, { workspaceId, refId: systemId })).map((d) => d.data);
+  }
+
+  /**
+   * Rolls and deletes each system's expired traces and bus events: new day
+   * rollups are written first, then every expired raw row is removed. A pass
+   * interrupted between the two is finished by the next one, which finds the
+   * rows already rolled and only deletes them. `systemId` limits it to one system.
+   */
+  async function sweepWorkspace(workspaceId: string, clock?: Clock, systemId?: string): Promise<{ observations: number; lineage: number; rolled: number; cutoff: string }> {
+    const at = await cutoffFor(workspaceId, clock);
+    const filter = { workspaceId, ...(systemId ? { refId: systemId } : {}) };
+    const obsDocs = await repos.documents.list<Observation>(OBSERVATION_KIND, filter);
+    const busDocs = await repos.documents.list<BusEvent>(BUS_LINEAGE_KIND, filter);
+    const systems = new Set([...obsDocs, ...busDocs].map((d) => d.refId ?? ""));
+    let observations = 0;
+    let lineage = 0;
+    let rolled = 0;
+    for (const system of systems) {
+      const own = <T>(docs: StoredDocument<T>[]) => docs.filter((d) => (d.refId ?? "") === system);
+      const plan = planSweep(await rollupsOf(workspaceId, system), own(obsDocs).map((d) => d.data), own(busDocs).map((d) => d.data), at);
+      for (const r of plan.rollups) await repos.documents.put({ kind: ROLLUP_KIND, id: `${system}:${r.day}`, workspaceId, refId: system, data: r });
+      rolled += plan.rollups.length;
+      for (const o of plan.deleteObservations) await repos.documents.remove(OBSERVATION_KIND, `${system}:${o.id}`);
+      for (const e of plan.deleteEvents) await repos.documents.remove(BUS_LINEAGE_KIND, `${system}:${e.id}`);
+      observations += plan.deleteObservations.length;
+      lineage += plan.deleteEvents.length;
+    }
+    return { observations, lineage, rolled, cutoff: at };
+  }
+
+  /** Raw observations no rollup covers, of traces that started at or after `after`. */
   async function stored(ctx: AppContext, systemId: string, after?: string): Promise<Observation[]> {
-    const docs = await repos.documents.list<Observation>(OBSERVATION_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
-    return docs.map((d) => d.data).filter((o) => after === undefined || o.startTime >= after);
+    const docs = (await repos.documents.list<Observation>(OBSERVATION_KIND, { workspaceId: ctx.workspaceId, refId: systemId })).map((d) => d.data);
+    const starts = traceStarts(docs);
+    return remainder(await rollupsOf(ctx.workspaceId, systemId), docs.filter((o) => after === undefined || starts.get(o.traceId)! >= after)).observations;
   }
 
   /** Reads a batch from its source; any observation naming another system is refused rather than re-bound. */
@@ -144,8 +161,14 @@ export function createObservabilityService(repos: RepositorySet) {
       const mapping = await names(id);
       const bound = batch.map((o) => bindByName({ ...o, binding: { ...o.binding, systemId: id } }, mapping));
       const { cutoff: at } = await sweepWorkspace(ctx.workspaceId, clock, id);
-      const current = bound.filter((o) => o.startTime >= at);
+      const rollups = await rollupsOf(ctx.workspaceId, id);
       const existing = await stored(ctx, id);
+      // A row is refused when it started before the cutoff, or would join a trace or a day already rolled.
+      const rolledTraces = new Set(rollups.flatMap((r) => r.traces));
+      const rolledDays = new Set(rollups.map((r) => r.day));
+      const candidates = bound.filter((o) => o.startTime >= at && !rolledTraces.has(o.traceId));
+      const starts = traceStarts([...existing, ...candidates]);
+      const current = candidates.filter((o) => !rolledDays.has(dayOf(starts.get(o.traceId)!)));
       if (existing.length + current.length > INGEST_LIMITS.stored) throw new RunError("quota_exceeded", `A system keeps at most ${INGEST_LIMITS.stored} observations.`);
       const { result } = ingest(new Map(existing.map((o) => [o.id, o])), current);
       for (const o of result.added) await repos.documents.put({ kind: OBSERVATION_KIND, id: `${id}:${o.id}`, workspaceId: ctx.workspaceId, refId: id, data: o });
@@ -165,11 +188,14 @@ export function createObservabilityService(repos: RepositorySet) {
         throw error;
       }
       const { cutoff: at } = await sweepWorkspace(ctx.workspaceId, clock, id);
+      const rollups = await rollupsOf(ctx.workspaceId, id);
+      const rolledDays = new Set(rollups.map((r) => r.day));
+      const rolledEvents = new Set(rollups.flatMap((r) => Object.keys(r.events)));
       const seen = new Set((await repos.documents.list<BusEvent>(BUS_LINEAGE_KIND, { workspaceId: ctx.workspaceId, refId: id })).map((d) => d.data.id));
       let added = 0;
       let expired = 0;
       for (const e of parsed) {
-        if (e.time < at) {
+        if (e.time < at || rolledDays.has(dayOf(e.time)) || rolledEvents.has(e.id)) {
           expired += 1;
           continue;
         }
@@ -197,37 +223,40 @@ export function createObservabilityService(repos: RepositorySet) {
 
     /** The observed graph over a window, compared with the designed workflow; with `traceId`, that trace expanded. */
     /** The cron pass: sweeps every workspace that holds observations or lineage. */
-    async sweepAll(clock?: Clock): Promise<{ workspaces: number; observations: number; lineage: number }> {
+    async sweepAll(clock?: Clock): Promise<{ workspaces: number; observations: number; lineage: number; rolled: number }> {
       const kinds = [OBSERVATION_KIND, BUS_LINEAGE_KIND];
       const workspaces = new Set<string>();
       for (const kind of kinds) for (const d of await repos.documents.list(kind, {})) workspaces.add(d.workspaceId);
       let observations = 0;
       let lineage = 0;
+      let rolled = 0;
       for (const w of workspaces) {
         const swept = await sweepWorkspace(w, clock);
         observations += swept.observations;
         lineage += swept.lineage;
+        rolled += swept.rolled;
       }
-      return { workspaces: workspaces.size, observations, lineage };
+      return { workspaces: workspaces.size, observations, lineage, rolled };
     },
 
     /** The workspace's window and the instant before which rows are gone. */
     async retention(ctx: AppContext, clock?: Clock): Promise<{ days: number; cutoff: string }> {
       assertCan(ctx, "workflows.view");
       const days = await windowDays(ctx.workspaceId);
-      return { days, cutoff: cutoff(nowOf(clock), days) };
+      return { days, cutoff: dayStart(cutoff(nowOf(clock), days)) };
     },
 
     async graph(ctx: AppContext, systemId: string, query: { from?: string; to?: string; traceId?: string } = {}, clock?: Clock) {
       assertCan(ctx, "workflows.view");
       const id = await ensureSystem(ctx, systemId);
       for (const t of [query.from, query.to]) if (t !== undefined && !Number.isFinite(Date.parse(t))) throw badRequest("from and to must be times.");
-      // Rows past the window are never read, even before the sweep has removed them.
-      const kept = cutoff(nowOf(clock), await windowDays(ctx.workspaceId));
+      // Expired rows are rolled up first, so the view is rollups plus current raw rows, with no overlap.
+      const { cutoff: kept } = await sweepWorkspace(ctx.workspaceId, clock, id);
       const all = await stored(ctx, id, kept);
       const window = inWindow(all, { from: query.from, to: query.to });
       const lineage = (await repos.documents.list<BusEvent>(BUS_LINEAGE_KIND, { workspaceId: ctx.workspaceId, refId: id })).map((d) => d.data).filter((e) => e.time >= kept);
-      const observed = aggregate(window, lineage);
+      // The observed graph covers whole UTC days of trace start: the rolled ones and the raw ones.
+      const observed = viewOf(await rollupsOf(ctx.workspaceId, id), all, lineage, { from: query.from, to: query.to });
       const bundle = await repos.systems.getBundle(id);
       const comparison = compareShapes(workflowShape(bundle.nodes, bundle.pipes), observedShape(observed));
       // Operations need a window of positive length: the one asked for, else the span of what was observed.

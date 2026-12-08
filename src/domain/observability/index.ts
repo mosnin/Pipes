@@ -7,3 +7,4 @@ export { fromOtlp } from "./sources/otlp";
 export { fromLangfuse } from "./sources/langfuse";
 export * from "./retention";
 export * from "./operations";
+export * from "./rollup";
