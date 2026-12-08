@@ -39,6 +39,7 @@
 
 import { admetosBusConfig, type AdmetosBusConfig } from "./bus";
 import { ADMETOS_APP_ID } from "./config";
+import { readMembershipVersion } from "./membership";
 
 export const MEMBER_REMOVED = "com.admetos.accounts.member.removed";
 export const MEMBER_ROLE_CHANGED = "com.admetos.accounts.member.role_changed";
@@ -224,9 +225,9 @@ export function parseEnvelope(rawBody: string): InboundEnvelope | null {
 }
 
 export type MemberChange =
-  | { kind: "removed"; subject: string; role: OrgRole; reason: "removed" | "left" }
-  | { kind: "role_changed"; subject: string; role: OrgRole }
-  | { kind: "erased"; subject: string };
+  | { kind: "removed"; subject: string; role: OrgRole; reason: "removed" | "left"; membershipVersion?: number }
+  | { kind: "role_changed"; subject: string; role: OrgRole; membershipVersion?: number }
+  | { kind: "erased"; subject: string; membershipVersion?: number };
 
 /**
  * What an Accounts member event asks of Pipes, or null: not from Accounts,
@@ -240,12 +241,15 @@ export function memberChange(e: InboundEnvelope): MemberChange | null {
   const id = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= 128;
   if (!id(d.org) || d.org !== e.orgid || !id(d.userId)) return null;
   if (e.subject !== `urn:admetos:accounts:person:${d.userId}`) return null;
-  if (e.type === PERSON_ERASED) return { kind: "erased", subject: d.userId };
+  // Accounts' order for this person's membership (./membership.ts); absent when unstamped.
+  const version = readMembershipVersion(d.membershipVersion);
+  const stamped = version === undefined ? {} : { membershipVersion: version };
+  if (e.type === PERSON_ERASED) return { kind: "erased", subject: d.userId, ...stamped };
   if (typeof d.role !== "string" || !(ROLES as readonly string[]).includes(d.role)) return null;
   const role = d.role as OrgRole;
-  if (e.type === MEMBER_ROLE_CHANGED) return { kind: "role_changed", subject: d.userId, role };
+  if (e.type === MEMBER_ROLE_CHANGED) return { kind: "role_changed", subject: d.userId, role, ...stamped };
   if (d.reason !== "removed" && d.reason !== "left") return null;
-  return { kind: "removed", subject: d.userId, role, reason: d.reason };
+  return { kind: "removed", subject: d.userId, role, reason: d.reason, ...stamped };
 }
 
 /** Why an agent's tokens are refused: revoked or deleted is for good; a Govern status lasts until Govern says active. */

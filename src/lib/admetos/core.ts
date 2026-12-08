@@ -12,10 +12,19 @@
  * alone; an email change at Admetos neither moves nor breaks the link.
  */
 
+import type { MembershipKey } from "./membership";
+
 export type AdmetosRole = "owner" | "admin" | "member";
 export type PipesRole = "Owner" | "Admin" | "Editor";
 
-export type OrgClaim = { id: string; slug: string; name: string; role: AdmetosRole };
+export type OrgClaim = {
+  id: string;
+  slug: string;
+  name: string;
+  role: AdmetosRole;
+  /** Accounts' membership version (./membership.ts), when stamped. */
+  membershipVersion?: number;
+};
 
 /** Admetos roles map one to one onto Pipes roles and are never widened. */
 export const ROLE_FROM_ADMETOS: Record<AdmetosRole, PipesRole> = {
@@ -27,6 +36,11 @@ export const ROLE_FROM_ADMETOS: Record<AdmetosRole, PipesRole> = {
 export const ACCOUNT_LINKED_ELSEWHERE = "account_linked_elsewhere";
 /** The subject deleted their Admetos account (person.erased): never signed in again. */
 export const ACCOUNT_ERASED = "account_erased";
+/**
+ * The token was minted before a membership change Pipes already applied, or
+ * carries no version after a stamped one: its role could undo that change.
+ */
+export const MEMBERSHIP_STALE = "membership_stale";
 
 export type SessionRow = {
   id: string;
@@ -72,6 +86,12 @@ export interface AdmetosRepo {
   revokeSessions(match: { issuer: string; sid: string | null; subject: string | null }, now: number): Promise<number>;
   /** Records a logout token id; false when it was already recorded. */
   consumeJti(row: { issuer: string; jti: string; expiresAt: number }, now: number): Promise<boolean>;
+  /**
+   * Whether a change at this membership version applies for this person in
+   * this org, moving the mark to it when it does (./membership.ts). Writes
+   * nothing when it does not.
+   */
+  admitMembership(key: MembershipKey, version: number | undefined, now: number): Promise<boolean>;
 }
 
 export type SignInInput = {
@@ -95,6 +115,9 @@ export function admetosExternalId(subject: string): string {
 }
 
 export async function signIn(repo: AdmetosRepo, input: SignInInput, now: number): Promise<SignInOutcome> {
+  // First, so a token minted before a removal Pipes applied writes nothing.
+  const key = { issuer: input.issuer, orgId: input.org.id, subject: input.subject };
+  if (!(await repo.admitMembership(key, input.org.membershipVersion, now))) return { ok: false, reason: MEMBERSHIP_STALE };
   let externalId: string;
   let linked = false;
   const known = await repo.findIdentity(input.issuer, input.subject);
@@ -170,9 +193,9 @@ export type AgentBlockReason = "revoked" | "govern_deleted" | "govern_status";
 
 /** What one consumed event asks (`lifecycleChange` in ./inbound.ts), or null to acknowledge and ignore. */
 export type MemberEventChange =
-  | { kind: "removed"; subject: string; role: AdmetosRole; reason: "removed" | "left" }
-  | { kind: "role_changed"; subject: string; role: AdmetosRole }
-  | { kind: "erased"; subject: string }
+  | { kind: "removed"; subject: string; role: AdmetosRole; reason: "removed" | "left"; membershipVersion?: number }
+  | { kind: "role_changed"; subject: string; role: AdmetosRole; membershipVersion?: number }
+  | { kind: "erased"; subject: string; membershipVersion?: number }
   | { kind: "org_ended"; reason: "installation_removed" | "organization_deleted" }
   | { kind: "agent_stopped"; agentId: string; block: AgentBlockReason; at: number | null }
   | { kind: "agent_active"; agentId: string; at: number | null };
@@ -232,6 +255,12 @@ export interface AdmetosMemberRepo {
    * their name and email, and every agent token they created is revoked.
    */
   eraseAccount(externalId: string, userId: string, now: number): Promise<void>;
+  /**
+   * Whether a change at this membership version applies for this person in
+   * this org, moving the mark to it when it does (./membership.ts). Writes
+   * nothing when it does not.
+   */
+  admitMembership(key: MembershipKey, version: number | undefined, now: number): Promise<boolean>;
 }
 
 /** The actor recorded for a change Admetos Accounts made. */
@@ -242,6 +271,11 @@ export const ACCOUNTS_ACTOR_ID = "admetos:accounts";
  * before. The org's end and agent events are `endOrg` and `applyAgentChange`
  * below; the rest are about one member. Only the workspace mirroring the event's org is touched, and only the
  * person the event names, found by their Admetos identity (issuer and subject).
+ *
+ * Order: a removal or role change older than the newest membership version
+ * applied for the person in the org (./membership.ts), or unstamped after a
+ * stamped one, is ignored, and the mark it leaves refuses a sign-in with an
+ * older token (MEMBERSHIP_STALE). An erasure applies whatever its version.
  *
  * removed: their membership there ends, with every Admetos session they opened
  * in that workspace and every agent token they created there. Their identity
@@ -262,6 +296,11 @@ export async function applyMemberEvent(repo: AdmetosMemberRepo, input: MemberEve
   if (!change) return { outcome: "ignored" };
   if (change.kind === "org_ended") return endOrg(repo, input, change.reason, now);
   if (change.kind === "agent_stopped" || change.kind === "agent_active") return applyAgentChange(repo, input, change, now);
+  // Before any lookup, so the mark moves even with no workspace or person here
+  // yet. A change older than one already applied (or unstamped after a stamped
+  // one) is ignored; an erasure applies whatever its version.
+  const admitted = await repo.admitMembership({ issuer: input.issuer, orgId: input.orgId, subject: change.subject }, change.membershipVersion, now);
+  if (!admitted && change.kind !== "erased") return { outcome: "ignored" };
   // An erasure is marked first, whatever else this event finds: from here on
   // the subject is refused at sign-in, and every session of theirs ends.
   const marked = change.kind === "erased" && (await repo.markErased(input.issuer, change.subject, now));
