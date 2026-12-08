@@ -17,9 +17,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input, Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { useToast } from "@/components/ui/toast";
-import { CellStack } from "@/components/data/table";
 import { SettingsShell } from "@/components/settings/SettingsShell";
-import { RecordTable } from "@/components/settings/record-table";
+import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 import { request } from "@/components/connections/request";
 import { useIntro } from "@/lib/onboarding";
 import { HoldConfirm } from "@/components/micro/hold-confirm";
@@ -40,10 +39,11 @@ type Connection = {
   createdAt: string;
 };
 
-const TYPE_LABEL: Record<ConnectionType, string> = {
-  mcp: "MCP server",
-  http: "HTTP API",
-  skill: "Skill",
+/** The list's groups, one per kind of connection. */
+const GROUP_TITLE: Record<ConnectionType, string> = {
+  mcp: "MCP servers",
+  http: "HTTP APIs",
+  skill: "Skills",
 };
 
 const URL_HINT: Record<ConnectionType, string> = {
@@ -64,6 +64,7 @@ export function ConnectionsView(): ReactNode {
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
+  const groups = useGroupState("connections");
   useIntro("connections", () => setCreating(true));
 
   const load = useCallback(async () => {
@@ -110,69 +111,49 @@ export function ConnectionsView(): ReactNode {
             />
           </Card>
         ) : (
-          <RecordTable
-            loading={!loaded}
-            noun="connection"
-            columns={[
-              { label: "Name" },
-              { label: "Type", className: "w-[120px]" },
-              { label: "URL", className: "min-w-[240px]" },
-              { label: "Secret", className: "w-[200px]" },
-              { label: "Actions", hidden: true, className: "w-[96px]" },
-            ]}
-            rows={connections.map((c) => ({
-              key: c.id,
-              cells: [
-                <CellStack
-                  key="n"
-                  title={c.name}
-                  meta={c.description ?? c.id}
-                />,
-                <span key="t" className="t-body text-ink-2">
-                  {TYPE_LABEL[c.type] ?? c.type}
-                </span>,
-                <span
-                  key="u"
-                  className="t-mono-hash block max-w-[360px] truncate text-ink-2"
-                  title={c.url}
-                >
-                  {c.url}
-                </span>,
-                c.hasSecret ? (
-                  <span key="s" className="flex flex-col gap-0.5">
-                    <span className="t-mono-hash text-ink">
-                      {c.secretPreview ?? "Stored"}
-                    </span>
-                    {c.headerName ? (
-                      <span className="t-caption text-ink-3">
-                        Sent as {c.headerName}
-                      </span>
-                    ) : null}
-                  </span>
-                ) : (
-                  <span key="s" className="t-caption text-ink-3">
-                    None
-                  </span>
-                ),
-                <HoldConfirm
-                  key="x"
-                  label="Delete"
-                  confirmedLabel="Deleted"
-                  question={`Delete ${c.name}? Steps that name it stop receiving it, and its stored secret is destroyed. Runs already in progress keep what they were given.`}
-                  onConfirm={async () => {
-                    const res = await request(`/api/connections?id=${encodeURIComponent(c.id)}`, { method: "DELETE" });
-                    if (!res.ok) {
-                      toast(res.message, { tone: "error" });
-                      return;
-                    }
-                    toast(`${c.name} deleted`);
-                    await load();
-                  }}
-                />,
-              ],
-            }))}
-            empty={null}
-          />
+          <GroupList state={groups} hiddenLabels={GROUP_TITLE} bleed flush aria-label="Connections" className="mb-2">
+            {!loaded ? (
+              <GroupSkeleton rows={3} />
+            ) : (
+              (Object.keys(GROUP_TITLE) as ConnectionType[]).map((type) => {
+                const rows = connections.filter((c) => c.type === type);
+                return (
+                  <Group key={type} id={type} title={GROUP_TITLE[type]} count={rows.length} state={groups} onAdd={() => setCreating(true)} addLabel="New connection">
+                    {rows.map((c) => (
+                      <GroupRow
+                        key={c.id}
+                        title={c.name}
+                        meta={
+                          <>
+                            {c.hasSecret ? <MetaPill mono>{c.headerName ? `${c.headerName}: ${c.secretPreview ?? "stored"}` : c.secretPreview ?? "Secret stored"}</MetaPill> : null}
+                            <span className="t-mono-hash min-w-0 truncate text-faint" title={c.url}>
+                              {c.url}
+                            </span>
+                          </>
+                        }
+                        right={
+                          <HoldConfirm
+                            label="Delete"
+                            confirmedLabel="Deleted"
+                            question={`Delete ${c.name}? Steps that name it stop receiving it, and its stored secret is destroyed. Runs already in progress keep what they were given.`}
+                            onConfirm={async () => {
+                              const res = await request(`/api/connections?id=${encodeURIComponent(c.id)}`, { method: "DELETE" });
+                              if (!res.ok) {
+                                toast(res.message, { tone: "error" });
+                                return;
+                              }
+                              toast(`${c.name} deleted`);
+                              await load();
+                            }}
+                          />
+                        }
+                      />
+                    ))}
+                  </Group>
+                );
+              })
+            )}
+          </GroupList>
         )}
         <p className="t-caption max-w-[90ch] text-ink-3">
           Secrets are encrypted at rest and never shown again. Agents receive

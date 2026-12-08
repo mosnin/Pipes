@@ -62,11 +62,16 @@ export function useGroupState(list: string) {
 
 export type GroupState = ReturnType<typeof useGroupState>;
 
-/** The list: groups stop at an 1100px line, so values stay near their titles. Hidden groups wait in a tray at the end. */
-export function GroupList({ state, hiddenLabels, children, className }: { state?: GroupState; hiddenLabels?: Record<string, string>; children: ReactNode; className?: string }): ReactNode {
+/**
+ * The list: groups stop at an 1100px line, so values stay near their titles. Hidden groups wait in a tray at the end.
+ * `bleed` is for a list inside a padded page (settings, Runs): it reaches out over the page's gutter so the rows stay
+ * full bleed and their titles line up with the page's own text. `flush` drops the list's own space above and below,
+ * for a list that sits among other sections and is spaced by them.
+ */
+export function GroupList({ state, hiddenLabels, children, className, bleed, flush, "aria-label": label }: { state?: GroupState; hiddenLabels?: Record<string, string>; children: ReactNode; className?: string; bleed?: boolean; flush?: boolean; "aria-label"?: string }): ReactNode {
   const tray = state ? [...state.hidden].filter((id) => hiddenLabels?.[id]) : [];
   return (
-    <div className={cn("max-w-275 pb-12 pt-2.5", className)}>
+    <div aria-label={label} role={label ? "region" : undefined} className={cn("max-w-275", flush ? "" : "pb-12 pt-2.5", bleed && "-mx-6 max-[980px]:-mx-4", className)}>
       {children}
       {tray.length > 0 ? (
         <div className="flex flex-wrap items-center gap-1.5 px-6 pb-6 pt-3.5 text-xs text-faint max-[980px]:px-4">
@@ -121,7 +126,7 @@ export function Group({
               <ChevronDown className="size-3" />
             </span>
             <span className="truncate">{title}</span>
-            {count !== undefined ? <span className="tabular text-xs font-normal text-faint">{count}</span> : null}
+            {count !== undefined ? <span className="tabular text-xs font-normal text-faint">{count.toLocaleString("en-US")}</span> : null}
           </button>
         </h2>
         {onAdd ? (
@@ -200,7 +205,7 @@ export function MetaPill({ icon, children, tone, mono }: { icon?: ReactNode; chi
   return (
     <span
       className={cn(
-        "inline-flex h-5.5 min-w-0 shrink-0 items-center gap-1 rounded-full border border-border px-2 text-xs whitespace-nowrap",
+        "inline-flex h-5.5 min-w-0 max-w-72 items-center gap-1 rounded-full border border-border px-2 text-xs whitespace-nowrap",
         "[&_svg]:size-3 [&_svg]:shrink-0",
         mono && "t-mono-micro",
         tone === "live" ? "text-floor" : tone === "warn" ? "text-queued" : tone === "late" ? "text-destructive" : "text-muted-foreground",

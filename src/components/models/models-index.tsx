@@ -6,9 +6,9 @@ import { PageShell } from "@/components/layouts/archetypes";
 import { RelativeTime } from "@/components/ledger/relative-time";
 import { callApi } from "@/components/runs/run-format";
 import { Button } from "@/components/ui/button";
-import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
+import { Group, GroupList, GroupRow, useGroupState } from "@/components/ui/group-list";
 import { PageHeader } from "@/components/ui/page-header";
-import { EmptyNote, SectionTitle } from "@/components/ui/panel";
+import { SectionTitle } from "@/components/ui/panel";
 import { useToast } from "@/components/ui/toast";
 import type { ModelSummary, SystemModel } from "@/domain/dynamics/service";
 import { Term } from "./term";
@@ -20,6 +20,7 @@ export function ModelsIndex({ models, templates, canEdit }: { models: ModelSumma
   const router = useRouter();
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
+  const groups = useGroupState("models");
 
   async function create(templateId?: string) {
     setBusy(templateId ?? "blank");
@@ -46,18 +47,19 @@ export function ModelsIndex({ models, templates, canEdit }: { models: ModelSumma
           ) : null
         }
       />
-      <section className="mb-10">
-        <SectionTitle>Your models</SectionTitle>
-        {models.length ? (
-          <GroupedList aria-label="Models">
-            {models.map((m) => (
-              <GroupedRow key={m.id} href={`/models/${m.id}`} title={m.name} subtitle={m.description || `${m.nodes} parts, ${m.links} links`} trailing={<RelativeTime at={Date.parse(m.updatedAt)} />} />
-            ))}
-          </GroupedList>
-        ) : (
-          <EmptyNote>No models yet. Start from an archetype below.</EmptyNote>
-        )}
-      </section>
+      <GroupList state={groups} hiddenLabels={{ models: "Your models" }} bleed flush aria-label="Models" className="mb-10">
+        <Group id="models" title="Your models" count={models.length} state={groups} onAdd={canEdit ? () => create() : undefined} addLabel="New model" empty="No models yet. Start from an archetype below.">
+          {models.map((m) => (
+            <GroupRow
+              key={m.id}
+              href={`/models/${m.id}`}
+              title={m.name}
+              meta={<span className="min-w-0 truncate text-xs text-faint max-md:hidden">{m.description || `${m.nodes} parts, ${m.links} links`}</span>}
+              right={<RelativeTime at={Date.parse(m.updatedAt)} />}
+            />
+          ))}
+        </Group>
+      </GroupList>
       <section>
         <SectionTitle>
           <Term id="system-archetype">Archetypes</Term>
