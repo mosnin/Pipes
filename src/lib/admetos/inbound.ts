@@ -16,6 +16,10 @@
 //   com.admetos.accounts.person.erased        they deleted their Admetos
 //     account: the removal above, then their personal data is erased
 //
+// and one more that is not about a member: com.admetos.accounts.signing_key.retired
+// (ADR 0028), an Accounts signing key that may be stolen, whose kid Pipes then
+// refuses at once (`forgetSigningKey` in ./oidc.ts, injected by the route).
+//
 // Inert unless the bus is configured (ADMETOS_EVENTS_URL, ADMETOS_ISSUER,
 // ADMETOS_CLIENT_ID, ADMETOS_CLIENT_SECRET) AND ADMETOS_WEBHOOK_SECRET_KEY
 // holds a 32-byte base64 key, which seals the per-subscription signing secrets
@@ -26,8 +30,10 @@ import { admetosBusConfig, type AdmetosBusConfig } from "./bus";
 export const MEMBER_REMOVED = "com.admetos.accounts.member.removed";
 export const MEMBER_ROLE_CHANGED = "com.admetos.accounts.member.role_changed";
 export const PERSON_ERASED = "com.admetos.accounts.person.erased";
+/** Published in every workspace with `{kid}` alone (no `data.org`): the signature against the org's subscription is what makes it trusted. */
+export const SIGNING_KEY_RETIRED = "com.admetos.accounts.signing_key.retired";
 /** What Pipes subscribes to, one subscription per type per org. Must equal the manifest's `events.subscribes`. */
-export const CONSUMED_EVENT_TYPES = [MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED] as const;
+export const CONSUMED_EVENT_TYPES = [MEMBER_REMOVED, MEMBER_ROLE_CHANGED, PERSON_ERASED, SIGNING_KEY_RETIRED] as const;
 
 const ACCOUNTS_SOURCE = "adm://accounts";
 const ROLES = ["owner", "admin", "member"] as const;
@@ -208,6 +214,19 @@ export function memberChange(e: InboundEnvelope): MemberChange | null {
   return { kind: "removed", subject: d.userId, role, reason: d.reason };
 }
 
+/**
+ * The kid a signing_key.retired event retires, or null: not from Accounts, no
+ * kid, or a subject naming another key. No `data.org` check: the payload has
+ * none.
+ */
+export function retiredSigningKey(e: InboundEnvelope): string | null {
+  if (e.type !== SIGNING_KEY_RETIRED || e.source !== ACCOUNTS_SOURCE) return null;
+  const kid = e.data.kid;
+  if (typeof kid !== "string" || !/^[A-Za-z0-9_.:-]{1,128}$/.test(kid)) return null;
+  if (e.subject !== undefined && e.subject !== `urn:admetos:accounts:signing_key:${kid}`) return null;
+  return kid;
+}
+
 // ── Delivery ─────────────────────────────────────────────────────────────
 
 export type MemberOutcome = "applied" | "duplicate" | "no_member" | "ignored";
@@ -219,6 +238,8 @@ export interface InboundStore {
   sealedSecrets(orgId: string): Promise<Array<{ subscriptionId: string; sealedSecret: string }>>;
   /** Record (org, event id) and apply the change (null: acknowledge and ignore) in one transaction; a recorded event is a duplicate. */
   apply(input: { issuer: string; orgId: string; eventId: string; type: string; change: MemberChange | null }): Promise<ApplyResult>;
+  /** Refuse a retired signing key's kid at once. Runs before `apply`, so a store failure cannot delay it. */
+  forgetSigningKey?(kid: string): void;
 }
 
 export type ReceiveResult = { status: 204 | 401 | 404; outcome?: MemberOutcome };
@@ -240,6 +261,8 @@ export async function receiveDelivery(
     if (s) secrets.push(s);
   }
   if ((await checkSignature(secrets, rawBody, signature, nowSeconds)) !== "ok") return { status: 401 };
+  const retired = retiredSigningKey(e);
+  if (retired) store.forgetSigningKey?.(retired);
   // Database trouble throws: the route answers 5xx and the bus retries.
   const r = await store.apply({ issuer: cfg.issuer, orgId: e.orgid, eventId: e.id, type: e.type, change: memberChange(e) });
   return { status: 204, outcome: r.outcome };

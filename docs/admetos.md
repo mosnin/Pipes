@@ -42,7 +42,11 @@ shared with Convex), `store.ts` (mock database or Convex), `cookies.ts`.
 - Authorization code + PKCE S256 + `state` + `nonce`, `resource=urn:admetos:app:pipes`
   on the authorize and token requests. Scopes `openid profile email org:read`.
 - Keys come from the discovery document's `jwks_uri`; the document must name the
-  configured issuer. ES256 only.
+  configured issuer. ES256 only. The cached key set is never older than two
+  minutes (jose's default is ten), and a kid it does not hold refetches it at
+  once, at most every 30 seconds, so a key Accounts stops publishing stops
+  verifying within two minutes (ADR 0028). `signing_key.retired` (below)
+  refuses it at once.
 - ID token: signature, `iss`, `aud`, `exp`, `iat`, `azp` (when present or with
   several audiences), `nonce`; an email is required.
 - Access token: `typ: at+jwt`, audience `urn:admetos:app:pipes`, exactly one
@@ -169,6 +173,13 @@ Pipes consumes `com.admetos.accounts.member.removed`,
 `com.admetos.accounts.member.role_changed` and
 `com.admetos.accounts.person.erased`, so a person removed from an org in
 Admetos loses its workspace at once rather than when their session runs out.
+
+It also consumes `com.admetos.accounts.signing_key.retired` (ADR 0028: an
+operator retired a signing key that may be stolen). The payload is `{kid}`
+alone, with no `data.org`, so the signature against the org's subscription is
+what makes it trusted. The instance that receives it refuses that kid at once
+for every Admetos token (`forgetSigningKey` in `oidc.ts`); the others stop
+within two minutes, when their cached key set ages out.
 
 - **Subscriptions.** On only when the bus settings and
   `ADMETOS_WEBHOOK_SECRET_KEY` are set; otherwise

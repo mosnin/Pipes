@@ -58,6 +58,10 @@
       {
         "filter": "com.admetos.accounts.person.erased",
         "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+      },
+      {
+        "filter": "com.admetos.accounts.signing_key.retired",
+        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
       }
     ]
   },

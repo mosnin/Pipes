@@ -1,5 +1,6 @@
 import {
   createRemoteJWKSet,
+  errors,
   jwtVerify,
   type JWTPayload,
   type JWTVerifyGetKey,
@@ -87,13 +88,46 @@ export async function discover(
   return parsed.data;
 }
 
+/**
+ * ADR 0028: a key Accounts retires leaves its JWKS at once, so a cached set
+ * may hold it for no longer than two minutes (jose's default is ten). A kid
+ * the set does not hold still refetches it at once, at most every 30 seconds.
+ */
+export const JWKS_CACHE_MAX_AGE_MS = 120_000;
+export const JWKS_COOLDOWN_MS = 30_000;
+/** Kids Accounts retired (`signing_key.retired`). Retirements are rare; the oldest goes past this. */
+const RETIRED_MAX = 64;
+const retiredKids = new Set<string>();
+
+/** The issuer's key set. A kid Accounts retired is refused whatever the cached set still holds. */
 export function remoteJwks(jwksUri: string): JWTVerifyGetKey {
-  let jwks = jwksCache.get(jwksUri);
-  if (!jwks) {
-    jwks = createRemoteJWKSet(new URL(jwksUri));
-    jwksCache.set(jwksUri, jwks);
-  }
-  return jwks;
+  return (header, token) => {
+    if (header.kid !== undefined && retiredKids.has(header.kid)) throw new errors.JWKSNoMatchingKey();
+    let jwks = jwksCache.get(jwksUri);
+    if (!jwks) {
+      jwks = createRemoteJWKSet(new URL(jwksUri), { cacheMaxAge: JWKS_CACHE_MAX_AGE_MS, cooldownDuration: JWKS_COOLDOWN_MS });
+      jwksCache.set(jwksUri, jwks);
+    }
+    return jwks(header, token);
+  };
+}
+
+/**
+ * Accounts retired a signing key that may be stolen: refuse its kid from now
+ * on in this instance, and drop the cached sets so the next token refetches
+ * them. Other instances stop accepting it within two minutes.
+ */
+export function forgetSigningKey(kid: string): void {
+  retiredKids.delete(kid);
+  retiredKids.add(kid);
+  if (retiredKids.size > RETIRED_MAX) retiredKids.delete(retiredKids.values().next().value as string);
+  jwksCache.clear();
+}
+
+/** Tests: no cached key sets and no retired kids. */
+export function resetKeyCaches(): void {
+  jwksCache.clear();
+  retiredKids.clear();
 }
 
 // ----------------------------------------------------------------- PKCE + URL
