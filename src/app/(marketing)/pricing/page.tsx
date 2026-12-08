@@ -182,10 +182,7 @@ export default function PricingPage() {
                   <ul className="flex flex-col gap-1.5">
                     {features(plan).map((feature) => (
                       <li key={feature} className="t-body flex gap-1.5 text-ink-2">
-                        <span
-                          aria-hidden="true"
-                          className="mt-[9px] size-[5px] shrink-0 rounded-full bg-ink-4"
-                        />
+
                         {feature}
                       </li>
                     ))}

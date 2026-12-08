@@ -33,7 +33,7 @@ export function AuthArt(): ReactNode {
                 <Flowchart animate="none" className="size-4" /> Support reply
               </span>
               <span className="flex items-center gap-1.5 text-[#1f9d55]">
-                <span className="live-dot size-1.5 rounded-full bg-[#1f9d55]" /> Running
+                Running
               </span>
             </div>
             <ol className="space-y-1.5">

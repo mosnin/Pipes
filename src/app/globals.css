@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "./marketing.css";
+@import "./squircle.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -1246,11 +1247,6 @@ dialog.t-modal[open]::backdrop {
 }
 .audio-bar { height: 3px; animation: audio-bar 0.9s var(--ease-in-out) infinite; }
 
-@keyframes live-dot {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-}
-.live-dot { animation: live-dot 1.6s ease-in-out infinite; }
 
 /* Frosted glass tile that sits on shaders (app icons in banners). */
 .glass {

@@ -1,3 +1,4 @@
+import type { MembershipMarkRow } from "@/lib/admetos/membership";
 import fs from "node:fs";
 import path from "node:path";
 import { sampleData } from "@/lib/convex/mockData";
@@ -137,6 +138,8 @@ type DbShape = {
   admetosInboundEvents: Array<{ orgId: string; eventId: string; type: string; receivedAt: number }>;
   /** Admetos agents whose tokens for an org are refused (agent.revoked, Govern's agent events). */
   admetosAgentBlocks: AgentBlockRow[];
+  /** The newest Accounts membership version applied per (issuer, org, person) (src/lib/admetos/membership.ts). */
+  admetosMembershipMarks: MembershipMarkRow[];
   /** Events written with the change they announce, until the bus has them (src/lib/admetos/outbox.ts). */
   admetosOutbox: OutboxRow[];
 };
@@ -226,6 +229,7 @@ function seed(): DbShape {
     admetosSubscriptions: [],
     admetosInboundEvents: [],
     admetosAgentBlocks: [],
+    admetosMembershipMarks: [],
     admetosOutbox: []
   };
 }
@@ -289,6 +293,7 @@ function readDb(): DbShape {
     admetosSubscriptions: parsed.admetosSubscriptions ?? [],
     admetosInboundEvents: parsed.admetosInboundEvents ?? [],
     admetosAgentBlocks: parsed.admetosAgentBlocks ?? [],
+    admetosMembershipMarks: parsed.admetosMembershipMarks ?? [],
     admetosOutbox: parsed.admetosOutbox ?? []
   };
 }

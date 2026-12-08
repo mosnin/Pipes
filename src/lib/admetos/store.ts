@@ -1,4 +1,5 @@
 import { store, type AdmetosSubscriptionRow, type DbShape } from "@/lib/convex/store";
+import { admitInMarks } from "./membership";
 import {
   ACCOUNTS_ACTOR_ID,
   FORMER_MEMBER,
@@ -133,6 +134,9 @@ export function dbRepo(db: DbShape): AdmetosRepo {
       if (db.admetosLogoutJtis.some((j) => j.issuer === row.issuer && j.jti === row.jti)) return false;
       db.admetosLogoutJtis.push(row);
       return true;
+    },
+    async admitMembership(key, version, now) {
+      return admitInMarks((db.admetosMembershipMarks ??= []), key, version, now);
     }
   };
 }
@@ -140,6 +144,9 @@ export function dbRepo(db: DbShape): AdmetosRepo {
 /** AdmetosMemberRepo over one in-memory copy of the mock database. */
 export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
   return {
+    async admitMembership(key, version, now) {
+      return admitInMarks((db.admetosMembershipMarks ??= []), key, version, now);
+    },
     async recordInboundEvent(row, now) {
       if (db.admetosInboundEvents.some((e) => e.orgId === row.orgId && e.eventId === row.eventId)) return false;
       db.admetosInboundEvents.push({ ...row, receivedAt: now });

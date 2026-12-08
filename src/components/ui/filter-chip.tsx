@@ -13,7 +13,6 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import type { SignalRole } from "@/components/ledger/status";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,8 +21,7 @@ import { cn } from "@/lib/utils";
  * The selected state is an INVERTED MONOCHROME FILL, not a tint. Selection is
  * chrome, and chrome carries no hue (P1): a tinted active chip would put a
  * seventh, meaningless colour next to the six status roles that a chip row is
- * usually filtering by. The one hue a chip may carry is the 6px status dot of
- * the role it filters for.
+ * usually filtering by.
  */
 
 export interface FilterChipProps {
@@ -31,8 +29,6 @@ export interface FilterChipProps {
   /** Rendered as part of the label, in parentheses, one text tier lighter. */
   count?: number;
   icon?: JiggiconComponent;
-  /** Status-filter variant: a 6px mark-coloured dot — the only hue a chip carries. */
-  dot?: SignalRole;
   children: ReactNode;
   onClick?: () => void;
   href?: string;
@@ -43,20 +39,10 @@ export interface FilterChipProps {
   className?: string;
 }
 
-const DOT_FILL: Record<SignalRole, string> = {
-  positive: "bg-positive",
-  caution: "bg-caution",
-  critical: "bg-critical",
-  agent: "bg-agent",
-  info: "bg-info",
-  neutral: "bg-neutral",
-};
-
 export function FilterChip({
   active = false,
   count,
   icon: Icon,
-  dot,
   children,
   onClick,
   href,
@@ -64,7 +50,7 @@ export function FilterChip({
   onRemove,
   className,
 }: FilterChipProps): ReactNode {
-  const hasLeading = Boolean(Icon) || Boolean(dot);
+  const hasLeading = Boolean(Icon);
 
   const shell = cn(
     "relative inline-flex h-[32px] shrink-0 select-none items-center gap-1.5",
@@ -86,17 +72,6 @@ export function FilterChip({
 
   const body = (
     <>
-      {dot ? (
-        <span
-          aria-hidden="true"
-          className={cn(
-            "size-[6px] shrink-0 rounded-full",
-            // On the inverted fill the mark hue would sink into the ink, so the
-            // dot flips to the card surface and stays a visible token (§9.4).
-            active ? "bg-raised" : DOT_FILL[dot],
-          )}
-        />
-      ) : null}
       {Icon ? (
         <Icon
           aria-hidden="true"

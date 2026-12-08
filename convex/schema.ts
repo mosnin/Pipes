@@ -501,6 +501,16 @@ export default defineSchema({
     type: v.string(),
     receivedAt: v.number()
   }).index("by_org_event", ["orgId", "eventId"]),
+  // The newest Accounts membership version applied per (issuer, org, person)
+  // (src/lib/admetos/membership.ts). Keyed by the Admetos names, so it outlives
+  // the membership and the workspace.
+  admetos_membership_marks: defineTable({
+    issuer: v.string(),
+    orgId: v.string(),
+    subject: v.string(),
+    version: v.number(),
+    updatedAt: v.number()
+  }).index("by_person", ["issuer", "orgId", "subject"]),
   // Admetos agents whose tokens for an org are refused: agent.revoked, Govern's agent events.
   admetos_agent_blocks: defineTable({
     orgId: v.string(),

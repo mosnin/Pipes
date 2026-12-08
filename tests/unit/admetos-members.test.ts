@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ACCOUNT_ERASED, applyMemberEvent, signIn } from "@/lib/admetos/core";
+import { ACCOUNT_ERASED, MEMBERSHIP_STALE, applyMemberEvent, signIn } from "@/lib/admetos/core";
+import { membershipChangeApplies } from "@/lib/admetos/membership";
 import {
   AGENT_REVOKED,
   CONSUMED_EVENT_TYPES,
@@ -517,5 +518,76 @@ describe("agents Admetos stopped", () => {
     expect(read(lifecycle(GOVERN_AGENT_STATUS_CHANGED, { agentId: "did:web:agent.example", status: "paused" }))).toBeNull();
     expect(read(lifecycle(GOVERN_AGENT_DELETED, { agentId: AGENT }, { source: "adm://accounts" }))).toBeNull();
     expect(read(lifecycle(GOVERN_AGENT_DELETED, { agentId: AGENT }))).toMatchObject({ kind: "agent_stopped", block: "govern_deleted" });
+  });
+});
+
+/**
+ * Accounts' membership version (src/lib/admetos/membership.ts): events arrive
+ * in any order and more than once, and a token can be minted before a change
+ * Pipes already applied. Revert `membershipChangeApplies` to `return true` and
+ * every case here but the erasure fails.
+ */
+describe("membership versions", () => {
+  const at = (v?: number) => (v === undefined ? {} : { membershipVersion: v });
+  const signInAt = (db: DbShape, subject: string, email: string, version?: number) =>
+    signIn(dbRepo(db), { issuer: ISSUER, subject, email, emailVerified: true, name: null, sid: null, org: { id: "org_1", slug: "org_1", name: "org_1", role: "member", ...at(version) }, expiresAt: Date.now() + 60_000 }, Date.now());
+  const deliver = async (w: Awaited<ReturnType<typeof world>>, body: string) => (await receiveDelivery(cfg, w.store, body, await signed(body))).outcome;
+  const markOf = (db: DbShape, subject: string) => db.admetosMembershipMarks?.find((m) => m.issuer === ISSUER && m.orgId === "org_1" && m.subject === subject)?.version;
+
+  it("role changes delivered out of order leave the newer role", async () => {
+    const w = await world();
+    const role = (r: string, v?: number) => envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: r, ...at(v) });
+    expect(await deliver(w, role("admin", 3))).toBe("applied");
+    expect(await deliver(w, role("member", 2))).toBe("ignored");
+    expect(await deliver(w, role("admin", 3))).not.toBe("ignored");
+    expect(await deliver(w, role("member", 2))).toBe("ignored");
+    expect(await deliver(w, role("member"))).toBe("ignored");
+    expect(w.member(w.boId)?.role).toBe("Admin");
+    expect(markOf(w.db, "sub_bo")).toBe(3);
+  });
+
+  it("a token minted before a removal cannot sign back in; a newer one can", async () => {
+    const w = await world();
+    expect(await deliver(w, envelope(MEMBER_REMOVED, "sub_bo", at(5)))).toBe("applied");
+    expect(w.member(w.boId)).toBeNull();
+    const sessions = w.db.admetosSessions.length;
+    expect(await signInAt(w.db, "sub_bo", "bo@example.com", 4)).toEqual({ ok: false, reason: MEMBERSHIP_STALE });
+    expect(await signInAt(w.db, "sub_bo", "bo@example.com")).toEqual({ ok: false, reason: MEMBERSHIP_STALE });
+    expect(w.member(w.boId)).toBeNull();
+    expect(w.db.admetosSessions).toHaveLength(sessions);
+    expect((await signInAt(w.db, "sub_bo", "bo@example.com", 6)).ok).toBe(true);
+    expect(w.member(w.boId)?.role).toBe("Editor");
+    expect(markOf(w.db, "sub_bo")).toBe(6);
+  });
+
+  it("a removal that arrives before the person exists here outranks an older token", async () => {
+    const w = await world();
+    expect(await deliver(w, envelope(MEMBER_REMOVED, "sub_cy", at(5)))).toBe("no_member");
+    expect(markOf(w.db, "sub_cy")).toBe(5);
+    const identities = w.db.admetosIdentities.length;
+    expect(await signInAt(w.db, "sub_cy", "cy@example.com", 4)).toEqual({ ok: false, reason: MEMBERSHIP_STALE });
+    expect(w.db.admetosIdentities).toHaveLength(identities);
+    expect((await signInAt(w.db, "sub_cy", "cy@example.com", 5)).ok).toBe(true);
+  });
+
+  it("an erasure applies whatever its version", async () => {
+    const w = await world();
+    expect(await deliver(w, envelope(MEMBER_REMOVED, "sub_bo", at(5)))).toBe("applied");
+    const body = envelope(PERSON_ERASED, "sub_bo", { memberId: undefined, role: undefined, previousRole: undefined, ...at(3) });
+    expect(await deliver(w, body)).toBe("applied");
+    expect(w.db.admetosIdentities.find((i) => i.subject === "sub_bo")?.erasedAt).toBeDefined();
+    expect(markOf(w.db, "sub_bo")).toBe(5);
+  });
+
+  it("reads the version off events and the org claim, and a malformed one as absent", () => {
+    const read = (data: Record<string, unknown>) => memberChange(parseEnvelope(envelope(MEMBER_ROLE_CHANGED, "sub_bo", { role: "admin", ...data }))!);
+    expect(read({ membershipVersion: 7 })).toEqual({ kind: "role_changed", subject: "sub_bo", role: "admin", membershipVersion: 7 });
+    for (const bad of [0, -1, 1.5, "7", Number.MAX_SAFE_INTEGER + 1]) {
+      expect(read({ membershipVersion: bad })).toEqual({ kind: "role_changed", subject: "sub_bo", role: "admin" });
+    }
+    expect(membershipChangeApplies(undefined, undefined)).toBe(true);
+    expect(membershipChangeApplies(5, undefined)).toBe(false);
+    expect(membershipChangeApplies(5, 4)).toBe(false);
+    expect(membershipChangeApplies(5, 5)).toBe(true);
   });
 });

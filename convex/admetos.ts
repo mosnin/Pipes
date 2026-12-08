@@ -14,6 +14,7 @@ import {
   type AdmetosMemberRepo,
   type AdmetosRepo
 } from "../src/lib/admetos/core";
+import { membershipChangeApplies } from "../src/lib/admetos/membership";
 
 // Sign in with Admetos, server side. Like every function here, these are for
 // the Next.js server only: `mutation` from ./lib requires the server key. The
@@ -33,8 +34,23 @@ function identityOf(row) {
   return row ? { externalId: row.externalId, ...(row.erasedAt !== undefined ? { erasedAt: row.erasedAt } : {}) } : null;
 }
 
+/** `admitMembership` (src/lib/admetos/membership.ts) over admetos_membership_marks. */
+function membershipAdmitter(ctx) {
+  return {
+    async admitMembership(key, version, now) {
+      const row = await ctx.db.query("admetos_membership_marks").withIndex("by_person", (q) => q.eq("issuer", key.issuer).eq("orgId", key.orgId).eq("subject", key.subject)).first();
+      if (!membershipChangeApplies(row?.version, version)) return false;
+      if (version === undefined) return true;
+      if (!row) await ctx.db.insert("admetos_membership_marks", { ...key, version, updatedAt: now });
+      else if (version > row.version) await ctx.db.patch(row._id, { version, updatedAt: now });
+      return true;
+    },
+  };
+}
+
 function convexRepo(ctx): AdmetosRepo {
   return {
+    ...membershipAdmitter(ctx),
     async findIdentity(issuer, subject) {
       return identityOf(await ctx.db.query("admetos_identities").withIndex("by_subject", (q) => q.eq("issuer", issuer).eq("subject", subject)).first());
     },
@@ -116,7 +132,13 @@ function convexRepo(ctx): AdmetosRepo {
   };
 }
 
-const org = v.object({ id: v.string(), slug: v.string(), name: v.string(), role: v.union(v.literal("owner"), v.literal("admin"), v.literal("member")) });
+const org = v.object({
+  id: v.string(),
+  slug: v.string(),
+  name: v.string(),
+  role: v.union(v.literal("owner"), v.literal("admin"), v.literal("member")),
+  membershipVersion: v.optional(v.number())
+});
 
 export const signInWithAdmetos = mutation({
   args: {
@@ -193,6 +215,7 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
     return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", w).eq("userId", u)).first();
   };
   return {
+    ...membershipAdmitter(ctx),
     async recordInboundEvent(row, now) {
       const seen = await ctx.db.query("admetos_inbound_events").withIndex("by_org_event", (q) => q.eq("orgId", row.orgId).eq("eventId", row.eventId)).first();
       if (seen) return false;
@@ -353,9 +376,9 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
 const role = v.union(v.literal("owner"), v.literal("admin"), v.literal("member"));
 const change = v.union(
   v.null(),
-  v.object({ kind: v.literal("removed"), subject: v.string(), role, reason: v.union(v.literal("removed"), v.literal("left")) }),
-  v.object({ kind: v.literal("role_changed"), subject: v.string(), role }),
-  v.object({ kind: v.literal("erased"), subject: v.string() }),
+  v.object({ kind: v.literal("removed"), subject: v.string(), role, reason: v.union(v.literal("removed"), v.literal("left")), membershipVersion: v.optional(v.number()) }),
+  v.object({ kind: v.literal("role_changed"), subject: v.string(), role, membershipVersion: v.optional(v.number()) }),
+  v.object({ kind: v.literal("erased"), subject: v.string(), membershipVersion: v.optional(v.number()) }),
   v.object({ kind: v.literal("org_ended"), reason: v.union(v.literal("installation_removed"), v.literal("organization_deleted")) }),
   v.object({ kind: v.literal("agent_stopped"), agentId: v.string(), block: v.union(v.literal("revoked"), v.literal("govern_deleted"), v.literal("govern_status")), at: v.union(v.number(), v.null()) }),
   v.object({ kind: v.literal("agent_active"), agentId: v.string(), at: v.union(v.number(), v.null()) })
