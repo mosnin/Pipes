@@ -237,14 +237,28 @@ export async function publishToBus(envelope: AdmetosEnvelope, cfg: AdmetosBusCon
     };
   }
   if (res.ok) return { kind: "published" };
-  if (res.status === 401) {
-    // Expired or revoked under us: mint a fresh one next attempt.
-    deps.cache.evict(busTokenKey(cfg, envelope.orgid, "events:publish"));
-    return { kind: "retry", reason: "bus HTTP 401" };
-  }
-  if (transient(res.status)) {
-    return { kind: "retry", reason: `bus HTTP ${res.status}` };
-  }
-  const detail = (await res.text().catch(() => "")).slice(0, 300);
-  return { kind: "dropped", reason: `bus HTTP ${res.status} ${detail}`.trim() };
+  const body: unknown = await res.json().catch(() => undefined);
+  // Expired or revoked under us: mint a fresh one next attempt.
+  if (res.status === 401) deps.cache.evict(busTokenKey(cfg, envelope.orgid, "events:publish"));
+  // The status and the bus's error code, never the body: it can echo the event.
+  const code = body && typeof body === "object" && typeof (body as { code?: unknown }).code === "string" ? ` ${(body as { code: string }).code.slice(0, 64)}` : "";
+  const reason = `bus HTTP ${res.status}${code}`;
+  const verdict = publishVerdict(res.status, body);
+  return verdict === "published" ? { kind: "published" } : verdict === "retry" ? { kind: "retry", reason } : { kind: "dropped", reason };
+}
+
+/**
+ * How the platform reads the bus's answer to `POST /v1/events` (`publishVerdict` in
+ * `@admetos/contracts`, Admetos ADR 0060; `status` null for a network failure). 2xx is published;
+ * 400, 403, 404, 422 and the 429 `unlinked_budget` are final; a timeout, 401, 408, 409, 425, any
+ * other 429 and every 5xx are worth another attempt. tests/unit/admetos-delivery.test.ts holds this
+ * copy to the vendored kit's.
+ */
+export function publishVerdict(status: number | null, body?: unknown): "published" | "retry" | "dead" {
+  if (status === null) return "retry";
+  if (status >= 200 && status < 300) return "published";
+  const code = body && typeof body === "object" ? (body as { code?: unknown }).code : undefined;
+  if (status === 429) return code === "unlinked_budget" ? "dead" : "retry";
+  if (status === 401 || status === 408 || status === 409 || status === 425 || status >= 500) return "retry";
+  return "dead";
 }

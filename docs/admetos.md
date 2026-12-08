@@ -174,13 +174,23 @@ exactly when the change is.
   same event. The publisher is a machine token for the org (client credentials,
   `resource=urn:admetos:events`, `scope=events:publish`), cached until shortly
   before it expires.
-- **Failures.** An outage is retried with exponential backoff (30 seconds,
-  doubling, at most an hour apart). After 8 attempts, or at once on a refusal
-  (a 4xx other than 401 and 429 from the bus, or an installation refused at
-  the token endpoint), the row is kept as a dead letter
-  (`status: "dead"`, with `lastError`) and a warning naming the event and its
-  trace is logged. A token refusal is remembered for five minutes. Sent rows
-  are pruned after seven days by a daily cron; dead letters are kept.
+- **Failures.** The bus's answer is read as the platform reads it
+  (`publishVerdict`, Admetos ADR 0060). An outage, a 401, 408, 409, 425, a 429
+  other than `unlinked_budget`, or any 5xx is retried with exponential backoff
+  (30 seconds, doubling, at most an hour apart). After 8 attempts, or at once
+  on a refusal (400, 403, 404, 422, a 429 `unlinked_budget`, or an
+  installation refused at the token endpoint), the row is kept as a dead
+  letter (`status: "dead"`, with `lastError` naming the status and the bus's
+  error code, never a body, and `deadAt`) and a warning naming the event and
+  its trace is logged. A token refusal is remembered for five minutes. Sent
+  rows are pruned after seven days by a daily cron; dead letters are kept.
+- **Dead letters** are listed in the platform's `DeadLetter` shape and put
+  back, same event id and trace, by an operator:
+  `npx convex run admetosOutbox:deadLetters` and
+  `npx convex run admetosOutbox:redrive '{"eventId":"<id>"}'` (the mock
+  store's `deadLetters` and `redrive` run the same rules).
+  `tests/unit/admetos-delivery.test.ts` runs the conformance kit's
+  `checkDelivery` over the outbox.
 - **Trace.** Every call to Admetos (token mint, publish, the subscriptions API)
   sends a W3C `traceparent` and logs one line,
   `[admetos] METHOD path trace=<id> -> status`. An event's traceparent is

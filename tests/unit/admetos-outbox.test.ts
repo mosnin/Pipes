@@ -156,9 +156,9 @@ describe("Admetos outbox: claims", () => {
     const [slow] = await outbox.claim(now, 10);
     const [fresh] = await outbox.claim(now + OUTBOX_LEASE_MS, 10);
     expect(fresh!.claimId).not.toBe(slow!.claimId);
-    expect(await outbox.settle(slow!.eventId, slow!.claimId, { status: "dead", attempts: 1, error: "late" })).toBe(false);
+    expect(await outbox.settle(slow!.eventId, slow!.claimId, { status: "dead", attempts: 1, error: "late", at: 0 })).toBe(false);
     expect(await outbox.settle(fresh!.eventId, fresh!.claimId, { status: "sent", attempts: 1, at: now })).toBe(true);
-    expect(await outbox.settle(fresh!.eventId, fresh!.claimId, { status: "dead", attempts: 2, error: "again" })).toBe(false);
+    expect(await outbox.settle(fresh!.eventId, fresh!.claimId, { status: "dead", attempts: 2, error: "again", at: 0 })).toBe(false);
     expect(rows()[0]).toMatchObject({ status: "sent", attempts: 1 });
   });
 });
