@@ -11,9 +11,8 @@ import { Card, CardFooter } from "@/components/ui/card";
 import { Field, Input, SearchInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Toolbar } from "@/components/ui/page-header";
-import { GroupedList, GroupedRow } from "@/components/ui/grouped-list";
+import { Group, GroupList, GroupRow, MetaPill, useGroupState } from "@/components/ui/group-list";
 import { Avatar } from "@/components/ledger/author-stamp";
-import { StatusPill, type SignalRole } from "@/components/ledger/status";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
 import { sentenceCase } from "@/components/settings/fact-list";
 import { apiErrorMessage } from "@/components/shell/api-error";
@@ -25,12 +24,10 @@ import { formatDate } from "@/lib/utils";
 
 const roleOptions = (roles: Role[]) => roles.map((r) => ({ value: r, label: r }));
 
-const INVITE_ROLE: Record<string, SignalRole> = {
-  pending: "caution",
-  accepted: "positive",
-  cancelled: "neutral",
-  canceled: "neutral",
-  expired: "neutral"
+/** Only a pending invite needs someone; the rest are history. */
+const INVITE_TONE: Record<string, "warn" | "live" | undefined> = {
+  pending: "warn",
+  accepted: "live"
 };
 
 /** Who the signed-in person is, so their own row reads "You" rather than an id. */
@@ -58,6 +55,7 @@ export function MembersView({ me }: { me: CurrentMember }) {
   const assignable = assignableRoles(me.role);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
+  const groups = useGroupState("members");
 
   const load = useCallback(() => {
     const params = new URLSearchParams();
@@ -197,20 +195,20 @@ export function MembersView({ me }: { me: CurrentMember }) {
           </Button>
         </Toolbar>
 
-        <SettingsSection title="People">
-          <GroupedList empty="No members match. Invite teammates to work on workflows together.">
+        <GroupList state={groups} hiddenLabels={{ people: "People", invites: "Invites" }} bleed flush aria-label="Members and invites">
+          <Group id="people" title="People" count={members.length} state={groups} empty="No members match. Invite teammates to work on workflows together.">
             {members.map((m) => (
-              <GroupedRow
+              <GroupRow
                 key={m.userId}
-                leading={<Avatar label={m.userId === me.userId ? me.name : m.name || m.email || "Member"} kind="human" size={28} />}
+                lead={<Avatar label={m.userId === me.userId ? me.name : m.name || m.email || "Member"} kind="human" size={24} />}
                 title={m.userId === me.userId ? me.name || "You" : m.name || m.email || <span className="t-mono-hash">{m.userId}</span>}
-                subtitle={(m.userId === me.userId ? `You, ${me.email}` : m.email) || undefined}
-                trailing={
+                meta={(m.userId === me.userId ? `You, ${me.email}` : m.email) ? <span className="min-w-0 truncate text-xs text-faint">{m.userId === me.userId ? `You, ${me.email}` : m.email}</span> : null}
+                right={
                   roleChangeProblem({ actor: me.role, actorId: me.userId, targetId: m.userId, target: m.role }) !== null ? (
-                    <StatusPill role="neutral">{m.role}</StatusPill>
+                    <MetaPill>{m.role}</MetaPill>
                   ) : (
                     <div className="flex items-center gap-1">
-                      <div className="w-[116px]">
+                      <div className="w-29 max-sm:w-24">
                         <Select
                           aria-label={`Role for ${labelFor(m.userId)}`}
                           size="sm"
@@ -237,35 +235,35 @@ export function MembersView({ me }: { me: CurrentMember }) {
                 }
               />
             ))}
-          </GroupedList>
-        </SettingsSection>
-
-        <SettingsSection title="Invites">
-          <GroupedList empty="No invites. New invites appear here until they are accepted or cancelled.">
+          </Group>
+          <Group id="invites" title="Invites" count={invites.length} state={groups}>
             {invites.map((i) => (
-              <GroupedRow
+              <GroupRow
                 key={i.token}
                 title={i.email}
-                subtitle={`${i.role} · expires ${i.expiresAt ? formatDate(i.expiresAt) : "never"}`}
-                trailing={
+                meta={
                   <>
-                    <StatusPill role={INVITE_ROLE[i.status] ?? "neutral"}>{sentenceCase(i.status)}</StatusPill>
-                    {pendingInvites.has(i.token) ? (
-                      <Button
-                        variant="destructive"
-                        size="sm"
-                        aria-label={`Cancel invite for ${i.email}`}
-                        onClick={async () => { await fetch(`/api/invites/${i.token}/cancel`, { method: "POST" }); load(); }}
-                      >
-                        Cancel
-                      </Button>
-                    ) : null}
+                    <MetaPill tone={INVITE_TONE[i.status]}>{sentenceCase(i.status)}</MetaPill>
+                    <MetaPill>{i.role}</MetaPill>
+                    <span className="min-w-0 truncate text-xs text-faint max-md:hidden">{`Expires ${i.expiresAt ? formatDate(i.expiresAt) : "never"}`}</span>
                   </>
+                }
+                right={
+                  pendingInvites.has(i.token) ? (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      aria-label={`Cancel invite for ${i.email}`}
+                      onClick={async () => { await fetch(`/api/invites/${i.token}/cancel`, { method: "POST" }); load(); }}
+                    >
+                      Cancel
+                    </Button>
+                  ) : null
                 }
               />
             ))}
-          </GroupedList>
-        </SettingsSection>
+          </Group>
+        </GroupList>
       </div>
       <ConfirmDialog
         open={pending !== null}

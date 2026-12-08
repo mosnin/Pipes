@@ -7,17 +7,15 @@ import { Button } from "@/components/ui/button";
 import { Card, CardFooter } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
-import { CellStack } from "@/components/data/table";
 import { RelativeTime } from "@/components/ledger/relative-time";
-import { StatusPill } from "@/components/ledger/status";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
 import { CheckRow } from "@/components/settings/check-row";
-import { RecordTable } from "@/components/settings/record-table";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { PlanNote } from "@/components/shell/plan-note";
 import { useBillingStatus } from "@/components/shell/use-billing-status";
 import { useToast } from "@/components/ui/toast";
 import { HoldConfirm } from "@/components/micro/hold-confirm";
+import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 
 export default function TokensSettingsPage() {
   const fieldId = useId();
@@ -32,6 +30,7 @@ export default function TokensSettingsPage() {
   const toast = useToast();
   const billing = useBillingStatus();
   const canCreate = billing ? billing.entitlements.apiMcpAccess : true;
+  const groups = useGroupState("tokens");
 
   const load = () => fetch("/api/settings/tokens").then((r) => r.json()).then((d) => { setTokens(d.data ?? []); setLoaded(true); });
   useEffect(() => { load(); }, []);
@@ -120,51 +119,61 @@ export default function TokensSettingsPage() {
         </Card>
       </SettingsSection>
 
-      <SettingsSection title="Tokens">
-        <RecordTable
-          loading={!loaded}
-          noun="token"
-          columns={[
-            { label: "Name" },
-            { label: "Capabilities" },
-            { label: "Last used", className: "w-[120px]" },
-            { label: "Status", className: "w-[104px]" },
-            { label: "Calls", numeric: true, className: "w-[80px]" },
-            { label: "Actions", hidden: true, className: "w-[96px]" }
-          ]}
-          rows={tokens.map((t) => ({
-            key: t.id,
-            cells: [
-              <CellStack key="n" title={t.name} meta={t.id} />,
-              <span key="c" className="t-mono-hash block min-w-[200px] whitespace-normal text-ink-2">{(t.capabilities ?? []).join(", ")}</span>,
-              t.lastUsedAt ? <RelativeTime key="u" at={Date.parse(t.lastUsedAt)} /> : <span key="u" className="t-caption text-ink-3">Never</span>,
-              <StatusPill key="s" role={t.revokedAt ? "critical" : "positive"}>{t.revokedAt ? "Revoked" : "Active"}</StatusPill>,
-              String(t.usageCount ?? 0),
-              t.revokedAt ? null : (
-                <HoldConfirm
-                  key="r"
-                  label="Revoke"
-                  confirmedLabel="Revoked"
-                  question={`Revoke ${t.name}? Clients using it stop working at once, and it cannot be turned back on.`}
-                  onConfirm={async () => {
-                    const res = await fetch(`/api/settings/tokens/${t.id}/revoke`, { method: "POST" }).catch(() => null);
-                    const data = await res?.json().catch(() => null);
-                    if (!data?.ok) toast(apiErrorMessage(data, "The token could not be revoked."), { tone: "error" });
-                    await load();
-                  }}
-                />
-              )
-            ]
-          }))}
-          empty={
-            <EmptyState art="pins"
-              title="No tokens yet"
-              body="Create a token when you are ready to connect a REST or MCP client."
-              className="py-8"
-            />
-          }
-        />
-      </SettingsSection>
+      {loaded && tokens.length === 0 ? (
+        <EmptyState art="pins" title="No tokens yet" body="Create a token when you are ready to connect a REST or MCP client." />
+      ) : (
+        <GroupList state={groups} hiddenLabels={{ active: "Active", revoked: "Revoked" }} bleed aria-label="Tokens">
+          {!loaded ? (
+            <GroupSkeleton rows={2} />
+          ) : (
+            [
+              { id: "active", title: "Active", rows: tokens.filter((t) => !t.revokedAt) },
+              { id: "revoked", title: "Revoked", rows: tokens.filter((t) => t.revokedAt) }
+            ].map((g) => (
+              <Group key={g.id} id={g.id} title={g.title} count={g.rows.length} state={groups}>
+                {g.rows.map((t) => {
+                  const caps: string[] = t.capabilities ?? [];
+                  const calls = Number(t.usageCount ?? 0);
+                  return (
+                    <GroupRow
+                      key={t.id}
+                      title={t.name}
+                      muted={Boolean(t.revokedAt)}
+                      meta={
+                        <>
+                          <span title={caps.join(", ")} className="inline-flex">
+                            <MetaPill>{caps.length === 1 ? caps[0] : `${caps.length} capabilities`}</MetaPill>
+                          </span>
+                          <MetaPill>{`${calls.toLocaleString("en-US")} ${calls === 1 ? "call" : "calls"}`}</MetaPill>
+                          <span className="t-mono-hash min-w-0 truncate text-faint max-md:hidden">{t.id}</span>
+                        </>
+                      }
+                      right={
+                        <>
+                          {t.lastUsedAt ? <RelativeTime at={Date.parse(t.lastUsedAt)} className="max-sm:hidden" /> : <span className="t-caption text-faint max-sm:hidden">Never used</span>}
+                          {t.revokedAt ? null : (
+                            <HoldConfirm
+                              label="Revoke"
+                              confirmedLabel="Revoked"
+                              question={`Revoke ${t.name}? Clients using it stop working at once, and it cannot be turned back on.`}
+                              onConfirm={async () => {
+                                const res = await fetch(`/api/settings/tokens/${t.id}/revoke`, { method: "POST" }).catch(() => null);
+                                const data = await res?.json().catch(() => null);
+                                if (!data?.ok) toast(apiErrorMessage(data, "The token could not be revoked."), { tone: "error" });
+                                await load();
+                              }}
+                            />
+                          )}
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </Group>
+            ))
+          )}
+        </GroupList>
+      )}
     </SettingsShell>
   );
 }

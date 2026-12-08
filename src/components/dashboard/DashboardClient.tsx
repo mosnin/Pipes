@@ -12,7 +12,6 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 import { Add, Agents, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
 import { Field, Input, SearchInput, Textarea } from "@/components/ui/input";
-import { Toolbar } from "@/components/ui/page-header";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -165,52 +164,60 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
           </div>
         </section>
 
-        <Toolbar className="flex-wrap">
+        {/* The list's band: every control on one line over a hairline, scrolling sideways on a phone rather than stacking. */}
+        <div role="toolbar" aria-label="Workflow list" className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
           <SearchInput
             aria-label="Filter workflows"
             placeholder="Filter by name, description or tag"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             onClear={() => setQuery("")}
-            className="max-w-[320px]"
+            className="min-w-45 flex-1 lg:max-w-75"
           />
-          <Segmented<Status>
-            label="Which workflows"
-            size="sm"
-            value={status}
-            onValueChange={setStatus}
-            options={[
-              { value: "active", label: "Active" },
-              { value: "favorites", label: "Favorites" },
-              { value: "archived", label: "Archived" }
-            ]}
-          />
-          {library.availableTags.length > 0 ? (
-            <Select
+          <div className="-mx-1 flex min-w-0 max-w-full flex-1 items-center gap-2 overflow-x-auto px-1 max-sm:basis-full [scrollbar-width:none]">
+            <Segmented<Status>
+              label="Which workflows"
               size="sm"
-              value={selectedTag || "__all"}
-              onValueChange={(value) => setSelectedTag(value === "__all" ? "" : value)}
-              options={[{ value: "__all", label: "All tags" }, ...library.availableTags.map((tag) => ({ value: tag, label: tag }))]}
-            />
-          ) : null}
-          <div className="ml-auto flex items-center gap-1.5">
-            <Select size="sm" value={sort} onValueChange={(value) => setSort(value as SortKey)} options={SORTS} />
-            <Segmented<Density>
-              className="hidden lg:flex"
-              label="Row density"
-              size="sm"
-              value={density}
-              onValueChange={setDensity}
+              value={status}
+              onValueChange={setStatus}
               options={[
-                { value: "comfortable", label: "Comfortable" },
-                { value: "compact", label: "Compact" }
+                { value: "active", label: "Active" },
+                { value: "favorites", label: "Favorites" },
+                { value: "archived", label: "Archived" }
               ]}
             />
+            {library.availableTags.length > 0 ? (
+              <div className="w-33 shrink-0">
+                <Select
+                  size="sm"
+                  aria-label="Tag"
+                  value={selectedTag || "__all"}
+                  onValueChange={(value) => setSelectedTag(value === "__all" ? "" : value)}
+                  options={[{ value: "__all", label: "All tags" }, ...library.availableTags.map((tag) => ({ value: tag, label: tag }))]}
+                />
+              </div>
+            ) : null}
+            <div className="ml-auto flex shrink-0 items-center gap-2">
+              <div className="w-37 shrink-0">
+                <Select size="sm" aria-label="Sort" value={sort} onValueChange={(value) => setSort(value as SortKey)} options={SORTS} />
+              </div>
+              <Segmented<Density>
+                className="hidden lg:flex"
+                label="Row density"
+                size="sm"
+                value={density}
+                onValueChange={setDensity}
+                options={[
+                  { value: "comfortable", label: "Comfortable" },
+                  { value: "compact", label: "Compact" }
+                ]}
+              />
+            </div>
           </div>
-        </Toolbar>
+        </div>
       </div>
 
-      <GroupList state={groups} hiddenLabels={{ favorites: "Favorites", workflows: "Workflows", archived: "Archived", templates: "Templates" }} className="pt-4">
+      <GroupList state={groups} hiddenLabels={{ favorites: "Favorites", workflows: "Workflows", archived: "Archived", templates: "Templates" }} className="pt-3">
         {loading && rows.length === 0 ? (
           <GroupSkeleton rows={4} />
         ) : (

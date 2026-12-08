@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { StatusPill } from "@/components/ledger/status";
 import { RelativeTime } from "@/components/ledger/relative-time";
@@ -10,6 +9,7 @@ import { RecordTable } from "@/components/settings/record-table";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 import type { DecisionReceipt } from "@/domain/decisions/types";
 
 type Calibration = {
@@ -36,12 +36,8 @@ const MODE: Record<Data["mode"], { role: "positive" | "caution" | "neutral"; lab
 };
 
 const KIND: Record<string, string> = { route: "Routes", outcome_map: "Outcome matching", done_when: "Finish line checks", approval_triage: "Approval suggestions" };
-const ACTION: Record<string, { role: "positive" | "info" | "caution" | "neutral"; label: string }> = {
-  auto: { role: "positive", label: "Acted" },
-  suggest: { role: "info", label: "Suggested" },
-  human: { role: "caution", label: "To a person" },
-  fallback: { role: "neutral", label: "No answer" }
-};
+/** Recent decisions, grouped by what happened, the ones that went to a person first. */
+const GROUP_TITLE = { human: "To a person", suggest: "Suggested", auto: "Acted", fallback: "No answer" } as const;
 
 const dollars = (micros: number) => "$" + (micros / 1_000_000).toFixed(4);
 
@@ -56,6 +52,8 @@ export function DecisionsView(): ReactNode {
   }, []);
 
   const mode = data ? MODE[data.mode] : null;
+  const groups = useGroupState("decisions");
+  const recent = (data?.receipts ?? []).slice(0, 40);
   return (
     <SettingsShell
       title="Decisions"
@@ -106,38 +104,39 @@ export function DecisionsView(): ReactNode {
       </SettingsSection>
 
       <SettingsSection title="Recent decisions">
-        <RecordTable
-          loading={!data}
-          noun="decision"
-          columns={[{ label: "Kind", className: "w-[150px]" }, { label: "What Pipes concluded" }, { label: "Result", className: "w-[120px]" }, { label: "When", className: "w-[120px]" }]}
-          rows={(data?.receipts ?? []).slice(0, 40).map((r) => ({
-            key: r.id,
-            cells: [
-              KIND[r.kind] ?? r.kind,
-              <span key="c" className="flex min-w-0 flex-col">
-                <span className="truncate text-ink">
-                  {r.choice ? r.options.find((o) => o.id === r.choice)?.label ?? r.choice : r.probability !== undefined ? `${Math.round(r.probability * 100)}% likely met` : "No answer"}
-                  {r.confidence !== undefined ? <span className="tabular text-ink-3">{` · ${Math.round(r.confidence * 100)}% sure`}</span> : null}
-                </span>
-                <span className="t-caption truncate text-ink-3">
-                  {r.reason}
-                  {r.label ? (r.label.agreed ? " Then confirmed." : " Then overruled.") : ""}
-                  {r.runId ? (
-                    <>
-                      {" "}
-                      <Link href={`/runs/${r.runId}`} className="t-link">
-                        Open run
-                      </Link>
-                    </>
-                  ) : null}
-                </span>
-              </span>,
-              <StatusPill key="a" role={ACTION[r.action]?.role ?? "neutral"}>{ACTION[r.action]?.label ?? r.action}</StatusPill>,
-              <RelativeTime key="t" at={new Date(r.at).getTime()} />
-            ]
-          }))}
-          empty={<EmptyState art="activity" title="No decisions yet" body="Turn on decisions on a Decision step, or a finish line check on any step, in the editor. Every judgment appears here." className="py-8" />}
-        />
+        {data && data.receipts.length === 0 ? (
+          <EmptyState art="activity" title="No decisions yet" body="Turn on decisions on a Decision step, or a finish line check on any step, in the editor. Every judgment appears here." />
+        ) : (
+          <GroupList state={groups} hiddenLabels={GROUP_TITLE} bleed flush aria-label="Recent decisions">
+            {!data ? (
+              <GroupSkeleton rows={3} title={false} />
+            ) : (
+              (Object.keys(GROUP_TITLE) as Array<keyof typeof GROUP_TITLE>).map((action) => {
+                const rows = recent.filter((r) => (r.action in GROUP_TITLE ? r.action : "fallback") === action);
+                return (
+                  <Group key={action} id={action} title={GROUP_TITLE[action]} count={rows.length} state={groups}>
+                    {rows.map((r) => (
+                      <GroupRow
+                        key={r.id}
+                        href={r.runId ? `/runs/${r.runId}` : undefined}
+                        title={r.choice ? r.options.find((o) => o.id === r.choice)?.label ?? r.choice : r.probability !== undefined ? `${Math.round(r.probability * 100)}% likely met` : "No answer"}
+                        meta={
+                          <>
+                            <MetaPill>{KIND[r.kind] ?? r.kind}</MetaPill>
+                            {r.confidence !== undefined ? <MetaPill>{`${Math.round(r.confidence * 100)}% sure`}</MetaPill> : null}
+                            {r.label ? <MetaPill tone={r.label.agreed ? "live" : "late"}>{r.label.agreed ? "Confirmed" : "Overruled"}</MetaPill> : null}
+                            <span className="min-w-0 truncate text-xs text-faint max-md:hidden">{r.reason}</span>
+                          </>
+                        }
+                        right={<RelativeTime at={new Date(r.at).getTime()} />}
+                      />
+                    ))}
+                  </Group>
+                );
+              })
+            )}
+          </GroupList>
+        )}
       </SettingsSection>
     </SettingsShell>
   );

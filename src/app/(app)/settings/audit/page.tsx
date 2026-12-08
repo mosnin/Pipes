@@ -7,12 +7,23 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Download } from "@/components/ui/icon";
-import { CellStack } from "@/components/data/table";
 import { RelativeTime } from "@/components/ledger/relative-time";
-import { StatusPill } from "@/components/ledger/status";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
-import { RecordTable } from "@/components/settings/record-table";
 import { sentenceCase } from "@/components/settings/fact-list";
+import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
+
+type Day = "today" | "yesterday" | "earlier";
+const DAY_TITLE: Record<Day, string> = { today: "Today", yesterday: "Yesterday", earlier: "Earlier" };
+
+/** Which day group an event falls in, by the viewer's own calendar. */
+function dayOf(iso: string): Day {
+  const at = new Date(iso);
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  if (at >= start) return "today";
+  start.setDate(start.getDate() - 1);
+  return at >= start ? "yesterday" : "earlier";
+}
 
 function transportOf(metadata: string | undefined) {
   try { return JSON.parse(metadata ?? "{}").transport ?? null; } catch { return null; }
@@ -31,6 +42,7 @@ export default function AuditSettingsPage() {
   const [transport, setTransport] = useState("");
   const [outcome, setOutcome] = useState("");
   const [since, setSince] = useState("");
+  const groups = useGroupState("audit");
 
   const queryFor = useCallback(() => {
     const query = new URLSearchParams();
@@ -114,49 +126,53 @@ export default function AuditSettingsPage() {
         </Card>
       </SettingsSection>
 
-      <SettingsSection title="Events">
-        <RecordTable
-          loading={!loaded}
-          noun="event"
-          columns={[
-            { label: "Time", className: "w-[120px]" },
-            { label: "Actor" },
-            { label: "Action" },
-            { label: "Target" },
-            { label: "Transport", className: "w-[96px]" },
-            { label: "Outcome", className: "w-[112px]" }
-          ]}
-          rows={events.map((e, index) => {
-            const via = transportOf(e.metadata);
-            return {
-              key: e.id ?? `${e.createdAt}-${index}`,
-              cells: [
-                <RelativeTime key="t" at={Date.parse(e.createdAt)} />,
-                <CellStack key="a" title={<span className="t-mono-hash">{e.actorId}</span>} meta={e.actorType} />,
-                <span key="ac" className="t-mono-hash">{e.action}</span>,
-                <span key="tg" className="t-mono-hash text-ink-2">{`${e.targetType}:${e.targetId ?? ""}`}</span>,
-                via ? <span key="v" className="t-caption text-ink-2">{String(via).toUpperCase()}</span> : null,
-                <StatusPill key="o" role={e.outcome === "success" ? "positive" : e.outcome === "failure" ? "critical" : "neutral"}>{sentenceCase(e.outcome)}</StatusPill>
-              ]
-            };
-          })}
-          empty={
-            <EmptyState art="activity"
-              variant={filtered ? "filtered" : "never"}
-              title={filtered ? "No events match these filters" : "No audit events yet"}
-              body={filtered ? "Clear a filter to widen the search." : "Events appear here once an agent calls the protocol or someone works on a workflow."}
-              className="py-8"
-            />
-          }
+      {loaded && events.length === 0 ? (
+        <EmptyState
+          art="activity"
+          variant={filtered ? "filtered" : "never"}
+          title={filtered ? "No events match these filters" : "No audit events yet"}
+          body={filtered ? "Clear a filter to widen the search." : "Events appear here once an agent calls the protocol or someone works on a workflow."}
         />
-        {nextCursor ? (
-          <div className="mt-4 flex justify-center">
-            <Button variant="secondary" size="sm" onClick={loadMore} loading={loadingMore} disabled={loadingMore}>
-              Load more
-            </Button>
-          </div>
-        ) : null}
-      </SettingsSection>
+      ) : (
+        <GroupList state={groups} hiddenLabels={DAY_TITLE} bleed flush aria-label="Audit events" className="mb-4">
+          {!loaded ? (
+            <GroupSkeleton rows={4} />
+          ) : (
+            (Object.keys(DAY_TITLE) as Day[]).map((day) => {
+              const rows = events.filter((e) => dayOf(e.createdAt) === day);
+              return (
+                <Group key={day} id={day} title={DAY_TITLE[day]} count={rows.length} state={groups}>
+                  {rows.map((e, index) => {
+                    const via = transportOf(e.metadata);
+                    return (
+                      <GroupRow
+                        key={e.id ?? `${e.createdAt}-${index}`}
+                        title={<span className="t-mono-hash">{e.action}</span>}
+                        meta={
+                          <>
+                            {e.outcome === "failure" ? <MetaPill tone="late">Failed</MetaPill> : e.outcome && e.outcome !== "success" ? <MetaPill>{sentenceCase(e.outcome)}</MetaPill> : null}
+                            <MetaPill mono>{`${e.actorType}:${e.actorId}`}</MetaPill>
+                            {via ? <MetaPill>{String(via).toUpperCase()}</MetaPill> : null}
+                            <span className="t-mono-hash min-w-0 truncate text-faint max-md:hidden">{`${e.targetType}:${e.targetId ?? ""}`}</span>
+                          </>
+                        }
+                        right={<RelativeTime at={Date.parse(e.createdAt)} />}
+                      />
+                    );
+                  })}
+                </Group>
+              );
+            })
+          )}
+        </GroupList>
+      )}
+      {nextCursor ? (
+        <div className="flex justify-center">
+          <Button variant="secondary" size="sm" onClick={loadMore} loading={loadingMore} disabled={loadingMore}>
+            Load more
+          </Button>
+        </div>
+      ) : null}
     </SettingsShell>
   );
 }
