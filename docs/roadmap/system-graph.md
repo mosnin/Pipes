@@ -73,8 +73,9 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   rules P1 and P2; the `System` type (Moore machine) and an adapter from S1
   models; wiring diagrams; `compose`; substitution of a diagram into a box;
   shared-stock composition of S1 models. Spec sections 1 to 3.
+- **Status:** built (2026-12-08).
 - **Files:** `src/domain/systemgraph/ports.ts`, `system.ts`, `wiring.ts`,
-  `compose.ts`, `shared_stock.ts`, `index.ts`;
+  `compose.ts`, `from_dynamics.ts`, `shared_stock.ts`, `index.ts`;
   `tests/unit/systemgraph-ports.test.ts`, `systemgraph-laws.test.ts`,
   `systemgraph-shared-stock.test.ts`; generators in
   `tests/support/systemgraph-arbitraries.ts` (random finite state Moore

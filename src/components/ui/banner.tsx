@@ -11,19 +11,12 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /* ==========================================================================
-   BANNER / CALLOUT — §9.35
+   BANNER, Podium's notice.
 
-   The one place a role wash is allowed to tint a full-width block. Three cues
-   carry the role and all three are mandatory: a 3px left rule in the mark
-   colour, a leading glyph, and the wash ground. Colour is never the sole
-   carrier (§12.2) — strip the hue and the glyph still says which of the six
-   this is, which is exactly what a greyscale screenshot must survive.
-
-   Product uses: unconverted spend (critical) · key expiring in 3 days
-   (caution) · merge conflict present (critical) · viewing a historical
-   revision (caution, non-dismissible, sticky under the top bar) · editing on a
-   branch overlay (agent, non-dismissible) · AI or media not configured
-   (neutral, with a real action).
+   The one place a role wash may tint a full-width block: a 10 to 12% tint on
+   a 14px inset with a leading glyph, and no border or side bar (anti-slop
+   rule 11). Colour is never the only carrier: the glyph is bound to the role,
+   so a greyscale screenshot still says which of the six this is.
    ========================================================================== */
 
 export type BannerRole =
@@ -32,46 +25,40 @@ export type BannerRole =
 /**
  * The glyph is bound to the role rather than passed in, so the colour can never
  * be doubled with the wrong shape. Full class strings, because Tailwind reads
- * source text — a template literal would compile to nothing.
+ * source text: a template literal would compile to nothing.
  */
 const ROLE: Record<
   BannerRole,
-  { icon: LucideIcon; ground: string; bar: string; glyph: string }
+  { icon: LucideIcon; ground: string; glyph: string }
 > = {
   positive: {
     icon: CircleCheck,
     ground: "bg-positive-wash border-positive-border",
-    bar: "before:bg-positive",
     glyph: "text-positive-text",
   },
   caution: {
     icon: TriangleAlert,
     ground: "bg-caution-wash border-caution-border",
-    bar: "before:bg-caution",
     glyph: "text-caution-text",
   },
   critical: {
     icon: OctagonAlert,
     ground: "bg-critical-wash border-critical-border",
-    bar: "before:bg-critical",
     glyph: "text-critical-text",
   },
   agent: {
     icon: Bot,
     ground: "bg-agent-wash border-agent-border",
-    bar: "before:bg-agent",
     glyph: "text-agent-text",
   },
   info: {
     icon: Info,
     ground: "bg-info-wash border-info-border",
-    bar: "before:bg-info",
     glyph: "text-info-text",
   },
   neutral: {
     icon: CircleDashed,
     ground: "bg-neutral-wash border-neutral-border",
-    bar: "before:bg-neutral",
     glyph: "text-neutral-text",
   },
 };
