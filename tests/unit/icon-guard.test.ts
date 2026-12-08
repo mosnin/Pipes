@@ -10,7 +10,9 @@
  *    the wrapper and the sound preference (src/lib/sounds.ts);
  * 3. a sparkle, magic, wand, lightning, zap, flash, thunder or bolt icon, in
  *    the manifest or in an import;
- * 4. the emoji ✨ ⚡ 🪄 🌟 💫 in app source.
+ * 4. the emoji ✨ ⚡ 🪄 🌟 💫 in app source;
+ * 5. a sparkle sticker: a banned name imported from stick-it-up, or a sticker
+ *    kind that names one (the owner bans sparkle imagery outright).
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -28,7 +30,8 @@ const OTHER_ICON_LIBRARY =
 const JIGGICONS_DIRECT = /(?:from\s*|import\s*\(\s*)["'](jiggicons(?:-react)?(?:\/[^"']*)?|@\/components\/jiggicons(?:\/[^"']*)?)["']/;
 const BANNED_NAME = /sparkle|magic|wand|lightning|zap|flash|thunder|bolt/i;
 const BANNED_EMOJI = /[✨⚡\u{1FA84}\u{1F31F}\u{1F4AB}]/u;
-const ICON_SOURCE = /^(@\/components\/ui\/icon|jiggicons(?:-react)?(?:\/.*)?|@\/components\/jiggicons(?:\/.*)?)$/;
+const ICON_SOURCE = /^(@\/components\/ui\/icon|jiggicons(?:-react)?(?:\/.*)?|@\/components\/jiggicons(?:\/.*)?|stick-it-up(?:\/.*)?)$/;
+const BANNED_STICKER_KIND = /\bkind\b[^\n]*["'`][^"'`]*(?:sparkle|magic|wand|lightning|zap|flash|thunder|bolt)/i;
 
 export function iconViolations(rel: string, source: string): string[] {
   const out: string[] = [];
@@ -38,6 +41,7 @@ export function iconViolations(rel: string, source: string): string[] {
     const direct = JIGGICONS_DIRECT.exec(line);
     if (direct && !RUNTIME_ALLOWED.includes(rel)) out.push(`${rel}:${i + 1}: imports ${direct[1]}; use @/components/ui/icon`);
     if (BANNED_EMOJI.test(line)) out.push(`${rel}:${i + 1}: banned emoji`);
+    if (BANNED_STICKER_KIND.test(line)) out.push(`${rel}:${i + 1}: banned sparkle sticker`);
   });
   for (const m of source.matchAll(/(?:import|export)\s+(?:type\s+)?(?:(\w+)\s*,?\s*)?(?:\{([^}]*)\})?\s*from\s*["']([^"']+)["']/g)) {
     const from = m[3]!;
@@ -63,6 +67,9 @@ describe("icons are Jiggicons", () => {
     expect(iconViolations("components/x.tsx", 'import { Sparkles } from "@/components/ui/icon";')).toHaveLength(1);
     expect(iconViolations(WRAPPER, 'export { Zap } from "@/components/jiggicons";')).toHaveLength(1);
     expect(iconViolations("components/x.tsx", 'const label = "New ⚡";')).toHaveLength(1);
+    expect(iconViolations("components/x.tsx", 'import { SparkleTrioSticker } from "stick-it-up";')).toHaveLength(1);
+    expect(iconViolations("components/x.tsx", '<Sticker kind={late ? "star-burst" : "sparkle-trio"} />')).toHaveLength(1);
+    expect(iconViolations("components/x.tsx", 'import { StarBurstSticker } from "stick-it-up";')).toEqual([]);
     expect(iconViolations("components/x.tsx", 'import { Checkmark } from "@/components/ui/icon";')).toEqual([]);
   });
 

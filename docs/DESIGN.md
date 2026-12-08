@@ -6,7 +6,7 @@ Podium app (`mosnin/podium`, `apps/web`). When Podium's primitives change, port
 the change here rather than letting the two drift.
 
 Pipes is its own product on those primitives. Its decorative layer is its own:
-the "shift" block shader, block tiles, two shape stickers and its own sweep
+the "shift" block shader, block tiles, one shape sticker and its own sweep
 palette, never Podium's gradient light, glass icons, mascots or glyph field.
 
 The code is the source of truth. Tokens live in `src/app/globals.css`,
@@ -38,7 +38,7 @@ moments and places where work begins; that restraint is what makes them land.
 | Trait | How Pipes does it |
 |---|---|
 | One card in a window | The window is the canvas (`#f5f5f5`, `#1c1c1c` dark). The sidebar sits straight on it with no card behind it; the view is one inset card: 8px from the window's top, right and bottom edges, 14px corners concentric with the window's, a hairline and a lit top edge (`shadow-lit`). Phones drop the inset. This is Podium's structure, set by the owner, and outranks the earlier two-panel layout. |
-| Quiet sidebar | 236px wide, 200px under 1240px, the rail under 980px. 10px side padding. 30px rows, 13px medium text, 16px icons at a 1.7 stroke with a 10px gap, `muted` fill when current. Section labels are 12px medium, sentence case, 20px above and 6px below. Titled sections carry the hook rail. The foot holds Protocol, Docs and the theme toggle, then a 44px account row (avatar, name, workspace) that opens the workspace menu upward. |
+| Quiet sidebar | 236px wide, 200px under 1240px, the rail under 980px. 10px side padding. 30px rows, 13px medium text, 16px icons at a 1.7 stroke with a 10px gap, `muted` fill when current. Section labels are 12px medium, sentence case, 20px above and 6px below. Titled sections carry the hook rail. The foot is one 44px account row (avatar, name, workspace) with the theme toggle beside it, 8px below the nav, as in Podium. It opens the workspace menu upward, which also holds Protocol and Docs (search finds them too). |
 | Workspace switcher | Gradient logo square, name, `ChevronsUpDown`; search and collapse on the right. The menu holds the account, the workspace and its plan, invite, billing and sign out. |
 | Collapsed rail | 84px of icons on the canvas, no card. The workflow editor always opens on the rail, for canvas room. The choice is saved as `pipes.sidebar`. |
 | Phones | The sidebar becomes a drawer behind a menu button in the page bar; it closes on navigation. |
@@ -230,9 +230,10 @@ for state.
 
 ## Stickers
 
-`ui/stickers.tsx` (stick-it-up, MIT): two shape decals that peel on hover, a
-sparkle trio and a star burst, tilted a few degrees and hidden from screen
-readers. No characters. Three places only: the greeting band, the sign-in art
+`ui/stickers.tsx` (stick-it-up, MIT): one shape decal that peels on hover, a
+star burst, tilted a few degrees and hidden from screen readers. No sparkles:
+the owner bans sparkle imagery, and `tests/unit/icon-guard.test.ts` fails on a
+sparkle sticker. No characters. Three places only: the greeting band, the sign-in art
 and the celebration card. Never on working surfaces (lists, tables, the
 editor).
 

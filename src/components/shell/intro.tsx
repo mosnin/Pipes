@@ -113,12 +113,6 @@ export function CelebrationCard({
       <DialogContent size="confirm" showClose={false} className={CARD}>
         <ShaderBanner palette="sunrise" className="h-[150px]">
           <Sticker
-            kind="sparkle-trio"
-            size={58}
-            tilt={-12}
-            className="absolute left-5 top-4 z-[1]"
-          />
-          <Sticker
             kind="star-burst"
             size={64}
             tilt={10}

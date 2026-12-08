@@ -176,6 +176,15 @@ function WorkspaceMenu({ user, workspaceLabel, plan, up, children }: { user: She
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
+        {FOOTER_ITEMS.map(({ href, label, icon: Icon }) => (
+          <DropdownMenuItem key={href} asChild>
+            <Link href={href}>
+              <Icon />
+              {label}
+            </Link>
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void signOutAndLeave()}>
           <SignOut />
           Sign out
@@ -244,7 +253,7 @@ export function NavSidebar({
           </div>
         </div>
 
-        <nav aria-label="Pipes" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-3">
+        <nav aria-label="Pipes" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-5 pt-3 [mask-image:linear-gradient(to_bottom,rgb(0_0_0)_calc(100%-24px),transparent)]">
           {navGroupsFor(isAdmin).map((group, index) => (
             <Section key={group.label ?? `group-${index}`} title={group.label}>
               {index === 0 ? <GetStartedRow rowClassName={rowCls} /> : null}
@@ -255,37 +264,21 @@ export function NavSidebar({
           ))}
         </nav>
 
-        <div className="flex items-center gap-0.5 pb-1">
-          {FOOTER_ITEMS.map((item) => {
-            const active = isActive(item, pathname);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "press flex h-7 items-center rounded-lg px-2 text-[13px] font-medium",
-                  active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
-                )}
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-          <ThemeButton className="ml-auto" />
+        {/* The foot, as in Podium: one 44px account row (opening the workspace menu upward, which also holds Protocol and Docs), then the theme toggle. The nav above fades out over its last 24px, so a long list dissolves rather than butting into it. */}
+        <div className="flex items-center gap-1 pt-2">
+          <WorkspaceMenu user={user} workspaceLabel={workspaceLabel} plan={plan} up>
+            <button type="button" className="press flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent/50">
+              <span className="flex size-7 shrink-0 overflow-hidden rounded-full">
+                <Avatar label={user.name} kind="human" imageUrl={null} size={28} />
+              </span>
+              <span className="min-w-0 flex-1 leading-tight">
+                <span className="block truncate text-[13px] font-medium text-foreground">{user.name}</span>
+                <span className="block truncate text-[12px] text-muted-foreground">{workspaceLabel}</span>
+              </span>
+            </button>
+          </WorkspaceMenu>
+          <ThemeButton className="shrink-0" />
         </div>
-        {/* The account row: who you are and where, opening the same menu as the switcher, upward. */}
-        <WorkspaceMenu user={user} workspaceLabel={workspaceLabel} plan={plan} up>
-          <button type="button" className="press flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent/50">
-            <span className="flex size-7 shrink-0 overflow-hidden rounded-full">
-              <Avatar label={user.name} kind="human" imageUrl={null} size={28} />
-            </span>
-            <span className="min-w-0 flex-1 leading-tight">
-              <span className="block truncate text-[13px] font-medium text-foreground">{user.name}</span>
-              <span className="block truncate text-[12px] text-muted-foreground">{workspaceLabel}</span>
-            </span>
-          </button>
-        </WorkspaceMenu>
       </aside>
     </>
   );

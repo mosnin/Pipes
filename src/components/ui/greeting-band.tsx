@@ -29,7 +29,7 @@ export function GreetingBand({ name, children }: { name?: string; children?: Rea
     <div className="relative mb-10 overflow-hidden rounded-[20px] border border-border">
       <Shader key={g.palette} palette={g.palette} className="absolute inset-0 dark:brightness-[0.92]" seed={new Date().getDate()} speed={0.7} />
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-white/60 via-white/20 to-transparent dark:from-white/40 dark:via-white/10" />
-      {known ? <Sticker kind={hour < 12 || hour >= 18 ? "star-burst" : "sparkle-trio"} size={84} tilt={8} className="absolute bottom-5 right-8 max-sm:hidden" /> : null}
+      {known ? <Sticker kind="star-burst" size={84} tilt={8} className="absolute bottom-5 right-8 max-sm:hidden" /> : null}
       <div className="relative px-6 pb-6 pt-14 sm:px-7 sm:pr-40 sm:pt-20">
         <h1 className="text-[26px] font-medium tracking-[-0.022em] text-black/90">
           {g.text}

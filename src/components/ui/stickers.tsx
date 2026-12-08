@@ -2,16 +2,15 @@
 
 /**
  * Stickers, from stick-it-up (MIT, Samiran De): hand-made vinyl decals that
- * peel on hover. Pipes uses two shapes only (a sparkle trio and a star burst),
+ * peel on hover. Pipes uses one shape only (a star burst), no sparkles and
  * no characters, and only as rare accents (docs/DESIGN.md): the greeting band,
  * the sign-in art and the celebration card.
  */
-import { SparkleTrioSticker, StarBurstSticker } from "stick-it-up";
+import { StarBurstSticker } from "stick-it-up";
 import type { CSSProperties } from "react";
 import { cn as cx } from "@/lib/utils";
 
 const ALL = {
-  "sparkle-trio": SparkleTrioSticker,
   "star-burst": StarBurstSticker,
 } as const;
 export type StickerKind = keyof typeof ALL;
