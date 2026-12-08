@@ -125,9 +125,13 @@ export type MachineState = { q: number; stock: number };
  * A random finite state Moore machine with interface `iface`: `q` moves by a
  * random table indexed by state and a hash of the inputs; information outputs
  * read a random table on `q`; it holds a stock that material inputs fill and
- * material outputs drain, each output a state-dependent fraction of the stock.
+ * material outputs drain. Material ports carry rates per unit time (spec
+ * section 3.3, L6): each material output is a state-dependent fraction of the
+ * stock per unit time, and one step of `dt` moves the stock by `dt` times
+ * inflow minus outflow. The shares sum to at most 0.5, so `dt` up to 2 keeps
+ * the stock from going below zero.
  */
-export function randomMachine(r: Rng, iface: Interface): System<MachineState> {
+export function randomMachine(r: Rng, iface: Interface, dt = 1): System<MachineState> {
   const m = r.int(1, 5);
   const K = 11;
   const next = Array.from({ length: m }, () => Array.from({ length: K }, () => r.int(0, m - 1)));
@@ -151,7 +155,7 @@ export function randomMachine(r: Rng, iface: Interface): System<MachineState> {
         if (p.kind === "material") flow += u[p.name] as number;
       }
       const out = materialOut.length * x.stock * share[x.q];
-      return { q: next[x.q][h % K], stock: x.stock + flow - out };
+      return { q: next[x.q][h % K], stock: x.stock + dt * (flow - out) };
     },
     readout(x) {
       return Object.fromEntries(iface.outputs.map((p, j) => [p.name, p.kind === "material" ? x.stock * share[x.q] : table[x.q][j]]));

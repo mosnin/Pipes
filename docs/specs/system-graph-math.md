@@ -132,7 +132,17 @@ fast-check, seed 20261208):
 | L3 equivariance | Renumbering the inner boxes and permuting the systems to match gives the same composite. | "equivariance" |
 | L4 algebra | `Φ ∘ₖ Ψ` filled with systems equals `Φ` filled with `Ψ`'s composite in box `k`, as trajectories for every input sequence. This is "nested equals flattened". | "nested simulation equals flattened simulation" |
 | L5 typing | Every composite of legal diagrams is legal (P1, P2 hold after substitution). | "composition preserves typing" |
-| L6 conservation | For material ports, total stock plus total outflow minus total inflow is constant across one composite step, up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). | "material is conserved through composition" |
+| L6 conservation | Over one composite step of length `dt`, the material held inside changes by `dt` times (material in minus material out across the outer ports, plus the net flow from clouds inside any box), up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). Held material counts stocks and material in transit inside delays. | "material is conserved through composition" |
+
+**Material ports carry rates.** A value on a material port is a rate per unit
+of time (tasks per week, say), never an amount per step; this is the system
+dynamics convention, and it keeps units honest, since the port's unit is the
+stock's unit over time and the same wiring means the same thing at any step
+size. A step of length `dt` moves `dt` times the rate. Every box in one
+composite steps with the same `dt`. The L6 property runs random diagrams of
+finite state machines with `dt` of 0.25, 0.5 or 1, joined to one or two S1
+models through the adapter, each with a third order material delay and its own
+clouds, so transit and boundary flow are both exercised.
 
 Trajectory equality is checked for 200 random input sequences of length 50
 per generated case.

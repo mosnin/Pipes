@@ -3,6 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 import { compose, CompositionError } from "@/domain/systemgraph/compose";
 import { run, type Signals, type System } from "@/domain/systemgraph/system";
 import { canonical, identityDiagram, permute, substitute, type Diagram } from "@/domain/systemgraph/wiring";
+import { fromDynamics } from "@/domain/systemgraph/from_dynamics";
+import { createStepper, type Stepper, type StepState } from "@/domain/dynamics/simulate";
+import { MODEL_TEMPLATES } from "@/domain/dynamics/archetypes";
+import type { SystemGraph, SystemNode } from "@/domain/dynamics/types";
 import { randomDiagram, randomInputs, randomInterface, randomMachine, rng, seeds, type Rng } from "../support/systemgraph-arbitraries";
 
 /**
@@ -133,19 +137,28 @@ describe("composition laws", () => {
     );
   });
 
-  it("L6 material is conserved through composition", () => {
+  it("L6 material is conserved through composition: held changes by dt times what crosses the boundary", () => {
     fc.assert(
       fc.property(seeds, seeds, (a, b) => {
         const { r, phi, k, psi } = nested(a, b);
-        const outerSystems = fill(r, phi);
-        const flat = compose(substitute(phi, k, psi), [...outerSystems.slice(0, k), ...fill(r, psi), ...outerSystems.slice(k + 1)]);
+        const dt = r.pick([0.25, 0.5, 1]);
+        const { diagram, dynamics } = withDynamicsBoxes(r, substitute(phi, k, psi), dt);
+        const systems = diagram.boxes.map((box, i) => dynamics.get(i)?.system ?? randomMachine(r, box, dt));
+        const flat = compose(diagram, systems);
         const materialIn = phi.outer.inputs.filter((p) => p.kind === "material").map((p) => p.name);
         const materialOut = phi.outer.outputs.filter((p) => p.kind === "material").map((p) => p.name);
+        // Flow across the boundaries of the dynamics boxes' own clouds, at the rate fed in this step.
+        const clouds = (x: readonly unknown[]) =>
+          [...dynamics].reduce((sum, [i, d]) => {
+            const rate = systems[d.from.box].readout(x[d.from.box])[d.from.port] as number;
+            return sum + d.stepper.boundary(d.stepper.observe(x[i] as StepState, { values: {}, rates: { [d.stock]: rate } }));
+          }, 0);
         let x = flat.initial;
         for (const u of randomInputs(r, phi.outer, LENGTH)) {
           const y = flat.readout(x);
           const next = flat.update(x, u);
-          const expected = flat.held!(x) + materialIn.reduce((s, p) => s + (u[p] as number), 0) - materialOut.reduce((s, p) => s + (y[p] as number), 0);
+          const crossing = materialIn.reduce((s, p) => s + (u[p] as number), 0) - materialOut.reduce((s, p) => s + (y[p] as number), 0) + clouds(x);
+          const expected = flat.held!(x) + dt * crossing;
           const got = flat.held!(next);
           if (Math.abs(got - expected) > 1e-9 * Math.max(1, Math.abs(expected))) return false;
           x = next;
@@ -155,6 +168,40 @@ describe("composition laws", () => {
     );
   });
 });
+
+type DynamicsBox = { system: System; stepper: Stepper; stock: string; from: { box: number; port: string } };
+
+/**
+ * Adds one or two S1 models through the adapter to a diagram, each fed at one
+ * stock by a new material output of a random existing box, and each with a
+ * third order material delay on a pipe into a stock, so material in transit
+ * counts. The models keep their clouds, so material also crosses their own
+ * boundary; the L6 check counts that flow.
+ */
+function withDynamicsBoxes(r: Rng, d: Diagram, dt: number): { diagram: Diagram; dynamics: Map<number, DynamicsBox> } {
+  const boxes = d.boxes.map((box) => ({ inputs: [...box.inputs], outputs: [...box.outputs] }));
+  const inputs = d.inputs.map((i) => ({ ...i }));
+  const dynamics = new Map<number, DynamicsBox>();
+  for (let n = r.int(1, 2); n > 0; n--) {
+    const t = r.pick(MODEL_TEMPLATES);
+    const into = t.graph.edges.find((e) => e.kind === "material" && t.graph.nodes.find((v) => v.id === e.to)?.kind === "stock");
+    if (!into) continue;
+    const graph: SystemGraph = { ...t.graph, edges: t.graph.edges.map((e) => (e === into ? { ...e, delay: { order: 3 as const, time: 4 } } : e)) };
+    const stock = into.to;
+    const node: SystemNode = { id: "sys", name: t.id, kind: "system", ports: [{ id: "feed", kind: "inflow", name: "feed", binds: stock }], graph };
+    const { system } = fromDynamics(node, { method: "euler", dt });
+    const { stepper } = createStepper(graph, { method: "euler", dt });
+    if (!system || !stepper) continue;
+    const source = r.int(0, d.boxes.length - 1);
+    const port = `o${boxes[source].outputs.length}`;
+    boxes[source].outputs.push({ ...system.iface.inputs[0], name: port });
+    const at = boxes.length;
+    boxes.push({ inputs: [...system.iface.inputs], outputs: [...system.iface.outputs] });
+    inputs.push({ feed: { box: source, port } });
+    dynamics.set(at, { system, stepper, stock, from: { box: source, port } });
+  }
+  return { diagram: { ...d, boxes, inputs }, dynamics };
+}
 
 describe("compose", () => {
   it("refuses a system whose interface differs from its box, and an illegal diagram, naming why", () => {
