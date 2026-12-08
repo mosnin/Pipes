@@ -245,6 +245,50 @@
       {
         "name": "start_loop_run",
         "effect": "write"
+      },
+      {
+        "name": "get_glossary",
+        "effect": "read"
+      },
+      {
+        "name": "list_model_templates",
+        "effect": "read"
+      },
+      {
+        "name": "list_models",
+        "effect": "read"
+      },
+      {
+        "name": "get_model",
+        "effect": "read"
+      },
+      {
+        "name": "check_model",
+        "effect": "read"
+      },
+      {
+        "name": "simulate_model",
+        "effect": "read"
+      },
+      {
+        "name": "explain_model",
+        "effect": "read"
+      },
+      {
+        "name": "get_agent_observation",
+        "effect": "read"
+      },
+      {
+        "name": "create_model",
+        "effect": "write"
+      },
+      {
+        "name": "update_model",
+        "effect": "write"
+      },
+      {
+        "name": "delete_model",
+        "effect": "destructive"
       }
     ]
   },

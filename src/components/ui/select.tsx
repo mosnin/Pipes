@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown } from "@/components/ui/icon";
+import { Checkmark, ChevronDown } from "@/components/ui/icon";
 import { useId, type ReactNode } from "react";
 import {
   DropdownMenu,
@@ -142,7 +142,7 @@ export function Select({
               key={option.value}
               value={option.value}
               disabled={option.disabled}
-              indicator={<Check aria-hidden="true" size={14} strokeWidth={2} />}
+              indicator={<Checkmark aria-hidden="true" size={14} strokeWidth={2} />}
             >
               {option.label}
             </DropdownMenuRadioItem>

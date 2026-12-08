@@ -50,6 +50,18 @@ contains only legal wires".
 **Rule P2 (material fan-out).** A material output feeds at most one input.
 Same module and test.
 
+**Rule P3 (drains).** A material input may be marked a **drain**: the rate it
+is fed at is material leaving the system, as an S1 outflow port is (the
+adapter marks outflow ports this way). A drain is fed only from outside the
+diagram, by an outer input that is itself a drain; a box's material output
+never feeds another box's drain, and an outer drain never feeds an ordinary
+input. Only material inputs may be drains. Without P3 the same material would
+count as leaving twice, or as arriving when it leaves, and L6 would fail.
+Module: `src/domain/systemgraph/wiring.ts` (`checkDrain`). Tests: a refusal
+test in `systemgraph-ports.test.ts`, and the L6 property, which wires drains
+both ways and checks that P3 refuses exactly the box-fed ones and the books
+balance on every diagram it accepts.
+
 ## 2. A system is an open dynamical system
 
 Following Vagner, Spivak and Lerman (dossier §4.1), a **system** with interface
@@ -75,9 +87,12 @@ Continuous models (system dynamics) are integrated on a time step `dt` (Euler
 or RK4, ADR 0004) and are then discrete Moore machines on the grid. Agent
 systems are discrete and event driven: one update per observation.
 
-Module: `src/domain/systemgraph/system.ts` (S2), adapting a dynamics model
-(`src/domain/dynamics`) into this shape: its stocks are `X`, its system node
-ports are `In` and `Out`, its step is `update`.
+Module: `src/domain/systemgraph/system.ts` (S2); the adapter from a dynamics
+model (`src/domain/dynamics`) is `from_dynamics.ts`: its stocks are `X`, its
+system node ports are `In` and `Out`, its step is `update`. An `info_out`
+port whose value depends on an `info_in` within the same step is refused
+(`not_moore`); models with delays and `outflow` ports are refused by name
+until the dynamics layer exports a single-step function to share.
 
 ## 3. Composition by wiring diagrams
 
@@ -128,8 +143,18 @@ fast-check, seed 20261208):
 | L2 associativity | `(Φ ∘ₖ Ψ) ∘ⱼ Θ = Φ ∘ₖ (Ψ ∘ⱼ' Θ)` as diagrams, where `j'` is `j` renumbered. | "associativity of substitution" |
 | L3 equivariance | Renumbering the inner boxes and permuting the systems to match gives the same composite. | "equivariance" |
 | L4 algebra | `Φ ∘ₖ Ψ` filled with systems equals `Φ` filled with `Ψ`'s composite in box `k`, as trajectories for every input sequence. This is "nested equals flattened". | "nested simulation equals flattened simulation" |
-| L5 typing | Every composite of legal diagrams is legal (P1, P2 hold after substitution). | "composition preserves typing" |
-| L6 conservation | For material ports, total stock plus total outflow minus total inflow is constant across one composite step, up to floating point (`1e-9` relative). | "material is conserved through composition" |
+| L5 typing | Every composite of legal diagrams is legal (P1, P2, P3 hold after substitution). | "composition preserves typing" |
+| L6 conservation | Over one composite step of length `dt`, the material held inside changes by `dt` times (material in minus material out across the outer ports, with outer drains counted as out, plus the net flow from clouds inside any box), up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). Held material counts stocks and material in transit inside delays. | "material is conserved through composition" |
+
+**Material ports carry rates.** A value on a material port is a rate per unit
+of time (tasks per week, say), never an amount per step; this is the system
+dynamics convention, and it keeps units honest, since the port's unit is the
+stock's unit over time and the same wiring means the same thing at any step
+size. A step of length `dt` moves `dt` times the rate. Every box in one
+composite steps with the same `dt`. The L6 property runs random diagrams of
+finite state machines with `dt` of 0.25, 0.5 or 1, joined to one or two S1
+models through the adapter, each with a third order material delay and its own
+clouds, so transit and boundary flow are both exercised.
 
 Trajectory equality is checked for 200 random input sequences of length 50
 per generated case.
@@ -177,8 +202,23 @@ levels, each instance its own node. A template that instantiates itself must
 carry a depth argument that strictly decreases, and stops at zero (an
 L-system with a depth bound, dossier §7.6).
 
-Checks (S3), `src/domain/systemgraph/recursion.ts`, test
-`systemgraph-recursion.test.ts`:
+How it is built (S3). A node holds exactly one of a primitive `behaviour`, an
+`expansion`, a `ref` to another system's published graph, or an `instance` of a
+template (with an absolute `depth` or, inside a template's own body, `minus`,
+a decrease of at least one). `flattenGraph` names each primitive by its dotted
+path of node ids (`tree.b0.j1`), and a box's depth is the number of segments in
+that path. A template at depth 0 is its base behaviour; above 0 it is its body
+with each self instance one level lower. Instances are built once per template
+and depth, so a depth 12 tree costs twelve builds, not thousands. The modules
+are `recursion.ts` (types, validation, flatten, expand, the reference graph),
+`templates.ts`, `levels.ts` (the level-k view), `version.ts` (content hash)
+and `normalize.ts` (a strict reader for content sent by people and agents,
+which refuses what it cannot read and names the field). The store is the
+service `src/domain/services/system_graph.ts` and the route
+`/api/systems/[systemId]/graph`.
+
+Checks (S3), tests `systemgraph-recursion.test.ts` and
+`systemgraph-version.test.ts`:
 
 - R1: expansion is acyclic (property: random insertions that would create a
   cycle are refused, and nothing else is).
@@ -188,6 +228,15 @@ Checks (S3), `src/domain/systemgraph/recursion.ts`, test
   every primitive belongs to exactly one visible node.
 - R4: L-system generated graphs of depth up to 12 and 10,000 primitives
   flatten in under one second (performance budget).
+- The general flatten agrees with S2 substitution applied by hand, so L4
+  carries over to it, and it agrees with S1 in behaviour: a ring of S1 models
+  joined through their ports and run through `flattenGraph` gives the same
+  trajectory as the S1 Euler run, to a relative 1e-9.
+- A version id is `sgv_` and the first 32 hex characters of the SHA-256 of the
+  canonical content, so it does not change when keys are reordered.
+- Publishing refuses a graph with errors, including a reference that would make
+  a system contain itself across systems, and publishing the same content twice
+  returns the same version.
 
 ### 4.3 The Viable System Model as a typed recursion
 
@@ -371,7 +420,8 @@ eval = (target, unit_of_analysis, metric, data, estimator, uncertainty, decision
   judge's score, a forecast's Brier score.
 - `data`: which units: a **dev** set (visible to proposers), a **held-out**
   set (used for promotion decisions), a **protected** set (section 6.5), a
-  **canary** slice of live traffic.
+  **canary** slice of live traffic, or all **live** traffic (how a loop
+  measure reads, see 6.2).
 - `estimator θ̂`: how units become one number (a mean, a proportion, a
   quantile, a paired difference).
 - `uncertainty`: an interval or a confidence sequence (6.3).
@@ -382,7 +432,9 @@ An eval is versioned by the hash of its definition, as loop versions are
 
 ### 6.2 Loop evals and system evals
 
-- A **loop eval** has a loop as target and the iteration as unit: does each
+- A **loop eval** has a loop as target and the iteration as unit (a loop's
+  existing measures read as loop evals as they are, with no migration:
+  `loopMeasureEvals` in `src/domain/evals/definition.ts`): does each
   turn of the loop move toward its goal, at what cost. Core metrics: success
   per iteration; the gap `e_t` and its trend (a balancing loop should shrink
   it); iterations to settle; oscillation (sign changes of `Δe`); and, for agent
@@ -403,9 +455,13 @@ Implemented in `src/domain/evals/estimators.ts` (S6). Each with its test in
 `evals-estimators.test.ts`:
 
 - **Proportion** (success rate) with the Wilson interval:
-  `(p̂ + z²/2n ± z √(p̂(1−p̂)/n + z²/4n²)) / (1 + z²/n)`. Test: coverage on
-  10,000 simulated samples per case within 1.5 points of nominal for
-  `n ≥ 30`.
+  `(p̂ + z²/2n ± z √(p̂(1−p̂)/n + z²/4n²)) / (1 + z²/n)`. Test: simulated
+  coverage (10,000 samples per case) matches the exact binomial coverage, and
+  for `n ≥ 30` the exact coverage averaged over `p` from 0.05 to 0.95 is
+  within 1.5 points of nominal. It is not within 1.5 points at every `p`:
+  Wilson's coverage oscillates with `p` (Brown, Cai and DasGupta 2001) and
+  dips to about 93% at `n = 30`, `p = 0.3`, so the test bounds the worst case
+  at 2.5 points instead.
 - **Paired difference** between two versions on the same units: mean of
   `dᵢ = m(v′, i) − m(v, i)` with standard error `s_d / √n`; with **clustered**
   errors when units share a cluster (the same customer, the same document),
@@ -448,7 +504,10 @@ correction) and a normal mixing distribution of scale `τ²` on the effect:
 always-valid p-value  p_n = min(p_{n−1}, 1/Λ_n)
 ```
 
-Reject "no improvement" when `p_n ≤ α`. Because `Λ_n` is a nonnegative
+Reject "no improvement" when `p_n ≤ α`. As built, an unknown `σ²` is the
+running unbiased variance inflated by `(n + 1)/(n − 1)`, and the test does
+not look before 20 units; V3 measures the effect of that plug-in (4.2% ever
+rejected at `α = 0.05`, `τ² = 0.04`). Because `Λ_n` is a nonnegative
 martingale under the null, `P(ever p_n ≤ α) ≤ α` (Ville's inequality).
 
 **Confidence sequences** (Howard et al. 2021): a sequence of intervals `C_n`
@@ -737,13 +796,34 @@ residual variances to `1e-9`.
 
 ## 10. Operations from traces
 
-`src/domain/observability/operations.ts` (S5).
+`src/domain/observability/operations.ts` (S5), test
+`tests/unit/observability-operations.test.ts`. Read per node of the observed
+graph: each observation is an item that arrives at its start and leaves at its
+end, at the node it is keyed to; trace roots stand for whole executions and
+are left out. The system's arrivals are traces whose root starts in the
+window, so a node's visit ratio is its visits per trace. One server per node.
+The service returns these with every observed graph, over the window asked
+for or, without one, the span of what was observed.
+
+Past the retention window the same figures are kept as daily sums
+(`src/domain/observability/rollup.ts`, ADR 0006): per node and UTC day,
+`n`, `Σd`, `Σd²` of durations and `Σg`, `Σg²` of interarrival gaps within the
+day, all exact. Summed over days they give the service time, `ρ = Σd/T` over
+the days' span, both coefficients of variation and Kingman's wait; a view
+over raw rows equals the view over rollups plus the raw remainder.
 
 - **Little's law.** For a window `[0, T]` and items with arrival `a_i` and
   departure `d_i`: `L = (1/T) ∫₀ᵀ N(t) dt`, `λ = n/T`, `W = (1/n) Σ (d_i − a_i)`.
   When every item arrives and leaves inside the window, `L = λW` exactly,
   because `∫ N(t) dt = Σ (d_i − a_i)`. With items crossing the window edges,
-  the discrepancy is bounded by the time those items spend inside it. Test:
+  the discrepancy is bounded by the time those items spend inside it.
+  As built: `L` is the exact integral over the window divided by `T`; `λ`
+  counts arrivals inside the window; `W` averages those arrivals' time in the
+  system, counted up to the window's end for an item still present then. Then
+  `T(L − λW)` is exactly the time spent inside the window by items already
+  present at its start, so `0 ≤ L − λW ≤ bound`, where `bound` is the time all
+  edge-crossing items spend inside the window over `T` (`littleHolds` checks a
+  separately measured `L` against that interval). Test:
   fast-check over random arrival and departure sets: exact equality (to
   `1e-9`) for closed windows; the discrepancy within its bound otherwise. A
   live check that fails beyond the bound flags the node's data or its

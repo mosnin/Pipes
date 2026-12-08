@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { Copy } from "@/components/ui/icon";
+import { chime } from "@/lib/sounds";
 
 const COPIED_MS = 1400;
 
@@ -18,6 +20,7 @@ export function useCopy(): [boolean, (text: string) => void] {
     if (!clipboard) return;
     clipboard.writeText(text).then(
       () => {
+        chime(Copy);
         setCopied(true);
         if (timer.current !== null) window.clearTimeout(timer.current);
         timer.current = window.setTimeout(() => setCopied(false), COPIED_MS);

@@ -1,0 +1,1169 @@
+{
+  "annotations": {
+    "add_comment": null,
+    "cancel_run": {
+      "destructiveHint": true
+    },
+    "check_model": {
+      "readOnlyHint": true
+    },
+    "complete_step": null,
+    "create_loop": null,
+    "create_model": null,
+    "create_workflow_from_template": null,
+    "create_workflow_version": null,
+    "delete_model": {
+      "destructiveHint": true
+    },
+    "edit_workflow_graph": {
+      "destructiveHint": true
+    },
+    "explain_model": {
+      "readOnlyHint": true
+    },
+    "export_workflow": {
+      "readOnlyHint": true
+    },
+    "forget_memory": {
+      "destructiveHint": true,
+      "idempotentHint": true
+    },
+    "get_agent_observation": {
+      "readOnlyHint": true
+    },
+    "get_current_step": {
+      "readOnlyHint": true
+    },
+    "get_glossary": {
+      "readOnlyHint": true
+    },
+    "get_loop": {
+      "readOnlyHint": true
+    },
+    "get_model": {
+      "readOnlyHint": true
+    },
+    "get_run": {
+      "readOnlyHint": true
+    },
+    "get_run_events": {
+      "readOnlyHint": true
+    },
+    "get_skill": {
+      "readOnlyHint": true
+    },
+    "get_workflow": {
+      "readOnlyHint": true
+    },
+    "import_workflow": null,
+    "list_loops": {
+      "readOnlyHint": true
+    },
+    "list_model_templates": {
+      "readOnlyHint": true
+    },
+    "list_models": {
+      "readOnlyHint": true
+    },
+    "list_runs": {
+      "readOnlyHint": true
+    },
+    "list_skills": {
+      "readOnlyHint": true
+    },
+    "list_templates": {
+      "readOnlyHint": true
+    },
+    "list_workflows": {
+      "readOnlyHint": true
+    },
+    "propose_loop_version": null,
+    "remember": null,
+    "search_memory": {
+      "readOnlyHint": true
+    },
+    "simulate_model": {
+      "readOnlyHint": true
+    },
+    "start_loop_run": null,
+    "start_run": null,
+    "update_model": null,
+    "validate_workflow": {
+      "readOnlyHint": true
+    }
+  },
+  "capabilities": {
+    "prompts": {
+      "listChanged": false
+    },
+    "tools": {
+      "listChanged": false
+    }
+  },
+  "initInfo": {
+    "clientCapabilities": {
+      "extensions": {
+        "io.modelcontextprotocol/ui": {
+          "mimeTypes": [
+            "text/html;profile=mcp-app"
+          ]
+        }
+      }
+    },
+    "protocolVersion": "2025-06-18",
+    "serverCapabilities": {
+      "prompts": {
+        "listChanged": false
+      },
+      "tools": {
+        "listChanged": false
+      }
+    },
+    "serverVersion": {
+      "name": "pipes",
+      "title": "Pipes",
+      "version": "1.0.0"
+    },
+    "transport": "streamable-http"
+  },
+  "instructions": {
+    "length": 870,
+    "sha256": "354a7500e58374fcb029f3375c7991f2ae15661264706bba66167bc936d4c6fc"
+  },
+  "kind": "server-snapshot",
+  "prompts": [
+    {
+      "arguments": [],
+      "description": "Pick where a run goes next when a step has more than one route, and use Pipes' suggestion well.",
+      "name": "choose-a-route"
+    },
+    {
+      "arguments": [],
+      "description": "Find why a run failed or stalled, from its journal, and say what to change.",
+      "name": "debug-a-failed-run"
+    },
+    {
+      "arguments": [],
+      "description": "Turn a process someone describes into a Pipes workflow draft, starting from the closest template.",
+      "name": "design-a-workflow"
+    },
+    {
+      "arguments": [],
+      "description": "Stop partway through a run and leave it so a person or another agent can carry on without asking you anything.",
+      "name": "hand-off-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Read a refusal from Pipes, fix the cause and retry once, instead of retrying blindly.",
+      "name": "recover-from-a-refusal"
+    },
+    {
+      "arguments": [],
+      "description": "Decide what a later run should know, store it as a clean fact with a key, and correct facts that stopped being true.",
+      "name": "remember-what-matters"
+    },
+    {
+      "arguments": [],
+      "description": "Complete a step with an output the next step can use, notes a person can read, and nothing that will be refused.",
+      "name": "report-a-step"
+    },
+    {
+      "arguments": [],
+      "description": "Pick a run back up after a timeout, crash or restart without doing any step twice.",
+      "name": "resume-after-a-disconnect"
+    },
+    {
+      "arguments": [],
+      "description": "Check a finished run step by step against each finish line and leave a short verdict.",
+      "name": "review-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Read a step's limits before starting it, and plan the work so it finishes inside them.",
+      "name": "stay-inside-the-rails"
+    },
+    {
+      "arguments": [],
+      "description": "Handle a step that a person has to approve, without guessing the answer or spinning.",
+      "name": "wait-for-approval"
+    },
+    {
+      "arguments": [],
+      "description": "Start a workflow run and carry it from the first step to the last, one step at a time.",
+      "name": "walk-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Write step instructions and a finish line that an agent new to the job can follow and a reviewer can check.",
+      "name": "write-step-instructions"
+    }
+  ],
+  "resourceTemplates": [],
+  "resourceTemplatesSupported": true,
+  "resources": [],
+  "schemaVersion": 1,
+  "target": "pipes",
+  "tools": [
+    {
+      "description": "Leave a comment on a workflow, optionally on one step, for the people who own it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "description": "The comment.",
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The step it is about.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "body",
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "add_comment"
+    },
+    {
+      "description": "Stop a run that should not continue.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "description": "Why it was canceled.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "The run id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "cancel_run"
+    },
+    {
+      "description": "Validate a model as system dynamics and list its feedback loops, each labelled R (reinforcing) or B (balancing), plus its boundary chart and agents. Errors mean it will not simulate; warnings are advice.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "graph": {
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+            "type": "object"
+          },
+          "modelId": {
+            "description": "The model id (sdm_...). Or pass graph instead.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "check_model"
+    },
+    {
+      "description": "Report the result of the current step. outcome is \"success\", \"failure\", \"retry\", or the label of a route. When a step has several routes, pass the route label as outcome or a pipe id as next. Returns the next step.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "costMicros": {
+            "description": "Optional. What this step cost you, in micro-dollars (1,000,000 = $1). Counts toward the run's cost limit.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "idempotencyKey": {
+            "description": "Optional. A unique string for this completion. A retry with the same key is recognised and never completes a second step.",
+            "type": "string"
+          },
+          "next": {
+            "description": "A pipe id (or target step id) to take when there are several routes.",
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The id of the step you are completing. Guards against completing the wrong step.",
+            "type": "string"
+          },
+          "notes": {
+            "description": "Anything a person reviewing the run should know.",
+            "type": "string"
+          },
+          "outcome": {
+            "description": "success, failure, retry, or a route label. Defaults to success.",
+            "type": "string"
+          },
+          "output": {
+            "description": "What the step produced. Later steps receive it."
+          },
+          "remember": {
+            "description": "Optional. Facts worth knowing on later runs of this workflow, one per item: a string, or { text, key?, scope? }. A fact with the key of an existing one replaces it. Needs memory:write; never put secrets here.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "enum": [
+                        "private",
+                        "team",
+                        "workflow"
+                      ],
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "type": "object"
+                }
+              ]
+            },
+            "maxItems": 10,
+            "type": "array"
+          },
+          "runId": {
+            "description": "The run id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "complete_step"
+    },
+    {
+      "description": "Create a loop for a workflow, as a draft. A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: \"manual\" } or { type: \"schedule\", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one. A person with the Admin role activates it in Pipes; until then it never runs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "A short name for the loop.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow the loop runs.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The first version: objective, measures, triggers, autonomy, and optionally rails, skills and workflow.versionId.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "systemId",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "create_loop"
+    },
+    {
+      "description": "Create a model from a template (templateId), a graph, or blank. It is saved even with errors, so it can be built in steps; it simulates once check_model shows none. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "Optional. The question the model answers.",
+            "type": "string"
+          },
+          "graph": {
+            "description": "Optional. The graph.",
+            "type": "object"
+          },
+          "loopId": {
+            "description": "Optional. The loop whose feedback this model draws.",
+            "type": "string"
+          },
+          "name": {
+            "description": "A short name.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "Optional. A template id from list_model_templates.",
+            "type": "string"
+          },
+          "workflowId": {
+            "description": "Optional. The workflow this model explains.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "create_model"
+    },
+    {
+      "description": "Create a new workflow from a template id returned by list_templates.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "Name for the new workflow.",
+            "type": "string"
+          },
+          "templateId": {
+            "description": "The template id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "templateId"
+        ],
+        "type": "object"
+      },
+      "name": "create_workflow_from_template"
+    },
+    {
+      "description": "Save the workflow's current design as a named version in its history.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "A name for the version.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "create_workflow_version"
+    },
+    {
+      "description": "Delete a model. It cannot be brought back.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "modelId": {
+            "description": "The model id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId"
+        ],
+        "type": "object"
+      },
+      "name": "delete_model"
+    },
+    {
+      "description": "Change one thing in a workflow's design: add, rename or delete a step, or add or delete a connection between two steps. Deleting cannot be undone except by restoring a version.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "action": {
+            "description": "What to change.",
+            "enum": [
+              "addNode",
+              "addPipe",
+              "deleteNode",
+              "deletePipe",
+              "updateNode"
+            ],
+            "type": "string"
+          },
+          "description": {
+            "description": "The step description, for addNode and updateNode.",
+            "type": "string"
+          },
+          "fromNodeId": {
+            "description": "The step a new connection leaves, for addPipe.",
+            "type": "string"
+          },
+          "nodeId": {
+            "description": "The step, for updateNode and deleteNode.",
+            "type": "string"
+          },
+          "pipeId": {
+            "description": "The connection, for deletePipe.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The step title, for addNode and updateNode.",
+            "type": "string"
+          },
+          "toNodeId": {
+            "description": "The step a new connection enters, for addPipe.",
+            "type": "string"
+          },
+          "type": {
+            "description": "The step type, for addNode. Defaults to Action.",
+            "enum": [
+              "Action",
+              "Agent",
+              "Annotation",
+              "Condition",
+              "Datastore",
+              "Decision",
+              "Environment",
+              "ExternalApi",
+              "Guardrail",
+              "HumanApproval",
+              "Input",
+              "Loop",
+              "Memory",
+              "Model",
+              "Monitor",
+              "Output",
+              "Prompt",
+              "Queue",
+              "Reference",
+              "Router",
+              "Schedule",
+              "Subsystem",
+              "Tool",
+              "Trigger"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "action",
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "edit_workflow_graph"
+    },
+    {
+      "description": "A plain account of a model: its loops, how each stock behaves and which loop dominates when, with the glossary terms it uses. Every sentence is computed from the model.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dt": {
+            "description": "Optional. Time step.",
+            "type": "number"
+          },
+          "graph": {
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+            "type": "object"
+          },
+          "method": {
+            "description": "Optional. Integration method; the model's own by default.",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "type": "string"
+          },
+          "modelId": {
+            "description": "The model id (sdm_...). Or pass graph instead.",
+            "type": "string"
+          },
+          "overrides": {
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved.",
+            "type": "object"
+          },
+          "stop": {
+            "description": "Optional. When to stop.",
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "explain_model"
+    },
+    {
+      "description": "Export a workflow as a portable pipes_schema_v1 document.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "export_workflow"
+    },
+    {
+      "description": "Mark a fact as no longer true, with a reason. It stops appearing in steps and searches but stays in the memory history. To correct a fact, remember the new one with the same key instead. You can only forget facts you can see.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "factId": {
+            "description": "The fact id, from search_memory or get_current_step.",
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it no longer holds.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "factId"
+        ],
+        "type": "object"
+      },
+      "name": "forget_memory"
+    },
+    {
+      "description": "Exactly what an agent node in a model sees at a time in a run: the values on its information links (late where a link is delayed) and nothing else, and what it decides. Hand this to the agent that plays the node.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "agentId": {
+            "description": "The agent node's id.",
+            "type": "string"
+          },
+          "dt": {
+            "description": "Optional. Time step.",
+            "type": "number"
+          },
+          "graph": {
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+            "type": "object"
+          },
+          "method": {
+            "description": "Optional. Integration method; the model's own by default.",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "type": "string"
+          },
+          "modelId": {
+            "description": "The model id (sdm_...). Or pass graph instead.",
+            "type": "string"
+          },
+          "overrides": {
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved.",
+            "type": "object"
+          },
+          "stop": {
+            "description": "Optional. When to stop.",
+            "type": "number"
+          },
+          "time": {
+            "description": "Optional. The model time to observe at; the end of the run by default.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "agentId"
+        ],
+        "type": "object"
+      },
+      "name": "get_agent_observation"
+    },
+    {
+      "description": "Get the step a run is on now: its instructions, how to tell it is done, skills and connections to use, and the routes out of it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "runId": {
+            "description": "The run id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "get_current_step"
+    },
+    {
+      "description": "The system dynamics terms Pipes uses, each with a definition, notation, where Pipes uses it and related terms. Pass term (an id, name or alias) for one, or category for a group; with neither you get every term's id, name and category.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "description": "Optional. One of structure, feedback, delay, accumulation, behaviour, modelling, decision, simulation, validation, archetype, composition, agent.",
+            "type": "string"
+          },
+          "term": {
+            "description": "Optional. A term id, name or alias, such as stock, level or RK4.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_glossary"
+    },
+    {
+      "description": "Get a loop with every version: the objective, measures, triggers, autonomy and the workflow version each one pins. The active version is the one runs use.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loopId": {
+            "description": "The loop id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "type": "object"
+      },
+      "name": "get_loop"
+    },
+    {
+      "description": "A model's graph and rev, with its problems and loops. Send rev back with update_model.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "modelId": {
+            "description": "The model id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "modelId"
+        ],
+        "type": "object"
+      },
+      "name": "get_model"
+    },
+    {
+      "description": "Get a run's status and the full record of steps taken so far.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "runId": {
+            "description": "The run id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "get_run"
+    },
+    {
+      "description": "Get a run's journal: every change to the run in order, with who made it and when. Use afterSeq to read only what happened since you last looked, for example after reconnecting.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "afterSeq": {
+            "description": "Only events after this sequence number.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "runId": {
+            "description": "The run id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "type": "object"
+      },
+      "name": "get_run_events"
+    },
+    {
+      "description": "Read one skill's full procedure: when to use it, the steps, the rules and how to tell it is done.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "The skill name from list_skills, such as walk-a-run.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "get_skill"
+    },
+    {
+      "description": "Get a workflow's steps, routes and per-step instructions, so you can understand the procedure before running it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "get_workflow"
+    },
+    {
+      "description": "Create a new workflow from a pipes_schema_v1 document, such as one export_workflow returned. Returns the new workflow id.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "schema": {
+            "description": "The pipes_schema_v1 document, as a JSON string.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema"
+        ],
+        "type": "object"
+      },
+      "name": "import_workflow"
+    },
+    {
+      "description": "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "systemId": {
+            "description": "Optional. Only the loops that run this workflow.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_loops"
+    },
+    {
+      "description": "Ready system models: the system archetypes and an agent-run queue, each with its loops labelled. Pass an id to create_model as templateId.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_model_templates"
+    },
+    {
+      "description": "The system models in this workspace: stock and flow models with their feedback loops.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_models"
+    },
+    {
+      "description": "List recent runs, optionally for one workflow or with one status (running, waiting_approval, completed, failed, canceled).",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "status": {
+            "description": "Only runs with this status.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "Only runs of this workflow.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_runs"
+    },
+    {
+      "description": "List the procedures Pipes ships for agents working inside it: walking a run, reporting a step, choosing a route, recovering from a refusal, remembering facts, reviewing and designing workflows. Load one with get_skill before a task it covers.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_skills"
+    },
+    {
+      "description": "List starter workflow templates.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_templates"
+    },
+    {
+      "description": "List the workflows (systems) in this workspace. Use a workflow's id with start_run or get_workflow.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_workflows"
+    },
+    {
+      "description": "Propose a new version of a loop. A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: \"manual\" } or { type: \"schedule\", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one. The same content returns the version that already has it. A proposal never runs until a person with the Admin role activates it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loopId": {
+            "description": "The loop id.",
+            "type": "string"
+          },
+          "version": {
+            "description": "The full version. The objective must be the loop's own: a different objective is a different loop.",
+            "type": "object"
+          }
+        },
+        "required": [
+          "loopId",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "propose_loop_version"
+    },
+    {
+      "description": "Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run (\"Acme wants invoices in EUR\", not \"I am on step 3\"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "description": "Optional. A short name for what the fact is about, such as acme-invoice-currency.",
+            "type": "string"
+          },
+          "runId": {
+            "description": "Optional. The run that taught you this, for provenance.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Where the fact goes. Default: workflow when systemId is given, otherwise team.",
+            "enum": [
+              "private",
+              "team",
+              "workflow"
+            ],
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow the fact belongs to, for workflow scope.",
+            "type": "string"
+          },
+          "text": {
+            "description": "The fact, one sentence.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "name": "remember"
+    },
+    {
+      "description": "Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow. Facts that were replaced or forgotten are not returned.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "description": "Default 10.",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "query": {
+            "description": "What you want to know, in a few words. Omit for the newest facts.",
+            "type": "string"
+          },
+          "scopes": {
+            "description": "Which scopes to search. Default: all you can see.",
+            "items": {
+              "enum": [
+                "private",
+                "team",
+                "workflow"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "systemId": {
+            "description": "The workflow id, to include its workflow memory.",
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "search_memory"
+    },
+    {
+      "description": "Run a model and get every variable over time, each one's behaviour mode, the loops with polarities inferred where none was drawn, and which loop dominates when. Deterministic for a seed. Saves nothing.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "dt": {
+            "description": "Optional. Time step.",
+            "type": "number"
+          },
+          "graph": {
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+            "type": "object"
+          },
+          "method": {
+            "description": "Optional. Integration method; the model's own by default.",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "type": "string"
+          },
+          "modelId": {
+            "description": "The model id (sdm_...). Or pass graph instead.",
+            "type": "string"
+          },
+          "overrides": {
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved.",
+            "type": "object"
+          },
+          "points": {
+            "description": "Optional. Samples per series, 10 to 2000 (200 by default).",
+            "type": "number"
+          },
+          "stop": {
+            "description": "Optional. When to stop.",
+            "type": "number"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "simulate_model"
+    },
+    {
+      "description": "Start a run of an active loop. It runs the workflow version the active loop version pins, not the workflow as it is now. Returns the first step; then walk it like any run.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "description": "Optional. Any unique string for this start. A retry with the same key returns the same run.",
+            "type": "string"
+          },
+          "input": {
+            "description": "Optional input for the run."
+          },
+          "loopId": {
+            "description": "The loop id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "type": "object"
+      },
+      "name": "start_loop_run"
+    },
+    {
+      "description": "Start running a workflow. Returns the first step to do. Then loop: do the step, call complete_step, and follow the next step it returns until the run is completed.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "idempotencyKey": {
+            "description": "Optional. Any unique string for this start. If you retry with the same key, you get the same run back instead of a second one.",
+            "type": "string"
+          },
+          "input": {
+            "description": "Optional input for the run, for example the ticket or task being handled."
+          },
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "start_run"
+    },
+    {
+      "description": "Replace a model's graph, name or description. Pass the rev from get_model; if someone saved since, the update is refused and you read it again.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "Optional.",
+            "type": "string"
+          },
+          "graph": {
+            "description": "Optional. The whole new graph.",
+            "type": "object"
+          },
+          "modelId": {
+            "description": "The model id.",
+            "type": "string"
+          },
+          "name": {
+            "description": "Optional.",
+            "type": "string"
+          },
+          "rev": {
+            "description": "The rev you read.",
+            "type": "number"
+          }
+        },
+        "required": [
+          "modelId",
+          "rev"
+        ],
+        "type": "object"
+      },
+      "name": "update_model"
+    },
+    {
+      "description": "Check a workflow's design for problems, such as steps with nothing connected or no way to finish, before running it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "validate_workflow"
+    }
+  ],
+  "toolsMetadata": {}
+}

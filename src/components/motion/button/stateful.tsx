@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Loader2, X } from "@/components/ui/icon";
+import { Checkmark, Dismiss, SpinnerArc } from "@/components/ui/icon";
 import {
   AnimatePresence,
   motion,
@@ -222,17 +222,17 @@ export const StatefulButton = forwardRef<
         <AnimatePresence initial={false}>
           {state === "loading" ? (
             <IconSlot keyId="loading-icon">
-              <Loader2 className="h-[16px] w-[16px] animate-spin" />
+              <SpinnerArc animate="none" className="h-[16px] w-[16px] animate-spin" />
             </IconSlot>
           ) : null}
           {state === "success" ? (
             <IconSlot keyId="success-icon">
-              <Check className="h-[16px] w-[16px]" />
+              <Checkmark className="h-[16px] w-[16px]" />
             </IconSlot>
           ) : null}
           {state === "error" ? (
             <IconSlot keyId="error-icon">
-              <X className="h-[16px] w-[16px]" />
+              <Dismiss className="h-[16px] w-[16px]" />
             </IconSlot>
           ) : null}
         </AnimatePresence>

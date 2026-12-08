@@ -256,7 +256,7 @@ export function GetStartedRow({
               }}
             >
               <div className="flex items-center gap-2 px-2 py-1.5 text-[13px] font-medium">
-                <Rocket className="size-4 text-muted-foreground" /> Getting
+                <Rocket animate="none" className="size-4 text-muted-foreground" /> Getting
                 started
                 <span className="tabular ml-auto text-xs text-muted-foreground">
                   {doneCount} of {steps.length}

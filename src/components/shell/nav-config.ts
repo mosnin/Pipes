@@ -1,36 +1,10 @@
-import {
-  Activity,
-  BarChart3,
-  BookOpen,
-  Bot,
-  CirclePlay,
-  ClipboardList,
-  Code2,
-  CreditCard,
-  Gauge,
-  History,
-  KeyRound,
-  LayoutGrid,
-  LifeBuoy,
-  ListChecks,
-  MessageSquarePlus,
-  OctagonAlert,
-  Plug,
-  Lock,
-  ShieldCheck,
-  Sparkles,
-  SlidersHorizontal,
-  Stamp,
-  UserRound,
-  Users,
-  Workflow,
-  type LucideIcon
-} from "@/components/ui/icon";
+import { Agents, BookOpen, Bot, Branch, ClipboardBulletList, Code, CommentAdd, DataBarVertical, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 
 export interface NavItem {
   href: string;
   label: string;
-  icon: LucideIcon;
+  icon: JiggiconComponent;
   exact?: boolean;
   /** A live count drawn right-aligned in the row, hidden at zero. */
   count?: "approvals";
@@ -46,46 +20,48 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
-      { href: "/dashboard", label: "Workflows", icon: Workflow },
-      { href: "/runs", label: "Runs", icon: CirclePlay },
+      { href: "/dashboard", label: "Workflows", icon: Flowchart },
+      { href: "/runs", label: "Runs", icon: PlayCircle },
       { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" },
-      { href: "/templates", label: "Templates", icon: LayoutGrid },
-      { href: "/onboarding", label: "Get started", icon: ListChecks, exact: true }
+      { href: "/models", label: "Models", icon: Route },
+      { href: "/map", label: "Map", icon: Branch },
+      { href: "/templates", label: "Templates", icon: Grid },
+      { href: "/onboarding", label: "Get started", icon: TaskList, exact: true }
     ]
   },
   {
     label: "Workspace",
     items: [
-      { href: "/settings/account", label: "Account", icon: UserRound },
-      { href: "/settings/collaboration", label: "Members", icon: Users },
-      { href: "/settings/tokens", label: "API tokens", icon: KeyRound },
-      { href: "/settings/connections", label: "Connections", icon: Plug },
+      { href: "/settings/account", label: "Account", icon: Person },
+      { href: "/settings/collaboration", label: "Members", icon: People },
+      { href: "/settings/tokens", label: "API tokens", icon: Key },
+      { href: "/settings/connections", label: "Connections", icon: PlugConnected },
       { href: "/settings/agents", label: "Connect an agent", icon: Bot },
       { href: "/settings/security", label: "Security", icon: Lock },
       { href: "/settings/audit", label: "Audit log", icon: History },
-      { href: "/settings/trust", label: "Trust", icon: ShieldCheck },
-      { href: "/settings/rails", label: "Execution rails", icon: OctagonAlert },
-      { href: "/settings/decisions", label: "Decisions", icon: Sparkles },
-      { href: "/settings/operations", label: "Assistant settings", icon: SlidersHorizontal },
-      { href: "/settings/billing", label: "Billing", icon: CreditCard },
-      { href: "/settings/usage", label: "Usage", icon: BarChart3 },
-      { href: "/settings/feedback", label: "Feedback", icon: MessageSquarePlus }
+      { href: "/settings/trust", label: "Trust", icon: ShieldCheckmark },
+      { href: "/settings/rails", label: "Execution rails", icon: ErrorCircle },
+      { href: "/settings/decisions", label: "Decisions", icon: Agents },
+      { href: "/settings/operations", label: "Assistant settings", icon: Options },
+      { href: "/settings/billing", label: "Billing", icon: Payment },
+      { href: "/settings/usage", label: "Usage", icon: DataBarVertical },
+      { href: "/settings/feedback", label: "Feedback", icon: CommentAdd }
     ]
   },
   {
     label: "Operator",
     adminOnly: true,
     items: [
-      { href: "/admin", label: "Support", icon: LifeBuoy, exact: true },
+      { href: "/admin", label: "Support", icon: LifeRing, exact: true },
       { href: "/admin/insights", label: "Insights", icon: Gauge },
-      { href: "/admin/release", label: "Release", icon: Activity },
-      { href: "/admin/issues", label: "Issues", icon: ClipboardList }
+      { href: "/admin/release", label: "Release", icon: Pulse },
+      { href: "/admin/issues", label: "Issues", icon: ClipboardBulletList }
     ]
   }
 ];
 
 export const FOOTER_ITEMS: NavItem[] = [
-  { href: "/protocol", label: "Protocol", icon: Code2, exact: true },
+  { href: "/protocol", label: "Protocol", icon: Code, exact: true },
   { href: "/docs", label: "Docs", icon: BookOpen, exact: true }
 ];
 

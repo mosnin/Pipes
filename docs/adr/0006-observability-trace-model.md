@@ -38,6 +38,60 @@ onto its nodes and edges.
   at most one node; Little's law holds exactly on closed windows.
 - Retention follows the workspace's settings; aggregated counts outlive raw
   observations.
+- **As built:** the window is `observationRetentionDays` in the trust
+  settings' retention policy (default 30 days, allowed 1 to 400; anything
+  unreadable reads as the default). Rows are ordered by (start time, id); the
+  expired rows are a prefix of that order, so the sweep finds the cut by binary
+  search and deletes that range. It runs from `/api/cron/observations` and
+  before every ingest; reads ignore expired rows even before the sweep, and a
+  row that arrives already expired is counted and not stored. A system keeps
+  at most 50,000 observations whatever the window.
+- **Rollups, as built:** before a row is deleted it is rolled into its UTC
+  day (`src/domain/observability/rollup.ts`). A trace is rolled whole, into the
+  day its first observation started; a bus event into the day it happened. The
+  cutoff is the start of a UTC day, so each day is rolled whole and once, and
+  ingest refuses a row of a rolled trace, event or day (even after the window
+  is lengthened). A day holds its node stats and edges (what `aggregate` gives
+  for those traces and events), each event's node key so later effects still
+  find their cause, and per node the exact sums behind the S5 figures: visits,
+  sum and sum of squares of durations, and the same for interarrival gaps
+  within the day (squares as BigInt). The rollup is written before the rows
+  are removed; an interrupted pass is finished by the next, which finds the
+  rows already rolled and only deletes them. The observed graph reads
+  rollups plus the raw rows no rollup covers, so nothing is counted twice; it
+  covers whole UTC days of trace start, and its figures (service time,
+  utilisation over the days' span, both coefficients of variation, Kingman,
+  the bottleneck) come from the summed sums. The exact S5 operations, with
+  Little's law and its edge bound, stay computed over raw rows. Rollups have
+  no expiry of their own yet; they go with their system.
+
+## How it is built (S4)
+
+- **Payload never enters.** Every source reader ends in
+  `normalizeObservation`, which copies the fields of decision 1 and nothing
+  else, so a prompt, output or argument passed along is dropped rather than
+  filtered. A status message is kept only as a short reason (300 characters).
+  Bus events keep id, type, source, time, cause, correlation and binding; their
+  data is never read. A test ingests fixtures carrying a planted prompt and
+  output and reads the persisted rows.
+- **Node keys.** An observation bound to a node is keyed by it
+  (`node:<id>`), an unbound one by its name (`name:<name>`), and an unbound
+  trace root by `trace:<name>`: a root stands for the whole execution, so it is
+  left out of the designed-versus-observed comparison. Each observation lands
+  on exactly one key.
+- **Edges from the trace** are Langfuse's: nesting (parent to child) and
+  timing (a child to the next sibling it finished before). A step repeating
+  under one parent draws a self edge.
+- **A reused id with different content** keeps the first copy and is
+  reported as a conflict, so a source that reuses ids cannot rewrite history.
+- **Cost.** Langfuse's decimal `cost_details` are summed exactly in integer
+  picodollars and rounded once, half up, to micro-dollars.
+- **Binding by name.** A person's confirmed mapping (`PUT /api/observations`)
+  applies to observations ingested afterwards; an explicit `pipes.node.id`
+  always wins. An observation naming another system is refused, not re-bound.
+- **The journal source** emits one `chain` root per run and one observation
+  per completed or timed out step, typed from the node (Agent to agent, Tool
+  to tool, Model to generation, Memory to retriever, routing nodes to chain).
 
 ## Rejected
 

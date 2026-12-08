@@ -14,3 +14,6 @@ tsconfig.tsbuildinfo
 
 # Local accounts when running real sign-in without Convex
 .pipes-auth.sqlite*
+
+# Jiggicons drawings, rebuilt by scripts/sync-jiggicons.mjs. Licensed: never commit.
+/src/components/jiggicons/

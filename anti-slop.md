@@ -25,8 +25,11 @@ confined to the surfaces named, never chrome, text, controls or data.
   first visit, the greeting, an agent's page, finishing setup). No shader,
   dither or texture on cards, panels, buttons or text. Rules 1 and 4 hold in
   full: no purple-to-blue gradients and no glass.
-- **Rule 9.** lucide is the chosen icon set, as in Podium, used at Podium's
-  sizes and strokes.
+- **Rule 9.** Jiggicons is the chosen icon set, on the owner's instruction
+  that every product in the Admetos ecosystem uses Jiggicons for every icon.
+  It replaces lucide, which Pipes had taken from Podium. Icons come only from
+  `@/components/ui/icon`, at Podium's sizes. Sparkle and lightning icons are
+  banned, as the owner also instructed.
 - **Rule 21.** On phones the sidebar is a navigation drawer. Records still
   get their own pages.
 

@@ -81,6 +81,12 @@ a model many times and get the same answer:
   first and third order (hidden stocks) and pipeline (a pure time shift), on
   information links (smoothing) or material links (the material in transit is
   held and counted). Table functions interpolate and hold their ends.
+- `createStepper` is one step of that: (state, inputs, dt) to (next state,
+  outputs), where the state is plain data (stocks, hidden delay stages and
+  pipeline histories) and inputs replace a variable for the step or add a rate
+  to a stock. `simulate` is a loop over it, and so is the system graph adapter
+  (`src/domain/systemgraph/from_dynamics.ts`), which is how a model with
+  delays or outflow ports becomes a system that steps exactly as it simulates.
 - `loopDominance` follows the "loops that matter" method: each link's share
   of the change in its target, multiplied around the loop, normalised over all
   loops, averaged over windows; a change of dominant loop is a shift in
@@ -128,8 +134,9 @@ uses it, or that it is a concept explained but not computed.
 - Analysis and simulation are reads: they compute and store nothing.
 - MCP tools, declared in the Admetos manifest with their effect: reads are
   `get_glossary`, `list_model_templates`, `list_models`, `get_model`,
-  `check_model`, `simulate_model`, `explain_model`; writes are `create_model`
-  and `update_model`; `delete_model` is destructive.
+  `check_model`, `simulate_model`, `explain_model`, `get_agent_observation`;
+  writes are `create_model` and `update_model`; `delete_model` is
+  destructive.
 - The editor at `/models/{id}` draws standard notation: stocks as boxes, flows
   as valves on pipes, clouds at open ends, links with + or - and a delay mark,
   loops labelled R or B with their direction. The run view draws the

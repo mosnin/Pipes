@@ -207,6 +207,17 @@ what makes it trusted. The instance that receives it refuses that kid at once
 for every Admetos token (`forgetSigningKey` in `oidc.ts`); the others stop
 within two minutes, when their cached key set ages out.
 
+- **Order.** Accounts stamps `membershipVersion` on `member.removed`,
+  `member.role_changed` and `person.erased`, and on the `org` claim of a
+  sign-in. Pipes keeps the newest version it applied per (org, person) in
+  `admetos_membership_marks`, a row that outlives the membership and is never
+  erased. A change applies only when it is not older than the mark
+  (`membershipChangeApplies` in `src/lib/admetos/membership.ts`); an unstamped
+  change is older once a mark exists, and an erasure applies whatever its
+  version. So two role changes delivered out of order leave the newer, and a
+  sign-in with a token issued before a removal is refused
+  (`membership_stale`) rather than putting the membership back.
+
 - **Subscriptions.** On only when the bus settings and
   `ADMETOS_WEBHOOK_SECRET_KEY` are set; otherwise
   `POST /api/auth/admetos/events` answers 404 and nothing subscribes. After a
@@ -311,7 +322,8 @@ pinned to the platform contract) and `tests/unit/admetos-members.test.ts`
 (signed removal, replay, wrong signature, another org, role changes, a removed
 owner's agent and protocol tokens refused while the workspace stays open to its
 other members, erasure and the sign-in refusal after it, uninstall, org
-deletion, and agents revoked or stopped by Govern) run
+deletion, agents revoked or stopped by Govern, and membership versions applied
+newest first whatever order they arrive in) run
 offline against a fake ES256 issuer.
 
 ## Convex is server-only

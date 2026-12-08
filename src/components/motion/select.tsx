@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, ChevronDown } from "@/components/ui/icon";
+import { Checkmark, ChevronDown } from "@/components/ui/icon";
 import {
   motion,
   type Transition,
@@ -254,7 +254,7 @@ export function SelectTrigger({ className, children }: SelectTriggerProps) {
         transition={ctx.reduce ? { duration: 0 } : CHEVRON_TRANSITION}
         className="text-muted-foreground"
       >
-        <ChevronDown className="h-[16px] w-[16px]" />
+        <ChevronDown animate="none" className="h-[16px] w-[16px]" />
       </motion.span>
     </motion.button>
   );
@@ -442,7 +442,7 @@ export function SelectItem({
         )}
       >
         {children}
-        {selected ? <Check className="h-[14px] w-[14px] shrink-0" /> : null}
+        {selected ? <Checkmark className="h-[14px] w-[14px] shrink-0" /> : null}
       </button>
     </motion.li>
   );

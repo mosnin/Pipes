@@ -1,4 +1,4 @@
-import type { LucideIcon } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ export interface StatusPillProps {
   role: SignalRole;
   children: ReactNode;
   /** A leading glyph when the state has its own. */
-  icon?: LucideIcon;
+  icon?: JiggiconComponent;
   className?: string;
 }
 

@@ -149,7 +149,7 @@ export function compile(input: SystemGraph): CompileResult {
     // Units along the pipe.
     const su = src.kind === "stock" && src.unit ? parseUnit(src.unit) : null;
     const du = dst.kind === "stock" && dst.unit ? parseUnit(dst.unit) : null;
-    if (su && du && !sameUnit(su, du)) err("material_unit_mismatch", `${n.name} carries material from ${src.name} (${src.unit}) to ${dst.name} (${(dst as { unit?: string }).unit}). A material link cannot change units.`, { nodeId: n.id });
+    if (su && du && !sameUnit(su, du)) err("material_unit_mismatch", `${n.name} carries material from ${src.name} (${(src as { unit?: string }).unit}) to ${dst.name} (${(dst as { unit?: string }).unit}). A material link cannot change units.`, { nodeId: n.id });
     const fu = n.unit ? parseUnit(n.unit) : null;
     const stockUnit = su ?? du;
     if (fu && stockUnit && !sameUnit(fu, multiply(stockUnit, timeUnit, -1))) err("flow_unit", `${n.name} is in ${n.unit}, but it fills or drains ${formatUnit(stockUnit)}, so it must be ${formatUnit(multiply(stockUnit, timeUnit, -1))}.`, { nodeId: n.id });

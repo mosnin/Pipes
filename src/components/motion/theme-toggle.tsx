@@ -1,7 +1,7 @@
 "use client";
 // beui.dev/components/motion/theme-toggle
 
-import { Moon, Sun } from "@/components/ui/icon";
+import { WeatherMoon, WeatherSunny } from "@/components/ui/icon";
 import { useTheme } from "next-themes";
 import { useReducedMotion } from "motion/react";
 import { useEffect, type ComponentPropsWithoutRef } from "react";
@@ -202,9 +202,9 @@ export function ThemeToggle({
           className={iconClassName}
         >
           {isDark ? (
-            <Sun className={iconClassName} />
+            <WeatherSunny className={iconClassName} />
           ) : (
-            <Moon className={iconClassName} />
+            <WeatherMoon className={iconClassName} />
           )}
         </ActionSwapIcon>
       ) : (

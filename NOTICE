@@ -25,7 +25,8 @@ copied from the Podium app by the same owner.
 - Inter (https://rsms.me/inter), SIL Open Font License 1.1, via
   @fontsource-variable/inter. Geist Mono, SIL Open Font License 1.1, via the
   geist package.
-- Icons are lucide (https://lucide.dev), ISC.
+- Icons are Jiggicons (https://jiggicons.com), licensed to the key holder. The
+  drawings are fetched at build time and are not part of this repository.
 - src/skills/ follows the skill layout of gstack (https://github.com/garrytan/gstack),
   Copyright (c) 2026 Garry Tan, MIT: one folder per skill with a SKILL.md of
   frontmatter and procedure. The skills themselves are written for Pipes.

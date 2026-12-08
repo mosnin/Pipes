@@ -101,7 +101,7 @@ export function parse(source: string): Ast {
 
   function comparison(): Ast {
     let a = additive();
-    while (peek()?.k === "op" && ["<", ">", "<=", ">=", "==", "!="].includes(peek()!.v)) {
+    while (peek()?.k === "op" && ["<", ">", "<=", ">=", "==", "!="].includes(String(peek()!.v))) {
       const op = tokens[pos++].v as "<";
       a = { t: "bin", op, a, b: additive() };
     }

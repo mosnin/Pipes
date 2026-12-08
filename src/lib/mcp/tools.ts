@@ -8,6 +8,7 @@ import { ensureSystemInWorkspace } from "@/lib/api/workflow";
 import { AgentToolService } from "@/domain/services/agent_tools";
 import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
+import { MODEL_TOOLS } from "./model-tools";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 
@@ -469,7 +470,8 @@ export const MCP_TOOLS: McpTool[] = [
       const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
       return tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") });
     }
-  }
+  },
+  ...MODEL_TOOLS
 ];
 
 /** Tools that change something, metered against a token's write limit. */

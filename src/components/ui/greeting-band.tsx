@@ -3,7 +3,7 @@
 import { useSyncExternalStore, type ReactNode } from "react";
 import { type Palette, Shader } from "@/components/ui/shader";
 import { Sticker } from "@/components/ui/stickers";
-import type { LucideIcon } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import { BlockTiles, ShaderBanner } from "@/components/ui/shader-banner";
 
 const subscribeNothing = (): (() => void) => () => {};
@@ -42,7 +42,7 @@ export function GreetingBand({ name, children }: { name?: string; children?: Rea
 }
 
 /** Podium's start card: a small shader banner with white icon tiles, a title and a line. */
-export function StartCard({ palette, icons, title, body, onClick, hint }: { palette: Palette; icons: LucideIcon[]; title: string; body: string; onClick: () => void; hint?: string }): ReactNode {
+export function StartCard({ palette, icons, title, body, onClick, hint }: { palette: Palette; icons: JiggiconComponent[]; title: string; body: string; onClick: () => void; hint?: string }): ReactNode {
   return (
     <button type="button" onClick={onClick} className="press group rounded-[20px] border border-border bg-card p-1 text-left transition-shadow hover:shadow-float active:scale-[0.99]">
       <ShaderBanner palette={palette} icons={icons} solid small className="aspect-[2.2] rounded-[14px]" />
@@ -62,7 +62,7 @@ export function StartCard({ palette, icons, title, body, onClick, hint }: { pale
  * the few pages Podium opens on light: agent pages and conversation openings.
  * It carries the page's h1.
  */
-export function BandHeader({ palette, title, icons, children }: { palette: Palette; title: string; icons?: LucideIcon[]; children?: ReactNode }): ReactNode {
+export function BandHeader({ palette, title, icons, children }: { palette: Palette; title: string; icons?: JiggiconComponent[]; children?: ReactNode }): ReactNode {
   return (
     <div className="relative overflow-hidden rounded-[20px] border border-border">
       <Shader palette={palette} className="absolute inset-0 dark:brightness-[0.92]" speed={0.6} />

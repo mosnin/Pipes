@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import type { LucideIcon } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import { PALETTES, type Palette, Shader } from "@/components/ui/shader";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils";
  * in the palette's ink, joined by square pipe segments that pulse in turn, as
  * if work were moving between them. `solid` drops the segments for start cards.
  */
-export function BlockTiles({ icons, solid, small, palette = "sky" }: { icons: LucideIcon[]; solid?: boolean; small?: boolean; palette?: Palette }): ReactNode {
+export function BlockTiles({ icons, solid, small, palette = "sky" }: { icons: JiggiconComponent[]; solid?: boolean; small?: boolean; palette?: Palette }): ReactNode {
   const ink = PALETTES[palette][1];
   return (
     <div className="flex items-center justify-center gap-2.5">
@@ -29,7 +29,7 @@ export function BlockTiles({ icons, solid, small, palette = "sky" }: { icons: Lu
 }
 
 /** A shader band with block tiles (or anything) centred on it. */
-export function ShaderBanner({ palette, icons, className, children, solid, small }: { palette: Palette; icons?: LucideIcon[]; className?: string; children?: ReactNode; solid?: boolean; small?: boolean }): ReactNode {
+export function ShaderBanner({ palette, icons, className, children, solid, small }: { palette: Palette; icons?: JiggiconComponent[]; className?: string; children?: ReactNode; solid?: boolean; small?: boolean }): ReactNode {
   return (
     <div className={cn("relative overflow-hidden", className)}>
       <Shader palette={palette} className="absolute inset-0 dark:brightness-[0.9]" cell={small ? 18 : 22} />

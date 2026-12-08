@@ -1,18 +1,8 @@
 "use client";
 
 import { Select } from "@/components/ui/select";
-import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
-  ChevronsUpDown,
-  Search,
-  type LucideIcon,
-} from "@/components/ui/icon";
+import { ArrowDown, ArrowSort, ArrowUp, ChevronDoubleLeft, ChevronDoubleRight, ChevronLeft, ChevronRight, ChevronUpDown, Search } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import {
   createContext,
   useContext,
@@ -144,7 +134,7 @@ export function TableFilters({
             className="focus-ring-inset -mx-1 flex shrink-0 items-center gap-1 rounded-8 px-1 py-0.5 t-body-strong text-ink outline-none transition-colors duration-[var(--dur-1)] hover:bg-state-hover"
           >
             {view}
-            <ChevronsUpDown aria-hidden="true" className="size-[13px] text-ink-3" />
+            <ChevronUpDown aria-hidden="true" className="size-[13px] text-ink-3" />
           </button>
         ) : (
           <span className="t-body-strong shrink-0 text-ink">{view}</span>
@@ -360,7 +350,7 @@ export function TD({
 
 export interface THProps extends ComponentProps<"th"> {
   /** The 14px type icon that makes the column scannable by shape (§8.2). */
-  icon?: LucideIcon;
+  icon?: JiggiconComponent;
   sortable?: boolean;
   sorted?: "asc" | "desc" | false;
   onSort?: () => void;
@@ -471,7 +461,7 @@ export function TH({
  */
 function SortArrow({ sorted }: { sorted: "asc" | "desc" | false }): ReactNode {
   const Icon =
-    sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowUpDown;
+    sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ArrowSort;
   return (
     <Icon
       aria-hidden="true"
@@ -637,7 +627,7 @@ export function TablePagination({
           disabled={current <= 1}
           onClick={() => go(1)}
         >
-          <ChevronsLeft strokeWidth={1.5} className="size-[14px]!" />
+          <ChevronDoubleLeft strokeWidth={1.5} className="size-[14px]!" />
         </IconButton>
         <IconButton
           label="Previous page"
@@ -667,7 +657,7 @@ export function TablePagination({
           disabled={current >= last}
           onClick={() => go(last)}
         >
-          <ChevronsRight strokeWidth={1.5} className="size-[14px]!" />
+          <ChevronDoubleRight strokeWidth={1.5} className="size-[14px]!" />
         </IconButton>
       </div>
     </div>

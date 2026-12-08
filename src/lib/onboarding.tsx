@@ -11,30 +11,15 @@
  */
 import { usePathname } from "next/navigation";
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import {
-  Bot,
-  CirclePlay,
-  GitBranch,
-  KeyRound,
-  LayoutGrid,
-  type LucideIcon,
-  Plug,
-  Send,
-  ShieldCheck,
-  Sparkles,
-  Stamp,
-  Timer,
-  Users,
-  Workflow,
-  Zap
-} from "@/components/ui/icon";
+import { Agents, Bot, Branch, Flowchart, Grid, Key, People, PlayCircle, PlugConnected, Send, ShieldCheckmark, Stamp, Timer, Webhook } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import type { Palette } from "@/components/ui/shader";
 
 export type IntroKey = "workflows" | "editor" | "runs" | "approvals" | "agents" | "connections" | "triggers";
 
 export interface Intro {
   palette: Palette;
-  icons: [LucideIcon, LucideIcon, LucideIcon];
+  icons: [JiggiconComponent, JiggiconComponent, JiggiconComponent];
   title: string;
   body: string;
   points: string[];
@@ -44,7 +29,7 @@ export interface Intro {
 export const INTROS: Record<IntroKey, Intro> = {
   workflows: {
     palette: "sky",
-    icons: [Workflow, Sparkles, Bot],
+    icons: [Flowchart, Agents, Bot],
     title: "Welcome to Pipes",
     body: "One place for the workflows your people and your agents follow.",
     points: ["Steps, loops and approvals", "Every change is versioned", "Any agent can run them"],
@@ -52,7 +37,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   editor: {
     palette: "lagoon",
-    icons: [Workflow, GitBranch, Bot],
+    icons: [Flowchart, Branch, Bot],
     title: "The workflow editor",
     body: "Draw the steps, then write what each one asks of whoever runs it.",
     points: ["Add steps from the library", "Validate before you publish", "Run it to try it"],
@@ -60,7 +45,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   runs: {
     palette: "sunrise",
-    icons: [CirclePlay, Bot, Timer],
+    icons: [PlayCircle, Bot, Timer],
     title: "Runs",
     body: "Every time an agent or a person walks a workflow, step by step.",
     points: ["See where each run is", "Results kept per version", "Cancel one that went wrong"],
@@ -68,7 +53,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   approvals: {
     palette: "dusk",
-    icons: [Stamp, Users, Bot],
+    icons: [Stamp, People, Bot],
     title: "Approvals",
     body: "Runs stop here when a step needs a person to sign off.",
     points: ["Approve, reject or send back", "The longest wait comes first", "The run carries on at once"],
@@ -76,7 +61,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   agents: {
     palette: "bloom",
-    icons: [Bot, Plug, KeyRound],
+    icons: [Bot, PlugConnected, Key],
     title: "Connect an agent",
     body: "Pipes is an MCP server. Point any agent at it and it can run your workflows.",
     points: ["Claude, ChatGPT, Cursor, yours", "Sign in with OAuth or a token", "Agents see only what you grant"],
@@ -84,7 +69,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   connections: {
     palette: "lagoon",
-    icons: [Plug, ShieldCheck, Bot],
+    icons: [PlugConnected, ShieldCheckmark, Bot],
     title: "Connections",
     body: "The MCP servers, APIs and skills your steps call, kept in one place.",
     points: ["Secrets encrypted at rest", "Steps name what they need", "Agents get them per step"],
@@ -92,7 +77,7 @@ export const INTROS: Record<IntroKey, Intro> = {
   },
   triggers: {
     palette: "ember",
-    icons: [Zap, Timer, Send],
+    icons: [Webhook, Timer, Send],
     title: "Triggers",
     body: "Start runs without anyone pressing Run, and tell other systems what happened.",
     points: ["Webhooks with a secret key", "Schedules in cron", "Signed events out"],
@@ -107,14 +92,14 @@ export interface Step {
   href: string;
   done: boolean;
   palette: Palette;
-  icons: LucideIcon[];
+  icons: JiggiconComponent[];
 }
 
 const STEP_DEFS: Omit<Step, "done">[] = [
-  { id: "workflow", label: "Create a workflow", doneLabel: "First workflow created", href: "/dashboard", palette: "sky", icons: [Workflow, LayoutGrid, Sparkles] },
-  { id: "agent", label: "Connect an agent", doneLabel: "An agent can reach Pipes", href: "/settings/agents", palette: "bloom", icons: [Bot, Plug, KeyRound] },
-  { id: "run", label: "Start a run", doneLabel: "First run started", href: "/dashboard", palette: "sunrise", icons: [CirclePlay, Bot, Timer] },
-  { id: "teammate", label: "Invite a teammate", doneLabel: "Teammate invited", href: "/settings/collaboration", palette: "lagoon", icons: [Users, Send, ShieldCheck] }
+  { id: "workflow", label: "Create a workflow", doneLabel: "First workflow created", href: "/dashboard", palette: "sky", icons: [Flowchart, Grid, Agents] },
+  { id: "agent", label: "Connect an agent", doneLabel: "An agent can reach Pipes", href: "/settings/agents", palette: "bloom", icons: [Bot, PlugConnected, Key] },
+  { id: "run", label: "Start a run", doneLabel: "First run started", href: "/dashboard", palette: "sunrise", icons: [PlayCircle, Bot, Timer] },
+  { id: "teammate", label: "Invite a teammate", doneLabel: "Teammate invited", href: "/settings/collaboration", palette: "lagoon", icons: [People, Send, ShieldCheckmark] }
 ];
 
 const read = (k: string): string | null => {

@@ -13,6 +13,8 @@ import { Field, Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { authCall, secretFromTotpUri, signOutAndLeave } from "@/lib/auth/client";
+import { Copy } from "@/components/ui/icon";
+import { chime } from "@/lib/sounds";
 
 export type SecurityState = {
   mode: string;
@@ -111,7 +113,7 @@ export function TwoStepSetup({ onDone }: { onDone: () => void }): ReactNode {
           </ol>
         </CardContent>
         <CardFooter className="justify-end gap-2">
-          <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard?.writeText(codes.join("\n"))}>
+          <Button variant="secondary" size="sm" onClick={() => void navigator.clipboard?.writeText(codes.join("\n")).then(() => chime(Copy), () => undefined)}>
             Copy
           </Button>
           <Button variant="secondary" size="sm" onClick={download}>

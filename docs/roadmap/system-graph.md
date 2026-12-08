@@ -73,8 +73,9 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   rules P1 and P2; the `System` type (Moore machine) and an adapter from S1
   models; wiring diagrams; `compose`; substitution of a diagram into a box;
   shared-stock composition of S1 models. Spec sections 1 to 3.
+- **Status:** built (2026-12-08).
 - **Files:** `src/domain/systemgraph/ports.ts`, `system.ts`, `wiring.ts`,
-  `compose.ts`, `shared_stock.ts`, `index.ts`;
+  `compose.ts`, `from_dynamics.ts`, `shared_stock.ts`, `index.ts`;
   `tests/unit/systemgraph-ports.test.ts`, `systemgraph-laws.test.ts`,
   `systemgraph-shared-stock.test.ts`; generators in
   `tests/support/systemgraph-arbitraries.ts` (random finite state Moore
@@ -95,8 +96,12 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   `system_version` document with content hash (as `loop_version`); a service
   that loads, edits drafts and publishes versions; read routes for a system's
   graph at a level. Spec section 4.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory.
 - **Files:** `src/domain/systemgraph/recursion.ts`, `templates.ts`,
-  `levels.ts`, `version.ts`; `src/domain/services/system_graph.ts`;
+  `levels.ts`, `version.ts`, `normalize.ts`;
+  `src/domain/services/system_graph.ts` (wired as `systemGraphs` in
+  `src/domain/workflow/index.ts`);
   `src/app/api/systems/[systemId]/graph/route.ts`;
   `tests/unit/systemgraph-recursion.test.ts`, `systemgraph-version.test.ts`;
   an L-system generator in `tests/support/lsystem.ts`.
@@ -116,11 +121,27 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   the ten observation types, binding attributes, idempotent ingest from the run
   journal and OTLP JSON, a Langfuse export adapter, the aggregated observed
   graph and its comparison with the designed graph, bus lineage edges.
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. Retention by workspace setting followed as
+  its own change: `src/domain/observability/retention.ts`, the
+  `observationRetentionDays` trust setting (default 30 days, 1 to 400), a
+  sweep in `src/app/api/cron/observations/route.ts` and before every ingest,
+  test `observability-retention.test.ts`. The cap of 50,000 observations per
+  system stays as a hard ceiling. Daily rollups followed next:
+  `src/domain/observability/rollup.ts`, one `observation_rollup` document per
+  system and UTC day holding the counts and the sums behind the S5 figures,
+  written before the sweep deletes the rows; test
+  `observability-rollup.test.ts` (a view over raw rows equals the view over
+  rollups plus the remainder, through repeated and interrupted sweeps).
 - **Files:** `src/domain/observability/trace.ts`, `ingest.ts`,
-  `aggregate.ts`, `compare.ts`, `sources/journal.ts`, `sources/otlp.ts`,
-  `sources/langfuse.ts`; `src/app/api/observations/route.ts`;
-  `tests/unit/observability-*.test.ts`; OTLP and Langfuse fixtures with
-  invented ids only.
+  `aggregate.ts`, `compare.ts`, `index.ts`, `sources/journal.ts`,
+  `sources/otlp.ts`, `sources/langfuse.ts`;
+  `src/domain/services/observability.ts` (wired as `observability` in
+  `src/domain/workflow/index.ts`); `src/app/api/observations/route.ts`;
+  `tests/unit/observability-trace.test.ts`, `observability-sources.test.ts`,
+  `observability-store.test.ts`; generators in
+  `tests/support/observability-arbitraries.ts`; OTLP and Langfuse fixtures
+  with invented ids only in `tests/support/observability-fixtures.ts`.
 - **Tests:** properties: aggregation invariant under permutation of
   observations; ingesting twice equals once; every observation binds to at
   most one node; no payload field survives ingest (a fixture with prompt and
@@ -135,7 +156,11 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 - **Scope:** spec section 10: Little's law with window-edge bounds,
   utilisation, bottleneck, Kingman wait, per node, from S4 aggregates.
-- **Files:** `src/domain/observability/operations.ts`;
+- **Status:** built (2026-12-08). The production build is owed: it waits for
+  more than 5 GB of free memory. The observed graph from
+  `/api/observations` now carries `operations` for its window.
+- **Files:** `src/domain/observability/operations.ts` (wired into
+  `src/domain/services/observability.ts`);
   `tests/unit/observability-operations.test.ts`.
 - **Tests:** property: for random closed windows `L = λW` to `1e-9`; for
   open windows the discrepancy stays within its bound; Kingman equals the
@@ -146,6 +171,14 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
 
 ## S6. Evals and statistics
 
+- **Status:** built (2026-12-08). Two departures from the plan, both in the
+  spec: Wilson's coverage is tested as an average over `p` with a bound on
+  the worst case, because the exact coverage dips below 1.5 points of nominal
+  at some `p`; and a `live` data split names all real traffic, so loop
+  measures read as evals without migration. Every statistical test, V3
+  included at full size (2,000 runs of 5,000 steps), runs in the default
+  suite in under 10 seconds each, so none is nightly. The production build is
+  still owed.
 - **Scope:** spec 6.1 to 6.4: eval definition type and version hash; loop and
   system eval targets; estimators (Wilson, paired, clustered, quantile,
   bootstrap); proper scores and calibration; mixture SPRT, confidence
@@ -286,14 +319,23 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   installed manifests (publishes, subscribes, tools), overlay bus lineage and
   volumes from consumed events (counts only), the level-0 view of a
   workspace.
-- **Files:** `src/domain/systemgraph/org_graph.ts`;
-  `src/lib/admetos/org_graph_source.ts`; `tests/unit/org-graph.test.ts` with
-  manifest fixtures copied from the platform's example manifests.
+- **Built (ADR 0010, spec [org-graph-theory.md](../specs/org-graph-theory.md)):**
+  the graph is built on S3 (apps' insides are their published `SgGraph`s,
+  addressed by `system_version` and path) and goes past level 0: people,
+  teams, mandates and claims, a graph-theory library and the `/map` page.
+- **Files:** `src/domain/orggraph/` (model, sources, systems, fixture,
+  analysis, layout, views); `src/domain/graph/` (the algorithms);
+  `src/lib/orggraph/source.ts` (composition root); `src/components/orgmap/`
+  and `src/app/(app)/map/page.tsx`; `tests/unit/orggraph/org-graph.test.ts`
+  and `tests/unit/graph/algorithms.test.ts`.
 - **Tests:** wires correspond exactly to publish and subscribe type matches
-  (property over random manifest sets); deterministic output order; lineage
-  edges only between nodes whose events were observed; no event data stored.
-- **Verification:** typecheck, lint, tests.
-- **Screenshots:** none.
+  (property over random manifest sets); deterministic output order; every
+  wire passes P1; volume conserved at every level and the level view equals
+  S3's (R3); no data from another workspace; algorithms against brute force.
+- **Still to do:** the provider source (manifests from the installed apps and
+  counts from the bus); until then provider mode shows an empty map.
+- **Verification:** typecheck, lint, tests, build.
+- **Screenshots:** every map view at 390px and 1440px, light and dark.
 
 ## S14. Visualisation one: the canvas
 
