@@ -191,6 +191,19 @@ exactly when the change is.
 - **Privacy.** The card is the system's name. Never its description, nodes,
   comments or anything an agent wrote into it.
 
+**Corrections (Admetos ADR 0056).** A person marking a completed run wrong
+(the run page, `POST /api/runs/<id>/mark-wrong`, `runs.operate`) rejects the
+work of the Admetos agent that walked it: the last `admetos:agt_...` actor to
+complete a step, else the one that started it. Pipes publishes
+`com.admetos.pipes.claim.graded` with the verdict `refuted`
+(`src/domain/runs/correction.ts`): claim id
+`urn:admetos:pipes:claim:correction.reject.run.<runId>`, `about` the run, the
+fixed statement "The agent's decision is kept", made when the run ended and
+due 30 days later, graded by `urn:admetos:pipes:member:<userId>`. A run is
+marked once (`run.marked_wrong` in the journal); the event rides the same
+commit as the mark, and is published only within 30 days of the run ending.
+No output, note or input leaves. `/o/claim/<id>` opens the run.
+
 ## Leaving an org
 
 Pipes consumes `com.admetos.accounts.member.removed`,

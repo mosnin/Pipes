@@ -109,6 +109,8 @@ export type WorkflowRun = {
   deadlineAt?: string;
   /** Sum of reported step costs. */
   costMicros?: Micros;
+  /** A person said the finished run got it wrong. Once per run. */
+  markedWrong?: { by: Actor; at: string };
 };
 
 export type NextOption = { pipeId: string; toNodeId: string; toNodeTitle: string; routeKind: RouteKind; label?: string };

@@ -6,7 +6,7 @@
  * show what an agent was shown, rebuild a run after a bad write, and test an
  * engine change against real recorded runs.
  */
-import { cancelRun, completeStep, decideApproval, startRun, timeoutStep, failRun } from "@/domain/runs/engine";
+import { cancelRun, completeStep, decideApproval, startRun, timeoutStep, failRun, markRunWrong } from "@/domain/runs/engine";
 import type { Actor, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import type { RunEvent, RunEventType } from "@/domain/rails/types";
 
@@ -60,6 +60,9 @@ export function replay(snapshot: WorkflowSnapshot, events: RunEvent[]): Workflow
         break;
       case "run.canceled":
         if (run) run = cancelRun(run, d.reason as string, event.at);
+        break;
+      case "run.marked_wrong":
+        if (run) run = markRunWrong(run, event.actor, event.at);
         break;
       default:
         break;

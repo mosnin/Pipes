@@ -107,7 +107,12 @@ export function RunDetailClient({ runId }: { runId: string }): ReactNode {
 
   return (
     <PageShell measure="page">
-      <RunHeader run={run} busy={busy} onCancel={async () => { await act("cancel", { reason: "Canceled from the run page." }); }} />
+      <RunHeader
+        run={run}
+        busy={busy}
+        onCancel={async () => { await act("cancel", { reason: "Canceled from the run page." }); }}
+        onMarkWrong={async () => { await act("mark-wrong", {}); }}
+      />
 
       <div className="flex flex-col gap-3">
         {actionError ? (
@@ -145,7 +150,13 @@ export function RunDetailClient({ runId }: { runId: string }): ReactNode {
   );
 }
 
-function RunHeader({ run, busy, onCancel }: { run: WorkflowRun; busy: boolean; onCancel: () => Promise<void> }): ReactNode {
+/** A finished run an agent walked can be marked wrong, once. */
+function canMarkWrong(run: WorkflowRun): boolean {
+  if (run.status !== "completed" || run.markedWrong) return false;
+  return run.startedBy.type === "agent" || run.steps.some((s) => s.completedAt && s.performedBy?.type === "agent");
+}
+
+function RunHeader({ run, busy, onCancel, onMarkWrong }: { run: WorkflowRun; busy: boolean; onCancel: () => Promise<void>; onMarkWrong: () => Promise<void> }): ReactNode {
   const now = useNow();
   const duration = formatDuration(runDuration(run, now));
   const live = isActive(run.status);
@@ -175,6 +186,15 @@ function RunHeader({ run, busy, onCancel }: { run: WorkflowRun; busy: boolean; o
               className={busy ? "pointer-events-none opacity-45" : undefined}
             />
           ) : null}
+          {canMarkWrong(run) ? (
+            <HoldConfirm
+              label="Mark wrong"
+              confirmedLabel="Marked wrong"
+              question="This counts against the agent that ran it, and cannot be undone."
+              onConfirm={onMarkWrong}
+              className={busy ? "pointer-events-none opacity-45" : undefined}
+            />
+          ) : null}
         </>
       }
       meta={
@@ -184,6 +204,7 @@ function RunHeader({ run, busy, onCancel }: { run: WorkflowRun; busy: boolean; o
           <MetaItem label="Started by" value={actorName(run.startedBy)} />
           <MetaItem label="Version" value={run.versionName ?? "Unversioned draft"} />
           <MetaItem label={live ? "Running for" : "Took"} value={duration ?? "Not recorded"} />
+          {run.markedWrong ? <MetaItem label="Marked wrong" value={formatStamp(run.markedWrong.at) ?? ""} /> : null}
         </>
       }
     />
