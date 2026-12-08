@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { CreemBillingService, creemApiBase } from "@/lib/billing";
+import { buildEnv } from "@/lib/env";
 import { parseBillingEvent, readBillingWebhook, signatureMatches, webhookMode } from "@/lib/billing/webhook";
 import { POST } from "@/app/api/webhooks/creem/route";
 
@@ -276,6 +277,7 @@ describe("Creem webhook: event mapping", () => {
 });
 
 describe("Creem checkout and portal", () => {
+  const TEST = { apiKey: "creem_test_placeholder", testMode: true };
   function fakeCreem(answer: Record<string, unknown>, status = 200) {
     const calls: Array<{ url: string; headers: Headers; body: any }> = [];
     const doFetch = (async (url: string, init?: RequestInit) => {
@@ -287,30 +289,54 @@ describe("Creem checkout and portal", () => {
 
   it("creates the checkout for the plan's product, with the workspace in its metadata", async () => {
     const { calls, doFetch } = fakeCreem({ id: "ch_1", checkout_url: "https://checkout.creem.test/ch_1" });
-    const creemApi = new CreemBillingService("creem_test_placeholder", PRODUCTS, doFetch);
+    const creemApi = new CreemBillingService(TEST, PRODUCTS, doFetch);
     expect(await creemApi.createCheckoutSession({ workspaceId: "wks_1", plan: "Builder", successUrl: "https://app.test/settings/billing?status=success" })).toEqual({ checkoutUrl: "https://checkout.creem.test/ch_1" });
     expect(calls[0]!.url).toBe("https://test-api.creem.io/v1/checkouts");
     expect(calls[0]!.headers.get("x-api-key")).toBe("creem_test_placeholder");
     expect(calls[0]!.body).toMatchObject({ product_id: BUILDER, success_url: "https://app.test/settings/billing?status=success", metadata: { workspaceId: "wks_1", plan: "Builder" } });
-    expect(creemApiBase("creem_live_placeholder")).toBe("https://api.creem.io/v1");
+  });
+
+  it("picks Creem's server from the test-mode flag, never from the key's prefix", async () => {
+    expect(creemApiBase(true)).toBe("https://test-api.creem.io/v1");
+    expect(creemApiBase(false)).toBe("https://api.creem.io/v1");
+    for (const apiKey of ["creem_test_placeholder", "creem_placeholder"]) {
+      const live = fakeCreem({ checkout_url: "https://checkout.creem.test/live" });
+      await new CreemBillingService({ apiKey, testMode: false }, PRODUCTS, live.doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Pro", successUrl: "https://app.test/ok" });
+      expect(live.calls[0]!.url, apiKey).toBe("https://api.creem.io/v1/checkouts");
+      const test = fakeCreem({ customer_portal_link: "https://portal.creem.test/c" });
+      await new CreemBillingService({ apiKey, testMode: true }, PRODUCTS, test.doFetch).createPortalSession({ workspaceId: "wks_1", customerId: "cust_1", returnUrl: "https://app.test" });
+      expect(test.calls[0]!.url, apiKey).toBe("https://test-api.creem.io/v1/customers/billing");
+    }
+  });
+
+  it("reads CREEM_TEST_MODE as an explicit 1 or 0, and refuses it in production", () => {
+    expect(buildEnv({ NODE_ENV: "development" }).CREEM_TEST_MODE).toBe(false);
+    expect(buildEnv({ NODE_ENV: "development", CREEM_TEST_MODE: "" }).CREEM_TEST_MODE).toBe(false);
+    expect(buildEnv({ NODE_ENV: "development", CREEM_TEST_MODE: "0" }).CREEM_TEST_MODE).toBe(false);
+    expect(buildEnv({ NODE_ENV: "development", CREEM_TEST_MODE: "1" }).CREEM_TEST_MODE).toBe(true);
+    expect(buildEnv({ NODE_ENV: "test", CREEM_TEST_MODE: " 1 " }).CREEM_TEST_MODE).toBe(true);
+    expect(() => buildEnv({ NODE_ENV: "development", CREEM_TEST_MODE: "yes" })).toThrow();
+    expect(() => buildEnv({ NODE_ENV: "production", CREEM_TEST_MODE: "1" })).toThrow("CREEM_TEST_MODE must be unset in production.");
+    expect(buildEnv({ NODE_ENV: "production", CREEM_TEST_MODE: "0" }).CREEM_TEST_MODE).toBe(false);
+    expect(buildEnv({ NODE_ENV: "production" }).CREEM_TEST_MODE).toBe(false);
   });
 
   it("the metadata the checkout sends is what the webhook reads back", async () => {
     const { calls, doFetch } = fakeCreem({ checkout_url: "https://checkout.creem.test/ch_2" });
-    await new CreemBillingService("creem_test_placeholder", PRODUCTS, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Pro", successUrl: "https://app.test/ok" });
+    await new CreemBillingService(TEST, PRODUCTS, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Pro", successUrl: "https://app.test/ok" });
     const parsed = parseBillingEvent(creem("subscription.active", subscription({ product: calls[0]!.body.product_id, items: [], metadata: calls[0]!.body.metadata })), PRODUCTS);
     expect(parsed).toMatchObject({ kind: "apply", event: { workspaceId: "wks_1", plan: "Pro", status: "active" } });
   });
 
   it("refuses to sell a plan with no product, and surfaces a provider failure instead of pretending success", async () => {
     const { doFetch } = fakeCreem({ error: "nope" }, 400);
-    await expect(new CreemBillingService("creem_test_placeholder", { CREEM_PRODUCT_PRO: PRO }, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Builder", successUrl: "https://app.test/ok" })).rejects.toThrow("not for sale");
-    await expect(new CreemBillingService("creem_test_placeholder", PRODUCTS, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Pro", successUrl: "https://app.test/ok" })).rejects.toThrow("Billing provider request failed.");
+    await expect(new CreemBillingService(TEST, { CREEM_PRODUCT_PRO: PRO }, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Builder", successUrl: "https://app.test/ok" })).rejects.toThrow("not for sale");
+    await expect(new CreemBillingService(TEST, PRODUCTS, doFetch).createCheckoutSession({ workspaceId: "wks_1", plan: "Pro", successUrl: "https://app.test/ok" })).rejects.toThrow("Billing provider request failed.");
   });
 
   it("opens the portal for the customer recorded from billing events", async () => {
     const { calls, doFetch } = fakeCreem({ customer_portal_link: "https://portal.creem.test/c" });
-    const api = new CreemBillingService("creem_test_placeholder", PRODUCTS, doFetch);
+    const api = new CreemBillingService(TEST, PRODUCTS, doFetch);
     await expect(api.createPortalSession({ workspaceId: "wks_1", customerId: null, returnUrl: "https://app.test" })).rejects.toThrow("No subscription");
     expect(await api.createPortalSession({ workspaceId: "wks_1", customerId: "cust_1", returnUrl: "https://app.test" })).toEqual({ portalUrl: "https://portal.creem.test/c" });
     expect(calls[0]).toMatchObject({ url: "https://test-api.creem.io/v1/customers/billing", body: { customer_id: "cust_1" } });

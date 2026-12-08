@@ -40,23 +40,28 @@ class MockBillingService implements BillingService {
   }
 }
 
-/** Test keys (`creem_test_...`) talk to Creem's test API; live keys to the live one. */
-export function creemApiBase(apiKey: string | undefined): string {
-  return apiKey?.startsWith("creem_test_") ? "https://test-api.creem.io/v1" : "https://api.creem.io/v1";
+/**
+ * Creem's test API when test mode is on (CREEM_TEST_MODE=1), else the live one. Chosen by an
+ * explicit flag, as the official SDK's `testMode` / `serverIdx` does, never by the key's prefix.
+ */
+export function creemApiBase(testMode: boolean): string {
+  return testMode ? "https://test-api.creem.io/v1" : "https://api.creem.io/v1";
 }
+
+export type CreemConnection = { apiKey: string; testMode: boolean };
 
 export class CreemBillingService implements BillingService {
   constructor(
-    private readonly apiKey: string,
+    private readonly connection: CreemConnection,
     private readonly source: Record<string, string | undefined> = process.env,
     private readonly doFetch: typeof fetch = fetch
   ) {}
 
   private async post(path: string, body: unknown): Promise<Record<string, unknown>> {
-    const response = await this.doFetch(`${creemApiBase(this.apiKey)}${path}`, {
+    const response = await this.doFetch(`${creemApiBase(this.connection.testMode)}${path}`, {
       method: "POST",
       signal: AbortSignal.timeout(CREEM_TIMEOUT_MS),
-      headers: { "x-api-key": this.apiKey, "content-type": "application/json" },
+      headers: { "x-api-key": this.connection.apiKey, "content-type": "application/json" },
       body: JSON.stringify(body)
     });
     const json = (await response.json().catch(() => ({}))) as Record<string, unknown>;
@@ -94,5 +99,5 @@ export class CreemBillingService implements BillingService {
 
 export function getBillingService(): BillingService {
   if (runtimeFlags.useMocks || !runtimeFlags.hasCreem) return new MockBillingService();
-  return new CreemBillingService(env.CREEM_API_KEY!);
+  return new CreemBillingService({ apiKey: env.CREEM_API_KEY!, testMode: env.CREEM_TEST_MODE });
 }

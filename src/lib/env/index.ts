@@ -24,12 +24,21 @@ const envSchema = z.object({
   CREEM_WEBHOOK_SECRET: optionalString,
   CREEM_PRODUCT_PRO: optionalString,
   CREEM_PRODUCT_BUILDER: optionalString,
+  // "1" sends Creem calls to Creem's test API, the way the official SDK's testMode / serverIdx
+  // does; unset or "0" sends them to the live API. The key's prefix is not consulted.
+  CREEM_TEST_MODE: z.preprocess(emptyToUndefined, z.enum(["0", "1"]).optional()).transform((value) => value === "1"),
   RESEND_API_KEY: optionalString,
   OPENAI_API_KEY: optionalString,
   OPENAI_MODEL: optionalString,
   MODAL_EXECUTOR_URL: optionalUrl,
   MODAL_EXECUTOR_TOKEN: optionalString,
   PIPES_ADMIN_ALLOWLIST: optionalString
+}).superRefine((value, ctx) => {
+  // There is no production override: a production build that would bill through Creem's test
+  // API refuses to start instead of handing out plans for test payments.
+  if (value.NODE_ENV === "production" && value.CREEM_TEST_MODE) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["CREEM_TEST_MODE"], message: "CREEM_TEST_MODE must be unset in production." });
+  }
 });
 
 export function buildEnv(source: NodeJS.ProcessEnv) {
