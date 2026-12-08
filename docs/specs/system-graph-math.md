@@ -75,9 +75,12 @@ Continuous models (system dynamics) are integrated on a time step `dt` (Euler
 or RK4, ADR 0004) and are then discrete Moore machines on the grid. Agent
 systems are discrete and event driven: one update per observation.
 
-Module: `src/domain/systemgraph/system.ts` (S2), adapting a dynamics model
-(`src/domain/dynamics`) into this shape: its stocks are `X`, its system node
-ports are `In` and `Out`, its step is `update`.
+Module: `src/domain/systemgraph/system.ts` (S2); the adapter from a dynamics
+model (`src/domain/dynamics`) is `from_dynamics.ts`: its stocks are `X`, its
+system node ports are `In` and `Out`, its step is `update`. An `info_out`
+port whose value depends on an `info_in` within the same step is refused
+(`not_moore`); models with delays and `outflow` ports are refused by name
+until the dynamics layer exports a single-step function to share.
 
 ## 3. Composition by wiring diagrams
 
@@ -129,7 +132,7 @@ fast-check, seed 20261208):
 | L3 equivariance | Renumbering the inner boxes and permuting the systems to match gives the same composite. | "equivariance" |
 | L4 algebra | `Φ ∘ₖ Ψ` filled with systems equals `Φ` filled with `Ψ`'s composite in box `k`, as trajectories for every input sequence. This is "nested equals flattened". | "nested simulation equals flattened simulation" |
 | L5 typing | Every composite of legal diagrams is legal (P1, P2 hold after substitution). | "composition preserves typing" |
-| L6 conservation | For material ports, total stock plus total outflow minus total inflow is constant across one composite step, up to floating point (`1e-9` relative). | "material is conserved through composition" |
+| L6 conservation | For material ports, total stock plus total outflow minus total inflow is constant across one composite step, up to floating point (`1e-9` relative), on diagrams where every material source feeds exactly one place (a source that feeds nothing is flagged `material_unconsumed`). | "material is conserved through composition" |
 
 Trajectory equality is checked for 200 random input sequences of length 50
 per generated case.
