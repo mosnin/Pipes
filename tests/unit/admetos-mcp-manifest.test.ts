@@ -65,7 +65,9 @@ describe("manifest objects", () => {
 
   it("opens every declared object inside Pipes", () => {
     // A loop version needs a lookup to find its loop; the object page does it.
-    for (const o of ADMETOS_OBJECTS) if (o.kind !== "loop_version") expect(locateObject(o.kind, "abc123"), o.kind).toMatch(/^\/[a-z]/);
+    for (const o of ADMETOS_OBJECTS) if (o.kind !== "loop_version" && o.kind !== "claim") expect(locateObject(o.kind, "abc123"), o.kind).toMatch(/^\/[a-z]/);
+    expect(locateObject("claim", "correction.reject.run.run_abc123")).toBe("/runs/run_abc123");
+    expect(locateObject("claim", "abc123")).toBeNull();
     expect(locateObject("loop", "loop_1")).toBe("/loops/loop_1");
     expect(locateObject("run", "run_1")).toBe("/runs/run_1");
     expect(locateObject("workflow", "sys_1")).toBe("/systems/sys_1");

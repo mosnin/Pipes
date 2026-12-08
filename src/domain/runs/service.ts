@@ -6,7 +6,10 @@ import { createSwitchService } from "@/domain/rails/switches";
 import type { DecisionService } from "@/domain/decisions/service";
 import { doneWhenVerdict } from "@/domain/decisions/policy";
 import type { RunEvent } from "@/domain/rails/types";
-import { cancelRun, completeStep, decideApproval, describeCurrentStep, findStartNode, isTerminal, RunError, startRun } from "@/domain/runs/engine";
+import { cancelRun, completeStep, decideApproval, describeCurrentStep, findStartNode, isTerminal, markRunWrong, RunError, startRun } from "@/domain/runs/engine";
+import { drainSoon } from "@/lib/admetos/events";
+import type { RecordChange } from "@/lib/admetos/events-contract";
+import { runAgent, runCorrection } from "./correction";
 import type { Actor, CurrentStep, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { createUsageService, type UsageReporter } from "@/domain/usage/service";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -83,14 +86,15 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
    * only if the run's rev is still `before.rev`; returns false when another
    * write got there first, so the caller re-reads and decides again.
    */
-  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = []) {
+  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = [], admetos: RecordChange[] = []) {
     const baseRev = before ? (before.rev ?? 0) : -1;
     const startSeq = Math.max(baseRev, 0);
     const journal = events.map((e, i) => ({ ...e, runId: after.id, seq: startSeq + i + 1 }) as RunEvent);
     const saved: WorkflowRun = { ...after, rev: startSeq + journal.length };
     const res = await repos.documents.commit<WorkflowRun>({
       put: { kind: RUN_KIND, id: saved.id, workspaceId: saved.workspaceId, refId: saved.systemId, data: saved, expectedRev: baseRev },
-      inserts: [...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])]
+      inserts: [...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])],
+      ...(admetos.length ? { events: admetos } : {})
     });
     return res.ok ? saved : null;
   }
@@ -371,6 +375,29 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         return saved;
       }
       throw new RunError("conflict", "This run changed while it was being canceled. Try again.");
+    },
+
+    /**
+     * A person says a completed run got it wrong. Once per run. When an Admetos agent did the work,
+     * the mark is published to its record as a rejected claim (src/domain/runs/correction.ts), in the
+     * same commit as the mark.
+     */
+    async markWrong(ctx: AppContext, runId: string, input: { actorLabel?: string } = {}): Promise<WorkflowRun> {
+      if (ctx.actorType !== "user") throw new RunError("not_allowed", "Only a person can mark a run wrong.");
+      for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
+        const before = await load(ctx, runId);
+        const at = new Date().toISOString();
+        const by = actorFor(ctx, input.actorLabel);
+        const after = markRunWrong(before, by, at);
+        // Who the person is at Admetos comes from Pipes' own identity link, never from the request.
+        const correction = runCorrection(before, by, at, runAgent(before) ? await repos.users.admetosSubject(ctx.userId) : null);
+        const saved = await commitRun(before, after, [{ type: "run.marked_wrong", at, actor: by, data: {} }], [], correction ? [correction] : []);
+        if (!saved) continue;
+        if (correction) void drainSoon();
+        await audit(ctx, "run.marked_wrong", saved, "success", correction ? { published: true } : undefined);
+        return saved;
+      }
+      throw new RunError("conflict", "This run changed while it was being marked. Try again.");
     },
 
     /** The run's journal, oldest first. */

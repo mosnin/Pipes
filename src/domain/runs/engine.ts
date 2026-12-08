@@ -277,6 +277,13 @@ export function cancelRun(run: WorkflowRun, reason?: string, at?: string): Workf
   return { ...run, status: "canceled", currentNodeId: undefined, endedAt: at ?? nowIso(), error: reason };
 }
 
+/** A person says a completed run got it wrong. Only a completed run, and only once. */
+export function markRunWrong(run: WorkflowRun, by: Actor, at: string): WorkflowRun {
+  if (run.status !== "completed") throw new RunError("not_completed", "Only a completed run can be marked wrong.");
+  if (run.markedWrong) throw new RunError("already_marked", "This run is already marked wrong.");
+  return { ...run, markedWrong: { by, at } };
+}
+
 export function describeCurrentStep(run: WorkflowRun): CurrentStep {
   const previousOutputs = run.steps
     .filter((s) => s.completedAt)

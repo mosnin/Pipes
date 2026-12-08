@@ -174,13 +174,23 @@ exactly when the change is.
   same event. The publisher is a machine token for the org (client credentials,
   `resource=urn:admetos:events`, `scope=events:publish`), cached until shortly
   before it expires.
-- **Failures.** An outage is retried with exponential backoff (30 seconds,
-  doubling, at most an hour apart). After 8 attempts, or at once on a refusal
-  (a 4xx other than 401 and 429 from the bus, or an installation refused at
-  the token endpoint), the row is kept as a dead letter
-  (`status: "dead"`, with `lastError`) and a warning naming the event and its
-  trace is logged. A token refusal is remembered for five minutes. Sent rows
-  are pruned after seven days by a daily cron; dead letters are kept.
+- **Failures.** The bus's answer is read as the platform reads it
+  (`publishVerdict`, Admetos ADR 0060). An outage, a 401, 408, 409, 425, a 429
+  other than `unlinked_budget`, or any 5xx is retried with exponential backoff
+  (30 seconds, doubling, at most an hour apart). After 8 attempts, or at once
+  on a refusal (400, 403, 404, 422, a 429 `unlinked_budget`, or an
+  installation refused at the token endpoint), the row is kept as a dead
+  letter (`status: "dead"`, with `lastError` naming the status and the bus's
+  error code, never a body, and `deadAt`) and a warning naming the event and
+  its trace is logged. A token refusal is remembered for five minutes. Sent
+  rows are pruned after seven days by a daily cron; dead letters are kept.
+- **Dead letters** are listed in the platform's `DeadLetter` shape and put
+  back, same event id and trace, by an operator:
+  `npx convex run admetosOutbox:deadLetters` and
+  `npx convex run admetosOutbox:redrive '{"eventId":"<id>"}'` (the mock
+  store's `deadLetters` and `redrive` run the same rules).
+  `tests/unit/admetos-delivery.test.ts` runs the conformance kit's
+  `checkDelivery` over the outbox.
 - **Trace.** Every call to Admetos (token mint, publish, the subscriptions API)
   sends a W3C `traceparent` and logs one line,
   `[admetos] METHOD path trace=<id> -> status`. An event's traceparent is
@@ -190,6 +200,23 @@ exactly when the change is.
   of the `traceparent` they arrived with.
 - **Privacy.** The card is the system's name. Never its description, nodes,
   comments or anything an agent wrote into it.
+
+**Corrections (Admetos ADR 0056).** A person marking a completed run wrong
+(the run page, `POST /api/runs/<id>/mark-wrong`, `runs.operate`) rejects the
+work of the Admetos agent that walked it: the last `admetos:agt_...` actor to
+complete a step, else the one that started it. Pipes publishes
+`com.admetos.pipes.claim.graded` with the verdict `refuted`
+(`src/domain/runs/correction.ts`): claim id
+`urn:admetos:pipes:claim:correction.reject.run.<runId>`, `about` the run, the
+fixed statement "The agent's decision is kept", made when the run ended and
+due 30 days later, graded by the person (ADR 0061): their Admetos subject when
+their account is linked to Admetos (signed in with Admetos, or linked to an
+existing account at their first Admetos sign-in), read from
+`admetos_identities` for the configured issuer; otherwise
+`urn:admetos:pipes:member:<userId>`, which only Pipes can resolve. A run is
+marked once (`run.marked_wrong` in the journal); the event rides the same
+commit as the mark, and is published only within 30 days of the run ending.
+No output, note or input leaves. `/o/claim/<id>` opens the run.
 
 ## Leaving an org
 

@@ -102,6 +102,7 @@ export type RunEventType =
   | "run.canceled"
   | "run.deadline_exceeded"
   | "run.finished"
+  | "run.marked_wrong"
   | "rail.denied";
 
 /**

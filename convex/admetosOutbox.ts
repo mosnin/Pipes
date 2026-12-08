@@ -1,17 +1,22 @@
 // @ts-nocheck
-import { internalAction, internalMutation } from "./_generated/server";
+import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { BusTokenCache, admetosBusConfig } from "../src/lib/admetos/bus";
 import type { AdmetosChange, RecordChange } from "../src/lib/admetos/events-contract";
-import { OUTBOX_BATCH, claimDueRows, drainOutbox, isPrunable, recordOutboxRow, settleRow, systemOutboxRow } from "../src/lib/admetos/outbox";
+import { OUTBOX_BATCH, claimDueRows, deadLetterOf, drainOutbox, isPrunable, recordOutboxRow, redriveRow, settleRow, systemOutboxRow } from "../src/lib/admetos/outbox";
 
 // The Admetos event outbox in Convex. `enqueueSystemEvent` runs inside the
 // mutation that changes the system, so the row commits with the change or not
 // at all, and schedules a drain in that same transaction. A cron drains every
 // minute as well, which is what recovers a row whose drain never ran or died
 // mid-publish. The rules (claims, backoff, dead letters, retention) are in
-// src/lib/admetos/outbox.ts, shared with the mock store.
+// src/lib/admetos/outbox.ts, shared with the mock store. Dead letters are an
+// operator's (Admetos ADR 0060):
+//
+//   npx convex run admetosOutbox:deadLetters
+//   npx convex run admetosOutbox:redrive '{"eventId":"<event id>"}'
+
 //
 // The drain publishes from here, so the bus settings (ADMETOS_EVENTS_URL,
 // ADMETOS_ISSUER, ADMETOS_CLIENT_ID, ADMETOS_CLIENT_SECRET) must be set on the
@@ -34,7 +39,9 @@ const toRow = (doc) => ({
   claimId: doc.claimId,
   lastError: doc.lastError,
   createdAt: doc.createdAt,
-  sentAt: doc.sentAt
+  sentAt: doc.sentAt,
+  deadAt: doc.deadAt,
+  redrivenAt: doc.redrivenAt
 });
 
 /** Called from a mutation that changed a system: records its event in the same transaction. */
@@ -125,5 +132,32 @@ export const drain = internalAction({
     // A full batch may mean more are due: carry on without waiting for the cron.
     if (result.claimed === OUTBOX_BATCH) await ctx.scheduler.runAfter(0, internal.admetosOutbox.drain, {});
     return result;
+  }
+});
+
+/** The newest dead letters, in the shape every Admetos product lists them (`DeadLetter`). Never the event's data. */
+export const deadLetters = internalQuery({
+  args: { limit: v.optional(v.number()) },
+  handler: async (ctx, { limit }) => {
+    const take = Math.max(1, Math.min(500, Math.floor(limit ?? 100)));
+    const docs = await ctx.db.query("admetos_outbox").withIndex("by_status_dead", (q) => q.eq("status", "dead")).order("desc").take(take);
+    return docs.map((doc) => deadLetterOf(toRow(doc)));
+  }
+});
+
+/**
+ * Puts one dead letter back: due now, a fresh set of attempts, the same event id and trace, so the
+ * bus dedupes it if an earlier attempt did land. Schedules a drain.
+ */
+export const redrive = internalMutation({
+  args: { eventId: v.string() },
+  handler: async (ctx, { eventId }) => {
+    const doc = await ctx.db.query("admetos_outbox").withIndex("by_event", (q) => q.eq("eventId", eventId)).first();
+    if (!doc) return { redriven: false };
+    const row = toRow(doc);
+    if (!redriveRow(row, Date.now())) return { redriven: false };
+    await ctx.db.replace(doc._id, defined(row));
+    await ctx.scheduler.runAfter(0, internal.admetosOutbox.drain, {});
+    return { redriven: true };
   }
 });

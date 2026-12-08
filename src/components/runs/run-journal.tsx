@@ -15,6 +15,7 @@ const LABEL: Record<RunEvent["type"], string> = {
   "run.canceled": "Run canceled",
   "run.deadline_exceeded": "Deadline passed",
   "run.finished": "Stopped by a rail",
+  "run.marked_wrong": "Marked wrong",
   "rail.denied": "Refused by a rail"
 };
 

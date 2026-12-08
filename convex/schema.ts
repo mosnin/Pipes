@@ -532,9 +532,12 @@ export default defineSchema({
     claimId: v.optional(v.string()),
     lastError: v.optional(v.string()),
     createdAt: v.number(),
-    sentAt: v.optional(v.number())
+    sentAt: v.optional(v.number()),
+    deadAt: v.optional(v.number()),
+    redrivenAt: v.optional(v.number())
   })
     .index("by_event", ["eventId"])
     .index("by_status_due", ["status", "nextAttemptAt"])
     .index("by_status_sent", ["status", "sentAt"])
+    .index("by_status_dead", ["status", "deadAt"])
 });

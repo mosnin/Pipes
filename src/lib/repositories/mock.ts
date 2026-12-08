@@ -3,6 +3,7 @@ import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
 import { recordOutboxRow, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
+import { linkedSubject } from "@/lib/admetos/person-grader";
 import type { AdmetosChange, RecordChange } from "@/lib/admetos/events-contract";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import { AUDIT_PAGE_SIZE, type AppContext, type AuditFilter, type AuditRecord, type ProvisionIdentity, type RepositorySet, type SystemBundle } from "@/lib/repositories/contracts";
@@ -163,6 +164,13 @@ export function createMockRepositories(): RepositorySet {
       async findByEmail(email) {
         const user = store.readDb().users.find((u) => u.email === email);
         return user ? { id: user.id, email: user.email, name: user.name } : null;
+      },
+      async admetosSubject(userId) {
+        const bus = admetosBusConfig();
+        const db = store.readDb();
+        const user = db.users.find((u) => u.id === userId);
+        if (!bus || !user) return null;
+        return linkedSubject(db.admetosIdentities.filter((i) => i.externalId === user.externalId), bus.issuer);
       },
       async rename(externalId, name) {
         const db = store.readDb();

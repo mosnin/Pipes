@@ -10,7 +10,10 @@
  * another drain has since claimed. Each row keeps its CloudEvents id and traceparent for life:
  * every resend is the same event to the bus (which is idempotent on the id) and continues the same
  * trace. A failed attempt backs off exponentially; after OUTBOX_MAX_ATTEMPTS, or on a permanent
- * refusal, the row is kept as a dead letter for an operator. Sent rows are pruned after seven days.
+ * refusal, the row is kept as a dead letter, which an operator lists (`deadLetterOf`) and puts back
+ * (`redriveRow`) with the same id, so the bus dedupes it if an earlier attempt did land. Sent rows are
+ * pruned after seven days. These are the platform's delivery rules (Admetos ADR 0060),
+ * held to the vendored conformance kit by tests/unit/admetos-delivery.test.ts.
  *
  * Pure apart from the injected store and fetch, and free of Next.js and path aliases, so the
  * Convex deployment (convex/admetosOutbox.ts) and the mock store run the same code.
@@ -37,6 +40,22 @@ export type OutboxRow = {
   lastError?: string;
   createdAt: number;
   sentAt?: number;
+  /** When the row became a dead letter. */
+  deadAt?: number;
+  /** When an operator last put the row back. */
+  redrivenAt?: number;
+};
+
+/** A dead letter, as every Admetos product lists one (`DeadLetter` in @admetos/contracts). Never the event's data. */
+export type DeadLetter = {
+  eventId: string;
+  type: string;
+  subject?: string;
+  orgid: string;
+  attempts: number;
+  error: string;
+  failedAt: number;
+  redrivenAt?: number;
 };
 
 export type ClaimedRow = OutboxRow & { claimId: string };
@@ -44,7 +63,7 @@ export type ClaimedRow = OutboxRow & { claimId: string };
 export type Settlement =
   | { status: "sent"; attempts: number; at: number }
   | { status: "pending"; attempts: number; nextAttemptAt: number; error: string }
-  | { status: "dead"; attempts: number; error: string };
+  | { status: "dead"; attempts: number; error: string; at: number };
 
 /**
  * How long a claimed row is held before another drain may take it: longer than a whole batch can
@@ -128,7 +147,34 @@ export function settleRow(row: OutboxRow, claimId: string, settlement: Settlemen
   } else {
     row.status = "dead";
     row.lastError = settlement.error;
+    row.deadAt = settlement.at;
   }
+  return true;
+}
+
+/** A dead letter's listing. */
+export function deadLetterOf(row: OutboxRow): DeadLetter {
+  return {
+    eventId: row.eventId,
+    type: row.envelope.type,
+    ...(row.envelope.subject ? { subject: row.envelope.subject } : {}),
+    orgid: row.orgId,
+    attempts: Math.max(1, row.attempts),
+    error: row.lastError ?? "dead",
+    failedAt: row.deadAt ?? row.nextAttemptAt,
+    ...(row.redrivenAt !== undefined ? { redrivenAt: row.redrivenAt } : {})
+  };
+}
+
+/** Puts a dead letter back: pending, due now, a fresh set of attempts, the same event. Mutates `row`; false for anything else. */
+export function redriveRow(row: OutboxRow, now: number): boolean {
+  if (row.status !== "dead") return false;
+  row.status = "pending";
+  row.attempts = 0;
+  row.nextAttemptAt = now;
+  row.redrivenAt = now;
+  delete row.claimId;
+  delete row.deadAt;
   return true;
 }
 
@@ -140,8 +186,8 @@ export function isPrunable(row: OutboxRow, now: number): boolean {
 export function settlementFor(row: OutboxRow, outcome: PublishOutcome, now: number): Settlement {
   const attempts = row.attempts + 1;
   if (outcome.kind === "published") return { status: "sent", attempts, at: now };
-  if (outcome.kind === "dropped") return { status: "dead", attempts, error: outcome.reason };
-  if (attempts >= OUTBOX_MAX_ATTEMPTS) return { status: "dead", attempts, error: outcome.reason };
+  if (outcome.kind === "dropped") return { status: "dead", attempts, error: outcome.reason.slice(0, 500), at: now };
+  if (attempts >= OUTBOX_MAX_ATTEMPTS) return { status: "dead", attempts, error: outcome.reason.slice(0, 500), at: now };
   return { status: "pending", attempts, nextAttemptAt: now + retryDelay(attempts), error: outcome.reason };
 }
 
@@ -153,6 +199,10 @@ export interface OutboxStore {
   /** False when the row is no longer held by `claimId` (its lease lapsed and another drain took it). */
   settle(eventId: string, claimId: string, settlement: Settlement): Promise<boolean>;
   prune(now: number): Promise<number>;
+  /** The newest dead letters. */
+  deadLetters(limit?: number): Promise<DeadLetter[]>;
+  /** Puts one dead letter back; false when `eventId` names no dead letter. */
+  redrive(eventId: string, now: number): Promise<boolean>;
 }
 
 export type DrainResult = { claimed: number; sent: number; retrying: number; dead: number };
@@ -205,6 +255,25 @@ export function rowsOutboxStore(read: () => OutboxRow[], write: (rows: OutboxRow
       const kept = rows.filter((r) => !isPrunable(r, now));
       if (kept.length !== rows.length) write(kept);
       return rows.length - kept.length;
+    },
+    async deadLetters(limit = 100) {
+      return newestDeadLetters(read(), limit);
+    },
+    async redrive(eventId, now) {
+      const rows = read();
+      const row = rows.find((r) => r.eventId === eventId);
+      if (!row || !redriveRow(row, now)) return false;
+      write(rows);
+      return true;
     }
   };
+}
+
+/** The newest dead letters among `rows`, at most `limit`. */
+export function newestDeadLetters(rows: readonly OutboxRow[], limit = 100): DeadLetter[] {
+  return rows
+    .filter((r) => r.status === "dead")
+    .map(deadLetterOf)
+    .sort((a, b) => b.failedAt - a.failedAt)
+    .slice(0, Math.max(1, Math.min(500, Math.floor(limit))));
 }

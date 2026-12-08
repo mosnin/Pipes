@@ -122,7 +122,7 @@ describe("Auth0 session cookie", () => {
   it("refuses tampered, foreign, expired and wrong-kind cookies, and reads nothing without a secret", async () => {
     const sealed = await sealSessionUser(user, SECRET);
     const [iv, body] = sealed.split(".");
-    const flipped = `${iv}.${body.slice(0, -2)}${body.endsWith("A") ? "B" : "A"}${body.slice(-1)}`;
+    const flipped = `${iv}.${body.slice(0, -2)}${body.at(-2) === "A" ? "B" : "A"}${body.slice(-1)}`;
     expect(await openSessionUser(flipped, SECRET)).toBeNull();
     expect(await openSessionUser(await sealSessionUser(user, WRONG), SECRET)).toBeNull();
     expect(await openSessionUser(await sealSessionUser(user, SECRET, Date.now() - 8 * 24 * 3600 * 1000), SECRET)).toBeNull();
