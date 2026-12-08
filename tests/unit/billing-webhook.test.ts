@@ -319,6 +319,8 @@ describe("Creem checkout and portal", () => {
     expect(() => buildEnv({ NODE_ENV: "production", CREEM_TEST_MODE: "1" })).toThrow("CREEM_TEST_MODE must be unset in production.");
     expect(buildEnv({ NODE_ENV: "production", CREEM_TEST_MODE: "0" }).CREEM_TEST_MODE).toBe(false);
     expect(buildEnv({ NODE_ENV: "production" }).CREEM_TEST_MODE).toBe(false);
+    expect(buildEnv({ NODE_ENV: "production", VERCEL_ENV: "preview", CREEM_TEST_MODE: "1" }).CREEM_TEST_MODE).toBe(true);
+    expect(() => buildEnv({ NODE_ENV: "production", VERCEL_ENV: "production", CREEM_TEST_MODE: "1" })).toThrow("CREEM_TEST_MODE must be unset in production.");
   });
 
   it("the metadata the checkout sends is what the webhook reads back", async () => {

@@ -32,11 +32,16 @@ const envSchema = z.object({
   OPENAI_MODEL: optionalString,
   MODAL_EXECUTOR_URL: optionalUrl,
   MODAL_EXECUTOR_TOKEN: optionalString,
-  PIPES_ADMIN_ALLOWLIST: optionalString
+  PIPES_ADMIN_ALLOWLIST: optionalString,
+  // Set by Vercel. Previews build with NODE_ENV=production too, and they are exactly where test
+  // payments belong, so a preview may use the test API; the production deployment may not.
+  VERCEL_ENV: optionalString
 }).superRefine((value, ctx) => {
-  // There is no production override: a production build that would bill through Creem's test
-  // API refuses to start instead of handing out plans for test payments.
-  if (value.NODE_ENV === "production" && value.CREEM_TEST_MODE) {
+  // There is no production override: a production deployment that would bill through Creem's
+  // test API refuses to start instead of handing out plans for test payments. Off Vercel, a
+  // production build counts as production.
+  const isProductionDeployment = value.VERCEL_ENV ? value.VERCEL_ENV === "production" : value.NODE_ENV === "production";
+  if (isProductionDeployment && value.CREEM_TEST_MODE) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["CREEM_TEST_MODE"], message: "CREEM_TEST_MODE must be unset in production." });
   }
 });
