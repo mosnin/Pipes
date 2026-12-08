@@ -11,3 +11,4 @@ export { MODEL_TEMPLATES, getTemplate, templateGraph, type ModelTemplate } from 
 export { agentSummaries, agentObservation } from "./agents";
 export { analyzeModel, runModel, boundaryChart, type Analysis, type RunAnalysis } from "./analyze";
 export { extremeConditions, sensitivity } from "./confidence";
+export { addNode, addLink, addFlow, moveNode, updateNode, updateEdge, removeNode, removeEdge, freshId, type AddableKind } from "./edit";
