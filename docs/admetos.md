@@ -199,7 +199,11 @@ complete a step, else the one that started it. Pipes publishes
 (`src/domain/runs/correction.ts`): claim id
 `urn:admetos:pipes:claim:correction.reject.run.<runId>`, `about` the run, the
 fixed statement "The agent's decision is kept", made when the run ended and
-due 30 days later, graded by `urn:admetos:pipes:member:<userId>`. A run is
+due 30 days later, graded by the person (ADR 0061): their Admetos subject when
+their account is linked to Admetos (signed in with Admetos, or linked to an
+existing account at their first Admetos sign-in), read from
+`admetos_identities` for the configured issuer; otherwise
+`urn:admetos:pipes:member:<userId>`, which only Pipes can resolve. A run is
 marked once (`run.marked_wrong` in the journal); the event rides the same
 commit as the mark, and is published only within 30 days of the run ending.
 No output, note or input leaves. `/o/claim/<id>` opens the run.

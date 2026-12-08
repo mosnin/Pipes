@@ -1,5 +1,6 @@
 import { api } from "../../../convex/_generated/api";
 import { getConvexHttpClient } from "@/lib/convex/httpClient";
+import { admetosBusConfig } from "@/lib/admetos/bus";
 import {
   convexAddCollaborator,
   convexAddComment,
@@ -109,6 +110,11 @@ export function createConvexRepositories(): RepositorySet {
       },
       async rename(externalId, name) {
         await getConvexHttpClient().mutation(api.app.updateUserName, { externalId, name });
+      },
+      async admetosSubject(userId) {
+        const bus = admetosBusConfig();
+        if (!bus) return null;
+        return ((await getConvexHttpClient().query(api.admetos.admetosSubjectOfUser, { userId, issuer: bus.issuer } as never)) as string | null) ?? null;
       }
     },
     workspaces: {
