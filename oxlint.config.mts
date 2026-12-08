@@ -20,10 +20,10 @@ export default defineConfig(
       },
       rules: {
         ...outtrue.configs.recommended.rules,
-        // Pipes styles with plain CSS classes from src/styles/globals.css, not
-        // Tailwind, so the rules that read utility classes have nothing to
-        // read. The primitives live in one index file, so name the elements
-        // they replace instead of looking for one file per primitive.
+        // Name the elements the primitives in src/components/ui replace, so a
+        // hand-built control is caught whichever file it is in. The baseline
+        // was rewritten when the Podium design system (Tailwind) arrived with
+        // the workflow runtime; it holds that UI's existing violations.
         "design-system/no-rebuilt-primitives": [
           "error",
           { elements: { button: "Button", input: "Input", "input[type=hidden]": "", "input[type=file]": "", textarea: "Textarea", select: "Select" } },

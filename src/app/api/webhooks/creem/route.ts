@@ -1,13 +1,11 @@
 import { NextResponse } from "next/server";
-import { createConvexRepositories } from "@/lib/repositories/convex";
-import { createMockRepositories } from "@/lib/repositories/mock";
-import { runtimeFlags } from "@/lib/env";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { WebhookRefused } from "@/lib/billing/webhook";
+import { getRepositories } from "@/lib/composition/server";
 
+/** Creem subscription events. Real mode requires a valid signature; anything else is rejected. */
 export async function POST(request: Request) {
-  const repositories = !runtimeFlags.useMocks && runtimeFlags.hasConvex ? createConvexRepositories() : createMockRepositories();
-  const services = createBoundedServices(repositories);
+  const services = createBoundedServices(getRepositories());
   try {
     const outcome = await services.billing.handleWebhook(request);
     return NextResponse.json({ ok: true, outcome });

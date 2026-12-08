@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import * as admetosFunctions from "../../convex/admetos";
 import * as appFunctions from "../../convex/app";
+import * as documentFunctions from "../../convex/documents";
 import { seal } from "@/lib/admetos/cookies";
 import { openSessionUser, sealSessionUser, sessionSecretFrom } from "@/lib/auth/sessionCookie";
 import { getConvexHttpClient } from "@/lib/convex/httpClient";
@@ -11,10 +12,14 @@ import { isServerCall, secretsMatch, serverSecretFrom } from "@/lib/convex/serve
 const SECRET = "s".repeat(40);
 const WRONG = "w".repeat(40);
 
-type Fn = { args: Record<string, unknown>; handler: (ctx: unknown, args: Record<string, unknown>) => Promise<unknown> };
-const functions = Object.entries({ ...appFunctions, ...admetosFunctions }).filter(
-  (entry): entry is [string, Fn] => typeof entry[1] === "object" && entry[1] !== null && "handler" in entry[1]
+/** A registered Convex function: the handler the server runs, and its argument validator. */
+type Fn = { isPublic?: boolean; exportArgs: () => string; _handler: (ctx: unknown, args: Record<string, unknown>) => Promise<unknown> };
+const functions = Object.entries({ ...appFunctions, ...admetosFunctions, ...documentFunctions } as Record<string, unknown>).filter(
+  (entry): entry is [string, Fn] => typeof entry[1] === "function" && (entry[1] as Fn).isPublic === true
 );
+
+/** Convex's registered-function types hide `args` and `handler`, which these tests call directly. */
+const app = appFunctions as unknown as Record<string, Fn>;
 
 /** A ctx whose every database touch fails the test: a refused call must not reach it. */
 const untouchable = new Proxy({}, { get: () => { throw new Error("database reached"); } });
@@ -35,42 +40,48 @@ afterEach(() => {
 });
 
 describe("Convex answers only the Next.js server", () => {
-  it("every public function requires the secret argument", () => {
+  it("every public function requires the server key argument", () => {
     expect(functions.length).toBeGreaterThan(90);
-    for (const [name, fn] of functions) expect(fn.args, name).toHaveProperty("secret");
+    for (const [name, fn] of functions) expect(JSON.parse(fn.exportArgs()).value, name).toHaveProperty("serverKey");
   });
 
   it("refuses calls without the secret or with a wrong one, before touching data", async () => {
-    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", SECRET);
     for (const [name, fn] of functions) {
-      await expect(fn.handler(untouchable, {}), name).rejects.toThrow("forbidden");
-      await expect(fn.handler(untouchable, { secret: WRONG }), name).rejects.toThrow("forbidden");
-      await expect(fn.handler(untouchable, { secret: SECRET.slice(0, -1) }), name).rejects.toThrow("forbidden");
+      await expect(fn._handler(untouchable, {}), name).rejects.toThrow("forbidden");
+      await expect(fn._handler(untouchable, { serverKey: WRONG }), name).rejects.toThrow("forbidden");
+      await expect(fn._handler(untouchable, { serverKey: SECRET.slice(0, -1) }), name).rejects.toThrow("forbidden");
     }
   });
 
-  it("fails closed when Convex has no secret configured", async () => {
+  it("fails closed when Convex has no key configured", async () => {
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", "");
     vi.stubEnv("PIPES_CONVEX_SECRET", "");
     vi.stubEnv("ADMETOS_CONVEX_SECRET", "");
-    await expect(appFunctions.updateMemberRole.handler(untouchable, { secret: "", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
-    vi.stubEnv("PIPES_CONVEX_SECRET", "short");
-    await expect(appFunctions.updateMemberRole.handler(untouchable, { secret: "short", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
+    await expect(app.updateMemberRole._handler(untouchable, { serverKey: "", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", "short");
+    await expect(app.updateMemberRole._handler(untouchable, { serverKey: "short", workspaceId: "w", userId: "u", role: "Owner" })).rejects.toThrow("forbidden");
   });
 
   it("accepts the right secret and never hands it to the handler", async () => {
-    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", SECRET);
     const { ctx, patches } = fakeMembershipCtx();
-    await appFunctions.updateMemberRole.handler(ctx, { secret: SECRET, workspaceId: "w", userId: "u", role: "Owner" });
+    await app.updateMemberRole._handler(ctx, { serverKey: SECRET, workspaceId: "w", userId: "u", role: "Owner" });
     expect(patches).toHaveLength(1);
     expect(patches[0][1]).toMatchObject({ role: "Owner" });
     expect(JSON.stringify(patches)).not.toContain(SECRET);
   });
 
-  it("keeps ADMETOS_CONVEX_SECRET working as an alias", async () => {
+  it("keeps PIPES_CONVEX_SECRET and ADMETOS_CONVEX_SECRET working as aliases", async () => {
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", "");
+    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    const first = fakeMembershipCtx();
+    await app.updateMemberRole._handler(first.ctx, { serverKey: SECRET, workspaceId: "w", userId: "u", role: "Admin" });
+    expect(first.patches).toHaveLength(1);
     vi.stubEnv("PIPES_CONVEX_SECRET", "");
     vi.stubEnv("ADMETOS_CONVEX_SECRET", SECRET);
     const { ctx, patches } = fakeMembershipCtx();
-    await appFunctions.updateMemberRole.handler(ctx, { secret: SECRET, workspaceId: "w", userId: "u", role: "Admin" });
+    await app.updateMemberRole._handler(ctx, { serverKey: SECRET, workspaceId: "w", userId: "u", role: "Admin" });
     expect(patches).toHaveLength(1);
   });
 
@@ -81,10 +92,12 @@ describe("Convex answers only the Next.js server", () => {
     expect(isServerCall(SECRET, {})).toBe(false);
     expect(isServerCall(undefined, { PIPES_CONVEX_SECRET: SECRET })).toBe(false);
     expect(serverSecretFrom({ PIPES_CONVEX_SECRET: SECRET, ADMETOS_CONVEX_SECRET: WRONG })).toBe(SECRET);
+    expect(serverSecretFrom({ PIPES_CONVEX_SERVER_KEY: SECRET, PIPES_CONVEX_SECRET: WRONG })).toBe(SECRET);
   });
 
-  it("the server client refuses to run without the secret", () => {
-    expect(() => getConvexHttpClient({ CONVEX_URL: "https://convex.test" })).toThrow(/PIPES_CONVEX_SECRET/);
+  it("the server client refuses to run without the key", () => {
+    expect(() => getConvexHttpClient({ CONVEX_URL: "https://convex.test" })).toThrow(/PIPES_CONVEX_SERVER_KEY/);
+    expect(getConvexHttpClient({ CONVEX_URL: "https://convex.test", PIPES_CONVEX_SERVER_KEY: SECRET })).toHaveProperty("mutation");
     expect(getConvexHttpClient({ CONVEX_URL: "https://convex.test", PIPES_CONVEX_SECRET: SECRET })).toHaveProperty("mutation");
   });
 });

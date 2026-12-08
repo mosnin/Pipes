@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { serverMutation as mutation } from "./_server";
+import { mutation } from "./lib";
 import { v } from "convex/values";
 import {
   ACCOUNTS_ACTOR_ID,
@@ -16,8 +16,8 @@ import {
 } from "../src/lib/admetos/core";
 
 // Sign in with Admetos, server side. Like every function here, these are for
-// the Next.js server only: `serverMutation` requires PIPES_CONVEX_SECRET (see
-// ./_server.ts). The decisions themselves live in src/lib/admetos/core.ts.
+// the Next.js server only: `mutation` from ./lib requires the server key. The
+// decisions themselves live in src/lib/admetos/core.ts.
 
 const iso = (ms: number) => new Date(ms).toISOString();
 

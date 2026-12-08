@@ -1,3 +1,4 @@
+import "server-only";
 import { getEntitlements } from "@/domain/templates/plans";
 import type { Plan } from "@/domain/pipes_schema_v1/schema";
 import { env, runtimeFlags } from "@/lib/env";
@@ -14,29 +15,50 @@ export type BillingSummary = {
   entitlements: ReturnType<typeof getEntitlements>;
 };
 
-export type PlanStateEvent = {
-  workspaceId: string;
-  plan: Plan;
-  status: BillingStatus;
-  externalCustomerId?: string;
-  externalSubscriptionId?: string;
-};
-
-export type CheckoutInput = { workspaceId: string; plan: PaidPlan; successUrl: string };
-
-export interface BillingService {
-  createCheckoutSession(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
-  /** `customerId` is the Creem customer recorded from the workspace's billing events. */
-  createPortalSession(input: { workspaceId: string; customerId: string | null; returnUrl: string }): Promise<{ portalUrl: string }>;
+export class BillingNotConfiguredError extends Error {
+  constructor() {
+    super("Billing isn't set up on this deployment yet. An operator needs to add the Creem keys.");
+  }
 }
 
-class MockBillingService implements BillingService {
-  async createCheckoutSession(input: CheckoutInput) {
-    return { checkoutUrl: `${input.successUrl}?mockBilling=success&plan=${input.plan}&workspaceId=${input.workspaceId}` };
-  }
+export type CheckoutInput = { workspaceId: string; plan: PaidPlan; email?: string; successUrl: string; cancelUrl?: string };
 
+/**
+ * Checkout and the customer portal. Webhooks are read by src/lib/billing/webhook.ts and applied
+ * once per event by `entitlements.applyBillingEvent`, never through this interface.
+ */
+export interface BillingService {
+  readonly mode: "mock" | "creem" | "unconfigured";
+  createCheckoutSession(input: CheckoutInput): Promise<{ checkoutUrl: string }>;
+  /** `customerId` is the Creem customer recorded from the workspace's billing events. */
+  createPortalSession(input: { workspaceId: string; customerId?: string | null; returnUrl: string }): Promise<{ portalUrl: string }>;
+}
+
+function withParams(base: string, params: Record<string, string>): string {
+  const url = new URL(base);
+  for (const [key, value] of Object.entries(params)) url.searchParams.set(key, value);
+  return url.toString();
+}
+
+/** Demo mode only: checkout succeeds immediately so the flow can be tried end to end. */
+class MockBillingService implements BillingService {
+  readonly mode = "mock" as const;
+  async createCheckoutSession(input: CheckoutInput) {
+    return { checkoutUrl: withParams(input.successUrl, { mockBilling: "success", plan: input.plan }) };
+  }
   async createPortalSession(input: { returnUrl: string }) {
-    return { portalUrl: `${input.returnUrl}?mockBilling=portal` };
+    return { portalUrl: withParams(input.returnUrl, { mockBilling: "portal" }) };
+  }
+}
+
+/** Real mode without Creem keys: say so instead of pretending. */
+class UnconfiguredBillingService implements BillingService {
+  readonly mode = "unconfigured" as const;
+  async createCheckoutSession(): Promise<{ checkoutUrl: string }> {
+    throw new BillingNotConfiguredError();
+  }
+  async createPortalSession(): Promise<{ portalUrl: string }> {
+    throw new BillingNotConfiguredError();
   }
 }
 
@@ -50,7 +72,12 @@ export function creemApiBase(testMode: boolean): string {
 
 export type CreemConnection = { apiKey: string; testMode: boolean };
 
+/**
+ * Creem (https://docs.creem.io): API key in `x-api-key`, one product per paid plan
+ * (CREEM_PRODUCT_PRO, CREEM_PRODUCT_BUILDER), the workspace carried in checkout metadata.
+ */
 export class CreemBillingService implements BillingService {
+  readonly mode = "creem" as const;
   constructor(
     private readonly connection: CreemConnection,
     private readonly source: Record<string, string | undefined> = process.env,
@@ -83,13 +110,14 @@ export class CreemBillingService implements BillingService {
       product_id: productId,
       request_id: `${input.workspaceId}:${input.plan}:${Date.now()}`,
       success_url: input.successUrl,
-      metadata: { workspaceId: input.workspaceId, plan: input.plan }
+      metadata: { workspaceId: input.workspaceId, plan: input.plan },
+      ...(input.email ? { customer: { email: input.email } } : {})
     });
     if (typeof body.checkout_url !== "string") throw new Error("Billing provider returned no checkout link.");
     return { checkoutUrl: body.checkout_url };
   }
 
-  async createPortalSession(input: { workspaceId: string; customerId: string | null; returnUrl: string }) {
+  async createPortalSession(input: { workspaceId: string; customerId?: string | null; returnUrl: string }) {
     if (!input.customerId) throw new Error("No subscription to manage yet.");
     const body = await this.post("/customers/billing", { customer_id: input.customerId });
     if (typeof body.customer_portal_link !== "string") throw new Error("Billing provider returned no portal link.");
@@ -97,7 +125,13 @@ export class CreemBillingService implements BillingService {
   }
 }
 
+export function billingConfigured(): boolean {
+  const products = creemProducts(process.env);
+  return Boolean(env.CREEM_API_KEY && env.CREEM_WEBHOOK_SECRET && products.Pro && products.Builder);
+}
+
 export function getBillingService(): BillingService {
-  if (runtimeFlags.useMocks || !runtimeFlags.hasCreem) return new MockBillingService();
+  if (runtimeFlags.useMocks) return new MockBillingService();
+  if (!billingConfigured()) return new UnconfiguredBillingService();
   return new CreemBillingService({ apiKey: env.CREEM_API_KEY!, testMode: env.CREEM_TEST_MODE });
 }

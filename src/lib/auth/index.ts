@@ -1,72 +1,117 @@
-import crypto from "node:crypto";
-import { cookies } from "next/headers";
+import "server-only";
+import { cache } from "react";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { runtimeFlags, env } from "@/lib/env";
-import { ADMETOS_LOGIN_PATH, ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
-import { cookieOptions, SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
-import { currentSession } from "@/lib/admetos/flow";
-import { admetosSessionDeps } from "@/lib/admetos/server";
-import { LEGACY_SESSION_COOKIE, LEGACY_SESSION_TTL_SECONDS, openSessionUser, sealSessionUser, sessionSecretFrom } from "@/lib/auth/sessionCookie";
+import { requestMeta, type RequestMeta } from "@/domain/auth/security";
+import { authSecret } from "@/lib/auth/secret";
 
+// Better Auth is loaded only when a real sign-in mode needs it, so demo mode never compiles or runs it.
+const loadAuth = async () => (await import("@/lib/auth/server")).getAuth();
+
+import { runtimeFlags } from "@/lib/env";
+import { ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
+import { currentSession as admetosSession } from "@/lib/admetos/flow";
+import { admetosSessionDeps } from "@/lib/admetos/server";
+
+/** Who is signed in, as the rest of Pipes sees them. */
 export type AppUser = {
   externalId: string;
   email: string;
-  /** True only when the identity provider says `email` is verified (`email_verified: true`). */
+  /** True only when the identity provider vouches for `email` (an invite is accepted only by a verified address). */
   emailVerified: boolean;
   name: string;
   /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
   workspaceId?: string;
+  /** The Better Auth session id. Absent only in demo mode. */
+  sid?: string;
+  /** Whether this session passed a second factor. */
+  mfa?: boolean;
+  /** When the session started and was last used, for the workspace's session rules. */
+  sessionCreatedAt?: string;
+  sessionUpdatedAt?: string;
+  /** The session token, to end it on the server when a workspace rule says so. */
+  sessionToken?: string;
 };
 
 export interface AuthService {
   getCurrentUser(): Promise<AppUser | null>;
   requireUser(): Promise<AppUser>;
-  getLoginUrl(returnTo?: string): string;
   getLogoutUrl(): string;
 }
 
-const mockUser: AppUser = {
+export const MOCK_USER: AppUser = {
   externalId: "mock|usr_1",
   email: "owner@pipes.local",
   emailVerified: true,
   name: "Alex Rivera"
 };
 
-/** Sets the sealed Auth0 session cookie. Refuses (throws) without PIPES_SESSION_SECRET. */
-export async function setSessionCookie(user: AppUser) {
-  const secret = sessionSecretFrom(process.env);
-  if (!secret) throw new Error("PIPES_SESSION_SECRET (32+ characters) is required for Auth0 sign-in.");
-  const cookieStore = await cookies();
-  cookieStore.set(LEGACY_SESSION_COOKIE, await sealSessionUser(user, secret), cookieOptions(LEGACY_SESSION_TTL_SECONDS));
+/**
+ * How requests are authenticated (docs/security.md).
+ * - mock: everyone is the demo owner. Allowed in development, or in production only when
+ *   PIPES_USE_MOCKS=true is set explicitly (a deliberate demo deployment, never a default).
+ * - password: Better Auth with email and password (and two-step sign-in).
+ * - auth0: Better Auth signing in through Auth0 (OIDC).
+ * - admetos: Sign in with Admetos (docs/admetos.md). When it is configured it is the only sign-in:
+ *   Better Auth, Auth0 and the demo user are all refused, and unusable Admetos configuration
+ *   signs everyone out rather than falling back.
+ * - unconfigured: real mode was asked for without a secret. Fail closed: nobody is signed in.
+ */
+export type AuthMode = "mock" | "password" | "auth0" | "admetos" | "unconfigured";
+
+export function resolveAuthMode(): AuthMode {
+  if (isAdmetosEnabled()) return "admetos";
+  if (runtimeFlags.useMocks) {
+    const explicitlyEnabled = process.env.PIPES_USE_MOCKS === "true";
+    return process.env.NODE_ENV !== "production" || explicitlyEnabled ? "mock" : "unconfigured";
+  }
+  if (!authSecret()) return "unconfigured";
+  return runtimeFlags.hasAuth0 ? "auth0" : "password";
 }
 
-export async function clearSessionCookie() {
-  const cookieStore = await cookies();
-  cookieStore.delete(LEGACY_SESSION_COOKIE);
+/** The caller's IP and user agent, for the auth journal. */
+export async function currentRequestMeta(): Promise<RequestMeta> {
+  return requestMeta(await headers());
 }
+
+/** One session lookup per request, however many components ask. */
+const currentSession = cache(async (): Promise<AppUser | null> => {
+  const auth = await loadAuth();
+  const found = await auth.api.getSession({ headers: await headers() });
+  if (!found) return null;
+  const user = found.user as typeof found.user & { externalId?: string | null };
+  const session = found.session as typeof found.session & { mfa?: boolean | null };
+  return {
+    externalId: user.externalId ?? `ba|${user.id}`,
+    email: user.email,
+    emailVerified: user.emailVerified === true,
+    name: user.name || user.email,
+    sid: session.id,
+    mfa: Boolean(session.mfa),
+    sessionCreatedAt: new Date(session.createdAt).toISOString(),
+    sessionUpdatedAt: new Date(session.updatedAt).toISOString(),
+    sessionToken: session.token
+  };
+});
 
 class MockAuthService implements AuthService {
   async getCurrentUser() {
-    return mockUser;
+    return MOCK_USER;
   }
 
   async requireUser() {
-    return mockUser;
-  }
-
-  getLoginUrl(returnTo = "/dashboard") {
-    return `/api/auth/login?returnTo=${encodeURIComponent(returnTo)}`;
+    return MOCK_USER;
   }
 
   getLogoutUrl() {
-    return "/api/auth/logout";
+    return "/";
   }
 }
 
-class Auth0Service implements AuthService {
+class BetterAuthService implements AuthService {
   async getCurrentUser() {
-    const cookieStore = await cookies();
-    return openSessionUser(cookieStore.get(LEGACY_SESSION_COOKIE)?.value, sessionSecretFrom(process.env));
+    return currentSession();
   }
 
   async requireUser() {
@@ -75,41 +120,21 @@ class Auth0Service implements AuthService {
     return user;
   }
 
-  getLoginUrl(returnTo = "/dashboard") {
-    const state = crypto.randomBytes(12).toString("hex");
-    const params = new URLSearchParams({
-      response_type: "code",
-      client_id: env.AUTH0_CLIENT_ID ?? "",
-      redirect_uri: `${env.NEXT_PUBLIC_APP_URL}/api/auth/callback`,
-      scope: "openid profile email",
-      state,
-      audience: env.AUTH0_AUDIENCE ?? "",
-      prompt: "login"
-    });
-    return `https://${env.AUTH0_DOMAIN}/authorize?${params.toString()}&returnTo=${encodeURIComponent(returnTo)}`;
-  }
-
   getLogoutUrl() {
-    const params = new URLSearchParams({
-      client_id: env.AUTH0_CLIENT_ID ?? "",
-      returnTo: `${env.NEXT_PUBLIC_APP_URL}/`
-    });
-    return `https://${env.AUTH0_DOMAIN}/v2/logout?${params.toString()}`;
+    return "/";
   }
 }
 
 /**
- * Sign in with Admetos. The session cookie names a server-side session row;
- * anything that no longer resolves to an active row (signed out, back-channel
- * logout, linked away, expired) is signed out. Unusable configuration is also
- * signed out: never a fallback to Auth0 or the mock user.
+ * Sign in with Admetos. The session cookie names a server-side session row; anything that no
+ * longer resolves to an active row (signed out, back-channel logout, linked away, expired) is
+ * signed out.
  */
 class AdmetosAuthService implements AuthService {
   async getCurrentUser(): Promise<AppUser | null> {
     const deps = admetosSessionDeps();
     if (deps.status !== "ready") return null;
-    const cookieStore = await cookies();
-    const session = await currentSession({ ...deps.value, cookie: cookieStore.get(ADMETOS_SESSION_COOKIE)?.value });
+    const session = await admetosSession({ ...deps.value, cookie: (await cookies()).get(ADMETOS_SESSION_COOKIE)?.value });
     if (!session) return null;
     return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId };
   }
@@ -120,18 +145,35 @@ class AdmetosAuthService implements AuthService {
     return user;
   }
 
-  getLoginUrl(returnTo = "/dashboard") {
-    return `${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(returnTo)}`;
-  }
-
   getLogoutUrl() {
     return ADMETOS_LOGOUT_PATH;
   }
 }
 
-/** One seam: callers never know which provider is active. Admetos, when configured, is the only one. */
+class UnconfiguredAuthService implements AuthService {
+  async getCurrentUser() {
+    return null;
+  }
+
+  async requireUser(): Promise<AppUser> {
+    redirect("/login?error=auth_not_configured");
+  }
+
+  getLogoutUrl() {
+    return "/";
+  }
+}
+
 export function getAuthService(): AuthService {
-  if (isAdmetosEnabled()) return new AdmetosAuthService();
-  if (runtimeFlags.useMocks || !runtimeFlags.hasAuth0) return new MockAuthService();
-  return new Auth0Service();
+  const mode = resolveAuthMode();
+  if (mode === "admetos") return new AdmetosAuthService();
+  if (mode === "mock") return new MockAuthService();
+  if (mode === "password" || mode === "auth0") return new BetterAuthService();
+  return new UnconfiguredAuthService();
+}
+
+/** End a session on the server, for workspace rules that sign people out. */
+export async function revokeSessionToken(token: string): Promise<void> {
+  const ctx = await (await loadAuth()).$context;
+  await ctx.internalAdapter.deleteSession(token);
 }

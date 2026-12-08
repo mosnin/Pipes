@@ -1,6 +1,7 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
+import { importBundled } from "./stubs/bundle-contracts";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from "jose";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -366,17 +367,19 @@ describe("one identity seam", () => {
     vi.resetModules();
   });
 
-  it("uses Admetos as the only sign-in when configured, and refuses the Auth0 callback", async () => {
+  it("uses Admetos as the only sign-in when configured, and refuses every Better Auth endpoint", async () => {
     Object.assign(process.env, ENV, { PIPES_USE_MOCKS: "true", AUTH0_DOMAIN: "tenant.auth0.test", AUTH0_CLIENT_ID: "a", AUTH0_CLIENT_SECRET: "b" });
     vi.resetModules();
-    const { getAuthService } = await import("@/lib/auth");
-    expect(getAuthService().getLoginUrl("/x")).toBe("/api/auth/admetos/login?returnTo=%2Fx");
+    const { getAuthService, resolveAuthMode } = await import("@/lib/auth");
+    expect(resolveAuthMode()).toBe("admetos");
     expect(getAuthService().getLogoutUrl()).toBe("/api/auth/admetos/logout");
     const { runtimeFlags } = await import("@/lib/env");
     expect(runtimeFlags.hasAuth0).toBe(false);
-    const auth0Callback = await import("@/app/api/auth/callback/route");
-    const res = await auth0Callback.GET(new Request("https://pipes.test/api/auth/callback?code=abc"));
-    expect(res.status).toBe(404);
+    const betterAuth = await import("@/app/api/auth/[...all]/route");
+    for (const url of ["https://pipes.test/api/auth/sign-in/email", "https://pipes.test/api/auth/oauth2/callback/auth0?code=abc"]) {
+      expect((await betterAuth.POST(new Request(url, { method: "POST" }))).status).toBe(404);
+      expect((await betterAuth.GET(new Request(url))).status).toBe(404);
+    }
     const login = await import("@/app/api/auth/login/route");
     const redirect = await login.GET(new Request("https://pipes.test/api/auth/login?returnTo=/onboarding"));
     expect(redirect.headers.get("location")).toBe("https://pipes.test/api/auth/admetos/login?returnTo=%2Fonboarding");
@@ -385,8 +388,8 @@ describe("one identity seam", () => {
   it("changes nothing when not configured", async () => {
     for (const key of Object.keys(ENV)) delete process.env[key];
     vi.resetModules();
-    const { getAuthService } = await import("@/lib/auth");
-    expect(getAuthService().getLoginUrl("/x")).toBe("/api/auth/login?returnTo=%2Fx");
+    const { resolveAuthMode } = await import("@/lib/auth");
+    expect(resolveAuthMode()).not.toBe("admetos");
     const route = await import("@/app/api/auth/admetos/backchannel-logout/route");
     expect((await route.POST(new Request(`https://pipes.test${ADMETOS_BACKCHANNEL_PATH}`, { method: "POST" }))).status).toBe(404);
   });
@@ -398,10 +401,7 @@ describe("manifest and deploy guard", () => {
 
   it.skipIf(!fs.existsSync(path.join(contracts, "src/manifest.ts")))("validates against the contracts AppManifest schema", async () => {
     // The contracts package imports its siblings as `./x.js`; bundle it so it loads as-is.
-    const { build } = await import("esbuild");
-    const outfile = path.join(process.cwd(), "node_modules/.cache/admetos-contracts-manifest.mjs");
-    await build({ entryPoints: [path.join(contracts, "src/manifest.ts")], bundle: true, format: "esm", platform: "node", outfile, logLevel: "silent" });
-    const mod = await import(/* @vite-ignore */ outfile);
+    const mod = await importBundled(path.join(contracts, "src/manifest.ts"), path.join(process.cwd(), "node_modules/.cache/admetos-contracts-manifest.mjs"));
     const parsed = mod.AppManifest.parse(manifest);
     expect(mod.manifestProblems(parsed)).toEqual([]);
   });
@@ -422,8 +422,11 @@ describe("manifest and deploy guard", () => {
     expect(new URL(manifest.auth.backchannelLogoutUri).pathname).toBe(ADMETOS_BACKCHANNEL_PATH);
   });
 
-  it("is public: no middleware or proxy can gate /.well-known", () => {
-    for (const f of ["middleware.ts", "src/middleware.ts", "proxy.ts", "src/proxy.ts"]) expect(fs.existsSync(path.join(process.cwd(), f))).toBe(false);
+  it("is public: no middleware or proxy can gate /.well-known", async () => {
+    // The only proxy is the same-origin check on /api (src/proxy.ts); it never matches the manifest.
+    for (const f of ["middleware.ts", "src/middleware.ts", "proxy.ts"]) expect(fs.existsSync(path.join(process.cwd(), f))).toBe(false);
+    const { config } = await import("@/proxy");
+    expect(config.matcher).toBe("/api/:path*");
   });
 
   it("never deploys claude/* branches", () => {

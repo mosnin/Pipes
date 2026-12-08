@@ -162,10 +162,10 @@ describe("Convex acceptInvite", () => {
   });
 
   const accept = (ctx: unknown, args: Record<string, unknown>) =>
-    (appFunctions.acceptInvite as unknown as { handler: (c: unknown, a: Record<string, unknown>) => Promise<unknown> }).handler(ctx, { secret: SECRET, token: "tok", userId: "usr_1", ...args });
+    (appFunctions.acceptInvite as unknown as { _handler: (c: unknown, a: Record<string, unknown>) => Promise<unknown> })._handler(ctx, { serverKey: SECRET, token: "tok", userId: "usr_1", ...args });
 
   it("refuses a wrong, unverified, expired, used or unknown invite the same way, writing nothing", async () => {
-    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", SECRET);
     const cases: Array<[Row | null, Record<string, unknown>]> = [
       [pending(), { email: "mallory@pipes.local", emailVerified: true }],
       [pending(), { email: "ada@pipes.local", emailVerified: false }],
@@ -183,7 +183,7 @@ describe("Convex acceptInvite", () => {
   });
 
   it("accepts the invited verified address, case-insensitively, and adds the membership", async () => {
-    vi.stubEnv("PIPES_CONVEX_SECRET", SECRET);
+    vi.stubEnv("PIPES_CONVEX_SERVER_KEY", SECRET);
     const { ctx, inserts, patches } = fakeDb(pending({ email: "Ada@Pipes.Local" }));
     await accept(ctx, { email: " ada@pipes.LOCAL", emailVerified: true });
     expect(patches).toEqual([["inv_1", expect.objectContaining({ status: "accepted", acceptedBy: "usr_1" })]]);

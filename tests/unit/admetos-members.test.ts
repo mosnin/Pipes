@@ -226,6 +226,8 @@ describe("Accounts' member events", () => {
   it("refuses a Pipes protocol token once the person who made it is no longer a member", async () => {
     const w = await world();
     w.db.agentTokens.push({ id: "tok_ada", workspaceId: w.workspaceId, name: "ci", capabilities: ["systems:read"], tokenHash: hashAgentToken("ptk_ada_secret"), tokenPreview: "p", createdByUserId: w.adaId, createdAt: "" });
+    // Pipes protocol tokens work on the Pro plan and above.
+    w.db.planState = [...w.db.planState.filter((p) => p.workspaceId !== w.workspaceId), { workspaceId: w.workspaceId, plan: "Pro", status: "active", updatedAt: "" }];
     mockStore.writeDb(w.db);
     const call = () => getProtocolContext(new Request("https://pipes.test/api/protocol/systems", { headers: { authorization: "Bearer ptk_ada_secret" } }));
     expect((await call()).ctx).toMatchObject({ userId: w.adaId, workspaceId: w.workspaceId });

@@ -7,5 +7,15 @@
     "deploymentEnabled": {
       "claude/*": false
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/cron/schedules",
+      "schedule": "* * * * *"
+    },
+    {
+      "path": "/api/cron/rails",
+      "schedule": "*/5 * * * *"
+    }
+  ]
 }

@@ -1,6 +1,7 @@
 // @vitest-environment node
 import fs from "node:fs";
 import path from "node:path";
+import { importBundled } from "./stubs/bundle-contracts";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from "jose";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -209,10 +210,7 @@ describe("Admetos contract", () => {
   });
 
   it.skipIf(!fs.existsSync(path.join(contracts, "src/index.ts")))("matches the platform contract", async () => {
-    const { build } = await import("esbuild");
-    const outfile = path.join(process.cwd(), "node_modules/.cache/admetos-contracts-index.mjs");
-    await build({ entryPoints: [path.join(contracts, "src/index.ts")], bundle: true, format: "esm", platform: "node", outfile, logLevel: "silent" });
-    const mod = await import(/* @vite-ignore */ outfile);
+    const mod = await importBundled(path.join(contracts, "src/index.ts"), path.join(process.cwd(), "node_modules/.cache/admetos-contracts-index.mjs"));
     expect([...UNIVERSAL_KINDS]).toEqual([...mod.UNIVERSAL_KINDS]);
     expect([...LINK_RELATIONS]).toEqual([...mod.LINK_RELATIONS]);
     expect(mod.ObjectUrn.safeParse(objectUrn("system", "sys_123")).success).toBe(true);

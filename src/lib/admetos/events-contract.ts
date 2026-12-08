@@ -8,7 +8,7 @@ import { ADMETOS_APP_ID } from "./config";
 /** `EVENTS_AUDIENCE` in the contract: the bus's machine tokens. */
 export const EVENTS_AUDIENCE = "urn:admetos:events";
 
-export const UNIVERSAL_KINDS = ["person", "organization", "agent", "work", "document", "thread", "message", "meeting", "run", "file"] as const;
+export const UNIVERSAL_KINDS = ["person", "organization", "agent", "work", "document", "thread", "message", "meeting", "run", "file", "claim"] as const;
 export type UniversalKind = (typeof UNIVERSAL_KINDS)[number];
 
 export const LINK_RELATIONS = ["from", "about", "part_of", "blocks", "mentions", "result_of", "same_as"] as const;

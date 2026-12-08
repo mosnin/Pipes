@@ -69,7 +69,10 @@ async function signed(raw: string) {
   return { status: res.status, outcome: (await res.json()).outcome };
 }
 
-const planOf = async () => createMockRepositories().entitlements.getPlanState("wks_1");
+const planOf = async () => {
+  const { plan, status } = await createMockRepositories().entitlements.getPlanState("wks_1");
+  return { plan, status };
+};
 
 beforeEach(() => {
   vi.stubEnv("CREEM_PRODUCT_PRO", PRO);
@@ -128,7 +131,7 @@ describe("Creem webhook: replay and ordering", () => {
     const base = { workspaceId: "wks_1", status: "active" as const };
     expect(await repos.entitlements.applyBillingEvent({ ...base, eventId: "evt_new", occurredAt: 2_000, plan: "Builder" })).toBe("applied");
     expect(await repos.entitlements.applyBillingEvent({ ...base, eventId: "evt_old", occurredAt: 1_000, plan: "Free" })).toBe("stale");
-    expect(await repos.entitlements.getPlanState("wks_1")).toEqual({ plan: "Builder", status: "active" });
+    expect(await repos.entitlements.getPlanState("wks_1")).toMatchObject({ plan: "Builder", status: "active" });
     expect(await repos.entitlements.applyBillingEvent({ ...base, eventId: "evt_old", occurredAt: 1_000, plan: "Free" })).toBe("duplicate");
     expect(await repos.entitlements.applyBillingEvent({ ...base, eventId: "evt_newer", occurredAt: 3_000, plan: "Pro" })).toBe("applied");
     expect((await repos.entitlements.getPlanState("wks_1")).plan).toBe("Pro");
@@ -190,7 +193,10 @@ describe("Creem webhook: event mapping", () => {
   let n = 0;
   // Each delivery a new event id, a little later than the last.
   const deliver = (eventType: string, object: unknown) => signed(creem(eventType, object, { id: `evt_map_${++n}`, created_at: 1_765_000_000_000 + n * 1000 }));
-  const stateOf = () => createMockRepositories().entitlements.getPlanState("wks_1");
+  const stateOf = async () => {
+    const { plan, status } = await createMockRepositories().entitlements.getPlanState("wks_1");
+    return { plan, status };
+  };
   const customerOf = () => createMockRepositories().entitlements.getBillingCustomerId("wks_1");
 
   it("checkout.completed grants the purchased product's plan to the workspace in its metadata", async () => {
@@ -347,6 +353,6 @@ describe("Creem checkout and portal", () => {
   it("only sells the paid plans", async () => {
     const repos = createMockRepositories();
     const owner = await repos.users.provision({ externalId: "mock|owner", email: "owner@pipes.local", name: "Owner" });
-    await expect(createBoundedServices(repos).billing.startCheckout(owner, "Free" as never)).rejects.toThrow("Unknown plan.");
+    await expect(createBoundedServices(repos).billing.startCheckout(owner, "Free" as never)).rejects.toThrow("Choose the Pro or Builder plan.");
   });
 });

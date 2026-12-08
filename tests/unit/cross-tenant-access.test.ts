@@ -12,7 +12,7 @@ import type { AppContext } from "@/lib/repositories/contracts";
 // account, whose own workspace makes it Owner there. Nothing B does may read or change A.
 
 const serverApp = vi.fn();
-vi.mock("@/lib/composition/server", () => ({ getServerApp: () => serverApp() }));
+vi.mock("@/lib/composition/server", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/composition/server")>()), getServerApp: () => serverApp() }));
 
 const now = () => new Date().toISOString();
 
@@ -141,8 +141,10 @@ describe("cross-tenant refusal: systems, graph, versions, export", () => {
   });
 
   it("refuses the protocol API for a token from another workspace", async () => {
-    const { services, b, systemId, nodeId } = await world();
-    const token = await services.protocol.createToken(b, { name: "B agent", capabilities: ["systems:read", "schema:read", "versions:read", "graph:write"] });
+    const { repos, services, b, systemId, nodeId } = await world();
+    // Protocol tokens are a Pro feature: B pays, and still reaches nothing of A's.
+    await repos.entitlements.upsertPlanState({ workspaceId: b.workspaceId, plan: "Builder", status: "active" });
+    const token = await services.protocol.createToken({ ...b, plan: "Builder" }, { name: "B agent", capabilities: ["systems:read", "schema:read", "versions:read", "graph:write"] });
     const auth = { authorization: `Bearer ${token.secret}`, "content-type": "application/json" };
     const params = { params: Promise.resolve({ systemId }) };
 
