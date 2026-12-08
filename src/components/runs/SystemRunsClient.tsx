@@ -9,12 +9,13 @@ import { PageShell } from "@/components/layouts/archetypes";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Activity, CircleCheck, GitBranch, Hash, OctagonAlert, CirclePlay, Timer } from "@/components/ui/icon";
+import { Branch, CheckmarkCircle, ErrorCircle, NumberSymbol, PlayCircle, Pulse, Timer } from "@/components/ui/icon";
 import { PageHeader, SectionHeading } from "@/components/ui/page-header";
 import type { WorkflowRun } from "@/domain/runs/types";
 import { RunsTable } from "@/components/runs/runs-table";
 import { callApi, formatDuration, isActive, ts, type RunSummary } from "@/components/runs/run-format";
 import type { ApiError } from "@/lib/swr";
+import { chime } from "@/lib/sounds";
 
 const POLL_MS = 5000;
 const UNVERSIONED = "Unversioned draft";
@@ -125,6 +126,7 @@ export function SystemRunsClient({ systemId }: { systemId: string }): ReactNode 
     setStarting(true);
     const result = await callApi<{ runId: string }>(`/api/systems/${systemId}/runs`, { method: "POST", body: {} });
     if (result.ok) {
+      chime(PlayCircle);
       router.push(`/runs/${result.data.runId}`);
       return;
     }
@@ -155,7 +157,7 @@ export function SystemRunsClient({ systemId }: { systemId: string }): ReactNode 
               <Link href={`/systems/${systemId}`}>Open workflow</Link>
             </Button>
             <Button variant="primary" size="sm" onClick={() => void startRun()} loading={starting} disabled={starting}>
-              <CirclePlay />
+              <PlayCircle />
               Start run
             </Button>
           </>
@@ -179,12 +181,12 @@ export function SystemRunsClient({ systemId }: { systemId: string }): ReactNode 
           empty={
             <EmptyState art="activity"
               className="py-8"
-              icon={Activity}
+              icon={Pulse}
               title="This workflow has not run yet"
               body="Start a run to walk it step by step yourself, or hand the workflow to an agent over MCP. Every run lands here with its outcome."
               action={
                 <Button variant="primary" size="md" onClick={() => void startRun()} disabled={starting}>
-                  <CirclePlay />
+                  <PlayCircle />
                   Start the first run
                 </Button>
               }
@@ -241,11 +243,11 @@ function VersionResults({ versions, loading }: { versions: VersionResult[]; load
             </colgroup>
             <THead>
               <TR>
-                <TH icon={GitBranch}>Version</TH>
-                <TH icon={Hash} numeric>Runs</TH>
-                <TH icon={CircleCheck} numeric>Success rate</TH>
+                <TH icon={Branch}>Version</TH>
+                <TH icon={NumberSymbol} numeric>Runs</TH>
+                <TH icon={CheckmarkCircle} numeric>Success rate</TH>
                 <TH icon={Timer} numeric>Median duration</TH>
-                <TH icon={OctagonAlert}>Failed runs stop at</TH>
+                <TH icon={ErrorCircle}>Failed runs stop at</TH>
               </TR>
             </THead>
             <TBody>

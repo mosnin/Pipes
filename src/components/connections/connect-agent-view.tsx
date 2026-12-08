@@ -8,7 +8,7 @@ import { FactList } from "@/components/settings/fact-list";
 import { CodeSnippet, useOrigin } from "@/components/connections/code-snippet";
 import { useIntro } from "@/lib/onboarding";
 import { BandHeader } from "@/components/ui/greeting-band";
-import { Bot, Plug, Workflow } from "@/components/ui/icon";
+import { Bot, Flowchart, PlugConnected } from "@/components/ui/icon";
 
 const LOOP: { title: string; mono: boolean; body: string }[] = [
   { title: "list_workflows", mono: true, body: "Find the workflow to run. get_workflow shows its steps before you commit to it." },
@@ -28,7 +28,7 @@ export function ConnectAgentView({ skills = [] }: { skills?: Array<{ name: strin
       title="Connect an agent"
       description="Pipes is an MCP server. Connect an agent once and it can list your workflows, start runs and work through them step by step."
       banner={
-        <BandHeader palette="bloom" title="Connect an agent" icons={[Bot, Plug, Workflow]}>
+        <BandHeader palette="bloom" title="Connect an agent" icons={[Bot, PlugConnected, Flowchart]}>
           Pipes is an MCP server. Connect an agent once and it can list your workflows, start runs and work through them step by step.
         </BandHeader>
       }

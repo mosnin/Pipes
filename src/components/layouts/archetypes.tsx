@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { X } from "@/components/ui/icon";
+import { Dismiss } from "@/components/ui/icon";
 import { IconButton } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -278,7 +278,7 @@ export function FocusRoute({
           <div className="flex items-center justify-start">
             {onClose ? (
               <IconButton label="Close" size="md" onClick={onClose}>
-                <X />
+                <Dismiss />
               </IconButton>
             ) : null}
           </div>

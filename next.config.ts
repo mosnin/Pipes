@@ -22,9 +22,8 @@ const nextConfig: NextConfig = {
     return [{ source: "/:path*", headers }];
   },
   experimental: {
-    // Load only the modules each import uses. lucide-react is on Next's default
-    // list already; it is named here so the intent is explicit.
-    optimizePackageImports: ["lucide-react", "motion"]
+    // Load only the modules each import uses.
+    optimizePackageImports: ["motion"]
   }
 };
 

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { MoreHorizontal } from "@/components/ui/icon";
+import { More } from "@/components/ui/icon";
 import { assignableRoles, can, roleChangeProblem } from "@/domain/permissions";
 import type { Role } from "@/domain/pipes_schema_v1/schema";
 import { Card, CardFooter } from "@/components/ui/card";
@@ -224,7 +224,7 @@ export function MembersView({ me }: { me: CurrentMember }) {
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                           <Button variant="ghost" size="sm" aria-label={`More for ${labelFor(m.userId)}`} className="px-2">
-                            <MoreHorizontal className="size-4" />
+                            <More className="size-4" />
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">

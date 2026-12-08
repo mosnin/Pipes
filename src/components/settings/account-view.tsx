@@ -12,6 +12,7 @@ import { SettingsSection, SettingsShell } from "@/components/settings/SettingsSh
 import { FactList } from "@/components/settings/fact-list";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { AccountSecuritySections } from "@/components/security/account-security";
+import { SoundsSetting } from "@/components/settings/sounds-setting";
 import { authCall } from "@/lib/auth/client";
 
 type Account = { name: string; email: string; role: string; plan: string; authMode: string; hasPassword: boolean };
@@ -55,6 +56,8 @@ export function AccountView(): ReactNode {
           <PasswordCard />
         </SettingsSection>
       ) : null}
+
+      <SoundsSetting />
 
       <AccountSecuritySections />
     </SettingsShell>

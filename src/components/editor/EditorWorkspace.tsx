@@ -16,7 +16,7 @@ import { Banner } from "@/components/ui/banner";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Boxes, ChevronDown, Copy, Download, LayoutGrid, Plus, ScanSearch, Target, Trash2, Undo2, Waypoints } from "@/components/ui/icon";
+import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, PlayCircle, Route, Target } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Chord, CheckRow, Fact, ObjectRow, Quiet, SectionLabel, StatusPill, ToolButton, ToolbarRule, severityTone, type Tone } from "@/components/editor/editor-ui";
 import { validateSystem } from "@/domain/validation";
@@ -33,6 +33,7 @@ import type { ConnectionsState } from "@/components/editor/AgentStepPanel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSystemDesign } from "@/components/editor/design_sync";
 import { useIntro } from "@/lib/onboarding";
+import { chime } from "@/lib/sounds";
 
 // The agent panels are only needed in agent mode or on the agent tab, so they
 // load after the canvas instead of with it.
@@ -260,6 +261,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
       const res = await fetch(`/api/systems/${systemId}/runs`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({}) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body.ok || !body.data?.runId) throw new Error(body.message ?? body.error ?? "The run could not start.");
+      chime(PlayCircle);
       router.push(`/runs/${body.data.runId}`);
     } catch (error) {
       setRunError(error instanceof Error ? error.message : "The run could not start.");
@@ -663,22 +665,22 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
       ) : null}
 
       <div role="toolbar" aria-label="Editor actions" className="flex flex-wrap items-center gap-1 rounded-12 border border-border bg-raised px-1.5 py-1">
-        <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><Undo2 aria-hidden="true" /></ToolButton>
-        <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><Undo2 aria-hidden="true" className="-scale-x-100" /></ToolButton>
+        <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><ArrowUndo aria-hidden="true" /></ToolButton>
+        <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><ArrowUndo aria-hidden="true" className="-scale-x-100" /></ToolButton>
         <ToolbarRule />
         <Button size="sm" variant="secondary" onClick={() => openInsertPalette(contextualInsert())}>
-          <Plus aria-hidden="true" />
+          <Add aria-hidden="true" />
           Insert node
           <span className="ml-0.5 hidden sm:inline-flex"><Chord keys={["⌘", "K"]} /></span>
         </Button>
         <ToolButton label="Duplicate selection" shortcut={["⌘", "D"]} onClick={duplicateSelection} disabled={selectedNodeIds.length === 0}><Copy aria-hidden="true" /></ToolButton>
-        <ToolButton label="Delete selection" shortcut={["⌫"]} onClick={deleteSelection} disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}><Trash2 aria-hidden="true" /></ToolButton>
+        <ToolButton label="Delete selection" shortcut={["⌫"]} onClick={deleteSelection} disabled={selectedNodeIds.length === 0 && selectedEdgeIds.length === 0}><Delete aria-hidden="true" /></ToolButton>
         <ToolbarRule />
-        <ToolButton label="Group the selected nodes (select two or more)" onClick={createSubsystem} disabled={selectedNodeIds.length < 2}><Boxes aria-hidden="true" /></ToolButton>
+        <ToolButton label="Group the selected nodes (select two or more)" onClick={createSubsystem} disabled={selectedNodeIds.length < 2}><BoxMultiple aria-hidden="true" /></ToolButton>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
             <Button size="sm" variant="ghost">
-              <LayoutGrid aria-hidden="true" />
+              <Grid aria-hidden="true" />
               Arrange
               <ChevronDown aria-hidden="true" />
             </Button>
@@ -695,8 +697,8 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           </DropdownMenuContent>
         </DropdownMenu>
         <ToolbarRule />
-        <ToolButton label={routeFocusMode ? "Route focus on" : "Route focus off"} pressed={routeFocusMode} onClick={() => setRouteFocusMode((value) => !value)}><Waypoints aria-hidden="true" /></ToolButton>
-        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => setFitRequest((n) => n + 1)}><ScanSearch aria-hidden="true" /></ToolButton>
+        <ToolButton label={routeFocusMode ? "Route focus on" : "Route focus off"} pressed={routeFocusMode} onClick={() => setRouteFocusMode((value) => !value)}><Route aria-hidden="true" /></ToolButton>
+        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => setFitRequest((n) => n + 1)}><DocumentSearch aria-hidden="true" /></ToolButton>
         <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => setFrameRequest((n) => n + 1)} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
         <span className="ml-auto hidden items-center gap-1 t-micro text-ink-3 lg:inline-flex">
           {nodes.length} nodes · {pipes.length} pipes
@@ -738,7 +740,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
                         >
                           <span className="flex items-center gap-1">
                             <span className="truncate t-body-medium text-ink">{entry.name}</span>
-                            <Plus aria-hidden="true" size={14} className="ml-auto shrink-0 text-ink-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
+                            <Add aria-hidden="true" size={14} className="ml-auto shrink-0 text-ink-3 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100" />
                           </span>
                           <span className="line-clamp-2 t-caption text-ink-3">{entry.description}</span>
                           {entry.inputTypes.length || entry.outputTypes.length ? <span className="truncate t-mono-micro text-ink-3">{entry.inputTypes.join(", ") || "none"} → {entry.outputTypes.join(", ") || "none"}</span> : null}
@@ -927,7 +929,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
                             <Field label={contract === "input" ? "Sample payload" : "Sample output"} htmlFor={`${contract}-sample`}>
                               <Textarea id={`${contract}-sample`} className="font-mono" value={def.samplePayload ?? ""} onChange={(e) => updateNodeDefinition(selectedNode.id, (current) => ({ ...current, [contract]: { ...current[contract], samplePayload: e.target.value } }))} />
                             </Field>
-                            <SectionLabel action={<Button size="xs" variant="secondary" onClick={() => addDefinitionField(contract)}><Plus aria-hidden="true" />Add field</Button>}>Fields</SectionLabel>
+                            <SectionLabel action={<Button size="xs" variant="secondary" onClick={() => addDefinitionField(contract)}><Add aria-hidden="true" />Add field</Button>}>Fields</SectionLabel>
                             {def.fields.length === 0 ? <Quiet>No fields yet.</Quiet> : null}
                             {def.fields.map((field) => (
                               <ObjectRow key={field.id} className="gap-2">
@@ -1090,7 +1092,8 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
                     className="flex items-center gap-1"
                     onSubmit={async (event) => {
                       event.preventDefault();
-                      await fetch(`/api/systems/${systemId}/versions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: versionName }) });
+                      const saved = await fetch(`/api/systems/${systemId}/versions`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name: versionName }) });
+                      if (saved.ok) chime(Checkmark);
                       reload();
                     }}
                   >

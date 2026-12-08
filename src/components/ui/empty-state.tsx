@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { EmptyArt, type EmptyArtKind } from "@/components/ui/empty-art";
-import { TriangleAlert, type LucideIcon } from "@/components/ui/icon";
+import { Warning } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 /* ==========================================================================
@@ -25,7 +26,7 @@ const VARIANT_ART: Record<Exclude<EmptyVariant, "error">, EmptyArtKind> = {
 
 export interface EmptyStateProps {
   /** Overrides the variant's default glyph with the object's own type marker. */
-  icon?: LucideIcon;
+  icon?: JiggiconComponent;
   /** Names the object and its verb: `No revisions yet`, `No agent keys issued`. */
   title: string;
   /** What will appear here and why. For `error`, the id in `t-mono-hash`. */
@@ -66,7 +67,7 @@ export function EmptyState({
   titleAs: Title = "p",
   className,
 }: EmptyStateProps): ReactNode {
-  const ErrorGlyph: LucideIcon = icon ?? TriangleAlert;
+  const ErrorGlyph: JiggiconComponent = icon ?? Warning;
   return (
     <div
       className={cn(

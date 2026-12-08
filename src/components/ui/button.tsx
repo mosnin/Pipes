@@ -3,6 +3,7 @@
 import { Slot, Slottable } from "@radix-ui/react-slot";
 import { cva } from "class-variance-authority";
 import { useEffect, useRef, type ComponentProps, type ReactNode } from "react";
+import { SpinnerArc } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 
 /**
@@ -130,28 +131,20 @@ export function Button({
 }
 
 /**
- * 14px, 2px stroke, a 270° arc, 700ms linear (§7.3). The timing is set inline
+ * 14px, the spinner-arc icon, 700ms linear (§7.3). The timing is set inline
  * because an inline declaration reliably outranks the `animation` shorthand that
  * `animate-spin` emits whichever order the utility layer lands in; the reduced
  * motion block in globals.css still wins over it, since that uses `!important`.
  */
 function Spinner(): ReactNode {
   return (
-    <svg
+    <SpinnerArc
       data-spinner=""
       aria-hidden="true"
-      viewBox="0 0 14 14"
-      fill="none"
+      animate="none"
       className="size-[14px] shrink-0 animate-spin"
       style={{ animationDuration: "700ms", animationTimingFunction: "linear" }}
-    >
-      <path
-        d="M13 7A6 6 0 1 0 7 13"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-      />
-    </svg>
+    />
   );
 }
 

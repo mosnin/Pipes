@@ -1,7 +1,8 @@
 "use client";
 
-import type { LucideIcon } from "@/components/ui/icon";
-import { X } from "@/components/ui/icon";
+import { Dismiss } from "@/components/ui/icon";
+import type { JiggiconComponent } from "@/components/ui/icon";
+
 import Link from "next/link";
 import {
   Children,
@@ -29,7 +30,7 @@ export interface FilterChipProps {
   active?: boolean;
   /** Rendered as part of the label, in parentheses, one text tier lighter. */
   count?: number;
-  icon?: LucideIcon;
+  icon?: JiggiconComponent;
   /** Status-filter variant: a 6px mark-coloured dot — the only hue a chip carries. */
   dot?: SignalRole;
   children: ReactNode;
@@ -164,7 +165,7 @@ export function FilterChip({
             active ? "hover:bg-ink-inverse/20" : "hover:bg-state-active",
           )}
         >
-          <X aria-hidden="true" className="size-[12px]" strokeWidth={1.25} />
+          <Dismiss aria-hidden="true" className="size-[12px]" strokeWidth={1.25} />
         </button>
       </span>
     );
