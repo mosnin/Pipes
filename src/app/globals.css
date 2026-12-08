@@ -37,6 +37,9 @@
   --duration-medium: 350ms;
   --duration-slow: 500ms;
   --shadow-panel-v: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 1px 2px rgb(0 0 0 / 0.04);
+  /* The view card's lit top edge and the grouped-list row hover. */
+  --shadow-lit-v: inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --row-hover-v: rgb(0 0 0 / 0.022);
   --shadow-pill-v: var(--elev-thumb);
   --shadow-float-v: var(--elev-2);
   --shadow-modal-v: var(--elev-3);
@@ -232,6 +235,8 @@
 :root.dark {
   --sky: #4cc3f7;
   --shadow-panel-v: 0 0 0 0.5px rgb(255 255 255 / 0.04);
+  --shadow-lit-v: inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --row-hover-v: rgb(255 255 255 / 0.025);
   /* The reference's dark theme: one near-black ground for page, rail and
      card alike, with alpha-white lines doing the separating. */
   --surface-canvas: #1c1c1c;
@@ -371,6 +376,8 @@
   --color-sky: var(--sky);
   --color-seg-pill: var(--segment-thumb);
   --shadow-panel: var(--shadow-panel-v);
+  --shadow-lit: var(--shadow-lit-v);
+  --color-row-hover: var(--row-hover-v);
   --shadow-pill: var(--shadow-pill-v);
   --shadow-float: var(--shadow-float-v);
   --shadow-modal: var(--shadow-modal-v);
@@ -1294,3 +1301,45 @@ dialog.t-modal[open]::backdrop {
 .tst-viewport.tst-viewport .tst-close:hover { background: var(--surface-selected); }
 .tst-viewport.tst-viewport .tst-action:focus-visible,
 .tst-viewport.tst-viewport .tst-close:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* The shell and grouped lists, as in Podium. Adapted from yoji (Apache-2.0); see NOTICE.
+   The sidebar slides in once; a group folds by animating its rows' track to
+   zero (the one non-transform property here, because a fold has to give its
+   height back); the chevron turns a quarter; loading bars shimmer. */
+.shell-side {
+  animation: shell-side-in var(--duration-fast) var(--ease-podium-out) both;
+}
+@keyframes shell-side-in {
+  from { opacity: 0; transform: translateX(-12px); }
+}
+.group-rows {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-fast) var(--ease-podium-out);
+}
+.group-rows > div {
+  min-height: 0;
+  overflow: hidden;
+}
+.group-folded .group-rows {
+  grid-template-rows: 0fr;
+}
+.group-chevron {
+  transition: transform var(--duration-quick) var(--ease-podium-out);
+}
+.group-folded .group-chevron {
+  transform: rotate(-90deg);
+}
+.t-skel {
+  background: linear-gradient(90deg, var(--color-muted) 0%, var(--color-inset) 50%, var(--color-muted) 100%);
+  background-size: 200% 100%;
+  animation: t-skel 1.4s linear infinite;
+}
+@keyframes t-skel {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .shell-side, .t-skel { animation: none; }
+  .group-rows, .group-chevron { transition: none; }
+}

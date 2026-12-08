@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
-import { ChevronRight, Dashboard, Navigation, Search } from "@/components/ui/icon";
+import { ChevronRight, Navigation, Search } from "@/components/ui/icon";
 import { findNavItem } from "@/components/shell/nav-config";
 import { cn } from "@/lib/utils";
 
@@ -47,14 +47,16 @@ function useWorkflowName(systemId: string | undefined): string | null {
   return (name?.id === systemId ? name.name : null) ?? workflowNames.get(systemId) ?? null;
 }
 
-/** Podium's slim page bar: a 50px strip with the section icon and the breadcrumb as its title. */
+/**
+ * Podium's view header: a 52px bar at the top of the view card, the breadcrumb as its title (14px medium, the earlier
+ * crumbs muted before it, standing as the subtitle). No section icon. Adapted from yoji (Apache-2.0); see NOTICE.
+ */
 export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () => void }): ReactNode {
   const pathname = usePathname();
   const match = findNavItem(pathname);
   const systemId = pathname.startsWith("/systems/") ? pathname.split("/").filter(Boolean)[1] : undefined;
   const workflowName = useWorkflowName(systemId);
   const crumbs: Crumb[] = [];
-  let Icon = Dashboard;
 
   if (pathname.startsWith("/systems/")) {
     const segments = pathname.split("/").filter(Boolean);
@@ -65,15 +67,12 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
         : { label: segments[1] ?? "Workflow", href: `/systems/${segments[1]}`, mono: true }
     );
     if (segments[2]) crumbs.push({ label: SYSTEM_SECTIONS[segments[2]] ?? deslugify(segments[2]) });
-    Icon = findNavItem("/dashboard")?.item.icon ?? Icon;
   } else if (pathname.startsWith("/runs/") && match) {
     // A single run: Runs, then the run's id, which is an identifier and set in mono.
     const runId = pathname.split("/").filter(Boolean)[1];
-    Icon = match.item.icon;
     crumbs.push({ label: match.item.label, href: match.item.href });
     if (runId) crumbs.push({ label: decodeURIComponent(runId), mono: true });
   } else if (match) {
-    Icon = match.item.icon;
     if (match.group) crumbs.push({ label: match.group });
     crumbs.push({ label: match.item.label, href: match.item.href });
   } else {
@@ -81,7 +80,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
   }
 
   return (
-    <header className="workspace-topbar flex h-[50px] shrink-0 items-center gap-2.5 border-b border-border px-3 md:px-5">
+    <header className="workspace-topbar flex h-13 shrink-0 items-center gap-2.5 border-b border-border px-3 md:pl-6 md:pr-3.5 md:max-[980px]:pl-4 md:max-[980px]:pr-2.5">
       <button
         type="button"
         onClick={onMenu}
@@ -90,9 +89,6 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       >
         <Navigation className="size-[18px]" />
       </button>
-      <span aria-hidden="true" className="hidden shrink-0 text-muted-foreground md:flex">
-        <Icon className="size-[16px]" strokeWidth={1.6} />
-      </span>
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center">
           {crumbs.map((crumb, index) => {
@@ -103,12 +99,12 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
                 {crumb.href && !isLast ? (
                   <Link
                     href={crumb.href}
-                    className={cn("truncate rounded-lg text-[15px] text-muted-foreground transition-colors duration-150 hover:text-foreground", crumb.mono && "font-mono text-[13px]")}
+                    className={cn("truncate rounded-lg text-[14px] text-muted-foreground transition-colors duration-150 hover:text-foreground", crumb.mono && "font-mono text-[13px]")}
                   >
                     {crumb.label}
                   </Link>
                 ) : (
-                  <span aria-current={isLast ? "page" : undefined} className={cn("truncate text-[15px] font-medium tracking-[-0.01em] text-foreground", crumb.mono && "font-mono text-[13px]")}>
+                  <span aria-current={isLast ? "page" : undefined} className={cn("truncate text-[14px] font-medium tracking-[-0.02em] text-foreground", crumb.mono && "font-mono text-[13px]")}>
                     {crumb.label}
                   </span>
                 )}

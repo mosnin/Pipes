@@ -37,13 +37,14 @@ moments and places where work begins; that restraint is what makes them land.
 
 | Trait | How Pipes does it |
 |---|---|
-| Panels float on a canvas | Sidebar and main view are two 14px-radius panels with a hairline border on a `#f5f5f5` canvas (`#1c1c1c` dark), 6px apart. They go edge to edge on phones. |
-| Quiet sidebar | 256px wide. 30px rows on a 32px pitch, 13px medium text, 15px icons at a 1.7 stroke with a 9px gap, `muted` fill when current. Section labels are 13px regular, sentence case. Titled sections carry the hook rail. |
+| One card in a window | The window is the canvas (`#f5f5f5`, `#1c1c1c` dark). The sidebar sits straight on it with no card behind it; the view is one inset card: 8px from the window's top, right and bottom edges, 14px corners concentric with the window's, a hairline and a lit top edge (`shadow-lit`). Phones drop the inset. This is Podium's structure, set by the owner, and outranks the earlier two-panel layout. |
+| Quiet sidebar | 236px wide, 200px under 1240px, the rail under 980px. 10px side padding. 30px rows, 13px medium text, 16px icons at a 1.7 stroke with a 10px gap, `muted` fill when current. Section labels are 12px medium, sentence case, 20px above and 6px below. Titled sections carry the hook rail. The foot holds Protocol, Docs and the theme toggle, then a 44px account row (avatar, name, workspace) that opens the workspace menu upward. |
 | Workspace switcher | Gradient logo square, name, `ChevronsUpDown`; search and collapse on the right. The menu holds the account, the workspace and its plan, invite, billing and sign out. |
-| Collapsed rail | 56px of icons. The workflow editor always opens on the rail, for canvas room. The choice is saved as `pipes.sidebar`. |
+| Collapsed rail | 84px of icons on the canvas, no card. The workflow editor always opens on the rail, for canvas room. The choice is saved as `pipes.sidebar`. |
 | Phones | The sidebar becomes a drawer behind a menu button in the page bar; it closes on navigation. |
-| Slim page bar | 50px bar with a 16px section icon and the breadcrumb as a 15px title. |
+| View header | 52px bar at the top of the view card, the breadcrumb as a 14px title with the earlier crumbs muted before it. No section icon. |
 | Page intro | The body opens with a 26px medium title and one 15px muted sentence (`PageHeader`). |
+| Grouped lists | `ui/group-list.tsx` (`GroupList`, `Group`, `GroupRow`, `MetaPill`, `GroupSkeleton`), as in Podium: groups under 36px sticky headers (a gutter chevron that folds them, a 13px medium title, a faint count, add and hide on hover), 40px full-bleed rows with a 2.2% hover tint (`bg-row-hover`), the title as the row's link, meta as 22px outlined pills, a value and actions on the right, lists stopping at 1100px. Hidden groups wait in a tray. The workflows page uses it (Favorites, Workflows or Archived, Start from a template); `ui/grouped-list.tsx` stays the inset list for short settings groups. |
 | Measures | 40px above the body on desktop. `PageShell measure="page"` is `max-w-5xl`, `prose` is `max-w-3xl`. |
 
 `src/components/shell/app-shell.tsx` builds the chassis,
@@ -281,6 +282,12 @@ Tokens and classes come from Podium's `styles.css`:
   1 to 3px blur. Only transform, opacity and filter animate.
 - Classes: `press`, `t-enter`, `t-stagger`, `t-pop`, `t-toast`, `t-shimmer`,
   `live-dot`. The done check is the checkmark-circle icon's own motion.
+- Shell and grouped lists, as in Podium: `shell-side` (the sidebar and rail
+  slide 12px in on `--duration-fast`), `group-rows` and `group-chevron` (a
+  fold animates `grid-template-rows` to zero, the one non-transform property,
+  because a fold has to give its height back; the chevron turns on
+  `--duration-quick`), `t-skel` (the 1.4s loading shimmer). Grouped rows do
+  not stagger.
 - Everything collapses under `prefers-reduced-motion`.
 
 ## Iconography

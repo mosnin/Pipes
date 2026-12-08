@@ -33,3 +33,12 @@ copied from the Podium app by the same owner.
 - Workflow memory (src/domain/memory) takes its model of facts with validity
   times and provenance from Graphiti (https://github.com/getzep/graphiti,
   Apache-2.0) and gbrain; no code is copied.
+- The app shell structure (a window holding a bare sidebar and one inset view
+  card), the view header and the grouped lists in
+  src/components/ui/group-list.tsx, src/components/shell/app-shell.tsx,
+  src/components/shell/nav-sidebar.tsx,
+  src/components/shell/topbar.tsx and src/app/globals.css are adapted, through
+  Podium, from a reference under the Apache License 2.0, whose NOTICE reads:
+  "Copyright 2026 Firecrawl. This product includes software developed at
+  Firecrawl." Pipes keeps its own tokens, type, colours and motion. Firecrawl
+  does not endorse Pipes.

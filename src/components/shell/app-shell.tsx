@@ -29,12 +29,15 @@ function readCollapsed(): boolean {
 }
 
 /**
- * Podium's chassis: two panels floating on the canvas, 6px apart. The sidebar
- * on the left (or its 56px rail when collapsed) and the main panel on the
- * right, each with 14px corners and a hairline. On phones both go edge to
- * edge and the sidebar becomes a drawer.
+ * Podium's chassis: a window holding a bare sidebar and one inset card. The
+ * sidebar (236px, 200px under 1240px, the 84px rail under 980px or when
+ * collapsed) sits straight on the canvas with no card behind it; the view is
+ * one card inset 8px from the window's top, right and bottom edges, 14px
+ * corners concentric with the window's, a hairline and a lit top edge. On
+ * phones the card goes edge to edge and the sidebar becomes a drawer.
  *
  * The workflow editor starts on the rail, because the canvas needs the room.
+ * Adapted from yoji (Apache-2.0); see NOTICE.
  */
 export function ClientAppShell({
   user,
@@ -77,15 +80,15 @@ export function ClientAppShell({
         >
           Skip to content
         </a>
-        <div className="flex h-dvh gap-1.5 overflow-hidden bg-canvas p-1.5 max-md:gap-0 max-md:p-0">
-          {collapsed ? (
-            <NavRail
-              workspaceLabel={workspaceLabel}
-              isAdmin={isAdmin}
-              onExpand={() => setCollapsed(false)}
-              onSearch={search.open}
-            />
-          ) : null}
+        <div className="flex h-dvh overflow-hidden bg-canvas">
+          {/* The rail stands in for the sidebar when collapsed, and between phone and 980px wide. */}
+          <NavRail
+            className={collapsed ? undefined : "min-[981px]:hidden"}
+            workspaceLabel={workspaceLabel}
+            isAdmin={isAdmin}
+            onExpand={() => setCollapsed(false)}
+            onSearch={search.open}
+          />
           {/* Collapsed on desktop still needs the drawer on phones, so the full sidebar renders whenever the drawer is open. */}
           {!collapsed || drawer ? (
             <NavSidebar
@@ -99,10 +102,10 @@ export function ClientAppShell({
               onCloseDrawer={() => setDrawer(false)}
             />
           ) : null}
-          <div className="workspace-canvas flex min-w-0 flex-1 flex-col overflow-hidden rounded-[14px] border border-border bg-background max-md:rounded-none max-md:border-0">
+          <div className="workspace-canvas my-2 mr-2 flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-border bg-background shadow-lit max-md:m-0 max-md:rounded-none max-md:border-0 max-md:shadow-none">
             <Suspense
               fallback={
-                <div className="h-[50px] shrink-0 border-b border-border" />
+                <div className="h-13 shrink-0 border-b border-border" />
               }
             >
               <Topbar onMenu={() => setDrawer(true)} onSearch={search.open} />

@@ -61,12 +61,15 @@ export function WorkspaceLogo({ name, size = 18 }: { name: string; size?: number
   );
 }
 
-/** Sidebar rows, measured from Podium: 30px on a 32px pitch, 13px medium, 15px icons, a soft fill when current. */
+/**
+ * Sidebar rows, as in Podium: 30px, 13px medium, 16px icons 10px from the label, a soft fill when current.
+ * Adapted from yoji (Apache-2.0); see NOTICE.
+ */
 const rowBase =
-  "press group flex h-[30px] w-full items-center gap-[9px] rounded-lg px-[9px] text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
+  "press group flex h-[30px] w-full items-center gap-2.5 rounded-lg px-2 text-left text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-accent/50";
 const rowCls = (active: boolean) =>
   cn(rowBase, active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground");
-const iconCls = "size-[15px] shrink-0 stroke-[1.7]";
+const iconCls = "size-4 shrink-0 stroke-[1.7]";
 
 const APPROVALS_POLL_MS = 30_000;
 
@@ -100,10 +103,10 @@ function NavRow({ item, pathname, count }: { item: NavItem; pathname: string; co
 
 function Section({ title, children }: { title?: string; children: ReactNode }): ReactNode {
   return (
-    <section className={title ? "mt-[22px]" : undefined}>
+    <section>
       {title ? (
-        <div className="mb-[5px] flex h-5 items-center pl-[9px]">
-          <h2 className="text-[13px] font-normal text-muted-foreground">{title}</h2>
+        <div className="flex items-center px-2 pb-1.5 pt-5">
+          <h2 className="text-[12px] font-medium text-muted-foreground">{title}</h2>
         </div>
       ) : null}
       {/* Titled sections get the hook rail, tying each row to its section; the top group stays plain, as in Podium. */}
@@ -133,11 +136,11 @@ function ThemeButton({ className }: { className?: string }): ReactNode {
 }
 
 /** The workspace switcher: logo, name, chevrons; the menu holds the account and sign out. */
-function WorkspaceMenu({ user, workspaceLabel, plan, children }: { user: ShellUser; workspaceLabel: string; plan: string; children: ReactNode }): ReactNode {
+function WorkspaceMenu({ user, workspaceLabel, plan, up, children }: { user: ShellUser; workspaceLabel: string; plan: string; up?: boolean; children: ReactNode }): ReactNode {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-[232px]">
+      <DropdownMenuContent align="start" side={up ? "top" : "bottom"} className="w-[232px]">
         <div className="flex items-center gap-2 px-2 pb-2 pt-1">
           <span className="flex size-6 shrink-0 overflow-hidden rounded-full">
             <Avatar label={user.name} kind="human" imageUrl={null} size={24} />
@@ -182,7 +185,7 @@ function WorkspaceMenu({ user, workspaceLabel, plan, children }: { user: ShellUs
   );
 }
 
-/** Podium's sidebar: a 256px panel floating on the canvas. On phones it becomes a drawer. */
+/** Podium's sidebar: 236px (200px under 1240px) straight on the canvas, no card behind it. Under 980px the rail takes its place; on phones it becomes a drawer. */
 export function NavSidebar({
   user,
   workspaceLabel,
@@ -205,13 +208,13 @@ export function NavSidebar({
       <aside
         aria-label="Sidebar"
         className={cn(
-          "flex w-[256px] shrink-0 flex-col overflow-hidden rounded-[14px] border border-border bg-sidebar pt-[15px]",
+          "shell-side flex w-[236px] shrink-0 flex-col overflow-hidden px-2.5 pb-2.5 pt-4 max-[1240px]:w-[200px] md:max-[980px]:hidden",
           drawerOpen
-            ? "max-md:fixed max-md:inset-y-2 max-md:left-2 max-md:z-40 max-md:shadow-float max-md:[animation:t-enter_350ms_var(--ease-drawer)_both]"
+            ? "max-md:fixed max-md:inset-y-2 max-md:left-2 max-md:z-40 max-md:w-[272px] max-md:rounded-[14px] max-md:bg-canvas max-md:shadow-float max-md:[animation:t-enter_350ms_var(--ease-drawer)_both]"
             : "max-md:hidden"
         )}
       >
-        <div className="relative flex h-[22px] items-center gap-1 pl-[14px] pr-[10px]">
+        <div className="relative flex h-9 items-center gap-1 pl-2 pr-0.5">
           <WorkspaceMenu user={user} workspaceLabel={workspaceLabel} plan={plan}>
             <button type="button" className="press -ml-1 flex min-w-0 items-center gap-[7px] rounded-lg px-1 py-0.5 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-accent/50">
               <WorkspaceLogo name={workspaceLabel} />
@@ -241,7 +244,7 @@ export function NavSidebar({
           </div>
         </div>
 
-        <nav aria-label="Pipes" className="min-h-0 flex-1 overflow-y-auto px-3 pb-3 pt-5">
+        <nav aria-label="Pipes" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-3 pt-3">
           {navGroupsFor(isAdmin).map((group, index) => (
             <Section key={group.label ?? `group-${index}`} title={group.label}>
               {index === 0 ? <GetStartedRow rowClassName={rowCls} /> : null}
@@ -252,7 +255,7 @@ export function NavSidebar({
           ))}
         </nav>
 
-        <div className="flex items-center gap-0.5 px-3 pb-[14px] pt-1">
+        <div className="flex items-center gap-0.5 pb-1">
           {FOOTER_ITEMS.map((item) => {
             const active = isActive(item, pathname);
             return (
@@ -261,7 +264,7 @@ export function NavSidebar({
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "press flex h-7 items-center rounded-lg px-[9px] text-[13px] font-medium",
+                  "press flex h-7 items-center rounded-lg px-2 text-[13px] font-medium",
                   active ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/60 hover:text-foreground"
                 )}
               >
@@ -271,13 +274,25 @@ export function NavSidebar({
           })}
           <ThemeButton className="ml-auto" />
         </div>
+        {/* The account row: who you are and where, opening the same menu as the switcher, upward. */}
+        <WorkspaceMenu user={user} workspaceLabel={workspaceLabel} plan={plan} up>
+          <button type="button" className="press flex h-11 w-full min-w-0 items-center gap-2.5 rounded-lg px-2 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-accent/50">
+            <span className="flex size-7 shrink-0 overflow-hidden rounded-full">
+              <Avatar label={user.name} kind="human" imageUrl={null} size={28} />
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block truncate text-[13px] font-medium text-foreground">{user.name}</span>
+              <span className="block truncate text-[12px] text-muted-foreground">{workspaceLabel}</span>
+            </span>
+          </button>
+        </WorkspaceMenu>
       </aside>
     </>
   );
 }
 
-/** The sidebar folded to a 56px rail of icons. The editor starts here, for canvas room. */
-export function NavRail({ workspaceLabel, isAdmin, onExpand, onSearch }: { workspaceLabel: string; isAdmin: boolean; onExpand: () => void; onSearch: () => void }): ReactNode {
+/** The sidebar folded to an 84px rail of icons on the canvas. The editor starts here, for canvas room. */
+export function NavRail({ workspaceLabel, isAdmin, onExpand, onSearch, className }: { workspaceLabel: string; isAdmin: boolean; onExpand: () => void; onSearch: () => void; className?: string }): ReactNode {
   const pathname = usePathname();
   const railCls = (active: boolean) =>
     cn(
@@ -286,7 +301,7 @@ export function NavRail({ workspaceLabel, isAdmin, onExpand, onSearch }: { works
     );
   const groups = navGroupsFor(isAdmin);
   return (
-    <nav aria-label="Sidebar" className="flex w-[56px] shrink-0 flex-col items-center gap-[2px] overflow-y-auto rounded-[14px] border border-border bg-sidebar py-[18px] max-md:hidden">
+    <nav aria-label="Sidebar" className={cn("shell-side flex w-21 shrink-0 flex-col items-center gap-[2px] overflow-y-auto pb-2.5 pt-4 max-md:hidden", className)}>
       <button type="button" onClick={onExpand} className="press group relative mb-2 flex size-9 shrink-0 items-center justify-center rounded-lg hover:bg-muted" aria-label="Expand sidebar" title="Expand sidebar">
         <span className="group-hover:hidden">
           <WorkspaceLogo name={workspaceLabel} size={22} />
