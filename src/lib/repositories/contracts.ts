@@ -54,6 +54,11 @@ export interface UsersRepository {
   provision(identity: ProvisionIdentity): Promise<AppContext>;
   findByEmail(email: string): Promise<{ id: string; email: string; name: string } | null>;
   rename(externalId: string, name: string): Promise<void>;
+  /**
+   * The Admetos subject this user's account is linked to (Sign in with Admetos, or account linking at
+   * a first Admetos sign-in), for the configured issuer; null when unlinked, erased, or Admetos is off.
+   */
+  admetosSubject(userId: string): Promise<string | null>;
 }
 
 export interface WorkspacesRepository {

@@ -9,7 +9,7 @@ import type { AppContext } from "@/lib/repositories/contracts";
 import { createRunService } from "@/domain/runs/service";
 import { buildEnvelope } from "@/lib/admetos/events-contract";
 import { systemEnvelope } from "@/lib/admetos/events";
-import { RULE_IDS, runConformance } from "../support/admetos-conformance/index.js";
+import { LINKED_SUBJECT, RULE_IDS, runConformance } from "../support/admetos-conformance/index.js";
 import { admetosAgent, correctionRepos, finishedRun, person, refundFlow } from "../support/run-corrections";
 
 // Pipes' own vendored copy of the Admetos conformance kit (scripts/vendor-admetos-conformance.mjs),
@@ -53,7 +53,7 @@ describe("the Admetos conformance kit", () => {
     expect((await toolsList("agent")).length).toBe((await toolsList("user")).length);
   });
 
-  it("passes the claim and object event rules over a run a person really marked wrong", async () => {
+  it("passes the claim, object event and linked grader rules over a run a person really marked wrong", async () => {
     const { repos, events } = correctionRepos(refundFlow);
     const runs = createRunService(repos);
     const run = await finishedRun(admetosAgent, runs);
@@ -61,8 +61,16 @@ describe("the Admetos conformance kit", () => {
     const ORG = "org_conformance1";
     const claims = await Promise.all(events.map((e) => buildEnvelope(e, ORG, "wks")));
     const system = await systemEnvelope("system.created", { id: "sys", workspaceId: "wks", name: "Refunds" }, { orgOf: async () => ORG });
-    const { results } = await runConformance({ manifest, claimEvents: async () => claims, objectEvents: async () => [system!, ...claims] });
-    const rules = ["claims.events-valid", "objects.events-name-their-record"];
+    // A person whose account is linked to Admetos grades as their Admetos subject (ADR 0061).
+    const linkedPersonClaimEvents = async (subject: string) => {
+      const linked = correctionRepos(refundFlow, { [person.userId]: subject });
+      const linkedRuns = createRunService(linked.repos);
+      await linkedRuns.markWrong(person, (await finishedRun(admetosAgent, linkedRuns)).id);
+      return Promise.all(linked.events.map((e) => buildEnvelope(e, ORG, "wks")));
+    };
+    const { results } = await runConformance({ manifest, claimEvents: async () => claims, objectEvents: async () => [system!, ...claims], linkedPersonClaimEvents });
+    const rules = ["claims.events-valid", "objects.events-name-their-record", "claims.linked-person-graded-by-subject"];
+    expect(LINKED_SUBJECT).toMatch(/^usr_/);
     const ran = results.filter((r) => rules.includes(r.id));
     expect(ran.map((r) => r.id).sort()).toEqual([...rules].sort());
     for (const r of ran) expect({ id: r.id, ok: r.ok, detail: r.detail }).toEqual({ id: r.id, ok: true, detail: undefined });

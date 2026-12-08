@@ -9,7 +9,7 @@ import type { RunEvent } from "@/domain/rails/types";
 import { cancelRun, completeStep, decideApproval, describeCurrentStep, findStartNode, isTerminal, markRunWrong, RunError, startRun } from "@/domain/runs/engine";
 import { drainSoon } from "@/lib/admetos/events";
 import type { RecordChange } from "@/lib/admetos/events-contract";
-import { runCorrection } from "./correction";
+import { runAgent, runCorrection } from "./correction";
 import type { Actor, CurrentStep, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { createUsageService, type UsageReporter } from "@/domain/usage/service";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -389,7 +389,8 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         const at = new Date().toISOString();
         const by = actorFor(ctx, input.actorLabel);
         const after = markRunWrong(before, by, at);
-        const correction = runCorrection(before, by, at);
+        // Who the person is at Admetos comes from Pipes' own identity link, never from the request.
+        const correction = runCorrection(before, by, at, runAgent(before) ? await repos.users.admetosSubject(ctx.userId) : null);
         const saved = await commitRun(before, after, [{ type: "run.marked_wrong", at, actor: by, data: {} }], [], correction ? [correction] : []);
         if (!saved) continue;
         if (correction) void drainSoon();

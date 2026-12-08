@@ -33,6 +33,24 @@ describe("a run marked wrong", () => {
     expect(replay(stored.snapshot, journal)).toEqual(stored);
   });
 
+  it("is graded by the person's Admetos subject when their account is linked (ADR 0061)", async () => {
+    const { repos, events } = correctionRepos(refundFlow, { usr_1: "usr_ada0000001" });
+    const runs = createRunService(repos);
+    const run = await finishedRun(admetosAgent, runs);
+    await runs.markWrong(person, run.id);
+    expect(events[0]!.data).toMatchObject({ verdict: { grader: { kind: "person", id: "usr_ada0000001" } } });
+    // The run itself still records the Pipes user: the subject is only how Admetos names them.
+    expect((await runs.get(person, run.id)).markedWrong?.by).toMatchObject({ type: "user", id: "usr_1" });
+  });
+
+  it("never takes a stored value that is not an Admetos subject for one", async () => {
+    const { repos, events } = correctionRepos(refundFlow, { usr_1: "admetos|usr_ada0000001" });
+    const runs = createRunService(repos);
+    const run = await finishedRun(admetosAgent, runs);
+    await runs.markWrong(person, run.id);
+    expect(events[0]!.data).toMatchObject({ verdict: { grader: { kind: "person", id: "urn:admetos:pipes:member:usr_1" } } });
+  });
+
   it("is marked once: a second mark is refused and publishes nothing", async () => {
     const { repos, events } = correctionRepos(refundFlow);
     const runs = createRunService(repos);

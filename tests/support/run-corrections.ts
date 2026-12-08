@@ -7,8 +7,11 @@ import type { AppContext, RepositorySet, StoredDocument } from "@/lib/repositori
 // Runs an agent finished and a person marked wrong (src/domain/runs/correction.ts), for the
 // corrections tests and the conformance kit.
 
-/** An in-memory store with Convex's commit semantics that keeps the Admetos events each commit carries. */
-export function correctionRepos(snapshot: WorkflowSnapshot) {
+/**
+ * An in-memory store with Convex's commit semantics that keeps the Admetos events each commit carries.
+ * `links` maps a user id to the Admetos subject their account is linked to (`users.admetosSubject`).
+ */
+export function correctionRepos(snapshot: WorkflowSnapshot, links: Record<string, string> = {}) {
   const docs = new Map<string, StoredDocument<any>>();
   const events: RecordChange[] = [];
   const key = (kind: string, id: string) => `${kind}/${id}`;
@@ -42,6 +45,11 @@ export function correctionRepos(snapshot: WorkflowSnapshot) {
     systems: {
       async getBundle() {
         return { system: { id: "sys", workspaceId: "wks", name: "Refunds" }, nodes: snapshot.nodes.map((n) => ({ ...n })), pipes: snapshot.pipes.map((p) => ({ ...p })), versions: [] };
+      }
+    },
+    users: {
+      async admetosSubject(userId: string) {
+        return links[userId] ?? null;
       }
     },
     audits: { async add() {} }

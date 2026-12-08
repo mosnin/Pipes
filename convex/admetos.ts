@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { mutation } from "./lib";
+import { mutation, query } from "./lib";
 import { v } from "convex/values";
 import {
   ACCOUNTS_ACTOR_ID,
@@ -15,6 +15,7 @@ import {
   type AdmetosRepo
 } from "../src/lib/admetos/core";
 import { membershipChangeApplies } from "../src/lib/admetos/membership";
+import { linkedSubject } from "../src/lib/admetos/person-grader";
 
 // Sign in with Admetos, server side. Like every function here, these are for
 // the Next.js server only: `mutation` from ./lib requires the server key. The
@@ -409,5 +410,20 @@ export const forgetAdmetosSubscription = mutation({
   handler: async (ctx, args) => {
     const rows = await ctx.db.query("admetos_subscriptions").withIndex("by_org", (q) => q.eq("orgId", args.orgId)).take(100);
     for (const r of rows) if (r.subscriptionId === args.subscriptionId) await ctx.db.delete(r._id);
+  }
+});
+
+/**
+ * The Admetos subject a Pipes user's account is linked to for `issuer`, or null (unlinked, erased,
+ * or no such user). Who a person is when they grade an agent's work (Admetos ADR 0061).
+ */
+export const admetosSubjectOfUser = query({
+  args: { userId: v.string(), issuer: v.string() },
+  handler: async (ctx, { userId, issuer }) => {
+    const id = ctx.db.normalizeId("users", userId);
+    const user = id ? await ctx.db.get(id) : null;
+    if (!user) return null;
+    const rows = await ctx.db.query("admetos_identities").withIndex("by_external", (q) => q.eq("externalId", user.externalId)).collect();
+    return linkedSubject(rows, issuer);
   }
 });

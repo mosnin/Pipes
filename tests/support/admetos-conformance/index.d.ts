@@ -15,6 +15,7 @@ export interface AppUnderTest {
   objectEvents?: () => Promise<unknown[]>;
   /** Envelopes of every claim type the manifest publishes, as the app really builds them. */
   claimEvents?: () => Promise<unknown[]>;
+  linkedPersonClaimEvents?: (subject: string) => Promise<unknown[]>;
   notApplicable?: Record<string, string>;
 }
 
@@ -26,6 +27,7 @@ export interface CheckResult {
 }
 
 export declare const RULE_IDS: readonly string[];
+export declare const LINKED_SUBJECT: string;
 
 export declare function runConformance(
   app: AppUnderTest,

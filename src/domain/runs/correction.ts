@@ -11,6 +11,7 @@
  */
 
 import { objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
+import { personGrader } from "@/lib/admetos/person-grader";
 import type { Actor, WorkflowRun } from "./types";
 
 /** Contract `CORRECTION_WINDOW_DAYS`. */
@@ -42,11 +43,14 @@ export function correctionClaimId(runId: string): string {
 
 /**
  * The `claim.graded` a run marked wrong publishes, or null when it does not count: no Admetos agent
- * did the work, the run never ended, or it was marked after the window.
+ * did the work, the run never ended, or it was marked after the window. `subject` is the Admetos
+ * subject the person's account is linked to (`users.admetosSubject`), when it is.
  */
-export function runCorrection(run: WorkflowRun, by: Actor, at: string): RecordChange | null {
+export function runCorrection(run: WorkflowRun, by: Actor, at: string, subject: string | null = null): RecordChange | null {
   const agent = runAgent(run);
   if (!agent || !run.endedAt || by.type !== "user") return null;
+  const grader = personGrader(by.id, subject);
+  if (!grader) return null;
   const workAt = Date.parse(run.endedAt);
   const markedAt = Date.parse(at);
   if (!Number.isFinite(workAt) || !Number.isFinite(markedAt) || markedAt < workAt || markedAt - workAt > CORRECTION_WINDOW_DAYS * DAY) return null;
@@ -79,8 +83,8 @@ export function runCorrection(run: WorkflowRun, by: Actor, at: string): RecordCh
         version: 1,
         claim: id,
         outcome: "refuted",
-        // Pipes' own URN for the person, never a name or an address.
-        grader: { kind: "person", id: `urn:admetos:pipes:member:${by.id}` },
+        // Their Admetos subject when linked, else Pipes' own URN for them; never a name or an address.
+        grader: { kind: "person", id: grader },
         observed: false,
         evidence: [],
         at: new Date(markedAt).toISOString()
