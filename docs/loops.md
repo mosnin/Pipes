@@ -49,7 +49,9 @@ Every head change writes an audit row (`loop.created`, `loop.version_published`,
   `propose_loop_version`, `start_loop_run` (write). There is no MCP tool that
   activates.
 - `GET /api/loops/{loopId}`, and `POST` with `action` `activate` (and an
-  optional `versionId`), `pause` or `archive`.
+  optional `versionId`), `pause` or `archive`. `activate` takes
+  `requireReplay: true` to release only a version whose replay improved on the
+  active one (docs/observed.md); without it nothing changes.
 - The loop page, `/loops/{loopId}`: the objective, the state and every version,
   with Activate and Pause for people who may.
 - Events through the Admetos outbox: `loop.created`, `loop.version_published`,

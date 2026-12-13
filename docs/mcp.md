@@ -30,8 +30,8 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 
 | Capability | Tools |
 | --- | --- |
-| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop`, the system model reads (below) (and MCP prompts) |
-| `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop), `create_model`, `update_model`, `delete_model` |
+| `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop`, `get_observed_map`, `get_replay`, the system model reads (below) (and MCP prompts) |
+| `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop), `replay_workflow_version`, `create_model`, `update_model`, `delete_model` |
 | `runs:read` | `get_current_step`, `get_run`, `list_runs` |
 | `runs:write` | `start_run`, `complete_step`, `cancel_run`, `start_loop_run` |
 | `connections:secrets` | step payloads include connection headers (never implied by `systems:write`) |
@@ -98,6 +98,11 @@ See [memory.md](memory.md).
 `create_loop` and `propose_loop_version` store a loop version as a draft;
 `start_loop_run` runs an active loop's pinned workflow version. Nothing over
 MCP activates a loop. See [loops.md](loops.md).
+
+`get_observed_map` compares a workflow's design with what its runs did;
+`replay_workflow_version` replays recorded runs through a loop version, a
+workflow version or the design now and stores the comparison, which
+`get_replay` reads. See [observed.md](observed.md).
 
 ## System models
 

@@ -653,6 +653,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           {saveState === "error" ? <Button size="xs" variant="ghost" onClick={() => { setFailed(0); design.retry(); }}>Retry save</Button> : null}
           <nav aria-label="Workflow" className="flex items-center gap-1">
             <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/runs`}>Runs</Link></Button>
+            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/observed`}>Observed</Link></Button>
             <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></Button>
             <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/memory`}>Memory</Link></Button>
             <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/rails`}>Rails</Link></Button>

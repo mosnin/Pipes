@@ -8,6 +8,13 @@ import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-co
 import { drainSoon } from "@/lib/admetos/events";
 import type { AppContext, RepositorySet, StoredDocument } from "@/lib/repositories/contracts";
 import { normalizeLoopVersion } from "./normalize";
+
+/** What a release gate is asked when a loop version is activated (src/domain/observed/service.ts). */
+export type ReleaseQuestion = {
+  loopId: string;
+  candidate: { loopVersionId: string; workflowVersionId: string };
+  active?: { loopVersionId: string; workflowVersionId: string };
+};
 import type { Loop, LoopVersion, LoopVersionContent, PinnedWorkflow, StoredWorkflowVersion } from "./types";
 
 /**
@@ -188,8 +195,12 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       throw new RunError("conflict", "The loop changed while publishing. Try again.");
     },
 
-    /** Make a version the one that runs. People with loops.manage only; never an agent. */
-    async activate(ctx: AppContext, loopId: string, versionId?: string): Promise<Loop> {
+    /**
+     * Make a version the one that runs. People with loops.manage only; never an agent. `gate` is
+     * opt-in (docs/observed.md): when given, the version's workflow must have a replay that
+     * improved on the version running now and that no verification gate failed.
+     */
+    async activate(ctx: AppContext, loopId: string, versionId?: string, options: { gate?: (systemId: string, question: ReleaseQuestion) => Promise<{ ok: true } | { ok: false; reason: string }> } = {}): Promise<Loop> {
       ensureManager(ctx);
       for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
         const loop = await head(ctx, loopId);
@@ -197,6 +208,17 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         const version = await versionDoc(ctx, loop, versionId ?? loop.latestVersionId);
         await storedWorkflow(ctx, version.content.workflow);
         if (loop.state === "active" && loop.activeVersionId === version.id) return loop;
+        if (options.gate) {
+          const active = loop.activeVersionId ? await versionDoc(ctx, loop, loop.activeVersionId) : undefined;
+          if (version.content.workflow.versionId !== active?.content.workflow.versionId) {
+            const verdict = await options.gate(loop.systemId, {
+              loopId: loop.id,
+              candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
+              ...(active ? { active: { loopVersionId: active.id, workflowVersionId: active.content.workflow.versionId } } : {})
+            });
+            if (!verdict.ok) throw new RunError("release_gate", verdict.reason);
+          }
+        }
         const at = new Date().toISOString();
         const saved = await saveHead(ctx, loop, (l) => ({ ...l, state: "active", activeVersionId: version.id, activatedBy: actorOf(ctx), activatedAt: at }), {
           events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), `${version.id}@${at}`)]

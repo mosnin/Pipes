@@ -2,6 +2,9 @@ import { createConnectionService } from "@/domain/connections/service";
 import { createDecisionService } from "@/domain/decisions/service";
 import { createDesignService } from "@/domain/design/service";
 import { createLoopService } from "@/domain/loops/service";
+import { createObservedService } from "@/domain/observed/service";
+import { graphReaderFor } from "@/lib/admetos/graph";
+import { replayGraderFromEnv } from "@/lib/poggle";
 import { createObservabilityService } from "@/domain/services/observability";
 import { createSystemGraphService } from "@/domain/services/system_graph";
 import { recallProvider } from "@/domain/memory/recall";
@@ -31,6 +34,7 @@ export function createWorkflowServices(repos: RepositorySet) {
     triggers,
     runs,
     loops: createLoopService(repos, runs),
+    observed: createObservedService(repos, runs, { graph: (workspaceId) => graphReaderFor(workspaceId), grader: () => replayGraderFromEnv() }),
     systemGraphs: createSystemGraphService(repos),
     observability: createObservabilityService(repos),
     decisions,

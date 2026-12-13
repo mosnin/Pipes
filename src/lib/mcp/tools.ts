@@ -8,6 +8,7 @@ import { ensureSystemInWorkspace } from "@/lib/api/workflow";
 import { AgentToolService } from "@/domain/services/agent_tools";
 import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
+import { summarizeReplay } from "@/domain/observed/service";
 import { MODEL_TOOLS } from "./model-tools";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -469,6 +470,48 @@ export const MCP_TOOLS: McpTool[] = [
       const loop = await ownedLoop(tc, args.loopId);
       const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
       return tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") });
+    }
+  },
+  {
+    name: "get_observed_map",
+    title: "Get the observed map",
+    description:
+      "Compare a workflow's design with what its runs actually did: visits per step, how often each route was taken, steps and routes no run ever used, hops runs made with no route in the design, and records in other apps that link to the workflow on the Admetos Graph when Pipes can read it.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      return tc.workflow.observed.map(tc.ctx, systemId);
+    }
+  },
+  {
+    name: "replay_workflow_version",
+    title: "Replay a workflow version",
+    description:
+      "Before a new version releases, replay the workflow's finished runs through it and through the version running now, with each step's recorded outcome, cost and time, and compare: completed, failed, stuck, steps reached, throughput and cost. Nothing is executed. Pass loopVersionId to replay a loop version against the loop's active one, or versionId; neither replays the design as it stands. The same inputs return the stored replay.",
+    capability: "systems:write",
+    effect: "write",
+    inputSchema: obj({ systemId: str("The workflow id."), loopVersionId: str("Optional. A loop version of this workflow to replay."), versionId: str("Optional. A workflow version id (wfv_...) to replay.") }, ["systemId"]),
+    handler: async (args, tc) => {
+      const systemId = await ownedSystem(tc, args.systemId);
+      const { replay, created } = await tc.workflow.observed.replay(tc.ctx, systemId, { loopVersionId: args.loopVersionId ? String(args.loopVersionId) : undefined, versionId: args.versionId ? String(args.versionId) : undefined });
+      return { replay: summarizeReplay(replay), created };
+    }
+  },
+  {
+    name: "get_replay",
+    title: "Get a replay",
+    description: "Get one replay: both versions' results run by run, the comparison, the verification gate's grade or why it is ungraded, and whether the version may release on it.",
+    capability: "systems:read",
+    effect: "read",
+    inputSchema: obj({ replayId: str("The replay id, from replay_workflow_version.") }, ["replayId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      const replay = await tc.workflow.observed.getReplay(tc.ctx, String(args.replayId ?? ""));
+      scope(tc, replay.systemId);
+      return replay;
     }
   },
   ...MODEL_TOOLS

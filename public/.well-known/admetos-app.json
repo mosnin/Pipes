@@ -25,6 +25,7 @@
       "org:read",
       "events:publish",
       "events:subscribe",
+      "events:read",
       "context:read",
       "context:write"
     ],
@@ -60,6 +61,10 @@
       {
         "type": "com.admetos.pipes.claim.graded",
         "description": "A person marked an agent's run wrong"
+      },
+      {
+        "type": "com.admetos.pipes.simulation.result",
+        "description": "A workflow version was replayed against recorded runs"
       }
     ],
     "subscribes": [
@@ -143,6 +148,12 @@
       "is": "claim",
       "url": "https://pipes.admetos.org/o/claim/{id}",
       "description": "A person marked an agent's run wrong"
+    },
+    {
+      "kind": "simulation",
+      "is": "run",
+      "url": "https://pipes.admetos.org/o/simulation/{id}",
+      "description": "A replay of recorded runs through a candidate workflow version"
     }
   ],
   "mcp": {
@@ -255,6 +266,28 @@
       {
         "name": "start_loop_run",
         "effect": "write"
+      },
+      {
+        "name": "get_observed_map",
+        "effect": "read"
+      },
+      {
+        "name": "replay_workflow_version",
+        "effect": "write",
+        "target": {
+          "argument": "systemId"
+        },
+        "compensation": "manual",
+        "observe": {
+          "tool": "get_replay",
+          "arguments": {
+            "replayId": "/result/replay/id"
+          }
+        }
+      },
+      {
+        "name": "get_replay",
+        "effect": "read"
       },
       {
         "name": "get_glossary",

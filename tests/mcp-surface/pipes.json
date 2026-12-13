@@ -43,6 +43,12 @@
     "get_model": {
       "readOnlyHint": true
     },
+    "get_observed_map": {
+      "readOnlyHint": true
+    },
+    "get_replay": {
+      "readOnlyHint": true
+    },
     "get_run": {
       "readOnlyHint": true
     },
@@ -79,6 +85,7 @@
     },
     "propose_loop_version": null,
     "remember": null,
+    "replay_workflow_version": null,
     "search_memory": {
       "readOnlyHint": true
     },
@@ -752,6 +759,40 @@
       "name": "get_model"
     },
     {
+      "description": "Compare a workflow's design with what its runs actually did: visits per step, how often each route was taken, steps and routes no run ever used, hops runs made with no route in the design, and records in other apps that link to the workflow on the Admetos Graph when Pipes can read it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "get_observed_map"
+    },
+    {
+      "description": "Get one replay: both versions' results run by run, the comparison, the verification gate's grade or why it is ungraded, and whether the version may release on it.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "replayId": {
+            "description": "The replay id, from replay_workflow_version.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "replayId"
+        ],
+        "type": "object"
+      },
+      "name": "get_replay"
+    },
+    {
       "description": "Get a run's status and the full record of steps taken so far.",
       "inputSchema": {
         "additionalProperties": false,
@@ -984,6 +1025,31 @@
         "type": "object"
       },
       "name": "remember"
+    },
+    {
+      "description": "Before a new version releases, replay the workflow's finished runs through it and through the version running now, with each step's recorded outcome, cost and time, and compare: completed, failed, stuck, steps reached, throughput and cost. Nothing is executed. Pass loopVersionId to replay a loop version against the loop's active one, or versionId; neither replays the design as it stands. The same inputs return the stored replay.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loopVersionId": {
+            "description": "Optional. A loop version of this workflow to replay.",
+            "type": "string"
+          },
+          "systemId": {
+            "description": "The workflow id.",
+            "type": "string"
+          },
+          "versionId": {
+            "description": "Optional. A workflow version id (wfv_...) to replay.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "type": "object"
+      },
+      "name": "replay_workflow_version"
     },
     {
       "description": "Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow. Facts that were replaced or forgotten are not returned.",

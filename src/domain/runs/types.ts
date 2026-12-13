@@ -70,8 +70,12 @@ export type StepRecord = {
   costMicros?: Micros;
   /** The key the completion was sent with, so a retry is recognised. */
   idempotencyKey?: string;
-  /** Why the step ended, when it was not a normal completion. */
-  endReason?: "timeout" | "deadline" | "canceled";
+  /**
+   * Why the step ended when no performer or person answered it: the engine closed it. Every
+   * engine-made closure sets it (failRun, timeoutStep, cancelRun), so a closed step without it
+   * is an answer someone gave (src/domain/observed/replay.ts relies on this).
+   */
+  endReason?: "timeout" | "deadline" | "budget" | "stopped" | "canceled";
   /** A route Pipes suggested for this step, for the performer to confirm. */
   suggestion?: DecisionSuggestion;
   /** Pipes chose this step's route itself (live decisions). */
