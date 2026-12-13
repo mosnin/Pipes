@@ -55,7 +55,15 @@ the candidate with the real run engine, in memory, with no external calls:
 - Each recorded step's outcome, output, route choice, cost and time are fed
   back in order. A step the history never reached under the candidate has no
   recorded outcome, so that replay ends **stuck** with `no_recorded_outcome`.
-- An approval counts only when a person's decision is on record. A step that is
+- A step a rail closed (a timeout or deadline) was never answered: its
+  recorded "failure" was written by the engine. Its timing can trip the
+  candidate's rails; when they do not close it, the replay stops with
+  `no_recorded_outcome`. When the candidate's output contract turns a recorded
+  success into a failure, the failure picks the route, not the recorded one.
+  The table at the top of `src/domain/observed/replay.ts` lists every field of
+  a recorded step and whether replay may reuse it.
+- An approval counts only when a person's decision is on record, and a
+  person's decision is never replayed as a performer's completion. A step that is
   a human approval in the candidate but was not when the run happened has none,
   so the replay stops as stuck rather than assuming it was approved.
 - The candidate's rails apply through the same functions the run service uses

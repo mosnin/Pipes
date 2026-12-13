@@ -3,17 +3,28 @@
  * through it and compare with the version that runs now.
  *
  * The history is the run journal. Each recorded run is replayed through a version by the run
- * engine itself (startRun, completeStep, decideApproval), with the clock and every answer taken
- * from the record: the outcome a step got, the route it chose when that route still exists, the
- * approval a person gave, the cost and time it reported. Nothing is called and nothing is guessed:
- * a step the history never reached has no recorded answer, so a replay that arrives there stops
- * as `stuck` rather than inventing what an agent would have done, and an approval no person gave
- * is never assumed. The version's own rails apply through the same functions the run service uses
- * (src/domain/rails/gate.ts): budgets, step timeouts, deadlines, allowed outcomes and output
- * contracts. A completion the rails refuse leaves the replay stuck, as it would leave the run.
+ * engine itself (startRun, completeStep, decideApproval) and through the run service's own rail
+ * checks (src/domain/rails/gate.ts), with the clock and every answer taken from the record. The
+ * rule is that replay reports only what the record shows: where the record holds no answer for
+ * what the candidate asks, the replay stops as `stuck` and says why; nothing is invented.
  *
  * Both versions are replayed under the same rules, so the comparison is like for like. Pure and
  * deterministic: the same version and history always give the same result.
+ *
+ * What replay does with each field of a recorded step (StepRecord):
+ *
+ * | Field | Under a candidate |
+ * |---|---|
+ * | nodeId | Reused: it is which step the answer belongs to. |
+ * | index, nodeTitle, nodeType, startedAt, iterations | Re-derived by the engine from the candidate and the replay clock. |
+ * | completedAt (minus startedAt) | Reused as how long the step took, so the candidate's timeouts, deadline and time budget apply to it. |
+ * | outcome | Reused only from a performer's completion (no endReason, no approval), and only through gateComplete, which may refuse it or rewrite it. |
+ * | output | Reused, and checked against the candidate's output contract by gateComplete. |
+ * | next (the step the record went to) | Reused only when the candidate has a route to that step and the gate kept the recorded outcome; otherwise the outcome picks the route, or the replay stops. |
+ * | costMicros | Reused, and checked against the candidate's step and run cost limits by gateComplete. |
+ * | approval (decision, sentBackTo) | Reused only at a step that is an approval in the candidate, and a send-back only to a step the replay reached. An approval is never assumed where none was given, and a person's decision is never replayed as a performer's completion. |
+ * | endReason (timeout, deadline, canceled) | Never an answer: the engine closed the step and wrote outcome "failure" itself. Its timing can still trip the candidate's rails; when they do not, the replay stops with no_recorded_outcome. |
+ * | notes, performedBy, idempotencyKey, suggestion, decidedBy, check | Not reused: they describe the original run, not an answer the candidate needs. |
  */
 import { completeStep, decideApproval, isTerminal, outgoingOptions, RunError, startRun } from "@/domain/runs/engine";
 import { enforceStepBudget, expire, gateComplete } from "@/domain/rails/gate";
@@ -76,7 +87,7 @@ export function replayHistory(runs: readonly WorkflowRun[], limit = REPLAY_HISTO
 
 const ms = (iso?: string) => (iso ? Date.parse(iso) : NaN);
 
-/** Each node's recorded completions, in the order the run made them. */
+/** Each node's closed records (completions, decisions and steps a rail closed), in the order the run made them. */
 function answers(run: WorkflowRun): Map<string, StepRecord[]> {
   const out = new Map<string, StepRecord[]>();
   for (const s of run.steps) if (s.completedAt) out.set(s.nodeId, [...(out.get(s.nodeId) ?? []), s]);
@@ -129,10 +140,12 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     const record = list[Math.min(k, list.length - 1)];
     used.set(nodeId, k + 1);
     const took = Math.max(0, (ms(record.completedAt) || 0) - (ms(record.startedAt) || 0));
+    // A step a rail closed was still waiting at the moment it was closed, and later: nobody answered it.
+    const railClosed = record.endReason !== undefined;
 
     // Time rails first, exactly as the run service applies them when it loads a run: a deadline
     // or a step timeout that falls before the recorded answer ends or reroutes the step.
-    const due = expire(run, new Date(clock + took).toISOString());
+    const due = expire(run, new Date(clock + took + (railClosed ? 1 : 0)).toISOString());
     if (due.reason) {
       const closedAt = ms(isTerminal(due.run) ? due.run.endedAt : due.run.steps.find((x) => x.index === run.steps[run.steps.length - 1]?.index)?.completedAt);
       const spent = Number.isFinite(closedAt) ? Math.max(0, closedAt - clock) : took;
@@ -141,6 +154,8 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
       run = due.run;
       continue;
     }
+    // The candidate's rails do not close this step where the original's did, and there is no answer to give it.
+    if (railClosed) return stop("stuck", "no_recorded_outcome", run);
     clock += took;
     duration += took;
 
@@ -154,13 +169,18 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
         if (decision === "sent_back" && (!sendBackTo || !run.steps.some((x) => x.nodeId === sendBackTo))) return stop("stuck", "no_recorded_outcome", run);
         run = decideApproval(run, { decision, by: REPLAYER, sendBackTo, at: iso() });
       } else {
+        // A person's decision on what was an approval then is not a performer's answer now.
+        if (record.approval) return stop("stuck", "no_recorded_outcome", run);
         // The same rail check the run service makes before it accepts a completion. A refused
         // completion leaves the run where the real one would have been left: waiting.
-        const gate = gateComplete(run, { outcome: record.outcome, output: record.output, costMicros: record.costMicros }, []);
+        const recordedOutcome = record.outcome?.trim() || "success";
+        const gate = gateComplete(run, { outcome: recordedOutcome, output: record.output, costMicros: record.costMicros }, []);
         if (!gate.allow) return stop("stuck", gate.code, run);
-        const target = recordedNext(history, record);
+        const rewritten = (gate.value.outcome ?? "success") !== recordedOutcome;
+        const target = rewritten ? undefined : recordedNext(history, record);
         const options = outgoingOptions(run.snapshot, nodeId);
-        // The recorded route when this version still has a route to the same step; otherwise the outcome decides.
+        // The recorded route when this version still has a route to the same step and the outcome
+        // stands; otherwise the outcome decides.
         const next = target && options.some((o) => o.toNodeId === target) ? target : undefined;
         run = completeStep(run, { nodeId, outcome: gate.value.outcome ?? "success", output: record.output, next, performedBy: REPLAYER, at: iso(), costMicros: gate.value.costMicros });
         run = enforceStepBudget(run, iso());

@@ -160,6 +160,62 @@ describe("replay", () => {
     expect(replayRun(withoutCheck, "w", late)).toMatchObject({ status: "stuck", reason: "start_step_removed" });
   });
 
+  describe("reuses a recorded field only where the record answers what the candidate asks", () => {
+    // A run whose check was closed by a one-minute timeout, which took check's failure route to escalate.
+    const timedOut: WorkflowSnapshot = { ...v1, steps: { check: { rails: { timeoutMs: 60_000 } } } };
+    const railRun = () => {
+      const run = recorded("rt", 0, timedOut, "t", [["in", "success", 1], ["check", "failure", 1], ["esc", "success", 2]], "completed");
+      run.steps[1] = { ...run.steps[1], endReason: "timeout", notes: "Check the order ran out of time." };
+      return run;
+    };
+
+    it("endReason: a step a rail closed is never replayed as an answer", () => {
+      // The same rail closes it again, and the run goes on as it did.
+      expect(replayRun(timedOut, "t", railRun())).toMatchObject({ status: "completed", steps: 2 });
+      // A tighter rail closes it too: the step was still open when the original rail closed it.
+      expect(replayRun({ ...v1, steps: { check: { rails: { timeoutMs: 30_000 } } } }, "t2", railRun())).toMatchObject({ status: "completed" });
+      // With the timeout relaxed nobody answered check: no made-up failure.
+      expect(replayRun(v1, "v1", railRun())).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 1 });
+      expect(replayRun({ ...v1, steps: { check: { rails: { timeoutMs: 120_000 } } } }, "t3", railRun())).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+    });
+
+    it("outcome and next: when the candidate's contract rewrites the outcome, the new outcome picks the route", async () => {
+      const { runs } = await history();
+      // r1's check reported no output; a contract that wants one turns its success into a failure,
+      // which goes to escalate (never reached by r1), not to the recorded pay.
+      const contract: WorkflowSnapshot = { ...v1, steps: { check: { rails: { output: { schema: { type: "object", required: ["ok"] }, onInvalid: "failure_route" } } } } };
+      expect(replayRun(contract, "c", runs[0])).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 2 });
+      // An output that meets the contract keeps the recorded outcome and route.
+      const met = { ...runs[0], steps: runs[0].steps.map((x) => (x.nodeId === "check" ? { ...x, output: { ok: true } } : x)) };
+      expect(replayRun(contract, "c", met)).toMatchObject({ status: "completed", steps: 3 });
+    });
+
+    it("next: a recorded route the candidate no longer has is not followed", async () => {
+      const { runs } = await history();
+      // check's success now goes to escalate, which r1 never reached.
+      const moved: WorkflowSnapshot = { ...v1, pipes: [v1.pipes[0], { id: "p2b", fromNodeId: "check", toNodeId: "esc" }], routes: { p1: { routeKind: "success" }, p2b: { routeKind: "success" } } };
+      expect(replayRun(moved, "m", runs[0])).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 2 });
+    });
+
+    it("approval: a person's decision is not a performer's completion, and a send-back needs a step the replay reached", () => {
+      const flow: WorkflowSnapshot = { nodes: [{ id: "a", type: "Input", title: "Draft" }, { id: "ok", type: "HumanApproval", title: "Approve" }, { id: "b", type: "Action", title: "Send" }], pipes: [{ id: "x", fromNodeId: "a", toNodeId: "ok" }, { id: "y", fromNodeId: "ok", toNodeId: "b" }], steps: {}, routes: {} };
+      const run = recorded("ap", 0, flow, "f", [["a", "success", 1], ["ok", "approved", 1], ["b", "success", 1]], "completed");
+      run.steps[1].approval = { decision: "approved", by: { type: "user", id: "u" } };
+      expect(replayRun(flow, "f", run)).toMatchObject({ status: "completed", steps: 3 });
+      const noLongerApproval: WorkflowSnapshot = { ...flow, nodes: flow.nodes.map((n) => (n.id === "ok" ? { ...n, type: "Action" } : n)) };
+      expect(replayRun(noLongerApproval, "n", run)).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+      const sentBack = recorded("sb", 0, flow, "f", [["a", "success", 1], ["ok", "sent_back", 1]], "failed");
+      sentBack.steps[1].approval = { decision: "sent_back", by: { type: "user", id: "u" }, sentBackTo: "b" };
+      expect(replayRun(flow, "f", sentBack)).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+    });
+
+    it("costMicros and completedAt: reused, and held to the candidate's limits", async () => {
+      const { runs } = await history();
+      expect(replayRun({ ...v1, steps: { pay: { rails: { maxCostMicros: 100_000 } } } }, "c", runs[0])).toMatchObject({ status: "stuck", reason: "budget_cost" });
+      expect(replayRun({ ...v1, steps: { check: { rails: { timeoutMs: 3 * 60_000, onTimeout: "fail_run" } } } }, "t", runs[0])).toMatchObject({ status: "completed" });
+    });
+  });
+
   it("is deterministic and compares like for like", async () => {
     const { runs, id1 } = await history();
     const past = replayHistory(runs);
