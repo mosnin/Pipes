@@ -591,7 +591,9 @@ function TimelineStep({ step, run, titleOf, nameOf }: { step: StepRecord; run: W
         ? { role: "caution" as const, label: "Waiting for approval" }
         : { role: "info" as const, label: "In progress" }
       : { role: "neutral" as const, label: "Not finished" }
-    : outcomeView(step.outcome);
+    : step.endReason === "canceled"
+      ? { role: "neutral" as const, label: "Canceled" }
+      : outcomeView(step.outcome);
   const output = formatOutput(step.output);
   const started = formatStamp(step.startedAt);
   const ended = formatStamp(step.completedAt);

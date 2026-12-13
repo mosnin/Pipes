@@ -6,6 +6,8 @@ import type { ReplayGrader } from "@/domain/observed/grade";
 import { createObservedService, isReleasable } from "@/domain/observed/service";
 import { WORKFLOW_VERSION_KIND } from "@/domain/loops/service";
 import { createRunService, RUN_KIND } from "@/domain/runs/service";
+import { cancelRun, completeStep, failRun, startRun, timeoutStep } from "@/domain/runs/engine";
+import { enforceStepBudget, expire } from "@/domain/rails/gate";
 import type { StepRecord, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { snapshotVersionId } from "@/domain/runs/version";
 import { BusTokenCache } from "@/lib/admetos/bus";
@@ -45,7 +47,7 @@ function recorded(id: string, startMin: number, snapshot: WorkflowSnapshot, vers
   let t = startMin;
   const records: StepRecord[] = steps.map(([nodeId, outcome, took, cost], index) => {
     const node = snapshot.nodes.find((n) => n.id === nodeId) ?? { title: nodeId, type: "Action" };
-    const r: StepRecord = { index, nodeId, nodeTitle: node.title, nodeType: node.type, startedAt: at(t), completedAt: at(t + took), outcome, ...(cost ? { costMicros: cost } : {}) };
+    const r: StepRecord = { index, nodeId, nodeTitle: node.title, nodeType: node.type, startedAt: at(t), completedAt: at(t + took), outcome, performedBy: { type: "agent", id: "a" }, ...(cost ? { costMicros: cost } : {}) };
     t += took;
     return r;
   });
@@ -70,6 +72,37 @@ async function history() {
     ]
   };
 }
+
+describe("engine closures", () => {
+  // Replay reads a closed step without an endReason as an answer someone gave, so every path that
+  // closes a step without a performer must set one.
+  const agent = { type: "agent" as const, id: "a" };
+  const open = (snapshot: WorkflowSnapshot = v1) => startRun({ at: at(0), id: "e", systemId: "sys", workspaceId: "wks", systemName: "Refunds", snapshot, startedBy: agent, trigger: "mcp" });
+  const closedBy = (run: WorkflowRun) => run.steps.filter((x) => x.completedAt && !x.performedBy);
+
+  it("set an endReason on every step they close", () => {
+    const timed: WorkflowSnapshot = { ...v1, steps: { in: { rails: { timeoutMs: 60_000 } } }, rails: { budgets: { maxDurationMs: 30_000 } } };
+    const cases: Array<[string, WorkflowRun]> = [
+      ["failRun with a code", failRun(open(), { code: "kill_switch", message: "Stopped.", at: at(1) })],
+      ["failRun for a budget", failRun(open(), { code: "budget_cost", message: "Over.", at: at(1) })],
+      ["enforceStepBudget", enforceStepBudget(completeStep(open({ ...v1, rails: { budgets: { maxSteps: 1 } } }), { outcome: "success", performedBy: agent, at: at(1) }), at(1))],
+      ["timeoutStep, failing the run", timeoutStep(open(), { at: at(2), failRunInstead: true })],
+      ["timeoutStep, taking the failure route", timeoutStep(open({ ...v1, pipes: [...v1.pipes, { id: "pf", fromNodeId: "in", toNodeId: "esc" }], routes: { ...v1.routes, pf: { routeKind: "failure" } } }), { at: at(2) })],
+      ["expire past the deadline", expire(open(timed), at(5)).run],
+      ["cancelRun", cancelRun(open(), "No longer needed", at(1))]
+    ];
+    for (const [name, run] of cases) {
+      const closed = closedBy(run);
+      expect(closed.length, name).toBeGreaterThan(0);
+      for (const step of closed) expect(step.endReason, name).toBeDefined();
+    }
+    expect(closedBy(cases[0][1])[0].endReason).toBe("stopped");
+    expect(closedBy(cases[1][1])[0].endReason).toBe("budget");
+    expect(closedBy(cases[2][1])[0].endReason).toBe("budget");
+    expect(closedBy(cases[6][1])[0].endReason).toBe("canceled");
+    expect(closedBy(cases[6][1])[0].outcome).toBeUndefined();
+  });
+});
 
 describe("observedMap", () => {
   it("counts visits and route volume, and names unseen steps, unseen routes and undesigned flows", async () => {
@@ -165,7 +198,7 @@ describe("replay", () => {
     const timedOut: WorkflowSnapshot = { ...v1, steps: { check: { rails: { timeoutMs: 60_000 } } } };
     const railRun = () => {
       const run = recorded("rt", 0, timedOut, "t", [["in", "success", 1], ["check", "failure", 1], ["esc", "success", 2]], "completed");
-      run.steps[1] = { ...run.steps[1], endReason: "timeout", notes: "Check the order ran out of time." };
+      run.steps[1] = { ...run.steps[1], endReason: "timeout", notes: "Check the order ran out of time.", performedBy: undefined };
       return run;
     };
 
@@ -177,6 +210,21 @@ describe("replay", () => {
       // With the timeout relaxed nobody answered check: no made-up failure.
       expect(replayRun(v1, "v1", railRun())).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 1 });
       expect(replayRun({ ...v1, steps: { check: { rails: { timeoutMs: 120_000 } } } }, "t3", railRun())).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+    });
+
+    it("endReason: a step a step budget closed is not an answer either", () => {
+      // An engine-made run: in, then the one-step budget fails it as it enters check.
+      const tight: WorkflowSnapshot = { ...v1, rails: { budgets: { maxSteps: 1 } } };
+      const agent = { type: "agent" as const, id: "a" };
+      let run = startRun({ at: at(0), id: "rb", systemId: "sys", workspaceId: "wks", systemName: "Refunds", snapshot: tight, startedBy: agent, trigger: "mcp" });
+      run = enforceStepBudget(completeStep(run, { outcome: "success", performedBy: agent, at: at(1) }), at(1));
+      expect(run).toMatchObject({ status: "failed", errorCode: "budget_steps" });
+      expect(run.steps[1]).toMatchObject({ nodeId: "check", outcome: "failure", endReason: "budget" });
+      expect(replayRun(tight, "b", run)).toMatchObject({ status: "failed", reason: "budget_steps", steps: 1 });
+      expect(replayRun(v1, "v1", run)).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 1 });
+      // A run recorded before every closure carried an endReason: no performer means no answer.
+      const legacy = { ...run, steps: run.steps.map((x) => (x.nodeId === "check" ? { ...x, endReason: undefined } : x)) };
+      expect(replayRun(v1, "v1", legacy)).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
     });
 
     it("outcome and next: when the candidate's contract rewrites the outcome, the new outcome picks the route", async () => {

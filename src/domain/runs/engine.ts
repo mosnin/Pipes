@@ -188,12 +188,23 @@ function finish(run: WorkflowRun, status: "completed" | "failed", at: string, er
   return { ...run, status, currentNodeId: undefined, endedAt: at, error, errorCode };
 }
 
-/** End a run as failed because a rail stopped it (deadline, budget). The open step is closed with the reason. */
+/** The endReason for an engine-made failure, by its code. */
+export function endReasonFor(code: string): NonNullable<StepRecord["endReason"]> {
+  if (code === "deadline_exceeded") return "deadline";
+  if (code === "step_timeout") return "timeout";
+  if (code.startsWith("budget_")) return "budget";
+  return "stopped";
+}
+
+/**
+ * End a run as failed because a rail stopped it (deadline, budget). The open step is closed with
+ * the reason, and always with an endReason: nobody answered it.
+ */
 export function failRun(run: WorkflowRun, input: { code: string; message: string; at?: string; endReason?: StepRecord["endReason"] }): WorkflowRun {
   if (isTerminal(run)) return run;
   const at = input.at ?? nowIso();
   const last = run.steps[run.steps.length - 1];
-  const steps = last && !last.completedAt ? [...run.steps.slice(0, -1), { ...last, completedAt: at, outcome: "failure", endReason: input.endReason, notes: input.message }] : run.steps;
+  const steps = last && !last.completedAt ? [...run.steps.slice(0, -1), { ...last, completedAt: at, outcome: "failure", endReason: input.endReason ?? endReasonFor(input.code), notes: input.message }] : run.steps;
   return finish({ ...run, steps }, "failed", at, input.message, input.code);
 }
 
@@ -274,7 +285,11 @@ export function decideApproval(
 
 export function cancelRun(run: WorkflowRun, reason?: string, at?: string): WorkflowRun {
   if (isTerminal(run)) throw new RunError("run_finished", `This run is already ${run.status}.`);
-  return { ...run, status: "canceled", currentNodeId: undefined, endedAt: at ?? nowIso(), error: reason };
+  const when = at ?? nowIso();
+  // The open step is closed as canceled: nobody answered it, so it carries no outcome.
+  const last = run.steps[run.steps.length - 1];
+  const steps = last && !last.completedAt ? [...run.steps.slice(0, -1), { ...last, completedAt: when, endReason: "canceled" as const, ...(reason ? { notes: reason } : {}) }] : run.steps;
+  return { ...run, steps, status: "canceled", currentNodeId: undefined, endedAt: when, error: reason };
 }
 
 /** A person says a completed run got it wrong. Only a completed run, and only once. */

@@ -55,7 +55,7 @@ the candidate with the real run engine, in memory, with no external calls:
 - Each recorded step's outcome, output, route choice, cost and time are fed
   back in order. A step the history never reached under the candidate has no
   recorded outcome, so that replay ends **stuck** with `no_recorded_outcome`.
-- A step a rail closed (a timeout or deadline) was never answered: its
+- A step a rail closed (a timeout, a deadline or a step budget) was never answered: its
   recorded "failure" was written by the engine. Its timing can trip the
   candidate's rails; when they do not close it, the replay stops with
   `no_recorded_outcome`. When the candidate's output contract turns a recorded

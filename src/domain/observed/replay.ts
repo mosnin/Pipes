@@ -23,8 +23,9 @@
  * | next (the step the record went to) | Reused only when the candidate has a route to that step and the gate kept the recorded outcome; otherwise the outcome picks the route, or the replay stops. |
  * | costMicros | Reused, and checked against the candidate's step and run cost limits by gateComplete. |
  * | approval (decision, sentBackTo) | Reused only at a step that is an approval in the candidate, and a send-back only to a step the replay reached. An approval is never assumed where none was given, and a person's decision is never replayed as a performer's completion. |
- * | endReason (timeout, deadline, canceled) | Never an answer: the engine closed the step and wrote outcome "failure" itself. Its timing can still trip the candidate's rails; when they do not, the replay stops with no_recorded_outcome. |
- * | notes, performedBy, idempotencyKey, suggestion, decidedBy, check | Not reused: they describe the original run, not an answer the candidate needs. |
+ * | endReason, or no performedBy | Never an answer: the engine closed the step (a timeout, deadline, step budget or other rail) and wrote outcome "failure" itself. Its timing can still trip the candidate's rails; when they do not, the replay stops with no_recorded_outcome. |
+ * | performedBy | Read only to tell a performer's or person's answer from a step the engine closed; the replay's own steps are performed by the replayer. |
+ * | notes, idempotencyKey, suggestion, decidedBy, check | Not reused: they describe the original run, not an answer the candidate needs. |
  */
 import { completeStep, decideApproval, isTerminal, outgoingOptions, RunError, startRun } from "@/domain/runs/engine";
 import { enforceStepBudget, expire, gateComplete } from "@/domain/rails/gate";
@@ -110,7 +111,7 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     runId: history.id,
     status,
     ...(reason ? { reason } : {}),
-    steps: run.steps.filter((s) => s.completedAt && !s.endReason).length,
+    steps: run.steps.filter((s) => s.completedAt && !s.endReason && s.performedBy).length,
     costMicros: run.costMicros ?? 0,
     durationMs: duration
   });
@@ -140,8 +141,9 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     const record = list[Math.min(k, list.length - 1)];
     used.set(nodeId, k + 1);
     const took = Math.max(0, (ms(record.completedAt) || 0) - (ms(record.startedAt) || 0));
-    // A step a rail closed was still waiting at the moment it was closed, and later: nobody answered it.
-    const railClosed = record.endReason !== undefined;
+    // A step the engine closed (a timeout, a deadline, a budget: no performer on it) was still
+    // waiting at the moment it was closed, and later. Nobody answered it.
+    const railClosed = record.endReason !== undefined || !record.performedBy;
 
     // Time rails first, exactly as the run service applies them when it loads a run: a deadline
     // or a step timeout that falls before the recorded answer ends or reroutes the step.
