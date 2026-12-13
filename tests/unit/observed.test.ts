@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { observedMap } from "@/domain/observed/map";
-import { compareReplays, formatMicros, replayHistory, replayRun, replayVersion } from "@/domain/observed/replay";
+import { compareReplays, formatMicros, REPLAY_MAX_STEPS, replayHistory, replayRun, replayVersion } from "@/domain/observed/replay";
 import { GraphUnavailable, linksFrom, type GraphReader, type Neighbourhood } from "@/domain/observed/graph";
 import type { ReplayGrader } from "@/domain/observed/grade";
 import { createObservedService, isReleasable } from "@/domain/observed/service";
@@ -101,6 +101,28 @@ describe("engine closures", () => {
     expect(closedBy(cases[2][1])[0].endReason).toBe("budget");
     expect(closedBy(cases[6][1])[0].endReason).toBe("canceled");
     expect(closedBy(cases[6][1])[0].outcome).toBeUndefined();
+  });
+
+  it("report a run whose last allowed transition ended it as ended, not over the step limit", () => {
+    // A straight chain: the run ends on the transition out of its last node.
+    const chain = (n: number): WorkflowSnapshot => {
+      const nodes = Array.from({ length: n }, (_, i) => ({ id: `n${i}`, type: i === 0 ? "Input" : "Action", title: `Step ${i}` }));
+      const pipes = nodes.slice(1).map((node, i) => ({ id: `c${i}`, fromNodeId: `n${i}`, toNodeId: node.id }));
+      return { nodes, pipes, steps: {}, routes: {} };
+    };
+    for (const n of [REPLAY_MAX_STEPS - 1, REPLAY_MAX_STEPS]) {
+      const snapshot = chain(n);
+      let run = startRun({ at: at(0), id: `c${n}`, systemId: "sys", workspaceId: "wks", systemName: "Refunds", snapshot, startedBy: agent, trigger: "mcp" });
+      for (let i = 0; i < n; i++) run = completeStep(run, { outcome: "success", performedBy: agent, at: at(i + 1) });
+      expect(run.status).toBe("completed");
+      expect(replayRun(snapshot, "same", run), String(n)).toMatchObject({ status: "completed", steps: n });
+    }
+    // One step more than the limit allows is still stopped by it.
+    const long = chain(REPLAY_MAX_STEPS + 1);
+    let run = startRun({ at: at(0), id: "long", systemId: "sys", workspaceId: "wks", systemName: "Refunds", snapshot: long, startedBy: agent, trigger: "mcp" });
+    for (let i = 0; i <= REPLAY_MAX_STEPS; i++) run = completeStep(run, { outcome: "success", performedBy: agent, at: at(i + 1) });
+    expect(run.status).toBe("completed");
+    expect(replayRun(long, "same", run)).toMatchObject({ status: "stuck", reason: "max_steps" });
   });
 });
 

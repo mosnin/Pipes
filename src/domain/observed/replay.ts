@@ -127,11 +127,11 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     return { runId: history.id, status: "stuck", reason, steps: 0, costMicros: 0, durationMs: 0 };
   }
 
+  const ended = (r: WorkflowRun) =>
+    r.status === "completed" ? stop("completed", undefined, r) : stop("failed", r.errorCode ?? (r.error?.includes("rejected") ? "rejected" : "step_failed"), r);
+
   for (let guard = 0; guard < REPLAY_MAX_STEPS; guard++) {
-    if (isTerminal(run)) {
-      if (run.status === "completed") return stop("completed", undefined, run);
-      return stop("failed", run.errorCode ?? (run.error?.includes("rejected") ? "rejected" : "step_failed"), run);
-    }
+    if (isTerminal(run)) return ended(run);
     const nodeId = run.currentNodeId!;
     reached?.add(nodeId);
     const list = recorded.get(nodeId) ?? [];
@@ -191,6 +191,8 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
       return stop("stuck", error instanceof RunError ? error.code : "error", run);
     }
   }
+  // The last allowed transition may itself have ended the run.
+  if (isTerminal(run)) return ended(run);
   return stop("stuck", "max_steps", run);
 }
 
