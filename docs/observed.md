@@ -40,7 +40,7 @@ relation; Pipes' own records and `same_as` links are left out.
 
 ## Replay
 
-`POST /api/systems/{id}/replays` (`workflows.view`), the page's "Replay the
+`POST /api/systems/{id}/replays` (`workflows.edit`), the page's "Replay the
 design" button, and the MCP tool `replay_workflow_version` (`systems:write`).
 Body: `{ loopVersionId }` to replay a loop version's pinned workflow,
 `{ versionId }` for a stored workflow version, or nothing for the design as it
@@ -49,11 +49,20 @@ stands.
 `src/domain/observed/replay.ts` replays the newest 200 finished runs through
 the candidate with the real run engine, in memory, with no external calls:
 
-- Each recorded step's outcome, route choice, approval decision, cost and time
-  are fed back in order. A step the history never reached under the candidate
-  has no recorded outcome, so that replay ends **stuck**.
-- The candidate's rails apply: a step or cost or time budget it sets fails the
-  replay when the recorded history exceeds it.
+- Each replay starts at the step the recorded run started at (a run can be
+  started at a later step). If the candidate no longer has that step, the
+  replay stops as **stuck** with `start_step_removed`.
+- Each recorded step's outcome, output, route choice, cost and time are fed
+  back in order. A step the history never reached under the candidate has no
+  recorded outcome, so that replay ends **stuck** with `no_recorded_outcome`.
+- An approval counts only when a person's decision is on record. A step that is
+  a human approval in the candidate but was not when the run happened has none,
+  so the replay stops as stuck rather than assuming it was approved.
+- The candidate's rails apply through the same functions the run service uses
+  (`src/domain/rails/gate.ts`): `expire` for step timeouts and the run deadline,
+  `gateComplete` for allowed outcomes, output contracts and cost limits, and
+  `enforceStepBudget` for the step budget. A completion the rails refuse leaves
+  the replay stuck with the rail's code, as it would leave the real run waiting.
 - The baseline is replayed the same way, so the comparison is like for like:
   for a loop version, the loop's active version; otherwise the version the
   newest finished run used ("Running now").
@@ -99,10 +108,14 @@ observed page.
 
 Activating a loop version (`POST /api/loops/{loopId}` with `action` `activate`)
 takes `requireReplay: true`. With it, a version whose workflow differs from the
-active one is activated only if its newest replay is **improved** and no
-verification gate **failed** it; otherwise the request answers 409
-`release_gate` with the reason. Without `requireReplay`, activation behaves
-exactly as before: nothing existing is blocked.
+active one is activated only if a replay exists of that loop version, measured
+against what the loop runs now (its active version, or with none, the version
+of the newest finished run), and that replay is **improved** with no
+verification gate **failing** it; otherwise the request answers 409
+`release_gate` with the reason. A replay against an older active version, or
+one made for another loop pinning the same workflow, is not evidence for this
+release. Without `requireReplay`, activation behaves exactly as before: nothing
+existing is blocked.
 
 ## Tests
 

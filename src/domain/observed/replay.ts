@@ -7,13 +7,16 @@
  * from the record: the outcome a step got, the route it chose when that route still exists, the
  * approval a person gave, the cost and time it reported. Nothing is called and nothing is guessed:
  * a step the history never reached has no recorded answer, so a replay that arrives there stops
- * as `stuck` rather than inventing what an agent would have done. The version's own rails (steps,
- * cost and time budgets) apply, so a tighter budget shows up as failures.
+ * as `stuck` rather than inventing what an agent would have done, and an approval no person gave
+ * is never assumed. The version's own rails apply through the same functions the run service uses
+ * (src/domain/rails/gate.ts): budgets, step timeouts, deadlines, allowed outcomes and output
+ * contracts. A completion the rails refuse leaves the replay stuck, as it would leave the run.
  *
  * Both versions are replayed under the same rules, so the comparison is like for like. Pure and
  * deterministic: the same version and history always give the same result.
  */
 import { completeStep, decideApproval, isTerminal, outgoingOptions, RunError, startRun } from "@/domain/runs/engine";
+import { enforceStepBudget, expire, gateComplete } from "@/domain/rails/gate";
 import type { Actor, StepRecord, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 
 export const REPLAY_HISTORY_LIMIT = 200;
@@ -25,7 +28,11 @@ const REPLAYER: Actor = { type: "trigger", id: "replay", label: "Replay" };
 export type ReplayedRun = {
   runId: string;
   status: "completed" | "failed" | "stuck";
-  /** Why a replay failed or stuck, as a code: no_recorded_outcome, choose_route, max_steps, budget_steps, budget_cost, budget_time, step_failed, rejected. */
+  /**
+   * Why a replay failed or stuck, as a code: no_recorded_outcome, start_step_removed, max_steps,
+   * a rail's code (budget_steps, budget_cost, outcome_not_allowed, invalid_output, step_timeout,
+   * deadline_exceeded), an engine code (choose_route), step_failed or rejected.
+   */
   reason?: string;
   steps: number;
   costMicros: number;
@@ -85,8 +92,6 @@ function recordedNext(run: WorkflowRun, record: StepRecord): string | undefined 
 export function replayRun(version: WorkflowSnapshot, versionId: string, history: WorkflowRun, reached?: Set<string>): ReplayedRun {
   const recorded = answers(history);
   const used = new Map<string, number>();
-  const budgets = version.rails?.budgets;
-  let cost = 0;
   let duration = 0;
   let clock = ms(history.startedAt) || 0;
   const iso = () => new Date(clock).toISOString();
@@ -94,20 +99,27 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     runId: history.id,
     status,
     ...(reason ? { reason } : {}),
-    steps: run.steps.filter((s) => s.completedAt).length,
-    costMicros: cost,
+    steps: run.steps.filter((s) => s.completedAt && !s.endReason).length,
+    costMicros: run.costMicros ?? 0,
     durationMs: duration
   });
 
+  // The run starts where the recorded one started. A version without that step cannot be asked
+  // what it would have done with this run, so the replay stops and says so.
+  const entry = history.steps[0]?.nodeId;
   let run: WorkflowRun;
   try {
-    run = startRun({ at: iso(), id: `replay_${history.id}`, systemId: history.systemId, workspaceId: history.workspaceId, systemName: history.systemName, snapshot: version, startedBy: REPLAYER, trigger: "api", input: undefined, versionId });
+    run = startRun({ at: iso(), id: `replay_${history.id}`, systemId: history.systemId, workspaceId: history.workspaceId, systemName: history.systemName, snapshot: version, startedBy: REPLAYER, trigger: "api", input: undefined, versionId, startNodeId: entry });
   } catch (error) {
-    return { runId: history.id, status: "stuck", reason: error instanceof RunError ? error.code : "start", steps: 0, costMicros: 0, durationMs: 0 };
+    const reason = error instanceof RunError ? (error.code === "node_missing" ? "start_step_removed" : error.code) : "start";
+    return { runId: history.id, status: "stuck", reason, steps: 0, costMicros: 0, durationMs: 0 };
   }
 
   for (let guard = 0; guard < REPLAY_MAX_STEPS; guard++) {
-    if (isTerminal(run)) return stop(run.status === "completed" ? "completed" : "failed", run.status === "completed" ? undefined : run.error?.includes("rejected") ? "rejected" : "step_failed", run);
+    if (isTerminal(run)) {
+      if (run.status === "completed") return stop("completed", undefined, run);
+      return stop("failed", run.errorCode ?? (run.error?.includes("rejected") ? "rejected" : "step_failed"), run);
+    }
     const nodeId = run.currentNodeId!;
     reached?.add(nodeId);
     const list = recorded.get(nodeId) ?? [];
@@ -117,28 +129,41 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     const record = list[Math.min(k, list.length - 1)];
     used.set(nodeId, k + 1);
     const took = Math.max(0, (ms(record.completedAt) || 0) - (ms(record.startedAt) || 0));
+
+    // Time rails first, exactly as the run service applies them when it loads a run: a deadline
+    // or a step timeout that falls before the recorded answer ends or reroutes the step.
+    const due = expire(run, new Date(clock + took).toISOString());
+    if (due.reason) {
+      const closedAt = ms(isTerminal(due.run) ? due.run.endedAt : due.run.steps.find((x) => x.index === run.steps[run.steps.length - 1]?.index)?.completedAt);
+      const spent = Number.isFinite(closedAt) ? Math.max(0, closedAt - clock) : took;
+      clock += spent;
+      duration += spent;
+      run = due.run;
+      continue;
+    }
     clock += took;
     duration += took;
-    const stepCost = record.costMicros && record.costMicros > 0 ? Math.round(record.costMicros) : 0;
-
-    const done = run.steps.filter((s) => s.completedAt).length + 1;
-    if (budgets?.maxSteps !== undefined && done > budgets.maxSteps) return stop("failed", "budget_steps", run);
-    if (budgets?.maxCostMicros !== undefined && cost + stepCost > budgets.maxCostMicros) return stop("failed", "budget_cost", run);
-    if (budgets?.maxDurationMs !== undefined && duration > budgets.maxDurationMs) return stop("failed", "budget_time", run);
-    cost += stepCost;
 
     try {
       if (run.status === "waiting_approval") {
-        const decision = record.approval?.decision ?? (record.outcome === "rejected" ? "rejected" : record.outcome === "sent_back" ? "sent_back" : "approved");
+        // Only a decision a person actually made counts. A step that is an approval now but was
+        // not then has no decision on record, and none is invented.
+        const decision = record.approval?.decision;
+        if (!decision) return stop("stuck", "no_recorded_outcome", run);
         const sendBackTo = decision === "sent_back" ? record.approval?.sentBackTo : undefined;
-        if (decision === "sent_back" && (!sendBackTo || !run.steps.some((s) => s.nodeId === sendBackTo))) return stop("stuck", "no_recorded_outcome", run);
+        if (decision === "sent_back" && (!sendBackTo || !run.steps.some((x) => x.nodeId === sendBackTo))) return stop("stuck", "no_recorded_outcome", run);
         run = decideApproval(run, { decision, by: REPLAYER, sendBackTo, at: iso() });
       } else {
+        // The same rail check the run service makes before it accepts a completion. A refused
+        // completion leaves the run where the real one would have been left: waiting.
+        const gate = gateComplete(run, { outcome: record.outcome, output: record.output, costMicros: record.costMicros }, []);
+        if (!gate.allow) return stop("stuck", gate.code, run);
         const target = recordedNext(history, record);
         const options = outgoingOptions(run.snapshot, nodeId);
         // The recorded route when this version still has a route to the same step; otherwise the outcome decides.
         const next = target && options.some((o) => o.toNodeId === target) ? target : undefined;
-        run = completeStep(run, { nodeId, outcome: record.outcome ?? "success", next, performedBy: REPLAYER, at: iso(), costMicros: stepCost || undefined });
+        run = completeStep(run, { nodeId, outcome: gate.value.outcome ?? "success", output: record.output, next, performedBy: REPLAYER, at: iso(), costMicros: gate.value.costMicros });
+        run = enforceStepBudget(run, iso());
       }
     } catch (error) {
       return stop("stuck", error instanceof RunError ? error.code : "error", run);

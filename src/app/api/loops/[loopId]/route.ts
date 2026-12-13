@@ -1,3 +1,4 @@
+import type { ReleaseQuestion } from "@/domain/loops/service";
 import { getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
 
 type Params = { params: Promise<{ loopId: string }> };
@@ -24,7 +25,7 @@ export async function POST(request: Request, { params }: Params) {
     const { ctx, workflow } = await getWorkflowApp();
     const body = (await request.json().catch(() => ({}))) as { action?: unknown; versionId?: unknown; requireReplay?: unknown };
     // Opt-in release gate (docs/observed.md): only with requireReplay does a replay decide.
-    const gate = body.requireReplay === true ? (systemId: string, versionId: string) => workflow.observed.gate(ctx, systemId, versionId) : undefined;
+    const gate = body.requireReplay === true ? (systemId: string, question: ReleaseQuestion) => workflow.observed.gate(ctx, systemId, question) : undefined;
     const loop =
       body.action === "activate"
         ? await workflow.loops.activate(ctx, loopId, typeof body.versionId === "string" ? body.versionId : undefined, { gate })

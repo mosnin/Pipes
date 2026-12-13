@@ -126,8 +126,38 @@ describe("replay", () => {
   it("applies the version's own budgets", async () => {
     const { runs } = await history();
     const tight: WorkflowSnapshot = { ...v1, rails: { budgets: { maxCostMicros: 100_000 } } };
-    expect(replayRun(tight, "t", runs[0])).toMatchObject({ status: "failed", reason: "budget_cost", costMicros: 1_000 });
+    // The run service refuses a completion over budget and the run waits; the replay waits with it.
+    expect(replayRun(tight, "t", runs[0])).toMatchObject({ status: "stuck", reason: "budget_cost", costMicros: 1_000 });
     expect(replayRun({ ...v1, rails: { budgets: { maxSteps: 2 } } }, "s", runs[0])).toMatchObject({ status: "failed", reason: "budget_steps" });
+  });
+
+  it("applies the candidate's step rails through the run service's own checks", async () => {
+    const { runs } = await history();
+    // check took 2 minutes in r1; a one-minute timeout that fails the run fails the replay.
+    const timed: WorkflowSnapshot = { ...v1, steps: { check: { rails: { timeoutMs: 60_000, onTimeout: "fail_run" } } } };
+    expect(replayRun(timed, "t", runs[0])).toMatchObject({ status: "failed", reason: "step_timeout" });
+    // Without fail_run the timeout takes check's failure route to escalate, which r1 never reached.
+    expect(replayRun({ ...v1, steps: { check: { rails: { timeoutMs: 60_000 } } } }, "t", runs[0])).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+    // An outcome the candidate no longer allows is refused, as the run service refuses it.
+    const narrow: WorkflowSnapshot = { ...v1, steps: { check: { rails: { allowedOutcomes: ["failure"] } } } };
+    expect(replayRun(narrow, "n", runs[0])).toMatchObject({ status: "stuck", reason: "outcome_not_allowed" });
+    // A version-wide time budget is a deadline: r2 took 9 minutes.
+    expect(replayRun({ ...v1, rails: { budgets: { maxDurationMs: 5 * 60_000 } } }, "d", runs[1])).toMatchObject({ status: "failed", reason: "deadline_exceeded" });
+  });
+
+  it("never invents an approval for a step that is an approval now but was not then", async () => {
+    const { runs } = await history();
+    const gated: WorkflowSnapshot = { ...v1, nodes: v1.nodes.map((n) => (n.id === "pay" ? { ...n, type: "HumanApproval" } : n)) };
+    expect(replayRun(gated, "g", runs[0])).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+  });
+
+  it("starts where the recorded run started, and says so when that step is gone", async () => {
+    const { runs, id1 } = await history();
+    // A run started at check (startNodeId), never at the entry.
+    const late = { ...runs[0], id: "late", steps: runs[0].steps.slice(1).map((x, index) => ({ ...x, index })) };
+    expect(replayRun(v1, id1, late)).toMatchObject({ status: "completed", steps: 2 });
+    const withoutCheck: WorkflowSnapshot = { ...v1, nodes: v1.nodes.filter((n) => n.id !== "check"), pipes: [], routes: {} };
+    expect(replayRun(withoutCheck, "w", late)).toMatchObject({ status: "stuck", reason: "start_step_removed" });
   });
 
   it("is deterministic and compares like for like", async () => {
@@ -289,21 +319,42 @@ describe("the observed service", () => {
     const grader: ReplayGrader = { grade: vi.fn(async () => ({ state: "graded" as const, by: "poggle" as const, verdict, gate: verdict === "pass" ? ("go" as const) : ("stop" as const), verificationId: "er_1", passRate: 1, reasons: [] })) };
     const observed = createObservedService(repos, runs, { grader: () => grader });
 
-    expect(await observed.gate(person, "sys", id1)).toEqual({ ok: false, reason: "This version has not been replayed. Replay it first." });
     const same = await observed.replay(person, "sys", { versionId: id1 });
     expect(same.replay.comparison.verdict).toBe("unchanged");
-    expect(await observed.gate(person, "sys", id1)).toEqual({ ok: false, reason: "The replay did not improve on the version running now." });
 
     const other = await observed.replay(person, "sys", { versionId: id2 });
     expect(other.replay.grade).toMatchObject({ state: "graded", verdict: "pass" });
     expect(grader.grade).toHaveBeenCalledWith(expect.objectContaining({ subject: `urn:admetos:pipes:simulation:${other.replay.id}` }));
     // v2 sends escalations on to paying, which their records never reached: stuck, so worse.
     expect(other.replay.comparison.verdict).toBe("regressed");
-    expect((await observed.gate(person, "sys", id2)).ok).toBe(false);
+    expect(other.replay.releasable).toBe(false);
     await expect(observed.replay(person, "sys", { versionId: "wfv_nope" })).rejects.toMatchObject({ code: "not_found" });
     verdict = "fail";
     expect(isReleasable({ verdict: "improved", delta: { completed: 1, failed: -1, stuck: 0, costMicros: 0, throughputPerWeek: 1 }, reasons: [] }, { state: "graded", by: "poggle", verdict: "fail", gate: "stop", verificationId: "e", passRate: 0, reasons: [] })).toBe(false);
     expect(isReleasable({ verdict: "improved", delta: { completed: 1, failed: -1, stuck: 0, costMicros: 0, throughputPerWeek: 1 }, reasons: [] }, { state: "ungraded", reason: "off" })).toBe(true);
+  });
+
+  it("accepts release evidence only for this loop's candidate measured against what the loop runs now", async () => {
+    const { repos, runs } = await seeded(v1);
+    const id1 = await snapshotVersionId(v1);
+    const observed = createObservedService(repos, runs);
+    const put = (id: string, candidate: object, baseline: object, minute: number) =>
+      repos.documents.put({ kind: "workflow_replay", id, workspaceId: "wks", refId: "sys", data: { id, systemId: "sys", workspaceId: "wks", createdAt: at(minute), candidate, baseline, comparison: { verdict: "improved", delta: {}, reasons: [] }, grade: { state: "ungraded", reason: "off" }, releasable: true } });
+    const question = { loopId: "loop_a", candidate: { loopVersionId: "lv_c", workflowVersionId: "wfv_c" } };
+    const activeB = { loopVersionId: "lv_b", workflowVersionId: "wfv_b" };
+    const missing = { ok: false, reason: "This version has not been replayed against the version running now. Replay it first." };
+    // Improved against version A, but the loop runs B now.
+    await put("sys.rpl_a", { versionId: "wfv_c", label: "C", loopId: "loop_a", loopVersionId: "lv_c" }, { versionId: "wfv_a", label: "A", loopId: "loop_a", loopVersionId: "lv_a" }, 1);
+    // Against B, but for another loop pinning the same workflow.
+    await put("sys.rpl_o", { versionId: "wfv_c", label: "C", loopId: "loop_o", loopVersionId: "lv_o" }, { versionId: "wfv_b", label: "B", loopId: "loop_o", loopVersionId: "lv_b" }, 2);
+    expect(await observed.gate(person, "sys", { ...question, active: activeB })).toEqual(missing);
+    await put("sys.rpl_b", { versionId: "wfv_c", label: "C", loopId: "loop_a", loopVersionId: "lv_c" }, { versionId: "wfv_b", label: "B", loopId: "loop_a", loopVersionId: "lv_b" }, 3);
+    expect(await observed.gate(person, "sys", { ...question, active: activeB })).toEqual({ ok: true, replayId: "sys.rpl_b" });
+    // With no active version the baseline is the version of the newest finished run, and no loop version.
+    expect(await observed.gate(person, "sys", question)).toEqual(missing);
+    await put("sys.rpl_n", { versionId: "wfv_c", label: "C", loopId: "loop_a", loopVersionId: "lv_c" }, { versionId: id1, label: "Running now" }, 4);
+    expect(await observed.gate(person, "sys", question)).toEqual({ ok: true, replayId: "sys.rpl_n" });
+    expect(await observed.gate({ ...person, workspaceId: "other" }, "sys", question)).toEqual(missing);
   });
 
   it("refuses a viewer a replay but lets them read the map", async () => {
@@ -332,12 +383,12 @@ describe("the opt-in release gate on loop activation", () => {
   it("activates as before without the gate, and refuses an unreplayed version with it", async () => {
     const { owner, systemId, workflow } = await world();
     const { loop } = await workflow.loops.create(owner, { systemId, name: "Refunds", version: VERSION });
-    const refused = await workflow.loops.activate(owner, loop.id, undefined, { gate: (s, v) => workflow.observed.gate(owner, s, v) }).then(() => null, (e: Error & { code?: string }) => ({ code: e.code, message: e.message }));
-    expect(refused).toEqual({ code: "release_gate", message: "This version has not been replayed. Replay it first." });
+    const refused = await workflow.loops.activate(owner, loop.id, undefined, { gate: (s, q) => workflow.observed.gate(owner, s, q) }).then(() => null, (e: Error & { code?: string }) => ({ code: e.code, message: e.message }));
+    expect(refused).toEqual({ code: "release_gate", message: "This version has not been replayed against the version running now. Replay it first." });
     expect((await workflow.loops.get(owner, loop.id)).state).toBe("draft");
     const gate = vi.fn(async () => ({ ok: true as const }));
     expect((await workflow.loops.activate(owner, loop.id, undefined, { gate })).state).toBe("active");
-    expect(gate).toHaveBeenCalledWith(systemId, expect.stringMatching(/^wfv_/));
+    expect(gate).toHaveBeenCalledWith(systemId, { loopId: loop.id, candidate: { loopVersionId: loop.latestVersionId, workflowVersionId: expect.stringMatching(/^wfv_/) } });
     const { loop: other } = await workflow.loops.create(owner, { systemId, name: "Refunds two", version: { ...VERSION, objective: "Refund faster" } });
     expect((await workflow.loops.activate(owner, other.id)).state).toBe("active");
   });

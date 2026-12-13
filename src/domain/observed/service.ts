@@ -14,7 +14,7 @@ import { RunError } from "@/domain/runs/engine";
 import { RUN_KIND, type createRunService } from "@/domain/runs/service";
 import type { Actor, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { canonicalJson, sha256Hex, snapshotVersionId } from "@/domain/runs/version";
-import { LOOP_KIND, LOOP_VERSION_KIND, WORKFLOW_VERSION_KIND } from "@/domain/loops/service";
+import { LOOP_KIND, LOOP_VERSION_KIND, WORKFLOW_VERSION_KIND, type ReleaseQuestion } from "@/domain/loops/service";
 import type { Loop, LoopVersion, StoredWorkflowVersion } from "@/domain/loops/types";
 import { drainSoon } from "@/lib/admetos/events";
 import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
@@ -26,7 +26,8 @@ import { compareReplays, replayHistory, replayVersion, type ReplayComparison, ty
 
 export const REPLAY_KIND = "workflow_replay";
 
-export type ReplaySide = { versionId: string; label: string; loopVersionId?: string };
+/** One side of a replay: a workflow version, and the loop version it came from when it came from a loop. */
+export type ReplaySide = { versionId: string; label: string; loopId?: string; loopVersionId?: string };
 
 export type StoredReplay = {
   id: string;
@@ -124,25 +125,27 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
       let candidate: ReplaySide;
       let baselineId: string | undefined;
       let baselineLabel = "Running now";
+      let baselineLoop: { loopId: string; loopVersionId: string } | undefined;
       if (input.loopVersionId) {
         const { loop, version } = await loopVersion(ctx, systemId, input.loopVersionId);
-        candidate = { versionId: version.content.workflow.versionId, label: `${loop.name} version ${version.seq}`, loopVersionId: version.id };
+        candidate = { versionId: version.content.workflow.versionId, label: `${loop.name} version ${version.seq}`, loopId: loop.id, loopVersionId: version.id };
         if (loop.activeVersionId && loop.activeVersionId !== version.id) {
           const active = await loopVersion(ctx, systemId, loop.activeVersionId);
           baselineId = active.version.content.workflow.versionId;
           baselineLabel = `${loop.name} version ${active.version.seq}`;
+          baselineLoop = { loopId: loop.id, loopVersionId: active.version.id };
         }
       } else if (input.versionId) {
         candidate = { versionId: input.versionId, label: input.versionId === now.versionId ? "The design now" : `Version ${short(input.versionId)}` };
       } else {
         candidate = { versionId: now.versionId, label: "The design now" };
       }
-      baselineId ??= [...history].reverse().find((r) => r.versionId)?.versionId ?? candidate.versionId;
-      const baseline: ReplaySide = { versionId: baselineId, label: baselineLabel };
+      baselineId ??= newestRunVersion(history) ?? candidate.versionId;
+      const baseline: ReplaySide = { versionId: baselineId, label: baselineLabel, ...(baselineLoop ?? {}) };
 
       const candidateSnapshot = await snapshotOf(ctx, systemId, candidate.versionId, all, now);
       const baselineSnapshot = await snapshotOf(ctx, systemId, baseline.versionId, all, now);
-      const id = `${systemId}.rpl_${(await sha256Hex(canonicalJson({ c: candidate.versionId, b: baseline.versionId, h: history.map((r) => r.id) }))).slice(0, 24)}`;
+      const id = `${systemId}.rpl_${(await sha256Hex(canonicalJson({ c: candidate.versionId, cl: candidate.loopVersionId ?? null, b: baseline.versionId, bl: baseline.loopVersionId ?? null, h: history.map((r) => r.id) }))).slice(0, 24)}`;
       const existing = await repos.documents.get<StoredReplay>(REPLAY_KIND, id);
       if (existing && existing.workspaceId === ctx.workspaceId) return { replay: existing.data, created: false };
 
@@ -232,19 +235,38 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
     },
 
-    /** The newest replay of this candidate version, and whether it lets the version release. */
-    async gate(ctx: AppContext, systemId: string, candidateVersionId: string): Promise<{ ok: true; replayId: string } | { ok: false; reason: string }> {
+    /**
+     * The release gate for a loop version. Evidence counts only when it is about this loop's
+     * candidate and was measured against what the loop runs now: its active version, or with
+     * none, the version of the newest finished run. A replay against anything else says nothing
+     * about this release, so it is not accepted.
+     */
+    async gate(ctx: AppContext, systemId: string, question: ReleaseQuestion): Promise<{ ok: true; replayId: string } | { ok: false; reason: string }> {
       const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { refId: systemId });
+      const expected = question.active ?? { loopVersionId: undefined, workflowVersionId: newestRunVersion(replayHistory(await systemRuns(ctx, systemId))) ?? question.candidate.workflowVersionId };
       const newest = docs
-        .filter((d) => d.workspaceId === ctx.workspaceId && d.data.candidate.versionId === candidateVersionId)
-        .map((d) => d.data)
+        .map((d) => (d.workspaceId === ctx.workspaceId ? d.data : null))
+        .filter((r): r is StoredReplay => r !== null)
+        .filter(
+          (r) =>
+            r.candidate.loopId === question.loopId &&
+            r.candidate.loopVersionId === question.candidate.loopVersionId &&
+            r.candidate.versionId === question.candidate.workflowVersionId &&
+            r.baseline.versionId === expected.workflowVersionId &&
+            r.baseline.loopVersionId === expected.loopVersionId
+        )
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
-      if (!newest) return { ok: false, reason: "This version has not been replayed. Replay it first." };
+      if (!newest) return { ok: false, reason: "This version has not been replayed against the version running now. Replay it first." };
       if (newest.releasable) return { ok: true, replayId: newest.id };
       if (newest.grade.state === "graded" && newest.grade.verdict === "fail") return { ok: false, reason: "The verification gate failed this version's replay." };
       return { ok: false, reason: newest.comparison.verdict === "regressed" ? `The replay is worse: ${newest.comparison.reasons.join(", ")}.` : "The replay did not improve on the version running now." };
     }
   };
+}
+
+/** The workflow version the newest finished run used: what "running now" means without a loop. */
+function newestRunVersion(history: readonly WorkflowRun[]): string | undefined {
+  return [...history].reverse().find((r) => r.versionId)?.versionId;
 }
 
 export type ObservedService = ReturnType<typeof createObservedService>;
