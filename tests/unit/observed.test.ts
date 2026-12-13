@@ -1,0 +1,344 @@
+import { describe, expect, it, vi } from "vitest";
+import { observedMap } from "@/domain/observed/map";
+import { compareReplays, formatMicros, replayHistory, replayRun, replayVersion } from "@/domain/observed/replay";
+import { GraphUnavailable, linksFrom, type GraphReader, type Neighbourhood } from "@/domain/observed/graph";
+import type { ReplayGrader } from "@/domain/observed/grade";
+import { createObservedService, isReleasable } from "@/domain/observed/service";
+import { WORKFLOW_VERSION_KIND } from "@/domain/loops/service";
+import { createRunService, RUN_KIND } from "@/domain/runs/service";
+import type { StepRecord, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
+import { snapshotVersionId } from "@/domain/runs/version";
+import { BusTokenCache } from "@/lib/admetos/bus";
+import { buildEnvelope, locateObject } from "@/lib/admetos/events-contract";
+import { httpGraphReader } from "@/lib/admetos/graph";
+import { poggleConfig, poggleGrader } from "@/lib/poggle";
+import { correctionRepos, person } from "../support/run-corrections";
+
+vi.mock("@/lib/admetos/events", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/lib/admetos/events")>()), drainSoon: () => undefined }));
+
+// A refund flow: check, then pay or escalate; escalation can loop back to check.
+const v1: WorkflowSnapshot = {
+  nodes: [
+    { id: "in", type: "Input", title: "Request in" },
+    { id: "check", type: "Action", title: "Check the order" },
+    { id: "pay", type: "Action", title: "Pay the refund" },
+    { id: "esc", type: "Action", title: "Escalate" },
+    { id: "note", type: "Annotation", title: "A note" }
+  ],
+  pipes: [
+    { id: "p1", fromNodeId: "in", toNodeId: "check" },
+    { id: "p2", fromNodeId: "check", toNodeId: "pay" },
+    { id: "p3", fromNodeId: "check", toNodeId: "esc" }
+  ],
+  steps: {},
+  routes: { p1: { routeKind: "success" }, p2: { routeKind: "success" }, p3: { routeKind: "failure" } }
+};
+
+/** v2 gives the escalation a route back to paying, so escalated refunds finish instead of failing. */
+const v2: WorkflowSnapshot = { ...v1, pipes: [...v1.pipes, { id: "p4", fromNodeId: "esc", toNodeId: "pay" }], routes: { ...v1.routes, p4: { routeKind: "success" } } };
+
+const T0 = Date.parse("2026-11-02T09:00:00.000Z");
+const at = (min: number) => new Date(T0 + min * 60_000).toISOString();
+
+/** A recorded run: each step is [nodeId, outcome, minutes it took, cost in micros]. */
+function recorded(id: string, startMin: number, snapshot: WorkflowSnapshot, versionId: string, steps: Array<[string, string, number, number?]>, status: WorkflowRun["status"]): WorkflowRun {
+  let t = startMin;
+  const records: StepRecord[] = steps.map(([nodeId, outcome, took, cost], index) => {
+    const node = snapshot.nodes.find((n) => n.id === nodeId) ?? { title: nodeId, type: "Action" };
+    const r: StepRecord = { index, nodeId, nodeTitle: node.title, nodeType: node.type, startedAt: at(t), completedAt: at(t + took), outcome, ...(cost ? { costMicros: cost } : {}) };
+    t += took;
+    return r;
+  });
+  return { id, systemId: "sys", workspaceId: "wks", systemName: "Refunds", versionId, status, steps: records, iterations: {}, startedBy: { type: "agent", id: "a" }, trigger: "mcp", startedAt: at(startMin), endedAt: at(t), snapshot, rev: 1 };
+}
+
+/** An older version: check went straight on to a step the design no longer has. */
+const vOld: WorkflowSnapshot = { nodes: [v1.nodes[0], v1.nodes[1], { id: "legacy", type: "Action", title: "Old payout" }], pipes: [v1.pipes[0], { id: "p0", fromNodeId: "check", toNodeId: "legacy" }], steps: {}, routes: {} };
+
+async function history() {
+  const id1 = await snapshotVersionId(v1);
+  const idOld = await snapshotVersionId(vOld);
+  return {
+    id1,
+    runs: [
+      recorded("r1", 0, v1, id1, [["in", "success", 1], ["check", "success", 2, 1_000], ["pay", "success", 1, 500_000]], "completed"),
+      recorded("r2", 60, v1, id1, [["in", "success", 1], ["check", "failure", 3, 1_000], ["esc", "success", 5, 20_000]], "completed"),
+      recorded("r3", 120, v1, id1, [["in", "success", 1], ["check", "failure", 2, 1_000], ["esc", "failure", 4]], "failed"),
+      recorded("r4", 180, v1, id1, [["in", "success", 1], ["check", "success", 2, 1_000], ["pay", "success", 1, 500_000]], "completed"),
+      recorded("r5", -60, vOld, idOld, [["in", "success", 1], ["check", "success", 1], ["legacy", "success", 1]], "completed"),
+      recorded("r6", 300, v1, id1, [["in", "success", 1]], "running")
+    ]
+  };
+}
+
+describe("observedMap", () => {
+  it("counts visits and route volume, and names unseen steps, unseen routes and undesigned flows", async () => {
+    const { runs } = await history();
+    const map = observedMap(v2, runs);
+    expect(map.runsRead).toBe(6);
+    expect(map.steps.map((s) => [s.nodeId, s.visits, s.runs, s.failedHere])).toEqual([
+      ["in", 6, 6, 0],
+      ["check", 5, 5, 0],
+      ["pay", 2, 2, 0],
+      ["esc", 2, 2, 1]
+    ]);
+    expect(Object.fromEntries(map.routes.map((r) => [r.pipeId, r.volume]))).toEqual({ p1: 5, p2: 2, p3: 2, p4: 0 });
+    expect(map.unseenSteps).toEqual([]);
+    expect(map.unseenRoutes).toEqual(["p4"]);
+    expect(map.undesigned).toEqual([{ fromNodeId: "check", toNodeId: "legacy", fromTitle: "Check the order", toTitle: "Old payout", volume: 1, reason: "not_in_design" }]);
+    expect(map.retiredSteps).toEqual([{ nodeId: "legacy", title: "Old payout", visits: 1 }]);
+    expect(map.coverage).toEqual({ steps: { seen: 4, designed: 4 }, routes: { taken: 3, designed: 4 } });
+    expect(map.window).toEqual({ from: at(-60), to: at(300) });
+  });
+
+  it("names a send-back as one, and never calls an annotation unseen", () => {
+    const flow: WorkflowSnapshot = { nodes: [{ id: "a", type: "Input", title: "Draft" }, { id: "ok", type: "HumanApproval", title: "Approve" }, { id: "n", type: "Annotation", title: "Note" }], pipes: [{ id: "x", fromNodeId: "a", toNodeId: "ok" }], steps: {}, routes: {} };
+    const run = recorded("s1", 0, flow, "v", [["a", "success", 1], ["ok", "sent_back", 1], ["a", "success", 1], ["ok", "approved", 1]], "completed");
+    run.steps[1].approval = { decision: "sent_back", by: { type: "user", id: "u" }, sentBackTo: "a" };
+    const map = observedMap(flow, [run]);
+    expect(map.undesigned).toMatchObject([{ fromNodeId: "ok", toNodeId: "a", volume: 1, reason: "sent_back" }]);
+    expect(map.steps.map((s) => s.nodeId)).toEqual(["a", "ok"]);
+  });
+
+  it("calls nothing unseen when there are no runs, and reads only the newest runs past the limit", async () => {
+    const { runs } = await history();
+    expect(observedMap(v2, []).unseenSteps).toEqual([]);
+    const cut = observedMap(v2, runs, 2);
+    expect(cut).toMatchObject({ runsRead: 2, runsTotal: 6, window: { from: at(180), to: at(300) } });
+  });
+});
+
+describe("replay", () => {
+  it("replays a recorded run through the engine with its outcomes, cost and time", async () => {
+    const { runs, id1 } = await history();
+    expect(replayRun(v1, id1, runs[0])).toEqual({ runId: "r1", status: "completed", steps: 3, costMicros: 501_000, durationMs: 4 * 60_000 });
+    // Escalate has no route out in v1: the recorded success ends the run; its failure fails it.
+    expect(replayRun(v1, id1, runs[2])).toMatchObject({ status: "failed", reason: "step_failed" });
+  });
+
+  it("stops as stuck at a step the history never reached, instead of guessing", async () => {
+    const { runs, id1 } = await history();
+    // r2 escalated: in v2 escalation routes on to pay, which r2 never reached.
+    expect(replayRun(v2, "v2", runs[1])).toMatchObject({ status: "stuck", reason: "no_recorded_outcome", steps: 3 });
+    expect(replayRun(v1, id1, runs[1])).toMatchObject({ status: "completed" });
+  });
+
+  it("applies the version's own budgets", async () => {
+    const { runs } = await history();
+    const tight: WorkflowSnapshot = { ...v1, rails: { budgets: { maxCostMicros: 100_000 } } };
+    expect(replayRun(tight, "t", runs[0])).toMatchObject({ status: "failed", reason: "budget_cost", costMicros: 1_000 });
+    expect(replayRun({ ...v1, rails: { budgets: { maxSteps: 2 } } }, "s", runs[0])).toMatchObject({ status: "failed", reason: "budget_steps" });
+  });
+
+  it("is deterministic and compares like for like", async () => {
+    const { runs, id1 } = await history();
+    const past = replayHistory(runs);
+    expect(past.map((r) => r.id)).toEqual(["r5", "r1", "r2", "r3", "r4"]);
+    const base = replayVersion(v1, id1, past);
+    expect(replayVersion(v1, id1, past)).toEqual(base);
+    // r5 ran an older version: under v1 its check goes on to pay, which it never reached.
+    expect(base).toMatchObject({ runs: 5, completed: 3, failed: 1, stuck: 1, costDeclared: true, stepsReached: ["check", "esc", "in", "pay"] });
+    expect(base.results.find((r) => r.runId === "r5")).toMatchObject({ status: "stuck", reason: "no_recorded_outcome" });
+
+    // Escalation sent back to check loops on the recorded answers until the guard stops it.
+    const loopBack: WorkflowSnapshot = { ...v1, pipes: [...v1.pipes, { id: "p5", fromNodeId: "esc", toNodeId: "check" }], routes: { ...v1.routes, p5: { routeKind: "default" } } };
+    const cand = replayVersion(loopBack, "loop", past);
+    expect(cand.results.find((r) => r.runId === "r2")).toMatchObject({ status: "stuck", reason: "max_steps" });
+    expect(compareReplays(base, cand).verdict).toBe("regressed");
+    expect(compareReplays(base, base)).toMatchObject({ verdict: "unchanged", reasons: [] });
+  });
+
+  it("calls fewer failures at no extra cost an improvement, and no history no verdict", () => {
+    const mk = (completed: number, failed: number, stuck: number, cost: number) => ({ versionId: "v", runs: 5, completed, failed, stuck, stepsReached: [], throughputPerWeek: completed, costMicros: cost, costDeclared: true, meanSteps: 3, results: [] });
+    expect(compareReplays(mk(4, 1, 0, 100), mk(5, 0, 0, 100))).toMatchObject({ verdict: "improved", reasons: ["1 more completed", "1 fewer failed"] });
+    expect(compareReplays(mk(4, 1, 0, 100), mk(5, 0, 0, 200_000))).toMatchObject({ verdict: "regressed", reasons: ["1 more completed", "1 fewer failed", "cost up $0.20"] });
+    expect(compareReplays({ ...mk(0, 0, 0, 0), runs: 0 }, mk(0, 0, 0, 0)).verdict).toBe("no_history");
+    expect(formatMicros(1_234_567)).toBe("$1.23");
+  });
+});
+
+describe("the Graph layer", () => {
+  const nb: Neighbourhood = {
+    root: "urn:admetos:pipes:system:sys",
+    nodes: [
+      { id: "urn:admetos:pipes:system:sys", urns: ["urn:admetos:pipes:system:sys"], depth: 0 },
+      { id: "urn:admetos:operate:task:t1", urns: ["urn:admetos:operate:task:t1"], card: { is: "work", title: "Refund #42" }, depth: 1 },
+      { id: "urn:admetos:operate:task:t2", urns: ["urn:admetos:operate:task:t2"], depth: 2 },
+      { id: "urn:admetos:pipes:run:r1", urns: ["urn:admetos:pipes:run:r1"], depth: 1 },
+      { id: "urn:admetos:scalar:contact:c1", urns: ["urn:admetos:scalar:contact:c1"], depth: 1 }
+    ],
+    edges: [
+      { from: "urn:admetos:operate:task:t1", rel: "from", to: "urn:admetos:pipes:system:sys" },
+      { from: "urn:admetos:operate:task:t2", rel: "part_of", to: "urn:admetos:operate:task:t1" },
+      { from: "urn:admetos:pipes:run:r1", rel: "part_of", to: "urn:admetos:pipes:system:sys" },
+      { from: "urn:admetos:scalar:contact:c1", rel: "same_as", to: "urn:admetos:pipes:system:sys" }
+    ],
+    truncated: false
+  };
+
+  it("lists other apps' records joined to the workflow, nearest first, without Pipes' own or same_as rows", () => {
+    const layer = linksFrom(["urn:admetos:pipes:system:sys"], nb);
+    expect(layer.links).toEqual([
+      { urn: "urn:admetos:operate:task:t1", app: "operate", is: "work", title: "Refund #42", rel: "from", direction: "in", depth: 1 },
+      { urn: "urn:admetos:operate:task:t2", app: "operate", rel: "part_of", direction: "in", depth: 2 }
+    ]);
+    expect(layer.apps).toEqual([{ app: "operate", records: 2 }]);
+  });
+
+  it("reads the Graph with an events:read machine token, retries once on 401, and says when it cannot", async () => {
+    const calls: string[] = [];
+    let graphCalls = 0;
+    const fetchFake = (async (url: string, init: RequestInit) => {
+      calls.push(`${init.method ?? "GET"} ${new URL(url).pathname}${url.includes("/oauth2/token") ? ` scope=${new URLSearchParams(String(init.body)).get("scope")}` : ""}`);
+      if (url.includes("/oauth2/token")) return Response.json({ access_token: `tok${calls.length}`, expires_in: 300 });
+      graphCalls++;
+      if (graphCalls === 1) return new Response("", { status: 401 });
+      if (graphCalls === 2) return Response.json(nb);
+      return new Response("", { status: 503 });
+    }) as unknown as typeof fetch;
+    const cfg = { eventsUrl: "https://events.example", issuer: "https://accounts.example", clientId: "pipes", clientSecret: "s" };
+    const reader: GraphReader = httpGraphReader(cfg, "org_1", { fetch: fetchFake, now: () => T0, cache: new BusTokenCache() });
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    expect((await reader.neighbours("urn:admetos:pipes:system:sys", 2)).nodes).toHaveLength(5);
+    expect(calls).toEqual(["POST /oauth2/token scope=events:read", "GET /v1/graph/neighbours", "POST /oauth2/token scope=events:read", "GET /v1/graph/neighbours"]);
+    await expect(reader.neighbours("urn:admetos:pipes:system:sys", 2)).rejects.toBeInstanceOf(GraphUnavailable);
+    log.mockRestore();
+  });
+});
+
+describe("the Poggle grader", () => {
+  it("is off unless all three settings are set", () => {
+    expect(poggleConfig({})).toBeNull();
+    expect(poggleConfig({ POGGLE_URL: "http://poggle.example", POGGLE_API_TOKEN: "t", POGGLE_REPLAY_SUITE: "s" })).toBeNull();
+    expect(poggleConfig({ POGGLE_URL: "https://poggle.example/", POGGLE_API_TOKEN: "t", POGGLE_REPLAY_SUITE: "replays" })).toEqual({ url: "https://poggle.example", token: "t", suite: "replays" });
+  });
+
+  it("posts the subject, suite and outputs, reads the verdict, and records anything else as ungraded", async () => {
+    const seen: unknown[] = [];
+    const answer = (status: number, body: unknown) => (async (_url: string, init: RequestInit) => {
+      seen.push(JSON.parse(String(init.body)));
+      return Response.json(body, { status });
+    }) as unknown as typeof fetch;
+    const cfg = { url: "https://poggle.example", token: "t", suite: "replays" };
+    const input = { subject: "urn:admetos:pipes:simulation:sys.rpl_x", outputs: { verdict: "improved" } };
+    expect(await poggleGrader(cfg, answer(200, { data: { run_id: "er_1", verdict: "pass", gate_verdict: "go", pass_rate: 1, reasons: [] } })).grade(input)).toEqual({ state: "graded", by: "poggle", verdict: "pass", gate: "go", verificationId: "er_1", passRate: 1, reasons: [] });
+    expect(seen[0]).toEqual({ urn: input.subject, suite: "replays", outputs: { verdict: "improved" } });
+    expect(await poggleGrader(cfg, answer(403, {})).grade(input)).toEqual({ state: "ungraded", reason: "Poggle refused the grade (HTTP 403)." });
+    expect(await poggleGrader(cfg, answer(200, { data: { verdict: "maybe" } })).grade(input)).toMatchObject({ state: "ungraded" });
+    const down = (async () => { throw new Error("down"); }) as unknown as typeof fetch;
+    expect(await poggleGrader(cfg, down).grade(input)).toEqual({ state: "ungraded", reason: "Poggle did not answer." });
+  });
+});
+
+describe("the observed service", () => {
+  async function seeded(design: WorkflowSnapshot) {
+    const { repos, docs, events } = correctionRepos(design);
+    const { runs } = await history();
+    for (const r of runs) await repos.documents.put({ kind: RUN_KIND, id: r.id, workspaceId: "wks", refId: "sys", data: r });
+    return { repos, docs, events, runs: createRunService(repos) };
+  }
+
+  it("maps the design now against the runs, and is designed only with no Graph reader", async () => {
+    const { repos, runs } = await seeded(v2);
+    const observed = createObservedService(repos, runs);
+    const view = await observed.map(person, "sys");
+    expect(view).toMatchObject({ systemId: "sys", systemName: "Refunds", graph: { state: "off" } });
+    expect(view.map.unseenRoutes).toEqual(["p4"]);
+  });
+
+  it("says when the Graph cannot answer, and reads it when it can", async () => {
+    const { repos, runs } = await seeded(v2);
+    const down = createObservedService(repos, runs, { graph: async () => ({ neighbours: async () => { throw new GraphUnavailable("HTTP 503"); } }) });
+    expect((await down.map(person, "sys")).graph).toEqual({ state: "unavailable", reason: "The Admetos Graph is unavailable: HTTP 503" });
+    const up = createObservedService(repos, runs, { graph: async () => ({ neighbours: async () => ({ root: "x", nodes: [{ id: "urn:admetos:operate:task:t1", urns: ["urn:admetos:operate:task:t1"], depth: 1 }], edges: [{ from: "urn:admetos:operate:task:t1", rel: "from", to: "urn:admetos:pipes:system:sys" }], truncated: false }) }) });
+    expect((await up.map(person, "sys")).graph).toMatchObject({ state: "read", apps: [{ app: "operate", records: 1 }] });
+  });
+
+  it("replays the design now against the running version, stores it once with a simulation.result event, and records it ungraded", async () => {
+    const { repos, runs, events } = await seeded(v2);
+    const observed = createObservedService(repos, runs);
+    const { id1 } = await history();
+    const first = await observed.replay(person, "sys");
+    expect(first.created).toBe(true);
+    const r = first.replay;
+    expect(r.candidate).toEqual({ versionId: await snapshotVersionId(v2), label: "The design now" });
+    // The version running now is the one the newest finished run used.
+    expect(r.baseline).toEqual({ versionId: id1, label: "Running now" });
+    expect(r.grade).toEqual({ state: "ungraded", reason: "No verification gate is configured." });
+    expect(r.id).toMatch(/^sys\.rpl_[0-9a-f]{24}$/);
+    expect(locateObject("simulation", r.id)).toBe(`/systems/sys/observed?replay=${r.id}`);
+    expect(events).toHaveLength(1);
+    const envelope = await buildEnvelope(events[0], "org_1", "wks");
+    expect(envelope).toMatchObject({ type: "com.admetos.pipes.simulation.result", subject: `urn:admetos:pipes:simulation:${r.id}`, data: { object: { is: "run", title: "Replay of Refunds", state: "succeeded" }, verdict: r.comparison.verdict } });
+    expect(JSON.stringify(envelope)).not.toMatch(/Check the order|Pay the refund/);
+
+    const again = await observed.replay(person, "sys");
+    expect(again).toMatchObject({ created: false, replay: { id: r.id } });
+    expect(events).toHaveLength(1);
+    expect((await observed.listReplays(person, "sys")).map((x) => x.id)).toEqual([r.id]);
+    expect(await observed.getReplay(person, r.id)).toEqual(r);
+    await expect(observed.getReplay({ ...person, workspaceId: "other" }, r.id)).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("replays a named version against another, grades through the gate, and gates release on improved and not failed", async () => {
+    const { repos, runs } = await seeded(v1);
+    const id1 = await snapshotVersionId(v1);
+    const id2 = await snapshotVersionId(v2);
+    await repos.documents.put({ kind: WORKFLOW_VERSION_KIND, id: `sys/${id2}`, workspaceId: "wks", refId: "sys", data: { systemId: "sys", versionId: id2, contentHash: "x", snapshot: v2, frozenAt: at(0) } });
+    let verdict: "pass" | "fail" = "pass";
+    const grader: ReplayGrader = { grade: vi.fn(async () => ({ state: "graded" as const, by: "poggle" as const, verdict, gate: verdict === "pass" ? ("go" as const) : ("stop" as const), verificationId: "er_1", passRate: 1, reasons: [] })) };
+    const observed = createObservedService(repos, runs, { grader: () => grader });
+
+    expect(await observed.gate(person, "sys", id1)).toEqual({ ok: false, reason: "This version has not been replayed. Replay it first." });
+    const same = await observed.replay(person, "sys", { versionId: id1 });
+    expect(same.replay.comparison.verdict).toBe("unchanged");
+    expect(await observed.gate(person, "sys", id1)).toEqual({ ok: false, reason: "The replay did not improve on the version running now." });
+
+    const other = await observed.replay(person, "sys", { versionId: id2 });
+    expect(other.replay.grade).toMatchObject({ state: "graded", verdict: "pass" });
+    expect(grader.grade).toHaveBeenCalledWith(expect.objectContaining({ subject: `urn:admetos:pipes:simulation:${other.replay.id}` }));
+    // v2 sends escalations on to paying, which their records never reached: stuck, so worse.
+    expect(other.replay.comparison.verdict).toBe("regressed");
+    expect((await observed.gate(person, "sys", id2)).ok).toBe(false);
+    await expect(observed.replay(person, "sys", { versionId: "wfv_nope" })).rejects.toMatchObject({ code: "not_found" });
+    verdict = "fail";
+    expect(isReleasable({ verdict: "improved", delta: { completed: 1, failed: -1, stuck: 0, costMicros: 0, throughputPerWeek: 1 }, reasons: [] }, { state: "graded", by: "poggle", verdict: "fail", gate: "stop", verificationId: "e", passRate: 0, reasons: [] })).toBe(false);
+    expect(isReleasable({ verdict: "improved", delta: { completed: 1, failed: -1, stuck: 0, costMicros: 0, throughputPerWeek: 1 }, reasons: [] }, { state: "ungraded", reason: "off" })).toBe(true);
+  });
+
+  it("refuses a viewer a replay but lets them read the map", async () => {
+    const { repos, runs } = await seeded(v2);
+    const observed = createObservedService(repos, runs);
+    const viewer = { ...person, role: "Viewer" as const };
+    await expect(observed.replay(viewer, "sys")).rejects.toMatchObject({ permission: "workflows.edit" });
+    expect((await observed.map(viewer, "sys")).systemId).toBe("sys");
+  });
+});
+
+describe("the opt-in release gate on loop activation", () => {
+  const VERSION = { objective: "Refund every valid request the same day", measures: [], triggers: [{ type: "manual" }], autonomy: "propose" };
+
+  async function world() {
+    const { createMockRepositories } = await import("@/lib/repositories/mock");
+    const { createWorkflowServices } = await import("@/domain/workflow");
+    const repos = createMockRepositories();
+    const seededUser = await repos.users.provision({ externalId: "mock|usr_1", email: "owner@pipes.local", name: "Alex Rivera" });
+    await repos.entitlements.upsertPlanState({ workspaceId: seededUser.workspaceId, plan: "Builder", status: "active" });
+    const owner = { ...seededUser, plan: "Builder" as const };
+    const systemId = (await repos.systems.list(owner.workspaceId))[0]!.id;
+    return { owner, systemId, workflow: createWorkflowServices(repos) };
+  }
+
+  it("activates as before without the gate, and refuses an unreplayed version with it", async () => {
+    const { owner, systemId, workflow } = await world();
+    const { loop } = await workflow.loops.create(owner, { systemId, name: "Refunds", version: VERSION });
+    const refused = await workflow.loops.activate(owner, loop.id, undefined, { gate: (s, v) => workflow.observed.gate(owner, s, v) }).then(() => null, (e: Error & { code?: string }) => ({ code: e.code, message: e.message }));
+    expect(refused).toEqual({ code: "release_gate", message: "This version has not been replayed. Replay it first." });
+    expect((await workflow.loops.get(owner, loop.id)).state).toBe("draft");
+    const gate = vi.fn(async () => ({ ok: true as const }));
+    expect((await workflow.loops.activate(owner, loop.id, undefined, { gate })).state).toBe("active");
+    expect(gate).toHaveBeenCalledWith(systemId, expect.stringMatching(/^wfv_/));
+    const { loop: other } = await workflow.loops.create(owner, { systemId, name: "Refunds two", version: { ...VERSION, objective: "Refund faster" } });
+    expect((await workflow.loops.activate(owner, other.id)).state).toBe("active");
+  });
+});

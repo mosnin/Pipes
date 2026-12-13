@@ -45,7 +45,7 @@ describe("the Admetos conformance kit", () => {
   it("passes the manifest and policy rules", async () => {
     // Agents and people get the same catalog; a person sees every tool, a token only those its capabilities allow.
     const { results } = await runConformance({ manifest, mcpTools: async () => toolsList("user"), spendingTools: [] });
-    const rules = ["manifest.valid", "policy.tools-declared", "policy.irreversible-declared", "policy.spend-declared", "policy.environment-declared"];
+    const rules = ["manifest.valid", "policy.tools-declared", "policy.irreversible-declared", "policy.spend-declared", "policy.environment-declared", "policy.declarations-match-tools"];
     for (const id of rules) expect(RULE_IDS).toContain(id);
     const ran = results.filter((r) => rules.includes(r.id));
     expect(ran.map((r) => r.id).sort()).toEqual([...rules].sort());

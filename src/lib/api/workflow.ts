@@ -9,6 +9,7 @@ import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 
 const STATUS_BY_CODE: Record<string, number> = {
   run_not_found: 404,
+  release_gate: 409,
   system_not_found: 404,
   not_allowed: 403,
   quota_exceeded: 429,

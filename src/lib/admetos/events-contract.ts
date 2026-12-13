@@ -21,6 +21,7 @@ export const EVENT_TYPE_PATTERN = /^com\.admetos\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_
 export type Link = { rel: LinkRelation; urn: string; is?: UniversalKind; title?: string };
 export type ObjectCard =
   | { is: "document"; title: string; excerpt?: string }
+  | { is: "run"; title: string; state: "queued" | "running" | "succeeded" | "failed" | "canceled" }
   | { is: "claim"; title: string; state: "graded"; due: string; outcome: "refuted" };
 
 /**
@@ -38,7 +39,8 @@ export const ADMETOS_OBJECTS = [
   { kind: "approval_step", is: "work", path: "/o/approval_step/{id}", description: "A run step waiting on a person to decide" },
   { kind: "loop", is: "document", path: "/loops/{id}", description: "A standing objective and the workflow version that pursues it" },
   { kind: "loop_version", is: "document", path: "/o/loop_version/{id}", description: "One immutable version of a loop, named by its content hash" },
-  { kind: "claim", is: "claim", path: "/o/claim/{id}", description: "A person marked an agent's run wrong" }
+  { kind: "claim", is: "claim", path: "/o/claim/{id}", description: "A person marked an agent's run wrong" },
+  { kind: "simulation", is: "run", path: "/o/simulation/{id}", description: "A replay of recorded runs through a candidate workflow version" }
 ] as const satisfies readonly { kind: string; is: UniversalKind; path: string; description: string }[];
 export type ObjectKind = (typeof ADMETOS_OBJECTS)[number]["kind"];
 
@@ -58,6 +60,11 @@ export function locateObject(kind: string, id: string): string | null {
     const runId = /^correction\.reject\.run\.([A-Za-z0-9_~-]{1,100})$/.exec(id)?.[1];
     return runId ? `/runs/${runId}` : null;
   }
+  if (kind === "simulation") {
+    // A replay's id is `<systemId>.rpl_<hash>`; it opens on its workflow's observed map.
+    const m = /^([A-Za-z0-9_~-]{1,100})\.(rpl_[0-9a-f]{24})$/.exec(id);
+    return m ? `/systems/${m[1]}/observed?replay=${id}` : null;
+  }
   if (kind === "approval_step") {
     const runId = id.split(".")[0];
     return runId ? `/runs/${runId}` : null;
@@ -73,7 +80,8 @@ export const ADMETOS_PUBLISHES = [
   { type: "loop.created", description: "A loop was created, as a draft" },
   { type: "loop.version_published", description: "A loop has a new version (not yet active)" },
   { type: "loop.activated", description: "A person activated a loop version" },
-  { type: "claim.graded", description: "A person marked an agent's run wrong" }
+  { type: "claim.graded", description: "A person marked an agent's run wrong" },
+  { type: "simulation.result", description: "A workflow version was replayed against recorded runs" }
 ] as const;
 export type AdmetosChange = (typeof ADMETOS_PUBLISHES)[number]["type"];
 

@@ -188,8 +188,12 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       throw new RunError("conflict", "The loop changed while publishing. Try again.");
     },
 
-    /** Make a version the one that runs. People with loops.manage only; never an agent. */
-    async activate(ctx: AppContext, loopId: string, versionId?: string): Promise<Loop> {
+    /**
+     * Make a version the one that runs. People with loops.manage only; never an agent. `gate` is
+     * opt-in (docs/observed.md): when given, the version's workflow must have a replay that
+     * improved on the version running now and that no verification gate failed.
+     */
+    async activate(ctx: AppContext, loopId: string, versionId?: string, options: { gate?: (systemId: string, workflowVersionId: string) => Promise<{ ok: true } | { ok: false; reason: string }> } = {}): Promise<Loop> {
       ensureManager(ctx);
       for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
         const loop = await head(ctx, loopId);
@@ -197,6 +201,10 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         const version = await versionDoc(ctx, loop, versionId ?? loop.latestVersionId);
         await storedWorkflow(ctx, version.content.workflow);
         if (loop.state === "active" && loop.activeVersionId === version.id) return loop;
+        if (options.gate && version.content.workflow.versionId !== (loop.activeVersionId ? (await versionDoc(ctx, loop, loop.activeVersionId)).content.workflow.versionId : undefined)) {
+          const verdict = await options.gate(loop.systemId, version.content.workflow.versionId);
+          if (!verdict.ok) throw new RunError("release_gate", verdict.reason);
+        }
         const at = new Date().toISOString();
         const saved = await saveHead(ctx, loop, (l) => ({ ...l, state: "active", activeVersionId: version.id, activatedBy: actorOf(ctx), activatedAt: at }), {
           events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), `${version.id}@${at}`)]

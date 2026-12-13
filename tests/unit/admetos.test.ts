@@ -411,7 +411,7 @@ describe("manifest and deploy guard", () => {
   it("is the pipes app, https only, and points at this app's routes", () => {
     expect(manifest.manifestVersion).toBe(1);
     expect(manifest.id).toBe("pipes");
-    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "events:subscribe", "context:read", "context:write"]);
+    expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "events:subscribe", "events:read", "context:read", "context:write"]);
     expect(manifest.auth.agents.scopes).toEqual(["context:read", "context:write"]);
     expect(new URL(manifest.homepage).host).toBe("pipes.admetos.org");
     for (const o of manifest.objects) {

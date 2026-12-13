@@ -62,6 +62,9 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
       version: { objective: "Keep intake moving", measures: [], triggers: [{ type: "manual" }], autonomy: "propose" },
     });
     const loopId = (loop.structuredContent.loop?.id ?? loop.structuredContent.id) as string;
+    const replayed = await call(w.full, "replay_workflow_version", { systemId: w.systemId });
+    expect(replayed.isError, replayed.content[0]?.text).toBeUndefined();
+    const replayId = replayed.structuredContent.replay.id as string;
 
     const report = await runMcpCheck({
       name: "pipes",
@@ -76,6 +79,8 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
         validate_workflow: { systemId: w.systemId },
         get_skill: { name: "walk-a-run" },
         get_loop: { loopId },
+        get_observed_map: { systemId: w.systemId },
+        get_replay: { replayId },
         get_model: { modelId },
         check_model: { modelId },
         simulate_model: { modelId },

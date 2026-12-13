@@ -1,0 +1,250 @@
+/**
+ * The observed map and replays on the documents repository (docs/observed.md).
+ *
+ * - `map`: a workflow's design beside its run journal (map.ts), plus what other apps link to it on
+ *   the Admetos Graph when a reader is configured (graph.ts).
+ * - `replay`: replays the finished runs through a candidate version and the version that runs now
+ *   (replay.ts), grades the comparison when a gate is configured (grade.ts), and stores the result
+ *   once, named by its content, with a `simulation.result` event in the same commit.
+ * - `gate`: whether a version may be released on its newest replay. Opt-in: nothing calls it
+ *   unless a person asks for the gate when activating a loop.
+ */
+import { assertCan } from "@/domain/permissions";
+import { RunError } from "@/domain/runs/engine";
+import { RUN_KIND, type createRunService } from "@/domain/runs/service";
+import type { Actor, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
+import { canonicalJson, sha256Hex, snapshotVersionId } from "@/domain/runs/version";
+import { LOOP_KIND, LOOP_VERSION_KIND, WORKFLOW_VERSION_KIND } from "@/domain/loops/service";
+import type { Loop, LoopVersion, StoredWorkflowVersion } from "@/domain/loops/types";
+import { drainSoon } from "@/lib/admetos/events";
+import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
+import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { GraphUnavailable, linksFrom, type GraphLayer, type GraphReader } from "./graph";
+import { UNGRADED_OFF, type ReplayGrade, type ReplayGrader } from "./grade";
+import { observedMap, type ObservedMap } from "./map";
+import { compareReplays, replayHistory, replayVersion, type ReplayComparison, type VersionReplay } from "./replay";
+
+export const REPLAY_KIND = "workflow_replay";
+
+export type ReplaySide = { versionId: string; label: string; loopVersionId?: string };
+
+export type StoredReplay = {
+  id: string;
+  systemId: string;
+  workspaceId: string;
+  createdAt: string;
+  createdBy: Actor;
+  candidate: ReplaySide;
+  baseline: ReplaySide;
+  history: { runs: number; from?: string; to?: string };
+  results: { baseline: VersionReplay; candidate: VersionReplay };
+  comparison: ReplayComparison;
+  grade: ReplayGrade;
+  /** Improved, and no gate said fail. What an opt-in release gate asks for. */
+  releasable: boolean;
+};
+
+export type ReplaySummary = Pick<StoredReplay, "id" | "systemId" | "createdAt" | "candidate" | "baseline" | "history" | "comparison" | "grade" | "releasable">;
+
+export type ObservedView = { systemId: string; systemName: string; versionId: string; map: ObservedMap; graph: GraphLayer };
+
+type RunService = ReturnType<typeof createRunService>;
+
+const short = (versionId: string) => versionId.replace(/^wfv_/, "").slice(0, 7);
+
+export function summarizeReplay(r: StoredReplay): ReplaySummary {
+  return { id: r.id, systemId: r.systemId, createdAt: r.createdAt, candidate: r.candidate, baseline: r.baseline, history: r.history, comparison: r.comparison, grade: r.grade, releasable: r.releasable };
+}
+
+/** Improved and not failed: the only answer an opt-in release gate accepts. */
+export function isReleasable(comparison: ReplayComparison, grade: ReplayGrade): boolean {
+  return comparison.verdict === "improved" && !(grade.state === "graded" && grade.verdict === "fail");
+}
+
+export function createObservedService(repos: RepositorySet, runs: RunService, deps: { graph?: (workspaceId: string) => Promise<GraphReader | null>; grader?: () => ReplayGrader | null } = {}) {
+  async function systemRuns(ctx: Pick<AppContext, "workspaceId">, systemId: string): Promise<WorkflowRun[]> {
+    const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: systemId });
+    return docs.filter((d) => d.workspaceId === ctx.workspaceId && d.data.systemId === systemId).map((d) => d.data);
+  }
+
+  async function design(ctx: Pick<AppContext, "workspaceId">, systemId: string) {
+    const frozen = await runs.snapshot(systemId).catch(() => null);
+    if (!frozen || frozen.workspaceId !== ctx.workspaceId) throw new RunError("system_not_found", "System not found.");
+    return frozen;
+  }
+
+  /** A version's frozen workflow: one a loop pinned, the design now, or one a run of it froze. */
+  async function snapshotOf(ctx: Pick<AppContext, "workspaceId">, systemId: string, versionId: string, history: WorkflowRun[], now: { snapshot: WorkflowSnapshot; versionId: string }): Promise<WorkflowSnapshot> {
+    if (versionId === now.versionId) return now.snapshot;
+    const stored = await repos.documents.get<StoredWorkflowVersion>(WORKFLOW_VERSION_KIND, `${systemId}/${versionId}`);
+    if (stored && stored.workspaceId === ctx.workspaceId && (await snapshotVersionId(stored.data.snapshot)) === versionId) return stored.data.snapshot;
+    const ran = history.find((r) => r.versionId === versionId);
+    if (ran && (await snapshotVersionId(ran.snapshot)) === versionId) return ran.snapshot;
+    throw new RunError("not_found", "Workflow version not found. Use the version the workflow is at now, one a loop pins, or one a run used.");
+  }
+
+  async function loopVersion(ctx: AppContext, systemId: string, loopVersionId: string): Promise<{ loop: Loop; version: LoopVersion }> {
+    const doc = await repos.documents.get<LoopVersion>(LOOP_VERSION_KIND, loopVersionId);
+    if (!doc || doc.workspaceId !== ctx.workspaceId) throw new RunError("not_found", "Loop version not found.");
+    const loop = await repos.documents.get<Loop>(LOOP_KIND, doc.data.loopId);
+    if (!loop || loop.workspaceId !== ctx.workspaceId || loop.data.systemId !== systemId) throw new RunError("not_found", "Loop version not found.");
+    return { loop: loop.data, version: doc.data };
+  }
+
+  return {
+    async map(ctx: AppContext, systemId: string): Promise<ObservedView> {
+      assertCan(ctx, "workflows.view");
+      const now = await design(ctx, systemId);
+      const map = observedMap(now.snapshot, await systemRuns(ctx, systemId));
+      let graph: GraphLayer = { state: "off" };
+      const reader = deps.graph ? await deps.graph(ctx.workspaceId).catch(() => null) : null;
+      if (reader) {
+        const urns = [objectUrn("system", systemId), objectUrn("workflow", systemId)];
+        try {
+          graph = linksFrom(urns, await reader.neighbours(urns[0], 2));
+        } catch (error) {
+          graph = { state: "unavailable", reason: error instanceof GraphUnavailable ? error.message : "The Admetos Graph did not answer." };
+        }
+      }
+      return { systemId, systemName: now.systemName, versionId: now.versionId, map, graph };
+    },
+
+    /**
+     * Replay the finished runs through a candidate and through the version that runs now.
+     * Candidate: a loop version's workflow, a named version id, or (by default) the design as it
+     * stands. Baseline: the loop's active version for a loop version, otherwise the version the
+     * newest finished run used. The same inputs return the stored replay instead of a second one.
+     */
+    async replay(ctx: AppContext, systemId: string, input: { loopVersionId?: string; versionId?: string } = {}): Promise<{ replay: StoredReplay; created: boolean }> {
+      assertCan(ctx, "workflows.edit");
+      const now = await design(ctx, systemId);
+      const all = await systemRuns(ctx, systemId);
+      const history = replayHistory(all);
+
+      let candidate: ReplaySide;
+      let baselineId: string | undefined;
+      let baselineLabel = "Running now";
+      if (input.loopVersionId) {
+        const { loop, version } = await loopVersion(ctx, systemId, input.loopVersionId);
+        candidate = { versionId: version.content.workflow.versionId, label: `${loop.name} version ${version.seq}`, loopVersionId: version.id };
+        if (loop.activeVersionId && loop.activeVersionId !== version.id) {
+          const active = await loopVersion(ctx, systemId, loop.activeVersionId);
+          baselineId = active.version.content.workflow.versionId;
+          baselineLabel = `${loop.name} version ${active.version.seq}`;
+        }
+      } else if (input.versionId) {
+        candidate = { versionId: input.versionId, label: input.versionId === now.versionId ? "The design now" : `Version ${short(input.versionId)}` };
+      } else {
+        candidate = { versionId: now.versionId, label: "The design now" };
+      }
+      baselineId ??= [...history].reverse().find((r) => r.versionId)?.versionId ?? candidate.versionId;
+      const baseline: ReplaySide = { versionId: baselineId, label: baselineLabel };
+
+      const candidateSnapshot = await snapshotOf(ctx, systemId, candidate.versionId, all, now);
+      const baselineSnapshot = await snapshotOf(ctx, systemId, baseline.versionId, all, now);
+      const id = `${systemId}.rpl_${(await sha256Hex(canonicalJson({ c: candidate.versionId, b: baseline.versionId, h: history.map((r) => r.id) }))).slice(0, 24)}`;
+      const existing = await repos.documents.get<StoredReplay>(REPLAY_KIND, id);
+      if (existing && existing.workspaceId === ctx.workspaceId) return { replay: existing.data, created: false };
+
+      const results = { baseline: replayVersion(baselineSnapshot, baseline.versionId, history), candidate: replayVersion(candidateSnapshot, candidate.versionId, history) };
+      const comparison = compareReplays(results.baseline, results.candidate);
+      const subject = objectUrn("simulation", id);
+      const grader = deps.grader?.() ?? null;
+      let grade: ReplayGrade = UNGRADED_OFF;
+      if (grader && comparison.verdict !== "no_history") {
+        grade = await grader
+          .grade({
+            subject,
+            outputs: {
+              verdict: comparison.verdict,
+              runs: results.candidate.runs,
+              completed_delta: comparison.delta.completed,
+              failed_delta: comparison.delta.failed,
+              stuck_delta: comparison.delta.stuck,
+              cost_delta_micros: comparison.delta.costMicros,
+              throughput_delta_per_week: comparison.delta.throughputPerWeek
+            }
+          })
+          .catch((): ReplayGrade => ({ state: "ungraded", reason: "The verification gate failed." }));
+      } else if (grader) {
+        grade = { state: "ungraded", reason: "There are no finished runs to replay." };
+      }
+
+      const at = new Date().toISOString();
+      const replay: StoredReplay = {
+        id,
+        systemId,
+        workspaceId: ctx.workspaceId,
+        createdAt: at,
+        createdBy: { type: ctx.actorType, id: ctx.actorId },
+        candidate,
+        baseline,
+        history: { runs: history.length, ...(history.length ? { from: history[0].startedAt, to: history[history.length - 1].startedAt } : {}) },
+        results,
+        comparison,
+        grade,
+        releasable: isReleasable(comparison, grade)
+      };
+      const event: RecordChange = {
+        change: "simulation.result",
+        kind: "simulation",
+        id,
+        card: { is: "run", title: cardTitle(`Replay of ${now.systemName}`, "Replay"), state: "succeeded" },
+        links: [{ rel: "about", urn: objectUrn("system", systemId), is: "document" }, ...(candidate.loopVersionId ? [{ rel: "about" as const, urn: objectUrn("loop_version", candidate.loopVersionId), is: "document" as const }] : [])],
+        at: Date.parse(at),
+        version: id,
+        // Counts and verdicts only: never a step, an output or a note.
+        data: {
+          verdict: comparison.verdict,
+          releasable: replay.releasable,
+          runs: history.length,
+          candidate: { versionId: candidate.versionId, completed: results.candidate.completed, failed: results.candidate.failed, stuck: results.candidate.stuck },
+          baseline: { versionId: baseline.versionId, completed: results.baseline.completed, failed: results.baseline.failed, stuck: results.baseline.stuck },
+          grade: grade.state === "graded" ? { by: grade.by, verdict: grade.verdict, verificationId: grade.verificationId } : { state: "ungraded" }
+        }
+      };
+      const saved = await repos.documents.commit({ put: { kind: REPLAY_KIND, id, workspaceId: ctx.workspaceId, refId: systemId, data: replay, expectedRev: -1 }, events: [event] });
+      if (!saved.ok) {
+        const raced = await repos.documents.get<StoredReplay>(REPLAY_KIND, id);
+        if (raced && raced.workspaceId === ctx.workspaceId) return { replay: raced.data, created: false };
+        throw new RunError("conflict", "The replay could not be saved. Try again.");
+      }
+      void drainSoon();
+      await repos.audits
+        .add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "workflow.replayed", targetType: "system", targetId: systemId, systemId, outcome: "success", metadata: JSON.stringify({ replayId: id, verdict: comparison.verdict }) })
+        .catch(() => undefined);
+      return { replay, created: true };
+    },
+
+    async getReplay(ctx: AppContext, replayId: string): Promise<StoredReplay> {
+      assertCan(ctx, "workflows.view");
+      const doc = await repos.documents.get<StoredReplay>(REPLAY_KIND, String(replayId ?? ""));
+      if (!doc || doc.workspaceId !== ctx.workspaceId) throw new RunError("not_found", "Replay not found.");
+      return doc.data;
+    },
+
+    async listReplays(ctx: AppContext, systemId: string): Promise<ReplaySummary[]> {
+      assertCan(ctx, "workflows.view");
+      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { refId: systemId });
+      return docs
+        .filter((d) => d.workspaceId === ctx.workspaceId)
+        .map((d) => summarizeReplay(d.data))
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+    },
+
+    /** The newest replay of this candidate version, and whether it lets the version release. */
+    async gate(ctx: AppContext, systemId: string, candidateVersionId: string): Promise<{ ok: true; replayId: string } | { ok: false; reason: string }> {
+      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { refId: systemId });
+      const newest = docs
+        .filter((d) => d.workspaceId === ctx.workspaceId && d.data.candidate.versionId === candidateVersionId)
+        .map((d) => d.data)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))[0];
+      if (!newest) return { ok: false, reason: "This version has not been replayed. Replay it first." };
+      if (newest.releasable) return { ok: true, replayId: newest.id };
+      if (newest.grade.state === "graded" && newest.grade.verdict === "fail") return { ok: false, reason: "The verification gate failed this version's replay." };
+      return { ok: false, reason: newest.comparison.verdict === "regressed" ? `The replay is worse: ${newest.comparison.reasons.join(", ")}.` : "The replay did not improve on the version running now." };
+    }
+  };
+}
+
+export type ObservedService = ReturnType<typeof createObservedService>;

@@ -141,13 +141,14 @@ export function busTokenKey(cfg: AdmetosBusConfig, orgId: string, scope: string)
 
 /**
  * A machine token for the bus in one org, with one scope: `events:publish`
- * to publish, `events:subscribe` to manage webhook subscriptions.
+ * to publish, `events:subscribe` to manage webhook subscriptions, `events:read`
+ * to read the Graph (ADR 0067).
  */
 export async function machineToken(
   cfg: AdmetosBusConfig,
   orgId: string,
   deps: PublishDeps,
-  scope: "events:publish" | "events:subscribe" = "events:publish",
+  scope: "events:publish" | "events:subscribe" | "events:read" = "events:publish",
   trace?: string
 ): Promise<TokenResult> {
   const key = busTokenKey(cfg, orgId, scope);

@@ -132,6 +132,7 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 | approval_step | work | `/o/approval_step/{id}`, id `<runId>.<nodeId>`, opens the run |
 | loop | document | `/loops/{id}` |
 | loop_version | document | `/o/loop_version/{id}`, opens its loop |
+| simulation | run | `/o/simulation/{id}`, id `<systemId>.rpl_<hash>`, opens the replay on the observed page |
 
 `ADMETOS_OBJECTS` in `src/lib/admetos/events-contract.ts` is the one list; the
 manifest test fails if the two disagree.
@@ -146,8 +147,10 @@ proposal or approval id checks that the object belongs to the caller's workspace
 
 Pipes publishes `com.admetos.pipes.system.created`,
 `com.admetos.pipes.system.archived`, `com.admetos.pipes.loop.created`,
-`com.admetos.pipes.loop.version_published` and
-`com.admetos.pipes.loop.activated` (`ADMETOS_PUBLISHES`). Anything else never
+`com.admetos.pipes.loop.version_published`,
+`com.admetos.pipes.loop.activated` and `com.admetos.pipes.simulation.result`
+(a replay of recorded runs through a workflow version, docs/observed.md)
+(`ADMETOS_PUBLISHES`). Anything else never
 leaves the deployment. A loop event's subject is the loop's URN, its card the
 loop's name, and its one link (`about`) names the loop version; never the
 objective, measures or triggers. Loop events ride the documents commit that
@@ -217,6 +220,15 @@ existing account at their first Admetos sign-in), read from
 marked once (`run.marked_wrong` in the journal); the event rides the same
 commit as the mark, and is published only within 30 days of the run ending.
 No output, note or input leaves. `/o/claim/<id>` opens the run.
+
+## Reading the Graph
+
+The observed map (docs/observed.md) reads the Admetos Graph around a
+workflow's URN (`GET /v1/graph/neighbours`, ADR 0067) with a machine token for
+the org scoped `events:read`, which is why the manifest asks for that scope.
+It reads only when the bus settings above are set and the workspace mirrors an
+org; a 401 evicts the cached token and retries once, and any other failure is
+shown on the page as other apps not shown, never as an error.
 
 ## Leaving an org
 
