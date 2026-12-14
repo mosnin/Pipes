@@ -17,7 +17,7 @@ import {
   DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { ChevronUpDown, DarkTheme, PanelLeft, Payment, People, Person, Search, SignOut } from "@/components/ui/icon";
-import { FOOTER_ITEMS, isActive, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
+import { FEEDBACK_ITEM, FOOTER_ITEMS, isActive, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
 import { cn } from "@/lib/utils";
 
 export interface ShellUser {
@@ -173,6 +173,12 @@ function WorkspaceMenu({ user, workspaceLabel, plan, up, children }: { user: She
           <Link href="/settings/billing">
             <Payment />
             Billing and usage
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href={FEEDBACK_ITEM.href}>
+            <FEEDBACK_ITEM.icon />
+            {FEEDBACK_ITEM.label}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />

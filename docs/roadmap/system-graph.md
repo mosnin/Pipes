@@ -319,6 +319,7 @@ start once S3, S6 and S7 are in; its Operate half needs S10.
   installed manifests (publishes, subscribes, tools), overlay bus lineage and
   volumes from consumed events (counts only), the level-0 view of a
   workspace.
+- **Removed 2026-12-14:** the map, the graph-theory library and their tests below were deleted (ADR 0010 withdrawn); this entry records what was built.
 - **Built (ADR 0010, spec [org-graph-theory.md](../specs/org-graph-theory.md)):**
   the graph is built on S3 (apps' insides are their published `SgGraph`s,
   addressed by `system_version` and path) and goes past level 0: people,

@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Flowchart, PlayCircle } from "@/components/ui/icon";
 import type { JiggiconComponent } from "@/components/ui/icon";
 import { SearchInput } from "@/components/ui/input";
-import { FOOTER_ITEMS, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
+import { FOOTER_ITEMS, SETTINGS_ITEMS, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
 import { STATUS_LABEL } from "@/components/runs/run-format";
 import type { RunStatus } from "@/domain/runs/types";
 import { cn } from "@/lib/utils";
@@ -92,6 +92,7 @@ export function SearchDialog({ controller, isAdmin }: { controller: SearchContro
     const needle = query.trim().toLowerCase();
     const pages: Array<NavItem & { section?: string }> = [
       ...navGroupsFor(isAdmin).flatMap((group) => group.items.map((item) => ({ ...item, section: group.label }))),
+      ...SETTINGS_ITEMS.map((item) => ({ ...item, section: "Settings" })),
       ...FOOTER_ITEMS
     ];
     const pageEntries: Entry[] = pages

@@ -2,8 +2,7 @@
   "closed-variants": {
     "src/components/ui/avatar.tsx": 1,
     "src/components/ui/empty-art.tsx": 1,
-    "src/components/ui/notification-bell.tsx": 2,
-    "src/components/ui/stickers.tsx": 1
+    "src/components/ui/notification-bell.tsx": 2
   },
   "layout-only-classname": {
     "src/app/(app)/admin/insights/page.tsx": 1,
@@ -51,8 +50,7 @@
     "src/components/ui/input.tsx": 2,
     "src/components/ui/select.tsx": 2,
     "src/components/ui/shader-banner.tsx": 1,
-    "src/components/ui/sidebar.tsx": 2,
-    "src/components/usage/usage-view.tsx": 1
+    "src/components/ui/sidebar.tsx": 2
   },
   "no-duplicate-primitives": {
     "src/components/arc/avatar/avatar.tsx": 1,
@@ -165,10 +163,9 @@
     "src/components/ui/shader-banner.tsx": 3,
     "src/components/ui/sidebar.tsx": 12,
     "src/components/ui/skeleton.tsx": 1,
-    "src/components/ui/stickers.tsx": 1,
     "src/components/ui/tooltip.tsx": 6,
     "src/components/usage/daily-bars.tsx": 4,
-    "src/components/usage/usage-view.tsx": 9
+    "src/components/usage/usage-view.tsx": 7
   },
   "no-rebuilt-primitives": {
     "src/components/data/table.tsx": 3,
