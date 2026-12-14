@@ -1,6 +1,6 @@
 # ADR 0010: The organization graph and its map
 
-Status: proposed (2026-12-08). Part of ADR 0005. Spec:
+Status: withdrawn (2026-12-14). The map and its graph library were removed; see the status line of the spec. Was: proposed (2026-12-08). Part of ADR 0005. Spec:
 [docs/specs/org-graph-theory.md](../specs/org-graph-theory.md). Extends
 [system-graph-admetos.md section 6](../specs/system-graph-admetos.md).
 

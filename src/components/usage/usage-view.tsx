@@ -106,7 +106,7 @@ export function UsageSections(): ReactNode {
       ) : null}
 
       <SettingsSection
-        title={monthLabel}
+        title="Usage"
         action={<Select size="sm" aria-label="Month" value={month} onValueChange={setMonth} options={months} className="w-[180px]" align="end" />}
       >
         <Card aria-live="polite">

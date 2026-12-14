@@ -1,6 +1,8 @@
 # The organization graph and its graph theory
 
-Status: specification, 2026-12-08. Decision: [ADR 0010](../adr/0010-organization-graph.md).
+Status: removed, 2026-12-14. The `/map` page, its graph library (`src/domain/graph`, `src/domain/orggraph`) and their tests were deleted: the map drew demonstration data only and no surface used the library. This text is kept as a record; it describes code that no longer exists.
+
+Was: specification, 2026-12-08. Decision: [ADR 0010](../adr/0010-organization-graph.md).
 Extends [system-graph-admetos.md section 6](system-graph-admetos.md) ("One
 org-wide graph") and [system-graph-math.md](system-graph-math.md); it
 redefines nothing in either. Build slice: roadmap S13.

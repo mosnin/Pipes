@@ -43,25 +43,45 @@ export const NAV_GROUPS: NavGroup[] = [
   }
 ];
 
-/**
- * The pages behind the one Settings row: listed on /settings, found by search,
- * and named in the breadcrumb. Usage lives on Billing.
- */
-export const SETTINGS_ITEMS: NavItem[] = [
-  { href: "/settings/account", label: "Account", icon: Person },
-  { href: "/settings/collaboration", label: "Members", icon: People },
-  { href: "/settings/tokens", label: "API tokens", icon: Key },
-  { href: "/settings/connections", label: "Connections", icon: PlugConnected },
-  { href: "/settings/agents", label: "Connect an agent", icon: Bot },
-  { href: "/settings/security", label: "Security", icon: Lock },
-  { href: "/settings/audit", label: "Audit log", icon: History },
-  { href: "/settings/trust", label: "Trust", icon: ShieldCheckmark },
-  { href: "/settings/rails", label: "Execution rails", icon: ErrorCircle },
-  { href: "/settings/decisions", label: "Decisions", icon: Agents },
-  { href: "/settings/operations", label: "Assistant settings", icon: Options },
-  { href: "/settings/billing", label: "Billing", icon: Payment },
-  { href: "/settings/feedback", label: "Feedback", icon: CommentAdd }
+/** The pages behind the one Settings row, grouped as /settings lists them. Usage lives on Billing. */
+export const SETTINGS_GROUPS: { label: string; items: NavItem[] }[] = [
+  {
+    label: "Account",
+    items: [
+      { href: "/settings/account", label: "Account", icon: Person },
+      { href: "/settings/security", label: "Security", icon: Lock }
+    ]
+  },
+  {
+    label: "Workspace",
+    items: [
+      { href: "/settings/collaboration", label: "Members", icon: People },
+      { href: "/settings/tokens", label: "API tokens", icon: Key },
+      { href: "/settings/connections", label: "Connections", icon: PlugConnected },
+      { href: "/settings/audit", label: "Audit log", icon: History }
+    ]
+  },
+  {
+    label: "Agents",
+    items: [
+      { href: "/settings/agents", label: "Connect an agent", icon: Bot },
+      { href: "/settings/trust", label: "Trust", icon: ShieldCheckmark },
+      { href: "/settings/rails", label: "Execution rails", icon: ErrorCircle },
+      { href: "/settings/decisions", label: "Decisions", icon: Agents },
+      { href: "/settings/operations", label: "Assistant settings", icon: Options }
+    ]
+  },
+  {
+    label: "Billing",
+    items: [{ href: "/settings/billing", label: "Billing", icon: Payment }]
+  }
 ];
+
+/** Feedback opens from the account menu, but still lives under Settings for search and the breadcrumb. */
+export const FEEDBACK_ITEM: NavItem = { href: "/settings/feedback", label: "Feedback", icon: CommentAdd };
+
+/** Every settings page: found by search and named in the breadcrumb. */
+export const SETTINGS_ITEMS: NavItem[] = [...SETTINGS_GROUPS.flatMap((group) => group.items), FEEDBACK_ITEM];
 
 export const FOOTER_ITEMS: NavItem[] = [
   { href: "/protocol", label: "Protocol", icon: Code, exact: true },
