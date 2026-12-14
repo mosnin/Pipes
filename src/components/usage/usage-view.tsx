@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 import { Banner } from "@/components/ui/banner";
 import { Card } from "@/components/ui/card";
@@ -8,8 +7,7 @@ import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Meter, type MeterRole } from "@/components/data/meter";
-import { StatusPill } from "@/components/ledger/status";
-import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
+import { SettingsSection } from "@/components/settings/SettingsShell";
 import { FactList } from "@/components/settings/fact-list";
 import { request } from "@/components/connections/request";
 import { DailyBars, type DailyPoint } from "@/components/usage/daily-bars";
@@ -73,7 +71,8 @@ function meterRole(used: number, included: number): MeterRole {
   return "neutral-mono";
 }
 
-export function UsageView(): ReactNode {
+/** What the workspace ran in a month, against what its plan includes: the usage half of Billing. */
+export function UsageSections(): ReactNode {
   const [months] = useState(recentMonths);
   const [month, setMonth] = useState(months[0]?.value ?? currentMonth());
   const [result, setResult] = useState<{ month: string; summary: UsageSummary | null; error: string | null } | null>(null);
@@ -99,19 +98,17 @@ export function UsageView(): ReactNode {
   const anyOver = summary ? METRICS.some((m) => summary.overage[m.key] > 0) : false;
 
   return (
-    <SettingsShell
-      title="Usage"
-      description="What this workspace ran in a month, against what its plan includes."
-      meta={summary ? <StatusPill role="info">{summary.plan} plan</StatusPill> : <Skeleton className="h-[20px] w-[72px] rounded-8" />}
-      actions={<Select size="sm" aria-label="Month" value={month} onValueChange={setMonth} options={months} className="w-[180px]" align="end" />}
-    >
+    <>
       {error ? (
         <Banner role="critical" title="Usage could not be loaded">
           {error}
         </Banner>
       ) : null}
 
-      <SettingsSection title={monthLabel}>
+      <SettingsSection
+        title={monthLabel}
+        action={<Select size="sm" aria-label="Month" value={month} onValueChange={setMonth} options={months} className="w-[180px]" align="end" />}
+      >
         <Card aria-live="polite">
           <div className="grid grid-cols-1 md:grid-cols-3">
             {METRICS.map((m, index) => (
@@ -147,11 +144,8 @@ export function UsageView(): ReactNode {
       {summary && !paid ? (
         <SettingsSection title="Limits">
           <p className="t-body max-w-[90ch] text-ink-2">
-            On the Free plan, new runs stop once the included runs are used, and start again on the first of next month.{" "}
-            <Link href="/settings/billing" className="t-link text-ink">
-              Upgrade on Billing
-            </Link>{" "}
-            to keep running past the included amounts and pay only for what you use beyond them.
+            On the Free plan, new runs stop once the included runs are used, and start again on the first of next month.
+            Upgrade to keep running past the included amounts and pay only for what you use beyond them.
           </p>
         </SettingsSection>
       ) : null}
@@ -215,6 +209,6 @@ export function UsageView(): ReactNode {
           ) : null}
         </Card>
       </SettingsSection>
-    </SettingsShell>
+    </>
   );
 }

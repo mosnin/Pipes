@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { Banner } from "@/components/ui/banner";
@@ -14,7 +13,7 @@ import { apiErrorMessage } from "@/components/shell/api-error";
 import type { BillingStatus } from "@/components/shell/use-billing-status";
 import { getEntitlements, type Entitlements } from "@/domain/templates/plans";
 import { cn } from "@/lib/utils";
-import { MorphArrow } from "@/components/micro/morph-arrow";
+import { UsageSections } from "@/components/usage/usage-view";
 
 const PLANS = ["Free", "Pro", "Builder"] as const;
 
@@ -116,12 +115,6 @@ function BillingSettings() {
       }
       actions={
         <>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/settings/usage" className="group/arrow">
-              View usage
-              <MorphArrow />
-            </Link>
-          </Button>
           <Button variant="secondary" size="sm" onClick={() => go("portal")} disabled={!summary || unconfigured} loading={busy === "portal"}>
             Manage billing
           </Button>
@@ -174,6 +167,8 @@ function BillingSettings() {
           )}
         </Card>
       </SettingsSection>
+
+      <UsageSections />
 
       <SettingsSection title="Plans">
         <ol className="grid gap-3 lg:grid-cols-3">

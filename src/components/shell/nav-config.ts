@@ -1,4 +1,4 @@
-import { Agents, BookOpen, Bot, Branch, ClipboardBulletList, Code, CommentAdd, DataBarVertical, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
+import { Agents, BookOpen, Bot, ClipboardBulletList, Code, CommentAdd, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
 import type { JiggiconComponent } from "@/components/ui/icon";
 
 export interface NavItem {
@@ -24,29 +24,12 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/runs", label: "Runs", icon: PlayCircle },
       { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" },
       { href: "/models", label: "Models", icon: Route },
-      { href: "/map", label: "Map", icon: Branch },
       { href: "/templates", label: "Templates", icon: Grid },
       { href: "/onboarding", label: "Get started", icon: TaskList, exact: true }
     ]
   },
   {
-    label: "Workspace",
-    items: [
-      { href: "/settings/account", label: "Account", icon: Person },
-      { href: "/settings/collaboration", label: "Members", icon: People },
-      { href: "/settings/tokens", label: "API tokens", icon: Key },
-      { href: "/settings/connections", label: "Connections", icon: PlugConnected },
-      { href: "/settings/agents", label: "Connect an agent", icon: Bot },
-      { href: "/settings/security", label: "Security", icon: Lock },
-      { href: "/settings/audit", label: "Audit log", icon: History },
-      { href: "/settings/trust", label: "Trust", icon: ShieldCheckmark },
-      { href: "/settings/rails", label: "Execution rails", icon: ErrorCircle },
-      { href: "/settings/decisions", label: "Decisions", icon: Agents },
-      { href: "/settings/operations", label: "Assistant settings", icon: Options },
-      { href: "/settings/billing", label: "Billing", icon: Payment },
-      { href: "/settings/usage", label: "Usage", icon: DataBarVertical },
-      { href: "/settings/feedback", label: "Feedback", icon: CommentAdd }
-    ]
+    items: [{ href: "/settings", label: "Settings", icon: Options }]
   },
   {
     label: "Operator",
@@ -58,6 +41,26 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/admin/issues", label: "Issues", icon: ClipboardBulletList }
     ]
   }
+];
+
+/**
+ * The pages behind the one Settings row: listed on /settings, found by search,
+ * and named in the breadcrumb. Usage lives on Billing.
+ */
+export const SETTINGS_ITEMS: NavItem[] = [
+  { href: "/settings/account", label: "Account", icon: Person },
+  { href: "/settings/collaboration", label: "Members", icon: People },
+  { href: "/settings/tokens", label: "API tokens", icon: Key },
+  { href: "/settings/connections", label: "Connections", icon: PlugConnected },
+  { href: "/settings/agents", label: "Connect an agent", icon: Bot },
+  { href: "/settings/security", label: "Security", icon: Lock },
+  { href: "/settings/audit", label: "Audit log", icon: History },
+  { href: "/settings/trust", label: "Trust", icon: ShieldCheckmark },
+  { href: "/settings/rails", label: "Execution rails", icon: ErrorCircle },
+  { href: "/settings/decisions", label: "Decisions", icon: Agents },
+  { href: "/settings/operations", label: "Assistant settings", icon: Options },
+  { href: "/settings/billing", label: "Billing", icon: Payment },
+  { href: "/settings/feedback", label: "Feedback", icon: CommentAdd }
 ];
 
 export const FOOTER_ITEMS: NavItem[] = [
@@ -74,7 +77,8 @@ export function isActive(item: NavItem, pathname: string): boolean {
 }
 
 /** The nav entry the current path lives under, for the breadcrumb. */
-export function findNavItem(pathname: string): { group?: string; item: NavItem } | null {
+export function findNavItem(pathname: string): { group?: string; groupHref?: string; item: NavItem } | null {
+  for (const item of SETTINGS_ITEMS) if (isActive(item, pathname)) return { group: "Settings", groupHref: "/settings", item };
   for (const group of NAV_GROUPS) {
     for (const item of group.items) if (isActive(item, pathname)) return { group: group.label, item };
   }

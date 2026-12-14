@@ -1,8 +1,6 @@
-import type { Metadata } from "next";
-import { UsageView } from "@/components/usage/usage-view";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: "Usage" };
-
+/** Usage lives on Billing now, beside the plan it is measured against. */
 export default function UsageSettingsPage() {
-  return <UsageView />;
+  redirect("/settings/billing");
 }

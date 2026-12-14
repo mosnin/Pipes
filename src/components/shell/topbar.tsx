@@ -73,7 +73,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
     crumbs.push({ label: match.item.label, href: match.item.href });
     if (runId) crumbs.push({ label: decodeURIComponent(runId), mono: true });
   } else if (match) {
-    if (match.group) crumbs.push({ label: match.group });
+    if (match.group) crumbs.push({ label: match.group, href: match.groupHref });
     crumbs.push({ label: match.item.label, href: match.item.href });
   } else {
     crumbs.push({ label: deslugify(pathname.split("/").filter(Boolean).pop() ?? "Home") });
