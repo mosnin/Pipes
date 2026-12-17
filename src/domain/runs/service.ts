@@ -227,7 +227,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       const frozen = pinned ? { ...current, snapshot: pinned.snapshot, versionId: pinned.versionId, versionName: current.versionId === pinned.versionId ? current.versionName : undefined } : current;
       if (frozen.workspaceId !== ctx.workspaceId) throw new RunError("system_not_found", "System not found.");
       const live = await switches.forWorkflow(ctx.workspaceId, input.systemId);
-      const active = (await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: input.systemId })).filter((d) => d.workspaceId === ctx.workspaceId && !isTerminal(d.data)).length;
+      const active = (await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: input.systemId })).filter((d) => d.workspaceId === ctx.workspaceId && !isTerminal(d.data)).length;
       const gate = gateStart({ systemId: input.systemId, snapshot: frozen.snapshot, switches: live, activeRuns: active });
       if (!gate.allow) throw new RunError(gate.code, gate.message);
       const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
@@ -403,7 +403,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
     /** The run's journal, oldest first. */
     async events(ctx: Pick<AppContext, "workspaceId">, runId: string, afterSeq = 0): Promise<RunEvent[]> {
       await read(ctx, runId);
-      const docs = await repos.documents.list<RunEvent>(RUN_EVENT_KIND, { refId: runId });
+      const docs = await repos.documents.list<RunEvent>(RUN_EVENT_KIND, { workspaceId: ctx.workspaceId, refId: runId });
       return docs
         .filter((d) => d.workspaceId === ctx.workspaceId)
         .map((d) => d.data)
@@ -419,7 +419,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       const value = await switches.set(ctx.workspaceId, { scope: input.scope, targetId: input.systemId ?? ctx.workspaceId, mode: input.mode, reason: input.reason, setBy: ctx.actorId });
       let canceled = 0;
       if (input.mode === "halt") {
-        const docs = input.scope === "workflow" && input.systemId ? await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: input.systemId }) : await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId });
+        const docs = input.scope === "workflow" && input.systemId ? await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: input.systemId }) : await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId });
         for (const doc of docs.filter((d) => d.workspaceId === ctx.workspaceId && !isTerminal(d.data))) {
           await this.cancel(ctx, doc.data.id, `Halted${value.reason ? `: ${value.reason}` : " by the kill switch."}`).then(() => canceled++, () => undefined);
         }
@@ -447,7 +447,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
     },
 
     async listForSystem(ctx: Pick<AppContext, "workspaceId">, systemId: string): Promise<RunSummary[]> {
-      const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: systemId });
+      const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
       return docs
         .filter((d) => d.workspaceId === ctx.workspaceId)
         .map((d) => summarize(d.data))

@@ -119,7 +119,7 @@ export function createDecisionService(repos: RepositorySet, options: { clients?:
   async function triageOnce(run: WorkflowRun): Promise<(DecisionReceipt & { risk?: number; complete?: number }) | null> {
       const nodeId = run.currentNodeId;
       if (mode === "off" || !nodeId || run.status !== "waiting_approval") return null;
-      const existing = (await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { refId: run.id })).map((d) => d.data).find((r) => r.kind === "approval_triage" && r.nodeId === nodeId && (r.state as { rev?: number })?.rev === (run.rev ?? 0));
+      const existing = (await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { workspaceId: run.workspaceId, refId: run.id })).map((d) => d.data).find((r) => r.kind === "approval_triage" && r.nodeId === nodeId && (r.state as { rev?: number })?.rev === (run.rev ?? 0));
       if (existing) return { ...existing, complete: existing.probability };
       const canSendBack = run.steps.some((s) => s.completedAt && s.nodeId !== nodeId);
       const state = { ...runState(run, nodeId), rev: run.rev ?? 0 };
@@ -224,7 +224,7 @@ export function createDecisionService(repos: RepositorySet, options: { clients?:
     },
 
     async list(workspaceId: string, filter: { runId?: string } = {}): Promise<DecisionReceipt[]> {
-      const docs = filter.runId ? await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { refId: filter.runId }) : await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { workspaceId });
+      const docs = filter.runId ? await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { workspaceId, refId: filter.runId }) : await repos.documents.list<DecisionReceipt>(RECEIPT_KIND, { workspaceId });
       return docs
         .filter((d) => d.workspaceId === workspaceId)
         .map((d) => d.data)

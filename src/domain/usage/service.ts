@@ -77,7 +77,7 @@ export function createUsageService(repos: RepositorySet, reporter?: UsageReporte
     },
 
     async summary(workspaceId: string, plan: Plan, month = monthKey()): Promise<UsageSummary> {
-      const docs = await repos.documents.list<UsageEvent>(USAGE_KIND, { refId: `${workspaceId}:${month}` });
+      const docs = await repos.documents.list<UsageEvent>(USAGE_KIND, { workspaceId, refId: `${workspaceId}:${month}` });
       const totals = { runs: 0, steps: 0, calls: 0 };
       const byMetric = { run_started: 0, step_completed: 0, api_call: 0, mcp_call: 0, webhook_received: 0, decision_fast: 0, decision_deliberate: 0 } as Record<UsageMetric, number>;
       const days = new Map<string, { runs: number; steps: number; calls: number }>();

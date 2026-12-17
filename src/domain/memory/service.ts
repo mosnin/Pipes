@@ -159,7 +159,7 @@ export function createMemoryService(repos: RepositorySet, clock: () => Date = ()
   const refFor = (where: { ownerId?: string; systemId?: string }) => (where.ownerId ? `private:${where.ownerId}` : where.systemId ?? WORKSPACE_SCOPE);
 
   async function inRef(workspaceId: string, where: { ownerId?: string; systemId?: string }): Promise<MemoryFact[]> {
-    const docs = await repos.documents.list<MemoryFact>(MEMORY_KIND, { refId: refFor(where) });
+    const docs = await repos.documents.list<MemoryFact>(MEMORY_KIND, { workspaceId, refId: refFor(where) });
     return docs.filter((d) => d.workspaceId === workspaceId).map((d) => d.data);
   }
 
@@ -296,7 +296,7 @@ export function createMemoryService(repos: RepositorySet, clock: () => Date = ()
     /** Retry provider writes that failed. Run from the rails cron. Gives up on an item after 10 tries. */
     async flushOutbox(limit = 50): Promise<{ done: number; failed: number }> {
       if (recall.name === "local") return { done: 0, failed: 0 };
-      const pending = (await repos.documents.list<OutboxItem>(OUTBOX_KIND, { refId: "pending" })).slice(0, limit);
+      const pending = (await repos.documents.list<OutboxItem>(OUTBOX_KIND, { allWorkspaces: true, refId: "pending" })).slice(0, limit);
       let done = 0;
       let failed = 0;
       for (const doc of pending) {

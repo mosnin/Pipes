@@ -171,7 +171,7 @@ export function createSecurityService(repos: RepositorySet, clock: () => Date = 
     // --- journal ----------------------------------------------------------
 
     async eventsFor(externalId: string, limit = 50): Promise<AuthEvent[]> {
-      return (await repos.documents.list<AuthEvent>(AUTH_EVENT_KIND, { refId: externalId })).map((d) => d.data).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
+      return (await repos.documents.list<AuthEvent>(AUTH_EVENT_KIND, { allWorkspaces: true, refId: externalId })).map((d) => d.data).sort((a, b) => b.at.localeCompare(a.at)).slice(0, limit);
     },
 
     // --- workspace policy -------------------------------------------------

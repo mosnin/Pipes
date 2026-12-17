@@ -64,7 +64,7 @@ export function isReleasable(comparison: ReplayComparison, grade: ReplayGrade): 
 
 export function createObservedService(repos: RepositorySet, runs: RunService, deps: { graph?: (workspaceId: string) => Promise<GraphReader | null>; grader?: () => ReplayGrader | null } = {}) {
   async function systemRuns(ctx: Pick<AppContext, "workspaceId">, systemId: string): Promise<WorkflowRun[]> {
-    const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { refId: systemId });
+    const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
     return docs.filter((d) => d.workspaceId === ctx.workspaceId && d.data.systemId === systemId).map((d) => d.data);
   }
 
@@ -228,7 +228,7 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
 
     async listReplays(ctx: AppContext, systemId: string): Promise<ReplaySummary[]> {
       assertCan(ctx, "workflows.view");
-      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { refId: systemId });
+      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
       return docs
         .filter((d) => d.workspaceId === ctx.workspaceId)
         .map((d) => summarizeReplay(d.data))
@@ -242,7 +242,7 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
      * about this release, so it is not accepted.
      */
     async gate(ctx: AppContext, systemId: string, question: ReleaseQuestion): Promise<{ ok: true; replayId: string } | { ok: false; reason: string }> {
-      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { refId: systemId });
+      const docs = await repos.documents.list<StoredReplay>(REPLAY_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
       const expected = question.active ?? { loopVersionId: undefined, workflowVersionId: newestRunVersion(replayHistory(await systemRuns(ctx, systemId))) ?? question.candidate.workflowVersionId };
       const newest = docs
         .map((d) => (d.workspaceId === ctx.workspaceId ? d.data : null))

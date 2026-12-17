@@ -226,7 +226,7 @@ export function createObservabilityService(repos: RepositorySet) {
     async sweepAll(clock?: Clock): Promise<{ workspaces: number; observations: number; lineage: number; rolled: number }> {
       const kinds = [OBSERVATION_KIND, BUS_LINEAGE_KIND];
       const workspaces = new Set<string>();
-      for (const kind of kinds) for (const d of await repos.documents.list(kind, {})) workspaces.add(d.workspaceId);
+      for (const kind of kinds) for (const d of await repos.documents.list(kind, { allWorkspaces: true })) workspaces.add(d.workspaceId);
       let observations = 0;
       let lineage = 0;
       let rolled = 0;

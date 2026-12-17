@@ -146,7 +146,7 @@ export function createTriggerService(repos: RepositorySet) {
 
     /** Schedules due between their last fire and `now`. Marks them fired. */
     async collectDue(now = new Date()): Promise<Array<{ workspaceId: string; systemId: string; schedule: ScheduleEntry }>> {
-      const docs = await repos.documents.list<SystemTriggers>(TRIGGERS_KIND, {});
+      const docs = await repos.documents.list<SystemTriggers>(TRIGGERS_KIND, { allWorkspaces: true });
       const due: Array<{ workspaceId: string; systemId: string; schedule: ScheduleEntry }> = [];
       for (const doc of docs) {
         let changed = false;

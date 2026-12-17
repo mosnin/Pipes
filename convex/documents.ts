@@ -2,6 +2,7 @@
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
 import { enqueueRecordEvent } from "./admetosOutbox";
+import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
 
 const now = () => new Date().toISOString();
 
@@ -20,6 +21,7 @@ export const put = mutation({
   args: { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() },
   handler: async (ctx, args) => {
     const existing = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
+    assertDocumentWorkspace(existing, args.workspaceId);
     const ts = now();
     if (existing) {
       await ctx.db.patch(existing._id, { workspaceId: args.workspaceId, refId: args.refId, data: args.data, updatedAt: ts });
@@ -31,15 +33,17 @@ export const put = mutation({
   }
 });
 
+/** One workspace's documents of a kind, or every workspace's when the caller says `allWorkspaces` (system jobs). */
 export const list = query({
-  args: { kind: v.string(), workspaceId: v.optional(v.string()), refId: v.optional(v.string()) },
+  args: { kind: v.string(), workspaceId: v.optional(v.string()), allWorkspaces: v.optional(v.literal(true)), refId: v.optional(v.string()) },
   handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
     const rows = args.refId
       ? await ctx.db.query("documents").withIndex("by_kind_ref", (q) => q.eq("kind", args.kind).eq("refId", args.refId)).collect()
-      : args.workspaceId
-        ? await ctx.db.query("documents").withIndex("by_kind_workspace", (q) => q.eq("kind", args.kind).eq("workspaceId", args.workspaceId!)).collect()
+      : workspaceId
+        ? await ctx.db.query("documents").withIndex("by_kind_workspace", (q) => q.eq("kind", args.kind).eq("workspaceId", workspaceId)).collect()
         : await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind)).collect();
-    return rows.filter((r) => !args.workspaceId || r.workspaceId === args.workspaceId).map(shape);
+    return rows.filter((r) => !workspaceId || r.workspaceId === workspaceId).map(shape);
   }
 });
 
@@ -66,7 +70,10 @@ export const commit = mutation({
     if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
     const ts = now();
     const { expectedRev, ...put } = args.put;
-    for (const doc of [put, ...(args.inserts ?? [])]) {
+    const docs = [put, ...(args.inserts ?? [])];
+    // Every document is checked before anything is written.
+    for (const doc of docs) assertDocumentWorkspace(doc === put ? existing : await find(doc.kind, doc.id), doc.workspaceId);
+    for (const doc of docs) {
       const found = doc === put ? existing : await find(doc.kind, doc.id);
       if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
       else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
