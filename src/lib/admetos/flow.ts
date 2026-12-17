@@ -1,5 +1,7 @@
 import type { JWTVerifyGetKey } from "jose";
 
+import { safeReturnTo } from "@/lib/auth/session";
+
 import { ADMETOS_SIGN_IN_SCOPES, type AdmetosConfig } from "./config";
 import { FLOW_TTL_SECONDS, SESSION_TTL_SECONDS, openFlow, openSessionCookie, seal } from "./cookies";
 import type { SessionRow } from "./core";
@@ -25,9 +27,7 @@ import type { AdmetosStore } from "./store";
 
 /** A same-origin path, or the fallback. Refuses `//host`, `/\host` and absolute URLs. */
 export function safeRelativePath(value: string | null | undefined, fallback: string): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\")) return fallback;
-  if (/[\u0000-\u001f]/.test(value)) return fallback;
-  return value;
+  return safeReturnTo(value, fallback);
 }
 
 export async function startSignIn(opts: {
