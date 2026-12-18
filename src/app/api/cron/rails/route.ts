@@ -16,7 +16,7 @@ async function handle(request: Request) {
   }
   const repositories = getRepositories();
   const workflow = createWorkflowServices(repositories);
-  const runs = await repositories.documents.list<WorkflowRun>(RUN_KIND, {});
+  const runs = await repositories.documents.list<WorkflowRun>(RUN_KIND, { allWorkspaces: true });
   const workspaces = [...new Set(runs.filter((d) => !["completed", "failed", "canceled"].includes(d.data.status)).map((d) => d.workspaceId))];
   let changed = 0;
   for (const workspaceId of workspaces) changed += await workflow.runs.sweep({ workspaceId });

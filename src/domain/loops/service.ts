@@ -269,7 +269,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
 
     async list(ctx: AppContext, filter: { systemId?: string } = {}): Promise<Loop[]> {
       assertCan(ctx, "workflows.view");
-      const docs = await repos.documents.list<Loop>(LOOP_KIND, filter.systemId ? { refId: filter.systemId } : { workspaceId: ctx.workspaceId });
+      const docs = await repos.documents.list<Loop>(LOOP_KIND, { workspaceId: ctx.workspaceId, ...(filter.systemId ? { refId: filter.systemId } : {}) });
       return docs
         .filter((d) => d.workspaceId === ctx.workspaceId)
         .map((d) => d.data)
@@ -280,7 +280,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
     async history(ctx: AppContext, loopId: string): Promise<LoopVersion[]> {
       assertCan(ctx, "workflows.view");
       const loop = await head(ctx, loopId);
-      const docs: StoredDocument<LoopVersion>[] = await repos.documents.list<LoopVersion>(LOOP_VERSION_KIND, { refId: loop.id });
+      const docs: StoredDocument<LoopVersion>[] = await repos.documents.list<LoopVersion>(LOOP_VERSION_KIND, { workspaceId: ctx.workspaceId, refId: loop.id });
       return docs
         .filter((d) => d.workspaceId === ctx.workspaceId && d.data.loopId === loop.id)
         .map((d) => d.data)

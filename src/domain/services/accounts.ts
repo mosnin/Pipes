@@ -17,5 +17,5 @@ export type LegacyCredential = {
 };
 
 export async function listLegacyCredentials(repos: RepositorySet): Promise<LegacyCredential[]> {
-  return (await repos.documents.list<LegacyCredential>(CREDENTIAL_KIND, {})).map((d) => d.data);
+  return (await repos.documents.list<LegacyCredential>(CREDENTIAL_KIND, { allWorkspaces: true })).map((d) => d.data);
 }

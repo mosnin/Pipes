@@ -1,6 +1,7 @@
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { RecordChange } from "@/lib/admetos/events-contract";
 import type { InviteAcceptor } from "@/lib/invites/accept";
+import type { DocumentListScope } from "@/lib/convex/documentScope";
 import type { AgentRun, AgentSession, ApprovalRequest, RunEvent, RunMessage, RunPlan, RunStatus, ToolCallRecord } from "@/domain/agent_builder/model";
 import type { AppliedGraphActionRecord, GraphActionProposal, GraphActionProposalStatus } from "@/domain/agent_builder/actions";
 import type { PlanRevision, ProposalBatch, RoleActivity, StageRecord } from "@/domain/agent_builder/staged";
@@ -196,7 +197,8 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
 export interface DocumentsRepository {
   get<T>(kind: string, id: string): Promise<StoredDocument<T> | null>;
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;
-  list<T>(kind: string, filter: { workspaceId?: string; refId?: string }): Promise<StoredDocument<T>[]>;
+  /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */
+  list<T>(kind: string, filter: DocumentListScope): Promise<StoredDocument<T>[]>;
   remove(kind: string, id: string): Promise<void>;
   /**
    * Conditional write, all or nothing: `put` lands only if the stored

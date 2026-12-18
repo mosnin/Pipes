@@ -1,4 +1,5 @@
 import { store, type DbShape } from "@/lib/convex/store";
+import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
 import { secondsToWindowEnd } from "@/lib/rate-window";
 import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
@@ -120,6 +121,7 @@ export function createMockRepositories(): RepositorySet {
       async put(input) {
         const db = store.readDb();
         const existing = db.documents.find((d) => d.kind === input.kind && d.id === input.id);
+        assertDocumentWorkspace(existing, input.workspaceId);
         const ts = now();
         if (existing) {
           Object.assign(existing, { workspaceId: input.workspaceId, refId: input.refId, data: input.data, updatedAt: ts });
@@ -132,9 +134,10 @@ export function createMockRepositories(): RepositorySet {
         return doc as any;
       },
       async list(kind, filter) {
+        const workspaceId = listWorkspace(filter);
         return store
           .readDb()
-          .documents.filter((d) => d.kind === kind && (!filter.workspaceId || d.workspaceId === filter.workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
+          .documents.filter((d) => d.kind === kind && (!workspaceId || d.workspaceId === workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
       },
       async remove(kind, id) {
         const db = store.readDb();
@@ -150,6 +153,7 @@ export function createMockRepositories(): RepositorySet {
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
         const { expectedRev: _expectedRev, ...put } = input.put;
+        for (const doc of [put, ...(input.inserts ?? [])]) assertDocumentWorkspace(db.documents.find((d) => d.kind === doc.kind && d.id === doc.id), doc.workspaceId);
         for (const doc of [put, ...(input.inserts ?? [])]) {
           const found = db.documents.find((d) => d.kind === doc.kind && d.id === doc.id);
           if (found) Object.assign(found, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
