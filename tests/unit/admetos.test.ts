@@ -413,10 +413,10 @@ describe("manifest and deploy guard", () => {
     expect(manifest.id).toBe("pipes");
     expect(manifest.auth.scopes).toEqual(["openid", "profile", "email", "org:read", "events:publish", "events:subscribe", "events:read", "context:read", "context:write"]);
     expect(manifest.auth.agents.scopes).toEqual(["context:read", "context:write"]);
-    expect(new URL(manifest.homepage).host).toBe("pipes.admetos.org");
+    expect(new URL(manifest.homepage).host).toBe("fabric1.si");
     for (const o of manifest.objects) {
       expect(o.url.split("{id}")).toHaveLength(2);
-      expect(new URL(o.url.replace("{id}", "x")).host).toBe("pipes.admetos.org");
+      expect(new URL(o.url.replace("{id}", "x")).host).toBe("fabric1.si");
     }
     const urls = [manifest.homepage, manifest.publisher.url, ...manifest.objects.map((o: { url: string }) => o.url.replace("{id}", "x")), ...manifest.auth.redirectUris, ...manifest.auth.postLogoutRedirectUris, manifest.auth.backchannelLogoutUri];
     for (const u of urls) expect(new URL(u).protocol).toBe("https:");

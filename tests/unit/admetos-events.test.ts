@@ -206,7 +206,7 @@ describe("Admetos contract", () => {
   it("declares in the manifest exactly the objects and events it publishes", () => {
     expect(manifest.objects.map((o: { kind: string; is: string }) => [o.kind, o.is])).toEqual(ADMETOS_OBJECTS.map((o) => [o.kind, o.is]));
     expect(manifest.events.publishes.map((e: { type: string }) => e.type)).toEqual(ADMETOS_PUBLISHES.map((e) => `com.admetos.pipes.${e.type}`));
-    for (const o of ADMETOS_OBJECTS) expect(manifest.objects.find((m: { kind: string }) => m.kind === o.kind).url).toBe(`https://pipes.admetos.org${o.path}`);
+    for (const o of ADMETOS_OBJECTS) expect(manifest.objects.find((m: { kind: string }) => m.kind === o.kind).url).toBe(`https://fabric1.si${o.path}`);
   });
 
   it.skipIf(!fs.existsSync(path.join(contracts, "src/index.ts")))("matches the platform contract", async () => {
