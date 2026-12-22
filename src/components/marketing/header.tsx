@@ -76,21 +76,6 @@ export function MarketingHeader(): ReactNode {
             >
               <span className="inline-flex shrink-0 items-center" aria-hidden="true">
                 <Mark size={24} />
-                <motion.span
-                  initial={false}
-                  animate={{
-                    width: stuck ? 0 : "auto",
-                    marginLeft: stuck ? 0 : 8,
-                    opacity: stuck ? 0 : 1,
-                  }}
-                  transition={{
-                    duration: reduced ? 0 : 0.26,
-                    ease: [0.32, 0.72, 0, 1],
-                  }}
-                  className="t-brand overflow-hidden whitespace-nowrap"
-                >
-                  Fabric1
-                </motion.span>
               </span>
             </Link>
             <nav aria-label="Main" className="hidden lg:flex">

@@ -27,7 +27,7 @@ async function toolsList(actor: "user" | "agent") {
   const ctx: AppContext = actor === "user" ? user : { ...user, actorType: "agent", actorId: "tok_conformance", capabilities: [...AGENT_CAPABILITIES] };
   context.mockResolvedValue({ ctx, services: createBoundedServices(repositories), repositories });
   const { POST } = await import("@/app/api/mcp/route");
-  const res = await POST(new Request("https://pipes.admetos.org/api/mcp", { method: "POST", headers: { authorization: "Bearer test", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+  const res = await POST(new Request("https://fabric1.si/api/mcp", { method: "POST", headers: { authorization: "Bearer test", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
   return (await res.json()).result.tools as unknown[];
 }
 

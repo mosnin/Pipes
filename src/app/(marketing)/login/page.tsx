@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { AuthFrame } from "@/components/marketing/auth-frame";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -38,9 +39,10 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const passwordMode = resolveAuthMode() === "password";
   const message = error ? ERROR_MESSAGES[error] ?? "Sign-in failed. Please try again." : undefined;
   if (resolveAuthMode() === "admetos") {
+    if (!error) redirect(`${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`);
     // Admetos is the only sign-in here, and accounts are made there, so there is no sign-up link.
     return (
-      <AuthFrame title="Log in" subtitle="Continue to your Fabric1 workspace.">
+      <AuthFrame title="Sign in" subtitle="Use your Admetos account to continue to Fabric1.">
         <div className="flex flex-col gap-4">
           {message ? (
             <div role="alert">
@@ -58,8 +60,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   }
   return (
     <AuthFrame
-      title="Log in"
-      subtitle="Continue to your Fabric1 workspace."
+      title="Sign in"
+      subtitle="Continue to Fabric1."
       footer={
         <>
           No account?{" "}

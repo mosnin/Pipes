@@ -2,22 +2,22 @@
   "$schema": "https://admetos.org/schemas/admetos.app.schema.json",
   "manifestVersion": 1,
   "id": "pipes",
-  "name": "Pipes",
+  "name": "Fabric1",
   "description": "System design for agentic systems, visual and machine-readable.",
-  "homepage": "https://pipes.admetos.org/",
+  "homepage": "https://fabric1.si/",
   "publisher": {
     "name": "Admetos",
-    "url": "https://admetos.org",
+    "url": "https://admetos.si",
     "firstParty": true
   },
   "auth": {
     "redirectUris": [
-      "https://pipes.admetos.org/api/auth/admetos/callback"
+      "https://fabric1.si/api/auth/admetos/callback"
     ],
     "postLogoutRedirectUris": [
-      "https://pipes.admetos.org/"
+      "https://fabric1.si/"
     ],
-    "backchannelLogoutUri": "https://pipes.admetos.org/api/auth/admetos/backchannel-logout",
+    "backchannelLogoutUri": "https://fabric1.si/api/auth/admetos/backchannel-logout",
     "scopes": [
       "openid",
       "profile",
@@ -70,39 +70,39 @@
     "subscribes": [
       {
         "filter": "com.admetos.accounts.member.removed",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.member.role_changed",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.person.erased",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.signing_key.retired",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.installation.removed",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.organization.deleted",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.accounts.agent.revoked",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.govern.agent.status_changed",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       },
       {
         "filter": "com.admetos.govern.agent.deleted",
-        "endpoint": "https://pipes.admetos.org/api/auth/admetos/events"
+        "endpoint": "https://fabric1.si/api/auth/admetos/events"
       }
     ]
   },
@@ -110,54 +110,54 @@
     {
       "kind": "system",
       "is": "document",
-      "url": "https://pipes.admetos.org/systems/{id}",
+      "url": "https://fabric1.si/systems/{id}",
       "description": "A system: the workflow and loops agents follow"
     },
     {
       "kind": "workflow",
       "is": "document",
-      "url": "https://pipes.admetos.org/systems/{id}",
+      "url": "https://fabric1.si/systems/{id}",
       "description": "A workflow agents walk, step by step"
     },
     {
       "kind": "run",
       "is": "run",
-      "url": "https://pipes.admetos.org/runs/{id}",
+      "url": "https://fabric1.si/runs/{id}",
       "description": "One walk of a workflow, with its journal"
     },
     {
       "kind": "approval_step",
       "is": "work",
-      "url": "https://pipes.admetos.org/o/approval_step/{id}",
+      "url": "https://fabric1.si/o/approval_step/{id}",
       "description": "A run step waiting on a person to decide"
     },
     {
       "kind": "loop",
       "is": "document",
-      "url": "https://pipes.admetos.org/loops/{id}",
+      "url": "https://fabric1.si/loops/{id}",
       "description": "A standing objective and the workflow version that pursues it"
     },
     {
       "kind": "loop_version",
       "is": "document",
-      "url": "https://pipes.admetos.org/o/loop_version/{id}",
+      "url": "https://fabric1.si/o/loop_version/{id}",
       "description": "One immutable version of a loop, named by its content hash"
     },
     {
       "kind": "claim",
       "is": "claim",
-      "url": "https://pipes.admetos.org/o/claim/{id}",
+      "url": "https://fabric1.si/o/claim/{id}",
       "description": "A person marked an agent's run wrong"
     },
     {
       "kind": "simulation",
       "is": "run",
-      "url": "https://pipes.admetos.org/o/simulation/{id}",
+      "url": "https://fabric1.si/o/simulation/{id}",
       "description": "A replay of recorded runs through a candidate workflow version"
     }
   ],
   "mcp": {
-    "url": "https://pipes.admetos.org/api/mcp",
+    "url": "https://fabric1.si/api/mcp",
     "tools": [
       {
         "name": "list_workflows",

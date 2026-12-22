@@ -23,7 +23,7 @@ async function toolsList(actor: "user" | "agent") {
   const ctx: AppContext = actor === "user" ? user : { ...user, actorType: "agent", actorId: "tok_mcp", capabilities: [...AGENT_CAPABILITIES] };
   context.mockResolvedValue({ ctx, services: createBoundedServices(repositories), repositories });
   const { POST } = await import("@/app/api/mcp/route");
-  const response = await POST(new Request("https://pipes.admetos.org/api/mcp", { method: "POST", headers: { authorization: "Bearer test", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
+  const response = await POST(new Request("https://fabric1.si/api/mcp", { method: "POST", headers: { authorization: "Bearer test", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) }));
   expect(response.status).toBe(200);
   const body = await response.json();
   return body.result.tools as { name: string; annotations?: { readOnlyHint?: boolean; destructiveHint?: boolean } }[];
@@ -31,7 +31,7 @@ async function toolsList(actor: "user" | "agent") {
 
 describe("manifest mcp against /api/mcp", () => {
   it("declares the route's url", () => {
-    expect(manifest.mcp.url).toBe("https://pipes.admetos.org/api/mcp");
+    expect(manifest.mcp.url).toBe("https://fabric1.si/api/mcp");
   });
 
   it("declares every tool the route lists, once, and nothing else", async () => {

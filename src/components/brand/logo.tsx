@@ -23,7 +23,7 @@ export function Mark({
   );
 }
 
-/** The wordmark uses the dedicated, regular-weight brand type role. */
+/** Preserve the accessible name without a second visible wordmark. */
 export function Wordmark({ className }: { className?: string }): ReactNode {
   return (
     <span
@@ -33,7 +33,7 @@ export function Wordmark({ className }: { className?: string }): ReactNode {
       )}
     >
       <Mark size={24} />
-      <span className="t-brand whitespace-nowrap">Fabric1</span>
+      <span className="sr-only">Fabric1</span>
     </span>
   );
 }
