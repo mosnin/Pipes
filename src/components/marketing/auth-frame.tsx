@@ -25,9 +25,9 @@ export function AuthFrame({
   return (
     <main id="main" className="grid min-h-dvh gap-2 bg-canvas p-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <div className="flex flex-col rounded-[20px] border border-border bg-card px-6 py-8 sm:px-10">
-        <Link href="/" aria-label="Pipes home" className="focus-ring flex w-fit items-center gap-2 rounded-lg text-foreground">
+        <Link href="/" aria-label="Fabric1 home" className="focus-ring flex w-fit items-center gap-2 rounded-lg text-foreground">
           <Mark size={26} />
-          <span className="text-[17px] font-semibold tracking-tight">Pipes</span>
+          <span className="text-[17px] font-semibold tracking-tight">Fabric1</span>
         </Link>
         <div className="mx-auto flex w-full flex-1 flex-col justify-center py-10" style={{ maxWidth: width }}>
           <div className="t-stagger">

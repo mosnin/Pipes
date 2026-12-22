@@ -12,7 +12,7 @@ export function MarketingFooter(): ReactNode {
           <div className="flex flex-col gap-4">
             <Link
               href="/"
-              aria-label="Pipes home"
+              aria-label="Fabric1 home"
               className="focus-ring-canvas inline-flex w-fit rounded-4 focus-visible:outline-none"
             >
               <Wordmark />
@@ -46,7 +46,7 @@ export function MarketingFooter(): ReactNode {
           </div>
         </div>
         <div className="flex flex-col gap-1.5 border-t border-hairline pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="t-caption text-ink-3">{new Date().getFullYear()} Pipes.</p>
+          <p className="t-caption text-ink-3">{new Date().getFullYear()} Fabric1.</p>
           <p className="t-caption text-ink-3">
             Workflows for people and the agents that work beside them.
           </p>

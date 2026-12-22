@@ -29,11 +29,11 @@ type Allowance = keyof typeof OVERAGE_CENTS;
 const PLAN_COPY: Record<Plan, { summary: string; audience: string }> = {
   Free: {
     summary: "Design a few workflows and run them yourself from the app.",
-    audience: "For one person trying Pipes out.",
+    audience: "For one person trying Fabric1 out.",
   },
   Pro: {
     summary: "Work on workflows together and let your agents run them over MCP.",
-    audience: "For teams whose agents run workflows from Pipes.",
+    audience: "For teams whose agents run workflows from Fabric1.",
   },
   Builder: {
     summary: "More room, more runs, and AI that drafts and edits workflows for review.",
@@ -104,7 +104,7 @@ const QUESTIONS = [
   {
     term: "What happens when Free runs out?",
     detail:
-      "New runs stop until the next calendar month, and Pipes says why when you try to start one. Your workflows, run history and settings stay as they are.",
+      "New runs stop until the next calendar month, and Fabric1 says why when you try to start one. Your workflows, run history and settings stay as they are.",
   },
   {
     term: "And past the allowance on Pro or Builder?",

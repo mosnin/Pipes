@@ -49,7 +49,7 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
             href="/signup?source=compare_page"
             track={{ event: "signup_started", metadata: { source: `compare_${entry.slug}` } }}
           >
-            Try Pipes
+            Try Fabric1
           </CutButton>
         </div>
       </PageIntro>
@@ -58,7 +58,7 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
         <Container className="grid gap-16 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
             <h2 id="differs-heading" className="t-label-caps text-ink-3">
-              Where Pipes differs
+              Where Fabric1 differs
             </h2>
             <ul className="divide-y divide-hairline border-y border-hairline">
               {entry.differences.map((difference) => (
@@ -74,7 +74,7 @@ export default async function CompareDetailPage({ params }: { params: Promise<{ 
               <p className="t-mk-body max-w-[52ch] text-pretty text-ink-2">{entry.otherFit}</p>
             </div>
             <div className="flex flex-col gap-4">
-              <h2 className="t-label-caps text-ink-3">Where Pipes fits</h2>
+              <h2 className="t-label-caps text-ink-3">Where Fabric1 fits</h2>
               <p className="t-mk-h4 max-w-[36ch] text-pretty text-ink">{entry.bestFor}</p>
             </div>
           </div>

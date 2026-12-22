@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 
 export const metadata: Metadata = {
   title: "Set a new password",
-  description: "Choose a new Pipes password.",
+  description: "Choose a new Fabric1 password.",
 };
 
 export const dynamic = "force-dynamic";

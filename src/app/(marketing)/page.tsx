@@ -23,21 +23,21 @@ import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { publicContentService } from "@/domain/services/public";
 
 const description =
-  "Pipes is where teams design, store and version the workflows their agents follow. Agents run them step by step over MCP, with human approvals, triggers and a full run history.";
+  "Fabric1 is where teams design, store and version the workflows their agents follow. Agents run them step by step over MCP, with human approvals, triggers and a full run history.";
 
 export const metadata: Metadata = {
-  title: { absolute: "Pipes | The workflows your agents follow" },
+  title: { absolute: "Fabric1 | The workflows your agents follow" },
   description,
   openGraph: {
     type: "website",
-    siteName: "Pipes",
-    title: "Pipes | The workflows your agents follow",
+    siteName: "Fabric1",
+    title: "Fabric1 | The workflows your agents follow",
     description,
   },
 };
 
 /* The run loop as an agent sees it: tool calls to /api/mcp, trimmed. */
-const RUN_LOOP = `// 1. Start a run. Pipes returns the first step.
+const RUN_LOOP = `// 1. Start a run. Fabric1 returns the first step.
 start_run {
   "systemId": "sys_support",
   "input": { "ticket": "T-4821" }
@@ -61,7 +61,7 @@ complete_step {
 // 3. Repeat until status is "completed".`;
 
 const WEBHOOK = `curl -X POST \\
-  https://your-pipes-host/api/hooks/sys_support \\
+  https://fabric1.si/api/hooks/sys_support \\
   -H 'x-pipes-key: <webhook key>' \\
   -H 'content-type: application/json' \\
   -d '{ "ticket": "T-4821" }'
@@ -97,9 +97,9 @@ export default function HomePage() {
         <Container>
           <SectionHeading
             id="idea-heading"
-            kicker="What is Pipes?"
+            kicker="What is Fabric1?"
             title="A home for the workflows your agents run."
-            lead="Most agent workflows live in a prompt, a script and somebody's memory. Pipes writes each one down as steps people can review, then holds the run while an agent works through it, so nobody has to trust that the agent remembered the approval."
+            lead="Most agent workflows live in a prompt, a script and somebody's memory. Fabric1 writes each one down as steps people can review, then holds the run while an agent works through it, so nobody has to trust that the agent remembered the approval."
           />
           <SpecList
             className="mt-10"
@@ -131,7 +131,7 @@ export default function HomePage() {
             kicker="1. Design the workflow"
             title="Draw the steps, and say how each one gets done."
             visual={
-              <SceneFrame caption={`The ${nodeTypeValues.length} step types in Pipes Schema v1.`}>
+              <SceneFrame caption={`The ${nodeTypeValues.length} step types in Fabric1 Schema v1.`}>
                 <ul className="flex flex-wrap gap-1.5 p-5">
                   {nodeTypeValues.map((type) => (
                     <li
@@ -172,12 +172,12 @@ export default function HomePage() {
             visual={<CodeBlock label="A run over MCP, trimmed" code={RUN_LOOP} />}
           >
             <p>
-              Pipes runs an MCP server. Add its URL to Claude, ChatGPT, Cursor
+              Fabric1 runs an MCP server. Add its URL to Claude, ChatGPT, Cursor
               or your own agent and sign in, or use an API token.
             </p>
             <p>
               The agent starts a run, gets the current step with everything it
-              needs, does the work and reports back. Pipes records the output,
+              needs, does the work and reports back. Fabric1 records the output,
               picks the next step and enforces the loop limits. The agent never
               has to keep the workflow in its head.
             </p>
@@ -225,7 +225,7 @@ export default function HomePage() {
           >
             <p>
               Every workflow can have an inbound webhook and cron schedules, so
-              a new ticket or a Monday morning starts a run on its own. Pipes
+              a new ticket or a Monday morning starts a run on its own. Fabric1
               sends signed events back out when a run starts, finishes, fails or
               needs an approval.
             </p>
@@ -244,7 +244,7 @@ export default function HomePage() {
             id="record-heading"
             kicker="On the record"
             title="Every version and every run, kept."
-            lead="When someone asks what an agent did last week, the answer is in Pipes, not in a chat log."
+            lead="When someone asks what an agent did last week, the answer is in Fabric1, not in a chat log."
           />
           <SpecList
             className="mt-10"
@@ -267,7 +267,7 @@ export default function HomePage() {
               {
                 term: "Import and export",
                 detail:
-                  "Move a workflow between workspaces or into version control as a Pipes Schema v1 document.",
+                  "Move a workflow between workspaces or into version control as a Fabric1 Schema v1 document.",
               },
             ]}
           />

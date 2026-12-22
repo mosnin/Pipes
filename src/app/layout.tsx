@@ -6,7 +6,7 @@ import { Providers } from "@/components/Providers";
 import { SquircleRoot } from "@/components/squircle-root";
 
 /**
- * Pipes uses Podium's design system: Inter (variable, optical sizes) for the
+ * Fabric1 uses Podium's design system: Inter (variable, optical sizes) for the
  * interface and Geist Mono for every identifier (node ids, versions, tokens).
  * Both are served from our own origin.
  */
@@ -20,7 +20,7 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Pipes", template: "%s · Pipes" },
+  title: { default: "Fabric1", template: "%s · Fabric1" },
   description: "Design, store and run the workflows your agents follow."
 };
 

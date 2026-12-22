@@ -71,7 +71,7 @@ export function MarketingHeader(): ReactNode {
           <div className="flex items-center gap-10">
             <Link
               href="/"
-              aria-label="Pipes home"
+              aria-label="Fabric1 home"
               className="focus-ring-canvas flex items-center gap-2 rounded-4 text-ink focus-visible:outline-none"
             >
               <span className="inline-flex shrink-0 items-center" aria-hidden="true">
@@ -89,7 +89,7 @@ export function MarketingHeader(): ReactNode {
                   }}
                   className="t-brand overflow-hidden whitespace-nowrap"
                 >
-                  pipes
+                  Fabric1
                 </motion.span>
               </span>
             </Link>

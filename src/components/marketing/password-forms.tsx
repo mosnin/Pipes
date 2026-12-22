@@ -146,7 +146,7 @@ export function ForgotPasswordForm(): ReactNode {
     return (
       <div className="flex flex-col gap-4" aria-live="polite">
         <Banner role="positive" title="Check your email">
-          If {sentTo} has a Pipes account, a link to set a new password is on its way. It works once and expires after an hour.
+          If {sentTo} has a Fabric1 account, a link to set a new password is on its way. It works once and expires after an hour.
         </Banner>
         <Button type="button" variant="secondary" size="lg" className="w-full" onClick={() => setSentTo(null)}>
           Use a different email

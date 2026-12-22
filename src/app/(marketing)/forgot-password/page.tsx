@@ -7,12 +7,12 @@ import { ForgotPasswordForm } from "@/components/marketing/password-forms";
    GATE, /forgot-password. Shell suppressed, like /login.
 
    One field. The answer is the same whether or not the email has an
-   account, so the page never tells anyone who signs in to Pipes.
+   account, so the page never tells anyone who signs in to Fabric1.
    ========================================================================== */
 
 export const metadata: Metadata = {
   title: "Reset your password",
-  description: "Get a link to set a new Pipes password.",
+  description: "Get a link to set a new Fabric1 password.",
 };
 
 export default function ForgotPasswordPage() {

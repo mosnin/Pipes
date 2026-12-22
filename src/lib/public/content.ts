@@ -87,13 +87,13 @@ export const useCases = [
 export const comparisons = [
   {
     slug: "docs-and-prompts",
-    title: "Pipes vs procedures in docs and prompts",
+    title: "Fabric1 vs procedures in docs and prompts",
     summary: "Most teams start by writing the procedure into a doc or a system prompt. That works until it has approvals, loops or more than one agent.",
     differences: [
       "Each step is its own record, with instructions, a done-when line, skills and connections, instead of a paragraph the agent has to interpret.",
-      "The run is tracked. Pipes knows which step the agent is on, what each step produced and where the run goes next.",
+      "The run is tracked. Fabric1 knows which step the agent is on, what each step produced and where the run goes next.",
       "A human approval pauses the run until a person decides. The agent does not have to remember to stop and ask.",
-      "Loops have an iteration limit that Pipes enforces, not the agent.",
+      "Loops have an iteration limit that Fabric1 enforces, not the agent.",
       "Versions are saved, and each run records the version it followed."
     ],
     otherFit: "A doc or a prompt is the better choice for a short procedure one agent follows with no sign-off. Walking a run step by step over MCP is overhead that three lines of instructions do not need.",
@@ -101,15 +101,15 @@ export const comparisons = [
   },
   {
     slug: "automation-tools",
-    title: "Pipes vs n8n and Zapier",
-    summary: "Automation tools run each step themselves by calling the apps you connect. Pipes keeps the procedure, and an agent does each step and reports back.",
+    title: "Fabric1 vs n8n and Zapier",
+    summary: "Automation tools run each step themselves by calling the apps you connect. Fabric1 keeps the procedure, and an agent does each step and reports back.",
     differences: [
-      "Pipes does not call your apps. It hands the current step to an agent, with instructions and the connections to use, and records what the agent reports.",
+      "Fabric1 does not call your apps. It hands the current step to an agent, with instructions and the connections to use, and records what the agent reports.",
       "Steps are written in plain language, for work that needs judgment rather than a fixed field mapping.",
       "Runs are walked over MCP, so any MCP client can follow a workflow: Claude, ChatGPT, Cursor or an agent you built.",
       "Approvals, loop limits, versions and run history come with every workflow."
     ],
-    otherFit: "When every step is a fixed action, like copying a form submission into a spreadsheet, an automation tool does it with less setup and no agent involved. The two also work together: an automation can start a Pipes run through its webhook.",
+    otherFit: "When every step is a fixed action, like copying a form submission into a spreadsheet, an automation tool does it with less setup and no agent involved. The two also work together: an automation can start a Fabric1 run through its webhook.",
     bestFor: "When the steps need an agent's judgment, and you still want the procedure written down, signed off where it matters and on the record."
   }
 ] as const;

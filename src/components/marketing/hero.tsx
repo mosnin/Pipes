@@ -38,7 +38,7 @@ export function Hero({
     <section aria-labelledby="hero-title" className="relative">
       <div className="mk-container-wide relative flex flex-col gap-16 pt-16">
         <div className="mx-auto flex w-full max-w-[800px] flex-col items-center gap-6 text-center">
-          <Kicker>Pipes</Kicker>
+          <Kicker>Fabric1</Kicker>
           <h1 id="hero-title" className="t-mk-hero text-balance text-ink">
             {title}
           </h1>

@@ -1,11 +1,7 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/**
- * A single pipe that turns back on itself: a run that loops. Same solid,
- * monochrome geometry as the Company OS identity it shares a design language
- * with; currentColor keeps it legible on every surface.
- */
+/** Fabric1 weave mark. */
 export function Mark({
   className,
   size = 18,
@@ -22,12 +18,12 @@ export function Mark({
       aria-hidden="true"
       className={cn("shrink-0", className)}
     >
-      <path d="M0 0h224v224H72v-40h112V40H40v112h104v40H0Z" />
+      <path d="M12 45 43 14H212L178 48H65V100L31 134V45ZM31 163 81 113H170L137 146H96L31 211ZM83 67H167L133 100H83Z" />
     </svg>
   );
 }
 
-/** The lowercase lockup uses the dedicated, regular-weight brand type role. */
+/** The wordmark uses the dedicated, regular-weight brand type role. */
 export function Wordmark({ className }: { className?: string }): ReactNode {
   return (
     <span
@@ -37,7 +33,7 @@ export function Wordmark({ className }: { className?: string }): ReactNode {
       )}
     >
       <Mark size={24} />
-      <span className="t-brand whitespace-nowrap">pipes</span>
+      <span className="t-brand whitespace-nowrap">Fabric1</span>
     </span>
   );
 }

@@ -59,7 +59,7 @@ export default function InviteAcceptPage() {
       if (data?.code === "email_unverified") return setState({ kind: "unverified", invite, message: apiErrorMessage(data, "Confirm your email address first."), email: String(data.email ?? "") });
       setState(data?.ok ? { kind: "accepted" } : { kind: "failed", invite, message: apiErrorMessage(data, "The invite could not be accepted. Try again.") });
     } catch {
-      setState({ kind: "failed", invite, message: "Pipes could not be reached. Check your connection and try again." });
+      setState({ kind: "failed", invite, message: "Fabric1 could not be reached. Check your connection and try again." });
     }
   }
 
@@ -80,8 +80,8 @@ export default function InviteAcceptPage() {
         state.kind === "invalid"
           ? state.reason
           : invite
-            ? `You have been invited to a Pipes workspace as ${invite.role === "Admin" ? "an" : "a"} ${invite.role.toLowerCase()}.`
-            : "You have been invited to a Pipes workspace."
+            ? `You have been invited to a Fabric1 workspace as ${invite.role === "Admin" ? "an" : "a"} ${invite.role.toLowerCase()}.`
+            : "You have been invited to a Fabric1 workspace."
       }
     >
       <div className="flex flex-col gap-4" aria-live="polite">
@@ -89,7 +89,7 @@ export default function InviteAcceptPage() {
           <Skeleton className="h-[44px] w-full rounded-10" />
         ) : state.kind === "invalid" ? (
           <Button asChild variant="secondary" size="lg" className="w-full">
-            <Link href="/dashboard">Go to Pipes</Link>
+            <Link href="/dashboard">Go to Fabric1</Link>
           </Button>
         ) : state.kind === "accepted" ? (
           <>

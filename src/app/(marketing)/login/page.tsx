@@ -11,14 +11,14 @@ import { ADMETOS_LOGIN_PATH } from "@/lib/admetos/config";
 /* ==========================================================================
    GATE, /login. Shell suppressed, as Company OS's /signin is.
 
-   Pipes signs in through its identity provider, so this page holds one
+   Fabric1 signs in through its identity provider, so this page holds one
    action and nothing else. When a sign-in attempt comes back with
    `?error=`, the reason is printed above it.
    ========================================================================== */
 
 export const metadata: Metadata = {
   title: "Log in",
-  description: "Log in to your Pipes workspace.",
+  description: "Log in to your Fabric1 workspace.",
 };
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -26,7 +26,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   invalid_login_state: "That sign-in attempt expired or didn't match. Please try again.",
   token_exchange_failed: "We couldn't complete sign-in with the identity provider. Please try again.",
   profile_fetch_failed: "We couldn't load your profile from the identity provider. Please try again.",
-  profile_incomplete: "Your identity provider didn't share an email address, which Pipes needs to sign you in.",
+  profile_incomplete: "Your identity provider didn't share an email address, which Fabric1 needs to sign you in.",
   session_idle: "You were signed out after a period without use, as your workspace asks. Sign in again.",
   session_expired: "Sessions last 7 days at most. Sign in again."
 };
@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   if (resolveAuthMode() === "admetos") {
     // Admetos is the only sign-in here, and accounts are made there, so there is no sign-up link.
     return (
-      <AuthFrame title="Log in" subtitle="Continue to your Pipes workspace.">
+      <AuthFrame title="Log in" subtitle="Continue to your Fabric1 workspace.">
         <div className="flex flex-col gap-4">
           {message ? (
             <div role="alert">
@@ -59,7 +59,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <AuthFrame
       title="Log in"
-      subtitle="Continue to your Pipes workspace."
+      subtitle="Continue to your Fabric1 workspace."
       footer={
         <>
           No account?{" "}

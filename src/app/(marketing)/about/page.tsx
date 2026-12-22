@@ -9,7 +9,7 @@ import { Container, Section, SectionHeading, SpecList } from "@/components/marke
 /* ==========================================================================
    ABOUT, /about. Public.
 
-   What Pipes is and who it is for, in plain words. No invented team, no
+   What Fabric1 is and who it is for, in plain words. No invented team, no
    invented customers, no address we cannot stand behind: the one contact
    route is the feedback form that already exists inside the app.
    ========================================================================== */
@@ -17,7 +17,7 @@ import { Container, Section, SectionHeading, SpecList } from "@/components/marke
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Pipes is where teams design, store and version the workflows their agents follow, and where agents run them one step at a time.",
+    "Fabric1 is where teams design, store and version the workflows their agents follow, and where agents run them one step at a time.",
 };
 
 export default function AboutPage() {
@@ -26,7 +26,7 @@ export default function AboutPage() {
       <PageIntro
         kicker="About"
         title="Agents should follow the workflow you wrote."
-        lead="Pipes is where teams design, store and version the workflows their agents follow, and where agents run them one step at a time. People decide the steps and sign off where it matters. Agents do the work. Pipes keeps track of both."
+        lead="Fabric1 is where teams design, store and version the workflows their agents follow, and where agents run them one step at a time. People decide the steps and sign off where it matters. Agents do the work. Fabric1 keeps track of both."
       >
         <div className="flex flex-wrap gap-2">
           <CutButton href="/signup?source=about">Start free workspace</CutButton>
@@ -42,7 +42,7 @@ export default function AboutPage() {
             id="why-heading"
             kicker="Why it exists"
             title="Prompts are a poor place to keep a procedure."
-            lead="Once agents do real work, the procedure matters as much as the model. Written into a prompt, it drifts, nobody reviews it, and nothing checks that the agent stopped for the approval. Pipes gives the procedure its own home, with versions, and holds the run so the steps happen in order."
+            lead="Once agents do real work, the procedure matters as much as the model. Written into a prompt, it drifts, nobody reviews it, and nothing checks that the agent stopped for the approval. Fabric1 gives the procedure its own home, with versions, and holds the run so the steps happen in order."
           />
         </Container>
       </Section>
@@ -87,12 +87,12 @@ export default function AboutPage() {
               {
                 term: "The run",
                 detail:
-                  "One pass through a workflow. Pipes freezes the version, hands out the current step, records what came back and decides where to go next.",
+                  "One pass through a workflow. Fabric1 freezes the version, hands out the current step, records what came back and decides where to go next.",
               },
               {
                 term: "The agent",
                 detail:
-                  "Any MCP client, or a person in the app. Pipes does not execute steps itself; whoever runs the step does the work and reports it.",
+                  "Any MCP client, or a person in the app. Fabric1 does not execute steps itself; whoever runs the step does the work and reports it.",
               },
             ]}
           />
@@ -111,7 +111,7 @@ export default function AboutPage() {
                 <Link href="/settings/feedback" className="t-link">
                   Settings, Feedback
                 </Link>
-                . Every message lands in the queue the people building Pipes work from.
+                . Every message lands in the queue the people building Fabric1 work from.
               </>
             }
           />

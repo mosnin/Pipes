@@ -20,13 +20,13 @@ import { MCP_TOOLS } from "@/lib/mcp/tools";
 export const metadata: Metadata = {
   title: "Protocol",
   description:
-    "Connect any agent to Pipes over MCP: add the server URL, sign in with OAuth or use a token, and walk a workflow run one step at a time. A REST API covers editing workflows from code.",
+    "Connect any agent to Fabric1 over MCP: add the server URL, sign in with OAuth or use a token, and walk a workflow run one step at a time. A REST API covers editing workflows from code.",
 };
 
 const CLAUDE_CODE = `claude mcp add --transport http pipes \\
-  https://your-pipes-host/api/mcp`;
+  https://fabric1.si/api/mcp`;
 
-const TOKEN_CALL = `curl https://your-pipes-host/api/mcp \\
+const TOKEN_CALL = `curl https://fabric1.si/api/mcp \\
   -H 'authorization: Bearer ptk_...' \\
   -H 'content-type: application/json' \\
   -d '{ "jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -53,7 +53,7 @@ const STEP_PAYLOAD = `{
 const RUN_LOOP = [
   {
     term: "1. start_run",
-    detail: "Pass the workflow id and an optional input, such as the ticket being handled. Pipes freezes the current version for this run and returns the first step.",
+    detail: "Pass the workflow id and an optional input, such as the ticket being handled. Fabric1 freezes the current version for this run and returns the first step.",
   },
   {
     term: "2. Do the step",
@@ -61,7 +61,7 @@ const RUN_LOOP = [
   },
   {
     term: "3. complete_step",
-    detail: "Report the outcome (success, failure, retry or a route label) and any output or notes. When there are several routes, name one. Pipes returns the next step.",
+    detail: "Report the outcome (success, failure, retry or a route label) and any output or notes. When there are several routes, name one. Fabric1 returns the next step.",
   },
   {
     term: "4. Repeat",
@@ -76,7 +76,7 @@ const TOOL_ROWS = MCP_TOOLS.map((tool) => ({ term: tool.name, detail: firstSente
 const REST_READ = [
   { term: "GET /api/protocol/systems", detail: "List the workflows in the token's workspace." },
   { term: "GET /api/protocol/systems/:systemId", detail: "One workflow and its graph." },
-  { term: "GET /api/protocol/systems/:systemId/schema", detail: "The canonical Pipes Schema v1 export." },
+  { term: "GET /api/protocol/systems/:systemId/schema", detail: "The canonical Fabric1 Schema v1 export." },
   { term: "GET /api/protocol/systems/:systemId/versions", detail: "Its saved versions." },
   { term: "GET /api/protocol/systems/:systemId/validation", detail: "The current validation report." },
   { term: "GET /api/protocol/templates", detail: "The starter templates." },
@@ -97,7 +97,7 @@ export default function ProtocolPage() {
       <PageIntro
         kicker="Protocol"
         title="Connect any agent over MCP."
-        lead="Pipes runs an MCP server at /api/mcp. An agent lists your workflows, starts a run and works through it one step at a time while Pipes keeps the state. A REST API covers reading and editing workflows from code."
+        lead="Fabric1 runs an MCP server at /api/mcp. An agent lists your workflows, starts a run and works through it one step at a time while Fabric1 keeps the state. A REST API covers reading and editing workflows from code."
       >
         <div className="flex flex-wrap gap-2">
           <CutButton href="#connect">Connect an agent</CutButton>
@@ -117,16 +117,16 @@ export default function ProtocolPage() {
             id="connect-heading"
             kicker="Connect"
             title="Most clients only need the URL."
-            lead="Claude, ChatGPT, Cursor and other clients that support MCP authorization sign in with OAuth: Pipes shows a consent page in your workspace and issues the client its own token, which you can revoke under API tokens. Clients without OAuth send an API token instead."
+            lead="Claude, ChatGPT, Cursor and other clients that support MCP authorization sign in with OAuth: Fabric1 shows a consent page in your workspace and issues the client its own token, which you can revoke under API tokens. Clients without OAuth send an API token instead."
           />
           <div className="grid gap-4 lg:grid-cols-2">
-            <CodeBlock label="Add Pipes to Claude Code" code={CLAUDE_CODE} />
+            <CodeBlock label="Add Fabric1 to Claude Code" code={CLAUDE_CODE} />
             <CodeBlock label="Or call it with an API token" code={TOKEN_CALL} />
           </div>
           <SpecList
             className="max-w-[860px]"
             rows={[
-              { term: "Server", detail: "https://your-pipes-host/api/mcp", mono: true },
+              { term: "Server", detail: "https://fabric1.si/api/mcp", mono: true },
               { term: "Transport", detail: "Streamable HTTP with JSON responses. Protocol versions 2025-06-18, 2025-03-26 and 2024-11-05." },
               { term: "OAuth", detail: "OAuth 2.1 with dynamic client registration and PKCE. Discovery lives at /.well-known/oauth-protected-resource." },
               { term: "Tokens", detail: "Created in Settings, API tokens. The secret is shown once and stored as a hash. A token scoped to one workflow only sees that workflow." },
@@ -140,8 +140,8 @@ export default function ProtocolPage() {
           <SectionHeading
             id="runs-heading"
             kicker="The run loop"
-            title="Pipes holds the workflow. The agent does the work."
-            lead="A run is an agent walking a workflow one step at a time. When the run reaches a human approval its status becomes waiting_approval until a person decides it in Pipes; the agent polls get_current_step meanwhile."
+            title="Fabric1 holds the workflow. The agent does the work."
+            lead="A run is an agent walking a workflow one step at a time. When the run reaches a human approval its status becomes waiting_approval until a person decides it in Fabric1; the agent polls get_current_step meanwhile."
           />
           <div className="grid gap-10 lg:grid-cols-2">
             <SpecList rows={RUN_LOOP.map((row) => ({ ...row, mono: true }))} />

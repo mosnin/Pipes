@@ -21,7 +21,7 @@ import { resolveAuthMode } from "@/lib/auth";
 export const metadata: Metadata = {
   title: "Create your workspace",
   description:
-    "Create a free Pipes workspace and design your first agent workflow from a template, a blank canvas or an imported schema.",
+    "Create a free Fabric1 workspace and design your first agent workflow from a template, a blank canvas or an imported schema.",
 };
 
 const STEPS = ["Account", "Workspace", "First workflow"] as const;

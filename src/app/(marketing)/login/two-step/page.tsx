@@ -18,7 +18,7 @@ export default async function TwoStepPage({ searchParams }: { searchParams: Prom
   return (
     <AuthFrame
       title="Two-step sign-in"
-      subtitle="Open your authenticator app and enter the code it shows for Pipes."
+      subtitle="Open your authenticator app and enter the code it shows for Fabric1."
       footer={
         <Link href="/login" className="t-link focus-ring-canvas rounded-2 focus-visible:outline-none">
           Sign in as someone else

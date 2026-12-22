@@ -60,7 +60,7 @@ export default async function UseCaseDetailPage({ params }: { params: Promise<{ 
       <Section className="pt-0" labelledBy="fit-heading">
         <Container className="grid gap-16 lg:grid-cols-2">
           <div className="flex flex-col gap-4">
-            <p className="t-label-caps text-ink-3">Why Pipes fits</p>
+            <p className="t-label-caps text-ink-3">Why Fabric1 fits</p>
             <h2 id="fit-heading" className="t-mk-h3 max-w-[28ch] text-balance text-ink">
               {entry.fit}
             </h2>

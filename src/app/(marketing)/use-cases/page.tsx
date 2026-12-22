@@ -9,7 +9,7 @@ import { publicContentService } from "@/domain/services/public";
 export const metadata: Metadata = {
   title: "Use cases",
   description:
-    "Workflows teams hand to their agents in Pipes: support triage with a refund approval, code changes with a review loop, research with a human check, scheduled jobs and handoffs between agents.",
+    "Workflows teams hand to their agents in Fabric1: support triage with a refund approval, code changes with a review loop, research with a human check, scheduled jobs and handoffs between agents.",
 };
 
 export default function UseCasesPage() {
@@ -19,7 +19,7 @@ export default function UseCasesPage() {
       <PageIntro
         kicker="Use cases"
         title="The workflows teams hand to their agents."
-        lead="Each of these starts as a problem that shows up once agents do real work: steps that drift, approvals nobody wrote down, jobs nobody can account for. Here is how a workflow in Pipes answers it."
+        lead="Each of these starts as a problem that shows up once agents do real work: steps that drift, approvals nobody wrote down, jobs nobody can account for. Here is how a workflow in Fabric1 answers it."
       />
       <Section className="pt-0" labelledBy="page-title">
         <Container>

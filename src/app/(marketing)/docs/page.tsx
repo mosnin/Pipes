@@ -9,7 +9,7 @@ import { Container, Section, SectionHeading, SpecList } from "@/components/marke
 export const metadata: Metadata = {
   title: "Docs",
   description:
-    "Where to read about Pipes: connecting agents over MCP, the run loop, the REST API, templates and plans, plus the guides that ship with the source.",
+    "Where to read about Fabric1: connecting agents over MCP, the run loop, the REST API, templates and plans, plus the guides that ship with the source.",
 };
 
 export default function DocsPage() {
@@ -17,8 +17,8 @@ export default function DocsPage() {
     <MarketingShell>
       <PageIntro
         kicker="Docs"
-        title="Read about Pipes."
-        lead="The reference for connecting agents and calling Pipes from code is on this site. Longer guides, from local development to the domain model, ship with the source in its docs folder."
+        title="Read about Fabric1."
+        lead="The reference for connecting agents and calling Fabric1 from code is on this site. Longer guides, from local development to the domain model, ship with the source in its docs folder."
       />
 
       <Section className="pt-0" labelledBy="site-heading">
@@ -116,11 +116,11 @@ export default function DocsPage() {
             rows={[
               { term: "docs/mcp.md", detail: "The MCP server: authentication, the run loop and every tool.", mono: true },
               { term: "docs/protocol.md", detail: "The REST API, tokens and idempotency, with request examples.", mono: true },
-              { term: "docs/product_overview.md", detail: "What Pipes does today, feature by feature.", mono: true },
+              { term: "docs/product_overview.md", detail: "What Fabric1 does today, feature by feature.", mono: true },
               { term: "docs/errors.md", detail: "Every REST error code.", mono: true },
               { term: "docs/openapi", detail: "The OpenAPI description of the REST routes.", mono: true },
               { term: "docs/domain_model.md", detail: "The canonical schema, templates and how AI drafts are reviewed before they commit.", mono: true },
-              { term: "docs/local_development.md", detail: "Running Pipes locally in mock mode.", mono: true },
+              { term: "docs/local_development.md", detail: "Running Fabric1 locally in mock mode.", mono: true },
             ]}
           />
         </Container>
