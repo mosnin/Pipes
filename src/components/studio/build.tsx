@@ -330,6 +330,7 @@ export function Build() {
     <Head title={"Build · " + scope.name} detail={d.name + " · " + d.id + " · " + uses.length + (uses.length === 1 ? " instance" : " instances")}>
       <Action onClick={() => snapshot(scope.path)}>{scope.path ? "Save component" : "Save version"}</Action>
       <Action onClick={() => change("Schematic")}>Schematic</Action>
+      <Action onClick={() => change("States")}>State machines</Action>
       <Action onClick={() => change("Map")}>Back to map</Action>
     </Head>
     {toggleList(sections, tab, (t) => pick(t), "Definition editor")}

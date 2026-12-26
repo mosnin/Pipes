@@ -1,5 +1,7 @@
 import { book, carry, component, constant, flow, input, measure, mount, outside, output, read, rule, stock, wire } from "./helpers";
 
+import { peerReview } from "./modes";
+
 export function researchProgram() {
   const model = book(52, .1, "week",
     component("program", "Research program", "Generate hypotheses, compare two independent review teams and replicate only claims that survive both reviews. Estimates track throughput and expected false acceptances.",
@@ -51,5 +53,5 @@ export function researchProgram() {
   model.pools = [{ id: "review_slots", name: "Review capacity", unit: "claim/week", limit: 14 }];
   for (const def of model.definitions)
     def.reservations = [{ pool: "review_slots", own: def.id === "review" ? "capacity" : 0, mode: "concurrent" }];
-  return model;
+  return peerReview(model);
 }

@@ -12,7 +12,7 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "mermaid", "impact"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "mermaid", "impact"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
@@ -36,6 +36,7 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
   switch (view) {
     case "book": return a.book;
     case "definition": return d;
+    case "protocol": return { path, protocol:d.protocol ?? null, exported:a.network?.exports.get(path) ?? [] };
     case "parts": return take(d.parts);
     case "links": return take(s.wires.map(({ id, from, to, kind, implicit, polarity, delay, label, source, target }, i) => ({
       id, from, to, kind, polarity, delay, label, ...(implicit ? { implicit } : { index: i }),
@@ -50,6 +51,7 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
     case "summary": return {
       path, name: s.name, definition: d.id, instances: occurrences(a, d.id).length, parts: d.parts.length,
       links: s.wires.length, ports: s.ports.length, checks: d.measures.length, pools: a.book.pools?.length ?? 0,
+      ...(a.network ? { machines:a.network.regions.length, rules:a.network.rules.length } : {}),
       ...(path ? {} : { time: a.book.time, systems: a.scopes.size, variables: a.variables.size, allLinks: a.wires.length, allChecks: a.goals.length }),
       children: take([...s.children.values()].map(({ path, definition, name }) => [path, definition.id, name]))
     };

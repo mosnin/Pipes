@@ -1,3 +1,4 @@
+import { controller } from "./modes";
 import { book, carry, component, constant, flow, input, measure, outside, output, read, stock, mount, wire } from "./helpers";
 
 const V = "kg*m^2/s^3/a", T = "kg*m*m/s^2", P = "kg*m^2/s^3", K = "kg*m^2/s^2/a";
@@ -7,7 +8,7 @@ const rpm = (name: string) => read("rpm", name, "omega * seconds / (2 * pi)", "r
 // All physical equations mount SI base units. Radians are dimensionless.
 // RPM is an explicit display conversion with a single scale factor.
 export function electricDrive() {
-  return book(30, .025, "s",
+  return controller(book(30, .025, "s",
     component("drive", "Electric drivetrain",
       "A DC motor follows a changing speed command under load. Current produces torque and heat. A warm winding limits the voltage available to the controller.",
       [mount("profile", "Drive cycle"), mount("control", "Speed control"), mount("power", "Power stage"),
@@ -112,5 +113,5 @@ export function electricDrive() {
         read("temperature", "Temperature", "reference + stored / capacity", "k")],
       [...carry("outside", "heat", "stored"), wire("outgoing", "heat", undefined, "-"), wire("incoming", "heat"), wire("stored", "temperature")],
       [input("incoming", "Heat in"), input("outgoing", "Heat out"), output("temp", "Temperature", "temperature")],
-      [measure("Peak temperature", "temperature", "maximum")]));
+      [measure("Peak temperature", "temperature", "maximum")])));
 }

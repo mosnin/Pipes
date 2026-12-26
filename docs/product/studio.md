@@ -66,6 +66,8 @@ The [Pion kernel and Lean proof](../../kernels/resource/README.md) cover the sta
 
 Use the [modeling skill](../../src/skills/model-a-system/SKILL.md) and [study skill](../../src/skills/verify-a-design/SKILL.md) for agent calls. The HTTP library uses the current signed session. MCP enforces workspace capability and role checks. Tokens limited to one workflow cannot use these workspace-wide tools. Shared files are checked for credential-like text. Avoid sensitive identifiers and never enter provider credentials. The installed event bus receives tenant-bound references and counts, without titles from the model, formulas or trial inputs.
 
+[State machines](state-machines.md) model simultaneous and interleaved events. Use the [state checking skill](../../src/skills/check-system-states/SKILL.md) to inspect the evidence from another agent.
+
 ## Evaluation protocol
 
 Hold out distinct cases before ranking. Do not optimize on a holdout and then reuse it as independent evidence. First minimize errors, the worst and total number of violations, and normalized losses. Optimize the worst case of an explicit objective next. Prefer the smaller normalized perturbation on a tie. Keep the unchanged baseline in contention. Confirmation requires held-out performance no worse than baseline on each reserved case and successful half-step replay within the chosen relative tolerance. Missing resource declarations, negative constrained stocks and failed simulations remain visible.

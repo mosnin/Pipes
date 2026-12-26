@@ -540,6 +540,10 @@
       {
         "name": "derive_assembly",
         "effect": "write"
+      },
+      {
+        "name": "check_states",
+        "effect": "read"
       }
     ]
   },

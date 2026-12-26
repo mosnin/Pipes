@@ -158,13 +158,14 @@ function Results({ data }: { data: Study }) {
         {data.largestDrift !== undefined && " The largest change at half step was " + number(100 * data.largestDrift) + "%."}</p>
     </div>
     <div className="st-block st-list">
+      {a.network && <div className="st-strip"><span>State rules are checked separately.</span><Action onClick={() => change("States")}>Check states</Action></div>}
       <div className="st-strip"><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
       {row.error ? <p role="alert">{row.error}</p> : <>
         {row.breaches.map((k) => <p key={k}>{a.goals[k].name} outside target · {reading(row.observations[k], report?.readings[k].unit)}</p>)}
         {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
         {row.negatives.map((path) => <p key={path}>{path} went below zero.</p>)}
         {!!row.missing && <p>Missing resource declarations.</p>}
-        {row.complete && <p>All declared checks satisfied in this case.</p>}
+        {row.complete && <p>All simulation targets met in this case.</p>}
         <details><summary>All measurements</summary>
           {row.observations.map((v, i) => <div className="st-result" key={i}><div>{a.goals[i].name}<small>{a.goals[i].variable}</small></div>
             <span>{reading(v, report?.readings[i].unit)}</span></div>)}

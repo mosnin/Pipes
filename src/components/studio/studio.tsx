@@ -65,7 +65,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? "Experiment" : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Experiment", "Evidence", "Impact", "States"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => record ? "Experiment" : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Experiment", "Evidence", "Impact"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [study, remember] = useState<Study | undefined>(record?.study);
   const [where, visit] = useState(params.get("scope") ?? "");
   const [item, pick] = useState<Selection>({ path: where });
@@ -129,7 +129,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     if (!source.length) return;
     (next ? undo : redo)((items) => [...items, current]);
     (next ? redo : undo)(source.slice(0, -1));
-    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change("Map"); pin(undefined); seek(Infinity); notify("");
+    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" ? "States" : "Map"); pin(undefined); seek(Infinity); notify("");
   }
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
@@ -190,9 +190,10 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
           <SurfaceButton onClick={() => go("Library")} aria-pressed={mode === "Library"} aria-label="System library"><Folder /><span>Library</span></SurfaceButton>
           <SurfaceButton onClick={() => save("")} disabled={lib.busy || !lib.editable} aria-label="Save version"><Saved /><span>Save version</span></SurfaceButton>
           <Action onClick={() => go("Build")} aria-label="Add part"><Add /><span>Add part</span></Action>
-          <Action primary disabled={!a.variables.size} onClick={() => { set({ ...current, book: structuredClone(current.book) }); seek(Infinity); change("Checks"); chime(PlayCircle); }}>
+          {!a.variables.size && a.network ? <Action primary onClick={() => { change("States"); notify("State model valid. Open Reachability to review results."); }}>
+            <PlayCircle />States</Action> : <Action primary disabled={!a.variables.size} onClick={() => { set({ ...current, book: structuredClone(current.book) }); seek(Infinity); change("Checks"); chime(PlayCircle); }}>
             <PlayCircle />Simulate
-          </Action>
+          </Action>}
         </div>
       </div>
       <div className="st-switch">

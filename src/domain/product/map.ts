@@ -82,8 +82,16 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["states", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
+  },
+  {
+    group: "Evidence", id: "states", title: "State machines", guide: "states",
+    description: "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+    boundary: "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
+    routes: [["State machines", "/studio?view=states"], ["Thermal trip", "/studio?example=drive&view=states"], ["Peer review", "/studio?example=research&view=states"]],
+    sample: "/studio?example=drive&view=states", next: ["studio", "experiments", "simulations"],
+    tools: ["check_states", "inspect_assembly", "save_assembly"], skills: ["check-system-states"]
   },
   {
     group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",

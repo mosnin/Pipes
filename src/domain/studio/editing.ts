@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { assemble, type Assembly } from "./assemble";
 import { here, isolate, prune } from "./composition";
-import { fail, identifier, linkSchema, measureSchema, partSchema, portSchema, type Book } from "./format";
+import { fail, identifier, protocolSchema, linkSchema, measureSchema, partSchema, portSchema, type Book } from "./format";
 
 export const editSchema = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("protocol"), value: protocolSchema.nullable() }),
   z.strictObject({ op: z.literal("describe"), name: z.string().trim().min(1).max(120), note: z.string().trim().max(1000).optional() }),
   z.strictObject({ op: z.literal("part"), value: partSchema }),
   z.strictObject({ op: z.literal("remove"), id: identifier }),
@@ -41,6 +42,7 @@ export function editDefinition(a: Assembly, path: string, edits: Edit[], local =
   const d = book.definitions.find((d) => d.id === source.definition.id)!;
   for (const change of checked.data) {
     switch (change.op) {
+      case "protocol": if (change.value) d.protocol = change.value; else delete d.protocol; break;
       case "describe": d.name = change.name; d.note = change.note || undefined; break;
       case "part":
         if (d.order && !d.order.includes(change.value.id)) d.order.push(change.value.id);

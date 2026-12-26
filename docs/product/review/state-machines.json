@@ -1,0 +1,112 @@
+{
+  "tool": "TLA+ 1.8.0",
+  "digest": "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1",
+  "models": [
+    {
+      "id": "drive",
+      "spec": "8ff265ccb6cfd8b1adfe0be9ef72fd12f1fb1be541a6d743114b527178803c74",
+      "reachable": 6,
+      "transitions": 10,
+      "safety": {
+        "result": "invariant",
+        "distinct": 6,
+        "steps": [
+          "power.charge",
+          "start",
+          "trip",
+          "power.charge",
+          "start"
+        ]
+      },
+      "progress": {
+        "result": "progress",
+        "distinct": 6,
+        "steps": [
+          "power.charge",
+          "start",
+          "trip",
+          "power.charge",
+          "start"
+        ]
+      }
+    },
+    {
+      "id": "drive-interlocked",
+      "spec": "92a147d6dc4bdaf80950d3678269cd2a71170b37f039690d504242041d9dc7ca",
+      "reachable": 5,
+      "transitions": 7,
+      "safety": {
+        "result": "pass",
+        "distinct": 5
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 5
+      }
+    },
+    {
+      "id": "research",
+      "spec": "38c8e054517242343d789a2c8ba193ecb6b0f389256476ed809b7c86a0a85908",
+      "reachable": 10,
+      "transitions": 19,
+      "safety": {
+        "result": "pass",
+        "distinct": 10
+      },
+      "progress": {
+        "result": "progress",
+        "distinct": 10,
+        "steps": [
+          "methods.take",
+          "methods.accept",
+          "data.take"
+        ]
+      }
+    },
+    {
+      "id": "case",
+      "spec": "293f8dc5959e13c5bba7de01c336d237c314268fdcd0c430f976ec4f2a2c008f",
+      "reachable": 3,
+      "transitions": 12,
+      "safety": {
+        "result": "pass",
+        "distinct": 3
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 3
+      }
+    },
+    {
+      "id": "loop",
+      "spec": "763c9864d014fbed41065f7e1e1aef574246513098a6e0a6a2918c8b96dad0da",
+      "reachable": 3,
+      "transitions": 13,
+      "safety": {
+        "result": "pass",
+        "distinct": 4
+      },
+      "progress": {
+        "result": "progress",
+        "distinct": 4,
+        "steps": [
+          "entry_0",
+          "defer"
+        ]
+      }
+    },
+    {
+      "id": "deadlock",
+      "spec": "b4aba4c19c740f780a8cc67c18676bc928b1d1eed71f12b01df522bf7665dab1",
+      "reachable": 2,
+      "transitions": 11,
+      "safety": {
+        "result": "deadlock",
+        "distinct": 2,
+        "steps": [
+          "entry_0"
+        ]
+      }
+    }
+  ]
+}

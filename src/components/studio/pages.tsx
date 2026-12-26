@@ -9,6 +9,7 @@ import { Capacity } from "./budget";
 import { Evidence } from "./evidence";
 import { Impact, Matrix } from "./matrix";
 import { Source } from "./source";
+import { States } from "./states";
 import { Experiment } from "./experiment";
 
 export function Pages() {
@@ -17,6 +18,7 @@ export function Pages() {
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;
   if (mode === "Impact") return <Impact />;
+  if (mode === "States") return <States />;
   if (mode === "Source") return <Source />;
   if (mode === "Checks") return <Checks />;
   if (mode === "Capacity") return <Capacity />;

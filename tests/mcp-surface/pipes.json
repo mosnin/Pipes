@@ -7,6 +7,9 @@
     "check_model": {
       "readOnlyHint": true
     },
+    "check_states": {
+      "readOnlyHint": true
+    },
     "complete_step": null,
     "create_loop": null,
     "create_model": null,
@@ -200,6 +203,11 @@
   "prompts": [
     {
       "arguments": [],
+      "description": "Coordinate concurrent machines, replay failures, check progress and evaluate an interlock before saving a system.",
+      "name": "check-system-states"
+    },
+    {
+      "arguments": [],
       "description": "Pick where a run goes next when a step has more than one route, and use Pipes' suggestion well.",
       "name": "choose-a-route"
     },
@@ -385,6 +393,88 @@
         "type": "object"
       },
       "name": "check_model"
+    },
+    {
+      "description": "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "maxLength": 2145,
+              "type": "string"
+            },
+            "maxItems": 512,
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxStates": {
+            "maximum": 24000,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "patch": {
+            "additionalProperties": {},
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "rule": {
+            "maxLength": 2145,
+            "type": "string"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "state": {
+            "maximum": 23999,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "view": {
+            "enum": [
+              "deadlocks",
+              "events",
+              "interlock",
+              "state",
+              "summary",
+              "trace",
+              "unseen"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "check_states"
     },
     {
       "description": "Report the result of the current step. outcome is \"success\", \"failure\", \"retry\", or the label of a route. When a step has several routes, pass the route label as outcome or a pipe id as next. Returns the next step.",
@@ -1505,6 +1595,7 @@
               "mermaid",
               "parts",
               "ports",
+              "protocol",
               "summary"
             ],
             "type": "string"
@@ -2203,7 +2294,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2291,7 +2382,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

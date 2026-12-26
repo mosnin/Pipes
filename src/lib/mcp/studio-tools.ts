@@ -10,6 +10,8 @@ import { editDefinition, editSchema } from "@/domain/studio/editing";
 import { EXAMPLES, example, blank } from "@/domain/studio/examples";
 import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier } from "@/domain/studio/format";
+import { explore, propose } from "@/domain/studio/states";
+import { query, stateInspection } from "@/domain/studio/state-agent";
 import { studyInfo } from "@/domain/studio/release";
 import { asRequestError, studioId, studioService, studyId } from "@/domain/studio/service";
 import { materialize } from "@/domain/studio/study";
@@ -23,9 +25,9 @@ const path = z.string().max(2200);
 const changes = z.strictObject({
   path: path.default(""), local: z.boolean().default(false),
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
-  edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), extract: z.boolean().optional()
+  edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -43,7 +45,7 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, interlock, extract: take } = parse(changes, input);
   if (local) a = assemble(isolate(a, path));
   if (insert) {
     const sub = await open(tc, insert.source);
@@ -52,6 +54,12 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (edits) a = assemble(editDefinition(a, path, edits));
   if (settings) a = assemble(applySettings(a, settings));
   if (take) a = assemble(extract(a, path));
+  if (interlock) {
+    const { book, plan, next } = propose(a, explore(a));
+    if (!book || !next) invalid(plan.reason || "No new interlock to apply.");
+    if (!next.ok) invalid("Some rules remain unresolved after the proposed interlock. Inspect the trace and submit an explicit design.");
+    a = assemble(book);
+  }
   checkTransfer(a.book);
   return a;
 }
@@ -94,6 +102,9 @@ export const STUDIO_TOOLS: McpTool[] = [
     { source, patch: diff, settings: settings.optional(), path: path.optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit },
     async ({ source, patch, ...params }, tc) => simulateSummary(await revise(tc, await open(tc, source), patch), params)),
+  tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
+    { source, patch:diff, ...query },
+    async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
   tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?}. Hold out distinct conditions.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()) },
     async ({ release, spec }, { ctx, repositories }) => {

@@ -129,6 +129,7 @@ export function Checks() {
           <small>{d.peak} / {d.limit} {d.unit} · {d.declared} of {d.shares.length} declared</small></div>
           <Status value={d.fits && d.declared === d.shares.length} /></div>)}
         <h3>Measurement scope</h3><p>Adding a measurement here changes {scope.name}. The list covers the entire system. An observed value has no target.</p>
+        {a.network && <><h3>State machines</h3><p>Check {a.network.rules.length} event rules independently of the simulation.</p><Action onClick={() => change("States")}>Check states</Action></>}
         <Action onClick={() => change("Behavior")}>Explore behavior</Action>
         <Action onClick={() => change("Evidence")}>Export for MLflow</Action>
       </>}

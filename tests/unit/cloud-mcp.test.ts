@@ -195,6 +195,8 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const nested = await studio.call("inspect_assembly", { source: "drive", path: "cooling.pack" });
     expect(nested.isError, JSON.stringify(nested)).toBeFalsy();
     expect(JSON.stringify(nested)).toContain("cooling.pack.coil");
+    const checked = await studio.call("check_states", { source:"drive",view:"interlock" });
+    expect(JSON.stringify(checked)).toContain("cooling.pack");
     const saved = await studio.call("save_assembly", { source: "water" });
     expect(saved.isError, JSON.stringify(saved)).toBeFalsy();
     expect(JSON.stringify(saved)).toContain("fs_");
@@ -532,3 +534,39 @@ it("performs a scoped studio round trip with small results and no implicit deplo
   expect((await rpc(token, "inspect_assembly", { source: isolated.id, path: "coil", view: "instances" })).items).toEqual(["coil", "shell", "spare.shell"]);
   await rpc(token, "simulate_assembly", { source: isolated.id, settings: { absent: 42 } }, true);
 }, 40000);
+
+it("checks progress and saves a verified interlock through the same workspace grant", async () => {
+  const {ctx,token,services,issue} = await setup();
+  const system = await services.systems.create(ctx,{name:"Private",description:"Limited"});
+  const scoped = await issue("scoped",system);
+  await rpc(scoped,"check_states",{source:"drive"},true);
+  const reader = await services.protocol.createToken(ctx, {name:"Verifier",capabilities:["systems:read"]});
+  const read = (query:Record<string,unknown>) => rpc(reader.secret,"check_states",{source:"drive",...query});
+  const summary = await read({});
+  expect(summary).toMatchObject({ok:false, states:6,passed:2,rules:4});
+  expect(JSON.stringify(summary).length).toBeLessThan(710);
+  expect(await read({view:"trace",rule:"restart",offset:2,limit:1})).toMatchObject({
+    total:5,items:[[2,"trip",3]],next:3
+  });
+  expect(await read({view:"state",events:["power.charge","start","trip"]})).toMatchObject({
+    state:3,terminal:false,items:[["control","idle"],["power","open"],["cooling.pack","hot"]]
+  });
+  expect((await read({view:"events",state:4})).items).toEqual(expect.arrayContaining([expect.objectContaining({id:"start",to:5})]));
+  await rpc(token,"check_states",{source:"drive",view:"trace",events:["start"]},true);
+  expect((await read({maxStates:1})).complete).toBe(false);
+  const result = await read({view:"interlock"});
+  expect(result.after).toMatchObject({ok:true,states:5});
+  expect(result.items[0]).toEqual({event:"start",when:[{path:"cooling.pack",state:"hot"}]});
+  const patch = { interlock:true };
+  expect((await read({patch})).ok).toBe(true);
+  await rpc(token,"save_assembly",{source:"research",patch},true);
+  const base = await rpc(token,"save_assembly",{source:"drive"});
+  const applied = await rpc(token,"save_assembly",{source:base.id,patch});
+  expect(applied.parent).toBe(base.id);
+  expect((await read({source:base.id})).ok).toBe(false);
+  expect((await read({source:applied.id})).ok).toBe(true);
+  const snapshot=await rpc(token,"inspect_assembly",{source:applied.id,view:"protocol"});
+  expect(snapshot.protocol.blocks).toEqual(result.items);
+  expect(snapshot.exported).toContain("trip");
+  expect((await rpc(token,"list_projects",{})).items).toEqual([]);
+});

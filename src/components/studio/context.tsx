@@ -8,8 +8,8 @@ import type { Study } from "@/domain/studio/study";
 import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
-export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "Behavior", "Checks", "Source"] as const;
-export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Experiment" | "Evidence" | "Impact" | "States";
+export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "States", "Behavior", "Checks", "Source"] as const;
+export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Experiment" | "Evidence" | "Impact";
 export type Selection = { path: string; wire?: string };
 export type Revision = { book: Book; release?: string; message?: string };
 export type StudioState = {

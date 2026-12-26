@@ -1,0 +1,80 @@
+// An optional independent check of the generated TLA+ model.
+// Usage: node scripts/verify-states.mjs /absolute/path/to/tla2tools.jar
+import { createHash } from "node:crypto";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { createJiti } from "jiti";
+import assert from "node:assert/strict";
+
+if (!process.argv[2]) throw new Error("Supply the official TLA+ 1.8.0 tools jar.");
+const jar = resolve(process.argv[2]);
+const hash = (v) => createHash("sha256").update(v).digest("hex");
+const digest = hash(readFileSync(jar));
+assert.equal(digest,"9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1");
+const load = createJiti(import.meta.url,{alias:{ "@":resolve("src") }});
+const { assemble } = load("@/domain/studio/assemble");
+const { explore,propose,witness } = load("@/domain/studio/states");
+const { tla } = load("@/domain/studio/state-export");
+const { example,blank } = load("@/domain/studio/examples");
+const { editDefinition } = load("@/domain/studio/editing");
+
+function controller(loops=false,stuck=false) {
+  const a=assemble(blank("Case transitions"));
+  const protocol={
+    initial:"idle", states:[{id:"idle",name:"Idle"},{id:"moving",name:"Moving"},{id:"end",name:"Finished",terminal:true}],
+    transitions:[
+      ...Array.from({length:10},(_,i)=>({from:"idle",on:"entry_"+i,to:"moving"})),
+      {from:"idle",on:"progress",to:"moving"},
+      ...(!stuck ? [{from:"moving",on:"progress",to:"end"}] : []),
+      ...(loops ? [{from:"moving",on:"defer",to:"moving"}] : [])
+    ],
+    rules:[{id:"finish",kind:"eventually",name:"Finish",when:[{state:"end"}]}]
+  };
+  return explore(assemble(editDefinition(a,"",[{op:"protocol",value:protocol}])));
+}
+
+function verify(id,graph) {
+  const dir=mkdtempSync(join(tmpdir(),"fabric-verify-"));
+  const spec=tla(graph.network);
+  assert.equal(graph.complete,true);
+  try {
+    writeFileSync(join(dir,"FabricSystem.tla"),spec.module);
+    function run(name,config,kind) {
+      writeFileSync(join(dir,name),config);
+      const check=spawnSync("java",["-XX:+UseParallelGC","-Xmx512m","-cp",jar,"tlc2.TLC",
+        "-workers","1","-fp","0","-seed","42","-metadir","states","-config",name,"FabricSystem"],{
+        cwd:dir,encoding:"utf8",timeout:90000,maxBuffer:1024*1024
+      });
+      if (check.error) throw check.error;
+      const output=check.stdout+"\n"+check.stderr;
+      const actual=check.status===0 && output.includes("No error has been found") ? "pass" :
+        check.status===12 && /Invariant Safe\d+ is violated/.test(output) ? "invariant" :
+        check.status===13 && /Temporal property Progress\d+ was violated/.test(output) ? "progress" :
+        check.status===11 && /Deadlock reached/.test(output) ? "deadlock" : "unexpected";
+      assert.equal(actual,kind,id+" "+name+"\n"+output.slice(-1800));
+      const steps=[...output.matchAll(/^State \d+: <E(\d+) /gm)].map((m)=>graph.network.actions[Number(m[1])].id);
+      const distinct=Number(output.match(/(\d+) distinct states found/)?.[1]);
+      assert(Number.isSafeInteger(distinct));
+      return {result:actual,distinct,...(steps.length ? {steps} : {})};
+    }
+    const unsafe=graph.findings.find((f)=>f.rule.kind==="forbid" && f.verdict==="fail");
+    const dead=graph.deadlocks.length>0;
+    const safety=run("FabricSystem.cfg",spec.config,unsafe ? "invariant" : dead ? "deadlock" : "pass");
+    if (unsafe) assert.deepEqual(safety.steps,witness(graph,unsafe).map((s)=>graph.network.actions[s.action].id));
+    const delayed=graph.findings.some((f)=>f.rule.kind==="eventually" && f.verdict==="fail");
+    const progress=spec.temporal && !dead ? run("Progress.cfg",spec.temporal,delayed ? "progress" : "pass") : undefined;
+    return {id,spec:hash(spec.module),reachable:graph.nodes.length,transitions:graph.edges.length,safety,progress};
+  } finally {
+    rmSync(dir,{recursive:true,force:true});
+  }
+}
+
+const drive=assemble(example("drive"));
+const unsafe=explore(drive), safe=propose(drive,unsafe).next;
+const models=[
+  verify("drive",unsafe),verify("drive-interlocked",safe),verify("research",explore(assemble(example("research")))),
+  verify("case",controller()),verify("loop",controller(true)),verify("deadlock",controller(false,true))
+];
+console.log(JSON.stringify({tool:"TLA+ 1.8.0",digest,models},null,2));

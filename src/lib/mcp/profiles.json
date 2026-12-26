@@ -6,6 +6,7 @@
   ],
   "studio": [
     "inspect_assembly",
+    "check_states",
     "save_assembly",
     "simulate_assembly",
     "run_experiment",

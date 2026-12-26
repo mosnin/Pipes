@@ -66,12 +66,36 @@ const reservation = z.strictObject({
 export type Pool = z.output<typeof pool>;
 export type Reservation = z.output<typeof reservation>;
 
+export const predicate = z.strictObject({
+  path: z.union([z.literal(""), address]).default(""), state: identifier, not: z.boolean().optional()
+});
+const guards = z.array(predicate).min(1).max(64);
+const transition = z.strictObject({
+  from: identifier, to: identifier, on: identifier, name: name.optional(), external: z.boolean().optional(), when: guards.optional()
+});
+export const protocolSchema = z.strictObject({
+  initial: identifier.optional(),
+  states: z.array(z.strictObject({ id: identifier, name, terminal: z.boolean().optional() })).max(64).default([]),
+  transitions: z.array(transition).max(256).default([]),
+  sync: z.array(z.strictObject({
+    id: identifier, name, members: z.array(endpoint).min(1).max(64), when: guards.optional()
+  })).max(128).default([]),
+  rules: z.array(z.strictObject({
+    id: identifier, name, kind: z.enum(["forbid", "reach", "recover", "eventually"]), when: guards, after: guards.optional()
+  })).max(128).default([]),
+  blocks: z.array(z.strictObject({ event: address, when: guards })).max(256).default([])
+});
+export type Protocol = z.output<typeof protocolSchema>;
+export type Predicate = z.output<typeof predicate>;
+export type ModeRule = Protocol["rules"][number];
+
 const definitionSchema = z.strictObject({
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),
   links: z.array(linkSchema).max(LIMITS.edges).default([]),
   measures: z.array(measureSchema).max(128).default([]),
   reservations: z.array(reservation).max(16).optional(),
+  protocol: protocolSchema.optional(),
   order: z.array(identifier).max(LIMITS.nodes).optional(),
   annotations: z.array(z.discriminatedUnion("kind", [
     z.strictObject({ ...base, kind: z.literal("loop"), nodes: z.array(address).max(400), polarity: z.enum(["R", "B"]).optional() }),
