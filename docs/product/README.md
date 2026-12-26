@@ -1,0 +1,121 @@
+# Fabric1 · Systems cloud
+
+[Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Seven journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
+
+**Release candidate · 26 December 2026.** Fabric1 is the workspace for creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
+
+## Where to start
+
+| Team | First useful result | Evidence to keep |
+| --- | --- | --- |
+| One operator | Edit [Support Triage](https://docs.admetos.si/pipes/edit-sample), add a billing path and check its route. Save a version and export the definition. | Graph version, selected pipe, diagnostic and simulation result |
+| A small team | Combine a checked workflow with an independent review. Evaluate a system, publish the chosen revision and run a project. | Immutable source pins, evaluation ID, publication decision and receipts |
+| A fleet | Let an authorized designer compare drafts and request review. Have separately scoped workers claim the approved work. | Issuer, organization, actor, claim generation, attempt, evidence, budget and audit history |
+| Operations | Compare a release with its forecast, pause new work when safety or delivery is uncertain and resolve exceptions. | Coverage, outcomes, open effects, trace links, delivery status and recovery ticket |
+
+**Public lab.** The examples run in the current tab. Workspaces, simulated workers, case answers, activity and decisions are isolated. Save useful definitions before leaving. Examples do not send work to a model, create an account, change anyone's workspace or consume a production grant.
+
+**Connected installation.** Use a reviewed build of the application, registered Admetos Accounts client, configured storage and organization. Enable each integration separately. A successful lab session establishes no access to this installation. In particular, a deployed worker needs separate credentials, cost limits and a live operator.
+
+## Data and control
+
+```mermaid
+flowchart LR
+  H[Person] --> A[Admetos Accounts]
+  A --> B[Browser session]
+  F[External agent or fleet] --> G[Admetos MCP gateway]
+  G --> M[Fabric1 MCP]
+  F --> M
+  B --> Z[Organization, grant and policy checks]
+  M --> Z
+  Z --> D[Versioned workflows and systems]
+  D --> E[Simulation and paired evaluation]
+  E --> R{Human publication}
+  R -->|Approve| P[Project and task graph]
+  R -->|Revise| D
+  P --> Q[Role queue and lease]
+  Q --> T[Agent, workflow or review]
+  T --> C[Receipt and state transition]
+  C --> P
+  C --> S[(Convex)]
+  S --> O[Admetos outbox]
+  S --> V[Work graph projection]
+  V --> N[(Optional Neo4j)]
+  S --> I[Replay, answer tests and observed outcomes]
+  I --> D
+```
+
+A **workflow** describes execution, including branches, approvals and reusable children. A **system** assigns tasks, dependencies, roles, limits and pinned components. A **project** instantiates one released version. A **run** records a workflow's progress. A **loop** adds a standing objective, measurement and a versioned procedure. A **model** describes stocks, flows and feedback for scenario analysis. These objects have different lifecycles. A scheduling estimate, a recorded run and an independent grade answer different questions.
+
+### Release inventory
+
+The [map source](../../src/domain/product/map.ts) connects the signed routes, example routes, guides, MCP calls, skills, next steps and known boundaries. Its [coverage test](../../tests/unit/product-map.test.ts) compares registered surfaces against the application router, app manifest and skill catalog. Placeholder paths require a visible record. The map is discoverable through `get_product_map` and available as JSON from the map view.
+
+<!-- area-table -->
+| Area | Guide | Entry | Boundary |
+| --- | --- | --- | --- |
+| Design | [Workflow editor](https://docs.admetos.si/pipes/editor) | `/dashboard` | Validate ports and branches. Save an explicit version before handing work to a team. |
+| Design | [Templates and exchange](https://docs.admetos.si/pipes/templates) | `/templates` | Check the imported graph and restore its connections in the receiving workspace. |
+| Design | [Reusable systems](https://docs.admetos.si/pipes/compose) | `/systems` | A person must publish the exact evaluated version. A revision starts as a new draft. |
+| Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
+| Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
+| Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
+| Execution | [Projects and tasks](https://docs.admetos.si/pipes/launch) | `/projects` | Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry. |
+| Execution | [Fleet dispatch](https://docs.admetos.si/pipes/fleet) | `/agents` | Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks. |
+| Execution | [Workflow runs](https://docs.admetos.si/pipes/run) | `/runs` | An active performer supplies the work. Approvals pause execution until a person decides. |
+| Execution | [Approvals and recovery](https://docs.admetos.si/pipes/approvals) | `/approvals` | Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent. |
+| Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
+| Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
+| Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | Only published, read-only systems qualify. The answer key stays out of work packets. Use fresh cases after revising a design. |
+| Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
+| Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
+| Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | The graph is a recent, permission-filtered window. The optional Neo4j projection uses opaque identifiers and requires administrator setup. |
+| Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
+| Operations | [Schedules and webhooks](https://docs.admetos.si/pipes/triggers) | `/systems/{workflow}/triggers` | The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material. |
+| Operations | [Admetos MCP and skills](https://docs.admetos.si/pipes/mcp) | `/settings/agents` | The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions. |
+| Administration | [Organization and identity](https://docs.admetos.si/pipes/access) | `/settings/account` | The signed organization and current membership determine access. Account migration requires proof of both identities. |
+| Administration | [Policies and audit](https://docs.admetos.si/pipes/audit) | `/settings/trust` | Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence. |
+| Administration | [Workspace and plans](https://docs.admetos.si/pipes/customize) | `/settings` | Preferences are personal to this browser and workspace. Plan changes require billing access. |
+| Administration | [Operator console](https://docs.admetos.si/pipes/deployment) | `/admin` | Restricted to designated application operators. Workspace ownership alone does not grant platform support access. |
+
+## Operating rules
+
+1. Resolve the signed organization and membership on the server. Reject stale workspace state after a switch. Require a current grant when work is claimed or completed. Never derive authority from a role in a prompt.
+2. Save drafts separately. Pin dependencies by version. Reevaluate any changed candidate before publication. An external agent may design, evaluate and refine. Person-only decisions stay in the authenticated control surface.
+3. Choose the least powerful worker that can finish the task. Give each attempt a stable retry key. Reserve uncertain spend until it has been reconciled. An accepted receipt can deduplicate a report. It cannot guarantee that an external API applied its action exactly once.
+4. Keep the test oracle out of worker instructions. Run fixed cases on published read-only versions. Compare the same cases across candidates. Report missing observations, retries, coverage and regressions. Collect fresh cases before making a new claim after tuning.
+5. Treat traces and graphs as sensitive. Use the authoritative record before taking action. Stop automation on grant loss and examine undelivered events. Rotate secrets and revoke any temporary access after testing.
+
+## Agent and operator costs
+
+Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
+
+| Descriptor set | Bytes | o200k_base | cl100k_base |
+| --- | ---: | ---: | ---: |
+| All 60 tools | 41,115 | 9,599 | 9,442 |
+| Worker | 4,997 | 1,203 | 1,170 |
+| Designer | 12,167 | 2,911 | 2,845 |
+| Guide profile (3 tools) | 1,235 | 271 | 264 |
+
+Measured from serialized descriptors in the release branch at `885d9ee`. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+
+## Evidence and release decisions
+
+- [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 22 nodes, seven flows and 12 operations. All 57 structure, recovery, handoff and contradiction checks detected their test mutations. The owner decision is pending. These checks concern the blueprint.
+- [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
+- [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
+- [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
+- [Branch and paper notes](evidence.md) explain why the platform separates simulation, measured correctness and operational health. [Agent worker deployment](../../workers/fleet/README.md) describes the hosted dispatch boundary.
+
+### Release gates
+
+| Gate | Evidence required from the target installation |
+| --- | --- |
+| Identity | Registered callback, expected issuer, correct audience, verified organization switching, offboarding and negative grant checks |
+| Data | Backup and proven restore, selected Convex project, schema and indexes, migrated identities, scoped secrets, reviewed retention and deletion |
+| Event delivery | Validated manifest, installed organization, signed inbound keys, tested retry and dead-letter handling, owner for alerts |
+| Fleet | Operator credentials, staged rollout with a global stop, reviewed provider policy, bounded exposure and failure recovery |
+| Evaluation | Representative independent test set, measured acceptance criteria and signed approval for the exact version |
+| Governance | Written access, incident, privacy and recovery procedures with retained audit evidence. SOC 2 attestation needs independent review. |
+
+Keep existing users on their verified installation until these checks pass. A read-only example and a synthetic load test cannot substitute for a controlled migration.

@@ -12,7 +12,7 @@ Production Fabric1 uses Admetos Accounts through OpenID Connect. The registered 
 | `ADMETOS_SESSION_SECRET` | Next.js | 32+ random characters. Seals the session and sign-in cookies. |
 | `ADMETOS_EVENTS_URL` | Next.js | Optional. The event bus; with the three above, Pipes publishes the events below. |
 | `ADMETOS_WEBHOOK_SECRET_KEY` | Next.js | Optional. 32 bytes, base64. With the bus settings, Pipes consumes Accounts member events (see Leaving an org); it seals the subscription signing secrets at rest. |
-| `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
+| `PIPES_CONVEX_SERVER_KEY` | Next.js **and** Convex | Use a dedicated secret of at least 32 random characters for the application data functions. The legacy aliases are documented below. |
 
 Production requires a durable Convex store, `PIPES_USE_MOCKS=false`, the exact HTTPS `NEXT_PUBLIC_APP_URL` and the complete client and session configuration. Set `ADMETOS_ISSUER` in Convex too for the operator-assisted transfer. The current hosted issuer is `https://admetos.si`. The organization gateway defaults to `https://admetos.si/mcp/<slug>` and supports an explicit `ADMETOS_MCP_BASE_URL`.
 
@@ -352,22 +352,19 @@ offline against a fake ES256 issuer.
 
 ## Convex is server-only
 
-None of the Convex functions takes a caller identity: the Next.js server
-authenticates the person and then calls Convex. So every public function in
-`convex/` is declared through `serverMutation` / `serverQuery`
-(`convex/_server.ts`), which add a required `secret` argument, compare it in
-constant time with `PIPES_CONVEX_SECRET` (alias `ADMETOS_CONVEX_SECRET`), and
-strip it before the handler runs. An unset or short secret on Convex refuses
-every call. The Next.js client (`src/lib/convex/httpClient.ts`) adds the
-secret to every call and refuses to start without it.
+The Next.js server authenticates each caller. The Pipes application queries
+and mutations in `convex/lib.ts` require a `serverKey` before a handler runs.
+The wrapper checks that key and removes it from the arguments. The server
+client in `src/lib/convex/httpClient.ts` supplies it. Neither side accepts a
+missing key or a key shorter than 32 characters. Workspace authorization
+and role checks remain necessary after this boundary.
 
-The browser holds no Convex client; the editor reads through
-`/api/systems/[systemId]`. A future live browser subscription would need real
-user auth on Convex, not this secret.
-
-Rotating: set the new value on Convex and Next.js together (calls fail between
-the two). During a migration from `ADMETOS_CONVEX_SECRET`, set
-`PIPES_CONVEX_SECRET` to the same value on both, then remove the old name.
+Configure `PIPES_CONVEX_SERVER_KEY` in both environments. Legacy deployments
+can still read `PIPES_CONVEX_SECRET` and then `ADMETOS_CONVEX_SECRET` in that
+order of precedence. For a rename, put the existing value under the canonical
+name on both sides before retiring the aliases. For a rotation coordinate the
+two changes during a maintenance window. Calls fail while the keys differ.
+Never expose the value through public environment variables or a browser client.
 
 ## Auth0 session cookie
 

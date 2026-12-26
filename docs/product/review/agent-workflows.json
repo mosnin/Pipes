@@ -1,0 +1,130 @@
+{
+  "schema": "agent-core.workflows.v1",
+  "name": "Fabric1 dispatch review",
+  "settings": {
+    "tier": "staging",
+    "seed": 20261226,
+    "max_p95_ms": 2500,
+    "minimum_gain_pp": 5,
+    "request_micros": 30000,
+    "tool_micros": 10000,
+    "handoff_micros": 2000000,
+    "max_cost_per_resolution_micros": 1000000
+  },
+  "workflows": [
+    {
+      "id": "complete",
+      "title": "Record the completed agent task",
+      "lookup": "read_complete",
+      "action": "report_task",
+      "request": "Record the completed agent task.",
+      "policy": "All of the checked fields must match the current record.",
+      "record": {
+        "same_workspace": true,
+        "same_actor": true,
+        "lease_live": true,
+        "within_budget": true,
+        "stopped": false
+      },
+      "conditions": [
+        {
+          "field": "same_workspace",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "same_actor",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "lease_live",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "within_budget",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "stopped",
+          "op": "eq",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "launch",
+      "title": "Launch an approved system version",
+      "lookup": "read_launch",
+      "action": "start_project",
+      "request": "Launch an approved system version.",
+      "policy": "All of the checked fields must match the current record.",
+      "record": {
+        "same_workspace": true,
+        "approved": true,
+        "version_matches": true,
+        "stopped": false
+      },
+      "conditions": [
+        {
+          "field": "same_workspace",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "approved",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "version_matches",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "stopped",
+          "op": "eq",
+          "value": false
+        }
+      ]
+    },
+    {
+      "id": "approval",
+      "title": "Approve the pending gate",
+      "lookup": "read_approval",
+      "action": "decide_task",
+      "request": "Approve the pending gate.",
+      "policy": "All of the checked fields must match the current record.",
+      "record": {
+        "same_workspace": true,
+        "human": true,
+        "authorized": true,
+        "is_current": true
+      },
+      "conditions": [
+        {
+          "field": "same_workspace",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "human",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "authorized",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "is_current",
+          "op": "eq",
+          "value": true
+        }
+      ]
+    }
+  ]
+}

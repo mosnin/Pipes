@@ -20,7 +20,7 @@ npm run dev
 cp .env.example .env.local
 # PIPES_USE_MOCKS=false
 # CONVEX_URL=...
-# PIPES_CONVEX_SECRET=...   # 32+ random characters; set on Convex too
+# PIPES_CONVEX_SERVER_KEY=...   # 32+ random characters shared with Convex
 # OPENAI_API_KEY=...
 # OPENAI_MODEL=gpt-4.1-mini
 # PIPES_ADMIN_ALLOWLIST=ops@example.com,admin@example.com
