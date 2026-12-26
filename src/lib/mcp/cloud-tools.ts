@@ -3,6 +3,7 @@ import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
 import { areaFor, platform } from "@/domain/product/map";
 import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
+import { capacitySchema, planCapacity } from "@/domain/cloud/capacity";
 import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
@@ -129,10 +130,18 @@ export const CLOUD_TOOLS: McpTool[] = [
       const result = await versions.report(ctx, report);
       return full ? result : scorecard(result);
     }),
-  tool("measure_system", "Measure observed outcomes", "Costs, tokens and grades on 150 closed projects. Use replay for schedules or shadow on a threshold draft to compare 10 parent decisions. Both require explicit systems:read and runs:read.",
-    "runs:read", { version, limit, replay: z.boolean().optional(), shadow: z.boolean().optional() }, async ({ version, limit, replay, shadow }, { ctx, repos, versions }) => {
+  tool("measure_system", "Measure observed outcomes", "Outcomes on 150 closed projects. Choose replay for schedules, shadow for 10 parent decisions, or capacity for a fleet forecast. Use systems:read and runs:read. No dispatch.",
+    "runs:read", { version, limit, replay: z.boolean().optional(), shadow: z.boolean().optional(), capacity: capacitySchema.optional() },
+    async ({ version, limit, replay, shadow, capacity }, { ctx, repos, versions }) => {
+      if ([shadow, replay, capacity].filter(Boolean).length > 1) invalid("Choose one comparison.");
+      if (capacity) {
+        const v = await versions.version(ctx, version);
+        const { roles, designs: _options, inputs: _request, ...summary } = planCapacity(v.plan, capacity);
+        return { version, ...summary, allocation: roles.map((r) => [r.kind, r.role, r.size]),
+          waits: roles.filter((r) => r.waitMs).sort((a, b) => b.waitMs - a.waitMs).slice(0, limit ?? 5)
+            .map((r) => ({ role: r.role, kind: r.kind, meanWaitMs: Math.round(r.waitMs / r.count), peak: r.peak })) };
+      }
       if (shadow) {
-        if (replay) invalid("Choose one comparison.");
         const { exceptions, ...facts } = await compareDecision(repos, ctx, version);
         return { ...facts, exceptions: exceptions.slice(0, limit ?? 5) };
       }

@@ -461,3 +461,20 @@ it("allows a scoped designer to test a whole-number policy and draft it without 
   expect(detail.tasks[0]).toMatchObject({ kind: "rule", rule: { field: "amount", op: "gte", value: 1000 } });
   await rpc(token, "launch_project", { version: draft.version, input: '{"amount":1000}', key: "test-proposal" }, true);
 }, 30000);
+
+it("forecasts fleet demand with compact MCP results without starting a project", async () => {
+  const { token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const { version } = await rpc(token, "draft_system", examples["Support routing"]);
+  const capacity = { projects: 24, maxSlots: 32, intervalMs: 10000, targetMs: 180000 };
+  const forecast = await rpc(token, "measure_system", { version, capacity, limit: 2 });
+  expect(forecast).toMatchObject({ method: "fleet-calendar.v1", state: "sensitive", selected: { size: 6, met: 24 },
+    checks: { burst: { met: 10 }, stress: { met: 0 } } });
+  expect(forecast.allocation).toHaveLength(4);
+  expect(forecast.waits.length).toBeLessThanOrEqual(2);
+  expect(forecast).not.toHaveProperty("designs");
+  expect(JSON.stringify(forecast)).not.toMatch(/instructions|doneWhen/);
+  await rpc(token, "measure_system", { version, replay: true, capacity }, true);
+  await rpc(token, "measure_system", { version, capacity: { ...capacity, projects: 129 } }, true);
+  expect((await rpc(token, "list_projects", {})).items).toEqual([]);
+});

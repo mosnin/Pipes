@@ -277,3 +277,33 @@
   .vote-costs :is(th,td):not(:first-child) { padding-inline: 6px; }
   .vote-costs :is(th,td):nth-child(6) { padding-right: var(--gutter); }
 }
+
+.capacity-heading,.capacity-cursor,.capacity-axis { display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+.capacity-cursor { justify-content:flex-start; gap:6px 15px; color:var(--text-secondary); font-size:12px; }
+.capacity-cursor strong { font-weight:520; color:var(--text-primary); }
+.capacity-curve { display:grid; gap:17px; padding:13px var(--gutter) 16px; font-variant-numeric:tabular-nums; }
+.capacity-plot { display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px 13px; font-size:11px; color:var(--text-tertiary); }
+.capacity-series { height:118px; position:relative; border-bottom:1px solid var(--line-border); }
+.capacity-series svg,.capacity-series input { position:absolute; inset:0; width:100%; height:100%; }
+.capacity-series input { opacity:0; cursor:crosshair; }
+.capacity-series:focus-within { outline:1px solid var(--text-secondary); outline-offset:4px; }
+.capacity-ticks { display:flex; flex-direction:column; align-items:flex-end; justify-content:space-between; margin:-5px 0; }
+.capacity-mark { position:absolute; top:0; bottom:0; border-left:1px solid var(--text-tertiary); }
+.capacity-mark span { position:absolute; left:-.5px; height:7px; width:7px; background:var(--text-primary); border-radius:50%; transform:translate(-50%,-50%); }
+.capacity-axis { grid-column:2; }
+.capacity-limits fieldset { display:grid; grid-template-columns:.8fr .8fr 1.2fr; gap:7px; margin-top:12px; min-width:0; }
+.capacity-limits legend { margin-bottom:5px; font-size:12px; overflow-wrap:anywhere; }
+.capacity-limits small { margin-left:4px; color:var(--text-tertiary); }
+.capacity-limits p { margin-top:8px; }
+.capacity-results td:first-child { white-space:normal; overflow-wrap:anywhere; }
+.capacity-layout .cloud-measures { grid-template-columns:repeat(4,minmax(0,1fr)); }
+@container (max-width: 975px) {
+  .capacity-layout .cloud-measures { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container (max-width: 780px) {
+  .capacity-layout .cloud-panel { grid-row:1; }
+}
+@container (max-width: 570px) {
+  .capacity-results :is(th,td):nth-child(4) { display:none; }
+  .capacity-results :is(th,td) { padding-inline:8px; font-size:11.5px; }
+}

@@ -1,0 +1,89 @@
+{
+  "synthetic": true,
+  "method": "fleet-calendar.v1",
+  "seed": 26122026,
+  "samples": 2048,
+  "tasks": 144225,
+  "results": [
+    {
+      "name": "Research review",
+      "targetMs": 180000,
+      "state": "unmet",
+      "tested": 28,
+      "selected": null,
+      "met": 0,
+      "burst": null,
+      "stress": null
+    },
+    {
+      "name": "Research review",
+      "targetMs": 600000,
+      "state": "sensitive",
+      "tested": 28,
+      "selected": 16,
+      "met": 24,
+      "burst": 15,
+      "stress": 0
+    },
+    {
+      "name": "Invoice policy",
+      "targetMs": 180000,
+      "state": "sensitive",
+      "tested": 30,
+      "selected": 4,
+      "met": 24,
+      "burst": 10,
+      "stress": 1
+    },
+    {
+      "name": "Invoice policy",
+      "targetMs": 600000,
+      "state": "sensitive",
+      "tested": 30,
+      "selected": 3,
+      "met": 24,
+      "burst": 19,
+      "stress": 5
+    },
+    {
+      "name": "Support routing",
+      "targetMs": 180000,
+      "state": "sensitive",
+      "tested": 29,
+      "selected": 6,
+      "met": 24,
+      "burst": 10,
+      "stress": 0
+    },
+    {
+      "name": "Support routing",
+      "targetMs": 600000,
+      "state": "sensitive",
+      "tested": 29,
+      "selected": 4,
+      "met": 24,
+      "burst": 23,
+      "stress": 2
+    },
+    {
+      "name": "Release review",
+      "targetMs": 180000,
+      "state": "sensitive",
+      "tested": 27,
+      "selected": 18,
+      "met": 24,
+      "burst": 6,
+      "stress": 0
+    },
+    {
+      "name": "Release review",
+      "targetMs": 600000,
+      "state": "sensitive",
+      "tested": 27,
+      "selected": 12,
+      "met": 24,
+      "burst": 24,
+      "stress": 6
+    }
+  ]
+}

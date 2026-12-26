@@ -1605,10 +1605,103 @@
       "name": "measure_loop"
     },
     {
-      "description": "Costs, tokens and grades on 150 closed projects. Use replay for schedules or shadow on a threshold draft to compare 10 parent decisions. Both require explicit systems:read and runs:read.",
+      "description": "Outcomes on 150 closed projects. Choose replay for schedules, shadow for 10 parent decisions, or capacity for a fleet forecast. Use systems:read and runs:read. No dispatch.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "capacity": {
+            "additionalProperties": false,
+            "properties": {
+              "intervalMs": {
+                "default": 0,
+                "maximum": 86400000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "maxSlots": {
+                "maximum": 256,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "objective": {
+                "default": "cost",
+                "enum": [
+                  "cost",
+                  "wait"
+                ],
+                "type": "string"
+              },
+              "onTimePercent": {
+                "default": 100,
+                "maximum": 100,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "pools": {
+                "items": {
+                  "additionalProperties": false,
+                  "properties": {
+                    "kind": {
+                      "enum": [
+                        "agent",
+                        "approval",
+                        "external",
+                        "workflow"
+                      ],
+                      "type": "string"
+                    },
+                    "max": {
+                      "maximum": 256,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "min": {
+                      "maximum": 256,
+                      "minimum": 1,
+                      "type": "integer"
+                    },
+                    "priceMicros": {
+                      "maximum": 1000000000000,
+                      "minimum": 0,
+                      "type": "integer"
+                    },
+                    "role": {
+                      "maxLength": 48,
+                      "minLength": 1,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "role"
+                  ],
+                  "type": "object"
+                },
+                "maxItems": 128,
+                "type": "array"
+              },
+              "projects": {
+                "maximum": 128,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "slotBudgetMicros": {
+                "maximum": 1000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "targetMs": {
+                "maximum": 2592000000,
+                "minimum": 1,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "maxSlots",
+              "projects"
+            ],
+            "type": "object"
+          },
           "limit": {
             "maximum": 30,
             "minimum": 1,

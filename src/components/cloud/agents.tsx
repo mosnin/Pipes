@@ -1,5 +1,6 @@
 "use client";
 
+import { CapacityView } from "./capacity";
 import { useVersionFields } from "@/components/loops/version-fields";
 
 import { Select } from "@/components/ui/select";
@@ -13,7 +14,7 @@ import { useCloud, useRecord } from "./data";
 import { Action, canEdit, CloudLink, CloudTitle, Filter, InputGroup, Jump, Loading, Measures, Modes, Notice, Quiet, Refresh, Section, short, State, time } from "./ui";
 
 type Skills = { name: string; description: string }[];
-const tabs = [["work", "Fleet"], ["builder", "Builder"], ["loops", "Loops"], ["skills", "Skills"]] as const;
+const tabs = [["work", "Fleet"], ["capacity", "Capacity"], ["builder", "Builder"], ["loops", "Loops"], ["skills", "Skills"]] as const;
 type Tab = typeof tabs[number][0];
 
 function Fleet({ data }: { data: Overview }) {
@@ -116,7 +117,7 @@ function Loops({ data, skills, refresh }: { data: Overview; skills: Skills; refr
 export function Agents({ skills }: { skills: Skills }) {
   const { guest, params } = useCloud();
   const { data, error, mutate } = useRecord("overview");
-  const choices = guest ? tabs.filter(([id]) => id === "work" || id === "skills") : tabs;
+  const choices = guest ? tabs.filter(([id]) => id === "work" || id === "capacity" || id === "skills") : tabs;
   const [tab, setTab] = useState<Tab>(choices.find(([id]) => id === params.get("tab"))?.[0] ?? "work");
   const [search, setSearch] = useState("");
   if (!data) return <Loading error={error} retry={mutate} />;
@@ -131,6 +132,7 @@ export function Agents({ skills }: { skills: Skills }) {
       <CloudLink className="ref" href="/map?view=product&area=protocol">Product map</CloudLink>
     </div>
     {tab === "work" && <Fleet data={data} />}
+    {tab === "capacity" && <CapacityView data={data} />}
     {tab === "builder" && <div className="cloud-split">
       <div><BuilderRecords overview={data} /></div>
       <div className="cloud-panel"><BuilderPolicy /></div>

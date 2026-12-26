@@ -102,8 +102,8 @@ export const platform: Capability[] = [
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
     description: "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
     boundary: "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
-    routes: [["Fleet", "/agents"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["projects", "monitoring", "protocol"],
-    tools: ["project_queue", "work_project", "get_project", "get_skill"], skills: ["work-a-project", "resume-after-a-disconnect"]
+    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["projects", "monitoring", "protocol"],
+    tools: ["project_queue", "work_project", "get_project", "get_skill", "measure_system"], skills: ["work-a-project", "resume-after-a-disconnect", "evaluate-a-system"]
   },
   {
     group: "Execution", id: "runs", title: "Workflow runs", guide: "run",

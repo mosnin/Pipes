@@ -39,6 +39,10 @@ For routed plans check `held` and `candidateHeld` for paths below target or cand
 6. For a published version call `measure_system` once. Compare completion, percentiles and costs against that release’s forecast. The sample is at most 150 recently updated closed projects. Exclude cancellations, disclose unresolved reservations and check grade coverage. Flag unsafe outcomes immediately. Separate independent grades from team grades. Never infer acceptance from completion or from an ungraded project.
 7. Use the busiest failure and retry points to request small, targeted changes. Re-run held-out simulations, get human approval, then compare the new version on matched workloads. Avoid causal claims from unpaired production samples.
 
+## Size a fleet
+
+Before dispatch use `measure_system` with `version` and `capacity: {projects:24,intervalMs:10000,maxSlots:32,targetMs:180000}`. Use the actual arrival interval, deadline and allowed staffing. Set optional `pools` per role and kind with min, max and priceMicros per slot. Check the reservation separately from task costs. Report how many allocations and paths were tested. If state is unmet, the closest allocation still fails. If sensitive, disclose the burst and stress misses. Verify service times with receipts before rollout. Never reserve workers from a forecast alone.
+
 ## Done when
 
 Report version and evidence IDs, sample size, units, regressions and uncertainty. Leave the exact version for a person to review. Never lower a target to force a release.
