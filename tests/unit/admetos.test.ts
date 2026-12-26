@@ -11,7 +11,7 @@ import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, applyMember
 import { backchannelLogout, completeSignIn, currentSession, safeRelativePath, startSignIn } from "@/lib/admetos/flow";
 import type { Discovery } from "@/lib/admetos/oidc";
 import { admetosSessionDeps } from "@/lib/admetos/server";
-import { agentWorkspaceIn, dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
+import { agentWorkspaceIn, personWorkspaceIn, dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
 import type { DbShape } from "@/lib/convex/store";
 
 const ISSUER = "https://accounts.test";
@@ -95,6 +95,7 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
     endSession: (id) => endSession(repo, id, now()),
     revoke: (input) => revoke(repo, input, now()),
     consumeLogoutToken: (input) => consumeLogoutToken(repo, input, now()),
+    personWorkspace: (key) => personWorkspaceIn(db, key),
     agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(db, orgId, agentId),
     orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
     applyMemberEvent: (input) => applyMemberEvent(dbMemberRepo(db), input, now()),
@@ -312,6 +313,32 @@ describe("sessions", () => {
     expect(await activeSession(dbRepo(db), result.sessionId, Date.now() + 8 * 24 * 3600 * 1000)).toBeNull();
     await store.endSession(result.sessionId);
     expect(await currentSession({ store, secret: SECRET, cookie: result.sessionCookie })).toBeNull();
+  });
+});
+
+describe("delegated MCP memberships", () => {
+  it("needs a live known membership, honours role changes and rejects stale tokens", async () => {
+    const db = emptyDb();
+    const key = { issuer: ISSUER, orgId: ORG.id, subject: "sub_ada", version: 3 };
+    const store = memoryStore(db);
+    expect(await store.personWorkspace(key)).toBeNull();
+    expect(db.users).toHaveLength(0);
+    await callback(db, async (n) => ({ id_token: await idToken(n), access_token: await accessToken({ org: { ...ORG, membershipVersion: 3 } }) }));
+    const userId = db.users[0].id;
+    expect(await store.personWorkspace(key)).toEqual({ userId, workspaceId: db.workspaces[0].id, canWrite: true });
+    for (const change of [{ issuer: "other" }, { subject: "other" }, { orgId: "other" }, { version: 2 }, { version: undefined }]) {
+      expect(await store.personWorkspace({ ...key, ...change })).toBeNull();
+    }
+    db.memberships[0].role = "Viewer";
+    expect(await store.personWorkspace(key)).toMatchObject({ canWrite: false });
+    db.workspaces[0].admetosEndedAt = 1;
+    expect(await store.personWorkspace(key)).toBeNull();
+    delete db.workspaces[0].admetosEndedAt;
+    db.admetosIdentities[0].erasedAt = 1;
+    expect(await store.personWorkspace(key)).toBeNull();
+    delete db.admetosIdentities[0].erasedAt;
+    db.memberships.length = 0;
+    expect(await store.personWorkspace(key)).toBeNull();
   });
 });
 

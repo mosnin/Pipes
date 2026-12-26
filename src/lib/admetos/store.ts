@@ -1,4 +1,5 @@
 import { store, type AdmetosSubscriptionRow, type DbShape } from "@/lib/convex/store";
+import { personAccess, type PersonAccess, type PersonExchange } from "./person-access";
 import { admitInMarks } from "./membership";
 import {
   ACCOUNTS_ACTOR_ID,
@@ -36,6 +37,7 @@ export interface AdmetosStore {
    * org, unless Pipes was removed from it or the org deleted, or Admetos
    * stopped that agent there.
    */
+  personWorkspace(key: PersonExchange): Promise<PersonAccess>;
   agentWorkspace(orgId: string, agentId: string): Promise<AgentWorkspace>;
   /** The org a workspace mirrors, if any: where its events go. */
   orgOfWorkspace(workspaceId: string): Promise<string | null>;
@@ -287,6 +289,14 @@ export function dbMemberRepo(db: DbShape): AdmetosMemberRepo {
   };
 }
 
+export async function personWorkspaceIn(db: DbShape, key: PersonExchange): Promise<PersonAccess> {
+  const workspace = db.workspaces.find((w) => w.admetosOrgId === key.orgId);
+  if (!workspace || workspace.admetosEndedAt !== undefined) return null;
+  const mark = db.admetosMembershipMarks?.find((row) =>
+    row.issuer === key.issuer && row.orgId === key.orgId && row.subject === key.subject);
+  return personAccess(dbMemberRepo(db), key, workspace.id, mark?.version);
+}
+
 /** `AdmetosStore.agentWorkspace` over one copy of the mock database. */
 export function agentWorkspaceIn(db: DbShape, orgId: string, agentId: string): AgentWorkspace {
   const workspace = db.workspaces.find((w) => w.admetosOrgId === orgId);
@@ -310,6 +320,7 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
     endSession: (sessionId) => run((repo) => endSession(repo, sessionId, now())),
     revoke: (input) => run((repo) => revoke(repo, input, now())),
     consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now())),
+    personWorkspace: (key) => personWorkspaceIn(store.readDb(), key),
     agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(store.readDb(), orgId, agentId),
     orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
     applyMemberEvent: async (input) => {
@@ -338,6 +349,7 @@ export function convexAdmetosStore(): AdmetosStore {
     const { getConvexHttpClient } = await import("@/lib/convex/httpClient");
     const { api } = await import("../../../convex/_generated/api");
     const fn = (api as any).admetos[name];
+    if (name === "personWorkspace") return getConvexHttpClient().query(fn, args);
     return getConvexHttpClient().mutation(fn, args) as Promise<any>;
   };
   return {
@@ -348,6 +360,7 @@ export function convexAdmetosStore(): AdmetosStore {
     },
     revoke: async (input) => Number(await call("revokeAdmetosSessions", input)),
     consumeLogoutToken: async (input) => (await call("consumeAdmetosLogoutToken", input)) === true,
+    personWorkspace: async (key) => (await call("personWorkspace", { ...key })) as PersonAccess,
     agentWorkspace: async (orgId, agentId) => (await call("agentWorkspace", { orgId, agentId })) as AgentWorkspace,
     orgOfWorkspace: async (workspaceId) => (await call("orgOfWorkspace", { workspaceId })) ?? null,
     applyMemberEvent: async (input) => (await call("applyMemberEvent", { input })) as MemberEventResult,

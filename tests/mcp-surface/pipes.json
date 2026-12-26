@@ -172,6 +172,11 @@
     },
     {
       "arguments": [],
+      "description": "Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.",
+      "name": "compose-a-system"
+    },
+    {
+      "arguments": [],
       "description": "Find why a run failed or stalled, from its journal, and say what to change.",
       "name": "debug-a-failed-run"
     },
@@ -179,6 +184,11 @@
       "arguments": [],
       "description": "Turn a process someone describes into a Pipes workflow draft, starting from the closest template.",
       "name": "design-a-workflow"
+    },
+    {
+      "arguments": [],
+      "description": "Compare scheduling policies on paired simulated cases, inspect regressions and verify a candidate with fresh samples.",
+      "name": "evaluate-a-system"
     },
     {
       "arguments": [],
@@ -217,6 +227,11 @@
     },
     {
       "arguments": [],
+      "description": "Find related systems, runs, evaluations and workflows without loading full histories or private task outputs.",
+      "name": "trace-a-project"
+    },
+    {
+      "arguments": [],
       "description": "Handle a step that a person has to approve, without guessing the answer or spinning.",
       "name": "wait-for-approval"
     },
@@ -224,6 +239,11 @@
       "arguments": [],
       "description": "Start a workflow run and carry it from the first step to the last, one step at a time.",
       "name": "walk-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Claim one task, renew ownership and report evidence once. Recover from interruptions and ambiguous external actions.",
+      "name": "work-a-project"
     },
     {
       "arguments": [],

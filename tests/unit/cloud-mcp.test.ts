@@ -1,0 +1,139 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { afterEach, expect, it, vi } from "vitest";
+import { POST, GET, DELETE } from "@/app/api/mcp/route";
+import { catalog } from "@/domain/cloud/catalog";
+import { createRunService } from "@/domain/runs/service";
+import { createBoundedServices } from "@/domain/services/bounded";
+import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
+import { createMockRepositories } from "@/lib/repositories/mock";
+import * as server from "@/lib/admetos/server";
+import { mockAdmetosStore } from "@/lib/admetos/store";
+import manifest from "../../public/.well-known/admetos-app.json";
+import { importBundled } from "./stubs/bundle-contracts";
+
+afterEach(() => vi.restoreAllMocks());
+const url = manifest.mcp.url;
+const headers = (token: string) => ({ authorization: "Bearer " + token, "content-type": "application/json" });
+const message = (method: string, params = {}) => ({ jsonrpc: "2.0", id: 7, method, params });
+function send(token: string, body: unknown, suffix = "") {
+  return POST(new Request(url + suffix, { method: "POST", headers: headers(token), body: JSON.stringify(body) }));
+}
+async function rpc(token: string, name: string, args: object, refused = false) {
+  const result = await (await send(token, message("tools/call", { name, arguments: args }))).json();
+  if (refused) { expect(result.result?.isError ?? !!result.error).toBe(true); return; }
+  expect(result.error).toBeUndefined();
+  expect(result.result.isError, result.result.content[0]?.text).toBeFalsy();
+  return result.result.structuredContent;
+}
+async function setup() {
+  const repos = createMockRepositories();
+  const services = createBoundedServices(repos);
+  const user = await repos.users.provision({ externalId: "mock|test", name: "A", email: "member@example.test" });
+  const ctx = { ...user, plan: "Builder" as const };
+  await repos.entitlements.upsertPlanState({ workspaceId: ctx.workspaceId, plan: ctx.plan, status: "active" });
+  const issue = async (name: string, systemId?: string) => (await services.protocol.createToken(ctx, {
+    name, capabilities: [...AGENT_CAPABILITIES], systemId
+  })).secret;
+  return { repos, services, ctx, issue, token: await issue("operator") };
+}
+
+it("supports a bounded fleet cycle without granting delegated human decisions", async () => {
+  const { repos, ctx, token, issue } = await setup();
+  const draft = await rpc(token, "draft_system", { name: "Summarize", goal: "Compare sources", steps: "@Analyst Compare -> approve: Review" });
+  const { version } = draft;
+  const score = await rpc(token, "evaluate_system", { version, trials: 192, seed: 13 });
+  expect(score.trials).toEqual(192);
+  expect(await rpc(token, "get_evaluation", { report: score.id })).toMatchObject({ version });
+  const options = { version, input: "Two sources", key: "case-43" };
+  await rpc(token, "launch_project", options, true);
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", score.id);
+  const { id: project } = await rpc(token, "launch_project", options);
+  expect(await rpc(token, "launch_project", options)).toMatchObject({ id: project });
+  expect((await rpc(token, "project_queue", { role: "Analyst" })).ready[0].id).toEqual(project);
+  const claim = { project, op: "claim", key: "claim-1", role: "Analyst" };
+  const { work } = await rpc(token, "work_project", claim);
+  expect(work.attempt).toBe(1);
+  expect((await rpc(token, "work_project", claim)).replayed).toBe(true);
+  const receipt = { project, key: "result-1", op: "report", taskId: work.taskId, attempt: work.attempt, success: true, result: "agree", costMicros: 25 };
+  await rpc(await issue("different"), "work_project", receipt, true);
+  await rpc(token, "work_project", receipt);
+  const status = await rpc(token, "get_project", { project });
+  expect(status.completed).toBe(1);
+  expect(status.reviews).toHaveLength(1);
+  await rpc(token, "work_project", { project, key: "gate", op: "decide", taskId: status.reviews[0] }, true);
+  expect((await rpc(token, "get_work_graph", { focus: "project:" + project })).nodes).toEqual(
+    expect.arrayContaining([expect.objectContaining({ key: "system:" + version })]));
+}, 20_000);
+
+it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized batches", async () => {
+  const { services, ctx, token, issue } = await setup();
+  const system = await services.systems.create(ctx, { name: "Private", description: "Scoped" });
+  const scoped = await issue("scoped", system);
+  const list = async (key: string, suffix = "") => (await (await send(key, message("tools/list"), suffix)).json()).result.tools;
+  const all = await list(token);
+  const worker = await list(token, "?profile=worker");
+  const design = await list(token, "?profile=designer");
+  expect(worker).toHaveLength(7);
+  expect(design.length).toBeLessThan(all.length);
+  expect(JSON.stringify(worker).length).toBeLessThan(JSON.stringify(all).length / 3);
+  expect(JSON.stringify(await list(scoped))).not.toContain("project_queue");
+  await rpc(scoped, "project_queue", {}, true);
+  expect((await send(token, Array(13).fill(message("ping")))).status).toBe(400);
+  expect((await send(token, message("ping", { data: "x".repeat(524288) }))).status).toBe(413);
+  expect((await (await send(token, Array(12).fill(message("ping")))).json()).length).toBe(12);
+  if (process.env.ADMETOS_PLATFORM_DIR) console.log("MCP descriptor bytes", [all, worker, design].map((x) => Buffer.byteLength(JSON.stringify(x))));
+});
+
+// Use the actual sibling Admetos checkout when present. Accounts and DNS are isolated fixtures.
+const platform = process.env.ADMETOS_PLATFORM_DIR;
+it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway discovery and policy", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pipes-gateway-"));
+  try {
+    const load = (name: string) => importBundled(path.join(platform!, "apps/mcp/src", name + ".ts"), path.join(dir, name + ".mjs"));
+    const { createGateway } = await load("gateway");
+    const { memoryPolicy } = await load("policy");
+    const origin = "https://mcp.admetos.org";
+    const issuer = "https://accounts.admetos.org";
+    const org = { id: "org_acme0001", name: "Acme", slug: "acme", role: "owner" as const, membershipVersion: 3 };
+    const sub = "usr_ada00001";
+    const scope = "org:read context:read context:write";
+    const store = mockAdmetosStore();
+    const login = await store.signIn({ issuer, org, subject: sub, email: "ada@example.test", emailVerified: true,
+      name: "Ada", sid: "session", expiresAt: Date.now() + 600000 });
+    if (!login.ok) throw Error(login.reason);
+    await createMockRepositories().entitlements.upsertPlanState({ workspaceId: login.workspaceId, plan: "Builder", status: "active" });
+    const pair = await generateKeyPair("ES256");
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: "accounts", alg: "ES256", use: "sig" }] });
+    vi.spyOn(server, "admetosRuntime").mockResolvedValue({ status: "ready", value: { config: { issuer }, jwks, store } } as never);
+    const access_token = await new SignJWT({ org, sub, scope, client_id: "test-gateway", jti: "jti_123456" })
+      .setProtectedHeader({ typ: "at+jwt", alg: "ES256", kid: "accounts" }).setIssuedAt().setExpirationTime("5m")
+      .setAudience("urn:admetos:app:pipes").setIssuer(issuer).sign(pair.privateKey);
+    const net: typeof fetch = async (input, init) => {
+      const req = new Request(input, init);
+      expect(req.url).toEqual(url);
+      expect(req.headers.get("authorization")).toEqual("Bearer " + access_token);
+      return req.method === "GET" ? GET() : req.method === "DELETE" ? DELETE() : POST(req);
+    };
+    const gateway = createGateway({
+      origin, issuer, verify: async () => ({ kind: "person", org, sub, scope: "openid offline_access " + scope }),
+      accounts: {
+        catalog: async () => [{ id: "pipes", name: "Fabric1", mcp: url, scopes: scope.split(" "), tools: manifest.mcp.tools }],
+        exchange: async () => ({ access_token, scope, expires_in: 300 })
+      },
+      policy: memoryPolicy(), fetch: net, resolve: async () => ["93.184.216.34"],
+      connect: (target: URL, init: RequestInit) => net(target.toString(), init),
+      timeouts: { accounts: 2000, list: 4000, call: 6000 }
+    });
+    const via = async (method: string, params = {}, slug = "acme") => (await gateway.fetch(new Request(origin + "/" + slug,
+      { method: "POST", headers: { ...headers("fixture"), accept: "application/json, text/event-stream" }, body: JSON.stringify(message(method, params)) }))).json();
+    const list = await via("tools/list", {}, "acme/all");
+    expect(list.result?.tools.some((t: { name: string }) => t.name === "pipes_work_project"), JSON.stringify(list.error)).toBe(true);
+    const call = await via("tools/call", { name: "admetos_call", arguments: { name: "pipes_list_systems", arguments: {} } });
+    expect(call.result?.isError, JSON.stringify(call)).toBeFalsy();
+    expect(JSON.stringify(call.result)).toContain("items");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}, 30_000);

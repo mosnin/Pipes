@@ -15,6 +15,7 @@ import {
   type AdmetosRepo
 } from "../src/lib/admetos/core";
 import { membershipChangeApplies } from "../src/lib/admetos/membership";
+import { personAccess } from "../src/lib/admetos/person-access";
 import { linkedSubject } from "../src/lib/admetos/person-grader";
 
 // Sign in with Admetos, server side. Like every function here, these are for
@@ -175,6 +176,18 @@ export const consumeAdmetosLogoutToken = mutation({
   args: { issuer: v.string(), jti: v.string(), expiresAt: v.number() },
   handler: async (ctx, args) => {
     return consumeLogoutToken(convexRepo(ctx), { issuer: args.issuer, jti: args.jti, expiresAt: args.expiresAt }, Date.now());
+  }
+});
+
+// Check the user, org, membership and revocation mark in a single consistent snapshot.
+export const personWorkspace = query({
+  args: { issuer: v.string(), orgId: v.string(), subject: v.string(), version: v.optional(v.number()) },
+  handler: async (ctx, key) => {
+    const workspace = await ctx.db.query("workspaces").withIndex("by_admetos_org", (q) => q.eq("admetosOrgId", key.orgId)).first();
+    if (!workspace || workspace.admetosEndedAt !== undefined) return null;
+    const mark = await ctx.db.query("admetos_membership_marks").withIndex("by_person", (q) =>
+      q.eq("issuer", key.issuer).eq("orgId", key.orgId).eq("subject", key.subject)).first();
+    return personAccess(convexMemberRepo(ctx), key, String(workspace._id), mark?.version);
   }
 });
 
