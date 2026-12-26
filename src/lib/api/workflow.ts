@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { MemoryError } from "@/domain/memory/service";
 import { AccessDenied, assertCan, type Permission } from "@/domain/permissions";
-import { HttpError } from "@/lib/api/errors";
+import { HttpError, publicFailure } from "@/lib/api/errors";
 import { RunError } from "@/domain/runs/engine";
 import { createWorkflowServices } from "@/domain/workflow";
 import { getServerApp } from "@/lib/composition/server";
@@ -43,8 +43,8 @@ export function workflowError(error: unknown) {
   if (error instanceof RunError || error instanceof MemoryError) {
     return NextResponse.json({ ok: false, error: error.code, message: error.message }, { status: STATUS_BY_CODE[error.code] ?? 400 });
   }
-  const message = error instanceof Error ? error.message : "Something went wrong.";
-  return NextResponse.json({ ok: false, error: "bad_request", message }, { status: 400 });
+  const { status, code, message } = publicFailure(error);
+  return NextResponse.json({ ok: false, error: code, message }, { status });
 }
 
 /** Throws unless the system exists and belongs to the caller's workspace. */

@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import { ensureCanEdit, ensureSystemInWorkspace, getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
 
 type Params = { params: Promise<{ systemId: string }> };
@@ -46,7 +47,7 @@ export async function POST(request: Request, { params }: Params) {
         return ok({ secret: result.secret, triggers: await t.view(systemId) });
       }
       default:
-        throw new Error("Unknown trigger action.");
+        throw new RequestIssue("Unknown trigger action.");
     }
     return ok({ triggers: await t.view(systemId) });
   } catch (error) {

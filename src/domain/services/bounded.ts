@@ -1,3 +1,5 @@
+import { feedbackStatus, feedbackCategory, feedbackSystemId, feedbackSeverity } from "@/domain/validation/feedback";
+import { RequestIssue } from "@/domain/request-issue";
 import { OBSERVATION_RETENTION, retentionProblem } from "@/domain/observability/retention";
 import crypto from "node:crypto";
 import { createSecurityService, domainAllowed } from "@/domain/auth/security";
@@ -43,7 +45,7 @@ export class AccessService {
   ensureCanManageMembers(ctx: AppContext) { assertCan(ctx, "members.manage"); }
   /** Any row of the permission table (src/domain/permissions). */
   ensure(ctx: AppContext, permission: Permission) { assertCan(ctx, permission); }
-  ensureInternalOperator(email?: string | null) { if (!canAccessAdmin(email)) throw new Error("Internal operator access required."); }
+  ensureInternalOperator(email?: string | null) { if (!canAccessAdmin(email)) throw new RequestIssue("Internal operator access required."); }
 }
 
 export class EntitlementService {
@@ -63,7 +65,7 @@ export class SystemService {
     this.access.ensureCanEdit(ctx);
     const existing = await this.repos.systems.list(ctx.workspaceId);
     const limits = await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId);
-    if (existing.length >= limits.maxSystems) throw new Error(`Plan limit reached (${limits.maxSystems} systems). Upgrade required.`);
+    if (existing.length >= limits.maxSystems) throw new RequestIssue(`Plan limit reached (${limits.maxSystems} systems). Upgrade required.`);
     const created = await this.repos.systems.create({ workspaceId: ctx.workspaceId, userId: ctx.userId, name: input.name, description: input.description ?? "" });
     if (existing.length === 0) {
       await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "signal.first_system_created", targetType: "system", targetId: created, outcome: "success", systemId: created });
@@ -83,7 +85,7 @@ export class SystemService {
     this.access.ensureCanEdit(ctx);
     await this.access.ensureOwns(ctx, { systemId });
     const name = patch.name === undefined ? undefined : patch.name.trim().slice(0, 120);
-    if (name !== undefined && !name) throw new Error("A workflow needs a name.");
+    if (name !== undefined && !name) throw new RequestIssue("A workflow needs a name.");
     const description = patch.description === undefined ? undefined : patch.description.trim().slice(0, 2000);
     await this.repos.systems.update(systemId, { name, description });
   }
@@ -100,7 +102,7 @@ export class GraphService {
       const owner = await this.access.ensureOwns(ctx, { systemId: payload.systemId });
       for (const nodeId of [payload.fromNodeId, payload.toNodeId]) {
         const nodeOwner = await this.access.ensureOwns(ctx, { nodeId });
-        if (owner && nodeOwner && nodeOwner.systemId !== owner.systemId) throw new Error("Both steps must be in the same system.");
+        if (owner && nodeOwner && nodeOwner.systemId !== owner.systemId) throw new RequestIssue("Both steps must be in the same system.");
       }
     }
     if (payload.action === "addNode") return this.repos.graph.addNode({ systemId: payload.systemId, type: payload.type, title: payload.title, description: payload.description, x: payload.x ?? 200, y: payload.y ?? 200 });
@@ -158,7 +160,7 @@ export class SchemaExportService {
 export class VersionService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService, private readonly exportService: SchemaExportService, private readonly entitlementService: EntitlementService) {}
   async list(ctx: AppContext, systemId: string) { this.access.ensureCanView(ctx); await this.access.ensureOwns(ctx, { systemId }); return this.repos.versions.list(systemId); }
-  async create(ctx: AppContext, systemId: string, name: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); if (!(await this.entitlementService.getWorkspaceEntitlements(ctx.workspaceId)).versionHistory) throw new Error("Plan does not include version history."); await this.repos.versions.add({ systemId, authorId: ctx.userId, name, snapshot: await this.exportService.export(ctx, systemId) }); }
+  async create(ctx: AppContext, systemId: string, name: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); if (!(await this.entitlementService.getWorkspaceEntitlements(ctx.workspaceId)).versionHistory) throw new RequestIssue("Plan does not include version history."); await this.repos.versions.add({ systemId, authorId: ctx.userId, name, snapshot: await this.exportService.export(ctx, systemId) }); }
   async restore(ctx: AppContext, systemId: string, versionId: string) { this.access.ensureCanEdit(ctx); await this.access.ensureOwns(ctx, { systemId }); const version = await this.repos.versions.get(systemId, versionId); if (!version) notFound("Version"); await this.create(ctx, systemId, `Pre-restore ${new Date().toISOString()}`); PipesSchemaV1.parse(JSON.parse(version.snapshot)); await this.repos.versions.restoreSnapshot(systemId, version.snapshot); }
 }
 
@@ -169,10 +171,10 @@ export class CollaborationService {
     this.access.ensureCanManageMembers(ctx);
     if (!canGrantRole(ctx.role, role)) throw new AccessDenied(role === "Admin" ? "admins.manage" : "members.manage", role === "Owner" ? "Nobody joins as Owner. Invite them, then transfer ownership." : `You cannot invite someone as ${role}.`);
     const address = normalizeEmail(email);
-    if (!/^[^\s@]+@[^\s@]+$/.test(address)) throw new Error("Enter the email address to invite.");
+    if (!/^[^\s@]+@[^\s@]+$/.test(address)) throw new RequestIssue("Enter the email address to invite.");
     const policy = await createSecurityService(this.repos).policy(ctx.workspaceId);
-    if (!domainAllowed(address, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}.`);
-    if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new Error("Plan does not include collaboration.");
+    if (!domainAllowed(address, policy.allowedDomains)) throw new RequestIssue(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}.`);
+    if (!(await this.entitlements.getWorkspaceEntitlements(ctx.workspaceId)).collaboration) throw new RequestIssue("Plan does not include collaboration.");
     const token = crypto.randomBytes(18).toString("hex");
     const expiresAt = new Date(Date.now() + INVITE_TTL_MS).toISOString();
     await this.repos.invites.add({ workspaceId: ctx.workspaceId, email: address, role, token, invitedBy: ctx.userId, expiresAt });
@@ -187,16 +189,16 @@ export class CollaborationService {
    */
   async acceptInvite(ctx: AppContext, token: string, acceptor: InviteAcceptor) {
     // Before the lookup, so this refusal says nothing about the invite.
-    if (acceptor.emailVerified !== true) throw new Error(EMAIL_UNVERIFIED);
+    if (acceptor.emailVerified !== true) throw new RequestIssue(EMAIL_UNVERIFIED);
     const invite = await this.repos.invites.getByToken(token);
-    if (!inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
+    if (!inviteAcceptable(invite, acceptor, Date.now())) throw new RequestIssue(INVITE_INVALID);
     // Checked again here, not only when the invite was made: an invite stored before this check
     // existed, or by someone who has since lost the role, grants nothing above what its inviter
     // may grant today.
     const inviter = invite.invitedBy ? (await this.repos.memberships.list(invite.workspaceId)).find((m) => m.userId === invite.invitedBy) : undefined;
-    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new Error(INVITE_INVALID);
+    if (!inviter || !canGrantRole(inviter.role, invite.role)) throw new RequestIssue(INVITE_INVALID);
     const policy = await createSecurityService(this.repos).policy(invite.workspaceId);
-    if (!domainAllowed(invite.email, policy.allowedDomains)) throw new Error(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}. Ask an Admin.`);
+    if (!domainAllowed(invite.email, policy.allowedDomains)) throw new RequestIssue(`This workspace only allows emails at ${policy.allowedDomains.join(", ")}. Ask an Admin.`);
     // The store checks the invite again and claims it in the same step it adds the membership, so
     // two acceptances racing on one token cannot both succeed.
     await this.repos.invites.accept(token, ctx.userId, acceptor);
@@ -224,7 +226,7 @@ export class CollaborationService {
   /** The Owner hands the workspace to another member and becomes an Admin. */
   async transferOwnership(ctx: AppContext, userId: string) {
     this.access.ensure(ctx, "ownership.transfer");
-    if (userId === ctx.userId) throw new Error("You already own this workspace.");
+    if (userId === ctx.userId) throw new RequestIssue("You already own this workspace.");
     await this.member(ctx, userId);
     await this.repos.memberships.transferOwnership(ctx.workspaceId, ctx.userId, userId);
     await this.audit(ctx, "governance.ownership_transferred", userId, { from: ctx.userId, to: userId });
@@ -233,7 +235,7 @@ export class CollaborationService {
   private async member(ctx: AppContext, userId: string) {
     this.access.ensureCanManageMembers(ctx);
     const target = (await this.repos.memberships.list(ctx.workspaceId)).find((m) => m.userId === userId);
-    if (!target) throw new Error("Member not found.");
+    if (!target) throw new RequestIssue("Member not found.");
     return target;
   }
 
@@ -255,7 +257,7 @@ export class BillingService {
   }
   async startCheckout(ctx: AppContext, plan: "Pro" | "Builder", email?: string) {
     this.access.ensure(ctx, "billing.manage");
-    if (plan !== "Pro" && plan !== "Builder") throw new Error("Choose the Pro or Builder plan.");
+    if (plan !== "Pro" && plan !== "Builder") throw new RequestIssue("Choose the Pro or Builder plan.");
     const billing = getBillingService();
     const session = await billing.createCheckoutSession({ workspaceId: ctx.workspaceId, plan, email, successUrl: this.returnUrl("success"), cancelUrl: this.returnUrl("cancel") });
     // Demo mode has no payment provider: apply the plan so the flow can be tried end to end.
@@ -282,13 +284,13 @@ export class WorkspaceService { constructor(private readonly repos: RepositorySe
 export class ProtocolService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
   private ensureCanManageTokens(ctx: AppContext) {
-    if (ctx.actorType === "agent") throw new Error("Agent tokens cannot manage tokens.");
+    if (ctx.actorType === "agent") throw new RequestIssue("Agent tokens cannot manage tokens.");
     this.access.ensure(ctx, "tokens.manage");
   }
   async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string }) {
     this.ensureCanManageTokens(ctx);
     if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
-    if (!getEntitlements(ctx.plan).apiMcpAccess) throw new Error("API and MCP access start on the Pro plan. Upgrade to create tokens.");
+    if (!getEntitlements(ctx.plan).apiMcpAccess) throw new RequestIssue("API and MCP access start on the Pro plan. Upgrade to create tokens.");
     const secret = issueAgentTokenSecret();
     const tokenHash = hashAgentToken(secret);
     const tokenPreview = `${secret.slice(0, 8)}…`;
@@ -419,7 +421,7 @@ export class TemplateService {
   list() { return starterTemplates; }
   async instantiate(ctx: AppContext, templateId: string, name?: string) {
     const template = starterTemplates.find((t) => t.id === templateId);
-    if (!template) throw new Error("Template not found.");
+    if (!template) throw new RequestIssue("Template not found.");
     const systemId = await this.systems.create(ctx, { name: name ?? template.title, description: template.description });
     const map = new Map<string, string>();
     for (const node of template.nodes) map.set(node.id, await this.graph.mutate(ctx, { action: "addNode", systemId, type: node.type, title: node.title, x: node.x, y: node.y }) as string);
@@ -432,7 +434,7 @@ export class TemplateService {
 
 export class AiGenerationService {
   constructor(private readonly systems: SystemService, private readonly graph: GraphService, private readonly versions: VersionService, private readonly entitlements: EntitlementService, private readonly signals: ProductSignalService, private readonly repos: RepositorySet) {}
-  private async assertAiAllowed(workspaceId: string) { if (!(await this.entitlements.getWorkspaceEntitlements(workspaceId)).aiGeneration) throw new Error("AI generation requires Builder plan."); }
+  private async assertAiAllowed(workspaceId: string) { if (!(await this.entitlements.getWorkspaceEntitlements(workspaceId)).aiGeneration) throw new RequestIssue("AI generation requires Builder plan."); }
   async generateDraft(ctx: AppContext, input: any) { await this.assertAiAllowed(ctx.workspaceId); const draft = await getAiService().generateSystemFromPrompt(input); return draft; }
   async commitDraft(ctx: AppContext, draft: any) { await this.assertAiAllowed(ctx.workspaceId); const systemId = await this.systems.create(ctx, { name: draft.systemName, description: draft.description }); const map = new Map<string, string>(); for (const n of draft.nodes) map.set(n.id, await this.graph.mutate(ctx, { action: "addNode", systemId, type: n.type, title: n.title, description: n.description, x: n.x, y: n.y }) as string); for (const p of draft.pipes) await this.graph.mutate(ctx, { action: "addPipe", systemId, fromNodeId: map.get(p.fromNodeId), toNodeId: map.get(p.toNodeId) }); const prior = await this.repos.audits.list(ctx.workspaceId, { actionPrefix: "signal.first_ai_generated_system_committed", actorId: ctx.actorId, limit: 1 }); if (prior.length === 0) await this.signals.track(ctx, "first_ai_generated_system_committed", { systemId }); return { systemId }; }
   private normalizeSuggestion(suggestion: any) {
@@ -747,19 +749,16 @@ export class AdminSupportService {
   }
 }
 
-const FEEDBACK_CATEGORIES: FeedbackCategory[] = ["bug", "ux", "feature_request", "reliability", "billing", "other"];
-const FEEDBACK_SEVERITY: FeedbackSeverity[] = ["low", "medium", "high"];
-const FEEDBACK_STATUS: FeedbackStatus[] = ["new", "reviewing", "closed"];
-
 export class FeedbackService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
   private validate(input: { category: string; severity: string; summary: string; details?: string; page?: string; systemId?: string; userEmail?: string }) {
-    if (!FEEDBACK_CATEGORIES.includes(input.category as FeedbackCategory)) throw new Error("Invalid feedback category.");
-    if (!FEEDBACK_SEVERITY.includes(input.severity as FeedbackSeverity)) throw new Error("Invalid feedback severity.");
-    if (input.summary.trim().length < 8) throw new Error("Feedback summary must be at least 8 characters.");
-    if ((input.details ?? "").trim().length > 2000) throw new Error("Feedback details must be 2000 characters or less.");
-    if ((input.page ?? "").trim().length > 120) throw new Error("Feedback page must be 120 characters or less.");
-    if (input.systemId && !/^[a-zA-Z0-9_-]{3,80}$/.test(input.systemId)) throw new Error("Feedback systemId format is invalid.");
+    if (!feedbackCategory.safeParse(input.category).success) throw new RequestIssue("Invalid feedback category.");
+    if (!feedbackSeverity.safeParse(input.severity).success) throw new RequestIssue("Invalid feedback severity.");
+    if (input.summary.length > 2000) throw new RequestIssue("Feedback summary must be 2000 characters or less.");
+    if (input.summary.trim().length < 8) throw new RequestIssue("Feedback summary must be at least 8 characters.");
+    if ((input.details ?? "").trim().length > 2000) throw new RequestIssue("Feedback details must be 2000 characters or less.");
+    if ((input.page ?? "").trim().length > 120) throw new RequestIssue("Feedback page must be 120 characters or less.");
+    if (input.systemId && !feedbackSystemId.safeParse(input.systemId).success) throw new RequestIssue("Feedback systemId format is invalid.");
   }
   async create(ctx: AppContext, input: { category: FeedbackCategory; severity: FeedbackSeverity; summary: string; details?: string; page?: string; systemId?: string; userEmail?: string }) {
     this.access.ensureCanView(ctx);
@@ -786,7 +785,7 @@ export class FeedbackService {
   }
   async updateStatus(ctx: AppContext, input: { id: string; status: FeedbackStatus }) {
     this.access.ensure(ctx, "feedback.manage");
-    if (!FEEDBACK_STATUS.includes(input.status)) throw new Error("Invalid feedback status.");
+    if (!feedbackStatus.safeParse(input.status).success) throw new RequestIssue("Invalid feedback status.");
     await this.repos.feedback.updateStatus({ workspaceId: ctx.workspaceId, id: input.id, status: input.status, updatedBy: ctx.userId });
     await this.repos.audits.add({
       actorType: ctx.actorType,
@@ -888,7 +887,7 @@ export class WorkspaceGovernanceService {
   }
   private validateDomains(domains: string[]) {
     for (const domain of domains) {
-      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) throw new Error(`Invalid domain: ${domain}`);
+      if (!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(domain)) throw new RequestIssue("Invalid domain. Use an email domain such as example.com.");
     }
   }
   async getTrustSettings(ctx: AppContext) {
@@ -915,7 +914,7 @@ export class WorkspaceGovernanceService {
   async updateEnterpriseAuth(ctx: AppContext, input: EnterpriseAuthSettings) {
     this.access.ensure(ctx, "security.manage");
     this.validateDomains(input.allowedDomains ?? []);
-    if (input.mode === "sso_ready" && !input.auth0Connection) throw new Error("Auth0 connection is required for sso_ready mode.");
+    if (input.mode === "sso_ready" && !input.auth0Connection) throw new RequestIssue("Auth0 connection is required for sso_ready mode.");
     await this.repos.audits.add({
       actorType: ctx.actorType,
       actorId: ctx.actorId,
@@ -930,11 +929,11 @@ export class WorkspaceGovernanceService {
   }
   async updateRetentionPolicy(ctx: AppContext, input: RetentionPolicy) {
     this.access.ensure(ctx, "security.manage");
-    if (input.archivedSystemRetentionDays < 30) throw new Error("archivedSystemRetentionDays must be >= 30.");
-    if (input.inviteExpiryDays < 1 || input.inviteExpiryDays > 30) throw new Error("inviteExpiryDays must be between 1 and 30.");
+    if (input.archivedSystemRetentionDays < 30) throw new RequestIssue("archivedSystemRetentionDays must be >= 30.");
+    if (input.inviteExpiryDays < 1 || input.inviteExpiryDays > 30) throw new RequestIssue("inviteExpiryDays must be between 1 and 30.");
     if (input.observationRetentionDays !== undefined) {
       const problem = retentionProblem(input.observationRetentionDays);
-      if (problem) throw new Error(problem);
+      if (problem) throw new RequestIssue(problem);
     }
     await this.repos.audits.add({
       actorType: ctx.actorType,
@@ -963,7 +962,7 @@ export class WorkspaceGovernanceService {
   }
   async deactivateWorkspace(ctx: AppContext, reason: string, confirmation: string) {
     this.access.ensure(ctx, "workspace.deactivate");
-    if (confirmation !== "DEACTIVATE") throw new Error("Confirmation phrase mismatch.");
+    if (confirmation !== "DEACTIVATE") throw new RequestIssue("Confirmation phrase mismatch.");
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "governance.workspace_state.updated", targetType: "workspace", targetId: ctx.workspaceId, outcome: "success", metadata: JSON.stringify({ state: "deactivated", reason }) });
     return this.getTrustSettings(ctx);
   }

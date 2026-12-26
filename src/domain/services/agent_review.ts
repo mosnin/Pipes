@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { GraphActionPayload, GraphActionProposal } from "@/domain/agent_builder/actions";
 import type { BatchPreviewItem, ProposalDiffItem } from "@/domain/agent_builder/diff";
 import { BatchPreviewItemSchema, ProposalDiffItemSchema } from "@/domain/agent_builder/diff";
@@ -75,7 +76,7 @@ export class ProposalDiffService {
 
   async listBatchDiffItems(runId: string, batchId: string): Promise<ProposalDiffItem[]> {
     const [batch] = (await this.repos.agentBuilder.listProposalBatches({ runId })).filter((item) => item.id === batchId);
-    if (!batch) throw new Error("batch_not_found");
+    if (!batch) throw new RequestIssue("batch_not_found", 404);
     const proposals = (await this.repos.agentBuilder.listProposals({ runId })).filter((proposal) => batch.proposalIds.includes(proposal.id));
     const tasks = await this.repos.agentBuilder.listSubAgentTasks({ runId });
     const dependentLookup = new Map<string, string[]>();
@@ -172,7 +173,7 @@ export class AffectedRegionService {
 
   async deriveForBatch(runId: string, batchId: string, selectedProposalIds: string[] = []) {
     const [batch] = (await this.repos.agentBuilder.listProposalBatches({ runId })).filter((item) => item.id === batchId);
-    if (!batch) throw new Error("batch_not_found");
+    if (!batch) throw new RequestIssue("batch_not_found", 404);
     const proposals = (await this.repos.agentBuilder.listProposals({ runId })).filter((proposal) => batch.proposalIds.includes(proposal.id));
     const focus = selectedProposalIds.length ? proposals.filter((proposal) => selectedProposalIds.includes(proposal.id)) : proposals;
     const nodeIds = new Set<string>();
@@ -204,11 +205,11 @@ export class BatchReviewService {
   ) {}
 
   async decide(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) {
-    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
-    if (!["approve_all", "approve_selected", "reject_all"].includes(input.decision)) throw new Error("invalid_decision");
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new RequestIssue("final_approval_requires_owner_or_admin", 403);
+    if (!["approve_all", "approve_selected", "reject_all"].includes(input.decision)) throw new RequestIssue("invalid_decision");
     const [batch] = (await this.repos.agentBuilder.listProposalBatches({ runId: input.runId })).filter((item) =>
       item.id === input.batchId && item.workspaceId === ctx.workspaceId);
-    if (!batch) throw new Error("batch_not_found");
+    if (!batch) throw new RequestIssue("batch_not_found", 404);
     const selection = await this.reviewSelectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds ?? []);
     if (input.decision === "approve_selected" && !selection.valid) return { appliedProposalIds: [], rejectedProposalIds: [], blockedReason: selection.blockedReason, status: "blocked" as const };
 
@@ -219,7 +220,7 @@ export class BatchReviewService {
     const rows = await this.repos.agentBuilder.listProposals({ runId: input.runId });
     const eligible = new Set(rows.filter((p) => p.workspaceId === ctx.workspaceId && p.status === "pending_review").map((p) => p.id));
     if (selectedProposalIds.some((id) => !proposalIds.includes(id)) || proposalIds.some((id) => !eligible.has(id))) {
-      throw new Error("agent_state_changed");
+      throw new RequestIssue("agent_state_changed", 409);
     }
     for (const proposalId of selectedProposalIds) {
       await this.runService.reviewProposal(ctx, { proposalId, decision: "approved", note: input.note });

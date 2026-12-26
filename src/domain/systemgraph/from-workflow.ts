@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { PortType } from "./ports";
 import type { SgSource, SgTap, SgNode } from "./recursion";
 import type { SystemGraphContent } from "./version";
@@ -16,7 +17,7 @@ const port = (name: string): PortType => ({ name, kind: "information", unit: {},
  * subsystem) has an explicit external input. Never guess an unknown endpoint.
  */
 export function fromWorkflow(input: Workflow): SystemGraphContent {
-  if (!input.nodes.length) throw new Error("Add a workflow node first.");
+  if (!input.nodes.length) throw new RequestIssue("Add a workflow node first.");
   const keys = new Map(input.nodes.map((n, i) => [n.id, "n" + (i + 1)]));
   const ports = new Map(input.nodes.flatMap((n) => n.portIds.map((p) => [p, n.id] as const)));
   const inputs: Record<string, Record<string, SgSource>> = {};
@@ -26,7 +27,7 @@ export function fromWorkflow(input: Workflow): SystemGraphContent {
   for (const edge of input.pipes) {
     const from = keys.get(edge.fromNodeId ?? ports.get(edge.fromPortId) ?? "");
     const to = keys.get(edge.toNodeId ?? ports.get(edge.toPortId) ?? "");
-    if (!from || !to) throw new Error("Resolve disconnected pipe ends in the workflow before importing.");
+    if (!from || !to) throw new RequestIssue("Resolve disconnected pipe ends in the workflow before importing.");
     internal.add(from);
     const wires = inputs[to] ??= {};
     wires["in" + (Object.keys(wires).length + 1)] = { node: from, port: "out" };

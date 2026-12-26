@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import { getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
 
 type Params = { params: Promise<{ runId: string }> };
@@ -8,7 +9,7 @@ export async function POST(request: Request, { params }: Params) {
     const { runId } = await params;
     const { ctx, identity, workflow } = await getWorkflowApp();
     const body = await request.json().catch(() => ({}));
-    if (!["approved", "rejected", "sent_back"].includes(body.decision)) throw new Error("decision must be approved, rejected or sent_back.");
+    if (!["approved", "rejected", "sent_back"].includes(body.decision)) throw new RequestIssue("decision must be approved, rejected or sent_back.");
     const run = await workflow.runs.decide(ctx, runId, { decision: body.decision, comment: body.comment, sendBackTo: body.sendBackTo, actorLabel: identity.name });
     return ok({ status: run.status, currentNodeId: run.currentNodeId });
   } catch (error) {

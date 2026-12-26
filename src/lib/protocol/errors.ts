@@ -24,7 +24,7 @@ export class ProtocolError extends Error {
 
 export function mapProtocolError(error: unknown): ProtocolError {
   if (error instanceof ProtocolError) return error;
-  const message = (error as Error)?.message ?? "Unexpected protocol error.";
+  const message = error instanceof Error && typeof error.message === "string" ? error.message : "";
   if (message.includes("Invalid protocol token")) return new ProtocolError("AUTH_INVALID", "Invalid token.", 401);
   if (message.includes("Insufficient permissions")) return new ProtocolError("PERMISSION_DENIED", "Insufficient permissions.", 403);
   if (message.includes("scoped to another system")) return new ProtocolError("SCOPE_VIOLATION", "Token scope violation.", 403);

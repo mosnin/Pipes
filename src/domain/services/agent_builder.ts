@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { ApprovalRequestSchema, RunEventSchema, RunPlanSchema, type RunEvent, type RunStatus } from "@/domain/agent_builder/model";
 import { classifyRisk, GraphActionPayloadSchema, GraphActionProposalSchema, riskToApplyMode, type GraphActionPayload, type GraphActionProposal } from "@/domain/agent_builder/actions";
@@ -96,7 +97,7 @@ export class AgentRunService {
 
   async executeRunInline(ctx: AppContext, input: { runId: string; message: string; systemName?: string; systemDescription?: string; onEvent?: (event: RunEvent) => Promise<void> }) {
     const run = await requireRunInWorkspace(this.repos, ctx, input.runId);
-    if (!run.systemId) throw new Error("run_missing_system");
+    if (!run.systemId) throw new RequestIssue("run_missing_system");
     assertCan(ctx, "workflows.edit");
     await this.repos.agentBuilder.updateRun({ runId: run.id, status: "planning", startedAt: now(), expectedStatus: "created" });
     const bundle = await this.repos.systems.getBundle(run.systemId);
@@ -340,7 +341,7 @@ export class AgentRunService {
     const payload = GraphActionPayloadSchema.parse(payloadInput);
     if (payload.actionType === "delete_node") await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, run.systemId);
     if (payload.actionType === "delete_pipe" && (await requirePipeInWorkspace(this.repos, ctx, payload.pipeId)).pipe.systemId !== run.systemId) {
-      throw new Error("pipe_not_in_workflow");
+      throw new RequestIssue("pipe_not_in_workflow");
     }
     const riskClass = classifyRisk(payload);
     const validationStatus = payload.actionType === "update_annotation" || payload.actionType === "create_group" || payload.actionType === "update_group" ? "unsupported" : "valid";
@@ -358,15 +359,15 @@ export class AgentRunService {
 
   async applyProposal(ctx: AppContext, proposalId: string, publish?: (event: Omit<RunEvent, "id" | "sequence">) => Promise<RunEvent>, policy?: RunPolicySnapshot) {
     const proposal = await requireProposalInWorkspace(this.repos, ctx, proposalId);
-    if (proposal.validationStatus !== "valid" || proposal.riskClass === "forbidden") throw new Error("proposal_not_applicable");
+    if (proposal.validationStatus !== "valid" || proposal.riskClass === "forbidden") throw new RequestIssue("proposal_not_applicable");
     if (policy) {
       const usage = await this.repos.agentBuilder.getRuntimeUsageRecord({ runId: proposal.runId });
       const applied = usage?.autoAppliedActions ?? 0;
       if (proposal.status !== "proposed" || proposal.applyMode !== "auto_apply" || policy.runId !== proposal.runId ||
-        !policy.risk.safeAutoApplyEnabled || applied >= policy.risk.maxAutoAppliedActionsPerRun) throw new Error("auto_apply_blocked_by_policy");
+        !policy.risk.safeAutoApplyEnabled || applied >= policy.risk.maxAutoAppliedActionsPerRun) throw new RequestIssue("auto_apply_blocked_by_policy", 403);
       await this.policyService.recordRuntimeUsage(ctx, { runId: proposal.runId, autoAppliedActions: applied + 1 });
     } else if (proposal.status !== "approved" || ctx.actorType !== "user" || !["Admin", "Owner"].includes(ctx.role)) {
-      throw new Error("final_approval_requires_owner_or_admin");
+      throw new RequestIssue("final_approval_requires_owner_or_admin", 403);
     }
     const requiresCheckpoint = proposal.riskClass === "review_required" || proposal.actionType === "delete_node" || proposal.actionType === "delete_pipe";
     let versionCheckpointId: string | undefined;
@@ -393,21 +394,21 @@ export class AgentRunService {
   }
 
   async reviewApproval(ctx: AppContext, input: { requestId: string; decision: "approved" | "rejected"; note?: string }) {
-    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new RequestIssue("final_approval_requires_owner_or_admin", 403);
     const request = await requireApprovalInWorkspace(this.repos, ctx, input.requestId);
-    if (request.status !== "pending") throw new Error("agent_state_changed");
+    if (request.status !== "pending") throw new RequestIssue("agent_state_changed", 409);
     return this.reviewProposal(ctx, { proposalId: request.proposalId, decision: input.decision, note: input.note });
   }
 
   async reviewProposal(ctx: AppContext, input: { proposalId: string; decision: "approved" | "rejected"; note?: string }) {
-    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
-    if (!["approved", "rejected"].includes(input.decision)) throw new Error("invalid_decision");
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new RequestIssue("final_approval_requires_owner_or_admin", 403);
+    if (!["approved", "rejected"].includes(input.decision)) throw new RequestIssue("invalid_decision");
     const proposal = await requireProposalInWorkspace(this.repos, ctx, input.proposalId);
     const runId = proposal.runId;
     const run = await requireRunInWorkspace(this.repos, ctx, runId);
     const snapshot = await this.repos.agentBuilder.getRunPolicySnapshot({ runId });
-    if (snapshot && !snapshot.approval.finalApproverRoles.includes(ctx.role)) throw new Error("approver_role_not_permitted");
-    if (["failed", "canceled"].includes(run.status) || proposal.status !== "pending_review") throw new Error("agent_state_changed");
+    if (snapshot && !snapshot.approval.finalApproverRoles.includes(ctx.role)) throw new RequestIssue("approver_role_not_permitted", 403);
+    if (["failed", "canceled"].includes(run.status) || proposal.status !== "pending_review") throw new RequestIssue("agent_state_changed", 409);
     const decidedAt = now();
     // All decision paths, including batch review, compete on the same proposal row.
     await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, expectedStatus: "pending_review", status: input.decision,
@@ -542,7 +543,7 @@ export class AgentRunService {
         createdAt: now()
       });
       try {
-        if (!isSkillAllowedForRole(task.skillId, task.role)) throw new Error("skill_role_mismatch");
+        if (!isSkillAllowedForRole(task.skillId, task.role)) throw new RequestIssue("skill_role_mismatch");
         const executionInput: SubAgentExecutionRequest = { role: task.role, skillId: task.skillId, contextPack, userMessage: input.message };
         const policySnapshot = await this.policyService.resolveRunPolicySnapshot(input.ctx, { runId: input.run.id, systemId: input.run.systemId });
         const execution = await this.runtimeService.executeSubAgent(input.ctx, { task: { id: task.id, runId: task.runId, workspaceId: task.workspaceId, role: task.role, skillId: task.skillId, contextPack }, request: executionInput, policy: policySnapshot });
@@ -602,7 +603,7 @@ export class AgentRunService {
     stage: RunStage;
     taskArtifacts: Array<{ task: SubAgentTask; result: SubAgentResult }>;
   }): Promise<{ record: ReconciliationRecord; proposalInputs: Array<{ payload: GraphActionPayload; rationale: string; summary: string }> }> {
-    if (!input.run.systemId) throw new Error("run_missing_system");
+    if (!input.run.systemId) throw new RequestIssue("run_missing_system");
     const hasConflict = input.taskArtifacts.some((item) => item.result.conflictSignals.length > 0 ||
       item.result.proposedActionTypes.includes("delete_node"));
     const decision: ReconciliationRecord["decision"] = hasConflict ? "review_required" : "merged";
@@ -657,7 +658,7 @@ export class AgentRunService {
   private async applyPayloadThroughTrustedPath(ctx: AppContext, payload: GraphActionPayload, systemId: string) {
     if ("nodeId" in payload && payload.nodeId) await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, systemId);
     if (payload.actionType === "delete_pipe" && (await requirePipeInWorkspace(this.repos, ctx, payload.pipeId)).pipe.systemId !== systemId) {
-      throw new Error("pipe_not_in_workflow");
+      throw new RequestIssue("pipe_not_in_workflow");
     }
     if (payload.actionType === "add_node") return this.graph.mutate(ctx, { action: "addNode", systemId, type: payload.nodeType, title: payload.title, description: payload.description, x: payload.position.x, y: payload.position.y });
     if (payload.actionType === "update_node") return this.graph.mutate(ctx, { action: "updateNode", nodeId: payload.nodeId, title: payload.title, description: payload.description });
@@ -671,7 +672,7 @@ export class AgentRunService {
     }
     if (payload.actionType === "create_version_checkpoint") return this.versions.create(ctx, systemId, payload.name);
     if (payload.actionType === "request_review" || payload.actionType === "no_op_explanation") return;
-    throw new Error(`unsupported_action_${payload.actionType}`);
+    throw new RequestIssue("unsupported_action");
   }
 
   // Reads keyed by a run, session or system answer only for one in the caller's workspace, and
@@ -697,7 +698,7 @@ export class AgentRunService {
   async validateBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.selectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds); }
   async getBatchPreview(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds?: string[]; previewEnabled?: boolean }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.previewService.listBatchPreview(input.runId, input.batchId, input.selectedDiffIds, input.previewEnabled); }
   async getAffectedRegion(ctx: AppContext, input: { runId: string; batchId: string; selectedProposalIds?: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.regionService.deriveForBatch(input.runId, input.batchId, input.selectedProposalIds); }
-  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin"); await requireRunInWorkspace(this.repos, ctx, input.runId); return this.batchReviewService.decide(ctx, input); }
+  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new RequestIssue("final_approval_requires_owner_or_admin", 403); await requireRunInWorkspace(this.repos, ctx, input.runId); return this.batchReviewService.decide(ctx, input); }
   async getRunPolicy(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.getRunPolicySnapshot({ runId }); }
   async getRunPolicyEvents(ctx: AppContext, runId: string) {
     await requireRunInWorkspace(this.repos, ctx, runId);

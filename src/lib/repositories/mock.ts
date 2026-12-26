@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
 import { denied, requireAccess } from "@/lib/convex/project-access";
 import type { Principal } from "@/domain/cloud/transaction";
@@ -107,7 +108,7 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
 function getBundle(systemId: string): SystemBundle {
   const db = store.readDb();
   const system = db.systems.find((s) => s.id === systemId && !s.archivedAt);
-  if (!system) throw new Error("System not found.");
+  if (!system) throw new RequestIssue("System not found.");
   const usersById = new Map(db.users.map((u) => [u.id, u]));
   return {
     system,
@@ -295,7 +296,7 @@ export function createMockRepositories(): RepositorySet {
       async updateRole(workspaceId, userId, role) {
         const db = store.readDb();
         const row = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId);
-        if (!row) throw new Error("Membership not found.");
+        if (!row) throw new RequestIssue("Membership not found.");
         row.role = role;
         store.writeDb(db);
       },
@@ -309,7 +310,7 @@ export function createMockRepositories(): RepositorySet {
         const from = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === fromUserId);
         const to = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === toUserId);
         const workspace = db.workspaces.find((w) => w.id === workspaceId);
-        if (!from || !to || !workspace || from.role !== "Owner") throw new Error("Ownership can only move from the Owner to another member.");
+        if (!from || !to || !workspace || from.role !== "Owner") throw new RequestIssue("Ownership can only move from the Owner to another member.");
         from.role = "Admin";
         to.role = "Owner";
         workspace.ownerId = toUserId;
@@ -346,7 +347,7 @@ export function createMockRepositories(): RepositorySet {
       async update(systemId, patch) {
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         if (patch.name !== undefined) system.name = patch.name;
         if (patch.description !== undefined) system.description = patch.description;
         system.updatedAt = now();
@@ -356,11 +357,11 @@ export function createMockRepositories(): RepositorySet {
         const at = Date.now();
         const archivedAt = new Date(at).toISOString();
         const current = store.readDb().systems.find((s) => s.id === systemId);
-        if (!current) throw new Error("System not found.");
+        if (!current) throw new RequestIssue("System not found.");
         const event = await systemEvent("system.archived", current, at, archivedAt);
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         system.archivedAt = archivedAt;
         system.updatedAt = archivedAt;
         enqueue(db, event);
@@ -369,7 +370,7 @@ export function createMockRepositories(): RepositorySet {
       async restore(systemId) {
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         delete system.archivedAt;
         system.updatedAt = now();
         store.writeDb(db);
@@ -394,7 +395,7 @@ export function createMockRepositories(): RepositorySet {
       async updateNode(input) {
         const db = store.readDb();
         const node = db.nodes.find((n) => n.id === input.nodeId);
-        if (!node) throw new Error("Node not found.");
+        if (!node) throw new RequestIssue("Node not found.");
         if (input.title !== undefined) node.title = input.title;
         if (input.description !== undefined) node.description = input.description;
         if (input.position) node.position = input.position;
@@ -414,7 +415,7 @@ export function createMockRepositories(): RepositorySet {
         const db = store.readDb();
         const fromNode = db.nodes.find((n) => n.id === input.fromNodeId);
         const toNode = db.nodes.find((n) => n.id === input.toNodeId);
-        if (!fromNode || !toNode) throw new Error("Nodes not found.");
+        if (!fromNode || !toNode) throw new RequestIssue("Nodes not found.");
         const pipeId = store.createId("pipe");
         db.pipes.push({ id: pipeId, systemId: input.systemId, fromPortId: fromNode.portIds.find((pid) => pid.endsWith("_out")) ?? fromNode.portIds[0], toPortId: toNode.portIds.find((pid) => pid.endsWith("_in")) ?? toNode.portIds[0] });
         store.writeDb(db);
@@ -470,7 +471,7 @@ export function createMockRepositories(): RepositorySet {
       async accept(token, userId, acceptor) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
+        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new RequestIssue(INVITE_INVALID);
         invite.status = "accepted";
         invite.acceptedBy = userId;
         invite.acceptedAt = now();
@@ -482,7 +483,7 @@ export function createMockRepositories(): RepositorySet {
       async cancel(token) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite) throw new Error("Invite not found.");
+        if (!invite) throw new RequestIssue("Invite not found.");
         invite.status = "canceled";
         invite.canceledAt = now();
         store.writeDb(db);
@@ -580,7 +581,7 @@ export function createMockRepositories(): RepositorySet {
         const db = store.readDb();
         db.feedback = db.feedback ?? [];
         const row = db.feedback.find((item) => item.workspaceId === input.workspaceId && item.id === input.id);
-        if (!row) throw new Error("Feedback not found.");
+        if (!row) throw new RequestIssue("Feedback not found.");
         row.status = input.status;
         row.updatedAt = now();
         store.writeDb(db);
@@ -622,7 +623,7 @@ export function createMockRepositories(): RepositorySet {
       async revoke(id) {
         const db = store.readDb();
         const token = db.agentTokens.find((row) => row.id === id);
-        if (!token) throw new Error("Agent token not found.");
+        if (!token) throw new RequestIssue("Agent token not found.");
         token.revokedAt = now();
         store.writeDb(db);
       },
@@ -726,7 +727,7 @@ export function createMockRepositories(): RepositorySet {
       async updateRun(input) {
         const db = store.readDb();
         const run = db.agentRuns.find((item) => item.id === input.runId);
-        if (input.expectedStatus !== undefined && run?.status !== input.expectedStatus) throw new Error("agent_state_changed");
+        if (input.expectedStatus !== undefined && run?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!run) return;
         run.status = input.status;
         run.startedAt = input.startedAt ?? run.startedAt;
@@ -773,7 +774,7 @@ export function createMockRepositories(): RepositorySet {
       async updateProposal(input) {
         const db = store.readDb();
         const row = db.graphActionProposals.find((item) => item.id === input.proposalId);
-        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new Error("agent_state_changed");
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!row) return;
         row.status = input.status;
         row.appliedAt = input.appliedAt ?? row.appliedAt;
@@ -841,7 +842,7 @@ export function createMockRepositories(): RepositorySet {
       async updateApprovalRequest(input) {
         const db = store.readDb();
         const row = db.approvalRequests.find((item) => item.id === input.requestId);
-        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new Error("agent_state_changed");
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!row) return;
         row.status = input.status;
         row.decidedAt = input.decidedAt ?? row.decidedAt;
@@ -1152,7 +1153,7 @@ export function createMockRepositories(): RepositorySet {
         const db = store.readDb();
         const existing = db.agentPolicies.find((row) => row.workspaceId === input.workspaceId && row.systemId === input.systemId);
         if (expectedUpdatedAt !== undefined && (existing?.updatedAt ?? new Date(0).toISOString()) !== expectedUpdatedAt) {
-          throw new Error("agent_policy_changed");
+          throw new RequestIssue("agent_policy_changed", 409);
         }
         if (existing) {
           Object.assign(existing, input, { updatedAt: input.updatedAt ?? now() });

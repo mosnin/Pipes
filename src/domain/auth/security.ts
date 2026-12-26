@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import crypto from "node:crypto";
 import type { RepositorySet } from "@/lib/repositories/contracts";
 
@@ -105,8 +106,8 @@ export function sanitizePolicy(input: Partial<SecurityPolicy>, current: Security
   const idle = Number(input.idleTimeoutMinutes ?? current.idleTimeoutMinutes);
   const domains = Array.isArray(input.allowedDomains) ? input.allowedDomains : current.allowedDomains;
   const clean = [...new Set(domains.map((d) => String(d).trim().toLowerCase().replace(/^@/, "")).filter(Boolean))];
-  for (const d of clean) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new Error(`"${d}" is not an email domain. Use a form like acme.com.`);
-  if (!Number.isFinite(idle) || idle < IDLE_LIMITS.min || idle > IDLE_LIMITS.max) throw new Error(`Session length must be between ${IDLE_LIMITS.min} minutes and 7 days.`);
+  for (const d of clean) if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)) throw new RequestIssue("This is not an email domain. Use a form like acme.com.");
+  if (!Number.isFinite(idle) || idle < IDLE_LIMITS.min || idle > IDLE_LIMITS.max) throw new RequestIssue(`Session length must be between ${IDLE_LIMITS.min} minutes and 7 days.`);
   return { requireMfa: input.requireMfa === undefined ? current.requireMfa : input.requireMfa === true, idleTimeoutMinutes: Math.round(idle), allowedDomains: clean.slice(0, 50) };
 }
 
@@ -184,7 +185,7 @@ export function createSecurityService(repos: RepositorySet, clock: () => Date = 
     async savePolicy(workspaceId: string, input: Partial<SecurityPolicy>, by: { userId: string; externalId: string; email: string }): Promise<SecurityPolicy> {
       const current = await this.policy(workspaceId);
       const next = { ...sanitizePolicy(input, current), updatedAt: now().toISOString(), updatedBy: by.userId };
-      if (!domainAllowed(by.email, next.allowedDomains)) throw new Error(`Your own email (${emailDomain(by.email)}) is not in that list, so saving it would lock you out. Add your domain too.`);
+      if (!domainAllowed(by.email, next.allowedDomains)) throw new RequestIssue(`Your own email (${emailDomain(by.email)}) is not in that list, so saving it would lock you out. Add your domain too.`);
       await repos.documents.put<SecurityPolicy>({ kind: POLICY_KIND, id: workspaceId, workspaceId, data: next });
       await record({ type: "policy.changed", externalId: by.externalId, email: by.email, workspaceId, detail: { from: { requireMfa: current.requireMfa, idleTimeoutMinutes: current.idleTimeoutMinutes, allowedDomains: current.allowedDomains }, to: { requireMfa: next.requireMfa, idleTimeoutMinutes: next.idleTimeoutMinutes, allowedDomains: next.allowedDomains } } });
       await repos.audits.add({ actorType: "user", actorId: by.userId, workspaceId, action: "security.policy_changed", targetType: "workspace", targetId: workspaceId, outcome: "success", metadata: JSON.stringify({ requireMfa: next.requireMfa, idleTimeoutMinutes: next.idleTimeoutMinutes, allowedDomains: next.allowedDomains }) });

@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { AgentRun } from "@/domain/agent_builder/model";
 import { presets, BuilderPresetId } from "@/domain/agent_builder/presets";
@@ -152,7 +153,7 @@ export class AgentOperationsService {
   /** The run, only when it is in the caller's workspace; changing it also needs an editing role. */
   private async mustRun(ctx: AppContext, runId: string, intent: "read" | "control" = "read") {
     const run = await requireRunInWorkspace(this.repos, ctx, runId);
-    if (intent === "control" && !canEditSystem(ctx.role)) throw new Error("Insufficient permissions.");
+    if (intent === "control" && !canEditSystem(ctx.role)) throw new RequestIssue("Insufficient permissions.");
     return run;
   }
 }

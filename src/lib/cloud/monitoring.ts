@@ -1,5 +1,6 @@
 import { after } from "next/server";
 import { z } from "zod";
+import { RequestIssue } from "@/domain/request-issue";
 import { AccessDenied, assertCan } from "@/domain/permissions";
 import { RunError } from "@/domain/runs/engine";
 import { TARGETS, type Channel, type MetricResult, type MetricUpdate, type Outcome, type Sample } from "@/domain/cloud/metrics";
@@ -36,6 +37,8 @@ function status(code: number): Outcome {
 export function classify(error: unknown): Outcome {
   if (error instanceof HttpError || error instanceof ProtocolError) return status(error.status);
   if (error instanceof AccessDenied) return "denied";
+  if (error instanceof RequestIssue) return status(error.status ?? 400);
+  if (error instanceof z.ZodError || error instanceof SyntaxError) return "invalid";
   if (error instanceof RunError) {
     if (["not_allowed", "kill_switch"].includes(error.code)) return "denied";
     if (["concurrency_limit", "quota_exceeded"].includes(error.code)) return "limited";

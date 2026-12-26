@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 /**
  * A minimal five-field cron matcher (minute hour day-of-month month day-of-week),
  * evaluated in UTC. Supports `*`, numbers, lists (`1,15`), ranges (`1-5`) and
@@ -16,15 +17,15 @@ function parseField(expr: string, { min, max }: { min: number; max: number }): S
   for (const part of expr.split(",")) {
     const [range, stepText] = part.split("/");
     const step = stepText ? Number(stepText) : 1;
-    if (!Number.isInteger(step) || step < 1) throw new Error(`Invalid step in "${part}".`);
+    if (!Number.isInteger(step) || step < 1) throw new RequestIssue("Invalid step in the schedule.");
     let start = min;
     let end = max;
     if (range !== "*") {
       const [a, b] = range.split("-").map(Number);
-      if (!Number.isInteger(a) || a < min || a > max) throw new Error(`"${part}" is out of range ${min}-${max}.`);
+      if (!Number.isInteger(a) || a < min || a > max) throw new RequestIssue(`Schedule field is out of range ${min}-${max}.`);
       start = a;
       end = b === undefined || Number.isNaN(b) ? (stepText ? max : a) : b;
-      if (!Number.isInteger(end) || end < start || end > max) throw new Error(`"${part}" is out of range ${min}-${max}.`);
+      if (!Number.isInteger(end) || end < start || end > max) throw new RequestIssue(`Schedule field is out of range ${min}-${max}.`);
     }
     for (let v = start; v <= end; v += step) values.add(v);
   }
@@ -35,7 +36,7 @@ export type CronSchedule = { minutes: Set<number>; hours: Set<number>; days: Set
 
 export function parseCron(expression: string): CronSchedule {
   const parts = expression.trim().split(/\s+/);
-  if (parts.length !== 5) throw new Error("A schedule needs five fields: minute hour day month weekday.");
+  if (parts.length !== 5) throw new RequestIssue("A schedule needs five fields: minute hour day month weekday.");
   const [minutes, hours, days, months, weekdays] = parts.map((p, i) => parseField(p, FIELDS[i]));
   if (weekdays.has(7)) weekdays.add(0);
   return { minutes, hours, days, months, weekdays, restrictDay: parts[2] !== "*", restrictWeekday: parts[4] !== "*" };

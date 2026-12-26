@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import crypto from "node:crypto";
 import type { RepositorySet } from "@/lib/repositories/contracts";
 
@@ -68,9 +69,9 @@ export function createConnectionService(repos: RepositorySet) {
 
     async create(workspaceId: string, createdBy: string, input: { name: string; type: ConnectionType; url: string; description?: string; headerName?: string; secret?: string }): Promise<ConnectionView> {
       const name = input.name.trim();
-      if (!name) throw new Error("Give the connection a name.");
-      if (!["mcp", "http", "skill"].includes(input.type)) throw new Error("Choose MCP server, HTTP API or skill.");
-      if (!validUrl(input.type, input.url)) throw new Error("Enter a valid URL.");
+      if (!name) throw new RequestIssue("Give the connection a name.");
+      if (!["mcp", "http", "skill"].includes(input.type)) throw new RequestIssue("Choose MCP server, HTTP API or skill.");
+      if (!validUrl(input.type, input.url)) throw new RequestIssue("Enter a valid URL.");
       const secret = input.secret?.trim();
       const data: StoredConnection = {
         name,
@@ -89,7 +90,7 @@ export function createConnectionService(repos: RepositorySet) {
 
     async remove(workspaceId: string, id: string) {
       const doc = await repos.documents.get<StoredConnection>(CONNECTION_KIND, id);
-      if (!doc || doc.workspaceId !== workspaceId) throw new Error("Connection not found.");
+      if (!doc || doc.workspaceId !== workspaceId) throw new RequestIssue("Connection not found.");
       await repos.documents.remove(CONNECTION_KIND, id);
     },
 
