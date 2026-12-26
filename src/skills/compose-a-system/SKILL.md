@@ -1,6 +1,6 @@
 ---
 name: compose-a-system
-version: 1.3.0
+version: 1.4.0
 description: Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.
 triggers:
   - coordinate workflows
@@ -44,6 +44,8 @@ To branch, put `"routes":["standard","exception"]` on a read-only agent task wit
 For a known value use a local rule with two routes. Example task `{"id":"pick","title":"Check amount","kind":"rule","rule":{"field":"amount","op":"gte","value":1000},"routes":["review","standard"]}`. First route on match. Omit source for project input or set rule.source to a required direct task. Missing data or wrong type stops. Whole numbers support eq/ne/lt/lte/gt/gte. Text supports eq/ne/startsWith/endsWith/contains. Boolean supports eq/ne. No skills, calls or votes. Test boundary cases with the test-system-answers skill.
 
 For a Poggle or cross-workspace plan use the transfer-a-system skill.
+
+When a branch only needs the selected route, put the decision in both needs and waitOnly. This withholds its explanation. For a single-call entry agent with two routes and no skills, test-system-answers can compare a fixed list of integer thresholds and propose a field rule.
 
 On read-only agent decisions with routes, voteLimit 3 or 5 requires a strict majority. Budget for all votes plus shared retries. Each vote can repeat the same error. Inspect independent tests before publication.
 

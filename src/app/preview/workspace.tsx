@@ -92,6 +92,12 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
   const page = paths.find((href) => path === href || (href === "/projects" && path.startsWith("/projects/"))) ?? "/dashboard";
   const route = page === "/dashboard" ? page : path;
   const transport: Transport = { actor: "guest", guest: true, route, params: new URLSearchParams(query), go,
+    get sampleInvoices() { return sample().sampleInvoices; },
+    exampleShadow: async (version) => {
+      sample().exampleShadow(version);
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+    },
     get sampleReplay() { return sample().sampleReplay; },
     exampleReplay: async () => {
       const id = sample().exampleReplay();
@@ -100,7 +106,7 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       return id;
     },
     exampleBenchmark: async (mode) => {
-      const id = mode === "votes" ? sample().exampleVotes() : sample().exampleBenchmark();
+      const id = mode === "votes" ? sample().exampleVotes() : mode === "threshold" ? sample().exampleThreshold() : sample().exampleBenchmark();
       chime(PlayCircle);
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       return id;

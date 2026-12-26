@@ -40,18 +40,18 @@ export const platform: Capability[] = [
     group: "Design", id: "routing", title: "Decisions and routes", guide: "routing",
     description: "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
     boundary: "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path.",
-    routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"]],
+    routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"], ["Compare thresholds", "/evaluations?view=answers"]],
     sample: "/systems?new=1&example=routing", next: ["rules", "systems", "simulations", "answers", "outcomes"],
     tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system", "refine_system"],
     skills: ["compose-a-system", "work-a-project", "evaluate-a-system", "test-system-answers"]
   },
   {
     group: "Design", id: "rules", title: "Field rules", guide: "field-rules",
-    description: "Route a task using a typed field from project input or an upstream result. Test a threshold and see the matching paths without a worker call.",
+    description: "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
     boundary: "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access.",
-    routes: [["Invoice policy", "/systems?new=1&example=rule"], ["Test decisions", "/evaluations?new=test"]],
+    routes: [["Invoice policy", "/systems?new=1&example=rule"], ["Test decisions", "/evaluations?new=test"], ["Compare thresholds", "/evaluations?view=answers"]],
     sample: "/systems?new=1&example=rule", next: ["routing", "answers", "exchange"],
-    tools: ["draft_system", "get_system", "evaluate_system", "register_benchmark"], skills: ["compose-a-system", "test-system-answers"]
+    tools: ["draft_system", "get_system", "evaluate_system", "register_benchmark", "get_benchmark", "refine_system", "measure_system"], skills: ["compose-a-system", "test-system-answers"]
   },
   {
     group: "Design", id: "exchange", title: "System import and export", guide: "system-files",

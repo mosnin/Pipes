@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BenchmarkResult } from "@/domain/cloud/benchmark";
+import { shortRule } from "./field-rule";
 import { useAction, useCloud, useRecord } from "./data";
 import { Action, CloudLink, CloudTitle, cost, duration, Facts, Jump, Loading, Measures, Modes, Notice, percent, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
 
@@ -43,6 +44,50 @@ function VoteReplay({ study, edit }: { study: NonNullable<BenchmarkResult["votin
   </Section>;
 }
 
+function ThresholdReplay({ result, edit }: { result: BenchmarkResult; edit: boolean }) {
+  const { go, guest } = useCloud();
+  const { busy, submit, error } = useAction();
+  const { info, threshold } = result;
+  const t = info.thresholds;
+  if (!t) return null;
+  const proposed = threshold?.origin;
+  const selected = threshold?.confirmation;
+  const decision = threshold?.decision;
+  async function draft() {
+    const next = await submit("decisionDraft", { benchmark: info.id });
+    if (next) go("/evaluations?report=" + next.evaluation.id);
+  }
+  return <Section title={proposed ? shortRule(proposed) : "Field rule test"} actions={edit && proposed &&
+    <Action primary disabled={!!busy} onClick={draft}>{busy ? "Testing…" : "Draft and test rule"}</Action>}>
+    <Quiet>{threshold?.reason ?? "Scores appear when every project finishes."}
+      {threshold && <> A match selects <code>{threshold.routes[0]}</code>. Otherwise select <code>{threshold.routes[1]}</code>.</>}
+      {!threshold && <> Comparing {t.values.map((value) => shortRule({ ...t, value })).join(", ")}.</>}
+    </Quiet>
+    {threshold?.fit && <div className="cloud-table"><table aria-label="Field rule accuracy">
+      <thead><tr><th>Group</th><th>Threshold</th><th>Rule</th><th>Agent</th></tr></thead>
+      <tbody>{[...threshold.fit, ...(selected ? [selected] : [])].map((row, i) => <tr key={i}>
+        <td>{row === selected ? "Held out" : "Selection"}</td>
+        <td><code>{shortRule({ ...t, value: row.value })}</code></td>
+        <td>{row.correct} / {row.cases}</td><td>{row.agent} / {row.cases}</td>
+      </tr>)}</tbody>
+    </table></div>}
+    {threshold?.interval && <div className="cloud-pad">
+      <Facts values={[
+        ["Held-out accuracy · 95% Wilson", percent(threshold.interval.lower) + " to " + percent(threshold.interval.upper)],
+        ...(decision ? [
+          ["Calls replaced", decision.calls] as [string, number],
+          ["Decision cost", cost(decision.costMicros)] as [string, string],
+          ["Decision tokens", decision.tokens ?? "Unmetered"] as [string, string | number]
+        ] : [])
+      ]} />
+    </div>}
+    <Quiet>Sorted by field value, odd cases select one rule. Even cases check it once.
+      Each agent case must pass every repetition.{decision && " Costs cover the original decision only. A rule makes no model calls. Later work may change."}
+      {guest && " This sample uses simulated agents and prices."}</Quiet>
+    {error && <Notice>{error}</Notice>}
+  </Section>;
+}
+
 function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }) {
   const { review, info, comparison } = result;
   if (!review) return null;
@@ -50,7 +95,7 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
     overlap: "Some inputs match the original test or each other. Use this run for debugging and choose new cases before judging improvement.",
     pending: "No matching inputs found. Check that cases reflect current traffic before launching.",
     hold: "Review lost cases and execution failures before using this version.",
-    improved: "The voting rule improved these cases without any losses. Check extra cost and latency against your targets.",
+    improved: "The decision improved these cases without any losses. Check extra cost and latency against your targets.",
     inconclusive: "These cases do not show a clear improvement. Check the cost before expanding the test."
   };
   const delta = review.extraCostMicros;
@@ -64,8 +109,8 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
         ["Change in spend", delta === null ? "Pending" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + cost(Math.abs(delta))]
       ]} />
     </div>
-    <Quiet>We check normalized text against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.
-      Paraphrases may pass. Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs. Repeated testing can inflate the result.</Quiet>
+    <Quiet>We check {review.field ? <><code>{review.field}</code> values</> : "normalized text"} against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.
+      {!review.field && "Paraphrases may pass. "}Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs. Repeated testing can inflate the result.</Quiet>
   </Section>;
 }
 
@@ -173,6 +218,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
             <Notice>{error}</Notice>
           </div>
         </Section>}
+        {info.thresholds && <ThresholdReplay result={data} edit={edit} />}
         {data.voting && <VoteReplay key={id} study={data.voting} edit={edit} />}
         {candidate?.routes && <Section title="Route precision">
           <div className="cloud-table"><table aria-label="Route precision">

@@ -43,9 +43,10 @@ export function checkedJson(text: string, integer = false): unknown {
 type Failure = "invalid_json" | "missing_field" | "wrong_type" | "missing_source";
 export type Decision = { matches: boolean } | { error: Failure };
 
-export function decide(rule: Rule, input: string | undefined): Decision {
+/** Read the exact same input for a live rule and a replay. */
+export function readField(rule: Rule, input: string | undefined): { value: Rule["value"] } | { error: Failure } {
   if (input === undefined) return { error: "missing_source" };
-  const { field, op, value } = rule;
+  const { field, value } = rule;
   let found: unknown = input;
   if (field || typeof value !== "string") {
     found = checkedJson(input, typeof value === "number");
@@ -58,6 +59,16 @@ export function decide(rule: Rule, input: string | undefined): Decision {
   }
   if (typeof found !== typeof value || typeof found === "number" && !Number.isSafeInteger(found))
     return { error: "wrong_type" };
+  return { value: found as Rule["value"] };
+}
+
+export function decide(rule: Rule, input: string | undefined): Decision {
+  const read = readField(rule, input);
+  if ("error" in read) return read;
+  return compare(rule, read.value);
+}
+
+export function compare({ op, value }: Rule, found: Rule["value"]): Decision {
   if (op === "eq") return { matches: value === found };
   if (op === "ne") return { matches: value !== found };
   if (typeof found === "number" && typeof value === "number") {

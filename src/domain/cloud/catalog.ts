@@ -71,7 +71,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"] }) {
+    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -101,7 +101,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),

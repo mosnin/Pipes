@@ -11,6 +11,7 @@ const labels = {
   gte: "At least", contains: "Contains", startsWith: "Starts with", endsWith: "Ends with"
 };
 const options = (keys: Rule["op"][]) => keys.map((value) => ({ value, label: labels[value] }));
+export const thresholdOps = options(["gte", "gt", "lte", "lt"]);
 const numberOps = options(["gte", "gt", "lte", "lt", "eq", "ne"]);
 const textOps = options(["eq", "ne", "contains", "startsWith", "endsWith"]);
 const booleanOps = options(["eq", "ne"]);

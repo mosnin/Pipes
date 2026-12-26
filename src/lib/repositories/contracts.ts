@@ -204,6 +204,8 @@ export interface DocumentsRepository {
   metrics?(request: import("@/domain/cloud/metrics").MetricRequest): Promise<import("@/domain/cloud/metrics").MetricResult>;
   /** Provider-side atomic execution, when the project needs no child workflow runner. */
   applyProject?(input: import("@/domain/cloud/transaction").DispatchRequest): Promise<import("@/domain/cloud/transaction").DispatchResult>;
+  /** Read-only comparison against recent parent projects, without exporting their inputs. */
+  compareDecision?(workspaceId: string, version: string): Promise<import("@/domain/cloud/shadow").Shadow | null>;
   /** Production queues page through the role and deadline indexes inside one read transaction. */
   findWork?<T>(input: { workspaceId: string; role?: string; readOnly: boolean; limit: number; now: number }):
     Promise<{ ready: T[]; due: string[]; more: boolean }>;

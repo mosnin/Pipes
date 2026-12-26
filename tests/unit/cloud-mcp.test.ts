@@ -426,3 +426,38 @@ it("imports a procedure as a draft and prepares Operate arguments only after hum
   expect(minimal.steps).toHaveLength(3);
   expect(JSON.stringify(minimal)).not.toMatch(/Check scope|Private SOP details|Verify owner/);
 });
+
+it("allows a scoped designer to test a whole-number policy and draft it without receiving private cases", async () => {
+  const { repos, ctx, token } = await setup();
+  const { invoicePlan, invoiceCases, invoiceChoice, invoiceThresholds } = await import("@/app/preview/invoice-fixture");
+  const { TRIAL_KIND } = await import("@/domain/cloud/kinds");
+  const { version } = await rpc(token, "draft_system", invoicePlan);
+  const score = await rpc(token, "evaluate_system", { version });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", {
+    key: "propose-rule", name: "Review route", version, output: "threshold", grader: "route", repetitions: 1,
+    thresholds: invoiceThresholds, cases: invoiceCases
+  });
+  const action = { benchmark: info.id };
+  await rpc(token, "refine_system", action, true);
+  for (const [slot, row] of invoiceCases.entries()) {
+    const id = "prj_" + String(slot).padStart(32, "0");
+    const route = invoiceChoice(row.input);
+    await repos.documents.commit({ put: { kind: TRIAL_KIND, workspaceId: ctx.workspaceId, refId: info.id, id, expectedRev: -1,
+      data: { slot, project: id, closed: true, state: "completed", pass: route === row.expected, route,
+        decision: { spent: 900, tokens: 120 }, costMicros: 1500, reserved: 0, elapsedMs: 3000 }
+    } });
+  }
+  const result = await rpc(token, "get_benchmark", action);
+  expect(result.threshold).toMatchObject({ state: "proposal", decision: { tokens: 2880 }, origin: { field: "amount", value: 1000 } });
+  expect(JSON.stringify(result)).not.toMatch(/"(?:input|expected)":/);
+  expect(result).not.toHaveProperty("trials");
+  const draft = await rpc(token, "refine_system", action);
+  const detail = await rpc(token, "get_system", { version: draft.version });
+  expect(detail).toMatchObject({ state: "draft", parent: version, threshold: result.threshold.origin });
+  expect(await rpc(token, "measure_system", { version: draft.version, shadow: true })).toMatchObject({ compared: 0, parent: version });
+  await rpc(token, "measure_system", { version: draft.version, replay: true, shadow: true }, true);
+  expect(detail.tasks[0]).toMatchObject({ kind: "rule", rule: { field: "amount", op: "gte", value: 1000 } });
+  await rpc(token, "launch_project", { version: draft.version, input: '{"amount":1000}', key: "test-proposal" }, true);
+}, 30000);

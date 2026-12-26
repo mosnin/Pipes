@@ -3,6 +3,7 @@ import { canonicalJson } from "@/domain/runs/version";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import type { AppContext } from "@/lib/repositories/contracts";
 import { RunError } from "@/domain/runs/engine";
+import { thresholdPlan } from "./threshold-study";
 import { panelPlan } from "./vote-study";
 import { authorize, catalog, reportInfo, versionInfo, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { BENCHMARK_KIND, BENCHMARK_SUMMARY, RELEASE_KIND, TRIAL_KIND } from "./kinds";
@@ -79,9 +80,9 @@ export function benchmarks(runtime: Runtime) {
     const info = await read<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, id);
     const [rows, suite] = await Promise.all([
       recent<Observation>(repos, ctx, TRIAL_KIND, info.trials, id),
-      info.grader === "route" && info.baseline ? read<Benchmark>(repos, ctx, BENCHMARK_KIND, id) : undefined
+      info.grader === "route" && (info.baseline || info.thresholds) ? read<Benchmark>(repos, ctx, BENCHMARK_KIND, id) : undefined
     ]);
-    return benchmarkResult(info, rows.map((r) => r.data), suite?.retest);
+    return benchmarkResult(info, rows.map((r) => r.data), suite?.retest, suite);
   }
   async function list(ctx: AppContext, limit = 60) {
     authorize(ctx);
@@ -90,21 +91,24 @@ export function benchmarks(runtime: Runtime) {
   }
   /** The server rederives the recommendation from completed observations.
    * The caller supplies no weights, labels, role changes or approval. */
-  async function proposePanel(ctx: AppContext, id: string) {
+  async function proposeDecision(ctx: AppContext, id: string) {
     authorize(ctx, "workflows.edit", "systems:write");
     if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
       throw new RunError("not_allowed", "Route replay needs explicit runs:read and systems:read grants.");
     }
     const report = await result(ctx, id);
-    const origin = report.voting?.origin;
-    if (!origin) throw conflict("This test does not support a voting draft.");
+    const origin = report.voting?.origin ?? report.threshold?.origin;
+    if (!origin) throw conflict("This test does not support a decision draft.");
     const source = await version(ctx, report.info.version);
     if (source.state !== "published" && source.state !== "testing") throw conflict("The source version has no active release.");
     const library = catalog(runtime);
-    const next = await library.draft(ctx, { plan: panelPlan(source.plan, origin), parent: source.id },
-      { pins: source.pins, sources: source.sources, voting: origin });
+    const change = origin.method === "field-threshold.v1"
+      ? { plan: thresholdPlan(source.plan, origin), provenance: { threshold: origin } }
+      : { plan: panelPlan(source.plan, origin), provenance: { voting: origin } };
+    const next = await library.draft(ctx, { plan: change.plan, parent: source.id },
+      { pins: source.pins, sources: source.sources, ...change.provenance });
     const check = await library.evaluateVersion(ctx, next.id, { trials: 256, seed: parseInt(id.slice(-8), 16), rounds: 1 });
     return { version: versionInfo(next), evaluation: reportInfo(check) };
   }
-  return { register, launch, result, list, proposePanel };
+  return { register, launch, result, list, proposeDecision, proposePanel: proposeDecision };
 }

@@ -1,4 +1,5 @@
 import { testable } from "./benchmark";
+import type { ThresholdOrigin } from "./threshold-study";
 import type { VoteOrigin } from "./vote-study";
 import type { ReplayOrigin } from "./learning";
 import type { Study } from "./synthesis";
@@ -8,7 +9,7 @@ import { status, type Project, type Change } from "./runtime";
 
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
-  id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
+  id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "testing" | "published" | "retired"; rev: number;
   testing?: import("./testing").TestWindow;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;

@@ -7,7 +7,8 @@ import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { ALERTS, signal, HISTORY, WIDTH, METRICS, initialize, principal as metricPrincipal, reduceMetrics } from "../src/domain/cloud/metrics";
-import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND } from "../src/domain/cloud/kinds";
+import { SHADOW_LIMIT, shadow } from "../src/domain/cloud/shadow";
+import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND, PROJECT_KIND, OUTCOME_KIND } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { DIRECTORY } from "../src/domain/cloud/directory";
 import { enqueueRecordEvent, enqueueRecordBatch } from "./admetosOutbox";
@@ -56,6 +57,27 @@ export const reindexWork = internalMutation({
       await syncOffers(ctx, { ...row, id: row.docId });
     }
     return { processed: Math.min(8, rows.length), after: rows.length > 8 ? rows[7].docId : null };
+  }
+});
+
+/** Single consistent snapshot. Never send a project input to the API process. */
+export const compareDecision = query({
+  args: { workspaceId: v.string(), version: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const load = async (kind: string, id: string, refId?: string) => {
+      const doc = await ctx.db.query("documents").withIndex("by_kind_doc",
+        (q) => q.eq("kind", kind).eq("docId", id)).first();
+      if (doc?.workspaceId !== workspaceId || doc.data.id !== id || refId && doc.refId !== refId) return null;
+      return doc.data;
+    };
+    const version = await load(RELEASE_KIND, args.version);
+    if (!version?.threshold || !version.parent || !await load(RELEASE_KIND, version.parent)) return null;
+    const outcomes = await ctx.db.query("documents").withIndex("by_kind_workspace_ref_updated", (q) =>
+      q.eq("kind", OUTCOME_KIND).eq("workspaceId", workspaceId).eq("refId", version.parent))
+      .order("desc").take(SHADOW_LIMIT + 1);
+    const rows = await Promise.all(outcomes.slice(0, SHADOW_LIMIT).map((r) => load(PROJECT_KIND, r.docId, version.parent)));
+    return shadow(version, rows, outcomes.length > SHADOW_LIMIT);
   }
 });
 

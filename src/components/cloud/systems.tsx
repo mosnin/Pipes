@@ -2,7 +2,7 @@
 
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
-import { ProjectRules, sampleRoute } from "./field-rule";
+import { ProjectRules, sampleRoute, shortRule } from "./field-rule";
 import { Input, Textarea } from "@/components/ui/input";
 import { useState } from "react";
 import type { Objective } from "@/domain/cloud/evaluation";
@@ -132,10 +132,11 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
-        {value.voting && <div className="cloud-bar">
-          <span>Route voting · {Math.ceil(value.voting.limit / 2)} of {value.voting.limit} votes on <code>{value.voting.task}</code></span>
+        {(value.voting || value.threshold) && <div className="cloud-bar">
+          {value.threshold ? <span>Field rule · <code>{shortRule(value.threshold)}</code> on <code>{value.threshold.task}</code></span> :
+            value.voting && <span>Route voting · {Math.ceil(value.voting.limit / 2)} of {value.voting.limit} votes on <code>{value.voting.task}</code></span>}
           <div className="cloud-actions">
-            <CloudLink className="ref" href={"/evaluations?benchmark=" + value.voting.benchmark}>Source answer test</CloudLink>
+            <CloudLink className="ref" href={"/evaluations?benchmark=" + (value.threshold ?? value.voting)!.benchmark}>Source answer test</CloudLink>
             {edit && value.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + id}>Compare fresh cases</Jump>}
           </div>
         </div>}

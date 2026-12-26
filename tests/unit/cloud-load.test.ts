@@ -7,8 +7,7 @@ import { CLOUD_LIMITS, examples, type PlanInput } from "@/domain/cloud/plan";
 import { createRunService } from "@/domain/runs/service";
 import { correctionRepos, person, refundFlow } from "../support/run-corrections";
 import * as transport from "@/lib/convex/httpClient";
-import { createConvexRepositories } from "@/lib/repositories/convex";
-import { convexWorld } from "../support/convex-world";
+import { convexWorld, localProvider } from "../support/convex-world";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 const width = CLOUD_LIMITS.concurrency;
@@ -21,15 +20,6 @@ const plan: PlanInput = {
   })),
   policy: { parallelism: width, attempts: 2, budgetMicros: 1280 }
 };
-
-// Explicit opt-in against an empty, disposable local deployment only. Never use a hosted project.
-async function localProvider() {
-  if (process.env.CONVEX_URL !== "http://127.0.0.1:3210") throw new Error("Use a disposable loopback Convex server.");
-  const repos = createConvexRepositories();
-  const externalId = "synthetic-" + crypto.randomUUID();
-  const user = await repos.users.provision({ externalId, email: externalId + "@example.test", name: "Load fixture" });
-  return { repos, owner: { ...user, plan: "Builder" as const } };
-}
 
 for (const adapter of ["memory", "convex", "local"]) {
   it.skipIf(adapter === "local" ? process.env.FABRIC1_LOAD !== "local" : adapter === "convex" && !process.env.FABRIC1_LOAD)("completes 128 tasks over 32 concurrent worker identities on " + adapter, async () => {

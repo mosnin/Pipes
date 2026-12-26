@@ -34,3 +34,16 @@ export async function convexWorld() {
   const run = await agent.createRun({ workspaceId, systemId, sessionId: session.id, userMessageId: message.id });
   return { t, repos, owner: { ...owner, plan: "Builder" as const }, other, systemId, session, run, agent, key: { workspaceId, systemId, runId: run.id } };
 }
+
+// Explicit opt-in against an isolated, disposable provider.
+export async function localProvider() {
+  if (process.env.FABRIC1_LOAD !== "local" || process.env.CONVEX_URL !== "http://127.0.0.1:3210")
+    throw new Error("Use a disposable loopback Convex server.");
+  const repos = createConvexRepositories();
+  const create = async () => {
+    const externalId = "synthetic-" + crypto.randomUUID();
+    return repos.users.provision({ externalId, email: externalId + "@example.test", name: "Load fixture" });
+  };
+  const user = await create();
+  return { repos, owner: { ...user, plan: "Builder" as const }, other: await create() };
+}

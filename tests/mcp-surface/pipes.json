@@ -1605,7 +1605,7 @@
       "name": "measure_loop"
     },
     {
-      "description": "Latest 150 closed projects. Costs, tokens, grades and retries. Set replay to compare read-only schedules and obtain a candidate snapshot. Replay needs explicit systems:read and runs:read.",
+      "description": "Costs, tokens and grades on 150 closed projects. Use replay for schedules or shadow on a threshold draft to compare 10 parent decisions. Both require explicit systems:read and runs:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1615,6 +1615,9 @@
             "type": "integer"
           },
           "replay": {
+            "type": "boolean"
+          },
+          "shadow": {
             "type": "boolean"
           },
           "version": {
@@ -1675,7 +1678,7 @@
       "name": "propose_loop_version"
     },
     {
-      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin. Replay needs runs:read and systems:read. Human release.",
+      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin or threshold.origin. Replay needs runs:read and systems:read. Human release.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1702,7 +1705,7 @@
       "name": "refine_system"
     },
     {
-      "description": "Freeze distinct inputs and private answers. Read-only published or testing candidate, published baseline. Select an agent task per version. Reuse key. No dispatch. 120 trials max.",
+      "description": "Freeze inputs and private answers. Read-only published or testing candidate. Optional published baseline or thresholds for a two-route entry decision. Reuse key. No dispatch. 120 trials max.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1767,6 +1770,42 @@
             "maximum": 5,
             "minimum": 1,
             "type": "integer"
+          },
+          "thresholds": {
+            "additionalProperties": false,
+            "properties": {
+              "field": {
+                "maxLength": 192,
+                "minLength": 1,
+                "pattern": "^(?:[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+){0,15})?$",
+                "type": "string"
+              },
+              "op": {
+                "enum": [
+                  "gt",
+                  "gte",
+                  "lt",
+                  "lte"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "items": {
+                  "maximum": 9007199254740991,
+                  "minimum": -9007199254740991,
+                  "type": "integer"
+                },
+                "maxItems": 12,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "values"
+            ],
+            "type": "object"
           },
           "tolerance": {
             "minimum": 0,

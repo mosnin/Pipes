@@ -101,6 +101,18 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample
         <span>{t.title}{task.waitOnly?.includes(t.id) && <small> / Wait only</small>}</span>
       </label>)}
     </fieldset>}
+    {task.needs.length > 0 && <details>
+      <summary>Input sharing{task.waitOnly?.length ? " / " + task.waitOnly.length + " withheld" : ""}</summary>
+      <p className="quiet my-2">Wait for each dependency. Choose which answers this task can read. Route conditions still apply.</p>
+      <fieldset className="cloud-checks">
+        <legend className="cloud-legend mb-2">Share answers from</legend>
+        {choices.filter((t) => task.needs.includes(t.id)).map((t) => <label key={t.id}>
+          <Input density="compact" type="checkbox" disabled={task.rule?.source === t.id} checked={!task.waitOnly?.includes(t.id)}
+            onChange={(event) => patch({ waitOnly: event.target.checked ? task.waitOnly?.filter((v) => v !== t.id) : [...(task.waitOnly ?? []), t.id] })} />
+          <span>{t.title}</span>
+        </label>)}
+      </fieldset>
+    </details>}
     <RouteEditor {...{ task, plan, patch, apply, sample }} />
     {!task.rule && <details>
       <summary>Skills, cost and simulation assumptions</summary>

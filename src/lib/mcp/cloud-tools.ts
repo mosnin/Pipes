@@ -8,7 +8,7 @@ import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
 import { related } from "@/domain/cloud/connected";
-import { overview, queue, recent, evidence } from "@/domain/cloud/overview";
+import { overview, queue, recent, evidence, compareDecision } from "@/domain/cloud/overview";
 import { invalid, parse, policySchema } from "@/domain/cloud/plan";
 import { bindImport, portable, prepareImport } from "@/domain/cloud/exchange";
 import { operateProcess, operateSchema } from "@/domain/cloud/operate";
@@ -91,7 +91,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, threshold: v.threshold, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -129,8 +129,13 @@ export const CLOUD_TOOLS: McpTool[] = [
       const result = await versions.report(ctx, report);
       return full ? result : scorecard(result);
     }),
-  tool("measure_system", "Measure observed outcomes", "Latest 150 closed projects. Costs, tokens, grades and retries. Set replay to compare read-only schedules and obtain a candidate snapshot. Replay needs explicit systems:read and runs:read.",
-    "runs:read", { version, limit, replay: z.boolean().optional() }, async ({ version, limit, replay }, { ctx, repos, versions }) => {
+  tool("measure_system", "Measure observed outcomes", "Costs, tokens and grades on 150 closed projects. Use replay for schedules or shadow on a threshold draft to compare 10 parent decisions. Both require explicit systems:read and runs:read.",
+    "runs:read", { version, limit, replay: z.boolean().optional(), shadow: z.boolean().optional() }, async ({ version, limit, replay, shadow }, { ctx, repos, versions }) => {
+      if (shadow) {
+        if (replay) invalid("Choose one comparison.");
+        const { exceptions, ...facts } = await compareDecision(repos, ctx, version);
+        return { ...facts, exceptions: exceptions.slice(0, limit ?? 5) };
+      }
       if (replay) {
         const { test, ...study } = await versions.learning(ctx, version);
         if (!test) return study;
@@ -142,7 +147,7 @@ export const CLOUD_TOOLS: McpTool[] = [
         (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
       return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
-  tool("register_benchmark", "Register an answer test", "Freeze distinct inputs and private answers. Read-only published or testing candidate, published baseline. Select an agent task per version. Reuse key. No dispatch. 120 trials max.",
+  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers. Read-only published or testing candidate. Optional published baseline or thresholds for a two-route entry decision. Reuse key. No dispatch. 120 trials max.",
     "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
   tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
     "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),
@@ -154,13 +159,13 @@ export const CLOUD_TOOLS: McpTool[] = [
       const { trials, ...summary } = result;
       return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
     }),
-  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin. Replay needs runs:read and systems:read. Human release.",
+  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin or threshold.origin. Replay needs runs:read and systems:read. Human release.",
     "systems:write", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
     async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
       if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {
         invalid("Send a benchmark, a report or a version and snapshot together.");
       }
-      const result = benchmark ? await tests.proposePanel(ctx, benchmark) :
+      const result = benchmark ? await tests.proposeDecision(ctx, benchmark) :
         report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
       return { version: result.version.id, state: result.version.state, evaluation: result.evaluation };
     }),

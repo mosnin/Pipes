@@ -105,12 +105,12 @@ Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 42,016 | 9,840 | 9,672 |
+| All 60 tools | 42,490 | 9,982 | 9,810 |
 | Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 12,920 | 3,117 | 3,041 |
+| Designer | 13,394 | 3,259 | 3,179 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
@@ -119,6 +119,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
 - [Test-only access](test-access.md) lets a reviewer authorize bounded answer tests while keeping ordinary launches closed.
+- [Field rule selection](thresholds.md) compares fixed integer thresholds on private route labels and checks a proposed change on up to ten parent projects. [Seven replay conditions](review/thresholds.json) show what happens when a policy changes or an input is missing.
 - [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.
 - [Client reviews and signed records](audit.md) covers grant lifetimes, workspace access checks, verification and independent retention.
 - [Service monitoring](monitoring.md) describes consent, alert thresholds, sampled coverage, delivery and local Accounts integration tests.

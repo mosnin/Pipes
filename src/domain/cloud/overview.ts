@@ -7,11 +7,37 @@ import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { ALERTS, WIDTH, HISTORY } from "./metrics";
+import { RunError } from "@/domain/runs/engine";
+import { SHADOW_LIMIT, shadow } from "./shadow";
+import type { Project } from "./runtime";
 import { measure } from "./evidence";
-import { authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
+import { absent, authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
 import type { BenchmarkInfo } from "./benchmark";
-import { BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { OUTCOME_KIND, PROJECT_KIND, BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
+
+export async function compareDecision(repos: RepositorySet, ctx: AppContext, id: string) {
+  authorize(ctx);
+  authorize(ctx, "workflows.view", "runs:read");
+  if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read")))
+    throw new RunError("not_allowed", "Decision comparison needs explicit systems:read and runs:read grants.");
+  if (repos.documents.compareDecision) {
+    const result = await repos.documents.compareDecision(ctx.workspaceId, id);
+    if (!result) throw absent();
+    return result;
+  }
+  const v = await read<Version>(repos, ctx, RELEASE_KIND, id);
+  if (!v.threshold || !v.parent) throw absent();
+  const parent = await read<Version>(repos, ctx, RELEASE_KIND, v.parent);
+  const window = await recent(repos, ctx, OUTCOME_KIND, SHADOW_LIMIT + 1, parent.id);
+  const projects = await Promise.all(window.slice(0, SHADOW_LIMIT).map(async (row) => {
+    const p = await repos.documents.get<Project>(PROJECT_KIND, row.id);
+    return p?.workspaceId === ctx.workspaceId && p.refId === parent.id && p.data.id === row.id ? p.data : null;
+  }));
+  const result = shadow(v, projects, window.length > SHADOW_LIMIT);
+  if (!result) throw absent();
+  return result;
+}
 
 export async function evidence(repos: RepositorySet, ctx: AppContext, id: string) {
   authorize(ctx);

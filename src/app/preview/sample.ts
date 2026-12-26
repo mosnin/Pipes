@@ -1,3 +1,6 @@
+import { shadow } from "@/domain/cloud/shadow";
+import { invoiceCases, invoiceChoice, invoicePlan, invoiceThresholds } from "./invoice-fixture";
+import { thresholdPlan } from "@/domain/cloud/threshold-study";
 import { panelPlan } from "@/domain/cloud/vote-study";
 import { ticketChoice, tickets } from "./vote-fixture";
 import { authorizeStart, testWindow, type TestRequest } from "@/domain/cloud/testing";
@@ -52,6 +55,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   const classifiers = new Map<string, (input: string) => string>();
   let example: string | undefined;
   let incidentVersion: string | undefined;
+  let invoiceExample: string | undefined;
+  let invoiceVersion: string | undefined;
   let voteExample: string | undefined;
   const ticketVersions = new Set<string>();
   const replayed = new Map<string, { version: string; report: string }>();
@@ -161,7 +166,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       // Demonstration only. Never infer an outcome from the held-back answer.
       const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
       const sample = p.trial && !task.voteLimit ? assignment(lookup(suites, p.trial.benchmark).info, p.trial.slot).repetition : job.work.attempt;
-      const route = task.routes && ticketVersions.has(p.version) ? ticketChoice(p.input, sample) :
+      const route = task.routes && p.version === invoiceVersion ? invoiceChoice(p.input) :
+        task.routes && ticketVersions.has(p.version) ? ticketChoice(p.input, sample) :
         task.routes?.find((r) => words.has(r.toLowerCase())) ??
         task.routes?.find((r) => r === "unclear") ?? task.routes?.[0];
       const result = route ? "Sample decision / " + route : classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
@@ -219,7 +225,29 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   function score(id: string) {
     const suite = lookup(suites, id);
     return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === id)
-      .map((p) => observeTrial(p, version(p.version).plan, suite)), suite.retest);
+      .map((p) => observeTrial(p, version(p.version).plan, suite)), suite.retest, suite);
+  }
+  let comparedInvoices = false;
+  function exampleShadow(id: string) {
+    const v = version(id);
+    if (!invoiceVersion || v.parent !== invoiceVersion || comparedInvoices || version(invoiceVersion).state !== "published")
+      throw new Error("Choose the draft from the invoice example.");
+    comparedInvoices = true;
+    for (const amount of [712, 813, 907, 951, 1011, 1085, 1101, 1321, 1588, undefined]) {
+      const p = launch(invoiceVersion, JSON.stringify({ amount }));
+      team(p.id);
+    }
+  }
+  function exampleThreshold() {
+    if (invoiceExample) return invoiceExample;
+    const v = draft(invoicePlan);
+    review(v.id, "publish", test(v.id, { trials: 256, seed: 701 }).id);
+    invoiceVersion = v.id;
+    const info = register({ name: "Invoice review threshold", version: v.id, output: "threshold",
+      grader: "route", repetitions: 1, thresholds: invoiceThresholds, cases: invoiceCases });
+    for (let i = 0; i < info.trials; i += 4) trials(info.id, i, Math.min(4, info.trials - i), info.maxCostMicros);
+    invoiceExample = info.id;
+    return info.id;
   }
   function exampleVotes() {
     if (voteExample) return voteExample;
@@ -310,15 +338,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         }
         return review(body.version, body.decision, body.report, body.testing);
       }
+      case "decisionDraft":
       case "voteDraft": {
         const result = score(body.benchmark);
         const current = version(result.info.version);
-        const origin = result.voting?.origin;
+        const origin = result.voting?.origin ?? result.threshold?.origin;
         if ((current.state !== "published" && current.state !== "testing") || !origin) throw new Error("Choose a qualifying test on a published version.");
         const existing = replayed.get(body.benchmark);
         if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
-        const next = draft(panelPlan(current.plan, origin), current.id);
-        next.voting = origin;
+        const next = draft(origin.method === "field-threshold.v1"
+          ? thresholdPlan(current.plan, origin) : panelPlan(current.plan, origin), current.id);
+        if (origin.method === "field-threshold.v1") next.threshold = origin;
+        else next.voting = origin;
         next.sources = current.sources;
         if (ticketVersions.has(current.id)) ticketVersions.add(next.id);
         const grade = test(next.id, { trials: 256, rounds: 1, seed: parseInt(body.benchmark.slice(-8), 16) });
@@ -350,14 +381,22 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     }
   }
   return {
+    get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
+    exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleReplay, exampleBenchmark, exampleVotes, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
       if (q.has("benchmark")) return score(q.get("benchmark")!);
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
+      if (q.has("shadow")) {
+        const v = version(q.get("shadow")!);
+        const parents = newest(projects).filter((p) => !p.trial && p.version === v.parent && ["completed", "failed", "canceled"].includes(p.state))
+          .sort((a, b) => b.updatedAt - a.updatedAt);
+        return shadow(v, parents);
+      }
       if (q.has("learning")) return (await replay(q.get("learning")!)).study;
       if (q.has("evidence")) {
         const v = version(q.get("evidence")!);

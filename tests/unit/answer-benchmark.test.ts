@@ -1,10 +1,10 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { convexWorld } from "../support/convex-world";
+import { convexWorld, localProvider } from "../support/convex-world";
 import { assignment, matches, pairedTail, validateBenchmark, type BenchmarkSpec } from "@/domain/cloud/benchmark";
 import { benchmarks } from "@/domain/cloud/benchmarks";
 import { catalog } from "@/domain/cloud/catalog";
-import { evidence, overview, queue } from "@/domain/cloud/overview";
+import { compareDecision, evidence, overview, queue } from "@/domain/cloud/overview";
 import { projects } from "@/domain/cloud/projects";
 import { createRunService } from "@/domain/runs/service";
 
@@ -39,8 +39,8 @@ describe("fixed reference grading", () => {
   });
 });
 
-async function setup() {
-  const { repos, owner, other } = await convexWorld();
+async function setup(provider = false) {
+  const { repos, owner, other } = provider ? await localProvider() : await convexWorld();
   let clock = Date.now();
   const runtime = { repos, runs: createRunService(repos), now: () => clock++ };
   const library = catalog(runtime);
@@ -297,3 +297,68 @@ it("bounds concurrent trials across tests on the same approval and charges each 
   expect((await library.version(owner, version)).testing?.started).toBe(2);
   expect((await tests.result(owner, suites[0].id)).started + (await tests.result(owner, suites[1].id)).started).toBe(2);
 });
+
+for (const mode of ["convex", "local"]) it.skipIf(mode === "local" && process.env.FABRIC1_LOAD !== "local")(
+  "derives only a draft from a registered threshold test, compares parent decisions and checks overlap / " + mode, async () => {
+  const { invoicePlan, invoiceCases, invoiceThresholds, invoiceChoice } = await import("@/app/preview/invoice-fixture");
+  const { repos, owner, other, library, tests, jobs } = await setup(mode === "local");
+  const v = await library.draft(owner, { plan: invoicePlan });
+  await library.review(owner, v.id, "publish", (await library.evaluateVersion(owner, v.id)).id);
+  const spec = { name: "Amount checks", version: v.id, grader: "route", output: "threshold", repetitions: 1,
+    thresholds: invoiceThresholds, cases: invoiceCases.map((row) => ({ ...row,
+      input: JSON.stringify({ ...JSON.parse(row.input), reference: "private ticket" }) })) };
+  const info = await tests.register(owner, spec, "amount-1");
+  expect(await tests.register(owner, spec, "amount-1")).toEqual(info);
+  await expect(tests.register(owner, { ...spec, thresholds: { ...invoiceThresholds, values: [1000] } }, "amount-1")).rejects.toThrow(/different/);
+  await expect(tests.proposeDecision(owner, info.id)).rejects.toThrow(/does not support/);
+  for (let start = 0; start < info.trials; start += 4) {
+    const { items } = await tests.launch(owner, { benchmark: info.id, count: 4, maxCostMicros: info.maxCostMicros, start });
+    for (const { project } of items) {
+      for (let i = 0; i < 3; i++) {
+        const { work } = await jobs.execute(owner, project, { op: "claim", readOnly: true }, "claim:" + i);
+        expect(work).toBeDefined();
+        if (i === 1) expect(work!.inputs).toEqual([]);
+        await jobs.execute(owner, project, {
+          op: "report", success: true, taskId: work!.taskId, attempt: 1, result: "Record", costMicros: i ? 2 : 7,
+          ...(i === 0 ? { route: invoiceChoice(work!.input), usage: { inputTokens: 15, outputTokens: 5 } } : {})
+        }, "report:" + i);
+      }
+    }
+  }
+  const analysis = await tests.result(owner, info.id);
+  expect(analysis.threshold?.decision).toEqual({ calls: 24, costMicros: 168, tokens: 480 });
+  expect(JSON.stringify(analysis)).not.toContain("private ticket");
+  const agent = { ...owner, actorType: "agent" as const, capabilities: ["systems:write", "systems:read", "runs:read"] };
+  await expect(tests.proposeDecision(other, info.id)).rejects.toThrow();
+  await expect(tests.proposeDecision({ ...agent, capabilities: ["systems:write", "runs:read"] }, info.id)).rejects.toThrow(/explicit/);
+  const next = await tests.proposeDecision(agent, info.id);
+  expect(next.version).toMatchObject({ state: "draft", parent: v.id, threshold: analysis.threshold?.origin });
+  expect(next.evaluation.trials).toBe(256);
+  expect((await tests.proposeDecision(owner, info.id)).version.id).toBe(next.version.id);
+  expect((await library.version(owner, v.id)).plan.tasks[0].kind).toBe("agent");
+  expect(await compareDecision(repos, agent, next.version.id)).toMatchObject({ scanned: 0, compared: 0 });
+  await expect(compareDecision(repos, other, next.version.id)).rejects.toThrow(/unavailable/);
+  await expect(compareDecision(repos, { ...agent, capabilities: ["runs:read", "systems:write"] }, next.version.id)).rejects.toThrow();
+  for (let i = 0; i < 3; i++) {
+    const request = JSON.stringify({ reference: "sensitive", amount: [998, 1011, undefined][i] });
+    const parent = await jobs.start(owner, v.id, request, "parent-" + i);
+    for (let step = 0; step < 3; step++) {
+      const { work } = await jobs.execute(owner, parent.id, { op: "claim", readOnly: true }, "claim-" + step);
+      await jobs.execute(owner, parent.id, { op: "report", taskId: work!.taskId, attempt: 1, success: true,
+        costMicros: 10, result: "restricted", ...(step ? {} : { route: invoiceChoice(request) }) }, "report-" + step);
+    }
+  }
+  const snapshot = await compareDecision(repos, owner, next.version.id);
+  expect(snapshot).toMatchObject({ same: 1, changed: 1, stopped: 1, scanned: 3, compared: 3, newer: 3, costMicros: 30 });
+  expect(snapshot.exceptions).toHaveLength(2);
+  expect(JSON.stringify(snapshot)).not.toMatch(/sensitive|restricted|"input":/);
+  expect(await compareDecision(repos, owner, next.version.id)).toEqual(snapshot);
+  await expect(jobs.start(owner, next.version.id, '{"amount":900}', "pending")).rejects.toThrow(/publish/);
+  await library.review(owner, next.version.id, "publish", next.evaluation.id);
+  const repeat = await tests.register(owner, { name: "Retest", version: next.version.id, output: "threshold", grader: "route",
+    baseline: v.id, baselineOutput: "threshold", repetitions: 1,
+    cases: [{ input: '{"reference":"edited","amount":400}', expected: "standard" }] }, "reused");
+  expect((await tests.result(owner, repeat.id)).review).toMatchObject({ field: "amount", repeated: 1, signal: "overlap" });
+  const project = await jobs.start(owner, next.version.id, '{"amount":1000}', "live");
+  expect((await jobs.detail(owner, project.id)).project.work.threshold).toMatchObject({ phase: "done", route: "review", charged: 0 });
+}, 90000);

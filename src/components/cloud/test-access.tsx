@@ -33,7 +33,7 @@ export function TestAccess({ version, data, edit }: { version: Version; data: Ov
     <p className="quiet">{count ? "Only registered tests can start. Ordinary projects and reuse are disabled." :
       "No new tests can start. Retire this version to end the authorization before requesting another."}</p>
     {count > 0 && edit && <Jump primary href={"/evaluations?new=test&candidate=" + version.id}>
-      {version.voting ? "Compare fresh cases" : "Test answers"}
+      {version.voting || version.threshold ? "Compare fresh cases" : "Test answers"}
     </Jump>}
     {recent.length > 0 && <>
       <small>Recent tests on this version</small>

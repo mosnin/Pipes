@@ -29,6 +29,7 @@ export type Operations = {
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
   review: [ { version: string; decision: "publish" | "retire" | "test"; testing?: import("@/domain/cloud/testing").TestRequest; report?: string }, VersionInfo ];
+  decisionDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   voteDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   reprioritize: [ { version: string; snapshot: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   refine: [ { report: string }, { version: VersionInfo; evaluation: ReportInfo } ];
@@ -40,9 +41,11 @@ export type RequestBody = { [K in Action]: { action: K; key?: string } & Operati
 
 export type Transport = {
   guest: boolean;
+  sampleInvoices?: string;
+  exampleShadow?: (version: string) => Promise<void>;
   sampleReplay?: string;
   exampleReplay?: () => Promise<string>;
-  exampleBenchmark?: (mode?: "votes") => Promise<string>;
+  exampleBenchmark?: (mode?: "votes" | "threshold") => Promise<string>;
   route: string;
   params: URLSearchParams;
   go: (href: string) => void;
@@ -76,7 +79,7 @@ export function CloudLink({ href, children, ...props }: ComponentProps<"a"> & { 
   return guest ? <a href={"#" + href} {...props}>{children}</a> : <Link href={href} prefetch={false} {...props}>{children}</Link>;
 }
 
-type Answers = { learning: Learning; benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
+type Answers = { shadow: import("@/domain/cloud/shadow").Shadow; learning: Learning; benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
 export function useRecord<K extends keyof Answers>(kind: K, id = "") {
   const { guest, read } = useCloud();
   const url = kind === "overview" ? "/api/cloud" : kind === "benchmarks" ? "/api/cloud?benchmarks" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;
