@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pathsOf } from "./paths";
 import { RunError } from "@/domain/runs/engine";
 
 /** The only executable input is this closed vocabulary. A brief is data, never code. */
@@ -14,6 +15,11 @@ const taskSchema = z.strictObject({
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
+  /** A successful read-only agent chooses exactly one named route. */
+  routes: z.array(key).min(2).max(8).optional(),
+  when: z.strictObject({ task: key, route: key }).optional(),
+  /** Exactly one of these alternatives must complete. Other prerequisites remain mandatory. */
+  merge: z.array(key).min(2).max(CLOUD_LIMITS.dependencies).optional(),
   role: text(48).default("General"),
   instructions: text(2_000).optional(),
   doneWhen: text(500).optional(),
@@ -92,7 +98,9 @@ export function planOf(raw: unknown): Plan {
     invalid("Place an approval directly before each external action.");
   }
   if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
-  return { ...plan, tasks: ordered };
+  const sorted = { ...plan, tasks: ordered };
+  pathsOf(sorted);
+  return sorted;
 }
 
 export function inputsFor(task: Task) {
@@ -159,6 +167,22 @@ export const examples: Record<string, PlanInput> = {
       { id: "challenge", title: "Look for contrary results", role: "Reviewer", needs: ["scope"], durationMs: 70_000, failureRate: 0.08 },
       { id: "compare", title: "Compare methods", role: "Analyst", needs: ["evidence", "challenge"], doneWhen: "Identify common assumptions, unresolved evidence and costs." },
       { id: "decide", title: "Review the recommendation", kind: "approval", role: "Reviewer", needs: ["compare"], durationMs: 120_000, failureRate: 0, costMicros: 0 }
+    ]
+  },
+  "Support routing": {
+    name: "Support routing", goal: "Use a source record to prepare a support reply without sending it.",
+    tasks: [
+      { id: "triage", title: "Identify the request", role: "Triage", routes: ["billing", "technical", "unclear"],
+        instructions: "Choose billing for a charge, refund or invoice, technical for a product fault, and unclear if the evidence is insufficient or mixed.",
+        doneWhen: "Give the evidence for the route. Never issue a refund or change an account.", durationMs: 12_000, costMicros: 1500, failureRate: 0.01 },
+      { id: "policy", title: "Read billing policy", role: "Billing", needs: ["triage"], when: { task: "triage", route: "billing" },
+        doneWhen: "Identify the relevant policy and any missing proof of payment.", durationMs: 32_000, costMicros: 5000, failureRate: 0.01 },
+      { id: "diagnose", title: "Check the incident log", role: "Support", needs: ["triage"], when: { task: "triage", route: "technical" },
+        doneWhen: "Cite a matching incident or request reproduction steps.", durationMs: 60_000, costMicros: 8000, failureRate: 0.02 },
+      { id: "clarify", title: "Ask for missing details", role: "Support", needs: ["triage"], when: { task: "triage", route: "unclear" },
+        doneWhen: "Draft one question. Exclude sensitive information.", durationMs: 10_000, costMicros: 1000, failureRate: 0.01 },
+      { id: "reply", title: "Prepare the reply", role: "Writer", needs: ["policy", "diagnose", "clarify"], merge: ["policy", "diagnose", "clarify"],
+        instructions: "Use the active branch only. Draft a response and identify any required review. Do not send it.", costMicros: 3000, durationMs: 19_000, failureRate: 0.01 }
     ]
   },
   "Release review": {

@@ -13,7 +13,7 @@ export type Version = {
 };
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
 export type VersionInfo = Omit<Version, "plan" | "study"> & { testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
-export type ReportInfo = Omit<Report, "report"> & { trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
+export type ReportInfo = Omit<Report, "report"> & { heldPaths?: number; trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
   const { plan, study: _screening, ...fields } = v;
@@ -21,7 +21,7 @@ export function versionInfo(v: Version): VersionInfo {
 }
 export function reportInfo(r: Report): ReportInfo {
   const { report, ...fields } = r;
-  return { ...fields, trials: report.trials, passed: report.control.passed, lower: report.control.interval.lower,
+  return { ...fields, ...(report.byPath ? { heldPaths: report.byPath.filter((p) => !p.control.meets).length } : {}), trials: report.trials, passed: report.control.passed, lower: report.control.interval.lower,
     regressions: report.regressions, verdict: report.verdict, costMicros: report.control.meanCostMicros };
 }
 
@@ -35,9 +35,11 @@ export type ProjectInfo = ReturnType<typeof projectInfo>;
 export function packet(p: Project, plan: Plan, taskId: string) {
   const task = plan.tasks.find((t) => t.id === taskId)!;
   const item = p.work[taskId];
-  const inputs = inputsFor(task).map((id) => ({ id, output: p.work[id].result }));
+  const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
+    ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
   return { taskId, attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
+    ...(task.routes ? { routes: task.routes } : {}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
     goal: plan.goal, input: p.input, inputs };
 }

@@ -131,3 +131,37 @@ it("refuses drafts and external work, and rechecks retirement before every slot"
   expect(await tests.launch(owner, batch)).toEqual(before);
   await expect(tests.launch(owner, { ...batch, start: 1 })).rejects.toThrow(/publish/);
 }, 10_000);
+
+it("scores the chosen route, keeps the key private and separates execution failures", async () => {
+  const { owner, library, tests, jobs } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const draft = await library.draft(owner, { plan: examples["Support routing"] });
+  const simulation = await library.evaluateVersion(owner, draft.id);
+  await library.review(owner, draft.id, "publish", simulation.id);
+  const spec = { name: "Decisions", version: draft.id, grader: "route", output: "triage", repetitions: 1,
+    cases: [{ input: "One", expected: "billing" }, { input: "Two", expected: "technical" }, { input: "Three", expected: "unclear" }] };
+  await expect(tests.register(owner, { ...spec, output: "reply" }, "invalid")).rejects.toThrow(/decision/);
+  await expect(tests.register(owner, { ...spec, output: "policy", grader: "text" }, "skipped")).rejects.toThrow(/every path/);
+  await expect(tests.register(owner, { ...spec, cases: [{ input: "One", expected: "unknown" }] }, "invalid")).rejects.toThrow(/declared/);
+  const info = await tests.register(owner, spec, "routed");
+  const { items } = await tests.launch(owner, { benchmark: info.id, start: 0, count: 3, maxCostMicros: info.maxCostMicros });
+  for (const { project, slot } of items) {
+    const interim = await tests.result(owner, info.id);
+    expect(interim.candidate).toBeNull();
+    expect(interim.trials.every((t) => !("pass" in t))).toBe(true);
+    if (slot === 2) {
+      await jobs.execute(owner, project, { op: "cancel" }, "cancel");
+      continue;
+    }
+    for (let step = 0; step < 3; step++) {
+      const { work } = await jobs.execute(owner, project, { op: "claim", readOnly: true }, "claim-" + step);
+      expect(work).toBeDefined();
+      await jobs.execute(owner, project, { op: "report", success: true, attempt: 1, taskId: work!.taskId, costMicros: 1,
+        result: "technical", ...(step === 0 && { route: "billing" }) }, "report-" + step);
+    }
+  }
+  const result = await tests.result(owner, info.id);
+  expect(result.candidate).toMatchObject({ passed: 1, executionFailures: 1,
+    routes: [{ route: "billing", selected: 2, correct: 1, precision: 0.5, meanCostMicros: 3 }] });
+  expect(JSON.stringify(result)).not.toMatch(/technical|unclear|expected|Two|Three/);
+}, 30000);

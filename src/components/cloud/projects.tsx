@@ -21,7 +21,7 @@ export function ProjectTable({ entries }: { entries: ProjectInfo[] }) {
     <table><thead><tr><th>Project</th><th>State</th><th>Progress</th><th>Next action</th><th>Spent</th><th>Updated</th></tr></thead>
       <tbody>{entries.map((p) => <tr key={p.id}>
         <td><CloudLink href={"/projects/" + p.id}>{p.name}</CloudLink><small className="summary">{short(p.id)}</small></td>
-        <td><State value={p.state} /></td><td><Progress value={p.completed} total={p.total} label="Tasks completed" /></td>
+        <td><State value={p.state} /></td><td><Progress value={p.completed} total={p.total - (p.skipped ?? 0)} label="Tasks completed" />{p.skipped && <small>{p.skipped} skipped</small>}</td>
         <td>{p.state !== "running" ? p.reason || "No dispatch" : p.uncertain.length ? "Reconcile action" : p.reviews.length ? p.reviews.length + " to review" :
           p.ready.length ? p.ready.length + " ready" : p.active + " in progress"}</td>
         <td>{cost(p.spent)}</td><td>{time(p.updatedAt)}</td>
@@ -87,6 +87,8 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
   const { project, info, plan } = data;
   const item = project.work[task.id];
   const [result, setResult] = useState("");
+  const [route, setRoute] = useState("");
+  const inputs = inputsFor(task).filter((key) => project.work[key].phase !== "skipped");
   const [dollars, setDollars] = useState("0");
   const [outcome, setOutcome] = useState<"confirmed" | "not_performed" | "failed">("confirmed");
   const at = useNow();
@@ -100,21 +102,24 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
   const attempt = item.attempt;
   const costMicros = Math.round(Number(dollars) * 1e6);
   const invalid = !result.trim() || !dollars || costMicros < 0 || costMicros > task.costMicros || !Number.isSafeInteger(costMicros);
+  const needsRoute = !!task.routes && !task.routes.includes(route);
   const submit = (success: boolean) => {
     if (state === "review") return act({ op: "decide", taskId, approve: success, result });
     if (state === "uncertain") return act({ op: "reconcile", taskId, attempt, result, costMicros: outcome === "not_performed" ? 0 : costMicros, outcome });
-    return act({ op: "report", taskId, attempt, costMicros, result, success });
+    return act({ op: "report", taskId, attempt, costMicros, result, success, ...(task.routes && success ? { route } : {}) });
   };
   return <>
     <TaskDetail task={task} />
     <Facts values={[[ "State", <State key="state" value={expired ? "expired" : state} /> ], [ "Attempt", item.attempt ],
       [ "Cost limit", cost(task.costMicros) ], [ "Charged", cost(item.charged) ]]} />
+    {item.route && <div><small>Selected route</small><p>{item.route}</p></div>}
+    {item.phase === "skipped" && <small>Outside the selected path. No work or charge was recorded.</small>}
     {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}
     {item.phase === "leased" && item.until && <small>{remaining ? "Lease expires in " + remaining + " s" : "Lease expired. Sync to recover."}</small>}
     {project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
-    {inputsFor(task).length > 0 && <details open={state === "review"}>
-      <summary>Upstream results ({inputsFor(task).length})</summary>
-      <div className="grid gap-3">{inputsFor(task).map((key) => <div key={key}>
+    {inputs.length > 0 && <details open={state === "review"}>
+      <summary>Upstream results ({inputs.length})</summary>
+      <div className="grid gap-3">{inputs.map((key) => <div key={key}>
         <small>{plan.tasks.find((t) => t.id === key)?.title ?? key}</small>
         <p className="whitespace-pre-wrap">{project.work[key].result ?? "Awaiting result"}</p>
       </div>)}</div>
@@ -129,7 +134,7 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
         {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
       </>}
       {(needsReport || (running && state === "review") || state === "uncertain") &&
-        <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid) void submit(true); }}>
+        <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid && !needsRoute) void submit(true); }}>
           {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
             <Select size="sm" aria-label="Outcome" value={outcome} onValueChange={(choice) => setOutcome(choice as typeof outcome)}
         options={[
@@ -138,12 +143,16 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
           { value: "failed", label: "Failed" }
         ]} />
           </InputGroup>}
+          {task.routes && <InputGroup label="Select route">
+            <Select size="sm" aria-label="Select route" placeholder="Choose a route" value={route} onValueChange={setRoute}
+              options={task.routes.map((value) => ({ value, label: value }))} />
+          </InputGroup>}
           <InputGroup label={state === "review" ? "Decision notes" : "Result or evidence"}><Textarea density="compact" required maxLength={2048} rows={4} value={result} onChange={(e) => setResult(e.target.value)} /></InputGroup>
           {state !== "review" && outcome !== "not_performed" && <InputGroup label="Actual cost (USD)">
             <Input density="compact" required type="number" min={0} max={task.costMicros / 1e6} step={0.000001} value={dollars} onChange={(e) => setDollars(e.target.value)} />
           </InputGroup>}
           <div className="cloud-actions">
-            <Action primary type="submit" disabled={busy || invalid}>{state === "review" ? "Approve" : state === "uncertain" ? "Reconcile" : "Complete task"}</Action>
+            <Action primary type="submit" disabled={busy || invalid || needsRoute}>{state === "review" ? "Approve" : state === "uncertain" ? "Reconcile" : "Complete task"}</Action>
             {state !== "uncertain" && <Action disabled={busy || invalid} onClick={() => submit(false)}>{state === "review" ? "Reject" : "Report failure"}</Action>}
             {needsReport && running && <Action disabled={busy} onClick={() => act({ op: "renew", taskId, attempt, leaseSeconds: 300 })}>Renew lease</Action>}
           </div>
@@ -195,7 +204,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
     {(message || project.reason || error) && <div className="cloud-bar">
       <Notice role="status">{message || project.reason}</Notice><Notice>{error}</Notice>
     </div>}
-    <Measures values={[[ "Completed", info.completed + " / " + info.total ], [ "Active", info.active + " / " + plan.policy.parallelism ],
+    <Measures values={[[ "Completed", info.completed + " / " + (info.total - (info.skipped ?? 0)), info.skipped ? info.skipped + " skipped" : undefined ], [ "Active", info.active + " / " + plan.policy.parallelism ],
       [ "Spent", cost(info.spent), cost(info.reserved) + " reserved" ], [ "Budget left", cost(info.remaining) ], [ "Reviews", info.reviews.length ]]} />
     <div className="cloud-split">
       <div>

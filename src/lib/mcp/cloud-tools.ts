@@ -50,12 +50,15 @@ function scorecard(entry: Report) {
   const { model, objective, trials, control, candidate, regressions, gains, selected, verdict, examples } = entry.report;
   const summary = (s: typeof control) => ({ passed: s.passed, lower95: s.interval.lower, pass3: s.passThree, p95Ms: s.p95Ms, perSuccessMicros: s.perSuccessMicros });
   return { id: entry.id, version: entry.version, model, objective, trials, control: summary(control), candidate: summary(candidate),
+    ...(entry.report.byPath ? { paths: entry.report.byPath.length,
+      held: entry.report.byPath.filter((p) => !p.control.meets).map((p) => p.number),
+      candidateHeld: entry.report.byPath.filter((p) => !p.candidate.meets || p.regressions).map((p) => p.number) } : {}),
     selected, gains, regressions, verdict, examples: examples.slice(0, 2) };
 }
 
 function progress(p: ProjectInfo) {
   const { id, version, rev, name, state, reason, ready, reviews, uncertain, active, spent, reserved, completed, total, deadline } = p;
-  return { id, name, version, rev, state, reason, completed, total, active, ready, reviews, uncertain, spent, reserved, deadline };
+  return { id, name, version, rev, state, reason, completed, ...(p.skipped ? { skipped: p.skipped } : {}), total, active, ready, reviews, uncertain, spent, reserved, deadline };
 }
 
 export const CLOUD_TOOLS: McpTool[] = [
@@ -83,7 +86,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       const v = await versions.version(ctx, version);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
       return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
-        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role }) => ({ id, title, kind, needs, role })),
+        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
   tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
@@ -119,8 +122,10 @@ export const CLOUD_TOOLS: McpTool[] = [
         const { weights, holdout, fit, rule } = test;
         return { ...study, rule, train: fit.n, holdout, weights: weights.slice(0, limit ?? 5) };
       }
-      const { tasks, ...summary } = await evidence(repos, ctx, version);
-      return { ...summary, taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
+      const { tasks, paths, ...summary } = await evidence(repos, ctx, version);
+      const observed = paths?.filter((p) => p.seen).sort((a, b) => b.unsafe - a.unsafe ||
+        (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
+      return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
   tool("register_benchmark", "Register an answer test", "Freeze distinct inputs and private answers for published read-only versions. Select an agent task per version. No dispatch. Reuse key on retries. Up to 120 total trials.",
     "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
@@ -154,8 +159,8 @@ export const CLOUD_TOOLS: McpTool[] = [
       const detail = await jobs.detail(ctx, project);
       if (taskId) {
         if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
-        const { phase, attempt, until, runId, result, charged } = detail.project.work[taskId];
-        return { project, taskId, phase, attempt, until, runId, result, charged };
+        const { phase, attempt, until, runId, result, charged, route } = detail.project.work[taskId];
+        return { project, taskId, phase, attempt, until, runId, result, charged, route };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
       return { ...progress(detail.info), children };
@@ -165,10 +170,10 @@ export const CLOUD_TOOLS: McpTool[] = [
       const q = await queue(repos, ctx, Date.now(), role, limit, readOnly);
       return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
     }),
-  tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report with taskId, attempt, success, result and costMicros. See work-a-project.",
+  tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route on success if work.routes is present.",
     "runs:write", { project, key, op: z.enum(["claim", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(),
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
-      result: z.string().max(2048).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
+      result: z.string().max(2048).optional(), route: z.string().max(48).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
   tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
     "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional() }, async ({ focus, depth, limit, admetos }, { ctx, repos }) => {

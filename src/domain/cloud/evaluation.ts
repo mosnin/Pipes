@@ -1,8 +1,9 @@
+import { gate, pathsOf } from "./paths";
 import { pairedDifference, seededUniform, wilson } from "@/domain/evals/estimators";
 import { attemptsFor, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
 
 type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
-type Trial = Scenario & { elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
+type Trial = Scenario & { path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
 type Settings = Pick<Policy, "parallelism" | "attempts">;
 
 /** A task and attempt see identical environment draws in both policies, irrespective of queue order. */
@@ -11,14 +12,19 @@ function scenario(seed: number): Scenario {
   return { seed, profile: u < 0.1 ? "outage" : u < 0.3 ? "slow" : "normal" };
 }
 
-function simulator(plan: Plan) {
+function simulator(plan: Plan, paths = pathsOf(plan)) {
+  const choices = paths.map((p) => new Map(p.decisions.map((d) => [d.task, d.route])));
   const children = dependents(plan);
   const priorities = rankTasks(plan);
   const index = new Map(plan.tasks.map((task, i) => [task.id, i]));
   const order = (a: Task, b: Task) => priorities.get(b.id)! - priorities.get(a.id)! || index.get(a.id)! - index.get(b.id)!;
   type Active = { task: Task; end: number; failed: boolean };
 
-  return (settings: Settings, input: Scenario): Trial => {
+  return (settings: Settings, input: Scenario, selectedPath?: number): Trial => {
+    const path = selectedPath ?? Math.floor(seededUniform(input.seed ^ 0x776f726b)() * paths.length);
+    const routed = paths.length > 1;
+    const work: Record<string, { phase: string; route?: string }> = Object.create(null);
+    if (routed) for (const t of plan.tasks) work[t.id] = { phase: t.needs.length ? "pending" : "queued" };
     const policy = { ...plan.policy, ...settings };
     const pending = plan.tasks.map((t) => t.needs.length);
     const tries = plan.tasks.map(() => 0);
@@ -27,7 +33,7 @@ function simulator(plan: Plan) {
     let elapsedMs = 0;
     let costMicros = 0;
     let attempts = 0;
-    const result = (reason: Trial["reason"], task?: string): Trial => ({ ...input, reason, elapsedMs, costMicros, attempts, ...(task ? { task } : {}) });
+    const result = (reason: Trial["reason"], task?: string): Trial => ({ ...input, ...(routed ? { path: path + 1 } : {}), reason, elapsedMs, costMicros, attempts, ...(task ? { task } : {}) });
     while (ready.length || active.length) {
       while (ready.length && active.length < policy.parallelism) {
         const task = ready.shift()!;
@@ -48,6 +54,18 @@ function simulator(plan: Plan) {
       if (next.failed) {
         if (tries[index.get(next.task.id)!] >= attemptsFor(next.task, policy)) return result("failure", next.task.id);
         ready.push(next.task);
+      } else if (routed) {
+        work[next.task.id] = { phase: "done", route: choices[path].get(next.task.id) };
+        // Resolve decisions at completion time, with the same barriers and merge rules as dispatch.
+        const updates = [next.task.id];
+        for (const parent of updates) for (const child of children.get(parent)!) {
+          if (work[child.id].phase !== "pending") continue;
+          const state = gate(child, work);
+          if (state === "pending") continue;
+          work[child.id].phase = state === "skipped" ? state : "queued";
+          if (state === "skipped") updates.push(child.id);
+          else ready.push(child);
+        }
       } else {
         for (const child of children.get(next.task.id)!) if (--pending[index.get(child.id)!] === 0) ready.push(child);
       }
@@ -78,6 +96,7 @@ function metrics(rows: Trial[]) {
 
 type Score = ReturnType<typeof metrics>;
 export const MODEL_VERSION = "fabric-scheduler-v2";
+export const routeModel = (plan: Plan) => plan.tasks.some((t) => t.routes) ? "fabric-scheduler-routes-v1" : MODEL_VERSION;
 export const objectives = ["balanced", "latency", "cost", "reliability"] as const;
 export type Objective = typeof objectives[number];
 export type EvalOptions = { seed?: number; trials?: number; rounds?: number; objective?: Objective };
@@ -109,7 +128,8 @@ export function evaluate(plan: Plan, options: EvalOptions = {}) {
   const samples = () => Array.from({ length: trials }, () => scenario(Math.floor(random() * 0x100000000)));
   const training = samples();
   const holdout = samples();
-  const simulate = simulator(plan);
+  const paths = pathsOf(plan);
+  const simulate = simulator(plan, paths);
   const baseline = { parallelism: plan.policy.parallelism, attempts: plan.policy.attempts };
   const run = (settings: Settings, cases: Scenario[]) => cases.map((c) => simulate(settings, c));
   const history: { settings: Settings; score: Score; parent: number | null }[] = [];
@@ -151,11 +171,27 @@ export function evaluate(plan: Plan, options: EvalOptions = {}) {
   const regressions = differences.filter((d) => d < 0).length;
   const original = metrics(control);
   const objectiveWorse = objectiveLoss(summary, objective) > objectiveLoss(original, objective);
-  const verdict = meets(summary) && !regressions && (!meets(original) || !objectiveWorse) ? "review" : "hold";
+  // Separate, unseen, paired scenarios per path. A weak low-volume branch cannot
+  // disappear in the pooled mean. These are schedule estimates, not classification accuracy.
+  const byPath = paths.length > 1 ? paths.map(({ decisions, skipped }, index) => {
+    const cases = Array.from({ length: Math.min(128, Math.max(48, trials)) },
+      () => scenario(Math.floor(random() * 0x100000000)));
+    const left = cases.map((c) => simulate(baseline, c, index));
+    const right = cases.map((c) => simulate(winner.settings, c, index));
+    const compact = (rows: Trial[]) => {
+      const m = metrics(rows);
+      return { passed: m.passed, lower: m.interval.lower, meets: meets(m), p95Ms: m.p95Ms,
+        costMicros: m.meanCostMicros, failure: rows.find((r) => r.reason !== "passed")?.reason };
+    };
+    const regressions = right.filter((row, i) => row.reason !== "passed" && left[i].reason === "passed").length;
+    return { number: index + 1, decisions, skips: skipped.length, trials: cases.length, regressions, control: compact(left), candidate: compact(right) };
+  }) : undefined;
+  const allClear = !byPath || byPath.every((p) => p.candidate.meets && !p.regressions);
+  const verdict = allClear && meets(summary) && !regressions && (!meets(original) || !objectiveWorse) ? "review" : "hold";
   const examples = candidate.flatMap((row, i) => row.reason === "passed" && !differences[i] ? [] : [{ ...row, control: control[i].reason, delta: differences[i] }])
     .sort((a, b) => a.delta - b.delta).slice(0, 8);
   return {
-    kind: "simulation" as const, model: MODEL_VERSION, objective, objectiveWorse, seed, trials, baseline, history,
+    kind: "simulation" as const, model: routeModel(plan), ...(byPath ? { byPath } : {}), objective, objectiveWorse, seed, trials, baseline, history,
     selected: winner.settings, control: original, candidate: summary, delta: pairedDifference(differences),
     gains: differences.filter((d) => d > 0).length, regressions, verdict, examples,
     profiles: (["normal", "slow", "outage"] as const).map((profile) => {

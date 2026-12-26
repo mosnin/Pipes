@@ -1688,6 +1688,7 @@
               "json",
               "label",
               "number",
+              "route",
               "text"
             ],
             "type": "string"
@@ -1984,7 +1985,7 @@
       "name": "validate_workflow"
     },
     {
-      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report with taskId, attempt, success, result and costMicros. See work-a-project.",
+      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route on success if work.routes is present.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2031,6 +2032,10 @@
           "role": {
             "maxLength": 160,
             "minLength": 1,
+            "type": "string"
+          },
+          "route": {
+            "maxLength": 48,
             "type": "string"
           },
           "success": {

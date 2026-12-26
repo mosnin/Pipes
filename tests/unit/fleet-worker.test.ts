@@ -164,3 +164,19 @@ it("binds a managed mandate to the credential source and refuses incompatible de
   await expect(connect({ ...config, FABRIC_MANDATE_ID: "mnd_" + "a".repeat(26) }, send)).rejects.toThrow("credential_unavailable");
   expect(outbound).toHaveLength(1);
 });
+
+it("constrains routing to declared labels and accounts for rejected decisions", async () => {
+  const routes = ["billing", "technical", "unclear"];
+  for (const route of [undefined, null, "unexpected", "billing"]) {
+    const receipt = await perform(env, async (request: Request) => {
+      const body = await request.json();
+      expect(body.text.format.schema.properties.route.enum).toEqual([...routes, null]);
+      expect(body.text.format.schema.required).toContain("route");
+      expect(JSON.parse(body.input).task.routes).toEqual(routes);
+      return Response.json({ status: "completed", usage: { input_tokens: 101, output_tokens: 23 },
+        output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ route, result: "Evidence", success: true }) }] }] });
+    }, packet({ routes }), [], "example");
+    expect(receipt).toMatchObject({ success: route === "billing", costMicros: 170, usage: { inputTokens: 101, outputTokens: 23 } });
+    expect(receipt.route).toBe(route === "billing" ? route : undefined);
+  }
+});

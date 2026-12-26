@@ -1,6 +1,6 @@
 ---
 name: evaluate-a-system
-version: 1.1.0
+version: 1.2.0
 description: Compare scheduling policies on paired simulated cases, inspect regressions and verify a candidate with fresh samples.
 triggers:
   - evaluate reliability
@@ -31,6 +31,8 @@ You have a version and a measurable decision. Record the target, spend and deadl
 1. Read `get_system`. Check failure and timing assumptions with full only if needed.
 2. Call `evaluate_system` with version, a fixed seed, trials (24 to 512), rounds (1 to 16) and objective (balanced, latency, cost or reliability). Set an overall trial and revision budget.
 3. Compare control and candidate on paired held-out cases. Check lower95 against the target, pass3, regressions, cost per success and P95. Inspect examples first. Request full on `get_evaluation` for search history.
+For routed plans check `held` and `candidateHeld` for paths below target or candidate regressions. Inspect byPath in the full report. Check actual decision accuracy separately using the route grader. Compare observed path volume, unsafe reviews and cost in `measure_system` with the equal-weight forecast.
+
 4. If verdict is review and settings improved, use `refine_system` once. It drafts the policy and checks a fresh seed. Inspect the new control. Stop if it fails. Never repeat until a lucky seed passes.
 5. For structural changes use `draft_system` with parent. Fix the smallest cause and compare within budget. Use `get_observed_map` and `replay_workflow_version` for observed workflows and check actual outcomes separately.
 

@@ -8,6 +8,7 @@ import { examples, linePlan, planOf, type Plan, type Task, type Policy } from "@
 import type { Overview } from "@/domain/cloud/overview";
 import { Action, CloudTitle, InputGroup, Jump, Modes, Notice, Quiet, short } from "./ui";
 import { useAction, useCloud } from "./data";
+import { RouteEditor } from "./route-editor";
 import { PlanGraph } from "./plan-graph";
 
 const blank = () => planOf({ name: "Untitled system", goal: "Describe the outcome", tasks: [{ id: "t1", title: "Define the outcome" }] });
@@ -44,7 +45,8 @@ export function Limits({ policy, change }: { policy: Policy; change: (patch: Par
   </>;
 }
 
-function TaskEditor({ plan, task, workflows, patch, remove, close }: {
+function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
+  apply: (next: Plan) => void;
   plan: Plan; task: Task; workflows: Overview["workflows"]; patch: (change: Partial<Task>) => void; remove: () => void; close: () => void;
 }) {
   const descendants = new Set([task.id]);
@@ -89,10 +91,12 @@ function TaskEditor({ plan, task, workflows, patch, remove, close }: {
       {choices.map((t) => <label key={t.id}>
         <Input density="compact" type="checkbox" checked={task.needs.includes(t.id)}
           onChange={(event) => patch({ needs: event.target.checked ? [...task.needs, t.id] : task.needs.filter((v) => v !== t.id),
+            when: task.when?.task === t.id ? undefined : task.when, merge: task.merge?.filter((v) => v !== t.id),
             waitOnly: task.waitOnly?.filter((v) => v !== t.id) })} />
         <span>{t.title}{task.waitOnly?.includes(t.id) && <small> / Wait only</small>}</span>
       </label>)}
     </fieldset>}
+    <RouteEditor {...{ task, plan, patch, apply }} />
     <details>
       <summary>Skills, cost and simulation assumptions</summary>
       <div className="cloud-form">
@@ -119,12 +123,12 @@ function TaskEditor({ plan, task, workflows, patch, remove, close }: {
 }
 
 export function Composer({ data, from, workflow }: { data: Overview; from?: Version; workflow?: string }) {
-  const { go } = useCloud();
+  const { go, params } = useCloud();
   const { submit, busy, error, clear } = useAction();
   const source = data.workflows.find((w) => w.id === workflow);
   const [plan, setPlan] = useState<Plan>(() => from?.plan ?? (source
     ? planOf({ name: source.name, goal: "Run " + source.name, tasks: [{ id: "flow", kind: "workflow", role: "Runner", title: source.name, workflowId: source.id }] })
-    : planOf(examples["Research review"])));
+    : planOf(examples[params.get("example") === "routing" ? "Support routing" : "Research review"])));
   const [choice, setChoice] = useState("");
   const [mode, setMode] = useState<"visual" | "procedure" | "json">("visual");
   const [procedure, setProcedure] = useState(starter);
@@ -207,7 +211,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
       </div>
       <div className="cloud-panel">
         <Notice>{error}</Notice>
-        {task ? <TaskEditor key={task.id} {...{ task, plan, patch, remove }} close={() => setChoice("")} workflows={data.workflows} />
+        {task ? <TaskEditor key={task.id} apply={setPlan} {...{ task, plan, patch, remove }} close={() => setChoice("")} workflows={data.workflows} />
           : <>
             <h2>System settings</h2>
             <InputGroup label="Name"><Input density="compact" maxLength={100} value={plan.name} onChange={(event) => setPlan({ ...plan, name: event.target.value })} /></InputGroup>

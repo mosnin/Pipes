@@ -97,7 +97,7 @@ export function EvaluateForm({ version }: { version: string }) {
 }
 
 function SystemVersion({ value, data }: { value: Version; data: Overview }) {
-  const { params, go } = useCloud();
+  const { params, go, guest } = useCloud();
   const { submit, busy, error } = useAction();
   const [task, choose] = useState("");
   const [retiring, setRetiring] = useState(false);
@@ -135,7 +135,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :
             <div className="cloud-table"><table><thead><tr><th>Report</th><th>Passed</th><th>95% lower bound</th><th>Result</th></tr></thead>
               <tbody>{current.slice(0, 6).map((r) => <tr key={r.id}><td><CloudLink href={"/evaluations?report=" + r.id}>{time(r.createdAt)}</CloudLink></td>
-                <td>{r.passed}/{r.trials}</td><td>{percent(r.lower)}</td><td><State value={r.lower >= plan.policy.target && r.passed ? "review" : "hold"} /></td></tr>)}</tbody>
+                <td>{r.passed}/{r.trials}</td><td>{percent(r.lower)}</td><td><State value={!r.heldPaths && r.lower >= plan.policy.target && r.passed ? "review" : "hold"} /></td></tr>)}</tbody>
             </table></div>}
         </Section>
         {value.state !== "draft" && !params.has("outcomes") && <Outcomes version={value} />}
@@ -161,6 +161,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             <InputGroup label="Project input" description="Shared with workers on this project. Include only the context they need.">
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
+            {guest && plan.tasks.some((t) => t.routes) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>

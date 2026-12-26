@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pathsOf } from "./paths";
 import { objectiveLoss, objectives, screen } from "./evaluation";
 import { attemptsFor, CLOUD_LIMITS, dependents, invalid, parse, planOf, policySchema, type Plan, type TaskInput } from "./plan";
 import type { Version } from "./records";
@@ -64,9 +65,15 @@ function expand(source: Version, part: number, needs: string[], tasks: TaskInput
   const ids = new Map(source.plan.tasks.map((t, i) => [t.id, "part" + part + "_t" + (i + 1)]));
   for (const task of source.plan.tasks) {
     tasks.push({ ...task, id: ids.get(task.id)!,
+      ...(task.when ? { when: { ...task.when, task: ids.get(task.when.task)! } } : {}),
+      ...(task.merge ? { merge: task.merge.map((id) => ids.get(id)!) } : {}),
       ...(task.waitOnly?.length ? { waitOnly: task.waitOnly.map((id) => ids.get(id)!) } : {}), needs: task.needs.length ? task.needs.map((id) => ids.get(id)!) : needs });
   }
-  return source.plan.tasks.filter((t) => !children.get(t.id)?.length).map((t) => ids.get(t.id)!);
+  const exits = source.plan.tasks.filter((t) => !children.get(t.id)?.length);
+  if (pathsOf(source.plan).some((p) => exits.some((t) => p.skipped.includes(t.id)))) {
+    invalid("Merge conditional exits in the reusable system before attaching another stage.");
+  }
+  return exits.map((t) => ids.get(t.id)!);
 }
 
 function build(spec: Spec, modules: Version[], checks: string[], width: number) {

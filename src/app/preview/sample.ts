@@ -79,7 +79,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const v = version(id);
     if (decision === "publish") {
       const score = evaluationId && report(evaluationId);
-      if (!score || score.version !== id || !score.report.control.passed || score.report.control.interval.lower < v.plan.policy.target) {
+      if (!score || score.version !== id || !score.report.control.passed || score.report.byPath?.some((p) => !p.control.meets) || score.report.control.interval.lower < v.plan.policy.target) {
         throw new Error("Evaluate this exact version and meet the reliability target before publishing.");
       }
     }
@@ -110,7 +110,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const context = { actor, plan, at };
     const cmd = commandSchema.parse(command);
     const changes = advanceClock(p, context);
-    finalize(p, plan);
+    finalize(p, plan, changes);
     const change = changes.length && p.state === "failed" ? changes.at(-1)! : transition(p, cmd, context);
     if (!["idle", "busy", "sync"].includes(change.type) && !changes.includes(change)) changes.push(change);
     const task = change.type === "claimed" && plan.tasks.find((t) => t.id === change.taskId);
@@ -130,7 +130,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         endedAt: new Date(at).toISOString(), startedBy: actor, rev: 1, projectId: p.id, versionId: snapshot.id, trigger: "manual" });
     }
     if (changes.length) {
-      finalize(p, plan);
+      finalize(p, plan, changes);
       p.rev++;
       p.updatedAt = at;
       record(p, actor, changes);
@@ -148,8 +148,12 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const agent: Identity = { type: "agent", id: "sample-" + task.role };
       const job = execute(id, { op: "claim", taskId: task.id }, agent);
       if (!job.work) continue;
-      const result = classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
-      execute(id, { op: "report", taskId: task.id, attempt: job.work.attempt, result,
+      // Demonstration only. Never infer an outcome from the held-back answer.
+      const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
+      const route = task.routes?.find((r) => words.has(r.toLowerCase())) ??
+        task.routes?.find((r) => r === "unclear") ?? task.routes?.[0];
+      const result = route ? "Sample decision / " + route : classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
+      execute(id, { op: "report", taskId: task.id, attempt: job.work.attempt, result, ...(route ? { route } : {}),
         success: true, costMicros: Math.floor(task.costMicros * 0.6) }, agent);
     }
     return count;

@@ -33,8 +33,17 @@ export const platform: Capability[] = [
     description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
     boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
     routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
-    sample: "/systems", next: ["simulations", "projects", "graph"],
+    sample: "/systems", next: ["routing", "simulations", "projects", "graph"],
     tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
+  },
+  {
+    group: "Design", id: "routing", title: "Decisions and routes", guide: "routing",
+    description: "Choose one path, run the appropriate team and join the active results. Check each branch before release and measure route precision on private examples.",
+    boundary: "Up to 32 reachable paths per version. A route can only be chosen by a read-only agent task. External actions require direct human approval on every active path.",
+    routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"]],
+    sample: "/systems?new=1&example=routing", next: ["systems", "simulations", "answers", "outcomes"],
+    tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system"],
+    skills: ["compose-a-system", "work-a-project", "evaluate-a-system", "test-system-answers"]
   },
   {
     group: "Design", id: "builder", title: "Agent design", guide: "build-from-goal",

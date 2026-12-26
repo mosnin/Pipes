@@ -26,6 +26,8 @@ function validate(work: unknown, role: string): work is Packet {
   return object(work) && work.effect === "read" && !("runId" in work) && work.role === role &&
     typeof work.taskId === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(work.taskId) && integer(work.attempt, 1, 4) &&
     integer(work.until, Date.now() + 5000, Date.now() + 190000) && integer(work.costLimitMicros, 0, 1e12) &&
+    (work.routes === undefined || (Array.isArray(work.routes) && work.routes.length >= 2 && work.routes.length <= 8 &&
+      new Set(work.routes).size === work.routes.length && work.routes.every((r) => typeof r === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(r)))) &&
     typeof work.instructions === "string" && Array.isArray(work.skills) && work.skills.length <= 8 &&
     work.skills.every((v) => typeof v === "string" && /^[a-z0-9_-]{1,96}$/.test(v));
 }

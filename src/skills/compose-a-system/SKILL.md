@@ -1,6 +1,6 @@
 ---
 name: compose-a-system
-version: 1.0.0
+version: 1.1.0
 description: Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.
 triggers:
   - coordinate workflows
@@ -36,6 +36,8 @@ You have an outcome, constraints and a workspace grant. At the Admetos gateway, 
 ```
 
 For an arbitrary DAG replace steps with tasks. Each needs a unique id and title. Optional fields are needs (IDs), waitOnly (dependencies whose results are withheld from the work packet), role, instructions, doneWhen, skills, kind (agent, approval or workflow), workflowId, costMicros, durationMs, failureRate and effect. Use `workflow: ID` to pin an existing workflow in steps. Supply parent for revisions.
+
+To branch, put `"routes":["standard","exception"]` on a read-only agent task with ID `pick`. Use `"needs":["pick"],"when":{"task":"pick","route":"standard"}` on one branch and the matching condition for exception on the other. Join with `"needs":["a","b"],"merge":["a","b"]` using the actual branch exit IDs. Other needs remain mandatory. Every route must lead to a task. Limit each decision to 2–8 routes and the plan to 32 reachable paths. Merge all exits before reusing the system.
 
 5. Inspect `get_system`. Check joins, pins, costs per attempt and a direct approval dependency for every external effect. Evaluate before handing off.
 

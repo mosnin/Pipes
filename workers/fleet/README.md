@@ -41,3 +41,9 @@ For autonomous reads, the deployment owner can set `ALLOW_AUTONOMOUS_READS=true`
 ### Managed mandates
 
 An operator may bind one existing Admetos mandate with `FABRIC_MANDATE_ID` or supply `mandate` alongside `access_token` in the private identity service response. If both are present they must match. Only the organization gateway accepts these IDs. The Worker puts the mandate on the outer `admetos_call` request, outside the task arguments. Admetos checks the actor, authority, interval and limits. A refusal stops the operation. An external task cannot configure the gateway, grant or mandate.
+
+## Decisions
+
+An assigned read-only task may carry `routes`, an array of two to eight approved labels. Return one exact label in `route` on success. The result still contains the supporting evidence. A service binding receives the labels under `task.routes`. For the Responses adapter the worker requests a strict enum with a nullable route for unsuccessful reports. Missing or invalid choices produce a failed receipt with the measured cost. Only the server unlocks dependents. A skipped task never goes to a worker.
+
+See [routing and per-path evidence](../../docs/product/routing.md) for a complete example. If a deployment includes an earlier worker, update it before allowing routed plans into its queue.

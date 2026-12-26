@@ -105,7 +105,8 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   const [view, setView] = useState<"comparison" | "search" | "failures">("comparison");
   const { plan } = version;
   const target = plan.policy.target;
-  const currentPasses = r.control.interval.lower >= target && r.control.passed > 0;
+  const held = r.byPath?.filter((p) => !p.control.meets) ?? [];
+  const currentPasses = r.control.interval.lower >= target && r.control.passed > 0 && !held.length;
   const change = r.baseline.parallelism !== r.selected.parallelism || r.baseline.attempts !== r.selected.attempts;
   const canApply = r.verdict === "review" && change;
   const comparison: [string, (s: Metrics) => string | number][] = [
@@ -137,6 +138,22 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
       <div>
         <div className="cloud-pad"><Modes label="Report view" value={view} onSelect={setView} choices={[[ "comparison", "Comparison" ], [ "search", "Policy search" ], [ "failures", "Failures" ]]} /></div>
         {view === "comparison" ? <>
+          {r.byPath && <Section title="Path checks" actions={<small>{r.byPath.length - held.length} of {r.byPath.length} meet target</small>}>
+            <div className="cloud-table"><table aria-label="Path checks">
+              <thead><tr><th>Route</th><th>Passes</th><th>95% lower</th><th>P95</th><th>Mean cost</th><th>Candidate</th></tr></thead>
+              <tbody>{r.byPath.map((path) => <tr key={path.number}>
+                <td>{path.decisions.map((d) => d.route).join(" → ")}
+                  <small className="block">{path.skips} skipped{path.control.failure && " / " + path.control.failure}</small></td>
+                <td>{path.control.passed} / {path.trials}</td>
+                <td><State value={path.control.meets ? "passed" : "hold"} label={percent(path.control.lower)} /></td>
+                <td>{duration(path.control.p95Ms)}</td><td>{cost(path.control.costMicros)}</td>
+                <td><State value={path.candidate.meets && !path.regressions ? "passed" : "hold"} label={percent(path.candidate.lower)} />
+                  {!!path.regressions && <small className="block">{path.regressions} regressed</small>}</td>
+              </tr>)}</tbody>
+            </table></div>
+            <Quiet>Each path has {r.byPath[0].trials} additional scenarios for both policies. Every path must clear the {percent(target)} target.
+              Overall results sample possible paths equally. Routing accuracy requires a separate answer test.</Quiet>
+          </Section>}
           <Section title="Reliability" actions={<small>95% Wilson interval / target {percent(target)}</small>}>
             <div className="cloud-pad grid gap-3"><Reliability label="This version" score={r.control} target={target} /><Reliability label="Candidate" score={r.candidate} target={target} /></div>
             <div className="cloud-table"><table><thead><tr><th>Measure</th><th>This version</th><th>Candidate</th></tr></thead>
@@ -174,6 +191,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
       <div className="cloud-panel">
         <h2>Release decision</h2>
         <State value={currentPasses ? "passed" : "hold"} label={currentPasses ? "Eligible for review" : "Below target"} />
+        {!!held.length && <Notice>{held.length} of {r.byPath?.length} paths missed the target. Check individual costs, deadlines and failures.</Notice>}
         <p>Version <code>{short(version.id)}</code> allows {r.baseline.parallelism} parallel tasks and {r.baseline.attempts} attempts per read.</p>
         <p className="quiet">This simulation estimates scheduling reliability. It does not measure answer quality, tool correctness or deployed performance.</p>
         {canEdit(data.workspace.role) && <>

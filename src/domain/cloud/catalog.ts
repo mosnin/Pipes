@@ -11,7 +11,7 @@ import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { outcomes } from "./window";
 import { learn, replayCheck, type ReplayOrigin } from "./learning";
-import { evaluate, MODEL_VERSION, objectives } from "./evaluation";
+import { evaluate, routeModel, objectives } from "./evaluation";
 import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
@@ -126,7 +126,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     authorize(ctx, "workflows.edit", "systems:write");
     const current = await version(ctx, id);
     const settings = parse(settingsSchema, options);
-    const key = await uniqueId("ev", [ctx.workspaceId, id, MODEL_VERSION, settings]);
+    const key = await uniqueId("ev", [ctx.workspaceId, id, routeModel(current.plan), settings]);
     const saved = await repos.documents.get<Report>(EVAL_KIND, key);
     if (saved?.workspaceId === ctx.workspaceId) return saved.data;
     const data: Report = { id: key, version: id, createdAt: now(), report: evaluate(current.plan, settings), rev: 0 };
@@ -206,7 +206,8 @@ export function catalog({ repos, runs, now }: Runtime) {
       }
       const run = await report(ctx, evaluationId);
       // Control measures this exact version. A better proposed policy needs its own version and fresh check.
-      if (run.version !== id || run.report.control.interval.lower < previous.plan.policy.target || !run.report.control.passed) {
+      if (run.version !== id || run.report.control.interval.lower < previous.plan.policy.target || !run.report.control.passed ||
+          (previous.plan.tasks.some((t) => t.routes) && (!run.report.byPath?.length || run.report.byPath.some((p) => !p.control.meets)))) {
         throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
       }
     }

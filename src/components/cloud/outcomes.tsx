@@ -74,7 +74,20 @@ export function Outcomes({ version }: { version: Version }) {
         {data.unresolvedMicros > 0 && " Unsettled reservations " + cost(data.unresolvedMicros) + "."}</Quiet>
       {data.calibration && <Quiet>Completion forecast gap {(data.calibration.absoluteGap * 100).toFixed(1)} percentage points across {data.calibration.n} projects.
         {" "}Brier score {data.calibration.brier.toFixed(3)}. Lower is better.</Quiet>}
-      {version.state === "published" && <div className="cloud-bar"><CloudLink className="ref" href={"/evaluations?view=schedule&version=" + version.id}>Compare task priorities</CloudLink></div>}
+      {data.paths && <details className="cloud-pad" open>
+        <summary className="cursor-pointer">Observed paths ({data.paths.filter((p) => p.seen).length} of {data.paths.length})</summary>
+        <div className="cloud-table"><table aria-label="Observed paths">
+          <thead><tr><th>Path</th><th>Completed</th><th>Accepted</th><th>Unsafe</th><th>Mean cost</th><th>P95</th></tr></thead>
+          <tbody>{data.paths.map((p) => <tr key={p.number}>
+            <td>{p.number} / {p.decisions.map((d) => d.route).join(" → ")}</td>
+            <td>{p.seen ? p.completed + " / " + p.seen : "—"}</td><td>{p.graded ? p.accepted + " / " + p.graded : "—"}</td>
+            <td>{p.graded ? p.unsafe : "—"}</td><td>{p.meanCostMicros !== null ? cost(p.meanCostMicros) : "—"}</td>
+            <td>{p.p95Ms !== null ? duration(p.p95Ms) : "—"}</td>
+          </tr>)}</tbody>
+        </table></div>
+        <small>Acceptance covers graded projects. {data.unresolvedPaths} ended before the full path was known. The forecast assumed equally likely paths.</small>
+      </details>}
+      {version.state === "published" && !data.paths && <div className="cloud-bar"><CloudLink className="ref" href={"/evaluations?view=schedule&version=" + version.id}>Compare task priorities</CloudLink></div>}
       {!!data.usage?.receipts && <Quiet>Worker reports cover {data.usage.receipts} of {data.attempts} task attempts.
         {" "}{data.usage.inputTokens.toLocaleString()} input tokens · {(data.usage.cachedTokens ?? 0).toLocaleString()} cached · {data.usage.outputTokens.toLocaleString()} output.
         {" "}Cached tokens are included in the input count.</Quiet>}

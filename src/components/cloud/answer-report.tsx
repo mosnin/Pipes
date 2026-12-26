@@ -107,6 +107,16 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
             <Notice>{error}</Notice>
           </div>
         </Section>}
+        {candidate?.routes && <Section title="Route precision">
+          <div className="cloud-table"><table aria-label="Route precision">
+            <thead><tr><th>Selected route</th><th>Chosen</th><th>Correct</th><th>Precision</th><th>Mean cost</th></tr></thead>
+            <tbody>{[candidate, data.baseline].map((arm, i) => arm?.routes?.map((row) => <tr key={i + "." + row.route}>
+              <td>{row.route}{data.baseline && <small className="block">{i ? "Baseline" : "Candidate"}</small>}</td>
+              <td>{row.selected}</td><td>{row.correct}</td><td>{percent(row.precision)}</td><td>{cost(row.meanCostMicros)}</td>
+            </tr>))}</tbody>
+          </table></div>
+          <Quiet>Of the completed trials that chose each route, how often did it match the reference? Repeated trials count separately. Failed or canceled projects are reported below.</Quiet>
+        </Section>}
         <Comparison result={data} />
         <CaseGrid result={data} />
       </div>

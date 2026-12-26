@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { pathsOf } from "./paths";
 import { wilson } from "@/domain/evals/estimators";
 import { canonicalJson } from "@/domain/runs/version";
 import { attemptsFor, CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
@@ -8,7 +9,7 @@ import type { Version } from "./records";
 export const CASE_LIMIT = 64;
 export const TRIAL_LIMIT = 120;
 export const GRADER = "answer.v1";
-export const graders = ["text", "label", "number", "json"] as const;
+export const graders = ["text", "label", "number", "json", "route"] as const;
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
 const task = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/);
 export const benchmarkSchema = z.strictObject({
@@ -59,6 +60,7 @@ export function matches(rule: Rule, actual: string, expected: string): boolean {
   const a = actual.trim(), b = expected.trim();
   if (!a || !b) return false;
   switch (rule.grader) {
+    case "route": return task.safeParse(a).success && a === b;
     case "text": return a === b;
     case "label": return a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
     case "json": {
@@ -90,12 +92,22 @@ export function maximumCost(plan: Plan) {
 }
 export const testable = (plan: Plan) => plan.tasks.every((t) => t.kind !== "workflow" && t.effect === "read") && plan.tasks.some((t) => t.kind === "agent");
 
+export function eligibleOutputs(plan: Plan, grader: BenchmarkSpec["grader"]) {
+  const skipped = new Set(pathsOf(plan).flatMap((p) => p.skipped));
+  return plan.tasks.filter((t) => t.kind === "agent" && !skipped.has(t.id) && (grader !== "route" || t.routes));
+}
+
 export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; createdAt: number; source: BenchmarkInfo["source"] }, candidate: Version, baseline?: Version): Benchmark {
   const { cases, ...design } = spec;
   function check(v: Version | undefined, id: string, output?: string) {
     if (!v || v.id !== id || v.state !== "published" || !testable(v.plan))
       invalid("Choose a published system with read-only agent tasks and optional human approvals.");
     if (!v.plan.tasks.some((t) => t.id === output && t.kind === "agent")) invalid("Select the agent task that produces the answer.");
+    const selected = eligibleOutputs(v.plan, spec.grader).find((t) => t.id === output);
+    if (!selected) invalid(spec.grader === "route" ? "Choose a decision that runs on every path." : "Choose an output that runs on every path.");
+    if (spec.grader === "route" && cases.some((row) => !selected.routes?.includes(row.expected))) {
+      invalid("Each expected route must be declared by every selected decision.");
+    }
     return maximumCost(v.plan);
   }
   const cost = check(candidate, spec.version, spec.output) + (spec.baseline ? check(baseline, spec.baseline, spec.baselineOutput) : 0);
@@ -118,19 +130,23 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
   const { slot } = p.trial!;
   const completed = p.state === "completed", closed = completed || p.state === "failed" || p.state === "canceled";
   let pass = false;
+  let route: string | undefined;
   if (completed) {
     if (!suite || p.trial!.benchmark !== suite.info.id) invalid("Missing grading rule.");
     const { version, index, output } = assignment(suite.info, slot);
     const row = suite.cases[index];
     if (p.version !== version || p.input !== row.input) invalid("The project does not match its registered case.");
-    pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
+    if (suite.info.grader === "route") {
+      route = p.work[output]?.route;
+      pass = matches(suite.info, route ?? "", row.expected);
+    } else pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
   }
   const usage = combineMeters(...Object.values(p.work).map((w) => w.usage));
   const cost = capacity(p, plan);
   return { slot, project: p.id, state: p.state, closed, costMicros: cost.spent, reserved: cost.reserved,
     elapsedMs: Math.max(0, (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt),
     ...(usage.receipts ? { usage } : {}),
-    ...(closed ? { pass } : {}) };
+    ...(route ? { route } : {}), ...(closed ? { pass } : {}) };
 }
 export type Observation = ReturnType<typeof observeTrial>;
 
@@ -164,7 +180,14 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
     const consistent = counts.filter((n) => n === info.repetitions).length;
     const times = rows.map((o) => o.elapsedMs).sort((a, b) => a - b);
     const costMicros = rows.reduce((n, o) => n + o.costMicros, 0);
-    return { attempts: results.length, passed, consistent, passAll: wilson(consistent, info.cases), counts,
+    // Group only observed choices from completed projects. Expected labels stay in the private suite.
+    const routes = info.grader === "route" ? [...new Set(rows.flatMap((r) => r.route ? [r.route] : []))].sort().map((route) => {
+      const taken = rows.filter((r) => r.route === route);
+      const correct = taken.filter((r) => r.pass).length;
+      return { route, selected: taken.length, correct, precision: correct / taken.length,
+        meanCostMicros: Math.round(taken.reduce((n, r) => n + r.costMicros, 0) / taken.length) };
+    }) : undefined;
+    return { ...(routes ? { routes } : {}), attempts: results.length, passed, consistent, passAll: wilson(consistent, info.cases), counts,
       p95Ms: times[Math.ceil(times.length * 0.95) - 1], costMicros,
       costPerPassMicros: passed ? Math.round(costMicros / passed) : null,
       usage: combineMeters(...rows.map((r) => r.usage)),

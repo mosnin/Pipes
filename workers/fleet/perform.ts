@@ -2,10 +2,10 @@ import { bounded, bytes, integer, object, readJson, Stop, type Data, type Env, t
 
 export type Packet = Data & {
   taskId: string; attempt: number; effect: "read"; until: number; costLimitMicros: number;
-  role: string; instructions: string; skills: string[];
+  role: string; instructions: string; skills: string[]; routes?: string[];
 };
 type Tokens = { inputTokens: number; outputTokens: number; cachedTokens?: number };
-export type Receipt = { success: boolean; result: string; costMicros: number; usage?: Tokens };
+export type Receipt = { route?: string; success: boolean; result: string; costMicros: number; usage?: Tokens };
 function tokens(inputTokens: unknown, outputTokens: unknown, cachedTokens: unknown): Tokens | undefined {
   if (!integer(inputTokens, 0, 10000000) || !integer(outputTokens, 0, 10000000)) return;
   return { inputTokens, outputTokens, ...(integer(cachedTokens, 0, inputTokens) ? { cachedTokens } : {}) };
@@ -45,7 +45,7 @@ export async function perform(env: Env, send: Net, work: Packet, procedures: Dat
   const limits = config(env);
   const cap = Math.min(limits.cap, work.costLimitMicros);
   const input = JSON.stringify({ task: {
-    role: work.role, goal: work.goal, instructions: work.instructions, doneWhen: work.doneWhen, input: work.input, inputs: work.inputs
+    role: work.role, goal: work.goal, instructions: work.instructions, doneWhen: work.doneWhen, input: work.input, inputs: work.inputs, routes: work.routes
   }, procedures });
   if (bytes(input) > limits.maxBytes) return refused("Task context exceeds the worker limit. Reduce inputs or use references.");
   if (looksSensitive(input)) return refused("Potentially sensitive context withheld. Request a redacted input.");
@@ -56,6 +56,7 @@ export async function perform(env: Env, send: Net, work: Packet, procedures: Dat
   let counts: Tokens | undefined;
   try {
     let receipt: Data;
+    const routes = work.routes;
     if (env.PERFORMER) {
       // A service binding cannot be supplied from a user request or task. The receiver must honor the ceiling.
       const result = await env.PERFORMER.fetch(new Request("https://performer.internal/execute", {
@@ -77,10 +78,12 @@ export async function perform(env: Env, send: Net, work: Packet, procedures: Dat
       const r = await send(new Request("https://api.openai.com/v1/responses", {
         method: "POST", redirect: "error", signal: AbortSignal.timeout(timeout),
         headers: { "content-type": "application/json", authorization: "Bearer " + env.OPENAI_API_KEY, "x-client-request-id": executionId },
-        body: JSON.stringify({ model: env.OPENAI_MODEL, instructions: INSTRUCTIONS, input, store: false, max_output_tokens: maxOutput,
+        body: JSON.stringify({ model: env.OPENAI_MODEL,
+          instructions: INSTRUCTIONS + (routes ? " On success choose exactly one of task.routes. On failure return null for route." : ""), input, store: false, max_output_tokens: maxOutput,
           text: { format: { type: "json_schema", name: "task_receipt", strict: true,
-            schema: { type: "object", additionalProperties: false, required: ["success", "result"],
-              properties: { success: { type: "boolean" }, result: { type: "string" } } } } } })
+            schema: { type: "object", additionalProperties: false, required: routes ? ["success", "result", "route"] : ["success", "result"],
+              properties: { success: { type: "boolean" }, result: { type: "string" },
+                ...(routes ? { route: { type: ["string", "null"], enum: [...routes, null] } } : {}) } } } } })
       }));
       if (r.status === 429) return refused("Provider rate limit. Back off before dispatching more work.");
       if (!r.ok) return uncertain();
@@ -96,12 +99,15 @@ export async function perform(env: Env, send: Net, work: Packet, procedures: Dat
       if (response.status !== "completed" || !block || typeof block.text !== "string") return { ...refused("Provider returned no complete answer.", costMicros), usage: counts };
       const value: unknown = JSON.parse(block.text);
       if (!object(value)) return { ...refused("Invalid response from provider.", costMicros), usage: counts };
-      receipt = { success: value.success, result: value.result, costMicros };
+      receipt = { success: value.success, result: value.result, route: value.route, costMicros };
     }
     if (!valid(receipt, cap)) return uncertain();
     const metering = counts ? { usage: counts } : {};
     if (looksSensitive(receipt.result)) return { ...refused("Possible secret withheld from the shared result.", receipt.costMicros), ...metering };
-    return { success: receipt.success, costMicros: receipt.costMicros, result: receipt.result.trim(), ...metering };
+    if (routes && receipt.success && (!receipt.route || !routes.includes(receipt.route))) {
+      return { ...refused("The worker did not choose a declared route.", receipt.costMicros), ...metering };
+    }
+    return { ...(routes && receipt.success ? { route: receipt.route } : {}), success: receipt.success, costMicros: receipt.costMicros, result: receipt.result.trim(), ...metering };
   } catch {
     return uncertain();
   }

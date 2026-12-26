@@ -1,5 +1,7 @@
 "use client";
 
+import { pathsOf } from "@/domain/cloud/paths";
+import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Plan, Task } from "@/domain/cloud/plan";
@@ -34,19 +36,28 @@ export function taskType(t: Task) {
 export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"graph" | "list">("graph");
-  const [scale, setScale] = useState(1);
+  const [zoom, setScale] = useState<number | null>(null);
+  const [pathKey, setPath] = useState("all");
+  const paths = useMemo(() => pathsOf(plan), [plan]);
+  const selection = !project && pathKey !== "all" ? paths[Number(pathKey)] : undefined;
+  const decisions = new Map(selection?.decisions.map(({ task, route }) => [task, route]));
+  const skipped = new Set(project ? plan.tasks.filter((t) => project.work[t.id].phase === "skipped").map((t) => t.id) : selection?.skipped);
   const [width, setWidth] = useState(800);
   const rows = useMemo(() => levels(plan), [plan]);
   const maxWidth = Math.max(...rows.map((row) => row.length));
   const critical = Math.max(...rankTasks(plan).values());
   const horizontal = rows.length * 200 <= width && maxWidth < 7 && rows.length >= 3;
   const narrow = width < 460;
-  const card = horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
+  const compact = narrow && paths.length > 1 && maxWidth === 3;
+  const card = compact ? Math.max(116, Math.floor((width - 40) / 3)) : horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
     : narrow ? Math.min(174, Math.max(134, Math.floor((width - 36) / 2))) : 190;
-  const height = 72;
-  const gap = narrow ? 12 : 25;
+  const routed = paths.length > 1;
+  const height = compact ? 99 : routed ? 89 : 72;
+  const gap = compact ? 8 : narrow ? 12 : 25;
   const w = horizontal ? 40 + rows.length * (card + 48) - 48 : 24 + maxWidth * (card + gap) - gap;
   const h = horizontal ? 48 + maxWidth * (height + 32) - 32 : 52 + rows.length * (height + 36) - 36;
+  const fit = Math.min(1, Math.max(0.4, Math.floor(100 * width / w) / 100));
+  const scale = zoom ?? (routed ? fit : 1);
   const positions = new Map(rows.flatMap((row, i) => row.map((task, k) => {
     const shift = k - (row.length - 1) / 2;
     return [task.id, {
@@ -82,8 +93,12 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
   return <div className="plan-graph" ref={area}>
     <div className="cloud-bar">
       <Modes label="Dependency view" value={mode} onSelect={setMode} choices={[[ "graph", "Graph" ], [ "list", "Tasks" ]]} />
+      {routed && !project && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
+          value={selection ? pathKey : "all"} onValueChange={setPath} options={[{ value: "all", label: "All " + paths.length + " paths" },
+            ...paths.map((p, i) => ({ value: String(i), label: (i + 1) + " / " + p.decisions.map((d) => d.route).join(" → ") }))]} /></div>}
       <div className="cloud-actions">
         {mode === "graph" && <>
+          {w > width && <Action onClick={() => setScale(fit)}>Fit</Action>}
           <Action aria-label="Zoom out" disabled={scale <= 0.4} onClick={() => setScale(Math.max(0.4, scale - 0.15))}><Subtract /></Action>
           <SurfaceButton type="button" surface="zoom" title="Reset zoom" aria-label="Reset zoom" onClick={() => setScale(1)}>{Math.round(scale * 100)}%</SurfaceButton>
           <Action aria-label="Zoom in" disabled={scale >= 1.6} onClick={() => setScale(Math.min(1.6, scale + 0.15))}><Add /></Action>
@@ -97,16 +112,21 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
           <div className="plan-layout" style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>
             <svg viewBox={"0 0 " + w + " " + h} width={w} height={h} aria-hidden>
               {plan.tasks.flatMap((task) => task.needs.map((id) => <path key={id + "." + task.id}
-                className={id === selected || task.id === selected ? "active" : undefined} d={draw(id, task.id)} />))}
+                data-inactive={skipped.has(id) || skipped.has(task.id)} data-conditional={task.when?.task === id}
+                className={id === selected || task.id === selected || (selection && !skipped.has(task.id) && !skipped.has(id)) ? "active" : undefined} d={draw(id, task.id)} />))}
             </svg>
             {plan.tasks.map((task) => {
               const pos = positions.get(task.id)!;
               const state = stateFor(task);
+              const route = project?.work[task.id]?.route ?? decisions.get(task.id);
+              const detail = task.routes ? (route ? "Chose " + route : task.routes.length + " routes") :
+                task.when ? "If " + task.when.route : task.merge ? "Merge 1 of " + task.merge.length : "";
               return <SurfaceButton type="button" key={task.id} onClick={() => pick(task.id)} title={task.title + " / " + (task.needs.join(", ") || "Starts immediately")}
-                aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
+                data-compact={compact} data-inactive={skipped.has(task.id)} aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
                 style={{ left: pos.x, top: pos.y, width: card, height }}>
                 <span><i aria-hidden /><span className="truncate">{taskType(task)}</span>{state && <State value={state} />}</span>
                 <b>{task.title}</b>
+                {detail && <small className="block truncate">{detail}</small>}
               </SurfaceButton>;
             })}
           </div>
@@ -116,10 +136,14 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
         <table><thead><tr><th>Task</th><th>Performer</th><th>Needs</th><th>{project ? "Status" : "Cost cap"}</th></tr></thead>
           <tbody>{plan.tasks.map((t) => <tr key={t.id} data-selected={t.id === selected}>
             <td><SurfaceButton type="button" surface="link" onClick={() => pick(t.id)}>{t.title}</SurfaceButton><small className="summary">{t.id}</small></td>
-            <td>{taskType(t)}</td><td>{t.needs.join(", ") || "None"}</td>
-            <td>{project ? <State value={stateFor(t)!} /> : cost(t.costMicros)}</td></tr>)}</tbody></table>
+            <td>{taskType(t)}</td><td>{t.needs.join(", ") || "None"}
+              {t.when && <small className="block">If {t.when.route}</small>}
+              {t.merge && <small className="block">Merge one of {t.merge.length}</small>}
+              {t.routes && <small className="block">{t.routes.join(" / ")}</small>}</td>
+            <td>{project ? <State value={stateFor(t)!} /> : skipped.has(t.id) ? "Skipped" : cost(t.costMicros)}</td></tr>)}</tbody></table>
       </div>}
-    <div className="cloud-bar"><small>{plan.tasks.length} tasks / {rows.length} stages</small><small>Critical path {duration(critical)}</small></div>
+    <div className="cloud-bar"><small>{plan.tasks.length} tasks / {rows.length} stages{skipped.size ? " / " + skipped.size + " skipped" : ""}</small>
+      <small>{routed ? paths.length + " possible paths" : "Critical path " + duration(critical)}</small></div>
     {onAdd && <Quiet>Select a task to edit its inputs, limits and dependencies.</Quiet>}
   </div>;
 }
@@ -128,6 +152,9 @@ export function TaskDetail({ task }: { task: Task }) {
   return <div className="grid gap-3">
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
     {task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
+    {task.routes && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
+    {task.when && <p><small className="block">Run when</small>{task.when.task} chooses {task.when.route}</p>}
+    {task.merge && <p><small className="block">Use one active input</small>{task.merge.join(" / ")}</p>}
     {task.doneWhen && <p><small className="block">Acceptance criteria</small>{task.doneWhen}</p>}
     {task.skills.length > 0 && <p><small className="block">Skills</small>{task.skills.join(", ")}</p>}
   </div>;

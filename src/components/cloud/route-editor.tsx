@@ -1,0 +1,65 @@
+"use client";
+
+import { useState } from "react";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import { branch } from "@/domain/cloud/branch";
+import type { Task, Plan } from "@/domain/cloud/plan";
+import { Action, InputGroup, Notice } from "./ui";
+
+export function RouteEditor({ task, plan, patch, apply }: {
+  task: Task; plan: Plan; patch: (change: Partial<Task>) => void; apply: (next: Plan) => void;
+}) {
+  const [labels, setLabels] = useState(task.routes?.join(", ") ?? "");
+  const [error, setError] = useState("");
+  const needs = plan.tasks.filter((t) => task.needs.includes(t.id));
+  const options = needs.flatMap((t) => (t.routes ?? []).map((r) => ({ value: t.id + "." + r, label: t.title + " / " + r })));
+  const read = task.kind === "agent" && task.effect === "read";
+  const hasRouting = plan.tasks.some((t) => t.routes);
+  if (!read && !options.length && !(hasRouting && needs.length > 1) && !task.routes) return null;
+  const update = () => {
+    try {
+      const routes = labels.split(",").map((s) => s.trim());
+      apply(branch(plan, task.id, routes));
+      setLabels(routes.join(", "));
+      setError("");
+    } catch (e) { setError(e instanceof Error ? e.message : "Check the route names."); }
+  };
+  return <details open={task.routes || task.when || task.merge ? true : undefined}>
+    <summary>Branching and merges</summary>
+    <div className="cloud-form">
+      {options.length > 0 && <InputGroup label="Run when">
+        <Select size="sm" aria-label="Run when" value={task.when ? task.when.task + "." + task.when.route : "always"}
+          onValueChange={(choice) => {
+            const [source, route] = choice.split(".");
+            patch({ when: choice === "always" ? undefined : { task: source, route } });
+          }} options={[{ value: "always", label: "All requirements are met" }, ...options]} />
+      </InputGroup>}
+      {hasRouting && needs.length > 1 && <fieldset className="cloud-checks">
+        <legend className="cloud-legend mb-2">Merge mutually exclusive inputs</legend>
+        {needs.filter((t) => task.when?.task !== t.id).map((t) => <label key={t.id}>
+          <Input type="checkbox" density="compact" checked={!!task.merge?.includes(t.id)} onChange={(e) => {
+            const merge = e.target.checked ? [...(task.merge ?? []), t.id] : task.merge?.filter((id) => id !== t.id);
+            patch({ merge: merge?.length ? merge : undefined });
+          }} />
+          <span>{t.title}</span>
+        </label>)}
+        <small>Exactly one checked input must finish. Unchecked dependencies are all required.</small>
+      </fieldset>}
+      {read && <>
+        <InputGroup label="Route names" description={task.routes ?
+          "Rename routes in order. Connected tasks follow the new names." :
+          "Enter 2–8 names separated by commas. Start with a letter. Use letters, digits, hyphens or underscores."}>
+          <Input density="compact" maxLength={400} placeholder="standard, exception" value={labels} onChange={(e) => setLabels(e.target.value)} />
+        </InputGroup>
+        {!task.routes && <small>Creates one task per route and a merge. Existing dependents receive the merged result.</small>}
+        <Notice>{error}</Notice>
+        <div className="cloud-actions">
+          <Action disabled={!labels.trim() || labels === task.routes?.join(", ")} onClick={update}>
+            {task.routes ? "Rename routes" : "Create branches"}
+          </Action>
+        </div>
+      </>}
+    </div>
+  </details>;
+}

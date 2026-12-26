@@ -93,6 +93,7 @@ export async function learn(v: Version, rows: Outcome[], more = false): Promise<
     return { study: { ...base, state, reason } };
   }
   if (v.state !== "published") return stop("blocked", "Select a published version.");
+  if (plan.tasks.some((t) => t.routes)) return stop("blocked", "This version has conditional paths. Review the evidence for each path separately.");
   if (plan.tasks.some((t) => t.kind !== "agent" || t.effect !== "read"))
     return stop("blocked", "Replay supports read-only agent tasks. Workflows, approvals and external actions keep their existing schedule.");
   if (plan.policy.parallelism === 1 || plan.tasks.length <= plan.policy.parallelism)

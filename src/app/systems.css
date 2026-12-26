@@ -128,6 +128,16 @@
 .plan-layout svg .active { stroke:var(--text-secondary); }
 .plan-node { position:absolute; background:var(--surface-object); border:1px solid var(--line-border); border-radius:10px; padding:7px 11px; text-align:left; }
 .plan-node:hover { border-color:var(--line-strong); }
+.plan-node > small { margin-top:3px; font-size:10.5px; }
+.plan-layout path[data-conditional=true] { stroke-dasharray:4 3; }
+.plan-layout path[data-inactive=true] { stroke:var(--line-hairline); }
+.plan-node[data-inactive=true]:not(:hover,[aria-pressed=true]) { background:var(--surface-canvas); border-style:dashed; color:var(--text-tertiary); }
+.plan-node[data-inactive=true] > span > i { background:var(--text-tertiary); }
+.cloud .plan-path-select { width:clamp(154px, 22cqi, 200px); margin-left:auto; }
+.plan-node[data-compact=true] { padding-inline:7px; }
+.plan-node[data-compact=true] > span { gap:4px; }
+.plan-node[data-compact=true] b { -webkit-line-clamp:3; font-size:11.5px; line-height:14px; }
+.plan-node[data-compact=true] .cloud-state { font-size:9.5px; }
 .plan-node[aria-pressed=true] { border-color:var(--text-secondary); }
 .plan-node > span { font-size:10.5px; color:var(--text-secondary); display:flex; align-items:center; gap:6px; }
 .plan-node > span > i { display:block; width:6px; height:6px; flex:none; border-radius:1.5px; background:var(--workflow-agent); }

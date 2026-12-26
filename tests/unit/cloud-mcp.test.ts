@@ -280,3 +280,38 @@ it("minimizes schedule evidence and checks explicit scopes and snapshot binding 
   await versions.review(ctx, draft.version, "publish", draft.evaluation.id);
   expect((await versions.version(ctx, draft.version)).state).toEqual("published");
 });
+
+it("builds a routed project through MCP and dispatches only the selected branch to the fleet", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const input = examples["Support routing"];
+  const { version } = await rpc(token, "draft_system", input);
+  const system = await rpc(token, "get_system", { version });
+  expect(system.tasks[0].routes).toEqual(["billing", "technical", "unclear"]);
+  expect(system.tasks[1].when).toEqual({ task: "triage", route: "billing" });
+  const evaluation = await rpc(token, "evaluate_system", { version });
+  expect(evaluation).toMatchObject({ paths: 3, held: [] });
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version, input: "Software failure", key: "triage-1" });
+  const worker = await services.protocol.createToken(ctx, { name: "Worker", capabilities: ["runs:read", "runs:write", "systems:read"] });
+  const processed: string[] = [];
+  for (const role of ["Triage", "Billing", "Support", "Writer"]) {
+    const env = { DISPATCH_SECRET: "d".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: role,
+      PERFORMER: { fetch: async (req: Request) => {
+        const { task } = await req.json();
+        processed.push(task.role);
+        if (role === "Triage") expect(task.routes).toEqual(system.tasks[0].routes);
+        if (role === "Writer") expect(task.inputs).toEqual([{ id: "diagnose", output: "Support result" }]);
+        return Response.json({ result: role + " result", success: true, costMicros: 200, ...(role === "Triage" && { route: "technical" }) });
+      } } };
+    const req = new Request("https://worker.test/v1/dispatch", { method: "POST", headers: headers(env.DISPATCH_SECRET),
+      body: JSON.stringify({ project, key: "wave-" + role, count: 1 }) });
+    const receipt = await (await handle(req, env, POST)).json();
+    if (role !== "Billing") expect(receipt.items?.[0].status).toBe("reported");
+  }
+  expect(processed).toEqual(["Triage", "Support", "Writer"]);
+  expect(await rpc(token, "get_project", { project })).toMatchObject({ completed: 3, skipped: 2, spent: 600 });
+  expect(await rpc(token, "get_project", { project, taskId: "triage" })).toMatchObject({ route: "technical" });
+  expect(await rpc(token, "measure_system", { version })).toMatchObject({ unresolvedPaths: 0, pathCount: 3, pathsSeen: 1,
+    paths: [{ decisions: [{ task: "triage", route: "technical" }], seen: 1, completed: 1, meanCostMicros: 600 }] });
+}, 30000);

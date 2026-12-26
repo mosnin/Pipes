@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
 import { attemptsFor, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
 
-export type TaskPhase = "pending" | "leased" | "waiting" | "uncertain" | "done" | "failed" | "rejected";
+export type TaskPhase = "pending" | "leased" | "waiting" | "uncertain" | "done" | "failed" | "rejected" | "skipped";
 const tokenCount = z.number().int().min(0).max(10000000);
 export const usageSchema = z.strictObject({ inputTokens: tokenCount, outputTokens: tokenCount, cachedTokens: tokenCount.optional() })
   .refine((v) => (v.cachedTokens ?? 0) <= v.inputTokens, "Cached tokens cannot exceed input tokens.");
@@ -21,6 +22,7 @@ export function combineMeters(...meters: (Meter | undefined)[]): Meter {
 }
 
 export type WorkState = {
+  route?: string;
   usage?: Meter;
   phase: TaskPhase;
   attempt: number;
@@ -64,7 +66,7 @@ const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
-  z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), usage: usageSchema.optional() }),
+  z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
   z.strictObject({ op: z.literal("reconcile"), ...taskFields, result, costMicros: money, outcome: z.enum(["confirmed", "not_performed", "failed"]) }),
   z.strictObject({ op: z.literal("pause") }),
@@ -86,22 +88,24 @@ export function startProject(input: { id: string; version: string; input: string
 }
 
 const terminal = (project: Project) => ["completed", "canceled", "failed"].includes(project.state);
-export const isReady = (p: Project, t: Task) => p.work[t.id]?.phase === "pending" && t.needs.every((id) => p.work[id].phase === "done");
+export const isReady = (p: Project, t: Task) => p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
 export function capacity(p: Project, plan: Plan) {
   let spent = 0;
   let reserved = 0;
   let active = 0;
   let completed = 0;
+  let skipped = 0;
   for (const task of plan.tasks) {
     const item = p.work[task.id];
     spent += item.charged;
     if (item.phase === "done") completed++;
+    if (item.phase === "skipped") skipped++;
     if (["leased", "waiting", "uncertain"].includes(item.phase)) {
       reserved += task.costMicros;
       active++;
     }
   }
-  return { spent, reserved, remaining: plan.policy.budgetMicros - spent - reserved, active, completed, total: plan.tasks.length };
+  return { spent, reserved, remaining: plan.policy.budgetMicros - spent - reserved, active, completed, ...(skipped ? { skipped } : {}), total: plan.tasks.length };
 }
 
 export function status(p: Project, plan: Plan, at: number) {
@@ -165,10 +169,19 @@ export function advanceClock(p: Project, { at, plan }: Context): Change[] {
   return changes;
 }
 
-export function finalize(p: Project, plan: Plan) {
+export function finalize(p: Project, plan: Plan, changes?: Change[]) {
   if (terminal(p)) return;
+  // One topological pass propagates a decision through every dependent task.
+  // No lease, cost, output or synthetic success is generated for an inactive branch.
+  if (plan.tasks.some((t) => t.when)) for (const task of plan.tasks) {
+    const step = p.work[task.id];
+    if (step.phase === "pending" && gate(task, p.work) === "skipped") {
+      step.phase = "skipped";
+      changes?.push({ type: "skipped", taskId: task.id });
+    }
+  }
   const totals = capacity(p, plan);
-  if (totals.completed === plan.tasks.length) {
+  if (totals.completed + (totals.skipped ?? 0) === plan.tasks.length) {
     p.state = "completed";
     delete p.reason;
   } else if (totals.active === 0 && !plan.tasks.some((t) => isReady(p, t) && (t.kind === "approval" || t.costMicros <= totals.remaining))) {
@@ -270,6 +283,10 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     return { type: "renewed", taskId: task.id, attempt: item.attempt };
   }
   if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
+  if (task.routes && cmd.success) {
+    if (!cmd.route || !task.routes.includes(cmd.route)) conflict("Choose one of this task’s declared routes.");
+    item.route = cmd.route;
+  } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
   const metering = cmd.usage ? { usage: cmd.usage } : {};
   if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
   if (!cmd.success && task.effect === "external") {

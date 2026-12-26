@@ -42,6 +42,7 @@ export function acknowledge(directory: Directory, env: AdmetosEnvelope, status: 
 
 function cardState(p: Project, item: WorkState) {
   if (item.phase === "done") return "done";
+  if (item.phase === "skipped") return "canceled";
   if (p.state === "canceled" || p.state === "failed") return "canceled";
   return item.phase === "pending" ? "open" : "active";
 }

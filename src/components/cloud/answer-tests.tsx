@@ -5,13 +5,13 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { Overview } from "@/domain/cloud/overview";
 import type { Version } from "@/domain/cloud/records";
-import { CASE_LIMIT, TRIAL_LIMIT, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
 import { useAction, useCloud, useRecord } from "./data";
 import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, InputGroup, Jump, Loading, Notice, Quiet, Section, short, time } from "./ui";
 
 const home = "/evaluations?view=answers";
 const page = (id: string) => "/evaluations?benchmark=" + id;
-const names = { text: "Exact text", label: "Label, ignore case", number: "Number", json: "JSON value" };
+const names = { route: "Selected route", text: "Exact text", label: "Label, ignore case", number: "Number", json: "JSON value" };
 const label = (version: string, data: Overview) => (data.versions.find((v) => v.id === version)?.name ?? "System") + " / " + short(version);
 
 export function AnswerTests({ data }: { data: Overview }) {
@@ -42,14 +42,14 @@ export function AnswerTests({ data }: { data: Overview }) {
   </>;
 }
 
-function PickOutput({ version, value, change, label }: { version?: Version; value: string; change: (v: string) => void; label: string }) {
+function PickOutput({ version, value, change, label, grader }: { grader: BenchmarkSpec["grader"]; version?: Version; value: string; change: (v: string) => void; label: string }) {
   if (!version || !testable(version.plan)) return null;
   return <InputGroup label={label}><Select size="sm" aria-label={label} value={value} onValueChange={change}
-    options={version.plan.tasks.filter((t) => t.kind === "agent").map((t) => ({ value: t.id, label: t.title }))} /></InputGroup>;
+    options={eligibleOutputs(version.plan, grader).map((t) => ({ value: t.id, label: t.title }))} /></InputGroup>;
 }
 
-function defaultTask(v?: Version) {
-  return v?.plan.tasks.filter((t) => t.kind === "agent").at(-1)?.id ?? "";
+function defaultTask(v: Version | undefined, grader: BenchmarkSpec["grader"]) {
+  return v ? eligibleOutputs(v.plan, grader).at(-1)?.id ?? "" : "";
 }
 
 export function NewAnswerTest({ data }: { data: Overview }) {
@@ -69,15 +69,19 @@ export function NewAnswerTest({ data }: { data: Overview }) {
   const [importError, setImportError] = useState("");
   const candidate = useRecord("version", version);
   const control = useRecord("version", baseline);
-  const output = task || defaultTask(candidate.data);
-  const baselineOutput = otherTask || defaultTask(control.data);
+  const output = task || defaultTask(candidate.data, grader);
+  const baselineOutput = otherTask || defaultTask(control.data, grader);
+  const routes = grader === "route" ? candidate.data?.plan.tasks.find((t) => t.id === output)?.routes : undefined;
   const count = cases.length * repetitions;
   const total = count * (baseline ? 2 : 1);
   const cap = count * ((candidate.data ? maximumCost(candidate.data.plan) : 0) + (control.data ? maximumCost(control.data.plan) : 0));
   const unavailable = candidate.data && !testable(candidate.data.plan) || control.data && !testable(control.data.plan);
   const incomplete = !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
   const checks = new Set(cases.map((c) => c.input.trim()));
-  const problem = unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
+  const problem = grader === "route" && candidate.data && (!routes || (baseline && control.data && !baselineOutput))
+    ? "Choose a version with a decision on every path." :
+    routes && cases.some((c) => c.expected.trim() && !routes.includes(c.expected.trim()))
+      ? "Choose a declared route name for each case." : unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
     ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : "";
   const update = (i: number, change: Partial<BenchmarkSpec["cases"][number]>) => {
     clear();
@@ -112,11 +116,12 @@ export function NewAnswerTest({ data }: { data: Overview }) {
           <div className="test-pair">
             <InputGroup label="Version"><Select size="sm" aria-label="Version" value={version} options={options}
               onValueChange={(v) => { setVersion(v); setTask(""); if (v === baseline) { setBaseline(""); setOtherTask(""); } }} /></InputGroup>
-            <PickOutput label="Answer task" version={candidate.data} value={output} change={setTask} />
+            <PickOutput grader={grader} label="Answer task" version={candidate.data} value={output} change={setTask} />
             <InputGroup label="Baseline"><Select size="sm" aria-label="Baseline" value={baseline} onValueChange={(v) => { setBaseline(v); setOtherTask(""); }}
               options={[{ value: "", label: "No comparison" }, ...options.filter((v) => v.value !== version)]} /></InputGroup>
-            <PickOutput label="Baseline answer task" version={control.data} value={baselineOutput} change={setOtherTask} />
+            <PickOutput grader={grader} label="Baseline answer task" version={control.data} value={baselineOutput} change={setOtherTask} />
           </div>
+          {routes && <small>Grade the selected route. Enter the exact label for each case. Available routes are {routes.join(", ")}.</small>}
           <Notice>{candidate.error?.message ?? control.error?.message}</Notice>
         </div>
         <Section title={"Cases / " + cases.length} actions={<Action disabled={cases.length === CASE_LIMIT}
@@ -125,8 +130,11 @@ export function NewAnswerTest({ data }: { data: Overview }) {
             <small>{i + 1}</small>
             <InputGroup label="Input"><Textarea density="compact" rows={2} aria-label={"Input " + (i + 1)} required maxLength={16384}
               value={item.input} onChange={(e) => update(i, { input: e.target.value })} /></InputGroup>
-            <InputGroup label="Expected answer"><Textarea density="compact" rows={2} aria-label={"Expected answer " + (i + 1)} required maxLength={2048}
-              value={item.expected} onChange={(e) => update(i, { expected: e.target.value })} /></InputGroup>
+            <InputGroup label={routes ? "Expected route" : "Expected answer"}>{routes ?
+              <Select size="sm" placeholder="Choose a route" aria-label={"Expected route " + (i + 1)} value={item.expected}
+                options={routes.map((value) => ({ value, label: value }))} onValueChange={(value) => update(i, { expected: value })} />
+              : <Textarea density="compact" rows={2} aria-label={"Expected answer " + (i + 1)} required maxLength={2048}
+              value={item.expected} onChange={(e) => update(i, { expected: e.target.value })} />}</InputGroup>
             <Action aria-label={"Remove case " + (i + 1)} disabled={cases.length === 1} onClick={() => setCases(cases.filter((_, j) => i !== j))}>Remove</Action>
           </div>)}
           <details className="cloud-pad"><summary>Import cases</summary><div className="cloud-form pt-3">
@@ -141,7 +149,7 @@ export function NewAnswerTest({ data }: { data: Overview }) {
       </div>
       <aside className="cloud-panel">
         <h2>Grading</h2>
-        <InputGroup label="Match"><Select size="sm" aria-label="Match" value={grader} onValueChange={(v) => setGrader(v as BenchmarkSpec["grader"])}
+        <InputGroup label="Match"><Select size="sm" aria-label="Match" value={grader} onValueChange={(v) => { setGrader(v as BenchmarkSpec["grader"]); setTask(""); setOtherTask(""); clear(); }}
           options={graders.map((g) => ({ value: g, label: names[g] }))} /></InputGroup>
         {grader === "number" && <InputGroup label="Absolute tolerance"><Input density="compact" type="number" min={0} step="any" value={tolerance} required onChange={(e) => setTolerance(e.target.value)} /></InputGroup>}
         <InputGroup label="Repetitions per case"><Select size="sm" aria-label="Repetitions per case" value={String(repetitions)}
