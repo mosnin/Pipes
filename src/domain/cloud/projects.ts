@@ -6,59 +6,24 @@ import { RUN_KIND, runSummaryRow } from "@/domain/runs/service";
 import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
-import { observeTrial, type Benchmark, type Trial } from "./benchmark";
-import { BENCHMARK_KIND, TRIAL_KIND, TRIAL_SUMMARY } from "./kinds";
-import { outcomeOf } from "./evidence";
-import { OUTCOME_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { busy, schedule, stagger } from "./dispatch";
+import type { Benchmark, Trial } from "./benchmark";
+import { BENCHMARK_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND } from "./kinds";
+import { applyCommand, context, summaries, transitions, writes, type ProjectEvent, type Receipt } from "./transaction";
+export type { ProjectEvent, QueueEntry, ReviewEntry } from "./transaction";
 import { projectEvent, workflowEvent } from "./events";
-import { CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
-import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
-  type Change, type Context, type Project } from "./runtime";
+import { CLOUD_LIMITS, parse } from "./plan";
+import { advanceClock, attachedRun, commandSchema, finishChild, startProject,
+  type Command, type Project } from "./runtime";
 
 import { packet, projectInfo, response } from "./records";
 export { projectInfo, type ProjectInfo } from "./records";
 type Inserts = NonNullable<Parameters<DocumentsRepository["commit"]>[0]["inserts"]>;
-export type ProjectEvent = {
-  projectId: string; rev: number; at: number; actor: string; actorType: AppContext["actorType"];
-  changes: Change[]; state: Project["state"];
-};
-type Receipt = { digest: string; rev: number; change: Change };
 const keySchema = z.string().trim().min(1).max(160);
 const inputSchema = z.string().max(CLOUD_LIMITS.inputs);
 const MAX_ATTEMPTS = 8;
-const context = (ctx: AppContext, plan: Plan, at: number): Context => ({ plan, actor: { type: ctx.actorType, id: ctx.actorId }, at });
-const transitions = (ctx: AppContext, p: Project, changes: Change[]) => ({
-  kind: EVENT_KIND, id: p.id + "." + p.rev, refId: p.id, workspaceId: ctx.workspaceId,
-  data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
-});
-
-export type QueueEntry = { id: string; rev: number; roles: string[]; readRoles?: string[]; nextCheck: number; updatedAt: number };
-export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
-
-function summaries(ctx: AppContext, p: Project, plan: Plan, suite?: Benchmark) {
-  const info = projectInfo(p, plan, p.updatedAt);
-  const base = { id: p.id, workspaceId: ctx.workspaceId };
-  const items: ReviewEntry["items"] = plan.tasks.flatMap((t): ReviewEntry["items"] => {
-    if (info.uncertain.includes(t.id)) return [{ id: t.id, title: t.title, kind: "uncertain" }];
-    if (p.state === "running" && info.reviews.includes(t.id)) return [{ id: t.id, title: t.title, kind: "review" }];
-    return [];
-  });
-  const open = p.state === "running" || p.state === "paused";
-  const eligible = p.state === "running" && info.active < plan.policy.parallelism
-    ? plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining) : [];
-  const roles = [...new Set(eligible.map((t) => t.role))];
-  const readRoles = [...new Set(eligible.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
-  const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
-  return [
-    ...(p.trial ? [{ ...base, kind: TRIAL_KIND, refId: p.trial.benchmark, data: observeTrial(p, plan, suite) }]
-      : open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
-    p.trial ? { ...base, kind: TRIAL_SUMMARY, refId: open ? "open" : "closed", data: info }
-      : { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
-    { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
-      data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
-    { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : roles.length ? "ready" : "waiting",
-      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
-  ];
+function dispatchGuard({ actorId, actorType, userId, workspaceId }: AppContext, requiresOpen: boolean) {
+  return { actorId, actorType, userId, workspaceId, requiresOpen };
 }
 
 export function projects(runtime: Runtime) {
@@ -104,6 +69,7 @@ export function projects(runtime: Runtime) {
     const saved = await repos.documents.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
       guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev },
+      dispatch: dispatchGuard(ctx, true),
       inserts: [transitions(ctx, p, started), ...summaries(ctx, p, release.plan)], events: [projectEvent(p, release.plan, started)]
     });
     if (!saved.ok) {
@@ -122,6 +88,19 @@ export function projects(runtime: Runtime) {
     checkSharedText(cmd);
     const receiptId = await uniqueId("ack", [ctx.workspaceId, id, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
     const digest = await uniqueId("cmd", cmd);
+    if (repos.documents.applyProject) {
+      const { actorId, actorType, workspaceId, userId } = ctx;
+      const applied = await repos.documents.applyProject({ actorId, actorType, workspaceId, userId, project: id, cmd, digest, receiptId, at: now() });
+      if ("error" in applied) throw new RunError(applied.code, applied.error);
+      if ("result" in applied) return applied.result;
+      // A pinned child workflow also requires the run service and its execution rails.
+    }
+    const apply = () => dispatch(ctx, id, cmd, receiptId, digest);
+    // Human stops need not wait behind a burst of agent claims.
+    return cmd.op === "pause" || cmd.op === "cancel" ? apply() : schedule(ctx.workspaceId, id, apply);
+  }
+
+  async function dispatch(ctx: AppContext, id: string, cmd: Command, receiptId: string, digest: string) {
     const receipt = async () => {
       const saved = await repos.documents.get<Receipt>(RECEIPT_KIND, receiptId);
       if (!saved) return null;
@@ -130,12 +109,12 @@ export function projects(runtime: Runtime) {
       return saved.data;
     };
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
-      const before = await get(ctx, id);
+      if (attempt) await stagger(attempt - 1);
+      const [before, existing] = await Promise.all([get(ctx, id), receipt()]);
       const release = await getVersion(ctx, before.version);
       const { plan } = release;
-      const existing = await receipt();
-      if (existing) return response(await get(ctx, id), plan, existing.change, now(), true);
       if (["claim", "resume", "renew", "decide"].includes(cmd.op)) await enabled(ctx);
+      if (existing) return response(await get(ctx, id), plan, existing.change, now(), true);
       const clock = context(ctx, plan, now());
       const p = structuredClone(before);
       const changes = advanceClock(p, clock);
@@ -148,24 +127,16 @@ export function projects(runtime: Runtime) {
           if (finishChild(p, task, plan, clock.at, child)) changes.push({ type: "child_" + child.status, taskId: task.id, costMicros: child.costMicros ?? 0 });
         }
       }
-      finalize(p, plan);
-      const terminal = !["running", "paused"].includes(p.state);
-      if (terminal && !changes.length && cmd.op === "sync") return response(p, plan, { type: "sync" }, clock.at);
-      const change = terminal && changes.length ? changes[changes.length - 1] : transition(p, cmd, clock);
-      if (change.type !== "idle" && change.type !== "busy" && change.type !== "sync" && !changes.includes(change)) changes.push(change);
+      const change = applyCommand(p, cmd, clock, changes);
       if (!changes.length) return response(p, plan, change, clock.at);
-      finalize(p, plan);
-      p.rev++;
-      p.updatedAt = clock.at;
       const task = change.type === "claimed" ? plan.tasks.find((t) => t.id === change.taskId) : null;
-      const ack: Receipt = { digest, change, rev: p.rev };
       const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0]) => {
-        if (new TextEncoder().encode(JSON.stringify(p)).length > 850_000) invalid("Shorten the result and return a reference to the full artifact.");
         const suite = p.trial && p.state === "completed" ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
+        const batch = writes(ctx, p, plan, changes, change, receiptId, digest, suite);
         const saved = await repos.documents.commit({
-          put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: p.version, expectedRev: before.rev, data: p },
-          inserts: [...inserts, ...summaries(ctx, p, plan, suite), transitions(ctx, p, changes), { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: id, data: ack }],
-          events: [projectEvent(p, plan, changes), ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
+          dispatch: dispatchGuard(ctx, ["claim", "resume", "renew", "decide"].includes(cmd.op)),
+          put: batch.put, inserts: [...inserts, ...batch.inserts],
+          events: [...batch.events, ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
         });
         return saved.ok;
       };
@@ -198,7 +169,7 @@ export function projects(runtime: Runtime) {
       }
       return response(p, plan, change, clock.at);
     }
-    throw conflict("Dispatch is busy. Retry with the same command key.");
+    throw busy();
   }
 
   return { start, execute,

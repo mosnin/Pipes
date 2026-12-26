@@ -197,6 +197,8 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Provider-side atomic execution, when the project needs no child workflow runner. */
+  applyProject?(input: import("@/domain/cloud/transaction").DispatchRequest): Promise<import("@/domain/cloud/transaction").DispatchResult>;
   /** Production queues page through the role and deadline indexes inside one read transaction. */
   findWork?<T>(input: { workspaceId: string; role?: string; readOnly: boolean; limit: number; now: number }):
     Promise<{ ready: T[]; due: string[]; more: boolean }>;
@@ -223,6 +225,8 @@ export interface DocumentsRepository {
     events?: RecordChange[];
     /** The parent must still be at the observed revision when this child commits. */
     guard?: import("@/lib/convex/authority").DocumentGuard;
+    /** Recheck live access and the workspace switch while committing a project. */
+    dispatch?: import("@/domain/cloud/transaction").Principal & { requiresOpen: boolean };
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 

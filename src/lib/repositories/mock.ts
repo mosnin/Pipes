@@ -1,3 +1,5 @@
+import { denied, requireAccess } from "@/lib/convex/project-access";
+import type { Principal } from "@/domain/cloud/transaction";
 import { authorityFor, matchesAuthority, type Authority } from "@/lib/convex/authority";
 import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
@@ -122,6 +124,18 @@ function authority(db: DbShape, workspaceId: string, level: Authority["level"], 
   return authorityFor(workspace, member, level, userId);
 }
 
+function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string) {
+  const { userId, actorId, requiresOpen } = request;
+  if (request.workspaceId !== workspaceId) throw denied();
+  const workspace = db.workspaces.find((w) => w.id === workspaceId);
+  requireAccess(request, {
+    workspace, role: db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId)?.role,
+    token: db.agentTokens.find((t) => t.id === actorId),
+    blocked: (db.admetosAgentBlocks ?? []).some((row) => row.orgId === workspace?.admetosOrgId && "admetos:" + row.agentId === actorId),
+    stop: requiresOpen ? db.documents.find((d) => d.kind === "rail_switch" && d.id === "ws:" + workspaceId) : null
+  });
+}
+
 export function createMockRepositories(): RepositorySet {
   return {
     documents: {
@@ -168,6 +182,7 @@ export function createMockRepositories(): RepositorySet {
         const existing = db.documents.find((d) => d.kind === input.put.kind && d.id === input.put.id);
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
+        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId);
         if (input.guard) {
           const guard = input.guard;
           const grant = guard.authority;

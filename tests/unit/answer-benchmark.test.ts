@@ -76,7 +76,9 @@ it("grades immutable paired trials on the actual Convex write path, excludes tri
   await expect(tests.launch(other, batch)).rejects.toThrow(/unavailable/);
   await expect(tests.launch(owner, { ...batch, maxCostMicros: 1 })).rejects.toThrow(/cost/);
   await expect(tests.launch(owner, { ...batch, start: 6 })).rejects.toThrow(/range/);
-  const worker = { ...owner, actorType: "agent" as const, actorId: "worker", capabilities: ["runs:write", "runs:read"] };
+  const token = await repos.agentTokens.create({ workspaceId: owner.workspaceId, createdByUserId: owner.userId,
+    name: "Trial worker", capabilities: ["runs:write", "runs:read"], tokenHash: "trial-test", tokenPreview: "trial" });
+  const worker = { ...owner, actorType: "agent" as const, actorId: token.id, capabilities: ["runs:write", "runs:read"] };
   await expect(tests.launch(worker, batch)).rejects.toThrow(/systems:read/);
   await expect(tests.result(worker, info.id)).rejects.toThrow(/systems:read/);
   const dispatcher = { ...worker, capabilities: [...worker.capabilities, "systems:read"] };

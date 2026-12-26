@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
 import { authorityFor, matchesAuthority } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
@@ -173,34 +174,55 @@ export const automationAuthority = query({
 });
 
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
-export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())), guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), authority: v.optional(authority) })) },
-  handler: async (ctx, args) => {
-    const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
-    const existing = await find(args.put.kind, args.put.id);
-    const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
-    if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
-    if (args.guard) {
-      const a = args.guard.authority;
-      if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
-      const parent = await find(args.guard.kind, args.guard.id);
-      if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
-    }
-    const ts = now();
-    const { expectedRev, ...put } = args.put;
-    const docs = [put, ...(args.inserts ?? [])];
-    // Every document is checked before anything is written.
-    for (const doc of docs) assertDocumentWorkspace(doc === put ? existing : await find(doc.kind, doc.id), doc.workspaceId);
-    for (const doc of docs) {
-      const found = doc === put ? existing : await find(doc.kind, doc.id);
-      if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
-      else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
-    }
-    for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
-    // The events commit with the change or not at all (convex/admetosOutbox.ts).
-    for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
-    return { ok: true };
+const principal = { actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
+
+async function commitBatch(ctx, args) {
+  const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
+  const existing = await find(args.put.kind, args.put.id);
+  const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
+  if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
+  if (args.dispatch) {
+    if (args.dispatch.workspaceId !== args.put.workspaceId) throw new Error("workspace_mismatch");
+    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen);
   }
+  if (args.guard) {
+    const a = args.guard.authority;
+    if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
+    const parent = await find(args.guard.kind, args.guard.id);
+    if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
+  }
+  const ts = now();
+  const { expectedRev, ...put } = args.put;
+  const docs = [put, ...(args.inserts ?? [])];
+  // Validate all targets before applying the batch. Reuse index lookups for unique targets.
+  const rows = await Promise.all(docs.map((doc) => doc === put ? existing : find(doc.kind, doc.id)));
+  for (const [i, doc] of docs.entries()) assertDocumentWorkspace(rows[i], doc.workspaceId);
+  const applied = new Set();
+  for (const [i, doc] of docs.entries()) {
+    const key = JSON.stringify([doc.kind, doc.id]);
+    const found = applied.has(key) ? await find(doc.kind, doc.id) : rows[i];
+    assertDocumentWorkspace(found, doc.workspaceId);
+    if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
+    else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
+    applied.add(key);
+  }
+  for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
+  for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
+  return { ok: true };
+}
+
+export const commit = mutation({
+  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
+    dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
+    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), authority: v.optional(authority) })) },
+  handler: commitBatch
+});
+
+export const applyProject = mutation({
+  args: { items: v.array(v.object({ ...principal, project: v.string(), receiptId: v.string(), cmd: v.any(), digest: v.string(), at: v.number() })) },
+  handler: (ctx, args) => applyInDatabase(ctx, args.items, async (batch) => {
+    if (!(await commitBatch(ctx, batch)).ok) throw new Error("project_revision_changed");
+  })
 });
 
 /** Coarse workspace delivery metrics. Never return event bodies, authentication data or provider failures. */

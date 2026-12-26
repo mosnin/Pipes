@@ -1,3 +1,4 @@
+import { combineDispatch } from "@/domain/cloud/dispatch";
 import { agentRecords } from "./agent-records";
 import { api } from "../../../convex/_generated/api";
 import { secondsToWindowEnd } from "@/lib/rate-window";
@@ -73,6 +74,9 @@ async function pageAudits(workspaceId: string, filter?: AuditFilter & { cursor?:
 }
 import type { Role } from "@/domain/pipes_schema_v1/schema";
 
+const applyProject = combineDispatch(async (items) =>
+  await getConvexHttpClient().mutation(api.documents.applyProject, { items } as never) as never);
+
 export function createConvexRepositories(): RepositorySet {
   return {
     documents: {
@@ -94,6 +98,7 @@ export function createConvexRepositories(): RepositorySet {
       async remove(kind, id) {
         await getConvexHttpClient().mutation(api.documents.remove, { kind, id });
       },
+      applyProject,
       async commit(input) {
         return (await getConvexHttpClient().mutation(api.documents.commit, input as never)) as any;
       }

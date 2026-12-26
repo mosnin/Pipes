@@ -1,16 +1,18 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Id } from "../../convex/_generated/dataModel";
 import { convexWorld } from "../support/convex-world";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
 import { activity, overview, queue, reviews } from "@/domain/cloud/overview";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
 import { graphNeighbors, projection, syncProjection } from "@/lib/cloud/aura";
+import { createSwitchService } from "@/domain/rails/switches";
 import { createRunService } from "@/domain/runs/service";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 const fixture = async () => {
-  const { repos, owner, other } = await convexWorld();
+  const { repos, owner, other, t } = await convexWorld();
   let clock = Date.now();
   const runtime = { repos, runs: createRunService(repos), now: () => clock };
   const library = catalog(runtime);
@@ -22,7 +24,7 @@ const fixture = async () => {
   const report = await library.evaluateVersion(owner, version.id);
   await library.review(owner, version.id, "publish", report.id);
   const { id } = await jobs.start(owner, version.id, "Restricted text", "launch");
-  return { id, owner, other, jobs, repos, now: () => clock, tick: (ms: number) => { clock += ms; } };
+  return { id, owner, other, jobs, repos, t, now: () => clock, tick: (ms: number) => { clock += ms; } };
 };
 
 describe("Convex fleet", () => {
@@ -72,7 +74,7 @@ describe("Convex fleet", () => {
 });
 
 it("finds a specialist beyond 500 unrelated offers and isolates roles, due work and workspace", async () => {
-  const { repos, owner, other } = await convexWorld();
+  const { repos, owner, other, t } = await convexWorld();
   const kind = "cloud_task_queue";
   const workspaceId = owner.workspaceId;
   const item = (i: number, role: string, readOnly: boolean, due: number) => ({
@@ -94,3 +96,73 @@ it("finds a specialist beyond 500 unrelated offers and isolates roles, due work 
   await repos.documents.remove(kind, "test-513");
   expect(await queue(repos, owner, 7000, "Auditor", 1, true)).toEqual({ ready: [], due: [], more: false });
 }, 30_000);
+
+it("checks a grant again inside a lease transaction and journals replay exactly once", async () => {
+  const { id, repos, t, owner, jobs } = await fixture();
+  const workspaceId = owner.workspaceId as Id<"workspaces">;
+  const token = await repos.agentTokens.create({ workspaceId, name: "Reviewer", createdByUserId: owner.userId,
+    tokenHash: "local-test", tokenPreview: "test", capabilities: ["runs:write"] });
+  const worker = { ...owner, actorId: token.id, actorType: "agent" as const, capabilities: ["runs:write"] };
+  const take = () => jobs.execute(worker, id, { op: "claim" }, "claim-key");
+  expect((await take()).work?.taskId).toBe("look");
+  expect((await take()).replayed).toBe(true);
+  await expect(jobs.execute(worker, id, { op: "sync" }, "claim-key")).rejects.toMatchObject({ code: "conflict" });
+  await repos.agentTokens.revoke(token.id);
+  await expect(take()).rejects.toMatchObject({ code: "not_allowed" });
+  await expect(jobs.execute(worker, id, { op: "report", taskId: "look", attempt: 1,
+    success: true, result: "Ignored", costMicros: 1 }, "end")).rejects.toMatchObject({ code: "not_allowed" });
+  const log = await t.run((ctx) => ctx.db.query("audit_events").withIndex("by_workspace_action",
+    (q) => q.eq("workspaceId", workspaceId).eq("action", "project.claimed")).collect());
+  expect(log).toHaveLength(1);
+  expect(log[0].actorId).toBe(token.id);
+  expect((await jobs.detail(owner, id)).info).toMatchObject({ rev: 1, active: 1, spent: 0 });
+});
+
+it("enforces an active Admetos installation, agent stop and member role at the project mutation", async () => {
+  const { id, t, owner, jobs } = await fixture();
+  const workspaceId = owner.workspaceId as Id<"workspaces">;
+  const userId = owner.userId as Id<"users">;
+  const worker = { ...owner, actorId: "admetos:reviewer", actorType: "agent" as const, capabilities: ["runs:write"] };
+  const take = () => jobs.execute(worker, id, { op: "claim" }, "lease");
+  await expect(take()).rejects.toMatchObject({ code: "not_allowed" });
+  await t.run((ctx) => ctx.db.patch(workspaceId, { admetosOrgId: "org-test" }));
+  expect((await take()).work?.taskId).toBe("look");
+  await t.run((ctx) => ctx.db.insert("admetos_agent_blocks", { orgId: "org-test", agentId: "reviewer", reason: "revoked", at: Date.now() }));
+  await expect(take()).rejects.toMatchObject({ code: "not_allowed" });
+  const stop = () => jobs.execute(owner, id, { op: "cancel" }, "stop");
+  const membership = await t.run((ctx) => ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+    q.eq("workspaceId", workspaceId).eq("userId", userId)).unique());
+  await t.run((ctx) => ctx.db.patch(membership!._id, { role: "Viewer" }));
+  await expect(stop()).rejects.toMatchObject({ code: "not_allowed" });
+  await t.run(async (ctx) => {
+    await ctx.db.patch(membership!._id, { role: "Owner" });
+    await ctx.db.patch(workspaceId, { admetosEndedAt: Date.now() });
+  });
+  await expect(stop()).rejects.toMatchObject({ code: "not_allowed" });
+});
+
+it("isolates a revoked worker, duplicate lease and invalid receipt while other batch entries commit", async () => {
+  const { owner, jobs, id, repos } = await fixture();
+  const token = await repos.agentTokens.create({ name: "Revoked", workspaceId: owner.workspaceId,
+    createdByUserId: owner.userId, capabilities: ["runs:write"], tokenHash: "void", tokenPreview: "fixture" });
+  await repos.agentTokens.revoke(token.id);
+  const agent = { ...owner, actorType: "agent" as const, actorId: token.id, capabilities: ["runs:write"] };
+  const claim = { op: "claim", role: "Reader" };
+  const take = () => jobs.execute(owner, id, claim, "duplicate");
+  const results = await Promise.all([
+    jobs.execute(agent, id, claim, "duplicate").catch((e) => e.code),
+    take(), take(),
+    jobs.execute(owner, id, { op: "report", taskId: "look", attempt: 88, success: true, result: "bad", costMicros: 1 },
+      "invalid").catch((e) => e.code)
+  ] as const);
+  expect(results[0]).toBe("not_allowed");
+  expect(results[3]).toBe("conflict");
+  expect(results.slice(1, 3).map((v) => v.replayed).sort()).toEqual([false, true]);
+  expect((await jobs.detail(owner, id)).info).toMatchObject({ rev: 1, active: 1, spent: 0 });
+  await createSwitchService(repos).set(owner.workspaceId, { scope: "workspace", targetId: owner.workspaceId, mode: "pause", setBy: owner.userId });
+  await expect(take()).rejects.toMatchObject({ code: "kill_switch" });
+  // A stop blocks handing out a work packet, including replay. In-flight results may still settle.
+  const finish = await jobs.execute(owner, id, { op: "report", taskId: "look", attempt: 1, success: true,
+    result: "Checked", costMicros: 3 }, "settle");
+  expect(finish.rev).toBe(2);
+});
