@@ -33,6 +33,7 @@ export type ObjectCard =
  * looks up. Every page checks workspace access itself.
  */
 export const ADMETOS_OBJECTS = [
+  { kind: "monitor", is: "document", path: "/monitor?tab=service&window={id}", description: "A closed five-minute interval of service measurements" },
   { kind: "blueprint", is: "document", path: "/systems?version={id}", description: "An immutable reusable system plan" },
   { kind: "project", is: "run", path: "/projects/{id}", description: "A project running a reviewed system version" },
   { kind: "benchmark", is: "document", path: "/evaluations?benchmark={id}", description: "A registered answer test on fixed projects" },
@@ -79,6 +80,7 @@ export function locateObject(kind: string, id: string): string | null {
 
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [
+  { type: "monitor.window_closed", description: "Consented service counts and response times for an active workspace" },
   { type: "blueprint.published", description: "An operator approved a reusable system version" },
   { type: "blueprint.retired", description: "An operator retired a reusable system version" },
   { type: "project.changed", description: "Project state, capacity and aggregate cost changed" },

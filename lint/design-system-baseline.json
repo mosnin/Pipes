@@ -10,7 +10,6 @@
     "src/app/(app)/admin/page.tsx": 2,
     "src/app/(app)/admin/release/page.tsx": 2,
     "src/app/(app)/settings/billing/page.tsx": 1,
-    "src/app/(app)/settings/trust/page.tsx": 1,
     "src/app/(app)/systems/[systemId]/handoff/page.tsx": 2,
     "src/app/(marketing)/invites/[token]/page.tsx": 1,
     "src/app/(marketing)/signup/page.tsx": 1,

@@ -63,7 +63,7 @@ export default function TrustSettingsPage() {
     >
       <SettingsSection title="Sign-in" description="Two-step sign-in, session length and allowed email domains are set on the Security page, where they apply to every request.">
         <Card>
-          <CardFooter className="border-t-0">
+          <CardFooter>
             <span className="t-body text-ink-2">Sign-in policy and roles</span>
             <Button asChild variant="secondary" size="sm">
               <Link href="/settings/security">Open Security</Link>
@@ -72,6 +72,14 @@ export default function TrustSettingsPage() {
         </Card>
       </SettingsSection>
 
+      <SettingsSection title="Service monitoring" description="Review call counts and response times. Administrators control workspace alerts and sharing with Admetos.">
+        <Card>
+          <CardFooter>
+            <span className="t-body text-ink-2">Measurements and alerts</span>
+            <Button asChild variant="secondary" size="sm"><Link href="/monitor?tab=service">Open monitoring</Link></Button>
+          </CardFooter>
+        </Card>
+      </SettingsSection>
       <SettingsSection title="Retention">
         <Card>
           <FactList

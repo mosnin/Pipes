@@ -1,0 +1,136 @@
+// @vitest-environment node
+import { resolve } from "node:path";
+import { createLocalJWKSet } from "jose";
+import { expect, it } from "vitest";
+import { admetosConfig } from "@/lib/admetos/config";
+import { discover } from "@/lib/admetos/oidc";
+import { startSignIn, completeSignIn, currentSession, backchannelLogout } from "@/lib/admetos/flow";
+import { convexAdmetosStore, mockAdmetosStore } from "@/lib/admetos/store";
+import { BusTokenCache } from "@/lib/admetos/bus";
+import { recordOutboxRow, rowsOutboxStore, drainOutbox } from "@/lib/admetos/outbox";
+import { EVENTS_AUDIENCE } from "@/lib/admetos/events-contract";
+import { metricEvent, period, WIDTH } from "@/domain/cloud/metrics";
+import { traceIdOf } from "@/lib/admetos/trace";
+import manifest from "../../public/.well-known/admetos-app.json";
+
+// Runs entirely on a sibling checkout's test Accounts application with an in-memory
+// issuer database, isolated mail sink and freshly registered, short-lived client.
+const directory = process.env.ADMETOS_ACCOUNTS_DIR;
+const local = process.env.FABRIC1_LOAD === "local";
+it.runIf(!!directory)("registers Fabric1, signs in, picks another organization and revokes both sessions through Accounts", async () => {
+  if (local && process.env.CONVEX_URL !== "http://127.0.0.1:3210") throw new Error("Use a disposable loopback Convex server.");
+  const helpers = await import(/* @vite-ignore */ resolve(directory!, "test/helpers.ts"));
+  const env = await helpers.setup();
+  try {
+    const registered = await helpers.register(env, manifest);
+    const config = admetosConfig({
+      ADMETOS_ISSUER: helpers.ISSUER, ADMETOS_CLIENT_ID: registered.clientId, ADMETOS_CLIENT_SECRET: registered.clientSecret,
+      NEXT_PUBLIC_APP_URL: new URL(manifest.homepage).origin
+    })!;
+    expect(!!config && config.redirectUri === manifest.auth.redirectUris[0]).toBe(true);
+    const fetchImpl: typeof fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.origin !== helpers.ISSUER) throw new Error("Unexpected network request in Accounts fixture.");
+      return env.app.request(url.toString(), init);
+    };
+    const discovery = await discover(helpers.ISSUER, fetchImpl);
+    const jwks = createLocalJWKSet(await (await fetchImpl(discovery.jwks_uri)).json());
+    const store = local ? convexAdmetosStore() : mockAdmetosStore();
+    const secret = crypto.randomUUID() + crypto.randomUUID();
+    const deps = { config, store, secret, discovery, fetchImpl, jwks };
+    const browser = new helpers.Browser(env);
+    const email = crypto.randomUUID() + "@example.test";
+    const first = await startSignIn({ ...deps, returnTo: "/systems?new=1" });
+    const step = await helpers.signUpThroughPages(env, browser, { ...first, app: registered }, { email, org: "studio" });
+    const finish = async (url: string, flowCookie: string) => {
+      const next = new URL(url);
+      const callback = next.pathname === "/consent" ? new URL(await helpers.consent(browser, url)) : next;
+      expect(callback.origin + callback.pathname).toBe(config.redirectUri);
+      const result = await completeSignIn({ ...deps, query: callback.searchParams, flowCookie });
+      if (!result.ok) throw new Error("Callback refused with " + result.reason);
+      const session = await currentSession({ store, secret, cookie: result.sessionCookie });
+      if (!session) throw new Error("No session after callback");
+      expect(session.emailVerified).toBe(true);
+      expect(await store.orgOfWorkspace(session.workspaceId)).toBe(result.orgId);
+      return { session, result };
+    };
+    const a = await finish(step.url, first.flowCookie);
+    expect(a.result.returnTo).toBe("/systems?new=1");
+    expect(a.session.orgSlug).toBe("studio");
+    // Install through the same Accounts page an organization owner uses, then
+    // hand a real outbox record to the Events Worker's local D1 test adapter.
+    const load = (entry: string) => import(/* @vite-ignore */ resolve(directory!, entry));
+    const [{ createApp }, { testD1 }, grants, sdk] = await Promise.all([
+      load("../events/src/app.ts"), load("../events/test/d1.ts"), load("src/installations.ts"),
+      load("../../packages/sdk/dist/index.js")
+    ]);
+    const installation = await browser.post("/install", { app: manifest.id, organizationId: a.result.orgId });
+    expect(installation.status).toBe(303);
+    const { d1, raw } = testD1();
+    try {
+      const verifier = await helpers.verifier(env, EVENTS_AUDIENCE);
+      const deliveries: unknown[] = [];
+      const bus = createApp({
+        db: d1, realtime: sdk.memoryProvider(), verify: (token: string) => verifier.verifyAccessToken(token),
+        queue: { async send(body: unknown) { deliveries.push(body); },
+          async sendBatch(batch: { body: unknown }[]) { for (const { body } of batch) deliveries.push(body); } },
+        secretKey: () => Promise.reject(new Error("No subscriptions on this fixture.")),
+        installations: {
+          grant: async (org: string, app: string) => grants.installationGrant((await env.auth.$context).adapter, org, app),
+          removedGrant: async (org: string, app: string, id: string) => grants.removedInstallationGrant((await env.auth.$context).adapter, org, app, id)
+        }
+      });
+      const eventsUrl = "https://events.example.test";
+      const traceIds: string[] = [];
+      const send: typeof fetch = async (input, init) => {
+        traceIds.push(traceIdOf(new Headers(init?.headers).get("traceparent")));
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.origin === eventsUrl) return bus.request(url.toString(), init);
+        return fetchImpl(input, init);
+      };
+      const record = metricEvent(crypto.randomUUID().replaceAll("-", ""), { start: period(Date.now()) - WIDTH, partial: false,
+        calls: 24, mcp: 16, errors: 0, conflicts: 1, invalid: 0, denied: 0, limited: 0, replays: 2, mean: 50, p95: 100,
+        peak: 190, condition: "clear" });
+      const row = await recordOutboxRow({ record, workspaceId: a.session.workspaceId, orgId: a.result.orgId });
+      const transport = { fetch: send, now: Date.now, cache: new BusTokenCache() };
+      for (let attempt = 0; attempt < 2; attempt++) {
+        let rows = [structuredClone(row)];
+        const outbox = rowsOutboxStore(() => rows, (next) => { rows = next; });
+        const result = await drainOutbox(outbox, { ...config, eventsUrl }, transport);
+        expect(result).toEqual({ claimed: 1, sent: 1, retrying: 0, dead: 0 });
+      }
+      expect(new Set(traceIds)).toEqual(new Set([traceIdOf(row.traceparent)]));
+      expect(raw.prepare("select orgid, publisher_app from events where id = ?").all(row.eventId))
+        .toEqual([{ orgid: a.result.orgId, publisher_app: "pipes" }]);
+      const removed = await browser.post("/orgs/studio/apps/remove", { app: manifest.id });
+      expect(removed.status).toBe(303);
+      const afterRemoval = await recordOutboxRow({ record: { ...record, id: record.id + "-stopped" },
+        workspaceId: a.session.workspaceId, orgId: a.result.orgId });
+      let rows = [afterRemoval];
+      const outbox = rowsOutboxStore(() => rows, (next) => { rows = next; });
+      const denied = await drainOutbox(outbox, { ...config, eventsUrl }, transport);
+      expect(denied.sent).toBe(0);
+      expect(raw.prepare("select count(*) as n from events where id = ?").get(afterRemoval.eventId)).toEqual({ n: 0 });
+    } finally { raw.close(); }
+    const second = await startSignIn({ ...deps, returnTo: "/systems/private", selectWorkspace: true });
+    const choose = await helpers.follow(browser, second.url);
+    expect(new URL(choose.url).pathname).toBe("/select-org");
+    const personal = env.sqlite.prepare('select o.id from organization o join member m on m.organizationId = o.id join user u on u.id = m.userId where u.email = ? and o.id != ?').get(email, a.result.orgId);
+    const selection = await browser.post("/select-org", { organizationId: personal.id, oauth_query: helpers.queryOf(choose.url) });
+    const next = await helpers.follow(browser, helpers.location(selection));
+    const b = await finish(next.url, second.flowCookie);
+    expect(b.result.returnTo).toBe("/dashboard");
+    expect(b.session.externalId).toBe(a.session.externalId);
+    expect(b.session.workspaceId).not.toBe(a.session.workspaceId);
+    expect(b.result.orgId).toBe(personal.id);
+    const logout = await browser.post("/logout", {});
+    expect(logout.status).toBe(303);
+    expect(env.deliveries.length).toBe(1);
+    const [delivery] = env.deliveries;
+    expect(delivery.uri).toBe(manifest.auth.backchannelLogoutUri);
+    const revoke = () => backchannelLogout({ config, jwks, store, logoutToken: delivery.token });
+    expect(await revoke()).toEqual({ status: 200, revoked: 2 });
+    expect(await revoke()).toEqual({ status: 400, reason: "replay" });
+    for (const signIn of [a, b]) expect(await currentSession({ store, secret, cookie: signIn.result.sessionCookie })).toBeNull();
+  } finally { env.sqlite.close(); }
+}, 60000);

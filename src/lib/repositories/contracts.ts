@@ -197,6 +197,8 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Update bounded request counts and the matching transactional outbox together. */
+  metrics?(request: import("@/domain/cloud/metrics").MetricRequest): Promise<import("@/domain/cloud/metrics").MetricResult>;
   /** Provider-side atomic execution, when the project needs no child workflow runner. */
   applyProject?(input: import("@/domain/cloud/transaction").DispatchRequest): Promise<import("@/domain/cloud/transaction").DispatchResult>;
   /** Production queues page through the role and deadline indexes inside one read transaction. */

@@ -5,6 +5,7 @@ import { LOOP_KIND } from "@/domain/loops/service";
 import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { ALERTS, WIDTH, HISTORY } from "./metrics";
 import { measure, type Outcome } from "./evidence";
 import { authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
 import type { BenchmarkInfo } from "./benchmark";
@@ -90,12 +91,15 @@ export type { Activity } from "./activity";
 export async function activity(repos: RepositorySet, ctx: AppContext, limit = 30): Promise<Activity[]> {
   authorize(ctx);
   authorize(ctx, "workflows.view", "runs:read");
-  const [projects, runs, evaluations, versions] = await Promise.all([
+  const [projects, runs, evaluations, versions, alert] = await Promise.all([
     recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, limit),
     recent<LiveRun>(repos, ctx, RUN_SUMMARY, limit),
     recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, limit),
-    recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, limit)
+    recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, limit),
+    ctx.actorType === "user" ? repos.documents.get<Activity>(ALERTS, ctx.workspaceId) : null
   ]);
-  return activityFeed(projects.map((r) => r.data), runs.map((r) => r.data),
+  const feed = activityFeed(projects.map((r) => r.data), runs.map((r) => r.data),
     evaluations.map((r) => r.data), versions.map((r) => r.data), limit);
+  if (alert?.workspaceId !== ctx.workspaceId || Date.now() - alert.data.at >= WIDTH * HISTORY) return feed;
+  return [alert.data, ...feed].sort((a, b) => b.at - a.at).slice(0, limit);
 }

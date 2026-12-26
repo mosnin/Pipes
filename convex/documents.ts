@@ -1,10 +1,12 @@
 // @ts-nocheck
-import { mutation, query } from "./lib";
+import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
-import { authorityFor, matchesAuthority } from "../src/lib/convex/authority";
+import { matchesAuthority } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { ALERTS, signal, HISTORY, WIDTH, METRICS, initialize, principal as metricPrincipal, reduceMetrics } from "../src/domain/cloud/metrics";
 import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { enqueueRecordEvent } from "./admetosOutbox";
@@ -105,7 +107,7 @@ export const cloudHead = query({
   args: { workspaceId: v.string() },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
-    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary"].map(async (kind) => {
+    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary", ALERTS].map(async (kind) => {
       const row = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
         q.eq("kind", kind).eq("workspaceId", workspaceId)).order("desc").first();
       return row ? [row.docId, row.data.rev ?? 0, row.updatedAt] : null;
@@ -156,17 +158,6 @@ export const remove = mutation({
  */
 const level = v.union(v.literal("Admin"), v.literal("Editor"));
 const authority = v.object({ userId: v.string(), member: v.string(), organization: v.string(), level });
-
-async function currentAuthority(ctx, workspaceId, level, userId?) {
-  const w = ctx.db.normalizeId("workspaces", workspaceId);
-  const workspace = w && await ctx.db.get(w);
-  if (!workspace || workspace.admetosEndedAt != null) return null;
-  const u = ctx.db.normalizeId("users", userId ?? workspace.ownerId);
-  if (!u) return null;
-  const member = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
-    q.eq("workspaceId", w).eq("userId", u)).first();
-  return authorityFor(workspace, member && { id: member._id, role: member.role, userId: u }, level, userId);
-}
 
 export const automationAuthority = query({
   args: { workspaceId: v.string(), level, userId: v.optional(v.string()) },
@@ -241,4 +232,55 @@ export const deliveryStats = query({
       lastSentAt: sent.reduce((last, row) => Math.max(last, row.sentAt ?? 0), 0)
     };
   }
+});
+
+/** Keep one bounded record per workspace. Convex runs the close even when an application
+ * instance goes to sleep. The second wake-up removes idle aggregates after retention. */
+async function sample(ctx, request) {
+  const { workspaceId, update } = request;
+  if (update.op === "batch" && update.samples.length > 128) throw new Error("Batch too large");
+  const id = ctx.db.normalizeId("workspaces", workspaceId);
+  const ws = id && await ctx.db.get(id);
+  if (!ws || ws.admetosEndedAt != null) return "denied";
+  const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+    q.eq("kind", METRICS).eq("docId", workspaceId)).first();
+  if (row && row.workspaceId !== workspaceId) return "denied";
+  const state = row?.data ?? initialize();
+  const previous = signal(state)?.id;
+  const actor = metricPrincipal(state, update);
+  const authority = actor ? await currentAuthority(ctx, workspaceId, "Admin", actor) : null;
+  const now = Date.now();
+  const { result, save, events, audit, schedule } = reduceMetrics(request, state, authority,
+    Boolean(ws.admetosOrgId), Boolean(admetosBusConfig(process.env)), now);
+  if (!save) return result;
+  const timestamp = new Date(now).toISOString();
+  if (row) await ctx.db.patch(row._id, { data: save, updatedAt: timestamp });
+  else await ctx.db.insert("documents", { kind: METRICS, docId: workspaceId, workspaceId, data: save, createdAt: timestamp, updatedAt: timestamp });
+  if (audit) await ctx.db.insert("audit_events", audit);
+  const next = signal(save);
+  if (previous !== next?.id) {
+    const alert = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+      q.eq("kind", ALERTS).eq("docId", workspaceId)).first();
+    if (alert && alert.workspaceId !== workspaceId) throw new Error("workspace_mismatch");
+    if (alert && !next) await ctx.db.delete(alert._id);
+    else if (alert) await ctx.db.patch(alert._id, { data: next, updatedAt: timestamp });
+    else if (next) await ctx.db.insert("documents", { kind: ALERTS, docId: workspaceId, workspaceId, data: next, createdAt: timestamp, updatedAt: timestamp });
+  }
+  for (const event of events ?? []) await enqueueRecordEvent(ctx, event, workspaceId);
+  if (schedule && save.open) {
+    const start = save.open.start;
+    const job = { workspaceId, epoch: save.epoch, start };
+    await ctx.scheduler.runAt(start + WIDTH, internal.documents.checkpointMetrics, job);
+    await ctx.scheduler.runAt(start + (HISTORY + 1) * WIDTH, internal.documents.checkpointMetrics, job);
+  }
+  return result;
+}
+
+export const metrics = mutation({
+  args: { workspaceId: v.string(), update: v.any() },
+  handler: sample
+});
+export const checkpointMetrics = internalMutation({
+  args: { workspaceId: v.string(), epoch: v.string(), start: v.number() },
+  handler: (ctx, { workspaceId, epoch, start }) => sample(ctx, { workspaceId, update: { op: "checkpoint", epoch, start } })
 });

@@ -1,3 +1,4 @@
+import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
 import { denied, requireAccess } from "@/lib/convex/project-access";
 import type { Principal } from "@/domain/cloud/transaction";
 import { authorityFor, matchesAuthority, type Authority } from "@/lib/convex/authority";
@@ -136,9 +137,49 @@ function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: bo
   });
 }
 
+async function metrics(request: MetricRequest): Promise<MetricResult> {
+  const { workspaceId, update } = request;
+  const find = (db: DbShape) => db.documents.find((d) => d.kind === METRICS && d.id === workspaceId);
+  for (let tries = 0; tries < 5; tries++) {
+    const db = store.readDb();
+    const ws = db.workspaces.find((w) => w.id === workspaceId);
+    if (!ws || ws.admetosEndedAt != null) return "denied";
+    const row = find(db);
+    if (row && row.workspaceId !== workspaceId) return "denied";
+    const state = structuredClone(row?.data as Metrics | undefined) ?? initialize();
+    const revision = state.rev;
+    const previous = signal(state)?.id;
+    const actor = principal(state, update);
+    const grant = actor ? authority(db, workspaceId, "Admin", actor) : null;
+    const { result, save, audit, events } = reduceMetrics(request, state, grant, !!ws.admetosOrgId, !!admetosBusConfig(), Date.now());
+    if (!save) return result;
+    const outbound = events?.length ? await recordEvents(workspaceId, events) : [];
+    // Creating an envelope is async. Never overwrite a competing policy edit or lost grant.
+    const live = store.readDb();
+    const existing = find(live);
+    if (((existing?.data as Metrics | undefined)?.rev ?? -1) !== revision ||
+      (grant && !matchesAuthority(authority(live, workspaceId, "Admin", actor), grant))) continue;
+    const ts = now();
+    if (existing) Object.assign(existing, { data: save, updatedAt: ts });
+    else live.documents.push({ id: workspaceId, workspaceId, kind: METRICS, data: save, createdAt: ts, updatedAt: ts });
+    const next = signal(save);
+    if (previous !== next?.id) {
+      live.documents = live.documents.filter((d) => !(d.kind === ALERTS && d.workspaceId === workspaceId));
+      if (next) live.documents.push({ id: workspaceId, kind: ALERTS, workspaceId, data: next, createdAt: ts, updatedAt: ts });
+    }
+    if (audit) live.audits.push({ id: store.createId("aud"), ...audit });
+    for (const message of outbound) enqueue(live, message);
+    store.writeDb(live);
+    if (previous !== next?.id) invalidateLocal(workspaceId);
+    return result;
+  }
+  return "stale";
+}
+
 export function createMockRepositories(): RepositorySet {
   return {
     documents: {
+      metrics,
       async get(kind, id) {
         const doc = store.readDb().documents.find((d) => d.kind === kind && d.id === id);
         return (doc as any) ?? null;

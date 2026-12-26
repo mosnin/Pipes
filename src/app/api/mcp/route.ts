@@ -1,3 +1,4 @@
+import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { NextResponse } from "next/server";
 import { RunError } from "@/domain/runs/engine";
 import { createWorkflowServices } from "@/domain/workflow";
@@ -69,6 +70,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
     case "tools/call": {
       const tool = MCP_TOOLS.find((t) => t.name === params?.name);
       if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+      const finish = timeOperation(auth.repositories.documents, auth.ctx.workspaceId, "mcp");
       const workflow = createWorkflowServices(auth.repositories);
       try {
         if (auth.ctx.actorType === "agent" && !hasCapability(auth.ctx.capabilities, tool.capability)) {
@@ -98,8 +100,10 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         await auth.repositories.audits
           .add({ actorType: auth.ctx.actorType, actorId: auth.ctx.actorId, workspaceId: auth.ctx.workspaceId, action: `mcp.${tool.name}`, targetType: "tool", targetId: tool.name, outcome: "success", metadata: JSON.stringify({ transport: "mcp" }) })
           .catch(() => undefined);
+        finish("ok", replayed(value));
         return result(id, { content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: value && typeof value === "object" && !Array.isArray(value) ? value : { items: value } });
       } catch (error) {
+        finish(classify(error));
         const text = error instanceof RunError || error instanceof ProtocolError || error instanceof AccessDenied || error instanceof HttpError ? error.message.slice(0, 500) : "Tool failed. Check inputs and workspace access.";
         const backoff = error instanceof ProtocolError && error.code === "RATE_LIMITED"
           ? { structuredContent: { code: error.code, retryAfterSeconds: Number(error.details?.retryAfterSeconds) || 60 } } : {};
@@ -113,6 +117,10 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
 }
 
 export async function POST(request: Request) {
+  return traceResponse(request, await handlePost(request));
+}
+
+async function handlePost(request: Request) {
   // The caller comes from the Authorization bearer alone. getProtocolContext falls back to the
   // browser session when it finds no bearer, so any other scheme ("Basic", "Token") beside a
   // session cookie would otherwise run as the cookie's owner.

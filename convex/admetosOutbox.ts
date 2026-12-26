@@ -2,6 +2,8 @@
 import { internalAction, internalMutation, internalQuery } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
+import { currentAuthority } from "./lib";
+import { canDeliver, METRICS } from "../src/domain/cloud/metrics";
 import { BusTokenCache, admetosBusConfig } from "../src/lib/admetos/bus";
 import type { AdmetosChange, RecordChange } from "../src/lib/admetos/events-contract";
 import { OUTBOX_BATCH, claimDueRows, deadLetterOf, drainOutbox, isPrunable, recordOutboxRow, redriveRow, settleRow, systemOutboxRow } from "../src/lib/admetos/outbox";
@@ -79,7 +81,20 @@ export const claim = internalMutation({
   handler: async (ctx, { limit }) => {
     const now = Date.now();
     const docs = await ctx.db.query("admetos_outbox").withIndex("by_status_due", (q) => q.eq("status", "pending").lte("nextAttemptAt", now)).take(limit);
-    const rows = docs.map(toRow);
+    const rows = [];
+    for (const doc of docs) {
+      if (doc.envelope.type === "com.admetos.pipes.monitor.window_closed") {
+        const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+          q.eq("kind", METRICS).eq("docId", doc.workspaceId)).first();
+        const state = row?.workspaceId === doc.workspaceId && row.data;
+        const live = state?.authority ? await currentAuthority(ctx, doc.workspaceId, "Admin", state.authority.userId) : null;
+        if (!state || !canDeliver(state, live, doc.envelope.subject, doc.orgId, now)) {
+          await ctx.db.delete(doc._id);
+          continue;
+        }
+      }
+      rows.push(toRow(doc));
+    }
     const claimed = claimDueRows(rows, now, limit, crypto.randomUUID());
     for (const row of claimed) {
       const doc = docs.find((d) => d.eventId === row.eventId);

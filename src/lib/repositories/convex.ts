@@ -80,6 +80,9 @@ const applyProject = combineDispatch(async (items) =>
 export function createConvexRepositories(): RepositorySet {
   return {
     documents: {
+      async metrics(input) {
+        return getConvexHttpClient().mutation(api.documents.metrics, input as never);
+      },
       async get(kind, id) {
         return (await getConvexHttpClient().query(api.documents.get, { kind, id })) as any;
       },

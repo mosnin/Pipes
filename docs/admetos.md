@@ -111,6 +111,12 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 
 | Kind | Universal kind | Opens at |
 |---|---|---|
+| monitor | document | `/monitor?tab=service&window={id}` |
+| blueprint | document | `/systems?version={id}` |
+| project | run | `/projects/{id}` |
+| benchmark | document | `/evaluations?benchmark={id}` |
+| evaluation | run | `/evaluations?report={id}` |
+| claim | claim | `/o/claim/{id}` |
 | system | document | `/systems/{id}` |
 | workflow | document | `/systems/{id}` (a workflow is its system as agents walk it) |
 | run | run | `/runs/{id}` |
@@ -130,15 +136,23 @@ proposal or approval id checks that the object belongs to the caller's workspace
 
 ## Events
 
-Pipes publishes `com.admetos.pipes.system.created`,
-`com.admetos.pipes.system.archived`, `com.admetos.pipes.loop.created`,
-`com.admetos.pipes.loop.version_published`,
-`com.admetos.pipes.loop.activated` and `com.admetos.pipes.simulation.result`
-(a replay of recorded runs through a workflow version, docs/observed.md)
-(`ADMETOS_PUBLISHES`). Anything else never
-leaves the deployment. A loop event's subject is the loop's URN, its card the
-loop's name, and its one link (`about`) names the loop version; never the
-objective, measures or triggers. Loop events ride the documents commit that
+All published types have the prefix `com.admetos.pipes.`. Check
+[`ADMETOS_PUBLISHES`](../src/lib/admetos/events-contract.ts) and the deployed manifest together.
+
+| Event suffix | Record |
+| --- | --- |
+| `system.created`, `system.archived` | Workflow definition and state |
+| `blueprint.published`, `blueprint.retired` | Reviewed system version |
+| `project.changed`, `run.changed` | Task or run progress and measured capacity |
+| `benchmark.registered`, `evaluation.recorded` | Case counts and spend limits, or a simulation summary |
+| `loop.created`, `loop.version_published`, `loop.activated` | Objective lifecycle |
+| `claim.graded` | Human correction |
+| `simulation.result` | Replay against recorded runs |
+| `monitor.window_closed` | Opt-in aggregate service measurements |
+
+[Service monitoring](product/monitoring.md) has its own consent switch and lifetime.
+A loop event's subject is the loop's URN. Its card carries the name and its
+`about` link identifies the version. The objective, measures and triggers remain local. Loop events ride the documents commit that
 changes the loop (`events` on `documents.commit`), so they are in the outbox
 exactly when the change is.
 

@@ -1,4 +1,6 @@
 import { after } from "next/server";
+import { canDeliver, METRICS, type Metrics } from "@/domain/cloud/metrics";
+import { authorityFor } from "@/lib/convex/authority";
 import { store } from "@/lib/convex/store";
 import { BusTokenCache, admetosBusConfig } from "./bus";
 import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope } from "./events-contract";
@@ -35,7 +37,7 @@ export async function systemEnvelope(
 
 /** The mock store's outbox. */
 export function mockOutboxStore(): OutboxStore {
-  return rowsOutboxStore(
+  const adapter = rowsOutboxStore(
     () => store.readDb().admetosOutbox,
     (rows) => {
       const db = store.readDb();
@@ -43,6 +45,20 @@ export function mockOutboxStore(): OutboxStore {
       store.writeDb(db);
     }
   );
+  return { ...adapter, async claim(now, limit) {
+    const db = store.readDb();
+    const eligible = db.admetosOutbox.filter((row) => {
+      if (row.status !== "pending" || row.envelope.type !== "com.admetos.pipes.monitor.window_closed") return true;
+      const id = row.workspaceId;
+      const state = db.documents.find((d) => d.kind === METRICS && d.id === id && d.workspaceId === id)?.data as Metrics | undefined;
+      const user = state?.authority?.userId;
+      const member = db.memberships.find((m) => m.workspaceId === id && m.userId === user);
+      const grant = authorityFor(db.workspaces.find((w) => w.id === id), member, "Admin", user);
+      return canDeliver(state, grant, row.envelope.subject, row.orgId, now);
+    });
+    if (eligible.length !== db.admetosOutbox.length) store.writeDb({ ...db, admetosOutbox: eligible });
+    return adapter.claim(now, limit);
+  } };
 }
 
 /**

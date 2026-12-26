@@ -1,3 +1,4 @@
+import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { z } from "zod";
 import { benchmarks } from "@/domain/cloud/benchmarks";
 import { catalog } from "@/domain/cloud/catalog";
@@ -29,6 +30,10 @@ async function cloud() {
 }
 
 export async function GET(request: Request) {
+  return traceResponse(request, await read(request));
+}
+
+async function read(request: Request) {
   try {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     const params = new URL(request.url).searchParams;
@@ -48,28 +53,39 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  return traceResponse(request, await writeOperation(request));
+}
+
+async function writeOperation(request: Request) {
+  let finish: ReturnType<typeof timeOperation> | undefined;
   try {
     if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
       throw new HttpError(415, "json_required", "Use a JSON request.");
     }
     const { ctx, repositories, versions, jobs, tests } = await cloud();
+    finish = timeOperation(repositories.documents, ctx.workspaceId, "workspace");
     const body = parse(write, await boundedJson(request));
     const heavy = body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine";
     const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
+    const done = (value: unknown) => {
+      finish?.("ok", replayed(value));
+      return ok(value);
+    };
     switch (body.action) {
-      case "register": return ok(await tests.register(ctx, body.spec, body.key));
-      case "trials": return ok(await tests.launch(ctx, body.batch));
-      case "design": return ok(await versions.design(ctx, body.intent));
-      case "draft": return ok(await versions.draft(ctx, body));
-      case "evaluate": return ok(await versions.evaluateVersion(ctx, body.version, body.options));
-      case "refine": return ok(await versions.refine(ctx, body.report));
-      case "review": return ok(await versions.review(ctx, body.version, body.decision, body.report));
-      case "launch": return ok(await jobs.start(ctx, body.version, body.input, body.key));
-      case "command": return ok(await jobs.execute(ctx, body.project, body.command, body.key));
+      case "register": return done(await tests.register(ctx, body.spec, body.key));
+      case "trials": return done(await tests.launch(ctx, body.batch));
+      case "design": return done(await versions.design(ctx, body.intent));
+      case "draft": return done(await versions.draft(ctx, body));
+      case "evaluate": return done(await versions.evaluateVersion(ctx, body.version, body.options));
+      case "refine": return done(await versions.refine(ctx, body.report));
+      case "review": return done(await versions.review(ctx, body.version, body.decision, body.report));
+      case "launch": return done(await jobs.start(ctx, body.version, body.input, body.key));
+      case "command": return done(await jobs.execute(ctx, body.project, body.command, body.key));
     }
   } catch (error) {
+    finish?.(classify(error));
     return workflowError(error);
   }
 }

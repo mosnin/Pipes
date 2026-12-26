@@ -12,7 +12,7 @@ import { useShell, type Preferences } from "./preferences";
 import type { Activity } from "@/domain/cloud/overview";
 
 export function isCloudKey(key: unknown) {
-  return typeof key === "string" && (key === "/api/cloud" || key.startsWith("/api/cloud?") || key.startsWith("/api/runs/count") || key.startsWith("/api/loops/") || key.startsWith("/api/observations?"));
+  return typeof key === "string" && (key === "/api/cloud" || key === "/api/cloud/metrics" || key.startsWith("/api/cloud?") || key.startsWith("/api/runs/count") || key.startsWith("/api/loops/") || key.startsWith("/api/observations?"));
 }
 
 /** One connection for the whole visible shell. Fall back to bounded revalidation on errors. */

@@ -222,3 +222,9 @@
   .product-map nav { border:0; }
   .product-back { display:inline; }
 }
+
+.cloud-policy { padding-inline:var(--gutter); max-width: 760px; }
+.cloud-setting { display:flex; gap:20px; align-items:center; justify-content:space-between; padding-block:14px; }
+.cloud-setting small { display:block; margin-top:3px; max-width:540px; color:var(--text-secondary); font-size:12px; line-height:1.5; }
+.cloud-setting + .cloud-setting, .cloud-thresholds + .cloud-setting { border-top:1px solid var(--line-hairline); }
+.cloud-thresholds { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:12px; max-width:425px; padding:0 0 16px; }

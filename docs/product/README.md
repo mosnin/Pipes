@@ -105,6 +105,7 @@ Measured from serialized descriptors in the release branch at `885d9ee`. Worker 
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
+- [Service monitoring](monitoring.md) describes consent, alert thresholds, sampled coverage, delivery and local Accounts integration tests.
 - [Branch and paper notes](evidence.md) explain why the platform separates simulation, measured correctness and operational health. [Agent worker deployment](../../workers/fleet/README.md) describes the hosted dispatch boundary.
 
 ### Release gates

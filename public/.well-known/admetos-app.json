@@ -39,6 +39,10 @@
   "events": {
     "publishes": [
       {
+        "type": "com.admetos.pipes.monitor.window_closed",
+        "description": "Consented service counts and response times for an active workspace"
+      },
+      {
         "type": "com.admetos.pipes.blueprint.published",
         "description": "An operator approved a reusable system version"
       },
@@ -131,6 +135,12 @@
     ]
   },
   "objects": [
+    {
+      "kind": "monitor",
+      "is": "document",
+      "url": "https://fabric1.si/monitor?tab=service&window={id}",
+      "description": "A closed five-minute interval of service measurements"
+    },
     {
       "kind": "blueprint",
       "is": "document",
