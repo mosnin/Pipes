@@ -13,7 +13,7 @@ export function WorkflowViewTabs({ value, onChange }: { value: WorkflowView; onC
   return (
     <Tabs
       label="Workflow view"
-      className="border-0"
+      borderless
       value={value}
       onValueChange={(next) => onChange(next as WorkflowView)}
       items={[
@@ -75,7 +75,7 @@ export function WorkflowSteps({ nodes, pipes, selectedId, onSelect }: {
         <span className="shrink-0 t-caption text-muted-foreground" aria-live="polite">{rows.length} {rows.length === 1 ? "step" : "steps"}</span>
       </div>
       <div className="min-h-0 flex-1 overflow-auto">
-        <table className="w-full min-w-[420px] border-separate border-spacing-0 text-left t-caption">
+        <table className="w-full min-w-105 border-separate border-spacing-0 text-left t-caption">
           <caption className="sr-only">Workflow steps and their outgoing connections</caption>
           <thead className="sticky top-0 bg-background text-muted-foreground">
             <tr>
@@ -88,7 +88,7 @@ export function WorkflowSteps({ nodes, pipes, selectedId, onSelect }: {
             {rows.map((node) => (
               <tr key={node.id} className={cn("hover:bg-state-hover", selectedId === node.id && "bg-muted")}>
                 <th scope="row" className="border-b border-border px-4 sm:px-6">
-                  <Button type="button" variant="ghost" size="sm" aria-pressed={selectedId === node.id} onClick={() => onSelect(node.id)} className="min-h-10 w-full justify-start rounded-6 px-0 py-2 text-left font-medium text-foreground">
+                  <Button type="button" variant="ghost" size="sm" aria-pressed={selectedId === node.id} onClick={() => onSelect(node.id)} className="min-h-10 w-full justify-start">
                     {node.title}
                   </Button>
                 </th>

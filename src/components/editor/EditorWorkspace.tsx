@@ -869,7 +869,8 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
             value={mode}
             onValueChange={(value) => setMode(value as EditorMode)}
             label="Editor mode"
-            className="shrink-0 border-hairline px-3 [&_[role=tablist]]:gap-2 [&_[role=tab]]:text-xs"
+            compact
+            className="shrink-0 px-3"
             items={[
               { value: "design", label: "Design" },
               { value: "validation", label: "Validation", count: errorCount + warningCount },
