@@ -65,8 +65,9 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? "Experiment" : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Experiment", "Evidence", "Impact"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => record ? "Experiment" : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Experiment", "Evidence", "Impact", "Scenarios"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [study, remember] = useState<Study | undefined>(record?.study);
+  const [exercise,rehearse] = useState(record?.study.spec.exercise ?? params.get("exercise") ?? "");
   const [where, visit] = useState(params.get("scope") ?? "");
   const [item, pick] = useState<Selection>({ path: where });
   const [tab, choose] = useState<"overview" | "outline" | "properties">("overview");
@@ -134,7 +135,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
     commit({ book: next, release });
-    enter("", "Map"); notify(""); pin(undefined);
+    enter("", "Map"); notify(""); pin(undefined); rehearse("");
   };
   const update: StudioState["update"] = (fn, note = "Updated system", view, path) => {
     try {
@@ -160,10 +161,11 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const library = () => { openLibrary("insert"); change("Library"); };
   const model: StudioState = {
     a, scope, selected, report, error, step, time, active, enter, select, edit, choose, plot, dirty,
+    exercise:a.book.scenarios?.some((s) => s.id===exercise) ? exercise : "", rehearse,
     study, remember, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode;
+  const currentTab = ["Experiment", "Capacity", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {

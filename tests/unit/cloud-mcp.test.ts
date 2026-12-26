@@ -570,3 +570,32 @@ it("checks progress and saves a verified interlock through the same workspace gr
   expect(snapshot.exported).toContain("trip");
   expect((await rpc(token,"list_projects",{})).items).toEqual([]);
 });
+
+it("uses a small event page and binds scenario results to an immutable version", async () => {
+  const {ctx,token,services,issue}=await setup();
+  const scoped=await issue("scoped",await services.systems.create(ctx,{name:"One",description:"Narrow"}));
+  const reader=(await services.protocol.createToken(ctx,{name:"Model reviewer",capabilities:["systems:read"]})).secret;
+  await rpc(scoped,"simulate_assembly",{source:"regulated",exercise:"cutout",events:true},true);
+  const options={source:"water",exercise:"reserve",events:true,limit:1};
+  const result=await rpc(reader,"simulate_assembly",options);
+  expect(result.exercise).toMatchObject({fired:3,ok:true,total:3,next:1});
+  expect(result.exercise.items[0]).toMatchObject({event:"dispatch.throttle",threshold:23});
+  const scenario=(await rpc(reader,"inspect_assembly",{source:"water",view:"scenarios"})).items[0];
+  await rpc(reader,"save_assembly",{source:"water",patch:{scenario}},true);
+  await rpc(reader,"simulate_assembly",{...options,patch:{removeScenario:"reserve"}},true);
+  const saved=await rpc(token,"save_assembly",{source:"water",patch:{scenario:{...scenario,id:"test"}}});
+  const config={release:saved.id,spec:{exercise:"test",axes:[{path:"dispatch.gain",values:[18]}],validation:[{"district.event":170}]}};
+  await rpc(reader,"run_experiment",config,true);
+  const run=await rpc(token,"run_experiment",config);
+  expect(run.verification.ok).toBe(true);
+  expect((await rpc(token,"run_experiment",config)).id).toBe(run.id);
+  const cases=await rpc(reader,"inspect_experiment",{study:run.id,limit:1});
+  expect(cases.items[0].events).toMatchObject({attempts:3,fired:3,misses:[]});
+  expect(cases.items[0].events.steps).toBeUndefined();
+  const detail={study:run.id,view:"events",index:0,limit:1,offset:1};
+  const trace=await rpc(reader,"inspect_experiment",detail);
+  expect(trace).toMatchObject({exercise:"test",index:0,next:2,items:[[1,1,expect.closeTo(23.65,6)]]});
+  expect(JSON.stringify(trace).length).toBeLessThan(400);
+  await rpc(reader,"inspect_experiment",{...detail,index:1000},true);
+  await rpc(scoped,"inspect_experiment",detail,true);
+},60000);

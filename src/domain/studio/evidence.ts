@@ -3,22 +3,24 @@ import { kernel } from "./capacity";
 import { fail, join, parentOf, READINGS } from "./format";
 import { releaseId } from "./release";
 import { materialize, trial, type Candidate, type Study, type Trial } from "./study";
-import type { Report } from "./evaluate";
+import type { Result } from "./evaluate";
 
 export const EVIDENCE = "fabric1.evidence.v1";
+export const EVENT_EVIDENCE = "fabric1.evidence.v2";
 const MAX_EXPORT = 2_000_000;
-export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, version fingerprints and the shape of the system can still be sensitive.";
+export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, event timing, version fingerprints and the shape of the system can still be sensitive.";
 
 export function legend(a: Assembly) {
   return {
     systems: [...a.scopes.keys()], variables: [...a.controls.keys()], links: a.wires.map((w) => w.id),
+    scenarios: a.book.scenarios?.map((s) => ({scenario:s.id,commands:s.commands.map((c) => c.event)})),
     criteria: a.goals.map((g) => g.variable + " · " + g.name), pools: a.book.pools?.map((p) => p.name) ?? []
   };
 }
 
 /** Export an allowlist, never an input object with a few keys removed. The
  * local ordinal legend intentionally remains in the caller's workspace. */
-export async function evidence(a: Assembly, report: Report, study?: Study) {
+export async function evidence(a: Assembly, report: Result, study?: Study) {
   const names = legend(a);
   const variants = study?.candidates ?? [{ id: 0, settings: {} }];
   const trials = study?.trials ?? [trial(report)];
@@ -55,17 +57,26 @@ export async function evidence(a: Assembly, report: Report, study?: Study) {
     reading: READINGS.indexOf(g.reading), min: g.min ?? null, max: g.max ?? null,
     start: g.from ?? a.book.time.start, stop: g.until ?? a.book.time.stop
   }));
+  const exercise=study ? study.spec.exercise : report.events?.id;
+  const spec=exercise ? a.book.scenarios?.find((s) => s.id===exercise) : undefined;
+  if (exercise && !spec) fail("The scenario does not belong to this version.");
   const cases = trials.map((r: Trial) => ({
     model: r.candidate, phase: r.phase,
     condition: r.scenario + (r.phase === "validation" ? study?.spec.design.length ?? 0 : 0),
     ok: r.complete, error: !!r.error, negativeStocks: r.unsafe, samples: r.samples,
     values: r.observations, breaches: r.breaches, incomplete: r.missing,
+    ...(r.events ? { events:{ steps:r.events.steps,misses:r.events.misses,violations:r.events.violations } } : {}),
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
   const packet = {
-    format: EVIDENCE, source: "simulation", method: a.book.method, dt: a.book.time.dt, seed: a.book.seed,
+    format: spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,
+    ...(spec ? { protocol:{
+      scenario:a.book.scenarios!.indexOf(spec),start:a.book.time.start,stop:a.book.time.stop,
+      expected:spec.commands.map((c) => c.expect==="fire" ? 1 : c.expect==="block" ? 0 : -1),
+      verification:study?.verification ?? null
+    } } : {}),
     models, conditions: conditions.map(settings), checks, cases
   };
   if (new TextEncoder().encode(JSON.stringify(packet)).length > MAX_EXPORT)

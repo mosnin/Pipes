@@ -9,7 +9,8 @@ import { applySettings, extract, isolate, nest } from "@/domain/studio/compositi
 import { editDefinition, editSchema } from "@/domain/studio/editing";
 import { EXAMPLES, example, blank } from "@/domain/studio/examples";
 import { fromDynamics } from "@/domain/studio/exchange";
-import { address, identifier } from "@/domain/studio/format";
+import { address, identifier, scenarioSchema } from "@/domain/studio/format";
+import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
 import { query, stateInspection } from "@/domain/studio/state-agent";
 import { studyInfo } from "@/domain/studio/release";
@@ -24,10 +25,11 @@ const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
   path: path.default(""), local: z.boolean().default(false),
+  scenario:scenarioSchema.optional(), removeScenario:identifier.optional(),
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -45,7 +47,12 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, interlock, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, interlock, scenario, removeScenario, extract: take } = parse(changes, input);
+  if (removeScenario) {
+    if (!a.book.scenarios?.some((s) => s.id===removeScenario)) invalid("Unknown scenario.");
+    const next = a.book.scenarios!.filter((s) => s.id!==removeScenario);
+    a = assemble({ ...a.book,scenarios:next.length ? next : undefined });
+  }
   if (local) a = assemble(isolate(a, path));
   if (insert) {
     const sub = await open(tc, insert.source);
@@ -54,6 +61,7 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (edits) a = assemble(editDefinition(a, path, edits));
   if (settings) a = assemble(applySettings(a, settings));
   if (take) a = assemble(extract(a, path));
+  if (scenario) a = assemble(setScenario(a,scenario));
   if (interlock) {
     const { book, plan, next } = propose(a, explore(a));
     if (!book || !next) invalid(plan.reason || "No new interlock to apply.");
@@ -98,35 +106,44 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
-  tool("simulate_assembly", "Simulate a nested system", "Evaluate an optional patch without saving. Results prioritize missed checks. Request one variable path for extrema and sampled [time,value] pairs.", false,
-    { source, patch: diff, settings: settings.optional(), path: path.optional(),
+  tool("simulate_assembly", "Simulate a nested system", "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log.", false,
+    { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit },
     async ({ source, patch, ...params }, tc) => simulateSummary(await revise(tc, await open(tc, source), patch), params)),
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?}. Hold out distinct conditions.", true,
+  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()) },
     async ({ release, spec }, { ctx, repositories }) => {
       const result = await studioService(repositories).run(ctx, release, spec);
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && !t.complete ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), choice: selected, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      return { ...studyInfo(result), choice: selected, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read a page of cases, candidates or the frozen experiment specification.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events"]).default("cases"),
+      index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
-    async ({ study, release, view, candidate, phase, offset, limit }, { ctx, repositories }) => {
+    async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
       const api = studioService(repositories);
+      if (!study && view==="events") invalid("Choose a study and a case index to inspect events.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
-      if (view === "spec") return { ...info, spec, largestDrift };
+      if (view === "spec") return { ...info, spec, largestDrift, verification:record.study.verification };
       if (view === "candidates") return { ...info, ...page(candidates, offset, limit) };
-      return { ...info, ...page(trials.map((v,i) => ({ ...v, index: i })).filter((v) =>
+      if (view==="events") {
+        if (index===undefined || !trials[index]?.events) return invalid("Choose a case index with a recorded scenario.");
+        const {steps,...events}=trials[index].events;
+        return { study, index, exercise:spec.exercise, ...events, ...page(steps,offset,limit) };
+      }
+      return { ...info, ...page(trials.map(({events,...v},i) => ({ ...v, index: i, ...(events ? {events:{
+        attempts:events.steps.length, fired:events.fired, blocked:events.blocked, misses:events.misses, violations:events.violations
+      }} : {}) })).filter((v) =>
         (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
     }),
   tool("derive_assembly", "Save an experiment candidate", "Materialize the confirmed winner as a new workspace version. An explicit candidate ID permits an exploratory draft. Never deploys.", true,

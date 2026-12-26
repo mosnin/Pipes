@@ -8,12 +8,13 @@ import { ArrowLeft, ArrowRight, ArrowCounterclockwise, ChevronRight, Download, P
 import { explore, propose, trace, witness, type Exploration, type Finding, type Step } from "@/domain/studio/states";
 import { machineDiagram, stateDiagram, tla } from "@/domain/studio/state-export";
 import type { ModeRule } from "@/domain/studio/format";
+import { Scenarios } from "./scenarios";
 import { StateChart } from "./state-chart";
 import { MachineBuilder } from "./state-builder";
 import { useStudio, message } from "./context";
 import { Field, Head, Menu, saveFile, toggleList } from "./controls";
 
-const modes = ["Reachability","Machines","Interlocks","Export"] as const;
+const modes = ["Reachability","Machines","Scenarios","Interlocks","Export"] as const;
 type View = typeof modes[number];
 type Props = { graph: Exploration; go: (v:View) => void };
 const names:Record<ModeRule["kind"],string> = {
@@ -52,13 +53,14 @@ function start(g:Exploration) {
 }
 
 export function States() {
-  const { a } = useStudio();
-  const [view, go] = useState<View>(a.network ? "Reachability" : "Machines");
+  const { a,mode } = useStudio();
+  const [view, go] = useState<View>(mode === "Scenarios" ? "Scenarios" : a.network ? "Reachability" : "Machines");
   const g = useMemo(() => a.network ? explore(a) : undefined,[a]);
   const active = g ? view : "Machines";
   return <div className="st-scroll st-states">
     {g && toggleList(modes,active,go, "Discrete systems")}
     {!g || active === "Machines" ? <MachineBuilder open={() => go("Reachability")} /> :
+      active === "Scenarios" ? <Scenarios /> :
       active === "Export" ? <Export graph={g} /> :
       active === "Interlocks" ? <Interlocks graph={g} go={go} /> :
       <Reachability key={a.book.root} graph={g} go={go} />}
@@ -66,6 +68,7 @@ export function States() {
 }
 
 function Reachability({ graph:g, go }:Props) {
+  const {a}=useStudio();
   const [selection, select] = useState(() => ({ graph:g, route:start(g) }));
   if (g !== selection.graph) select({ graph:g,route:start(g) });
   const { path,at,finding:f,stuck } = g === selection.graph ? selection.route : start(g);
@@ -164,6 +167,7 @@ function Reachability({ graph:g, go }:Props) {
           })}
           {active && active.moves.length > 1 && <small>{active.moves.length} machines move together</small>}
         </div>
+        {!!a.book.scenarios?.length && <div className="st-block"><Action onClick={() => go("Scenarios")}>Simulate events over time</Action></div>}
         <div className="st-block st-loop-list">
           <div className="st-strip"><h3>Enabled events</h3><span>{node.out.length}</span></div>
           {node.out.map((s) => {

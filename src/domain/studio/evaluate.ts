@@ -4,12 +4,13 @@ import { simulate, type SimulationResult } from "@/domain/dynamics/simulate";
 import { formatUnit, multiply, parseUnit } from "@/domain/dynamics/units";
 import { control, type Assembly, type Goal } from "./assemble";
 import { BOUNDS, fail, within } from "./format";
+import { controller, scenario, type CoupledRun } from "./scenario";
 import { capacity, type Demand } from "./capacity";
 
 export type Settings = Record<string, number>;
 export type Reading = Goal & { value: number; at?: number; unit: string; pass?: boolean };
 export type Result = {
-  demands: Demand[]; run: SimulationResult; readings: Reading[]; passed: number; tested: number;
+  events?: CoupledRun; demands: Demand[]; run: SimulationResult; readings: Reading[]; passed: number; tested: number;
   negatives: { path: string; value: number; time: number }[];
 };
 export type Report = Result & { feedback: LoopReport; dominance?: Dominance };
@@ -62,13 +63,15 @@ function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
   return { ...m, value, unit, ...(at !== undefined ? { at } : {}), ...(pass !== undefined ? { pass } : {}) };
 }
 
-export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account = false): Result {
+export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account = false, exercise?:string): Result {
   control(a, overrides);
   if ((refine ? 2 : 1) * a.work > BOUNDS.samples)
     fail("Shorten the horizon or increase the step. The simulation exceeds the sample budget.");
   const demands = capacity(a, overrides);
   const graph = a.root.graph;
-  const run = simulate(graph, { overrides, account, dt: graph.time.dt / (refine ? 2 : 1) });
+  const dt = graph.time.dt / (refine ? 2 : 1);
+  const active = exercise ? controller(a,scenario(a,exercise),dt,overrides) : undefined;
+  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, account, dt, sample:active?.sample });
   const errors = run.problems.filter((p) => p.severity === "error");
   if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
   const negatives: Result["negatives"] = [];
@@ -82,11 +85,11 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   }
   const readings = a.goals.map((m) => measure(a, run, m));
   const tested = readings.filter((r) => r.pass !== undefined);
-  return { demands, run, negatives, readings, passed: tested.filter((r) => r.pass).length, tested: tested.length };
+  return { ...(active ? { events:active.finish() } : {}), demands, run, negatives, readings, passed: tested.filter((r) => r.pass).length, tested: tested.length };
 }
 
-export function analyze(a: Assembly, overrides: Settings = {}): Report {
-  const result = evaluate(a, overrides, false, true);
+export function analyze(a: Assembly, overrides: Settings = {}, exercise?:string): Report {
+  const result = evaluate(a, overrides, false, true, exercise);
   const graph = a.root.graph;
   const feedback = findLoops(graph, inferPolarities(graph, result.run), 96);
   const work = feedback.loops.reduce((n, l) => n + l.length * result.run.times.length, 0);

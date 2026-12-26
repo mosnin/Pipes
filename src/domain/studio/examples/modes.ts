@@ -1,4 +1,4 @@
-import { protocolSchema, type Book } from "../format";
+import { protocolSchema, scenarioSchema, type Book } from "../format";
 
 function assign(book: Book, data: Record<string, unknown>) {
   for (const d of book.definitions) if (data[d.id]) d.protocol = protocolSchema.parse(data[d.id]);
@@ -8,6 +8,37 @@ function assign(book: Book, data: Record<string, unknown>) {
 /** Discrete controller assumptions for the example. Temperature events are
  * abstract disturbances. They are independent of a particular solver run. */
 export function controller(book: Book) {
+  book.scenarios = [scenarioSchema.parse({
+    id:"thermal", name:"Restart after a thermal trip",
+    note:"Illustrative one-shot trip at 315 K. A zero bus command represents active electrical braking in this model. The controller keeps integrating until it saturates.",
+    couplings:[
+      {machine:"power",state:"open",parameter:"power.bus",value:0},
+      {machine:"power",state:"ready",parameter:"power.bus",value:0}
+    ],
+    commands:[
+      {event:"power.charge",at:0}, {event:"start",at:.5},
+      {event:"trip",when:{path:"cooling.pack.coil.temperature",op:"gte",threshold:315},expect:"fire"},
+      {event:"power.charge",at:2}, {event:"start",at:2.25,expect:"block"},
+      {event:"cooling.pack.recover",when:{path:"cooling.pack.coil.temperature",op:"lte",threshold:313},expect:"fire"},
+      {event:"start",at:8.25}
+    ]
+  })];
+  const fault=structuredClone(book.scenarios[0]);
+  fault.id="cutout";
+  fault.name="Forced trip and recovery";
+  fault.note="Inject a thermal fault at 1.175 s and release it at 7.75 s regardless of temperature. While stopped, inhibit further integral windup. Compare with the temperature-driven scenario.";
+  fault.commands[2]={event:"trip",at:1.175,expect:"fire"};
+  fault.commands[5]={event:"cooling.pack.recover",at:7.75,expect:"fire"};
+  fault.couplings.push({machine:"control",state:"idle",parameter:"control.regulator.limit",value:0});
+  const follow=structuredClone(book.scenarios[0]);
+  follow.id="reactive";
+  follow.name="Respond to the observed trip";
+  follow.note="Start the recovery sequence only when the winding reaches 315 K. Attempt a restart before reset, then wait for a measured recovery. This tests a single trip.";
+  follow.commands[3]={event:"power.charge",after:{event:"trip",delay:.825},expect:"fire"};
+  follow.commands[4]={event:"start",after:{event:"trip",delay:1.075},expect:"block"};
+  follow.commands[6]={event:"start",after:{event:"cooling.pack.recover",delay:.6},expect:"fire"};
+  follow.couplings=structuredClone(fault.couplings);
+  book.scenarios.push(follow,fault);
   return assign(book, {
     control: {
       initial: "idle",
@@ -76,6 +107,28 @@ export function peerReview(book: Book) {
         { id: "possible", kind: "recover", name: "A route to publication remains", when: [{ path: "methods", state: "done" }, { path: "data", state: "done" }] },
         { id: "guaranteed", kind: "eventually", name: "Review always finishes", when: [{ path: "data", state: "done" }] }
       ]
+    }
+  });
+}
+
+export function pump(book:Book) {
+  book.scenarios = [scenarioSchema.parse({
+    id:"reserve", name:"Service tank hysteresis",
+    note:"At high water, cap pumping. A separate low threshold restores full capacity. The feedback policy still sets the actual flow below each cap.",
+    couplings:[{machine:"dispatch",state:"eco",parameter:"dispatch.limit",value:85}],
+    commands:[
+      {event:"dispatch.throttle",when:{path:"delivery.level",op:"gte",threshold:23},repeat:true,expect:"fire"},
+      {event:"dispatch.boost",when:{path:"delivery.level",op:"lte",threshold:20},repeat:true,expect:"fire"}
+    ]
+  })];
+  return assign(book,{
+    dispatch:{
+      states:[{id:"full",name:"Full capacity"},{id:"eco",name:"Reduced capacity"}],initial:"full",
+      transitions:[
+        {from:"full",on:"throttle",to:"eco",name:"Reduce pumping"},
+        {from:"eco",on:"boost",to:"full",name:"Restore capacity"}
+      ],
+      rules:[{id:"capacity",name:"Full capacity remains available",kind:"recover",when:[{state:"full"}]}]
     }
   });
 }

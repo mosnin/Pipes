@@ -89,6 +89,26 @@ export type Protocol = z.output<typeof protocolSchema>;
 export type Predicate = z.output<typeof predicate>;
 export type ModeRule = Protocol["rules"][number];
 
+const machinePath = z.union([z.literal(""),address]);
+const expectation = z.enum(["fire","block","observe"]);
+export const commandSchema = z.union([
+  z.strictObject({ event:address, at:z.number(), expect:expectation.default("fire") }),
+  z.strictObject({ event:address, after:z.strictObject({event:address,delay:z.number().nonnegative()}), expect:expectation.default("fire") }),
+  z.strictObject({ event:address, when:z.strictObject({
+    path:address, op:z.enum(["gte","lte"]), threshold:z.union([z.number(),address])
+  }), from:z.number().optional(), until:z.number().optional(), repeat:z.boolean().optional(), expect:expectation.default("observe") })
+]);
+export const couplingSchema = z.strictObject({
+  machine:machinePath, state:identifier, parameter:address, value:z.number()
+});
+export const scenarioSchema = z.strictObject({
+  id:identifier, name, note, couplings:z.array(couplingSchema).max(256).default([]),
+  commands:z.array(commandSchema).max(128).default([])
+});
+export type Scenario = z.output<typeof scenarioSchema>;
+export type ScenarioInput = z.input<typeof scenarioSchema>;
+export type Command = Scenario["commands"][number];
+
 const definitionSchema = z.strictObject({
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),
@@ -111,6 +131,7 @@ export const systemSchema = z.strictObject({
   root: identifier, time: clockSchema, method: z.enum(METHODS).default("rk4"),
   seed: z.number().int().nonnegative().default(42),
   pools: z.array(pool).max(16).optional(),
+  scenarios: z.array(scenarioSchema).max(24).optional(),
   definitions: z.array(definitionSchema).min(1).max(BOUNDS.definitions)
 });
 export type Book = z.output<typeof systemSchema>;

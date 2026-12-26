@@ -18,7 +18,7 @@ export function Pages() {
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;
   if (mode === "Impact") return <Impact />;
-  if (mode === "States") return <States />;
+  if (mode === "States" || mode === "Scenarios") return <States />;
   if (mode === "Source") return <Source />;
   if (mode === "Checks") return <Checks />;
   if (mode === "Capacity") return <Capacity />;

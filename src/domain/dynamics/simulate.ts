@@ -14,7 +14,13 @@ import type { IntegrationMethod, Problem, SystemGraph, TablePoint } from "./type
  * (src/domain/systemgraph/from_dynamics.ts), so the two cannot drift.
  */
 
+/** An internally compiled controller may choose piecewise constant
+ * inputs after inspecting the state at a sample boundary. No callback is
+ * accepted in a model file or serialized across the application boundary. */
+export type Sampler = (time:number, index:number, observe:(inputs:StepInputs)=>StepOutputs) => StepInputs;
+
 export type SimulateOptions = {
+  sample?: Sampler;
   /** Integrate material links with the same stages used to update stocks. */
   account?: boolean;
   method?: IntegrationMethod;
@@ -374,11 +380,12 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   let state = stepper.initial;
   for (let k = 0; k <= steps; k++) {
     const t = start + k * dt;
+    const inputs = opts.sample?.(t, k, (given) => stepper.observe(state,given,dt)) ?? NONE;
     if (k === steps) {
-      record(stepper.observe(state, NONE, dt), t, state);
+      record(stepper.observe(state, inputs, dt), t, state);
       break;
     }
-    const { next, outputs } = stepper.step(state, NONE, dt);
+    const { next, outputs } = stepper.step(state, inputs, dt);
     record(outputs, t, state);
     if (transfers && outputs.transfers) for (const [key, v] of Object.entries(outputs.transfers)) transfers[key] = (transfers[key] ?? 0) + v;
     if (next.stocks.some((v) => !Number.isFinite(v))) {

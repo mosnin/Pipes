@@ -1,7 +1,8 @@
+import { pump } from "./modes";
 import { book, carry, component, constant, flow, input, measure, mount, outside, output, read, rule, stock, wire } from "./helpers";
 
 export function waterNetwork() {
-  return book(48, .05, "hour",
+  return pump(book(48, .05, "hour",
     component("water", "Water distribution", "A pump transfers water from a collection tank to a service tank. Pressure, transport delay and demand peaks feed back into dispatch.",
       [mount("source", "Collection tank", "tank", { fill: 2800, area: 40 }), mount("delivery", "Service tank", "tank", { fill: 1100 }),
         mount("dispatch", "Pump control"), mount("district", "Demand profile"), outside("catchment", "Catchment"), outside("outlet", "Consumers"),
@@ -37,5 +38,5 @@ export function waterNetwork() {
       [constant("base", "Mean demand", 175, "m^3/hour"), constant("peak", "Daily amplitude", 105, "m^3/hour"),
         constant("event", "Additional draw", 150, "m^3/hour"), constant("period", "Cycle", 24, "hour"),
         read("request", "Demand", "base + peak * sin(2 * pi * time / period) + event * pulse(26, 4)", "m^3/hour")],
-      [], [output("request", "Demand")]));
+      [], [output("request", "Demand")])));
 }

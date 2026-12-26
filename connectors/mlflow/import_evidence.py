@@ -43,7 +43,34 @@ class Check(Record):
     stop: Scalar
 
 
+class Verification(Record):
+    ok: bool
+    complete: bool
+    states: Ordinal
+    rules: Ordinal
+    passed: Ordinal
+    deadlocks: Ordinal
+    sameSequence: bool | None = None
+    maxShift: Scalar | None = Field(None, ge=0)
+    tolerance: Scalar = Field(ge=0)
+
+
+class Controller(Record):
+    scenario: Ordinal
+    start: Scalar
+    stop: Scalar
+    expected: list[Literal[-1, 0, 1]] = Field(max_length=128)
+    verification: Verification | None
+
+
+class EventLog(Record):
+    steps: list[tuple[Ordinal, Literal[-1, 0, 1], Scalar]] = Field(max_length=2048)
+    misses: list[Ordinal] = Field(max_length=128)
+    violations: Ordinal
+
+
 class Case(Record):
+    events: EventLog | None = None
     model: Ordinal
     phase: Literal["design", "validation", "finer"]
     condition: Ordinal
@@ -58,7 +85,8 @@ class Case(Record):
 
 
 class Packet(Record):
-    format: Literal["fabric1.evidence.v1"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2"]
+    protocol: Controller | None = None
     source: Literal["simulation"]
     method: Literal["rk4", "euler"]
     dt: Scalar = Field(gt=0)
@@ -83,7 +111,19 @@ def load(path):
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
+    require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
+    require(data.largestDrift is None or 0 <= data.largestDrift <= 2)
+    if data.protocol:
+        require(data.protocol.scenario < 24 and data.protocol.stop > data.protocol.start)
+        require(sum(len(c.events.steps) for c in data.cases if c.events) <= 12000)
+        verify = data.protocol.verification
+        if verify:
+            require(verify.states > 0 and verify.passed <= verify.rules)
+            require(verify.ok == (verify.complete and verify.passed == verify.rules and verify.deadlocks == 0))
+        if data.confirmed:
+            require(verify and verify.ok and verify.sameSequence and verify.maxShift is not None)
+            require(verify.maxShift <= verify.tolerance + 1e-10)
     size = len(data.models[0].scopes)
     require(sum(len(m.scopes) for m in data.models) <= 12000)
     for m in data.models:
@@ -95,13 +135,28 @@ def load(path):
             require(depth[i] <= 32)
         if m.scopes:
             require(sorted(row[4] for row in m.scopes if row[4] >= 0) == list(range(size)))
-    require(all(c.scope < size and c.start <= c.stop for c in data.checks))
+    require(all(c.scope < size and c.start <= c.stop and (c.min is None or c.max is None or c.min <= c.max) for c in data.checks))
     require(sum(len(data.models[c.model].scopes) for c in data.cases if c.model < len(data.models)) <= 24000)
     require({c.model for c in data.cases} == set(range(len(data.models))))
+    # Claims about a comparison require a complete, disjoint trial matrix.
+    # Validation only runs for the baseline and the selected candidate.
+    require(all(len(dict(row)) == len(row) for row in data.conditions))
+    require(len({tuple(sorted(row)) for row in data.conditions}) == len(data.conditions))
+    design = {c.condition for c in data.cases if c.model == 0 and c.phase == "design"}
+    reserved = {c.condition for c in data.cases if c.model == 0 and c.phase == "validation"}
+    require(design and not (design & reserved) and design | reserved == set(range(len(data.conditions))))
+    cells = {(i, "design", k) for k in design for i in range(len(data.models))}
+    cells.update((i, "validation", k) for k in reserved for i in {0, data.selected})
+    refined = any(c.phase == "finer" for c in data.cases)
+    if refined:
+        cells.update((data.selected, "finer", k) for k in design | reserved)
+    require(len(cells) == len(data.cases) and cells == {(c.model, c.phase, c.condition) for c in data.cases})
+    if data.protocol and not data.protocol.verification:
+        require(len(data.cases) == 1 and len(data.models) == 1)
     for c in data.cases:
         require(c.condition < len(data.conditions))
         if c.error:
-            require(not (c.ok or c.values or c.samples or c.capacity or c.breaches))
+            require(not (c.ok or c.values or c.samples or c.capacity or c.breaches or c.events))
             continue
         m = data.models[c.model]
         require(m.scopes and c.samples and len(c.values) == len(data.checks))
@@ -115,9 +170,66 @@ def load(path):
                     for n, lim, declared, wasm in c.capacity))
         require(c.incomplete == sum(declared < len(m.scopes) for _, _, declared, _ in c.capacity))
         exceeds = any(n > limit for n, limit, _, _ in c.capacity)
-        require(c.ok == (not (failed or c.negativeStocks or exceeds or c.incomplete)))
+        require(bool(c.events) == bool(data.protocol))
+        event_failure = False
+        if c.events:
+            expected = data.protocol.expected
+            dt = data.dt / (2 if c.phase == "finer" else 1)
+            require(dt > 0)
+            steps = (data.protocol.stop - data.protocol.start) / dt
+            require(math.isfinite(steps) and abs(steps - (c.samples - 1)) <= 1e-6)
+            outcomes = defaultdict(list)
+            prev = -math.inf
+            for command, result, stamp in c.events.steps:
+                require(command < len(expected) and stamp >= prev)
+                step = (stamp - data.protocol.start) / dt
+                require(math.isfinite(step) and 0 <= round(step) < c.samples and abs(step - round(step)) <= 1e-6)
+                outcomes[command].append(result)
+                prev = stamp
+            missed = [i for i, target in enumerate(expected)
+                      if target != -1 and (not outcomes[i] or any(r != target for r in outcomes[i]))]
+            require(missed == c.events.misses)
+            event_failure = bool(missed or c.events.violations)
+        require(c.ok == (not (failed or c.negativeStocks or exceeds or c.incomplete or event_failure)))
+    if data.protocol and data.protocol.verification:
+        selected = [c for c in data.cases if c.model == data.selected]
+        base = {c.condition: c for c in selected if c.phase != "finer"}
+        finer = [c for c in selected if c.phase == "finer"]
+        v = data.protocol.verification
+        require(len(base) + len(finer) == len(selected))
+        if finer:
+            require(len(finer) == len(base) and set(base) == {c.condition for c in finer})
+            same, shift = True, 0.0
+            for c in finer:
+                original = base[c.condition]
+                if original.error or c.error:
+                    same = False
+                    continue
+                xs, ys = original.events.steps, c.events.steps
+                if len(xs) != len(ys):
+                    same = False
+                    continue
+                for x, y in zip(xs, ys, strict=True):
+                    same = same and x[:2] == y[:2]
+                    shift = max(shift, abs(x[2] - y[2]))
+            require(same == v.sameSequence)
+            require((same and v.maxShift is not None and math.isclose(shift, v.maxShift, abs_tol=1e-10)) or
+                    (not same and v.maxShift is None))
+        else:
+            require(v.sameSequence is None and v.maxShift is None)
+    coarse = {c.condition: c for c in data.cases if c.model == data.selected and c.phase != "finer"}
+    drift = None
+    for c in data.cases:
+        if c.phase == "finer" and not (c.error or coarse[c.condition].error):
+            old = coarse[c.condition]
+            require(c.samples == old.samples * 2 - 1)
+            for x, y in zip(c.values, old.values, strict=True):
+                scale = max(1e-12, abs(x), abs(y))
+                drift = max(drift or 0, abs(x / scale - y / scale))
+    require((drift is None and data.largestDrift is None) or
+            (drift is not None and data.largestDrift is not None and math.isclose(drift, data.largestDrift, abs_tol=1e-12)))
     if data.confirmed:
-        require(data.selected != 0)
+        require(refined and data.selected != 0)
         require(any(c.phase == "validation" and c.model == data.selected for c in data.cases))
         require(all(c.ok for c in data.cases if c.model == data.selected))
     return data, sha256(raw).hexdigest()
@@ -182,6 +294,23 @@ def log(client, job, metrics, params=None):
         client.log_batch(job, params=[Param(k, str(v)) for k, v in params.items()])
 
 
+def log_events(client, job, history):
+    from mlflow.entities import Metric
+
+    log(client, job, {
+        "events": len(history.steps), "missed_commands": len(history.misses),
+        "safety_violations": history.violations,
+        "blocked": sum(outcome == 0 for _, outcome, _ in history.steps),
+        "unavailable": sum(outcome == -1 for _, outcome, _ in history.steps),
+    })
+    stamp = time.time_ns() // 1_000_000
+    metrics = [Metric(name, float(value), stamp, i)
+               for i, step in enumerate(history.steps)
+               for name, value in zip(("event.command", "event.result", "event.simulated_time"), step, strict=True)]
+    for i in range(0, len(metrics), 498):
+        client.log_batch(job, metrics=metrics[i:i+498])
+
+
 def trace_case(mlflow, data, case, job):
     from mlflow.entities import AssessmentSource
     from mlflow.tracing.utils.environment import resolve_env_metadata
@@ -214,14 +343,18 @@ def trace_case(mlflow, data, case, job):
         root.set_inputs({"model": case.model, "condition": case.condition, "phase": case.phase})
         if model.scopes:
             visit(0)
+        if case.events:
+            root.set_attribute("fabric1.event_count", len(case.events.steps))
+            root.set_attribute("fabric1.unmet_events", len(case.events.misses))
+            root.set_attribute("fabric1.safety_violations", case.events.violations)
         root.set_outputs({"meets_checks": case.ok, "simulation_error": case.error})
         mlflow.update_current_trace(tags={"fabric1.phase": case.phase, "fabric1.kind": "reconstructed"})
     saved = mlflow.get_trace(trace)
     require(saved and len(saved.data.spans) == len(model.scopes) + 1)
     require(all(saved.info.trace_metadata.get(k) == "fabric1" for k in redact))
-    if case.capacity or case.error or any(k.min is not None or k.max is not None for k in data.checks):
+    if case.events or case.capacity or case.error or any(k.min is not None or k.max is not None for k in data.checks):
         mlflow.log_feedback(trace_id=trace, name="fabric1_checks", value=case.ok,
-                            source=AssessmentSource(source_type="CODE", source_id="fabric1.evidence.v1"))
+                            source=AssessmentSource(source_type="CODE", source_id=data.format))
     return trace
 
 
@@ -241,6 +374,13 @@ def push(mlflow, data, digest, experiment_name, traces):
     tested = sum(k.min is not None or k.max is not None for k in data.checks)
     with run(client, experiment, "System study " + digest[:8], None, tags) as root:
         totals = {"models": len(data.models), "cases": len(data.cases), "checked_metrics": tested}
+        if data.protocol:
+            totals["scenario"] = data.protocol.scenario
+            v = data.protocol.verification
+            if v:
+                totals.update({"states": v.states, "passed_rules": v.passed, "rules": v.rules, "deadlocks": v.deadlocks})
+                if v.maxShift is not None:
+                    totals["max_event_shift"] = v.maxShift
         if data.largestDrift is not None:
             totals["largest_relative_drift"] = data.largestDrift
         log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected})
@@ -273,6 +413,8 @@ def push(mlflow, data, digest, experiment_name, traces):
                                           f"reserve{i}.declared": declared, f"reserve{i}.wasm": wasm,
                                           f"reserve{i}.margin": cap - need})
                         log(client, job, stats, {f"p{k}": x for k, x in data.conditions[case.condition]})
+                        if case.events:
+                            log_events(client, job, case.events)
                         if traces:
                             trace = trace_case(mlflow, data, case, job)
                             client.set_tag(job, "fabric1.trace", trace)

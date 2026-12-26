@@ -385,3 +385,36 @@
 .st-joint-events .st-row { justify-content: space-between; }
 .st-states .st-builder-list .st-row small { white-space: normal; overflow-wrap: anywhere; }
 .st-states .st-builder-list .st-row { padding-block: 7px; }
+
+.st-scenario-nav,.st-signal,.st-scenario-time { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.st-scenario-nav,.st-signal { align-items: flex-end; padding-block: 9px; }
+.st-scenario-nav .st-menu { width: min(46%,405px); }
+.st-scenario-nav .st-segments { margin-block: 2px; }
+.st-scenario-nav > button { min-height: 32px; }
+.st-scenario-new { max-width: 540px; }
+.st-scenario-head p { max-width: 64ch; }
+.st-signal { border: none; }
+.st-signal .st-menu { width: min(83%,405px); }
+.st-signal small { white-space: nowrap; padding-bottom: 6px; }
+.st-scenario-chart { min-width: 0; border-bottom: 1px solid var(--line-border); }
+.st-scenario-chart .st-state-scroll > svg { cursor: crosshair; }
+.st-scenario-time { margin: 3px var(--pad); }
+.st-scenario-time input[type="range"] { min-width: 32px; width: 100%; flex: 1; cursor: pointer; accent-color: var(--text-primary); padding: 0; height: 16px; border: none; }
+.st-traces .st-loop-list .st-row .st-event-time { width: 71px; color: var(--text-secondary); }
+.st-traces .st-loop-list .st-row .st-event-by { max-width: 34%; color: var(--text-tertiary); }
+.st-traces .st-loop-list .st-row .st-verdict { width: 72px; text-align: right; }
+.st-traces .st-result strong { overflow-wrap: anywhere; text-align: right; }
+.st-verdict[data-verdict="fired"] { color: var(--text-secondary); }
+@container studio (max-width: 780px) {
+  .st-scenario-nav { flex-wrap: wrap; }
+  .st-scenario-nav .st-menu { width: calc(100% - 54px); flex: 1 0 auto; }
+  .st-scenario-nav > .grow { display: none; }
+  .st-scenario-nav .st-segments { flex-basis: 100%; }
+  .st-traces .st-loop-list .st-row .st-event-by { display: none; }
+}
+
+.st-states .st-command-line { display: grid; grid-template-columns: minmax(0,1fr) 27px 27px; gap: 5px; align-items: center; }
+.st-states .st-command-line .st-row { min-width: 0; }
+.st-states .st-command-line .st-row > span + span { font-size: 11px; }
+.st-scenario-head h2 { overflow-wrap: anywhere; }
+.st-scenario-time strong,.st-scenario-time span { font-size: 11.5px; white-space: nowrap; }

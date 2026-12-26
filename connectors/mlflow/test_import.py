@@ -1,0 +1,98 @@
+"""Offline replay contract. No MLflow account, SDK or tracker is needed."""
+
+import copy
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest import TestCase, main
+
+from import_evidence import load
+
+
+def example():
+    model = dict(revision="fs_" + "0"*64, parameters=[], response=None, scopes=[[-1, 2, 0, 0, 0]])
+    other = dict(model, revision="fs_" + "1"*64, parameters=[[1, 6]])
+    case = dict(model=0, phase="design", condition=0, ok=True, error=False,
+                negativeStocks=0, samples=3, values=[4], breaches=[], incomplete=0, capacity=[],
+                events=dict(steps=[[0, 1, 0], [1, 0, 2]], misses=[], violations=0))
+    cells = [case, dict(case, model=1, values=[5])]
+    cells.extend([dict(c, phase="validation", condition=1) for c in cells])
+    cells.extend([dict(c, phase="finer", samples=5) for c in cells if c["model"] == 1])
+    return json.loads(json.dumps(dict(
+        format="fabric1.evidence.v2", source="simulation", method="rk4", dt=1, seed=0, kernel=None,
+        selected=1, confirmed=True, largestDrift=0, models=[model, other], conditions=[[], [[0, 5]]],
+        protocol=dict(scenario=0, start=0, stop=2, expected=[1, 0],
+                      verification=dict(ok=True, complete=True, states=2, rules=1, passed=1, deadlocks=0,
+                                        sameSequence=True, maxShift=0, tolerance=0.5)),
+        checks=[dict(scope=0, reading=0, min=0, max=None, start=0, stop=2)], cases=cells
+    )))
+
+
+class Contract(TestCase):
+    @staticmethod
+    def ingest(packet):
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "evidence.json"
+            path.write_text(json.dumps(packet))
+            return load(path)[0]
+
+    def test_export_formats(self):
+        p = example()
+        self.assertTrue(self.ingest(p).confirmed)
+        self.assertEqual(len(self.ingest(p).cases), 6)
+        p.pop("protocol")
+        p["format"] = "fabric1.evidence.v1"
+        for case in p["cases"]:
+            case.pop("events")
+        self.assertTrue(self.ingest(p).confirmed)
+
+    def test_reports_time_drift_and_changed_sequence(self):
+        p = example()
+        p["cases"][-1]["events"]["steps"][-1][-1] = 1.5
+        p["protocol"]["verification"]["maxShift"] = 0.5
+        self.assertTrue(self.ingest(p).confirmed)
+        p["protocol"]["verification"]["tolerance"] = 0
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p["confirmed"] = False
+        p["cases"][-1]["events"]["steps"].pop()
+        p["cases"][-1]["events"]["misses"] = [1]
+        p["cases"][-1]["ok"] = False
+        p["protocol"]["verification"].update(sameSequence=False, maxShift=None)
+        self.assertFalse(self.ingest(p).confirmed)
+
+    def test_recomputes_cell_outcomes_and_membership(self):
+        original = example()
+        for change in [
+            lambda p: p.update(note="private"),
+            lambda p: p.update(conditions=[[], []]),
+            lambda p: p["cases"].pop(),
+            lambda p: p["cases"].append(p["cases"][0]),
+            lambda p: p["cases"][0].update(values=[-1]),
+            lambda p: p["cases"][0].update(values=[float("inf")]),
+            lambda p: p["cases"][0].update(negativeStocks=1),
+            lambda p: p["cases"][0].update(capacity=[[6, 4, 2, 0]]),
+            lambda p: p["cases"][0]["events"].update(misses=[1]),
+            lambda p: p["cases"][0]["events"].update(violations=1),
+            lambda p: p["cases"][0]["events"]["steps"].reverse(),
+            lambda p: p["cases"][0]["events"]["steps"].append([2, 1, 2]),
+            lambda p: p["cases"][0]["events"]["steps"].append([0, 1, 2.5]),
+            lambda p: p["cases"][-1].update(samples=3),
+            lambda p: p["cases"][-1].update(values=[6]),
+            lambda p: p["cases"][-1]["events"]["steps"].append([0, 1, 2]),
+            lambda p: p["cases"][-1]["events"]["steps"][0].__setitem__(2, .25),
+            lambda p: p["protocol"].update(expected=[1, 1]),
+            lambda p: p["protocol"]["verification"].update(maxShift=.25),
+            lambda p: p["protocol"]["verification"].update(complete=False),
+            lambda p: p["protocol"]["verification"].update(deadlocks=1),
+            lambda p: p["models"][0].update(scopes=[[0, 0, 0, 0, 0]]),
+            lambda p: p.update(format="fabric1.evidence.v1"),
+        ]:
+            p = copy.deepcopy(original)
+            change(p)
+            with self.subTest(line=change.__code__.co_firstlineno), self.assertRaises(ValueError):
+                self.ingest(p)
+
+
+if __name__ == "__main__":
+    main()

@@ -115,3 +115,34 @@ export function electricDrive() {
       [input("incoming", "Heat in"), input("outgoing", "Heat out"), output("temp", "Temperature", "temperature")],
       [measure("Peak temperature", "temperature", "maximum")])));
 }
+
+/** A separate idealized converter, before the unchanged winding. Its
+ * resistance estimate is deliberately independent of the plant so an
+ * experiment can falsify the nominal feed-forward limit. */
+export function regulatedDrive() {
+  const b = electricDrive();
+  const get = (id:string) => b.definitions.find((d) => d.id===id)!;
+  const root = get("drive"), motor = get("motor");
+  root.name = "Current-limited drivetrain";
+  root.note = "Review a proposed power converter and restart interlock. Compare the injected fault with a temperature-triggered trip. Resistance and load changes can still cause missed targets.";
+  root.protocol!.blocks.push({event:"start",when:[{path:"cooling.pack",state:"hot"}]});
+  const reg = get("regulator");
+  for (const v of reg.parts) if (v.kind==="constant") {
+    if (v.id==="kp") v.value=.42;
+    if (v.id==="ki") v.value=.6;
+  }
+  motor.parts.push(mount("limiter","Voltage limiter"));
+  motor.links = motor.links.filter((e) => e.to!=="armature.voltage");
+  motor.links.push(wire("supply","limiter.input","Supply"),wire("emf","limiter.emf","Back EMF"),
+    wire("limiter.applied","armature.voltage","Modulated supply","+","control"));
+  b.definitions.push(component("limiter","Voltage limiter",
+    "An ideal converter caps positive voltage using measured back EMF and estimated winding resistance. It cannot supply more than the command magnitude. Switching delays and losses are omitted.",
+    [constant("input","Available supply",0,V),constant("emf","Measured EMF",0,V),
+      constant("ceiling","Current reference",48,"a"),constant("estimate","Estimated resistance",.64,"kg*m^2/s^3/a^2"),
+      read("target","Voltage ceiling","emf + estimate * ceiling",V),
+      read("applied","Terminal command","max(-abs(input), min(input, target))",V)],
+    [wire("input","applied"),wire("target","applied")],
+    [input("input","Available supply"),input("emf","Measured EMF"),output("applied","Terminal command")]));
+  b.scenarios!.reverse();
+  return b;
+}

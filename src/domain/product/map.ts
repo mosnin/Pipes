@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["states", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["states", "scenarios", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -90,15 +90,23 @@ export const platform: Capability[] = [
     description: "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
     boundary: "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
     routes: [["State machines", "/studio?view=states"], ["Thermal trip", "/studio?example=drive&view=states"], ["Peer review", "/studio?example=research&view=states"]],
-    sample: "/studio?example=drive&view=states", next: ["studio", "experiments", "simulations"],
+    sample: "/studio?example=drive&view=states", next: ["scenarios", "studio", "experiments", "simulations"],
     tools: ["check_states", "inspect_assembly", "save_assembly"], skills: ["check-system-states"]
+  },
+  {
+    group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",
+    description: "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+    boundary: "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks.",
+    routes: [["Current limiter", "/studio?example=regulated&view=scenarios"], ["Water reserve", "/studio?example=water&view=scenarios"], ["Unsafe restart", "/studio?example=drive&view=scenarios"]],
+    sample: "/studio?example=regulated&view=scenarios", next: ["states", "studio", "experiments"],
+    tools: ["simulate_assembly", "inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment"], skills: ["simulate-events"]
   },
   {
     group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",
     description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck the selected model at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
     routes: [["Compare designs", "/studio?view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
-    sample: "/studio?example=research&view=experiment", next: ["studio", "simulations", "outcomes", "answers"],
+    sample: "/studio?example=research&view=experiment", next: ["scenarios", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {

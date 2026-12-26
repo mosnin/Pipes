@@ -35,6 +35,9 @@ export function extract(a: Assembly, path: string): Book {
   take(scope);
   const book = structuredClone({ ...a.book, root: scope.definition.id, definitions: a.book.definitions.filter((d) => ids.has(d.id)) });
   if (!path) return book;
+  // Test scenarios belong to the enclosing environment. The definition,
+  // internal guards and its local state machines travel with the component.
+  delete book.scenarios;
   // Carry the effective settings of this occurrence, including overrides
   // applied several boundaries above it. Never capture live input signals.
   const root = book.definitions.find((d) => d.id === book.root)!;

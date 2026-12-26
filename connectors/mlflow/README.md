@@ -18,9 +18,18 @@ Review the selected design, then expand the failed cases. Runs preserve hierarch
 
 Completed imports are looked up by packet digest and mode in the selected experiment. Re-importing identical bytes with the same mode returns the prior study. Use one writer per packet. Concurrent independent writers can race. Failed imports remain visible for diagnosis. The run-only and trace imports have separate identities.
 
+## Review an event sequence
+
+Use **States → Scenarios → Trace → Evidence** for the run on screen, including the half step when selected. For the complete comparison use **Checks → Experiment → Export evidence → Study**. A standalone replay has no formal verification verdict.
+
+1. Inspect the parent metrics for reachable states, number of rules passed, controller status, order agreement and the largest change in event time. The reported confirmation is a tag. An unconfirmed screening run can finish successfully.
+2. Select a case. The three metric histories `event.command`, `event.result` and `event.simulated_time` have matching integer step indices in attempted order. Several attempts may have the same simulated time. The result is 1 for fired, 0 for blocked and -1 for unavailable. The expectation uses -1 for observation without an assertion. The separate index maps each command number to an event in the numbered scenario.
+3. Check the missed command and safety violation counts, then inspect numerical criteria and resources. The source for code assessments identifies the packet format. The importer recalculates misses and drift, checks case membership, verifies sample counts and matches the controller timing summary to the event histories. It cannot independently derive the model or prove that a reported safety violation count is correct.
+4. Run `.venv/bin/python connectors/mlflow/test_import.py` to exercise the local parser. It needs only Pydantic. No tracking server is contacted by validation.
+
 ## Data and trust
 
-- The import format is `fabric1.evidence.v1`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.
+- A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.
 - Keep the private lookup index separate. Even a numeric packet can disclose sensitive volumes, limits or organizational structure. Files are portable evidence and can be modified. Check an important claim against the authenticated original and a server replay.
 - Telemetry is disabled by the importer. By default it opens a SQLite database in the specified directory. To use a remote service, an operator must deliberately supply `--remote` and a trusted HTTPS `MLFLOW_TRACKING_URI`. Configure authentication using the service's supported secret injection mechanism. Never embed credentials in a URL, packet, model or repository.
 - Use least-privilege permissions, validation of server certificates and a retention policy. Run locally with synthetic evidence before transferring anything externally. MLflow tracking, Admetos execution telemetry and monitoring are separate integrations.

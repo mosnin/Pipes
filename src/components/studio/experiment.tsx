@@ -14,6 +14,11 @@ import { message, number, reading, Tool, useStudio } from "./context";
 import { Status } from "./inspector";
 
 function suggestion(a: Assembly): StudyInput {
+  const current=a.goals.findIndex((g) => g.variable==="motor.armature.current" && g.reading==="maximum");
+  if (a.controls.has("motor.limiter.ceiling") && a.book.scenarios?.some((s) => s.id==="cutout") && current>=0)
+    return { exercise:"cutout",axes:[{path:"motor.limiter.ceiling",values:[42,44,46,48,50]}],
+      objective:{reading:current,direction:"min"},
+      validation:[{"shaft.load":2.9},{"motor.armature.r":.6},{"shaft.load":3.1,"motor.armature.r":.665}] };
   const link = a.root.wires.find((w) => w.to === "control.target" && w.from === "profile.target");
   if (link && a.controls.has("shaft.load")) return { response: { link: link.id, times: [.15, .3, .5, .7] },
     validation: [{ "shaft.load": 3 }, { "shaft.load": 4 }].filter((s) => s["shaft.load"] !== a.controls.get("shaft.load")) };
@@ -39,29 +44,74 @@ function list(text: string) {
   return pieces.map(Number);
 }
 
+type Condition = {path:string;value:string};
+function rows(value?:Record<string,number>[]) {
+  return value?.map((v) => Object.entries(v).map(([path,n]) => ({path,value:String(n)}))) ?? [];
+}
+function settings(cases:Condition[][]) {
+  return cases.map((entries) => Object.fromEntries(entries.map(({path,value}) => {
+    if (!value.trim() || !Number.isFinite(Number(value))) throw new Error("Enter a numeric value for " + path + ".");
+    return [path,Number(value)];
+  })));
+}
+function Conditions({kind,cases,set,axes}:{kind:"Design"|"Reserved";cases:Condition[][];set:(v:Condition[][])=>void;axes:{path:string}[]}) {
+  const {a}=useStudio();
+  const choices=useChoices().controls;
+  const allowed=(row:Condition[]) => choices.filter((c) => !row.some((x) => x.path===c.value) && !axes.some((x) => x.path===c.value));
+  function add(row:Condition[]) {
+    const path=allowed(row)[0]?.value;
+    return path ? [...row,{path,value:String(a.controls.get(path))}] : row;
+  }
+  function replace(i:number,row:Condition[]) {set(cases.map((old,k) => k===i ? row : old));}
+  return <>
+    {cases.map((row,i) => <div className="st-axis" key={i}>
+      <div className="st-strip"><small>{kind} case {i+1}</small>
+        <Tool title={"Remove "+kind.toLowerCase()+" case "+(i+1)} onClick={() => set(cases.filter((_,k) => k!==i))}><Dismiss /></Tool></div>
+      {!row.length && <small>Nominal settings</small>}
+      {row.map((entry,j) => {
+        const update=(next:Condition)=>replace(i,row.map((old,k)=>k===j ? next : old));
+        return <div key={j} className="st-list">
+          <Menu label={"Condition "+(j+1)} value={entry.path} options={choices.map((c) => ({...c,disabled:c.value!==entry.path &&
+            (row.some((x) => x.path===c.value) || axes.some((x)=>x.path===c.value))}))}
+            choose={(path) => update({path,value:String(a.controls.get(path))})} />
+          <div className="st-strip">
+            <Field label={kind+" value "+(i+1)+"."+ (j+1)} type="number" value={entry.value} required
+              onChange={(e) => update({...entry,value:e.target.value})} />
+            <Tool title={"Remove condition "+(j+1)} onClick={() => replace(i,row.filter((_,k) => k!==j))}><Dismiss /></Tool>
+          </div>
+        </div>;
+      })}
+      <Action disabled={row.length>=16 || !allowed(row).length} onClick={() => replace(i,add(row))}><Add />Condition</Action>
+    </div>)}
+    <Action disabled={cases.length>=32 || !allowed([]).length} onClick={() => set([...cases,add([])])}><Add />{kind} case</Action>
+  </>;
+}
+
 function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boolean }) {
-  const { a, study, notify } = useStudio();
+  const { a, study, notify, exercise } = useStudio();
   const choices = useChoices();
   const seed = study?.spec ?? suggestion(a);
+  const [script,selectScript]=useState(study ? study.spec.exercise ?? "" : exercise || seed.exercise || "");
+  const [shift,changeShift]=useState(String(seed.maxEventShift ?? a.book.time.dt));
   const [axes, setAxes] = useState((seed.axes ?? []).map((item) => ({ path: item.path, values: item.values.join(", ") })));
   const [link, chooseLink] = useState(seed.response?.link ?? "");
   const [times, setTimes] = useState(seed.response?.times.join(", ") ?? "");
-  const [shock, perturb] = useState(Object.keys(seed.validation?.[0] ?? {})[0] ?? "");
-  const [levels, setLevels] = useState(seed.validation?.map((r) => r[shock]).join(", ") ?? "");
+  const [design,train]=useState(() => rows(seed.design ?? [{}]));
+  const [reserved,hold]=useState(() => rows(seed.validation));
+  const [initial,reset]=useState(String(seed.response?.initial ?? 0));
   const [objective, goal] = useState(seed.objective?.reading.toString() ?? "");
   const [direction, prefer] = useState<"max" | "min">(seed.objective?.direction ?? "min");
   const [finer, repeat] = useState(seed.finer ?? true);
-  const custom = !!(seed.design?.some((row) => Object.keys(row).length) || seed.response?.initial ||
-    seed.validation?.some((row) => Object.keys(row).length !== 1 || !(shock in row)));
-  const [advanced, toggle] = useState(custom);
-  const [source, edit] = useState(JSON.stringify(seed, null, 2));
+  const [advanced, toggle] = useState(false);
+  const [source, edit] = useState(JSON.stringify({ ...seed,exercise:script || undefined }, null, 2));
   const [drift, bound] = useState(String((seed.maxDrift ?? .01) * 100));
   const signals = a.wires.filter((w) => !w.implicit && w.kind !== "material" && w.to.includes("."));
   function form(): StudyInput {
     return {
+        ...(script ? { exercise:script, ...(finer ? { maxEventShift:Number(shift) } : {}) } : {}),
         axes: axes.map((axis) => ({ path: axis.path, values: list(axis.values) })),
-        response: link ? { link, times: list(times) } : undefined,
-        validation: shock ? list(levels).map((x) => ({ [shock]: x })) : [],
+        response: link ? { link, times: list(times),initial:Number(initial) } : undefined,
+        design: design.length ? settings(design) : [{}],validation: settings(reserved),
         objective: objective ? { reading: Number(objective), direction } : undefined, finer, maxDrift: Number(drift) / 100
     };
   }
@@ -79,10 +129,12 @@ function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boole
     }}>{advanced ? "Back to form" : "Edit JSON"}</Action></div>
     {advanced ? <>
       <InputGroup label="Experiment JSON" description="Use design and validation arrays for multiple conditions. Going back restores the form.">
-        <Textarea density="compact" value={source} rows={22} onChange={(e) => edit(e.target.value)} />
+        <Textarea aria-label="Experiment JSON" density="compact" value={source} rows={22} onChange={(e) => edit(e.target.value)} />
       </InputGroup>
       <p>Axes vary adjustable parameters. Give design and validation different conditions. maxDrift is a fraction, so 0.01 means 1%.</p>
     </> : <>
+    {!!a.book.scenarios?.length && <Menu label="Scenario" value={script} choose={selectScript}
+      options={[{value:"",label:"No events"},...a.book.scenarios.map((v) => ({value:v.id,label:v.name}))]} />}
     {axes.map((axis, i) => <div key={i} className="st-axis">
       <div className="st-strip"><small>Parameter {i + 1}</small>
         <Tool title={"Remove parameter " + (i + 1)} onClick={() => setAxes(axes.filter((_, k) => k !== i))}><Dismiss /></Tool></div>
@@ -97,16 +149,30 @@ function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boole
     <Menu label="Insert a response system" value={link} choose={chooseLink}
       options={[{ value: "", label: "Keep topology" }, ...signals.map((w) => ({ value: w.id, label: (w.label ? w.label + " · " : "") + w.id + " → " + w.to }))]} />
     {link && <Field label={"Time constants (" + a.book.time.unit + ")"} value={times} onChange={(e) => setTimes(e.target.value)} required
-      help="Each alternative adds a first-order filter with zero initial output. Include the original design for comparison." />}
+      help="Each alternative adds a first-order filter. The baseline keeps the original link." />}
+    {link && <Field label="Initial filter output" type="number" required value={initial} onChange={(e) => reset(e.target.value)} />}
     <Menu label="Objective after constraints" options={[{ value: "", label: "Meet targets" }, ...a.goals.map((x, i) => ({
       value: String(i), label: x.name + " · " + x.variable
     }))]} value={objective} choose={goal} />
     {objective && <Menu label="Prefer" value={direction} choose={(v) => prefer(v as "min" | "max")}
       options={[{ value: "min", label: "Lower worst value" }, { value: "max", label: "Higher worst value" }]} />}
     <h3>Validation</h3>
-    <Menu label="Hold out a condition" options={[{ label: "No held-out conditions", value: "" }, ...choices.controls]} value={shock} choose={perturb} />
-    {shock && <Field label="Reserved values" value={levels} required onChange={(e) => setLevels(e.target.value)} help={"Current setting is " + number(a.controls.get(shock)) + ". Use other values."} />}
+    <p>Rank candidates on design cases. Test the selection separately on each reserved case.</p>
+    <details open={design.length>1 || !!design[0]?.length}>
+      <summary>{design.length || 1} design {design.length>1 ? "cases" : "case"}</summary>
+      <div className="st-list">
+        {!design.length && <p>Using the nominal settings.</p>}
+        <Conditions kind="Design" cases={design} set={train} axes={axes} />
+      </div>
+    </details>
+    <details open={reserved.length===0}>
+      <summary>{reserved.length} reserved {reserved.length===1 ? "case" : "cases"}</summary>
+      <div className="st-list">
+        <Conditions kind="Reserved" cases={reserved} set={hold} axes={axes} />
+      </div>
+    </details>
     <label className="st-toggle"><Input type="checkbox" density="compact" checked={finer} onChange={(e) => repeat(e.target.checked)} />Recheck at half the time step</label>
+    {finer && script && <Field label={"Maximum event shift (" + a.book.time.unit + ")"} type="number" min={0} required value={shift} onChange={(e) => changeShift(e.target.value)} />}
     {finer && <Field label="Maximum drift (%)" type="number" min={0} max={200} required value={drift} onChange={(e) => bound(e.target.value)} />}
     </>}
     <Action primary type="submit" disabled={busy || !a.variables.size}>Compare designs</Action>
@@ -158,12 +224,26 @@ function Results({ data }: { data: Study }) {
         {data.largestDrift !== undefined && " The largest change at half step was " + number(100 * data.largestDrift) + "%."}</p>
     </div>
     <div className="st-block st-list">
-      {a.network && <div className="st-strip"><span>State rules are checked separately.</span><Action onClick={() => change("States")}>Check states</Action></div>}
+      {data.verification && <div className="st-list">
+        <div className="st-strip"><h3>Controller checks</h3><Status value={data.verification.ok} /></div>
+        <p>{data.verification.passed} of {data.verification.rules} rules passed · {data.verification.states} reachable · {data.verification.deadlocks} deadlocks</p>
+        {data.verification.sameSequence === false && <p>Event order, count or outcome changed at half step.</p>}
+        {data.verification.sameSequence && <p>Same event sequence. Largest shift {reading(data.verification.maxShift,a.book.time.unit)}. Allowed {reading(data.verification.tolerance,a.book.time.unit)}.</p>}
+        <Action onClick={() => change("States")}>Review state rules</Action>
+      </div>}
+      {a.network && !data.verification && <div className="st-strip"><span>State rules are checked separately.</span><Action onClick={() => change("States")}>Check states</Action></div>}
       <div className="st-strip"><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
       {row.error ? <p role="alert">{row.error}</p> : <>
         {row.breaches.map((k) => <p key={k}>{a.goals[k].name} outside target · {reading(row.observations[k], report?.readings[k].unit)}</p>)}
         {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
         {row.negatives.map((path) => <p key={path}>{path} went below zero.</p>)}
+        {row.events && <details><summary>{row.events.fired} events · {row.events.blocked} blocked · {row.events.misses.length} unmet expectations · {row.events.violations} safety violations</summary>
+          {row.events.steps.map(([id,outcome,time],i) => <div className="st-result" key={i}>
+            <div>{a.book.scenarios?.find((s) => s.id===data.spec.exercise)?.commands[id]?.event ?? id}
+              <small>{reading(time,a.book.time.unit)}</small></div>
+            <span>{outcome===1 ? "Fired" : outcome===0 ? "Blocked" : "Unavailable"}</span>
+          </div>)}
+        </details>}
         {!!row.missing && <p>Missing resource declarations.</p>}
         {row.complete && <p>All simulation targets met in this case.</p>}
         <details><summary>All measurements</summary>
@@ -212,7 +292,7 @@ export function Experiment() {
       {study && !progress ? <Results data={study} /> : <div className="st-block st-list">
         <h3>{progress ? "Running " + progress.phase + " cases" : "Decision rule"}</h3>
         <p>First avoid simulation errors, then minimize the worst and total number of violations. Break ties by the size of the shortfalls, then by the chosen objective. Prefer smaller relative changes on a tie. Confirmation needs held-out cases without regressions and a half-step replay within the drift limit.</p>
-        <p>Confirmation requires a change, defined targets, complete resource declarations, and at least one held-out condition. Each selected run must pass, including any half-step checks. The held-out comparison must be at least as good as the original.</p>
+        <p>Confirmation requires a change, defined targets, complete resource declarations and at least one held-out condition. With a scenario, the controller must pass all state checks and replay the same events within the timing tolerance. Each selected run must pass, including any half-step checks. The held-out comparison must be at least as good as the original.</p>
         <h3>Baseline · {a.root.name}</h3>
         {a.goals.filter((m) => m.min !== undefined || m.max !== undefined).map((m, i) => <div key={i} className="st-result"><div>{m.name}<small>{m.variable}</small></div>
           <span>{m.min !== undefined && "≥ " + number(m.min)} {m.max !== undefined && "≤ " + number(m.max)}</span></div>)}

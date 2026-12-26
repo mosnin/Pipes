@@ -82,7 +82,7 @@ export function studioService(repos: RepositorySet) {
     authorize(ctx, "workflows.edit", "systems:write");
     const source = await version(ctx, release);
     const spec = parse(studySchema, input);
-    const engine = STUDY_ENGINE, workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
+    const engine = spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE, workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
     const id = await uniqueId("sx", [workspaceId, engine, source.id, spec]);
     const existing = await repos.documents.get<StudyRecord>(STUDY, id);
     if (existing) {

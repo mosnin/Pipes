@@ -42,7 +42,7 @@ export function Evidence() {
   return <div className="st-scroll">
     <CheckTabs />
     <Head title="Evidence" detail="Download a numeric record for MLflow. Nothing is sent to a tracker from this page.">
-      <Action onClick={() => take(false)} disabled={busy || !report}>Current simulation</Action>
+      <Action onClick={() => take(false)} disabled={busy || !report}>{a.book.scenarios?.length ? "Without events" : "Current simulation"}</Action>
       {study ? <Action primary disabled={busy || !report} onClick={() => take(true)}>Study · {study.trials.length} runs</Action> :
         <Action onClick={() => change("Experiment")}>New experiment</Action>}
     </Head>
@@ -61,6 +61,7 @@ export function Evidence() {
         </div>}
         <div className="st-block st-list"><h3>Included in the export</h3>
           <p>Method, step size, seed, version fingerprints, structure, numeric conditions, readings, limits and test results. {optOut}</p>
+          {study?.spec.exercise && <p>The study includes numeric event outcomes, times, missed expectations and rule counts for {study.spec.exercise}.</p>}
           <h3>Local import</h3>
           <p>With the Fabric1 MLflow connector installed, run this from the repository. The default destination is a local SQLite database.</p>
           <code className="st-code">python connectors/mlflow/import_evidence.py fabric1-evidence.json --traces</code>
@@ -74,6 +75,8 @@ export function Evidence() {
       <div className="st-block st-list"><h3>Private index</h3>
         <p>Match codes to paths in this revision. The separate index contains names.</p>
         <Action onClick={() => saveFile("fabric1-private-index.json", JSON.stringify(names, null, 2))}>Download index</Action>
+        {names.scenarios?.map(({scenario,commands},i) => <details key={scenario}><summary>Scenario {i} · {scenario}</summary>
+          <dl className="st-proof">{commands.map((text,j)=><div key={j}><dt>{j}</dt><dd>{text}</dd></div>)}</dl></details>)}
         {(["systems", "variables", "pools", "links"] as const).map((label, i) => <details key={label}>
           <summary>{["Systems", "Parameters", "Resources", "Links"][i]} · {names[label].length}</summary>
           <dl className="st-proof">{names[label].map((item, j) => <div key={j}><dt>{["s", "p", "reserve", "link"][i]}{j}</dt><dd>{item || "Root"}</dd></div>)}</dl>

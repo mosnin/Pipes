@@ -278,6 +278,11 @@
     },
     {
       "arguments": [],
+      "description": "Rehearse disturbances and recovery in a nested system. Compare the event sequence, controller rules and numerical response across designs.",
+      "name": "simulate-events"
+    },
+    {
+      "arguments": [],
       "description": "Read a step's limits before starting it, and plan the work so it finishes inside them.",
       "name": "stay-inside-the-rails"
     },
@@ -424,7 +429,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -1596,6 +1601,7 @@
               "parts",
               "ports",
               "protocol",
+              "scenarios",
               "summary"
             ],
             "type": "string"
@@ -1607,11 +1613,16 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent experiments. Read a page of cases, candidates or the frozen experiment specification.",
+      "description": "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "candidate": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "index": {
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
@@ -1655,6 +1666,7 @@
             "enum": [
               "candidates",
               "cases",
+              "events",
               "spec"
             ],
             "type": "string"
@@ -2255,7 +2267,7 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?}. Hold out distinct conditions.",
+      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2294,7 +2306,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2363,10 +2375,17 @@
       "name": "search_memory"
     },
     {
-      "description": "Evaluate an optional patch without saving. Results prioritize missed checks. Request one variable path for extrema and sampled [time,value] pairs.",
+      "description": "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "events": {
+            "type": "boolean"
+          },
+          "exercise": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
+          },
           "limit": {
             "maximum": 40,
             "minimum": 1,
@@ -2382,7 +2401,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

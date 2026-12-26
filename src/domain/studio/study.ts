@@ -2,15 +2,18 @@ import { z } from "zod";
 import { assemble, control, type Assembly } from "./assemble";
 import { addResponse, applySettings } from "./composition";
 import { evaluate, type Result, type Settings } from "./evaluate";
-import { address, BOUNDS, fail, type Book } from "./format";
+import { address, BOUNDS, fail, identifier, type Book } from "./format";
+import { explore } from "./states";
+import { scenario } from "./scenario";
 
 const values = z.array(z.number()).min(1).max(64);
-const scenario = z.record(address, z.number()).refine((v) => Object.keys(v).length <= 16);
+const condition = z.record(address, z.number()).refine((v) => Object.keys(v).length <= 16);
 export const studySchema = z.strictObject({
+  exercise:identifier.optional(), maxEventShift:z.number().nonnegative().optional(),
   axes: z.array(z.strictObject({ path: address, values })).max(6).default([]),
   response: z.strictObject({ link: address, times: values, initial: z.number().default(0) }).optional(),
-  design: z.array(scenario).min(1).max(32).default([{}]),
-  validation: z.array(scenario).max(32).default([]),
+  design: z.array(condition).min(1).max(32).default([{}]),
+  validation: z.array(condition).max(32).default([]),
   objective: z.strictObject({ reading: z.number().int().min(0), direction: z.enum(["min", "max"]) }).optional(),
   finer: z.boolean().default(true),
   maxDrift: z.number().min(0).max(2).default(.01)
@@ -25,12 +28,15 @@ export type Trial = {
   passed: number; tested: number; unsafe: number; budgets: number; missing: number; samples: number;
   observations: number[]; breaches: number[]; negatives: string[]; cost: number; complete: boolean;
   reserves: { peak: number; limit: number; declared: number; native: boolean }[];
+  events?: { active:number; misses:number[]; violations:number; fired:number; blocked:number; steps:[number,number,number][] };
   error?: string;
 };
 type Score = { failed: number; breaches: number; worst: number; loss: number; objective: number };
 export type Study = {
   spec: StudySpec; candidates: Candidate[]; trials: Trial[]; selected: number;
   safe: boolean; improved: boolean; confirmed: boolean; largestDrift?: number;
+  verification?: { ok:boolean; complete:boolean; states:number; rules:number; passed:number; deadlocks:number;
+    sameSequence?:boolean; maxShift?:number; tolerance:number };
 };
 
 export function materialize(a: Assembly, candidate: Candidate): Book {
@@ -97,10 +103,15 @@ function summarize(r: Result): Omit<Trial, "phase" | "candidate" | "scenario"> {
   const budgets = r.demands.filter((x) => !x.fits);
   for (const item of budgets) cost += (item.peak - item.limit) / (item.limit || 1);
   const negatives = r.negatives.map((x) => x.path);
+  const events = r.events;
+  const steps:[number,number,number][] = events?.attempts.map((s) =>
+    [s.command,s.result==="fired" ? 1 : s.result==="blocked" ? 0 : -1,s.time]) ?? [];
   return {
+    ...(events ? { events:{active:events.active,misses:events.missed,violations:events.violations.length,
+      fired:events.fired,blocked:events.blocked,steps} } : {}),
     passed: r.passed, tested: r.tested, unsafe: negatives.length, budgets: budgets.length, missing,
     observations: r.readings.map((m) => m.value), cost, reserves, negatives, samples: r.run.times.length,
-    breaches, complete: r.passed === r.tested && !budgets.length && !negatives.length && !missing
+    breaches, complete: r.passed === r.tested && !budgets.length && !negatives.length && !missing && (!events || events.ok)
   };
 }
 export function trial(result: Result): Trial {
@@ -109,7 +120,7 @@ export function trial(result: Result): Trial {
 
 function score(trials: Trial[], objective?: StudySpec["objective"]): Score {
   const invalid = trials.filter((t) => !!t.error);
-  const issues = trials.map((t) => t.breaches.length + t.unsafe + t.budgets + t.missing);
+  const issues = trials.map((t) => t.breaches.length + t.unsafe + t.budgets + t.missing + (t.events?.misses.length ?? 0) + (t.events?.violations ?? 0));
   const direction = objective?.direction === "max" ? -1 : 1;
   return {
     failed: invalid.length, worst: Math.max(...issues), breaches: issues.reduce((sum, x) => sum + x, 0),
@@ -129,6 +140,9 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   const checked = studySchema.safeParse(input);
   if (!checked.success) fail("Invalid study · " + checked.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message).join(", "));
   const spec = checked.data;
+  const exercise = spec.exercise ? scenario(a,spec.exercise) : undefined;
+  if (spec.maxEventShift !== undefined && !exercise) fail("Select a scenario to compare event timing.");
+  if (exercise && !exercise.commands.length) fail("Add at least one event before running a scenario study.");
   const choices = candidates(a, spec);
   const count = choices.length * spec.design.length + Math.min(choices.length, 2) * spec.validation.length;
   const extra = spec.finer ? spec.design.length + spec.validation.length : 0;
@@ -136,11 +150,16 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   // before a trial starts, including the higher resolution replay.
   const edited = choices.find((c) => c.response);
   const base = edited ? assemble(materialize(a, { ...edited, settings: {} })) : a;
+  if (exercise) {
+    const steps = Math.round((a.book.time.stop-a.book.time.start)/a.book.time.dt)+1;
+    if ((count+2*extra)*steps*(1+exercise.commands.length+exercise.couplings.length)>BOUNDS.studyWork)
+      fail("Reduce the scenario or number of trials.");
+  }
   if (count + extra > BOUNDS.cases || (count + 2 * extra) * base.work > BOUNDS.studyWork)
     fail("Reduce the grid, scenarios or time span. Study limit is " + BOUNDS.cases + " runs and " + BOUNDS.studyWork.toLocaleString("en-US") + " sampled values.");
   if (extra && 2 * base.work > BOUNDS.samples) fail("Use a shorter run or turn off the half-step check.");
   const trials: Trial[] = [];
-  let total = count + extra;
+  let total = count + extra, eventCount=0;
   function* assess(c: Candidate, phase: Trial["phase"], cases: Settings[]): Generator<Progress, Trial[]> {
     const rows: Trial[] = [];
     let model: Assembly | undefined;
@@ -150,13 +169,15 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
       let data: Trial;
       try {
         model ??= c.id === 0 ? a : assemble(materialize(a, c));
-        data = { ...ref, ...summarize(evaluate(model, controls, phase === "finer")) };
+        data = { ...ref, ...summarize(evaluate(model, controls, phase === "finer", false, spec.exercise)) };
       } catch (e) {
         data = {
           ...ref, passed: 0, tested: 0, unsafe: 0, missing: 0, budgets: 0, cost: 0, samples: 0, negatives: [],
           observations: [], reserves: [], breaches: [], complete: false, error: e instanceof Error ? e.message : "Trial failed."
         };
       }
+      eventCount+=data.events?.steps.length ?? 0;
+      if (eventCount>12000) fail("Too many events to retain in a study. Reduce the time span or number of cases.");
       trials.push(data);
       rows.push(data);
     }
@@ -192,11 +213,37 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
       largestDrift = Math.max(largestDrift ?? 0, Math.abs(v / scale - coarse / scale));
     });
   });
-  const safe = [...regular, ...refined].every((r) => r.complete && (r.tested > 0 || r.reserves.length > 0));
+  let verification:Study["verification"];
+  if (exercise) {
+    // Only numeric parameters and signal filters vary during this study.
+    // The protocol is shared by the candidates. Recompile the chosen version.
+    const graph=explore(assemble(materialize(a,choices[selected])));
+    const tolerance=spec.maxEventShift ?? a.book.time.dt;
+    verification={
+      ok:graph.ok,complete:graph.complete,states:graph.nodes.length,rules:graph.findings.length,
+      passed:graph.findings.filter((f) => f.verdict==="pass").length,deadlocks:graph.deadlocks.length,tolerance
+    };
+    if (refined.length) {
+      let sameSequence=true, shift=0;
+      for (const [i,row] of refined.entries()) {
+        const x=regular[i].events?.steps, y=row.events?.steps;
+        if (!x || !y || x.length!==y.length) { sameSequence=false; continue; }
+        for (const [j,[command,outcome,time]] of x.entries()) {
+          if (y[j][0]!==command || y[j][1]!==outcome) sameSequence=false;
+          shift=Math.max(shift,Math.abs(time-y[j][2]));
+        }
+      }
+      verification.sameSequence=sameSequence;
+      if (sameSequence) verification.maxShift=shift;
+    }
+  }
+  const safe = [...regular, ...refined].every((r) => r.complete && (r.tested > 0 || r.reserves.length > 0 || !!r.events?.active)) &&
+    (!verification || verification.ok);
+  const stable=!verification || verification.sameSequence && (verification.maxShift ?? Infinity)<=verification.tolerance+1e-10;
   const improved = selected !== 0;
-  const confirmed = !!(safe && improved && confirm.length && spec.finer && (largestDrift ?? 0) <= spec.maxDrift
+  const confirmed = !!(safe && stable && improved && confirm.length && spec.finer && (largestDrift ?? 0) <= spec.maxDrift
     && original.every((r, i) => !r.error && compare(score([confirm[i]], spec.objective), score([r], spec.objective)) <= 0));
-  return { spec, candidates: choices, trials, selected, safe, improved, confirmed, largestDrift };
+  return { spec, candidates: choices, trials, selected, safe, improved, confirmed, largestDrift, ...(verification ? {verification} : {}) };
 }
 
 export function study(a: Assembly, input: StudyInput) {

@@ -26,13 +26,17 @@ export function matches(state: Uint8Array, tests: Clause) {
   return true;
 }
 
-export function enabled(state: Uint8Array, action: Action) {
+export function availability(state: Uint8Array, action: Action):"unavailable"|"blocked"|"enabled" {
   for (const move of action.moves) {
     const edge = move.edges.get(state[move.region]);
-    if (!edge || !matches(state, edge.when)) return false;
+    if (!edge || !matches(state, edge.when)) return "unavailable";
   }
-  if (!matches(state, action.when)) return false;
-  return !action.blocks.some((clause) => matches(state, clause));
+  if (!matches(state, action.when)) return "unavailable";
+  return action.blocks.some((clause) => matches(state, clause)) ? "blocked" : "enabled";
+}
+
+export function enabled(state: Uint8Array, action: Action) {
+  return availability(state,action) === "enabled";
 }
 
 export function advance(state: Uint8Array, action: Action) {

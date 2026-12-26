@@ -4,7 +4,7 @@
 
 **Release candidate · 26 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
-[State machines](state-machines.md) check coordination, forbidden states and progress. [System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
+[System scenarios](scenarios.md) combine numerical dynamics and machine events on a shared clock. [State machines](state-machines.md) check coordination, forbidden states and progress. [System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
 
 ## Where to start
 
@@ -69,6 +69,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
 | Evidence | [State machines](https://docs.admetos.si/pipes/states) | `/studio?view=states` | A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only. |
+| Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [Simulation studies](https://docs.admetos.si/pipes/experiments) | `/studio?view=experiment` | Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data. |
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
@@ -111,13 +112,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 49,525 | 11,710 | 11,495 |
+| All 67 tools | 49,870 | 11,812 | 11,594 |
 | Worker | 5,061 | 1,218 | 1,184 |
 | Designer | 14,394 | 3,522 | 3,437 |
-| Studio | 6,419 | 1,557 | 1,516 |
+| Studio | 6,764 | 1,659 | 1,615 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 86.7% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 86.0% and worker discovery saved 89.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

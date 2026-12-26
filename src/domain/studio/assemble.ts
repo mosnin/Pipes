@@ -1,3 +1,4 @@
+import { validateScenarios } from "./scenario";
 import { compileProtocol, type Network } from "./protocol";
 import { parse, references } from "@/domain/dynamics/expr";
 import { GRAPH_VERSION, type GraphEdge, type GraphNode, type Port, type SystemGraph } from "@/domain/dynamics/types";
@@ -217,7 +218,9 @@ export function assemble(input: unknown): Assembly {
   if (Math.abs(steps - Math.round(steps)) > 1e-7) fail("The time span must contain a whole number of steps.");
   const work = (Math.round(steps) + 1) * (variables.size + wires.length + goals.length + 1);
   const network = compileProtocol(root, scopes);
-  return { book, root, scopes, variables, controls, wires, goals, work, network };
+  const result = { book, root, scopes, variables, controls, wires, goals, work, network };
+  validateScenarios(result);
+  return result;
 }
 
 export function control(assembly: Assembly, settings: Record<string, number>) {

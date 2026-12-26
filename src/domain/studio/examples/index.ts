@@ -2,7 +2,7 @@ import type { Book } from "../format";
 import { assemble } from "../assemble";
 import { extract } from "../composition";
 import { book, component, constant, flow, outside, stock, measure, carry, output } from "./helpers";
-import { electricDrive } from "./drive";
+import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
 import { waterNetwork } from "./water";
 import { researchProgram } from "./research";
@@ -12,6 +12,7 @@ export const EXAMPLES = [
   { id: "company", label: "Service company", domain: "Business", build: serviceCompany },
   { id: "water", label: "Water distribution", domain: "Engineering", build: waterNetwork },
   { id: "research", label: "Research program", domain: "Research", build: researchProgram },
+  { id: "regulated", label:"Current-limited drivetrain", domain:"Control", build:regulatedDrive },
   { id: "support", label: "Customer support", domain: "Operations", build: () => extract(assemble(serviceCompany()), "support") },
   { id: "sales", label: "Sales pipeline", domain: "Sales", build: () => extract(assemble(serviceCompany()), "sales") }
 ];
