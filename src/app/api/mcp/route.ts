@@ -79,14 +79,14 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           const limits = (await createSwitchService(auth.repositories).settings(auth.ctx.workspaceId)).tokenLimits;
           const now = new Date().toISOString();
           const writes = await auth.repositories.rateLimits.consume({ bucket: `mcp:w:${auth.ctx.actorId}`, windowSeconds: 60, limit: limits.writesPerMinute, now });
-          if (!writes.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.writesPerMinute} run changes a minute. Try again in ${writes.retryAfterSeconds}s.`, 429);
+          if (!writes.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.writesPerMinute} run changes a minute. Try again in ${writes.retryAfterSeconds}s.`, 429, { retryAfterSeconds: writes.retryAfterSeconds });
           if (tool.name === "design_system" || tool.name === "evaluate_system" || tool.name === "refine_system") {
             const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now });
-            if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429);
+            if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429, { retryAfterSeconds: sims.retryAfterSeconds });
           }
           if (tool.name === "start_run" || tool.name === "start_loop_run" || tool.name === "launch_project") {
             const starts = await auth.repositories.rateLimits.consume({ bucket: `mcp:s:${auth.ctx.actorId}`, windowSeconds: 3600, limit: limits.startsPerHour, now });
-            if (!starts.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.startsPerHour} runs an hour.`, 429);
+            if (!starts.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.startsPerHour} runs an hour.`, 429, { retryAfterSeconds: starts.retryAfterSeconds });
           }
         }
         // Only calls that are allowed to run count as usage.
@@ -98,7 +98,9 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         return result(id, { content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: value && typeof value === "object" && !Array.isArray(value) ? value : { items: value } });
       } catch (error) {
         const text = error instanceof RunError || error instanceof ProtocolError || error instanceof AccessDenied || error instanceof HttpError ? error.message.slice(0, 500) : "Tool failed. Check inputs and workspace access.";
-        return result(id, { content: [{ type: "text", text }], isError: true });
+        const backoff = error instanceof ProtocolError && error.code === "RATE_LIMITED"
+          ? { structuredContent: { code: error.code, retryAfterSeconds: Number(error.details?.retryAfterSeconds) || 60 } } : {};
+        return result(id, { content: [{ type: "text", text }], isError: true, ...backoff });
       }
     }
     default:

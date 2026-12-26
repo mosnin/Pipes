@@ -32,6 +32,7 @@ export function projectEvent(p: Project, plan: Plan, changes: Change[]): RecordC
     links: [{ rel: "from", urn: objectUrn("blueprint", p.version) }],
     data: { status: p.state, revision: p.rev, transition: changes.at(-1)?.type ?? "started",
       elapsedMs: (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt, ...capacity(p, plan),
+      ...changes.find((c) => c.usage)?.usage,
       ...(p.assessment ? { outcome: p.assessment.outcome, independent: p.assessment.independent } : {}) }
   };
 }

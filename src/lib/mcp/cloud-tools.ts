@@ -6,6 +6,7 @@ import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
 import { overview, queue, recent, evidence } from "@/domain/cloud/overview";
 import { invalid, parse, policySchema } from "@/domain/cloud/plan";
+import { usageSchema } from "@/domain/cloud/runtime";
 import { projects, type ProjectInfo } from "@/domain/cloud/projects";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
 import { RunError } from "@/domain/runs/engine";
@@ -95,7 +96,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       const result = await versions.report(ctx, report);
       return full ? result : scorecard(result);
     }),
-  tool("measure_system", "Measure observed outcomes", "Completion, timing, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
+  tool("measure_system", "Measure observed outcomes", "Completion, timing, token usage, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
     "runs:read", { version, limit }, async ({ version, limit }, { ctx, repos }) => {
       const { tasks, ...summary } = await evidence(repos, ctx, version);
       return { ...summary, taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
@@ -132,7 +133,7 @@ export const CLOUD_TOOLS: McpTool[] = [
   tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report with taskId, attempt, success, result and costMicros. See work-a-project.",
     "runs:write", { project, key, op: z.enum(["claim", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(),
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
-      result: z.string().max(2048).optional(), costMicros: z.number().int().nonnegative().optional() },
+      result: z.string().max(2048).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
   tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as system:bp_… or project:prj_….",
     "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit }, async ({ focus, depth, limit }, { ctx, repos }) => {

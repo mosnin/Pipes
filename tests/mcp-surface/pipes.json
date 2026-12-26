@@ -1458,7 +1458,7 @@
       "name": "measure_loop"
     },
     {
-      "description": "Completion, timing, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
+      "description": "Completion, timing, token usage, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1840,6 +1840,31 @@
             "maxLength": 160,
             "minLength": 1,
             "type": "string"
+          },
+          "usage": {
+            "additionalProperties": false,
+            "properties": {
+              "cachedTokens": {
+                "maximum": 10000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "inputTokens": {
+                "maximum": 10000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "outputTokens": {
+                "maximum": 10000000,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "inputTokens",
+              "outputTokens"
+            ],
+            "type": "object"
           }
         },
         "required": [

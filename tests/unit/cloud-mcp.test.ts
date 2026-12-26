@@ -13,6 +13,8 @@ import { createMockRepositories } from "@/lib/repositories/mock";
 import * as server from "@/lib/admetos/server";
 import { mockAdmetosStore } from "@/lib/admetos/store";
 import manifest from "../../public/.well-known/admetos-app.json";
+import { handle } from "../../workers/fleet";
+import { connect } from "../../workers/fleet/transport";
 import { importBundled } from "./stubs/bundle-contracts";
 
 afterEach(() => vi.restoreAllMocks());
@@ -138,5 +140,57 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const call = await via("tools/call", { name: "admetos_call", arguments: { name: "pipes_list_systems", arguments: {} } });
     expect(call.result?.isError, JSON.stringify(call)).toBeFalsy();
     expect(JSON.stringify(call.result)).toContain("items");
+    const invoke = await connect({ FABRIC_MCP_URL: origin + "/acme", FABRIC_WORKER_TOKEN: "managed-fixture-token" },
+      (request) => gateway.fetch(request));
+    expect(await invoke("project_queue", { role: "Analyst", readOnly: true })).toMatchObject({ ready: [], due: [] });
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, 30_000);
+
+it("dispatches an isolated parallel wave through the real MCP service, replaying only lost receipts", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { version } = await rpc(token, "draft_system", { name: "Release", goal: "Compare two analyses", tasks: [
+    ...["Latency", "Rollback"].map((id) => ({ id, title: id, role: "Analyst", skills: ["work-a-project"], failureRate: 0 })),
+    { id: "Gate", title: "Sign off", kind: "approval", needs: ["Latency", "Rollback"], failureRate: 0, costMicros: 0 }
+  ] });
+  const evaluation = await rpc(token, "evaluate_system", { version, seed: 120 });
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version, input: "Sample change 483", key: "case-483" });
+  const worker = await services.protocol.createToken(ctx, { name: "Worker", capabilities: ["runs:read", "runs:write", "systems:read"] });
+  const processed: string[] = [];
+  const env = { DISPATCH_SECRET: "d".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: "Analyst",
+    PERFORMER: { fetch: async (req: Request) => {
+      const { task, procedures } = await req.json();
+      expect(procedures[0].name).toBe("work-a-project");
+      expect(task.input).toBe("Sample change 483");
+      expect(req.headers.get("idempotency-key")).toBe(project + "." + task.instructions + ".1");
+      expect(req.headers.has("authorization")).toBe(false);
+      processed.push(task.instructions);
+      return Response.json({ result: "Referenced test report", success: true, costMicros: 200 });
+    } } };
+  let skillRequests = 0;
+  let reports = 0;
+  const net = async (req: Request) => {
+    const { params } = await req.clone().json();
+    if (params.name === "get_skill") skillRequests++;
+    const response = await POST(req);
+    if (params.arguments.op === "report" && ++reports === 1) throw Error("Lost receipt");
+    return response;
+  };
+  const call = async (payload?: object) => {
+    const req = new Request("https://worker.test/v1/" + (payload ? "dispatch" : "queue"), {
+      method: payload ? "POST" : "GET", headers: headers(env.DISPATCH_SECRET), body: payload ? JSON.stringify(payload) : undefined
+    });
+    return (await handle(req, env, net)).json();
+  };
+  expect((await call()).ready).toContain(project);
+  const wave = { project, key: "wave-1" };
+  const result = await call(wave);
+  expect(result.items?.map((i: { status: string }) => i.status), JSON.stringify(result)).toEqual(["reported", "reported"]);
+  expect(reports).toBe(3);
+  expect(skillRequests).toBe(1);
+  expect((await call(wave)).items).toEqual([{ status: "duplicate" }, { status: "duplicate" }]);
+  expect(processed.sort()).toEqual(["Latency", "Rollback"]);
+  expect(JSON.stringify(result)).not.toContain("Sample change 483");
+  expect((await call()).ready).not.toContain(project);
+  expect(await rpc(token, "get_project", { project })).toMatchObject({ completed: 2, reviews: ["Gate"], spent: 400 });
+}, 20000);

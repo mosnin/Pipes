@@ -247,7 +247,10 @@ describe("version outcomes", () => {
     expect((await read()).reliability).toBeNull();
     await jobs.execute(worker, id, { op: "claim" }, "claim");
     tick(101);
-    const report = { op: "report", taskId: "check", success: false, result: "Private output", costMicros: 15, attempt: 1 };
+    const report = { op: "report", taskId: "check", success: false, result: "Private output", costMicros: 15, attempt: 1,
+      usage: { inputTokens: 150, outputTokens: 32, cachedTokens: 50 } };
+    await expect(jobs.execute(worker, id, { ...report, usage: { ...report.usage, cachedTokens: 200 } }, "bad")).rejects.toThrow();
+    await jobs.execute(worker, id, report, "retry");
     await jobs.execute(worker, id, report, "retry");
     await jobs.execute(worker, id, { op: "claim" }, "again");
     tick(83);
@@ -260,6 +263,7 @@ describe("version outcomes", () => {
     await jobs.execute(person, canceled.id, { op: "cancel" }, "stop");
     const summary = await read();
     expect(summary).toMatchObject({ projects: 2, canceled: 1, completed: 1, failed: 0, reliability: { estimate: 1 }, meanCostMicros: 30,
+      usage: { receipts: 2, inputTokens: 300, outputTokens: 64, cachedTokens: 100 }, attempts: 2,
       p95Ms: 184, reviews: { graded: 1, accepted: 1, independent: 1, independentAcceptance: { estimate: 1 } },
       tasks: [{ seen: 1, retried: 1, p50Ms: 184 }] });
     expect(summary.forecast?.report).toBeTruthy();

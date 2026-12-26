@@ -3,7 +3,25 @@ import { RunError } from "@/domain/runs/engine";
 import { attemptsFor, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
 
 export type TaskPhase = "pending" | "leased" | "waiting" | "uncertain" | "done" | "failed" | "rejected";
+const tokenCount = z.number().int().min(0).max(10000000);
+export const usageSchema = z.strictObject({ inputTokens: tokenCount, outputTokens: tokenCount, cachedTokens: tokenCount.optional() })
+  .refine((v) => (v.cachedTokens ?? 0) <= v.inputTokens, "Cached tokens cannot exceed input tokens.");
+export type TokenUsage = z.infer<typeof usageSchema>;
+export type Meter = TokenUsage & { receipts: number };
+/** Count only measured attempts. An unmetered receipt is not evidence of zero consumption. */
+export function combineMeters(...meters: (Meter | undefined)[]): Meter {
+  const total: Meter = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, receipts: 0 };
+  for (const item of meters) if (item) {
+    total.inputTokens += item.inputTokens;
+    total.outputTokens += item.outputTokens;
+    total.cachedTokens = (total.cachedTokens ?? 0) + (item.cachedTokens ?? 0);
+    total.receipts += item.receipts;
+  }
+  return total;
+}
+
 export type WorkState = {
+  usage?: Meter;
   phase: TaskPhase;
   attempt: number;
   holder?: string;
@@ -43,7 +61,7 @@ const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
-  z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean() }),
+  z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), usage: usageSchema.optional() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
   z.strictObject({ op: z.literal("reconcile"), ...taskFields, result, costMicros: money, outcome: z.enum(["confirmed", "not_performed", "failed"]) }),
   z.strictObject({ op: z.literal("pause") }),
@@ -54,7 +72,7 @@ export const commandSchema = z.discriminatedUnion("op", [
 ]);
 
 export type Command = z.infer<typeof commandSchema>;
-export type Change = { type: string; taskId?: string; attempt?: number; costMicros?: number };
+export type Change = { type: string; taskId?: string; attempt?: number; costMicros?: number; usage?: TokenUsage };
 export type Context = { actor: Identity; at: number; plan: Plan };
 
 export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context): Project {
@@ -249,13 +267,15 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     return { type: "renewed", taskId: task.id, attempt: item.attempt };
   }
   if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
+  const metering = cmd.usage ? { usage: cmd.usage } : {};
+  if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
   if (!cmd.success && task.effect === "external") {
     if (cmd.costMicros > task.costMicros) conflict("The task budget was exceeded.");
     item.phase = "uncertain";
     item.result = cmd.result;
     delete item.until;
-    return { type: "held", taskId: task.id, attempt: item.attempt };
+    return { type: "held", taskId: task.id, attempt: item.attempt, ...metering };
   }
   settle(p, task, plan, at, cmd.success, cmd.result, cmd.costMicros);
-  return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros };
+  return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
 }

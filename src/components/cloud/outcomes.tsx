@@ -72,12 +72,16 @@ export function Outcomes({ version }: { version: Version }) {
         {" "}Review rates only describe graded results. Repeated inputs and reviewer selection can bias them.
         {data.canceledCostMicros > 0 && " Canceled spend " + cost(data.canceledCostMicros) + "."}
         {data.unresolvedMicros > 0 && " Unsettled reservations " + cost(data.unresolvedMicros) + "."}</Quiet>
+      {!!data.usage?.receipts && <Quiet>Worker reports cover {data.usage.receipts} of {data.attempts} task attempts.
+        {" "}{data.usage.inputTokens.toLocaleString()} input tokens · {(data.usage.cachedTokens ?? 0).toLocaleString()} cached · {data.usage.outputTokens.toLocaleString()} output.
+        {" "}Cached tokens are included in the input count.</Quiet>}
       {!!data.tasks.length && <details className="cloud-pad">
         <summary className="cursor-pointer">Task history ({data.tasks.length})</summary>
         <Quiet>Retries count tasks that needed another attempt. Elapsed time runs from first claim to successful completion, including retry waits.</Quiet>
-        <div className="cloud-table"><table><thead><tr><th>Task</th><th>Seen</th><th>Failed</th><th>Retried</th><th>Median</th><th>P95</th><th>Cost</th></tr></thead>
+        <div className="cloud-table"><table><thead><tr><th>Task</th><th>Seen</th><th>Failed</th><th>Retried</th><th>Median</th><th>P95</th><th>Cost</th>{!!data.usage?.receipts && <th>Tokens</th>}</tr></thead>
           <tbody>{data.tasks.map((s) => <tr key={s.id}><td>{titles.get(s.id) ?? s.id}</td><td>{s.seen}</td><td>{s.failed}</td><td>{s.retried}</td>
-            <td>{s.measured ? duration(s.p50Ms!) : "—"}</td><td>{s.measured ? duration(s.p95Ms!) : "—"}</td><td>{cost(s.costMicros)}</td></tr>)}</tbody>
+            <td>{s.measured ? duration(s.p50Ms!) : "—"}</td><td>{s.measured ? duration(s.p95Ms!) : "—"}</td><td>{cost(s.costMicros)}</td>
+            {!!data.usage?.receipts && <td>{s.usage ? (s.usage.inputTokens + s.usage.outputTokens).toLocaleString() : "—"}</td>}</tr>)}</tbody>
         </table></div>
       </details>}
     </>}
