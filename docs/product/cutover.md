@@ -2,6 +2,22 @@
 
 Use this procedure only with a verified installation and a change owner. Record both the prior workspace owner's approval and the destination organization owner's approval in a protected change ticket. Retain approvals, access review, backup evidence, build SHA and test outcomes there. Keep session cookies, secrets and customer data out of tickets, analytics and public examples.
 
+## Check the installation
+
+Use a trusted process with the intended server environment already loaded. Run `npm ci`, then choose the scope. These commands do not edit an installation.
+
+| Command | Evidence |
+| --- | --- |
+| `npm run -s check:deployment -- --access` | Production origin, Admetos client, session, key separation, explicit provider mode and storage settings |
+| `npm run -s check:deployment -- --organization --json` | Access plus gateway address, event configuration, revocation keys and scheduler. Optional features are listed separately. |
+| `npm run -s check:deployment -- --public` | Three anonymous reads at the official domains. Compares Accounts discovery, public service indicators, callback and permission declarations, event contracts and MCP definitions against the checked-out manifest. |
+
+The command returns 0 for a match, 1 for missing or different evidence, and 2 for a usage error. It never displays an environment value or provider body. Prefix with `NODE_USE_ENV_PROXY=1` if the Node version and network require it. For a controlled deployment on another domain, use the local checks and verify that domain's registration with its operator. The public mode always targets `fabric1.si` and `admetos.si`.
+
+**Release review.** A verified operator on the explicit allowlist can open `/admin/release` in the intended workspace. The review separately reads the workspace's organization mapping, the publisher configuration in Convex and the local subscriptions for this organization. Each subscribed type must have a unique record for the current webhook endpoint with a readable sealed secret. An incomplete result can mean a stale endpoint, duplicate, key change or registration failure. Investigate delivery and remote subscription status before any repair. Keep the previous key available during a planned migration. Export checks saves only status codes, counts and the check time.
+
+These signals do not establish delivery, ownership of an external service, entitlement to a plan, recoverability or worker health. Keep the target commit and separate evidence from a canary workspace with the report. Verify that both removed and active members get the expected result after a switch.
+
 ## Before accepting sign-ins
 
 1. Inventory current users, plans, workspace IDs, worker grants, OAuth clients, service connections, triggers and in-flight work. Review who will gain access under the destination organization. Export a restorable backup and verify restore in an isolated environment. Drain or pause the old workers, invitations, account writes and timers. Review connections and secrets before importing into a different trust boundary.
@@ -27,7 +43,7 @@ An applied move cannot be canceled. For recovery, fence traffic and workers, pre
 
 ## Evidence
 
-Run `npx vitest run tests/unit/admetos-transfer.test.ts tests/unit/admetos.test.ts tests/unit/cloud-convex.test.ts tests/unit/cloud-mcp.test.ts`. Provide `ADMETOS_PLATFORM_DIR` for the sibling gateway fixture. These tests use controlled identities and Convex's test engine. They do not attest to a production issuer, customer transfer, compliance audit or signed release.
+Run `npx vitest run tests/unit/admetos-transfer.test.ts tests/unit/admetos.test.ts tests/unit/cloud-convex.test.ts tests/unit/cloud-mcp.test.ts`. Provide `ADMETOS_PLATFORM_DIR` for the sibling gateway fixture. With `ADMETOS_ACCOUNTS_DIR` pointing at the sibling Accounts app, run `npx vitest run tests/unit/connected-accounts.test.ts` after building its SDK. It registers the current manifest, grants an installation, registers the subscriptions twice, checks coverage and delivers a synthetic key-retirement event twice using the Events queue handler. It also exercises organization selection, the work graph, withdrawal and back-channel logout. This fixture uses local storage by default. `FABRIC1_LOAD=local` selects a disposable Convex process at `http://127.0.0.1:3210` with the matching server key. These tests use controlled identities. They do not attest to a production issuer, customer transfer, compliance audit or signed release.
 
 ## Trigger ownership and recovery
 

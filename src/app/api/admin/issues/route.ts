@@ -8,7 +8,7 @@ import { apiError } from "@/lib/api/errors";
 export async function GET(request: Request) {
   try {
     const { ctx, services, identity } = await getServerApp();
-    services.access.ensureInternalOperator(identity.email);
+    services.access.ensureInternalOperator(identity);
     const url = new URL(request.url);
     const category = feedbackCategory.optional().parse(url.searchParams.get("category") ?? undefined);
     const status = feedbackStatus.optional().parse(url.searchParams.get("status") ?? undefined);
@@ -22,7 +22,7 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   try {
     const { ctx, services, identity } = await getServerApp();
-    services.access.ensureInternalOperator(identity.email);
+    services.access.ensureInternalOperator(identity);
     await services.feedback.updateStatus(ctx, feedbackChange.parse(await boundedJson(request, 32768)));
     return NextResponse.json(success({ ok: true }));
   } catch (error) {

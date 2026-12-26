@@ -11,3 +11,8 @@ export function canAccessAdmin(email?: string | null) {
   if (!email) return false;
   return getAdminAllowlist().includes(email.toLowerCase());
 }
+
+/** An address on the operator list is insufficient until its owner is verified. */
+export function isVerifiedOperator(identity: { email: string; emailVerified: boolean }) {
+  return identity.emailVerified === true && canAccessAdmin(identity.email);
+}

@@ -41,6 +41,17 @@ export function appAudience(appId: string): string {
   return `urn:admetos:app:${appId}`;
 }
 
+/** Credentials, query strings and fragments never belong in a service base.
+ * The public URL supplies the callback and must be an origin, without a path. */
+export function secureServiceUrl(raw: string | undefined, originOnly = false): boolean {
+  if (!raw || !raw.startsWith("https://") || /[\\\s?#]/.test(raw)) return false;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "https:" && !url.username && !url.password &&
+      (!originOnly || raw.replace(/\/+$/, "") === url.origin);
+  } catch { return false; }
+}
+
 export function appOrigin(source: EnvSource = process.env): string {
   return (source.NEXT_PUBLIC_APP_URL?.trim() || "http://localhost:3000").replace(/\/+$/, "");
 }

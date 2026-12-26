@@ -10,7 +10,7 @@ import { getEntitlements } from "@/domain/templates/plans";
 import type { AppContext, AuditFilter, BillingEventOutcome, FeedbackCategory, FeedbackSeverity, FeedbackStatus, RepositorySet, SystemBundle } from "@/lib/repositories/contracts";
 import { getBillingService } from "@/lib/billing";
 import { readBillingWebhook } from "@/lib/billing/webhook";
-import { env, resolveRuntimeMode, runtimeFlags } from "@/lib/env";
+import { env, resolveRuntimeMode } from "@/lib/env";
 import { getEmailService } from "@/lib/email";
 import { EMAIL_UNVERIFIED, INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
 import { getAiService } from "@/lib/ai";
@@ -18,7 +18,8 @@ import { starterTemplates } from "@/domain/templates/catalog";
 import { validateGraph } from "@/domain/validation";
 import { hashAgentToken, issueAgentTokenSecret, parseCapabilityList, type AgentCapability } from "@/lib/protocol/tokens";
 import { ProtocolError } from "@/lib/protocol/errors";
-import { canAccessAdmin } from "@/lib/admin/access";
+import { configuration } from "@/lib/admin/configuration";
+import { isVerifiedOperator } from "@/lib/admin/access";
 import { isProductSignalEvent, type ProductSignalEvent } from "@/domain/services/product_signals";
 import { drainSoon } from "@/lib/admetos/events";
 import { notFound, requireSystemInWorkspace } from "@/domain/services/object_access";
@@ -45,7 +46,9 @@ export class AccessService {
   ensureCanManageMembers(ctx: AppContext) { assertCan(ctx, "members.manage"); }
   /** Any row of the permission table (src/domain/permissions). */
   ensure(ctx: AppContext, permission: Permission) { assertCan(ctx, permission); }
-  ensureInternalOperator(email?: string | null) { if (!canAccessAdmin(email)) throw new RequestIssue("Internal operator access required."); }
+  ensureInternalOperator(identity: { email: string; emailVerified: boolean }) {
+    if (!isVerifiedOperator(identity)) throw new RequestIssue("Verified operator access required.", 403);
+  }
 }
 
 export class EntitlementService {
@@ -820,11 +823,23 @@ export class ReleaseReviewService {
     const protocolFailures = audits.filter((row) => row.action.startsWith("protocol.") && row.outcome === "failure").slice(0, 8);
     const signal = (event: string) => audits.filter((row) => row.action === `signal.${event}`).length;
     const runtime = resolveRuntimeMode();
+    const deployment = configuration(process.env);
     return {
-      environment: { workspaceId: ctx.workspaceId, plan: plan.plan, billingStatus: plan.status, runtimeMode: runtime.mode, configurationWarning: runtime.warning ?? null, providerReadiness: { convexConfigured: !!env.CONVEX_URL, authConfigured: runtimeFlags.hasAdmetos || !!env.AUTH0_DOMAIN, billingConfigured: !!env.CREEM_API_KEY, aiConfigured: !!env.OPENAI_API_KEY } },
+      deployment,
+      environment: {
+        workspaceId: ctx.workspaceId, plan: plan.plan, billingStatus: plan.status, runtimeMode: runtime.mode,
+        configurationWarning: runtime.warning ?? null, providerReadiness: deployment.providerReadiness
+      },
       checklist: {
         criticalFlows: [
-          { key: "signup_onboarding", route: "/signup -> /onboarding", status: "review" },
+          { key: "sign_in_and_switch", route: "/login → /settings/account", status: "review" },
+          { key: "membership_revocation", route: "/settings/security → /settings/audit", status: "review" },
+          { key: "design_and_test", route: "/systems → /evaluations", status: "review" },
+          { key: "human_publication", route: "/systems → /projects", status: "review" },
+          { key: "worker_recovery", route: "/projects → /monitor", status: "review" },
+          { key: "graph_and_delivery", route: "/map → /monitor", status: "review" },
+          { key: "gateway_access", route: "/settings/agents → /api/mcp", status: "review" },
+          { key: "signup_onboarding", route: "/signup → /onboarding", status: "review" },
           { key: "template_instantiate", route: "/templates/[slug]", status: "review" },
           { key: "ai_commit", route: "/dashboard quick create", status: "review" },
           { key: "invite_flow", route: "/settings/collaboration + /invites/[token]", status: "review" },

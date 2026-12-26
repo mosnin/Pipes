@@ -13,6 +13,7 @@
     "typecheck": "node scripts/sync-jiggicons.mjs && tsc --noEmit",
     "test": "node scripts/sync-jiggicons.mjs && vitest run",
     "test:e2e": "playwright test",
+    "check:deployment": "node scripts/check-deployment.mjs",
     "mcp:check": "MCP_CHECK_VERBOSE=1 vitest run tests/unit/mcp-check.test.ts",
     "icons": "node scripts/sync-jiggicons.mjs"
   },
@@ -68,6 +69,7 @@
     "eslint": "9.39.4",
     "eslint-config-next": "^16.5.3",
     "fast-check": "4.11.0",
+    "jiti": "2.7.0",
     "jsdom": "26.1.0",
     "outtrue": "0.7.0",
     "oxlint": "1.97.0",

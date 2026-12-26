@@ -6,6 +6,10 @@ import { admetosConfig } from "@/lib/admetos/config";
 import { discover } from "@/lib/admetos/oidc";
 import { startSignIn, completeSignIn, currentSession, backchannelLogout } from "@/lib/admetos/flow";
 import { convexAdmetosStore, mockAdmetosStore } from "@/lib/admetos/store";
+import { installationFacts } from "@/lib/admin/installation";
+import { createConvexRepositories } from "@/lib/repositories/convex";
+import { ensureSubscriptions, webhookEndpoint } from "@/lib/admetos/subscriptions";
+import { CONSUMED_EVENT_TYPES, SIGNING_KEY_RETIRED, WEBHOOK_SIGNATURE_HEADER, receiveDelivery } from "@/lib/admetos/inbound";
 import { BusTokenCache } from "@/lib/admetos/bus";
 import { recordOutboxRow, rowsOutboxStore, drainOutbox } from "@/lib/admetos/outbox";
 import { httpGraphReader } from "@/lib/admetos/graph";
@@ -75,16 +79,18 @@ it.runIf(!!directory)("registers Fabric1, signs in, picks another organization a
     try {
       const verifier = await helpers.verifier(env, EVENTS_AUDIENCE);
       const deliveries: unknown[] = [];
-      const bus = createApp({
+      const workerKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+      const workerDeps = {
         db: d1, realtime: sdk.memoryProvider(), verify: (token: string) => verifier.verifyAccessToken(token),
         queue: { async send(body: unknown) { deliveries.push(body); },
           async sendBatch(batch: { body: unknown }[]) { for (const { body } of batch) deliveries.push(body); } },
-        secretKey: () => Promise.reject(new Error("No subscriptions on this fixture.")),
+        secretKey: () => Promise.resolve(workerKey),
         installations: {
           grant: async (org: string, app: string) => grants.installationGrant((await env.auth.$context).adapter, org, app),
           removedGrant: async (org: string, app: string, id: string) => grants.removedInstallationGrant((await env.auth.$context).adapter, org, app, id)
         }
-      });
+      };
+      const bus = createApp(workerDeps);
       const eventsUrl = "https://events.example.test";
       const traceIds: string[] = [];
       const send: typeof fetch = async (input, init) => {
@@ -107,6 +113,57 @@ it.runIf(!!directory)("registers Fabric1, signs in, picks another organization a
       expect(new Set(traceIds)).toEqual(new Set([traceIdOf(row.traceparent)]));
       expect(raw.prepare("select orgid, publisher_app from events where id = ?").all(row.eventId))
         .toEqual([{ orgid: a.result.orgId, publisher_app: "pipes" }]);
+      // Exercise registration, storage, delivery and duplicate acknowledgement
+      // through the sibling Events Worker. All transport stays inside this fixture.
+      const consumer = { ...config, eventsUrl, secretKey: crypto.getRandomValues(new Uint8Array(32)) };
+      const sourceEnv = {
+        PIPES_USE_MOCKS: "false", CONVEX_URL: "http://127.0.0.1:3210", NEXT_PUBLIC_APP_URL: new URL(manifest.homepage).origin,
+        ADMETOS_ISSUER: config.issuer, ADMETOS_CLIENT_ID: config.clientId, ADMETOS_CLIENT_SECRET: config.clientSecret,
+        ADMETOS_EVENTS_URL: eventsUrl, ADMETOS_WEBHOOK_SECRET_KEY: Buffer.from(consumer.secretKey).toString("base64")
+      };
+      const endpoint = webhookEndpoint(sourceEnv);
+      const ensure = () => ensureSubscriptions(a.result.orgId, { store, cfg: consumer, endpoint, deps: transport });
+      const created = await ensure();
+      if (!created.ok) throw new Error("Subscription registration failed in the local issuer fixture.");
+      expect(created.created.length).toBe(CONSUMED_EVENT_TYPES.length);
+      const repeated = await ensure();
+      expect(repeated.ok && repeated.kept.length).toBe(CONSUMED_EVENT_TYPES.length);
+      const docs = local ? createConvexRepositories().documents : { eventsReady: async () => true };
+      const facts = await installationFacts(a.session.workspaceId, store, docs, sourceEnv);
+      expect(facts).toMatchObject({ organization: "linked", subscriptions: "complete", readable: CONSUMED_EVENT_TYPES.length });
+      expect(facts.publisher).not.toBe("unknown");
+      const orgid = a.result.orgId;
+      const sub = (await store.subscriptions(orgid)).find((s) => s.filter === SIGNING_KEY_RETIRED)!;
+      const kid = "retired-test-key";
+      const event = {
+        specversion: "1.0", id: "evt_" + crypto.randomUUID(), type: SIGNING_KEY_RETIRED, orgid, source: "adm://accounts",
+        time: new Date().toISOString(), actortype: "system", actorid: "accounts", subject: "urn:admetos:accounts:signing_key:" + kid,
+        datacontenttype: "application/json", data: { kid }
+      };
+      raw.prepare("INSERT INTO events (orgid,id,type,source,publisher_org,publisher_app,envelope,received_at,subject) VALUES (?,?,?,?,?,?,?,?,?)")
+        .run(orgid, event.id, event.type, event.source, orgid, "accounts", JSON.stringify(event), Date.now(), event.subject);
+      const { handleQueue } = await load("../events/src/queue.ts");
+      const retired: string[] = [], accepted: number[] = [];
+      const deliver: typeof fetch = async (url, init) => {
+        if (String(url) !== endpoint || init?.method !== "POST") throw new Error("Unexpected delivery target.");
+        const outcome = await receiveDelivery(consumer, {
+          sealedSecrets: (org) => store.subscriptions(org),
+          apply: (input) => store.applyMemberEvent(input),
+          forgetSigningKey: (id) => { retired.push(id); }
+        }, String(init.body), new Headers(init.headers).get(WEBHOOK_SIGNATURE_HEADER));
+        accepted.push(outcome.status);
+        return new Response(null, { status: outcome.status });
+      };
+      const body = { kind: "deliver", orgid, eventId: event.id, subscriptionId: sub.subscriptionId };
+      for (const attempt of [1, 2]) {
+        let acked = false;
+        const message = { id: String(attempt), timestamp: new Date(), attempts: attempt, body,
+          ack: () => { acked = true; }, retry: () => { acked = false; } };
+        await handleQueue({ messages: [message] }, { ...workerDeps, fetch: deliver, resolve: async () => ["93.184.216.34"] });
+        expect(acked).toBe(true);
+      }
+      expect(accepted).toEqual([204, 204]);
+      expect(retired).toEqual([kid, kid]);
       // Submit the real card vocabulary to the Events worker. Its graph must retain the structural
       // edges, remove withdrawn subjects and ignore a late, previously unsubmitted older update.
       const plan = planOf({ name: "Private", goal: "Private", tasks: [
