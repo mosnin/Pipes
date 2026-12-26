@@ -379,6 +379,7 @@ export function createConvexRepositories(): RepositorySet {
           systemId: input.systemId as never,
           tokenHash: input.tokenHash,
           tokenPreview: input.tokenPreview,
+          expiresAt: input.expiresAt,
           createdByUserId: input.createdByUserId as never
         });
         return { id: String(id) };
@@ -392,9 +393,16 @@ export function createConvexRepositories(): RepositorySet {
           capabilities: row.capabilities ?? [],
           systemId: row.systemId ? String(row.systemId) : undefined,
           tokenPreview: row.tokenPreview,
+          issuerDetached: row.issuerDetached,
+          reviewedBy: row.reviewedBy,
+          reviewedAt: row.reviewedAt,
+          reviewDueAt: row.reviewDueAt,
+          revision: row.revision ?? 0,
           createdByUserId: String(row.createdByUserId),
           createdAt: row.createdAt,
           lastUsedAt: row.lastUsedAt,
+          pausedAt: row.pausedAt,
+          expiresAt: row.expiresAt,
           revokedAt: row.revokedAt
         }));
       },
@@ -413,12 +421,16 @@ export function createConvexRepositories(): RepositorySet {
           capabilities: row.capabilities ?? [],
           systemId: row.systemId ? String(row.systemId) : undefined,
           createdByUserId: String(row.createdByUserId),
+          pausedAt: row.pausedAt,
+          expiresAt: row.expiresAt,
           revokedAt: row.revokedAt
         };
       },
-      async touchLastUsed(id) {
-        const client = getConvexHttpClient();
-        await client.mutation(api.app.touchAgentToken, { tokenId: id as never });
+      async change(request) {
+        return getConvexHttpClient().mutation(api.app.changeAgentGrant, request);
+      },
+      async authenticate(tokenHash) {
+        return getConvexHttpClient().mutation(api.app.authenticateAgentToken, { tokenHash });
       }
     },
     audits: {

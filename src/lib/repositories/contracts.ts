@@ -1,3 +1,4 @@
+import type { GrantRequest, GrantResult, GrantState, TokenSummary } from "@/domain/permissions/grants";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { RecordChange } from "@/lib/admetos/events-contract";
 import type { InviteAcceptor } from "@/lib/invites/accept";
@@ -253,11 +254,14 @@ export type RepositorySet = {
   entitlements: EntitlementsRepository;
   feedback: FeedbackRepository;
   agentTokens: {
-    create(input: { workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string }): Promise<{ id: string }>;
-    list(workspaceId: string): Promise<Array<{ id: string; name: string; capabilities: string[]; systemId?: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>>;
+    create(input: { workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; expiresAt?: string }): Promise<{ id: string }>;
+    list(workspaceId: string): Promise<TokenSummary[]>;
+    change(request: GrantRequest): Promise<GrantResult>;
     revoke(id: string): Promise<void>;
-    findByHash(tokenHash: string): Promise<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; createdByUserId: string; revokedAt?: string } | null>;
-    touchLastUsed(id: string): Promise<void>;
+    findByHash(tokenHash: string): Promise<GrantState & { id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; createdByUserId: string } | null>;
+    authenticate(tokenHash: string): Promise<{
+      id: string; workspaceId: string; role: Role; capabilities: string[]; systemId?: string; createdByUserId: string;
+    } | null>;
   };
   audits: {
     add(input: { actorType: "user" | "agent"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string }): Promise<void>;

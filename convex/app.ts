@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { grantStatus, grantChange, issuerMatches } from "../src/domain/permissions/grants";
 import { billingEventOutcome } from "../src/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "../src/lib/invites/accept";
 import { enqueueSystemEvent } from "./admetosOutbox";
@@ -364,6 +365,12 @@ export const applyBillingEvent = mutation({
   }
 });
 
+async function tokenIssuer(ctx, workspaceId, userId) {
+  const member = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+    q.eq("workspaceId", workspaceId).eq("userId", userId)).unique();
+  return member && { id: member._id, createdAt: member.createdAt, role: member.role };
+}
+
 export const createAgentToken = mutation({
   args: {
     workspaceId: v.id("workspaces"),
@@ -372,16 +379,23 @@ export const createAgentToken = mutation({
     systemId: v.optional(v.id("systems")),
     tokenHash: v.string(),
     tokenPreview: v.string(),
+    expiresAt: v.optional(v.string()),
     createdByUserId: v.id("users")
   },
   handler: async (ctx, args) => {
+    const [member, workspace] = await Promise.all([
+      tokenIssuer(ctx, args.workspaceId, args.createdByUserId), ctx.db.get("workspaces", args.workspaceId)
+    ]);
+    if (!workspace || workspace.admetosEndedAt != null || !member) throw new Error("Membership required.");
     return ctx.db.insert("agent_tokens", {
+      membershipId: member.id,
       workspaceId: args.workspaceId,
       name: args.name,
       capabilities: args.capabilities,
       systemId: args.systemId,
       tokenHash: args.tokenHash,
       tokenPreview: args.tokenPreview,
+      expiresAt: args.expiresAt,
       createdByUserId: args.createdByUserId,
       createdAt: now()
     });
@@ -390,7 +404,16 @@ export const createAgentToken = mutation({
 
 export const listAgentTokens = query({
   args: { workspaceId: v.id("workspaces") },
-  handler: async (ctx, args) => ctx.db.query("agent_tokens").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect()
+  handler: async (ctx, args) => {
+    const [tokens, members] = await Promise.all([
+      ctx.db.query("agent_tokens").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect(),
+      ctx.db.query("workspace_members").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect()
+    ]);
+    const issuers = new Map(members.map((m) => [m.userId, { id: m._id, createdAt: m.createdAt }]));
+    return tokens.map(({ tokenHash, membershipId, ...row }) => ({
+      ...row, issuerDetached: !issuerMatches({ membershipId, createdAt: row.createdAt }, issuers.get(row.createdByUserId))
+    }));
+  }
 });
 
 export const getAgentTokenByHash = query({
@@ -398,14 +421,64 @@ export const getAgentTokenByHash = query({
   handler: async (ctx, args) => ctx.db.query("agent_tokens").withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash)).first()
 });
 
+// Changing the grant and recording the decision are one transaction. A stale
+// settings tab cannot resume a grant after another reviewer has acted on it.
+export const changeAgentGrant = mutation({
+  args: {
+    workspaceId: v.id("workspaces"), userId: v.id("users"), tokenId: v.string(),
+    change: v.union(
+      v.object({ action: v.union(v.literal("pause"), v.literal("resume")), revision: v.number() }),
+      v.object({ action: v.literal("review"), revision: v.number(), days: v.union(v.literal(7), v.literal(30), v.literal(90)) }),
+      v.object({ action: v.literal("revoke") })
+    )
+  },
+  handler: async (ctx, request) => {
+    const { workspaceId, userId } = request;
+    const id = ctx.db.normalizeId("agent_tokens", request.tokenId);
+    if (!id) return "unavailable";
+    const [token, workspace, member] = await Promise.all([
+      ctx.db.get("agent_tokens", id), ctx.db.get("workspaces", workspaceId),
+      ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", workspaceId).eq("userId", userId)).unique()
+    ]);
+    if (!token || !workspace || workspace.admetosEndedAt != null) return "unavailable";
+    const at = Date.now();
+    const issuer = await tokenIssuer(ctx, workspaceId, token.createdByUserId);
+    const decision = grantChange({ ...token, issuerDetached: !issuerMatches(token, issuer) }, request, member?.role, at);
+    if (decision.result !== "changed") return decision.result;
+    await ctx.db.patch(id, decision.patch);
+    await ctx.db.insert("audit_events", {
+      workspaceId, actorType: "user", actorId: userId, action: "token." + request.change.action,
+      targetType: "agent_token", targetId: id, outcome: "success",
+      createdAt: new Date(at).toISOString(), metadata: decision.metadata, systemId: token.systemId
+    });
+    return decision.result;
+  }
+});
+
 export const revokeAgentToken = mutation({
   args: { tokenId: v.id("agent_tokens") },
   handler: async (ctx, args) => ctx.db.patch(args.tokenId, { revokedAt: now() })
 });
 
-export const touchAgentToken = mutation({
-  args: { tokenId: v.id("agent_tokens") },
-  handler: async (ctx, args) => ctx.db.patch(args.tokenId, { lastUsedAt: now() })
+/** One indexed authorization per request. The grant, issuer and organization
+ * are observed in one snapshot. Never return the stored digest. */
+export const authenticateAgentToken = mutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, { tokenHash }) => {
+    const token = await ctx.db.query("agent_tokens").withIndex("by_token_hash", (q) => q.eq("tokenHash", tokenHash)).unique();
+    const at = Date.now();
+    if (!token || grantStatus(token, at) !== "active") return null;
+    const { workspaceId, createdByUserId, capabilities, systemId } = token;
+    const [workspace, issuer] = await Promise.all([
+      ctx.db.get("workspaces", workspaceId), tokenIssuer(ctx, workspaceId, createdByUserId)
+    ]);
+    if (!workspace || workspace.admetosEndedAt != null || !issuerMatches(token, issuer)) return null;
+    // Avoid contending on a busy shared grant for every concurrent fleet request.
+    if (!token.lastUsedAt || at - Date.parse(token.lastUsedAt) >= 1000)
+      await ctx.db.patch(token._id, { lastUsedAt: new Date(at).toISOString() });
+    return { id: token._id, workspaceId, createdByUserId, capabilities, systemId, role: issuer.role };
+  }
 });
 
 export const addAuditEvent = mutation({

@@ -1,4 +1,5 @@
 import { feedbackStatus, feedbackCategory, feedbackSystemId, feedbackSeverity } from "@/domain/validation/feedback";
+import { afterDays, durations, type GrantChange } from "@/domain/permissions/grants";
 import { RequestIssue } from "@/domain/request-issue";
 import { OBSERVATION_RETENTION, retentionProblem } from "@/domain/observability/retention";
 import crypto from "node:crypto";
@@ -287,20 +288,26 @@ export class WorkspaceService { constructor(private readonly repos: RepositorySe
 export class ProtocolService {
   constructor(private readonly repos: RepositorySet, private readonly access: AccessService) {}
   private ensureCanManageTokens(ctx: AppContext) {
-    if (ctx.actorType === "agent") throw new RequestIssue("Agent tokens cannot manage tokens.");
+    if (ctx.actorType !== "user" || ctx.actorId !== ctx.userId || ctx.systemScope) throw new RequestIssue("Agent tokens cannot manage tokens.", 403);
     this.access.ensure(ctx, "tokens.manage");
   }
-  async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string }) {
+  async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string; expiresInDays?: number }) {
     this.ensureCanManageTokens(ctx);
     if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     if (!getEntitlements(ctx.plan).apiMcpAccess) throw new RequestIssue("API and MCP access start on the Pro plan. Upgrade to create tokens.");
+    if (typeof input.name !== "string" || !input.name.trim() || input.name.length > 128 || !Array.isArray(input.capabilities))
+      throw new RequestIssue("Choose a token name of up to 128 characters and a list of capabilities.");
+    if (input.expiresInDays !== undefined && !durations.some((d) => d === input.expiresInDays))
+      throw new RequestIssue("Choose an available expiration period.");
+    const expiresAt = input.expiresInDays === undefined ? undefined : afterDays(Date.now(), input.expiresInDays);
     const secret = issueAgentTokenSecret();
     const tokenHash = hashAgentToken(secret);
     const tokenPreview = `${secret.slice(0, 8)}…`;
     const created = await this.repos.agentTokens.create({
       workspaceId: ctx.workspaceId,
-      name: input.name,
-      capabilities: parseCapabilityList(input.capabilities),
+      name: input.name.trim(),
+      capabilities: [...new Set(parseCapabilityList(input.capabilities))],
+      expiresAt,
       systemId: input.systemId,
       tokenHash,
       tokenPreview,
@@ -311,6 +318,7 @@ export class ProtocolService {
       actorId: ctx.actorId,
       workspaceId: ctx.workspaceId,
       action: "token.create",
+      metadata: expiresAt ? JSON.stringify({ expiresAt }) : undefined,
       targetType: "agent_token",
       targetId: created.id,
       outcome: "success",
@@ -326,32 +334,32 @@ export class ProtocolService {
       outcome: "success",
       systemId: input.systemId
     });
-    return { id: created.id, secret };
+    return { id: created.id, secret, ...(expiresAt ? { expiresAt } : {}) };
   }
   async listTokens(ctx: AppContext) {
     this.ensureCanManageTokens(ctx);
-    const [tokens, audits] = await Promise.all([
+    const [tokens, audits, members] = await Promise.all([
       this.repos.agentTokens.list(ctx.workspaceId),
-      this.repos.audits.list(ctx.workspaceId, { actionPrefix: "protocol." })
+      this.repos.audits.list(ctx.workspaceId, { actionPrefix: "protocol." }),
+      this.repos.memberships.list(ctx.workspaceId)
     ]);
+    const names = new Map(members.map((m) => [m.userId, m.name]));
+    const counts = new Map<string, number>();
+    for (const a of audits) if (a.actorType === "agent") counts.set(a.actorId, (counts.get(a.actorId) ?? 0) + 1);
     return tokens.map((token) => ({
-      ...token,
-      usageCount: audits.filter((a) => a.actorType === "agent" && a.actorId === token.id).length
+      ...token, usageCount: counts.get(token.id) ?? 0,
+      creatorName: names.get(token.createdByUserId), reviewerName: token.reviewedBy ? names.get(token.reviewedBy) : undefined
     }));
   }
-  async revokeToken(ctx: AppContext, tokenId: string) {
+  async changeGrant(ctx: AppContext, tokenId: string, change: GrantChange) {
     this.ensureCanManageTokens(ctx);
-    if (!(await this.repos.agentTokens.list(ctx.workspaceId)).some((t) => t.id === tokenId)) notFound("Token");
-    await this.repos.agentTokens.revoke(tokenId);
-    await this.repos.audits.add({
-      actorType: ctx.actorType,
-      actorId: ctx.actorId,
-      workspaceId: ctx.workspaceId,
-      action: "token.revoke",
-      targetType: "agent_token",
-      targetId: tokenId,
-      outcome: "success"
-    });
+    const result = await this.repos.agentTokens.change({ workspaceId: ctx.workspaceId, userId: ctx.userId, tokenId, change });
+    if (result === "unavailable") notFound("Token");
+    if (result === "conflict") throw new RequestIssue("The token changed or expired. Review its current state and try again.", 409);
+    return { changed: result === "changed" };
+  }
+  async revokeToken(ctx: AppContext, tokenId: string) {
+    await this.changeGrant(ctx, tokenId, { action: "revoke" });
   }
   async listAudits(ctx: AppContext, filter?: { actorType?: "user" | "agent"; actorId?: string; actionPrefix?: string; systemId?: string; transport?: string; outcome?: "success" | "failure"; since?: string; until?: string; limit?: number }) {
     this.access.ensure(ctx, "audit.view");

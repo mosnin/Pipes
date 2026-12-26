@@ -28,7 +28,9 @@ export async function checkAccess(ctx: MutationCtx, request: Principal, requires
   const tokenId = kind === "token" ? db.normalizeId("agent_tokens", request.actorId) : null;
   const blocked = kind === "agent" && orgId ? !!await db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) =>
     q.eq("orgId", orgId).eq("agentId", request.actorId.slice("admetos:".length))).first() : false;
-  requireAccess(request, { workspace, role: membership?.role, stop, blocked, token: tokenId && await db.get("agent_tokens", tokenId) });
+  requireAccess(request, { workspace, role: membership?.role, stop, blocked,
+    issuer: membership ? { id: membership._id, createdAt: membership.createdAt } : undefined,
+    token: tokenId && await db.get("agent_tokens", tokenId) });
   return workspaceId;
 }
 

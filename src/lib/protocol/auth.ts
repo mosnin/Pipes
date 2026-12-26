@@ -25,14 +25,10 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
   }
   const repositories = createRepositories();
   if (looksLikeJwt(bearer)) return { ctx: await admetosBearerContext(bearer, repositories), services: createBoundedServices(repositories), repositories };
-  const token = await repositories.agentTokens.findByHash(hashAgentToken(bearer));
-  if (!token || token.revokedAt) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
-  // A token acts for the person who issued it: it stops working when they leave
-  // the workspace, and never acts above their role (capped at Editor).
-  const creator = (await repositories.memberships.list(token.workspaceId)).find((m) => m.userId === token.createdByUserId);
-  if (!creator) throw new ProtocolError("AUTH_INVALID", "This token's creator is no longer in the workspace.", 401);
-  const role = (ROLE_RANK[creator.role] ?? 0) < ROLE_RANK.Editor ? creator.role : "Editor";
-  await repositories.agentTokens.touchLastUsed(token.id);
+  const token = await repositories.agentTokens.authenticate(hashAgentToken(bearer));
+  if (!token) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  // A grant never acts above the creator's current role or above Editor.
+  const role = (ROLE_RANK[token.role] ?? 0) < ROLE_RANK.Editor ? token.role : "Editor";
   // Meter token-authenticated calls (the MCP endpoint meters its own tool calls separately).
   if (!new URL(request.url).pathname.startsWith("/api/mcp")) {
     await createUsageService(repositories).record(token.workspaceId, "api_call", { actorType: "agent" }).catch(() => undefined);

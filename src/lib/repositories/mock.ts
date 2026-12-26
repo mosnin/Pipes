@@ -1,3 +1,4 @@
+import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
 import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
 import { denied, requireAccess } from "@/lib/convex/project-access";
@@ -132,8 +133,9 @@ function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: bo
   const { userId, actorId, requiresOpen } = request;
   if (request.workspaceId !== workspaceId) throw denied();
   const workspace = db.workspaces.find((w) => w.id === workspaceId);
+  const issuer = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId);
   requireAccess(request, {
-    workspace, role: db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId)?.role,
+    workspace, role: issuer?.role, issuer,
     token: db.agentTokens.find((t) => t.id === actorId),
     blocked: (db.admetosAgentBlocks ?? []).some((row) => row.orgId === workspace?.admetosOrgId && "admetos:" + row.agentId === actorId),
     stop: requiresOpen ? db.documents.find((d) => d.kind === "rail_switch" && d.id === "ws:" + workspaceId) : null
@@ -592,14 +594,18 @@ export function createMockRepositories(): RepositorySet {
       async create(input) {
         const id = store.createId("agt");
         const db = store.readDb();
+        const member = db.memberships.find((m) => m.workspaceId === input.workspaceId && m.userId === input.createdByUserId);
+        const workspace = db.workspaces.find((w) => w.id === input.workspaceId);
+        if (!member || !workspace || workspace.admetosEndedAt != null) throw new RequestIssue("Membership required.", 403);
         db.agentTokens.push({
-          id,
+          id, membershipId: member.id,
           workspaceId: input.workspaceId,
           name: input.name,
           capabilities: input.capabilities,
           systemId: input.systemId,
           tokenHash: input.tokenHash,
           tokenPreview: input.tokenPreview,
+          expiresAt: input.expiresAt,
           createdByUserId: input.createdByUserId,
           createdAt: now()
         });
@@ -607,7 +613,9 @@ export function createMockRepositories(): RepositorySet {
         return { id };
       },
       async list(workspaceId) {
-        return store.readDb().agentTokens
+        const db = store.readDb();
+        const issuers = new Map(db.memberships.filter((m) => m.workspaceId === workspaceId).map((m) => [m.userId, m]));
+        return db.agentTokens
           .filter((token) => token.workspaceId === workspaceId)
           .map((token) => ({
             id: token.id,
@@ -615,9 +623,16 @@ export function createMockRepositories(): RepositorySet {
             capabilities: token.capabilities,
             systemId: token.systemId,
             tokenPreview: token.tokenPreview,
+            issuerDetached: !issuerMatches(token, issuers.get(token.createdByUserId)),
             createdByUserId: token.createdByUserId,
             createdAt: token.createdAt,
             lastUsedAt: token.lastUsedAt,
+            reviewedBy: token.reviewedBy,
+            reviewedAt: token.reviewedAt,
+            reviewDueAt: token.reviewDueAt,
+            revision: token.revision ?? 0,
+            pausedAt: token.pausedAt,
+            expiresAt: token.expiresAt,
             revokedAt: token.revokedAt
           }));
       },
@@ -638,15 +653,45 @@ export function createMockRepositories(): RepositorySet {
           capabilities: token.capabilities,
           systemId: token.systemId,
           createdByUserId: token.createdByUserId,
+          pausedAt: token.pausedAt,
+          expiresAt: token.expiresAt,
           revokedAt: token.revokedAt
         };
       },
-      async touchLastUsed(id) {
+      async change(request) {
         const db = store.readDb();
-        const token = db.agentTokens.find((row) => row.id === id);
-        if (!token) return;
-        token.lastUsedAt = now();
+        const { userId, workspaceId, tokenId } = request;
+        const token = db.agentTokens.find((t) => t.id === tokenId);
+        const workspace = db.workspaces.find((row) => row.id === workspaceId);
+        if (!token || !workspace || workspace.admetosEndedAt != null) return "unavailable";
+        const member = db.memberships.find((m) => m.userId === userId && m.workspaceId === workspaceId);
+        const at = Date.now();
+        const issuer = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === token.createdByUserId);
+        const decision = grantChange({ ...token, issuerDetached: !issuerMatches(token, issuer) }, request, member?.role, at);
+        if (decision.result !== "changed") return decision.result;
+        Object.assign(token, decision.patch);
+        db.audits.push({
+          id: store.createId("aud"), workspaceId, actorType: "user", actorId: userId,
+          action: "token." + request.change.action, targetType: "agent_token", targetId: tokenId,
+          outcome: "success", createdAt: new Date(at).toISOString(), metadata: decision.metadata, systemId: token.systemId
+        });
         store.writeDb(db);
+        return decision.result;
+      },
+      async authenticate(tokenHash) {
+        const db = store.readDb();
+        const token = db.agentTokens.find((row) => row.tokenHash === tokenHash);
+        const at = Date.now();
+        if (!token || grantStatus(token, at) !== "active") return null;
+        const { workspaceId, id, capabilities, systemId, createdByUserId } = token;
+        const workspace = db.workspaces.find((w) => w.id === workspaceId);
+        const member = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === createdByUserId);
+        if (!workspace || workspace.admetosEndedAt != null || !member || !issuerMatches(token, member)) return null;
+        if (!token.lastUsedAt || at - Date.parse(token.lastUsedAt) >= 1000) {
+          token.lastUsedAt = new Date(at).toISOString();
+          store.writeDb(db);
+        }
+        return { id, workspaceId, capabilities, systemId, createdByUserId, role: member.role };
       }
     },
     audits: {

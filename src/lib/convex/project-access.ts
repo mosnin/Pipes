@@ -1,3 +1,4 @@
+import { grantStatus, issuerMatches, type GrantState } from "../../domain/permissions/grants";
 import type { Principal } from "../../domain/cloud/transaction";
 import { RunError } from "../../domain/runs/engine";
 import { hasCapability } from "../protocol/capabilities";
@@ -5,8 +6,10 @@ import { hasCapability } from "../protocol/capabilities";
 type Author = {
   workspace?: { admetosOrgId?: string; admetosEndedAt?: number } | null;
   role?: string;
-  token?: {
-    revokedAt?: string; workspaceId: string; systemId?: string;
+  issuer?: { id: string; createdAt: string };
+  token?: GrantState & {
+    createdAt: string; membershipId?: string;
+    workspaceId: string; systemId?: string;
     createdByUserId: string; capabilities: string[];
   } | null;
   blocked?: boolean;
@@ -24,7 +27,7 @@ export function identity({ actorId, actorType }: Principal) {
 /** Use the same live predicates on the local server and inside durable storage.
  * Callers select the membership by request workspace and acting user ID.
  */
-export function requireAccess(request: Principal, { workspace, role, token, blocked, stop }: Author) {
+export function requireAccess(request: Principal, { workspace, role, token, issuer, blocked, stop }: Author) {
   const { workspaceId, userId, actorId } = request;
   if (!workspace || workspace.admetosEndedAt != null || !role || !["Editor", "Admin", "Owner"].includes(role)) throw denied();
   switch (identity(request)) {
@@ -38,7 +41,7 @@ export function requireAccess(request: Principal, { workspace, role, token, bloc
       if (!workspace.admetosOrgId || actorId === "admetos:" || role !== "Owner" || blocked !== false) throw denied();
       break;
     case "token":
-      if (!token || token.revokedAt || token.workspaceId !== workspaceId || token.systemId ||
+      if (!token || !issuerMatches(token, issuer) || grantStatus(token, Date.now()) !== "active" || token.workspaceId !== workspaceId || token.systemId ||
         userId !== token.createdByUserId || !hasCapability(token.capabilities, "runs:write")) throw denied();
   }
   if (stop && (stop.workspaceId !== workspaceId || (stop.data as { mode?: string } | null)?.mode !== "off")) {

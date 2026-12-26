@@ -108,6 +108,13 @@ it("checks a grant again inside a lease transaction and journals replay exactly 
   expect((await take()).work?.taskId).toBe("look");
   expect((await take()).replayed).toBe(true);
   await expect(jobs.execute(worker, id, { op: "sync" }, "claim-key")).rejects.toMatchObject({ code: "conflict" });
+  const grant = { workspaceId, userId: owner.userId, tokenId: token.id };
+  expect(await repos.agentTokens.change({ ...grant, change: { action: "pause", revision: 0 } })).toBe("changed");
+  await expect(take()).rejects.toMatchObject({ code: "not_allowed" });
+  await expect(jobs.execute(worker, id, { op: "report", taskId: "look", attempt: 1,
+    success: true, result: "Ignored", costMicros: 1 }, "paused")).rejects.toMatchObject({ code: "not_allowed" });
+  expect(await repos.agentTokens.change({ ...grant, change: { action: "resume", revision: 1 } })).toBe("changed");
+  expect((await take()).replayed).toBe(true);
   await repos.agentTokens.revoke(token.id);
   await expect(take()).rejects.toMatchObject({ code: "not_allowed" });
   await expect(jobs.execute(worker, id, { op: "report", taskId: "look", attempt: 1,
