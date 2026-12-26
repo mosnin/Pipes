@@ -33,7 +33,7 @@ export const platform: Capability[] = [
     description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
     boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
     routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
-    sample: "/systems", next: ["routing", "exchange", "simulations", "projects", "graph"],
+    sample: "/systems", next: ["composition", "routing", "exchange", "simulations", "projects", "graph"],
     tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
   },
   {
@@ -129,6 +129,14 @@ export const platform: Capability[] = [
     boundary: "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry.",
     routes: [["Projects", "/projects"], ["Project", "/projects/{project}"]], sample: "/projects", next: ["fleet", "reviews", "outcomes"],
     tools: ["list_projects", "launch_project", "get_project", "work_project"], skills: ["work-a-project", "trace-a-project"]
+  },
+  {
+    group: "Design", id: "composition", title: "Nested execution", guide: "nested-execution",
+    description: "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+    boundary: "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
+    routes: [["Combine systems", "/systems?compose=1"], ["Published versions", "/systems?library=1&state=published"]],
+    sample: "/systems?network=research", next: ["systems", "projects", "simulations", "answers", "fleet"],
+    tools: ["draft_system", "get_system", "get_project"], skills: ["nest-systems"]
   },
   {
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",

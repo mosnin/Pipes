@@ -23,6 +23,7 @@ import { callApi } from "@/components/runs/run-format";
 
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
+  combine: [{spec:import("@/domain/cloud/hierarchy").CompositionInput;parent?:string},Version];
   register: [ { spec: BenchmarkSpec }, BenchmarkInfo ];
   trials: [ { batch: { benchmark: string; start: number; count: number; maxCostMicros: number } }, { benchmark: string; items: { slot: number; project: string; state: string }[] } ];
   design: [ { intent: Goal }, { version: VersionInfo; evaluation: ReportInfo; study: Study } ];
@@ -42,6 +43,7 @@ export type RequestBody = { [K in Action]: { action: K; key?: string } & Operati
 export type Transport = {
   guest: boolean;
   sampleInvoices?: string;
+  exampleNetwork?:()=>Promise<string>;
   exampleShadow?: (version: string) => Promise<void>;
   sampleReplay?: string;
   exampleReplay?: () => Promise<string>;

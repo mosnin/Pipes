@@ -1,3 +1,4 @@
+import { instanceOf,shape,type Hierarchy } from "./hierarchy";
 import { testable } from "./benchmark";
 import type { ThresholdOrigin } from "./threshold-study";
 import type { VoteOrigin } from "./vote-study";
@@ -9,18 +10,19 @@ import { status, type Project, type Change } from "./runtime";
 
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
+  hierarchy?:Hierarchy;
   id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "testing" | "published" | "retired"; rev: number;
   testing?: import("./testing").TestWindow;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
 };
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan" | "study"> & { testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
+export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy"> & { structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
 export type ReportInfo = Omit<Report, "report"> & { heldPaths?: number; trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
-  const { plan, study: _screening, ...fields } = v;
-  return { ...fields, testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
+  const { plan, study: _screening, hierarchy, ...fields } = v;
+  return { ...fields, ...(hierarchy ? {structure:shape(hierarchy)}:{}), testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
 }
 export function reportInfo(r: Report): ReportInfo {
   const { report, ...fields } = r;
@@ -35,12 +37,13 @@ export function projectInfo(p: Project, plan: Plan, at: number) {
 
 export type ProjectInfo = ReturnType<typeof projectInfo>;
 
-export function packet(p: Project, plan: Plan, taskId: string) {
+export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hierarchy) {
+  const instance=instanceOf(hierarchy,taskId);
   const task = plan.tasks.find((t) => t.id === taskId)!;
   const item = p.work[taskId];
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
-  return { taskId, attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
+  return { taskId, ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
     ...(task.routes ? { routes: task.routes } : {}),
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
@@ -48,9 +51,9 @@ export function packet(p: Project, plan: Plan, taskId: string) {
     goal: plan.goal, input: p.input, inputs };
 }
 
-export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false) {
+export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false, hierarchy?:Hierarchy) {
   const item = change.taskId ? p.work[change.taskId] : undefined;
   const work = change.type === "claimed" && change.taskId && item && item.attempt === change.attempt && p.state === "running" &&
-    (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at)) ? packet(p, plan, change.taskId) : undefined;
+    (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at)) ? packet(p, plan, change.taskId,hierarchy) : undefined;
   return { projectId: p.id, state: p.state, rev: p.rev, change, replayed, ...(work ? { work } : {}) };
 }

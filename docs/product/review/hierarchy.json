@@ -1,0 +1,187 @@
+{
+  "model": "fabric-scheduler-v2",
+  "synthetic": true,
+  "fitSeed": 91237,
+  "testSeed": 120046,
+  "structure": {
+    "instances": 48,
+    "depth": 2
+  },
+  "rule": "Smallest slot count with a training Wilson lower bound of at least 0.90 and p95 within 2% of the fastest.",
+  "candidates": [
+    {
+      "slots": 1,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 653009,
+      "costPerPassMicros": 133650,
+      "attempts": 32878
+    },
+    {
+      "slots": 2,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 327689,
+      "costPerPassMicros": 133740,
+      "attempts": 32900
+    },
+    {
+      "slots": 4,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 164808,
+      "costPerPassMicros": 133919,
+      "attempts": 32944
+    },
+    {
+      "slots": 8,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 83971,
+      "costPerPassMicros": 134195,
+      "attempts": 33012
+    },
+    {
+      "slots": 16,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 45347,
+      "costPerPassMicros": 134630,
+      "attempts": 33119
+    },
+    {
+      "slots": 24,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 38019,
+      "costPerPassMicros": 134866,
+      "attempts": 33177
+    },
+    {
+      "slots": 32,
+      "passed": 246,
+      "samples": 256,
+      "lower95": 0.9296,
+      "p95Ms": 35536,
+      "costPerPassMicros": 135053,
+      "attempts": 33223
+    }
+  ],
+  "selected": 32,
+  "test": [
+    {
+      "slots": 1,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 655825,
+      "costPerPassMicros": 133508,
+      "attempts": 32576
+    },
+    {
+      "slots": 2,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 328644,
+      "costPerPassMicros": 133598,
+      "attempts": 32598
+    },
+    {
+      "slots": 4,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 165845,
+      "costPerPassMicros": 133754,
+      "attempts": 32636
+    },
+    {
+      "slots": 8,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 84293,
+      "costPerPassMicros": 134066,
+      "attempts": 32712
+    },
+    {
+      "slots": 16,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 45866,
+      "costPerPassMicros": 134689,
+      "attempts": 32864
+    },
+    {
+      "slots": 24,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 37772,
+      "costPerPassMicros": 134971,
+      "attempts": 32933
+    },
+    {
+      "slots": 32,
+      "passed": 244,
+      "samples": 256,
+      "lower95": 0.9199,
+      "p95Ms": 34703,
+      "costPerPassMicros": 135164,
+      "attempts": 32980
+    }
+  ],
+  "confirmed": {
+    "slots": 32,
+    "passed": 244,
+    "samples": 256,
+    "lower95": 0.9199,
+    "p95Ms": 34703,
+    "costPerPassMicros": 135164,
+    "attempts": 32980
+  },
+  "shortDeadline25s": {
+    "slots": 32,
+    "passed": 195,
+    "samples": 256,
+    "lower95": 0.7059,
+    "p95Ms": 25000,
+    "costPerPassMicros": 167436,
+    "attempts": 32650
+  },
+  "onePassBudget": {
+    "slots": 32,
+    "passed": 32,
+    "samples": 256,
+    "lower95": 0.09,
+    "p95Ms": 29617,
+    "costPerPassMicros": 1014375,
+    "attempts": 32460
+  },
+  "trials": 4096,
+  "executed": {
+    "barriers": 16,
+    "done": 128,
+    "skipped": 0,
+    "active": 0,
+    "uncertain": 0,
+    "state": "completed",
+    "attempts": 128,
+    "spentMicros": 102400,
+    "usage": {
+      "inputTokens": 1280,
+      "outputTokens": 384,
+      "cachedTokens": 0,
+      "receipts": 128
+    },
+    "spanMs": 255
+  }
+}

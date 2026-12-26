@@ -198,3 +198,16 @@ it("acknowledges a route vote beyond the old attempt cap and distinguishes a spl
     expect(await response.json()).toMatchObject({ items: [{ status: type === "completed" ? "reported" : type }] });
   }
 });
+
+it("passes only the placement context of a nested task to a bound performer", async () => {
+  const instance = { path: "methods.replicate", names: ["Methods", "Blind replication"], task: "review" };
+  const work = packet({ instance: { ...instance, version: "private-source", siblings: ["withheld"] }, inputs: [{result:"Question"}] });
+  let body = "";
+  const receipt = await perform({ ...env, PERFORMER: { fetch: async request => {
+    body = await request.text();
+    return Response.json({ success:true, costMicros:50, result:"Independent answer" });
+  }} }, vi.fn(), work, [], "test");
+  expect(JSON.parse(body).task).toMatchObject({ instance, inputs:work.inputs });
+  expect(body).not.toMatch(/private-source|withheld/);
+  expect(receipt).toMatchObject({success:true, costMicros:50});
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Hierarchy } from "@/domain/cloud/hierarchy";
+import { SystemLevels } from "./system-levels";
 import { describeRule, shortRule } from "./field-rule";
 import { matchingPath, pathsOf, type Decision } from "@/domain/cloud/paths";
 import { Select } from "@/components/ui/select";
@@ -27,6 +29,7 @@ type Props = {
   selected?: string;
   choose: (task: string) => void;
   project?: Project;
+  hierarchy?: Hierarchy;
   probe?: Decision;
   states?: Record<string, string>;
   onAdd?: () => void;
@@ -35,9 +38,9 @@ export function taskType(t: Task) {
   return t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
-export function PlanGraph({ plan, selected, choose, project, states, onAdd, probe }: Props) {
+export function PlanGraph({ plan, selected, choose, project, hierarchy, states, onAdd, probe }: Props) {
   const area = useRef<HTMLDivElement>(null);
-  const [mode, setMode] = useState<"graph" | "list">("graph");
+  const [mode, setMode] = useState<"graph" | "list" | "levels" | "matrix">(hierarchy?"levels":"graph");
   const [zoom, setScale] = useState<number | null>(null);
   const [manual, setPath] = useState({ key: "all", match: "" });
   const match = probe ? probe.task + "/" + probe.route : "";
@@ -97,8 +100,8 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd, prob
   const stateFor = (task: Task) => states?.[task.id] ?? project?.work[task.id]?.phase;
   return <div className="plan-graph" ref={area}>
     <div className="cloud-bar">
-      <Modes label="Dependency view" value={mode} onSelect={setMode} choices={[[ "graph", "Graph" ], [ "list", "Tasks" ]]} />
-      {routed && !project && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
+      <Modes label="Dependency view" value={mode} onSelect={setMode} choices={hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [[ "graph", "Graph" ], [ "list", "Tasks" ]]} />
+      {routed && !project && (mode==="graph" || mode==="list") && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
           value={selection ? pathKey : "all"} onValueChange={(key) => setPath({ key, match })} options={[{ value: "all", label: "All " + paths.length + " paths" },
             ...(probe ? [{ value: "probe", label: "Input · " + probe.route }] : []),
             ...paths.map((p, i) => ({ value: String(i), label: (i + 1) + " / " + p.decisions.map((d) => d.route).join(" → ") }))]} /></div>}
@@ -112,7 +115,7 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd, prob
         {onAdd && <Action onClick={onAdd}>Add task</Action>}
       </div>
     </div>
-    {mode === "graph" ?
+    {hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>
           <div className="plan-layout" style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>

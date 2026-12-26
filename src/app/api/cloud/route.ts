@@ -14,6 +14,7 @@ const key = z.string().trim().min(1).max(160);
 const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("register"), spec: z.unknown(), key }),
   z.strictObject({ action: z.literal("trials"), batch: z.unknown() }),
+  z.strictObject({ action: z.literal("combine"), spec:z.unknown(), parent:identifier.optional() }),
   z.strictObject({ action: z.literal("design"), intent: z.unknown() }),
   z.strictObject({ action: z.literal("draft"), plan: z.unknown().optional(), brief: z.unknown().optional(), parent: identifier.optional() }),
   z.strictObject({ action: z.literal("evaluate"), version: identifier, options: z.unknown().optional() }),
@@ -81,6 +82,7 @@ async function writeOperation(request: Request) {
     switch (body.action) {
       case "register": return done(await tests.register(ctx, body.spec, body.key));
       case "trials": return done(await tests.launch(ctx, body.batch));
+      case "combine": return done(await versions.combine(ctx,body.spec,body.parent));
       case "design": return done(await versions.design(ctx, body.intent));
       case "draft": return done(await versions.draft(ctx, body));
       case "evaluate": return done(await versions.evaluateVersion(ctx, body.version, body.options));

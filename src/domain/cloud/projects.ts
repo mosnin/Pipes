@@ -126,7 +126,7 @@ export function projects(runtime: Runtime) {
       const release = await getVersion(ctx, before.version);
       const { plan } = release;
       if (["claim", "resume", "renew", "decide"].includes(cmd.op)) await enabled(ctx);
-      if (existing) return response(await get(ctx, id), plan, existing.change, now(), true);
+      if (existing) return response(await get(ctx, id), plan, existing.change, now(), true,release.hierarchy);
       const clock = context(ctx, plan, now());
       const p = structuredClone(before);
       const changes = advanceClock(p, clock);
@@ -140,7 +140,7 @@ export function projects(runtime: Runtime) {
         }
       }
       const change = applyCommand(p, cmd, clock, changes);
-      if (!changes.length) return response(p, plan, change, clock.at);
+      if (!changes.length) return response(p, plan, change, clock.at,false,release.hierarchy);
       const task = change.type === "claimed" ? plan.tasks.find((t) => t.id === change.taskId) : null;
       const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0]) => {
         const suite = p.trial && p.state === "completed" ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
@@ -156,7 +156,7 @@ export function projects(runtime: Runtime) {
         const pin = await versions.pin(ctx, release, task.workflowId);
         try {
           await runs.start(ctx, {
-            systemId: pin.workflowId, trigger: ctx.actorType === "agent" ? "mcp" : "manual", input: packet(p, plan, task.id),
+            systemId: pin.workflowId, trigger: ctx.actorType === "agent" ? "mcp" : "manual", input: packet(p, plan, task.id,release.hierarchy),
             linked: {
               snapshot: pin.snapshot, versionId: pin.versionId,
               project: { id, taskId: task.id, deadline: p.createdAt + plan.policy.deadlineMs, maxCostMicros: task.costMicros },
@@ -179,7 +179,7 @@ export function projects(runtime: Runtime) {
       if (p.state === "canceled" || p.state === "failed") {
         await Promise.allSettled(Object.values(p.work).flatMap((w) => w.phase === "waiting" && w.runId ? [runs.cancel(ctx, w.runId, "Parent project stopped.")] : []));
       }
-      return response(p, plan, change, clock.at);
+      return response(p, plan, change, clock.at,false,release.hierarchy);
     }
     throw busy();
   }
@@ -193,7 +193,7 @@ export function projects(runtime: Runtime) {
         ? await repos.documents.recent<ProjectEvent>(EVENT_KIND, ctx.workspaceId, 100, id)
         : await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
         .filter((row) => row.workspaceId === ctx.workspaceId).map((r) => r.data).sort((a, b) => b.rev - a.rev).slice(0, 100) : [];
-      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, events };
+      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), events };
     }
   };
 }

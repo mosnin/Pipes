@@ -223,6 +223,12 @@ const surfaces = {
   studioTitle: "st-title focus-ring",
   studioLegend: "st-legend focus-ring",
   studioTab: "st-tab focus-ring",
+  systemBand: "sys-band focus-ring",
+  systemTarget: "sys-target focus-ring",
+  systemCol: "sys-col focus-ring",
+  systemCell: "sys-cell focus-ring",
+  systemCurrent: "sys-current focus-ring",
+  systemEntry: "sys-entry focus-ring",
   studioCell: "st-cell focus-ring",
   studioTile: "st-tile focus-ring",
   primary: "cloud-action primary", secondary: "cloud-action", danger: "cloud-action danger"

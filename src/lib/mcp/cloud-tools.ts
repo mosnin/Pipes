@@ -6,6 +6,9 @@ import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
 import { capacitySchema, planCapacity } from "@/domain/cloud/capacity";
 import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
+import { outline,shape,type Hierarchy } from "@/domain/cloud/hierarchy";
+import type { Plan } from "@/domain/cloud/plan";
+import type { Project } from "@/domain/cloud/runtime";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
 import { related } from "@/domain/cloud/connected";
@@ -22,6 +25,18 @@ const id = z.string().regex(/^[a-z]+_[0-9a-f]{32}$/);
 const key = z.string().trim().min(1).max(160);
 const limit = z.number().int().min(1).max(30).optional();
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
+const scope = z.string().max(400).optional();
+const offset = z.number().int().nonnegative().max(4096).optional();
+function level(plan:Plan,h:Hierarchy|undefined,path:string,at=0,length=12,project?:Project) {
+  const result=outline(plan,h,path,project);
+  const {children,links,local}=result;
+  const until=at+length,total=Math.max(children.length,links.length,local.length);
+  return {...result.scope,
+    parts:children.slice(at,until).map(({path,name,version,tasks,observed,adapted,onePassMicros})=>
+      ({path,name,version,tasks,adapted,...(observed?{observed}:{onePassMicros})})),
+    tasksHere:local.slice(at,until),links:links.slice(at,until),
+    ...(until<total ? {next:until}:{})};
+}
 const project = z.string().regex(/^prj_[0-9a-f]{32}$/);
 
 function session({ ctx, repositories, workflow }: ToolContext) {
@@ -84,15 +99,20 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { items: matching.slice(0, limit).map(({ data: v }) => ({ version: v.id, name: v.name, tasks: v.count, state: v.state })),
         more: matching.length > limit || rows.length === 150 };
     }),
-  tool("get_system", "Read a system", "Read a plan, pinned workflow versions and recent evaluations. Choose full instructions, portable plan or Operate process arguments. No external write.",
-    "systems:read", { version, full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, full, portable: transfer, operate }, { ctx, repos, versions }) => {
+  tool("get_system", "Read a system", "Read a plan and pins. Use scope (empty for root) to inspect one level and ports, offset for more. Or choose full, portable or Operate.",
+    "systems:read", { version, scope,offset,limit, full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
+    async ({ version, scope,offset,limit,full, portable: transfer, operate }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
+      if(scope!==undefined) {
+        if(operate || transfer || full) invalid("Use scope on its own.");
+        return level(v.plan,v.hierarchy,scope,offset,limit);
+      }
+      if(offset!==undefined || limit!==undefined) invalid("Pagination requires a system scope.");
       if (operate && (transfer || full)) invalid("Choose one system representation.");
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, threshold: v.threshold, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -102,13 +122,20 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from steps, tasks or source (Fabric1, Poggle, Everest SOP). See compose-a-system.",
+  tool("draft_system", "Draft a system", "Draft from steps, tasks, source (Fabric1, Poggle, Everest SOP) or wiring of published versions. See nest-systems.",
     "systems:write", {
       name: z.string().min(1).max(100), goal: z.string().min(1).max(1200), steps: z.string().max(24000).optional(),
       tasks: z.array(z.looseObject({ id: key, title: z.string().min(1).max(120) })).max(128).optional(),
       policy: policySchema.partial().optional(), parent: version.optional(),
+      wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ name, goal, steps, tasks, policy, parent, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if(wiring) {
+        if(steps!==undefined || tasks || source || includeText!==undefined || assist!==undefined || bindings)
+          invalid("Use wiring on its own with a name, goal and optional policy and parent.");
+        const v=await versions.combine(ctx,{name,goal,wiring,policy},parent);
+        return {version:v.id,state:v.state,tasks:v.plan.tasks.length,pins:v.pins,structure:shape(v.hierarchy)};
+      }
       if (source) {
         if (steps !== undefined || tasks) invalid("Use source on its own.");
         const prepared = prepareImport(source, includeText, assist);
@@ -186,9 +213,15 @@ export const CLOUD_TOOLS: McpTool[] = [
   tool("launch_project", "Launch a project", "Start one project from a published version. Reuse the same key and input on retries.",
     "runs:write", { version, key, input: z.string().max(16384).optional() },
     async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
-  tool("get_project", "Read project status", "See budget in micro-USD and ready, waiting or blocked work. Give taskId to retrieve a single result.",
-    "runs:read", { project, taskId: key.optional() }, async ({ project, taskId }, { ctx, jobs }) => {
+  tool("get_project", "Read project status", "Read budget and ready work. Give taskId for one result or scope for component totals (empty for root).",
+    "runs:read", { project, taskId: key.optional(),scope,offset,limit }, async ({ project, taskId,scope,offset,limit }, { ctx, jobs }) => {
       const detail = await jobs.detail(ctx, project);
+      if(scope!==undefined) {
+        authorize(ctx);
+        if(taskId) invalid("Choose a scope or one task.");
+        return level(detail.plan,detail.hierarchy,scope,offset,limit,detail.project);
+      }
+      if(offset!==undefined || limit!==undefined) invalid("Pagination requires a project scope.");
       if (taskId) {
         if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
         const { phase, attempt, until, runId, result, charged, route } = detail.project.work[taskId];

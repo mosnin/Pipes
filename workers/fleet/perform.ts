@@ -44,7 +44,14 @@ function looksSensitive(value: string) {
 export async function perform(env: Env, send: Net, work: Packet, procedures: Data[], executionId: string): Promise<Receipt> {
   const limits = config(env);
   const cap = Math.min(limits.cap, work.costLimitMicros);
+  // A reused component needs its local identity, never the surrounding
+  // version record, service IDs, or any sibling's results.
+  const context = work.instance;
+  const instance = object(context) && typeof context.path === "string" && typeof context.task === "string" &&
+    Array.isArray(context.names) && context.names.every(n => typeof n === "string") ?
+    { path: context.path, task: context.task, names: context.names } : undefined;
   const input = JSON.stringify({ task: {
+    instance,
     role: work.role, goal: work.goal, instructions: work.instructions, doneWhen: work.doneWhen, input: work.input, inputs: work.inputs, routes: work.routes
   }, procedures });
   if (bytes(input) > limits.maxBytes) return refused("Task context exceeds the worker limit. Reduce inputs or use references.");

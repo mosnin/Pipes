@@ -192,7 +192,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
     }
   };
   return <div className="system-builder">
-    <CloudTitle title={from ? "New version" : "New system"} subline={from ? "Based on " + from.plan.name + " / " + short(from.id) : "Combine tasks, approvals and saved workflows into a reusable plan."}>
+    <CloudTitle title={from ? "New version" : "New system"} subline={from ? from.hierarchy ? "Editing a flat copy of " + from.plan.name + ". Saving removes the system boundaries." : "Based on " + from.plan.name + " / " + short(from.id) : "Combine tasks, approvals and saved workflows into a reusable plan."}>
       <Jump href={from ? "/systems?version=" + from.id : "/systems?library=1"}>Cancel</Jump>
       <Jump href="/systems?design=1">Build from goal</Jump>
       <Action primary disabled={mode !== "visual" || !!busy || !actual.value} onClick={save}>{busy ? "Saving…" : "Save version"}</Action>

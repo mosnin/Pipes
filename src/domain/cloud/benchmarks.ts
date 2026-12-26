@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { revisedHierarchy } from "./hierarchy";
 import { canonicalJson } from "@/domain/runs/version";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import type { AppContext } from "@/lib/repositories/contracts";
@@ -106,7 +107,7 @@ export function benchmarks(runtime: Runtime) {
       ? { plan: thresholdPlan(source.plan, origin), provenance: { threshold: origin } }
       : { plan: panelPlan(source.plan, origin), provenance: { voting: origin } };
     const next = await library.draft(ctx, { plan: change.plan, parent: source.id },
-      { pins: source.pins, sources: source.sources, ...change.provenance });
+      { pins: source.pins, sources: source.sources, hierarchy:revisedHierarchy(source,change.plan), ...change.provenance });
     const check = await library.evaluateVersion(ctx, next.id, { trials: 256, seed: parseInt(id.slice(-8), 16), rounds: 1 });
     return { version: versionInfo(next), evaluation: reportInfo(check) };
   }

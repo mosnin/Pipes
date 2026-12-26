@@ -100,6 +100,11 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
     },
     get sampleReplay() { return sample().sampleReplay; },
+    exampleNetwork:async()=>{
+      const id=sample().exampleNetwork();
+      await mutate("guest:/api/cloud");
+      return id;
+    },
     exampleReplay: async () => {
       const id = sample().exampleReplay();
       chime(PlayCircle);

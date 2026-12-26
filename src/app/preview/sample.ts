@@ -11,6 +11,8 @@ import { learn, replayCheck } from "@/domain/cloud/learning";
 import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
+import { researchNetwork } from "./research";
+import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud/hierarchy";
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
@@ -69,12 +71,12 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   const version = (id: string) => lookup(versions, id);
   const report = (id: string) => lookup(reports, id);
   const project = (id: string) => lookup(projects, id);
-  function draft(input: PlanInput, parent?: string) {
+  function draft(input: PlanInput, parent?: string, inherited?:Record<string,string>) {
     const plan = planOf(input);
     const pins: Record<string, string> = {};
     for (const task of plan.tasks) {
       if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
-      if (task.workflowId) pins[task.workflowId] = workflow.pin();
+      if (task.workflowId) pins[task.workflowId] = inherited?.[task.workflowId] ?? workflow.pin();
     }
     const v: Version = { plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
     versions.set(v.id, v);
@@ -150,7 +152,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       p.updatedAt = at;
       record(p, actor, changes);
     }
-    return response(p, plan, change, at);
+    return response(p, plan, change, at,false,version(p.version).hierarchy);
   }
   function team(id: string, max = 128) {
     let count = 0;
@@ -298,6 +300,20 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     return result;
   }
 
+  let network:string|undefined;
+  function exampleNetwork() {
+    if(network && version(network).state==="published") return network;
+    const system=researchNetwork((plan,origin)=>{
+      const v=draft(plan);
+      if(origin) Object.assign(v,origin);
+      const grade=test(v.id,{trials:128,rounds:1,seed:402});
+      review(v.id,"publish",grade.id);
+      return version(v.id);
+    });
+    network=system.id;
+    return network;
+  }
+
   if (options.seed !== "empty") {
     const research = options.seed === "research";
     const first = draft(research ? examples["Research review"] : base);
@@ -319,9 +335,19 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     switch (body.action) {
       case "register": return register(body.spec);
       case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
+      case "combine": {
+        if(body.parent) version(body.parent);
+        const data=parseComposition(body.spec);
+        const built=composeSystems(data,data.wiring.parts.map(part=>version(part.version)));
+        const next=draft(built.plan,body.parent,built.pins);
+        next.sources=built.sources;
+        next.hierarchy=built.hierarchy;
+        return next;
+      }
       case "design": {
         const proposal = compose(body.intent, (body.intent.systems ?? []).map(version));
-        const next = draft(proposal.plan);
+        const next = draft(proposal.plan,undefined,proposal.pins);
+        next.hierarchy=proposal.hierarchy;
         next.sources = body.intent.systems;
         next.study = proposal.study;
         const grade = test(next.id, proposal.confirmation);
@@ -347,7 +373,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const existing = replayed.get(body.benchmark);
         if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
         const next = draft(origin.method === "field-threshold.v1"
-          ? thresholdPlan(current.plan, origin) : panelPlan(current.plan, origin), current.id);
+          ? thresholdPlan(current.plan, origin) : panelPlan(current.plan, origin), current.id,current.pins);
+        next.hierarchy=revisedHierarchy(current,next.plan);
         if (origin.method === "field-threshold.v1") next.threshold = origin;
         else next.voting = origin;
         next.sources = current.sources;
@@ -361,7 +388,10 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         if (!study.origin || study.origin.snapshot !== body.snapshot || !proposal) throw new Error("Refresh the schedule replay.");
         const existing = replayed.get(body.snapshot);
         if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
-        const next = draft(proposal, body.version);
+        const previous=version(body.version);
+        const next = draft(proposal, body.version,previous.pins);
+        next.hierarchy=revisedHierarchy(previous,next.plan);
+        next.sources=previous.sources;
         next.replay = study.origin;
         const grade = test(next.id, replayCheck(body.snapshot));
         replayed.set(body.snapshot, { version: next.id, report: grade.id });
@@ -373,8 +403,11 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const entry = report(body.report);
         if (entry.report.verdict !== "review") throw new Error("No qualifying policy was found.");
         const { selected, seed, trials, objective } = entry.report;
-        const plan = version(entry.version).plan;
-        const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version);
+        const previous=version(entry.version);
+        const plan = previous.plan;
+        const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version,previous.pins);
+        next.sources=previous.sources;
+        next.hierarchy=previous.hierarchy;
         const grade = test(next.id, { seed: (seed + 0x9e3779b9) >>> 0, trials, objective, rounds: 1 });
         return { version: versionInfo(next), evaluation: reportInfo(grade) };
       }
@@ -384,7 +417,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
@@ -406,7 +439,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (q.has("project")) {
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;
-        return { info: projectInfo(p, plan, Date.now()), project: p, plan, events: log.get(p.id) ?? [] };
+        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, events: log.get(p.id) ?? [] };
       }
       return snapshot();
     },

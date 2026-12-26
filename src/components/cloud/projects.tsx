@@ -214,7 +214,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
           {params.has("slot") && !linked && <Quiet>This task reference is no longer shared. Showing the project instead.</Quiet>}
           <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
         </>}
-        <PlanGraph {...{ plan, states, project, choose }} selected={task.id} />
+        <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
           <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>
             <tbody>{events.flatMap((event) => event.changes.map((c, i) => <tr key={event.rev + "-" + i}>

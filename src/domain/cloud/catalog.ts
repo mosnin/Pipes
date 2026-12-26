@@ -17,6 +17,7 @@ import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
+import { composeSystems,parseComposition,revisedHierarchy,type Hierarchy } from "./hierarchy";
 import { challenge, compose, type Study } from "./synthesis";
 import { reportInfo, versionInfo, type Version, type Report } from "./records";
 export { checkSharedText };
@@ -71,7 +72,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }) {
+    origin?: { pins: Record<string, string>; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -101,7 +102,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
@@ -133,13 +134,22 @@ export function catalog({ repos, runs, now }: Runtime) {
     return data;
   }
 
+  async function combine(ctx:AppContext,input:unknown,parent?:string) {
+    authorize(ctx,"workflows.edit","systems:write");
+    const spec=parseComposition(input);
+    const refs=[...new Set(spec.wiring.parts.map(part=>part.version))];
+    const versions=await Promise.all(refs.map(id=>version(ctx,id)));
+    const { plan, ...origin }=composeSystems(spec,versions);
+    return draft(ctx,{plan,parent},origin);
+  }
+
   async function design(ctx: AppContext, intent: unknown) {
     authorize(ctx, "workflows.edit", "systems:write");
     const spec = parse(challenge, intent);
     checkSharedText(spec);
     const modules = await Promise.all((spec.systems ?? []).map((id) => version(ctx, id)));
     const proposal = compose(spec, modules);
-    const next = await draft(ctx, { plan: proposal.plan }, { sources: spec.systems, pins: proposal.pins, study: proposal.study });
+    const next = await draft(ctx, { plan: proposal.plan }, { sources: spec.systems, pins: proposal.pins, hierarchy:proposal.hierarchy, study: proposal.study });
     const assessment = await evaluateVersion(ctx, next.id, proposal.confirmation);
     return { version: versionInfo(next), evaluation: reportInfo(assessment), study: proposal.study };
   }
@@ -164,7 +174,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       throw conflict("This replay has changed or no longer qualifies. Check the latest timings.");
     }
     const next = await draft(ctx, { plan: proposal, parent: source.id },
-      { pins: source.pins, sources: source.sources, replay: study.origin });
+      { pins: source.pins, sources: source.sources, hierarchy:revisedHierarchy(source,proposal), replay: study.origin });
     const confirmation = await evaluateVersion(ctx, next.id, replayCheck(snapshot));
     return { version: versionInfo(next), evaluation: reportInfo(confirmation) };
   }
@@ -175,7 +185,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     const original = await version(ctx, run.version);
     if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
     const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
-    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources });
+    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources, hierarchy:original.hierarchy });
     if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
     const confirmation = await evaluateVersion(ctx, candidate.id, {
       seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1, objective: run.report.objective
@@ -229,7 +239,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     return versionInfo(data);
   }
 
-  return { draft, design, evaluateVersion, refine, review, reprioritize,
+  return { draft, combine, design, evaluateVersion, refine, review, reprioritize,
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
     async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },

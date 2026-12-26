@@ -605,3 +605,52 @@ it("uses a small event page and binds scenario results to an immutable version",
   await rpc(reader,"inspect_experiment",{...detail,index:1000},true);
   await rpc(scoped,"inspect_experiment",detail,true);
 },60000);
+
+it("reuses pinned releases at multiple depths and returns only each instance's incoming answers",async()=>{
+  const {ctx,token,repos,services}=await setup();
+  const library=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const title={name:"Peer review",goal:"Get two independent reviews and then a synthesis"};
+  const save=(input:object)=>rpc(token,"draft_system",{...title,...input});
+  const publish=async(version:string)=>{
+    const report=await rpc(token,"evaluate_system",{version,seed:407,trials:64});
+    await library.review(ctx,version,"publish",report.id);
+  };
+  const base=await save({tasks:[{id:"inspect",title:"Read assigned evidence",failureRate:0,costMicros:50}]});
+  const spec={wiring:{parts:[{id:"one",label:"Reviewer A",version:base.version},{id:"two",label:"Reviewer B",version:base.version}],
+    links:[{from:"one",to:"two",mode:"wait"}]}};
+  await rpc(token,"draft_system",{...title,...spec},true);
+  await publish(base.version);
+  const pair=await save(spec);
+  expect(pair).toMatchObject({state:"draft",structure:{instances:2,depth:1}});
+  expect((await save(spec)).version).toBe(pair.version);
+  await publish(pair.version);
+  const outer=await save({wiring:{parts:[{id:"pair",version:pair.version},{id:"final",version:base.version}],
+    links:[{from:"pair",to:"final",mode:"results"}]}});
+  // The first report is intentionally wait-only and cannot leak through the second.
+  expect(outer.structure).toEqual({instances:4,depth:2});
+  const query={version:outer.version,scope:"pair"};
+  const overview=await rpc(token,"get_system",{...query,limit:1});
+  expect(overview).toMatchObject({next:1,parts:[{path:"pair.one",name:"Reviewer A"}],links:[{from:"pair.one",to:"pair.two",waits:1,data:0}]});
+  expect((await rpc(token,"get_system",{...query,offset:1})).parts[0].path).toBe("pair.two");
+  expect((await rpc(token,"get_system",{...query,scope:"pair.one"})).tasksHere[0]).toMatchObject({id:"part1_t1",local:"inspect"});
+  await rpc(token,"get_system",{...query,scope:"not.present"},true);
+  await publish(outer.version);
+  const {id:project}=await rpc(token,"launch_project",{version:outer.version,key:"nested-1"});
+  const actor=(op:string,taskId:string,extra={})=>rpc(token,"work_project",{project,key:op+"-"+taskId,op,taskId,...extra});
+  for(const [id,path,inputs] of [
+    ["part1_t1","pair.one",[]],
+    ["part1_t2","pair.two",[]],
+    ["part2_t1","final",[{id:"part1_t2",output:"Result part1_t2"}]]
+  ] as const) {
+    const {work}=await actor("claim",id);
+    expect(work.instance).toMatchObject({path,task:"inspect",version:base.version});
+    expect(work.inputs).toEqual(inputs);
+    await actor("report",id,{attempt:work.attempt,success:true,result:"Result "+id,costMicros:25,usage:{inputTokens:20,outputTokens:5}});
+  }
+  const detail=await rpc(token,"get_project",{project,scope:""});
+  expect(detail.observed).toMatchObject({state:"completed",done:3,spentMicros:75,usage:{inputTokens:60,outputTokens:15,receipts:3}});
+  expect(detail.parts[0].observed).toMatchObject({spentMicros:50,done:2});
+  expect(JSON.stringify(detail)).not.toContain("Result part");
+  const runner=await services.protocol.createToken(ctx,{name:"Status",capabilities:["runs:read"]});
+  await rpc(runner.secret,"get_project",{project,scope:""},true);
+},60000);

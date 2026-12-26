@@ -243,6 +243,11 @@
     },
     {
       "arguments": [],
+      "description": "Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.",
+      "name": "nest-systems"
+    },
+    {
+      "arguments": [],
       "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
       "name": "operate-a-loop"
     },
@@ -826,7 +831,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from steps, tasks or source (Fabric1, Poggle, Everest SOP). See compose-a-system.",
+      "description": "Draft from steps, tasks, source (Fabric1, Poggle, Everest SOP) or wiring of published versions. See nest-systems.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -929,6 +934,14 @@
             },
             "maxItems": 128,
             "type": "array"
+          },
+          "wiring": {
+            "additionalProperties": {},
+            "description": "{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -1336,12 +1349,26 @@
       "name": "get_product_map"
     },
     {
-      "description": "See budget in micro-USD and ready, waiting or blocked work. Give taskId to retrieve a single result.",
+      "description": "Read budget and ready work. Give taskId for one result or scope for component totals (empty for root).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
+          },
           "project": {
             "pattern": "^prj_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "scope": {
+            "maxLength": 400,
             "type": "string"
           },
           "taskId": {
@@ -1431,12 +1458,22 @@
       "name": "get_skill"
     },
     {
-      "description": "Read a plan, pinned workflow versions and recent evaluations. Choose full instructions, portable plan or Operate process arguments. No external write.",
+      "description": "Read a plan and pins. Use scope (empty for root) to inspect one level and ports, offset for more. Or choose full, portable or Operate.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "full": {
             "type": "boolean"
+          },
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 4096,
+            "minimum": 0,
+            "type": "integer"
           },
           "operate": {
             "additionalProperties": false,
@@ -1461,6 +1498,10 @@
           },
           "portable": {
             "type": "boolean"
+          },
+          "scope": {
+            "maxLength": 400,
+            "type": "string"
           },
           "version": {
             "pattern": "^bp_[0-9a-f]{32}$",

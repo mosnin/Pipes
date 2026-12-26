@@ -4,6 +4,8 @@
 
 **Release candidate · 26 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Nested execution](nested-execution.md) shows how to place multiple copies of the same published team in a project, inspect dependencies, limit which answers each team can see and measure each instance. [Open the three-level research example](https://docs.admetos.si/pipes/lab#/systems?network=research).
+
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
 
 [System scenarios](scenarios.md) combine numerical dynamics and machine events on a shared clock. [State machines](state-machines.md) check coordination, forbidden states and progress. [System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
@@ -76,6 +78,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
 | Execution | [Projects and tasks](https://docs.admetos.si/pipes/launch) | `/projects` | Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry. |
+| Design | [Nested execution](https://docs.admetos.si/pipes/nested-execution) | `/systems?compose=1` | One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared. |
 | Execution | [Fleet dispatch](https://docs.admetos.si/pipes/fleet) | `/agents` | Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks. |
 | Execution | [Workflow runs](https://docs.admetos.si/pipes/run) | `/runs` | An active performer supplies the work. Approvals pause execution until a person decides. |
 | Execution | [Approvals and recovery](https://docs.admetos.si/pipes/approvals) | `/approvals` | Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent. |
@@ -115,19 +118,20 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 49,964 | 11,834 | 11,616 |
-| Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 14,394 | 3,522 | 3,437 |
+| All 67 tools | 50,459 | 11,978 | 11,757 |
+| Worker | 5,212 | 1,258 | 1,223 |
+| Designer | 14,738 | 3,626 | 3,539 |
 | Studio | 7,456 | 1,828 | 1,780 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 86.0% and worker discovery saved 89.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.7% and worker discovery saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
 - [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 22 nodes, seven flows and 12 operations. All 57 structure, recovery, handoff and contradiction checks detected their test mutations. The owner decision is pending. These checks concern the blueprint.
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
+- [Nested fleet](review/hierarchy.json) tested 128 tasks from 48 instances in 4,096 synthetic runs. The chosen policy passed 244 of 256 held-out trials. The same cases gave 32 passes with only enough budget for one attempt per task. All 16 barriers withheld the upstream answer in a separate runtime exercise.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
 - [Test-only access](test-access.md) lets a reviewer authorize bounded answer tests while keeping ordinary launches closed.
 - [Fleet capacity](capacity.md) estimates role limits, reservation prices and delays for concurrent projects. An independent scheduler checks 2,048 cases.

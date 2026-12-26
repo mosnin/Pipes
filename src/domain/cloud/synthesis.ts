@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { composedHierarchy,namespaceTask,pinnedNames } from "./hierarchy";
 import { pathsOf } from "./paths";
 import { objectiveLoss, objectives, screen } from "./evaluation";
 import { attemptsFor, CLOUD_LIMITS, dependents, invalid, parse, planOf, policySchema, type Plan, type TaskInput } from "./plan";
@@ -62,13 +63,11 @@ export function diagnose(plan: Plan) {
 function expand(source: Version, part: number, needs: string[], tasks: TaskInput[]) {
   if (source.state !== "published") invalid("Only published versions can be reused.");
   const children = dependents(source.plan);
-  const ids = new Map(source.plan.tasks.map((t, i) => [t.id, "part" + part + "_t" + (i + 1)]));
-  for (const task of source.plan.tasks) {
-    tasks.push({ ...task, id: ids.get(task.id)!,
-      ...(task.rule?.source ? { rule: { ...task.rule, source: ids.get(task.rule.source)! } } : {}),
-      ...(task.when ? { when: { ...task.when, task: ids.get(task.when.task)! } } : {}),
-      ...(task.merge ? { merge: task.merge.map((id) => ids.get(id)!) } : {}),
-      ...(task.waitOnly?.length ? { waitOnly: task.waitOnly.map((id) => ids.get(id)!) } : {}), needs: task.needs.length ? task.needs.map((id) => ids.get(id)!) : needs });
+  const ids=pinnedNames(source,part);
+  for(const task of source.plan.tasks) {
+    const mounted=namespaceTask(task,ids);
+    if(!task.needs.length) mounted.needs=needs;
+    tasks.push(mounted);
   }
   const exits = source.plan.tasks.filter((t) => !children.get(t.id)?.length);
   if (pathsOf(source.plan).some((p) => exits.some((t) => p.skipped.includes(t.id)))) {
@@ -129,6 +128,11 @@ function build(spec: Spec, modules: Version[], checks: string[], width: number) 
 export function compose(input: unknown, modules: Version[]) {
   const spec = parse(challenge, input);
   if (modules.length !== (spec.systems?.length ?? 0) || modules.some((v, i) => v.id !== spec.systems?.[i])) invalid("The selected components changed.");
+  if(modules.length) {
+    const limit=Math.min(...modules.map(m=>m.plan.policy.attempts));
+    if((spec.policy?.attempts??1)>limit) invalid("Retry limit exceeds a component allowance. Use at most "+limit+" attempts.");
+    if(spec.policy?.attempts===undefined && limit<2) spec.policy={...spec.policy,attempts:limit};
+  }
   const checks = spec.checks ?? suggestedChecks(spec.goal);
   const maxWidth = Math.min(spec.policy?.parallelism ?? 4, checks.length);
   const widths = [...new Set([maxWidth, Math.ceil(maxWidth / 2), 1])];
@@ -156,7 +160,7 @@ export function compose(input: unknown, modules: Version[]) {
       costMicros: score.perSuccessMicros, passed: score.passed, failures: screening - score.passed })),
     inputs: modules.map((v) => ({ version: v.id, name: v.plan.name, tasks: v.plan.tasks.length }))
   };
-  return { plan: best.plan, study, pins: Object.fromEntries(pinned), confirmation: {
+  return { plan: best.plan, study, hierarchy:composedHierarchy(modules), pins: Object.fromEntries(pinned), confirmation: {
     seed: (spec.seed + 0x9e3779b9) >>> 0, trials: spec.trials, objective: spec.objective, rounds: 8
   } };
 }

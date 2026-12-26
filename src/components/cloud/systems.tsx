@@ -1,5 +1,6 @@
 "use client";
 
+import useSWR from "swr";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { ProjectRules, sampleRoute, shortRule } from "./field-rule";
@@ -11,6 +12,7 @@ import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
+import { Combination } from "./combine";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -20,16 +22,20 @@ import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
 export function SystemsView() {
-  const { params } = useCloud();
+  const { params,guest,exampleNetwork } = useCloud();
   const overview = useRecord("overview");
-  const id = params.get("version") || params.get("from") || "";
+  const wantsExample=guest && !!exampleNetwork && params.get("network")==="research";
+  const demo=useSWR(wantsExample ? "guest:network" : null,async()=>exampleNetwork!(),{shouldRetryOnError:false,revalidateOnFocus:false});
+  const id = params.get("version") || params.get("from") || (wantsExample ? demo.data : "") || "";
   const version = useRecord("version", id);
   const [filter, setFilter] = useState("");
-  const [state, setState] = useState("all");
+  const [state, setState] = useState(params.get("state")==="published" ? "published" : "all");
   const data = overview.data;
   if (!data) return <Loading error={overview.error} retry={overview.mutate} />;
+  if(wantsExample && !demo.data) return <Loading error={demo.error} retry={demo.mutate} />;
   if (id && !version.data) return <Loading error={version.error} retry={version.mutate} />;
   const edit = canEdit(data.workspace.role);
+  if (edit && params.has("compose")) return <Combination key={params.toString()} from={version.data} data={data} reuse={params.has("reuse")} />;
   if (edit && params.has("design")) return <Designer data={data} />;
   if (edit && (params.has("from") || params.has("new") || params.has("workflow") || (!data.versions.length && !id && !params.has("library")))) {
     return <Composer key={params.toString()} from={version.data} data={data} workflow={params.get("workflow") ?? undefined} />;
@@ -40,7 +46,9 @@ export function SystemsView() {
   return <>
     <CloudTitle title="Systems" subline="Versioned plans for people, agents and workflows.">
       <Jump href="/map">Graph of work</Jump>
+      {guest && <Jump href="/systems?network=research">Nested example</Jump>}
       {edit && <Jump href="/systems?new=1&import=1">Import</Jump>}
+      {edit && <Jump href="/systems?compose=1">Combine systems</Jump>}
       {edit && <Jump href="/systems?design=1">Build from goal</Jump>}
       {edit && <Jump primary href="/systems?new=1"><Add />New system</Jump>}
     </CloudTitle>
@@ -56,7 +64,7 @@ export function SystemsView() {
         return <tr key={item.id}>
           <td><CloudLink href={"/systems?version=" + item.id}>{item.name}</CloudLink><small className="summary">{item.goal}</small></td>
           <td><code>{short(item.id)}</code></td><td><State value={item.state} /></td>
-          <td>{item.count}</td>
+          <td>{item.count}{item.structure && <small className="block">{item.structure.instances} instances</small>}</td>
           <td>{report ? <CloudLink href={"/evaluations?report=" + report.id}>{percent(report.passed / report.trials)} passed</CloudLink> : "No results"}</td>
           <td>{time(item.reviewedAt ?? item.createdAt)}</td>
         </tr>;
@@ -119,7 +127,9 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     <CloudTitle title={plan.name} subline={plan.goal}>
       <Jump href="/systems?library=1">All systems</Jump>
       <ExportSystem plan={plan} version={id} />
-      {edit && <Jump href={"/systems?from=" + id}>New version</Jump>}
+      {edit && published && <Jump href={"/systems?compose=1&reuse=1&version=" + id}>Use as component</Jump>}
+      {edit && value.hierarchy?.wiring && <Jump href={"/systems?from=" + id}>Edit as tasks</Jump>}
+      {edit && <Jump href={(value.hierarchy?.wiring ? "/systems?compose=1&version=" : "/systems?from=") + id}>New version</Jump>}
       {edit && !published && <Action primary onClick={() => {
         choose("");
         requestAnimationFrame(() => document.getElementById("system-action")?.scrollIntoView({ block: "nearest" }));
@@ -143,7 +153,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} selected={task} choose={choose}
+        <PlanGraph plan={plan} hierarchy={value.hierarchy} selected={task} choose={choose}
           probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
         <Section title="Evaluation history" actions={<CloudLink className="ref" href={"/evaluations?version=" + id}>Compare</CloudLink>}>
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :

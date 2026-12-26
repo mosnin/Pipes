@@ -303,3 +303,32 @@ it("a read-only claim never starts an external effect or a child run even with a
   const result = await jobs.execute(worker, project.id, { op: "claim", taskId: "child", readOnly: true }, "read-offer");
   expect(result.change.type).toBe("idle");
 });
+
+describe("assembled releases", () => {
+  it("checks the workspace and write grant for every composition, and preserves an already frozen release", async () => {
+    const { versions, publish, jobs } = world();
+    const source = await publish(plan);
+    const assembly = {
+      name: "Two publications", goal: "Review and publish each change.",
+      wiring: { parts: [{id:"a",version:source.id},{id:"b",version:source.id}], links:[{from:"a",to:"b",mode:"wait"}] }
+    };
+    await expect(versions.combine({...worker,workspaceId:"unrelated"}, assembly)).rejects.toMatchObject({code:"not_found"});
+    await expect(versions.combine({...worker,capabilities:["systems:read"]}, assembly)).rejects.toMatchObject({code:"not_allowed"});
+    await expect(versions.combine({...person,role:"Viewer"}, assembly)).rejects.toThrow();
+    const v = await versions.combine(worker, assembly);
+    expect(v.sources).toEqual([source.id]);
+    expect(v.plan.tasks.filter(t=>t.kind==="approval")).toHaveLength(2);
+    expect(v.plan.tasks.filter(t=>t.effect==="external")).toHaveLength(2);
+    expect(v.hierarchy?.frames.map(f=>f.path)).toEqual(["a","b"]);
+    await expect(jobs.start(worker, v.id, "Change 1", "nested-before")).rejects.toThrow();
+    const assessment = await versions.evaluateVersion(worker,v.id);
+    await expect(versions.review(worker, v.id, "publish", assessment.id)).rejects.toMatchObject({code:"not_allowed"});
+    await versions.review(person, v.id, "publish", assessment.id);
+    await versions.review(person, source.id, "retire");
+    await expect(versions.combine(worker, assembly, v.id)).rejects.toThrow("published");
+    const launched = await jobs.start(worker,v.id,"Change 2","nested-after");
+    const project = await jobs.detail(person,launched.id);
+    expect(project.hierarchy).toEqual(v.hierarchy);
+    expect(project.info.ready).toEqual(["part1_t1"]);
+  });
+});
