@@ -8,6 +8,7 @@ import { examples, linePlan, planOf, type Plan, type Task, type Policy } from "@
 import type { Overview } from "@/domain/cloud/overview";
 import { Action, CloudTitle, InputGroup, Jump, Modes, Notice, Quiet, short } from "./ui";
 import { useAction, useCloud } from "./data";
+import { sampleRoute, type SampleInput } from "./field-rule";
 import { RouteEditor } from "./route-editor";
 import { PlanGraph } from "./plan-graph";
 
@@ -45,7 +46,8 @@ export function Limits({ policy, change }: { policy: Policy; change: (patch: Par
   </>;
 }
 
-function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
+function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample }: {
+  sample: SampleInput;
   apply: (next: Plan) => void;
   plan: Plan; task: Task; workflows: Overview["workflows"]; patch: (change: Partial<Task>) => void; remove: () => void; close: () => void;
 }) {
@@ -59,7 +61,7 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
   return <>
     <div className="flex items-center justify-between gap-2"><h2>Task <code>{task.id}</code></h2><Action onClick={close}>System settings</Action></div>
     <InputGroup label="Task name"><Input density="compact" value={task.title} maxLength={120} onChange={(e) => patch({ title: e.target.value })} /></InputGroup>
-    <InputGroup label="Performer">
+    {!task.rule && <InputGroup label="Performer">
       <Select size="sm" aria-label="Performer" value={task.kind} onValueChange={(choice) => {
         const kind = choice as Task["kind"];
         patch({ kind, role: kind === "workflow" ? "Runner" : kind === "approval" ? "Reviewer" : "General",
@@ -68,10 +70,10 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
       }}
         options={[
           { value: "agent", label: "Agent or teammate" },
-          { value: "workflow", label: "Saved workflow", disabled: !workflows.length },
-          { value: "approval", label: "Human approval" }
+          { value: "workflow", label: "Saved workflow", disabled: !workflows.length || !!task.routes },
+          { value: "approval", label: "Human approval", disabled: !!task.routes }
         ]} />
-    </InputGroup>
+    </InputGroup>}
     {task.kind === "workflow" && <InputGroup label="Workflow" description="Saving a version pins this workflow to its current graph.">
       <Select size="sm" aria-label="Workflow" value={task.workflowId ?? ""} onValueChange={(choice) => patch({ workflowId: choice })} placeholder="Choose a workflow"
         options={workflows.map((w) => ({ value: w.id, label: w.name }))} />
@@ -84,20 +86,22 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
           { value: "external", label: "External action after approval" }
         ]} /></InputGroup>
     </>}
+    {(!task.rule || task.instructions || task.doneWhen) && <>
     <InputGroup label="Instructions"><Textarea density="compact" rows={3} maxLength={2000} value={task.instructions ?? ""} onChange={(event) => patch({ instructions: event.target.value || undefined })} /></InputGroup>
     <InputGroup label="Acceptance criteria"><Textarea density="compact" rows={2} maxLength={500} value={task.doneWhen ?? ""} onChange={(event) => patch({ doneWhen: event.target.value || undefined })} /></InputGroup>
+    </>}
     {choices.length > 0 && <fieldset className="cloud-checks">
       <legend className="cloud-legend mb-2">Depends on</legend>
       {choices.map((t) => <label key={t.id}>
-        <Input density="compact" type="checkbox" checked={task.needs.includes(t.id)}
+        <Input density="compact" type="checkbox" disabled={task.rule?.source === t.id} checked={task.needs.includes(t.id)}
           onChange={(event) => patch({ needs: event.target.checked ? [...task.needs, t.id] : task.needs.filter((v) => v !== t.id),
             when: task.when?.task === t.id ? undefined : task.when, merge: task.merge?.filter((v) => v !== t.id),
             waitOnly: task.waitOnly?.filter((v) => v !== t.id) })} />
         <span>{t.title}{task.waitOnly?.includes(t.id) && <small> / Wait only</small>}</span>
       </label>)}
     </fieldset>}
-    <RouteEditor {...{ task, plan, patch, apply }} />
-    <details>
+    <RouteEditor {...{ task, plan, patch, apply, sample }} />
+    {!task.rule && <details>
       <summary>Skills, cost and simulation assumptions</summary>
       <div className="cloud-form">
         <InputGroup label="Skills, separated by commas"><Input density="compact" key={task.id} defaultValue={task.skills.join(", ")}
@@ -114,7 +118,7 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply }: {
         <NumberField label="Failure probability (%)" value={+(task.failureRate * 100).toFixed(4)} max={100} step={0.0001}
           change={(value) => patch({ failureRate: value / 100 })} />
       </div>
-    </details>
+    </details>}
     <div className="cloud-actions">
       <Action onClick={close}>Done</Action>
       <Action danger disabled={plan.tasks.length === 1} onClick={remove}>Remove task</Action>
@@ -128,8 +132,10 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
   const source = data.workflows.find((w) => w.id === workflow);
   const [plan, setPlan] = useState<Plan>(() => from?.plan ?? (source
     ? planOf({ name: source.name, goal: "Run " + source.name, tasks: [{ id: "flow", kind: "workflow", role: "Runner", title: source.name, workflowId: source.id }] })
-    : planOf(examples[params.get("example") === "routing" ? "Support routing" : "Research review"])));
-  const [choice, setChoice] = useState("");
+    : planOf(examples[params.get("example") === "rule" ? "Invoice policy" : params.get("example") === "routing" ? "Support routing" : "Research review"])));
+  const [choice, selectTask] = useState("");
+  const [input, setInput] = useState<string>();
+  const setChoice = (id: string) => { selectTask(id); setInput(undefined); };
   const [mode, setMode] = useState<"visual" | "procedure" | "json">("visual");
   const [procedure, setProcedure] = useState(starter);
   const [json, setJson] = useState("");
@@ -172,7 +178,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
       setFeedback(describe(e));
     }
   };
-  return <>
+  return <div className="system-builder">
     <CloudTitle title={from ? "New version" : "New system"} subline={from ? "Based on " + from.plan.name + " / " + short(from.id) : "Combine tasks, approvals and saved workflows into a reusable plan."}>
       <Jump href={from ? "/systems?version=" + from.id : "/systems?library=1"}>Cancel</Jump>
       <Jump href="/systems?design=1">Build from goal</Jump>
@@ -191,7 +197,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
     <div className="cloud-split">
       <div>
         {mode === "visual" ? actual.value
-          ? <PlanGraph plan={actual.value} selected={choice} choose={setChoice} onAdd={plan.tasks.length < 128 ? add : undefined} />
+          ? <PlanGraph plan={actual.value} probe={sampleRoute(task, input)} selected={choice} choose={setChoice} onAdd={plan.tasks.length < 128 ? add : undefined} />
           : <Quiet><Notice>{actual.error}</Notice>
             <div className="cloud-actions">{plan.tasks.map((t) => <Action key={t.id} onClick={() => setChoice(t.id)}>{t.title || t.id}</Action>)}</div>
           </Quiet>
@@ -209,9 +215,9 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
           <Notice>{feedback}</Notice>
         </div>}
       </div>
-      <div className="cloud-panel">
+      <div key={choice || "settings"} className="cloud-panel">
         <Notice>{error}</Notice>
-        {task ? <TaskEditor key={task.id} apply={setPlan} {...{ task, plan, patch, remove }} close={() => setChoice("")} workflows={data.workflows} />
+        {task ? <TaskEditor sample={{ input, setInput }} key={task.id} apply={setPlan} {...{ task, plan, patch, remove }} close={() => setChoice("")} workflows={data.workflows} />
           : <>
             <h2>System settings</h2>
             <InputGroup label="Name"><Input density="compact" maxLength={100} value={plan.name} onChange={(event) => setPlan({ ...plan, name: event.target.value })} /></InputGroup>
@@ -221,5 +227,5 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
           </>}
       </div>
     </div>
-  </>;
+  </div>;
 }

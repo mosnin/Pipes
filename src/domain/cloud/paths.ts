@@ -39,8 +39,8 @@ export function pathsOf(plan: Plan): Path[] {
   const byId = new Map(tasks.map((t) => [t.id, t]));
   for (const task of tasks) {
     const { id, when, needs, routes, merge } = task;
-    if (routes && (task.kind !== "agent" || task.effect !== "read" || new Set(routes).size !== routes.length)) {
-      reject("Use distinct route labels on a read-only agent task at " + id + ".");
+    if (routes && ((task.kind !== "agent" && task.kind !== "rule") || task.effect !== "read" || new Set(routes).size !== routes.length)) {
+      reject("Use distinct route labels on a read-only agent or rule at " + id + ".");
     }
     if (when && (!needs.includes(when.task) || !byId.get(when.task)?.routes?.includes(when.route))) {
       reject("Select a declared route from a direct dependency at " + id + ".");
@@ -85,4 +85,15 @@ export function pathsOf(plan: Plan): Path[] {
   const impossible = tasks.find((t) => !reached.has(t.id));
   if (impossible) reject("No path reaches " + impossible.id + ". Merge alternatives explicitly or change the condition.");
   return paths;
+}
+
+/** Project a partial observation onto all compatible paths. Keep undecided branches visible. */
+export function matchingPath(paths: Path[], probe: Decision): Path | undefined {
+  const candidates = paths.filter((p) => p.decisions.some((d) => d.task === probe.task && d.route === probe.route));
+  const first = candidates[0];
+  if (!first || candidates.length === 1) return first;
+  return {
+    decisions: first.decisions.filter((d) => candidates.every((p) => p.decisions.some((x) => x.task === d.task && x.route === d.route))),
+    skipped: first.skipped.filter((id) => candidates.every((p) => p.skipped.includes(id)))
+  };
 }

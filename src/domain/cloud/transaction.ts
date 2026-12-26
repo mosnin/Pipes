@@ -56,13 +56,13 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
 /** Identical state transitions for a server-side CAS and a database-local transaction. */
 export function applyCommand(p: Project, cmd: Command, clock: Context, changes: Change[]): Change {
   const { plan } = clock;
-  finalize(p, plan, changes);
+  finalize(p, plan, changes, clock.at);
   const terminal = !["running", "paused"].includes(p.state);
   if (terminal && !changes.length && cmd.op === "sync") return { type: "sync" };
   const change = terminal && changes.length ? changes[changes.length - 1] : transition(p, cmd, clock);
   if (change.type !== "idle" && change.type !== "busy" && change.type !== "sync" && !changes.includes(change)) changes.push(change);
   if (!changes.length) return change;
-  finalize(p, plan, changes);
+  finalize(p, plan, changes, clock.at);
   p.rev++;
   p.updatedAt = clock.at;
   return change;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { checkedJson } from "./rule";
 import { tally } from "./majority";
 import { voteStudy } from "./vote-study";
 import { pathsOf } from "./paths";
@@ -58,22 +59,9 @@ function numeric(text: string) {
   return n;
 }
 
-/** Compare parsed values, preserving array order. Reject ambiguous duplicate keys and deep trees. */
 function jsonValue(text: string) {
-  try {
-    const value: unknown = JSON.parse(text);
-    let keys = 0;
-    function check(x: unknown, depth = 0): boolean {
-      if (depth > 32) return false;
-      if (typeof x === "number") return Number.isFinite(x) && (!Number.isInteger(x) || Number.isSafeInteger(x));
-      if (typeof x !== "object" || x == null) return true;
-      if (!Array.isArray(x)) keys += Object.keys(x).length;
-      return Object.values(x).every((v) => check(v, depth + 1));
-    }
-    // Count colons outside strings before comparing to the surviving object keys.
-    if (!check(value) || (text.replace(/"(?:[^"\\]|\\.)*"/g, "").match(/:/g)?.length ?? 0) !== keys) return null;
-    return canonicalJson(value);
-  } catch { return null; }
+  const value = checkedJson(text);
+  return value === undefined ? null : canonicalJson(value);
 }
 
 export function matches(rule: Rule, actual: string, expected: string): boolean {
@@ -110,11 +98,11 @@ export function validateBenchmark(raw: unknown) {
 export function maximumCost(plan: Plan) {
   return Math.min(plan.policy.budgetMicros, plan.tasks.reduce((n, t) => n + t.costMicros * attemptsFor(t, plan.policy), 0));
 }
-export const testable = (plan: Plan) => plan.tasks.every((t) => t.kind !== "workflow" && t.effect === "read") && plan.tasks.some((t) => t.kind === "agent");
+export const testable = (plan: Plan) => plan.tasks.every((t) => t.kind !== "workflow" && t.effect === "read") && plan.tasks.some((t) => t.kind === "agent" || t.kind === "rule");
 
 export function eligibleOutputs(plan: Plan, grader: BenchmarkSpec["grader"]) {
   const skipped = new Set(pathsOf(plan).flatMap((p) => p.skipped));
-  return plan.tasks.filter((t) => t.kind === "agent" && !skipped.has(t.id) && (grader !== "route" || t.routes));
+  return plan.tasks.filter((t) => (t.kind === "agent" || t.kind === "rule" && grader === "route") && !skipped.has(t.id) && (grader !== "route" || t.routes));
 }
 
 export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; createdAt: number; source: BenchmarkInfo["source"] }, candidate: Version, baseline?: Version, source?: Benchmark): Benchmark {
@@ -125,7 +113,7 @@ export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; cre
       invalid("This test exceeds the remaining authorization. Check the time and project allowance.");
     if (!v || v.id !== id || (!testing && v.state !== "published") || !testable(v.plan))
       invalid("Choose a published or test-only candidate and a published baseline. Only read-only agents and optional human approvals qualify.");
-    if (!v.plan.tasks.some((t) => t.id === output && t.kind === "agent")) invalid("Select the agent task that produces the answer.");
+    if (!v.plan.tasks.some((t) => t.id === output && (t.kind === "agent" || t.kind === "rule" && spec.grader === "route"))) invalid("Select the agent task that produces the answer.");
     const selected = eligibleOutputs(v.plan, spec.grader).find((t) => t.id === output);
     if (!selected) invalid(spec.grader === "route" ? "Choose a decision that runs on every path." : "Choose an output that runs on every path.");
     if (spec.grader === "route" && cases.some((row) => !selected.routes?.includes(row.expected))) {
@@ -172,7 +160,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
       const work = p.work[output];
       route = work?.route;
       const task = plan.tasks.find((t) => t.id === output);
-      if (task && !task.needs.length && !task.voteLimit && work?.attempt === 1) {
+      if (task?.kind === "agent" && !task.needs.length && !task.voteLimit && work?.attempt === 1) {
         decision = { spent: work.charged, ...(work.usage?.receipts === 1 ? { tokens: work.usage.inputTokens + work.usage.outputTokens } : {}) };
       }
       pass = matches(suite.info, route ?? "", row.expected);

@@ -104,13 +104,14 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   function launch(id: string, input: string, trial?: Trial, at = Date.now()) {
     const v = version(id);
     const charged = authorizeStart(v, trial, at);
-    const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan });
+    const started: Change[] = [{ type: "started" }];
+    const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan }, started);
     if (trial) {
       if (charged) versions.set(id, charged);
       p.trial = trial;
       p.name = v.plan.name + " / Test " + (trial.slot + 1);
     }
-    record(p, person, [{ type: "started" }]);
+    record(p, person, started);
     return projectInfo(p, v.plan, at);
   }
   function execute(id: string, command: unknown, actor = person, at = Date.now()) {
@@ -119,7 +120,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const context = { actor, plan, at };
     const cmd = commandSchema.parse(command);
     const changes = advanceClock(p, context);
-    finalize(p, plan, changes);
+    finalize(p, plan, changes, at);
     const change = changes.length && p.state === "failed" ? changes.at(-1)! : transition(p, cmd, context);
     if (!["idle", "busy", "sync"].includes(change.type) && !changes.includes(change)) changes.push(change);
     const task = change.type === "claimed" && plan.tasks.find((t) => t.id === change.taskId);
@@ -139,7 +140,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         endedAt: new Date(at).toISOString(), startedBy: actor, rev: 1, projectId: p.id, versionId: snapshot.id, trigger: "manual" });
     }
     if (changes.length) {
-      finalize(p, plan, changes);
+      finalize(p, plan, changes, at);
       p.rev++;
       p.updatedAt = at;
       record(p, actor, changes);

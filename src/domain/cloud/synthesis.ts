@@ -65,6 +65,7 @@ function expand(source: Version, part: number, needs: string[], tasks: TaskInput
   const ids = new Map(source.plan.tasks.map((t, i) => [t.id, "part" + part + "_t" + (i + 1)]));
   for (const task of source.plan.tasks) {
     tasks.push({ ...task, id: ids.get(task.id)!,
+      ...(task.rule?.source ? { rule: { ...task.rule, source: ids.get(task.rule.source)! } } : {}),
       ...(task.when ? { when: { ...task.when, task: ids.get(task.when.task)! } } : {}),
       ...(task.merge ? { merge: task.merge.map((id) => ids.get(id)!) } : {}),
       ...(task.waitOnly?.length ? { waitOnly: task.waitOnly.map((id) => ids.get(id)!) } : {}), needs: task.needs.length ? task.needs.map((id) => ids.get(id)!) : needs });

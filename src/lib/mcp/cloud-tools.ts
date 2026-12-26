@@ -86,7 +86,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       const v = await versions.version(ctx, version);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
       return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
-        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly })),
+        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
   tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",

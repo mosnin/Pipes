@@ -4,7 +4,7 @@ import { invalid, planOf, type Plan, type TaskInput } from "./plan";
  * dependency by the joined result, preserving data barriers and grouping. */
 export function branch(plan: Plan, source: string, labels: string[]): Plan {
   const task = plan.tasks.find((t) => t.id === source);
-  if (!task || task.kind !== "agent" || task.effect !== "read") invalid("Select a read-only agent task.");
+  if (!task || (task.kind !== "agent" && task.kind !== "rule") || task.effect !== "read") invalid("Select a read-only agent task.");
   if (task.routes) {
     const prior = task.routes;
     if (labels.length !== prior.length) invalid("Rename each existing route or change the branches in the definition.");

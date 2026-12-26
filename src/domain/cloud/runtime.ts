@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
+import { decide } from "./rule";
 import { tally } from "./majority";
 import { failureLimit, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
 
@@ -23,6 +24,7 @@ export function combineMeters(...meters: (Meter | undefined)[]): Meter {
 }
 
 export type WorkState = {
+  ruleError?: string;
   votes?: string[];
   route?: string;
   usage?: Meter;
@@ -82,15 +84,17 @@ export type Command = z.infer<typeof commandSchema>;
 export type Change = { type: string; taskId?: string; attempt?: number; costMicros?: number; usage?: TokenUsage };
 export type Context = { actor: Identity; at: number; plan: Plan };
 
-export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context): Project {
-  return {
+export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context, changes?: Change[]): Project {
+  const project: Project = {
     ...input, name: plan.name, createdBy: actor.id, participants: actor.type === "user" ? [actor.id] : [], createdAt: at, updatedAt: at, rev: 0, state: "running",
     work: Object.fromEntries(plan.tasks.map((task) => [task.id, { phase: "pending", attempt: 0, charged: 0 }]))
   };
+  if (plan.tasks.some((t) => t.rule)) finalize(project, plan, changes, at);
+  return project;
 }
 
 const terminal = (project: Project) => ["completed", "canceled", "failed"].includes(project.state);
-export const isReady = (p: Project, t: Task) => p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
+export const isReady = (p: Project, t: Task) => t.kind !== "rule" && p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
 export function capacity(p: Project, plan: Plan) {
   let spent = 0;
   let reserved = 0;
@@ -171,22 +175,39 @@ export function advanceClock(p: Project, { at, plan }: Context): Change[] {
   return changes;
 }
 
-export function finalize(p: Project, plan: Plan, changes?: Change[]) {
+export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.updatedAt) {
   if (terminal(p)) return;
   // One topological pass propagates a decision through every dependent task.
   // No lease, cost, output or synthetic success is generated for an inactive branch.
   if (plan.tasks.some((t) => t.when)) for (const task of plan.tasks) {
     const step = p.work[task.id];
-    if (step.phase === "pending" && gate(task, p.work) === "skipped") {
+    if (step.phase !== "pending") continue;
+    const state = gate(task, p.work);
+    if (state === "skipped") {
       step.phase = "skipped";
       changes?.push({ type: "skipped", taskId: task.id });
+    } else if (task.rule && state === "ready" && p.state === "running") {
+      const source = task.rule.source ? p.work[task.rule.source]?.result : p.input;
+      const decision = decide(task.rule, source);
+      step.finishedAt = at;
+      if ("error" in decision) {
+        step.phase = "failed";
+        step.ruleError = decision.error;
+        changes?.push({ type: "rule_failed", taskId: task.id });
+        stop(p, "failed", "Check the input for " + task.title + " (" + decision.error.replaceAll("_", " ") + ").");
+        return;
+      }
+      step.phase = "done";
+      step.route = task.routes![decision.matches ? 0 : 1];
+      step.result = step.route;
+      changes?.push({ type: "routed", taskId: task.id });
     }
   }
   const totals = capacity(p, plan);
   if (totals.completed + (totals.skipped ?? 0) === plan.tasks.length) {
     p.state = "completed";
     delete p.reason;
-  } else if (totals.active === 0 && !plan.tasks.some((t) => isReady(p, t) && (t.kind === "approval" || t.costMicros <= totals.remaining))) {
+  } else if (p.state === "running" && totals.active === 0 && !plan.tasks.some((t) => isReady(p, t) && (t.kind === "approval" || t.costMicros <= totals.remaining))) {
     stop(p, "failed", "The remaining budget cannot cover another ready task.");
   }
 }

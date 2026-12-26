@@ -2,6 +2,7 @@
 
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
+import { ProjectRules, sampleRoute } from "./field-rule";
 import { Input, Textarea } from "@/components/ui/input";
 import { useState } from "react";
 import type { Objective } from "@/domain/cloud/evaluation";
@@ -138,7 +139,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} selected={task} choose={choose} />
+        <PlanGraph plan={plan} selected={task} choose={choose}
+          probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
         <Section title="Evaluation history" actions={<CloudLink className="ref" href={"/evaluations?version=" + id}>Compare</CloudLink>}>
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :
             <div className="cloud-table"><table><thead><tr><th>Report</th><th>Passed</th><th>95% lower bound</th><th>Result</th></tr></thead>
@@ -170,7 +172,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             <InputGroup label="Project input" description="Shared with workers on this project. Include only the context they need.">
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
-            {guest && plan.tasks.some((t) => t.routes) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
+            <ProjectRules plan={plan} input={input} onExample={setInput} />
+            {guest && plan.tasks.some((t) => t.routes && !t.rule) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>

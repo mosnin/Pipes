@@ -8,7 +8,7 @@ export type VoteOrigin = { benchmark: string; task: string; limit: VoteLimit; me
 
 export function panelPlan(plan: Plan, origin: VoteOrigin) {
   const source = plan.tasks.find((t) => t.id === origin.task);
-  if (!source?.routes || source.needs.length || source.voteLimit) invalid("Choose a single-sample entry decision.");
+  if (!source?.routes || source.kind !== "agent" || source.needs.length || source.voteLimit) invalid("Choose a single-sample entry decision.");
   return planOf({ ...plan, tasks: plan.tasks.map((t) => t.id === source.id ? { ...t, voteLimit: origin.limit } : t) });
 }
 

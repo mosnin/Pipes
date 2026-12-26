@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
 import { EVENT_KIND, PROJECT_KIND, RECEIPT_KIND } from "@/domain/cloud/kinds";
-import { CLOUD_LIMITS, type PlanInput } from "@/domain/cloud/plan";
+import { CLOUD_LIMITS, examples, type PlanInput } from "@/domain/cloud/plan";
 import { createRunService } from "@/domain/runs/service";
 import { correctionRepos, person, refundFlow } from "../support/run-corrections";
 import * as transport from "@/lib/convex/httpClient";
@@ -128,3 +128,36 @@ for (const adapter of ["memory", "convex", "local"]) {
     expect(round).toBe(4);
   }, 90000);
 }
+
+it.skipIf(process.env.FABRIC1_LOAD !== "local")("routes once on an upstream result across concurrent retries on local Convex", async () => {
+  const { repos, owner } = await localProvider();
+  const runtime = { repos, runs: createRunService(repos), now: Date.now };
+  const library = catalog(runtime);
+  const source = examples["Invoice policy"];
+  const [threshold, ...tasks] = source.tasks;
+  const draft = await library.draft(owner, { plan: { ...source, tasks: [
+    { id: "extract", title: "Extract whole dollars", role: "Reader", failureRate: 0 },
+    { ...threshold, needs: ["extract"], rule: { ...threshold.rule, source: "extract" } },
+    ...tasks
+  ] } });
+  const report = await library.evaluateVersion(owner, draft.id, { trials: 64, rounds: 1 });
+  await library.review(owner, draft.id, "publish", report.id);
+  const jobs = projects(runtime);
+  for (const [input, branch] of [['{"amount":1000}', "review"], ['{"amount":999}', "standard"], ['{"amount":"999"}', ""]]) {
+    const { id } = await jobs.start(owner, draft.id, "Synthetic input", "field-" + (branch || "stop"));
+    const { work } = await jobs.execute(owner, id, { op: "claim", role: "Reader" }, "first");
+    const done = { op: "report", taskId: "extract", attempt: work!.attempt, result: input, costMicros: 10, success: true };
+    const receipts = await Promise.all(Array.from({ length: 8 }, () => jobs.execute(owner, id, done, "report")));
+    expect(receipts.filter((r) => !r.replayed)).toHaveLength(1);
+    for (const receipt of receipts) expect(receipt).toEqual({ ...receipts[0], replayed: receipt.replayed });
+    const { info, project } = await jobs.detail(owner, id);
+    expect(info).toMatchObject({ state: branch ? "running" : "failed", rev: 2, spent: 10, ready: branch ? [branch] : [] });
+    expect(project.work.threshold).toMatchObject({ phase: branch ? "done" : "failed", charged: 0, attempt: 0 });
+    expect(project.work.threshold.route).toBe(branch || undefined);
+    const logs = await repos.documents.list(EVENT_KIND, { workspaceId: owner.workspaceId, refId: id });
+    expect(logs).toHaveLength(3);
+    expect(JSON.stringify(logs)).not.toContain("amount");
+    const records = await repos.documents.list(RECEIPT_KIND, { workspaceId: owner.workspaceId, refId: id });
+    expect(records).toHaveLength(2);
+  }
+}, 45000);

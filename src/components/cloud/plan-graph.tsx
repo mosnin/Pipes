@@ -1,6 +1,7 @@
 "use client";
 
-import { pathsOf } from "@/domain/cloud/paths";
+import { describeRule, shortRule } from "./field-rule";
+import { matchingPath, pathsOf, type Decision } from "@/domain/cloud/paths";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -26,20 +27,24 @@ type Props = {
   selected?: string;
   choose: (task: string) => void;
   project?: Project;
+  probe?: Decision;
   states?: Record<string, string>;
   onAdd?: () => void;
 };
 export function taskType(t: Task) {
-  return t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
+  return t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
-export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Props) {
+export function PlanGraph({ plan, selected, choose, project, states, onAdd, probe }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"graph" | "list">("graph");
   const [zoom, setScale] = useState<number | null>(null);
-  const [pathKey, setPath] = useState("all");
+  const [manual, setPath] = useState({ key: "all", match: "" });
+  const match = probe ? probe.task + "/" + probe.route : "";
+  const pathKey = match === manual.match ? manual.key : probe ? "probe" : "all";
   const paths = useMemo(() => pathsOf(plan), [plan]);
-  const selection = !project && pathKey !== "all" ? paths[Number(pathKey)] : undefined;
+  const selection = project || pathKey === "all" ? undefined
+    : pathKey === "probe" && probe ? matchingPath(paths, probe) : paths[Number(pathKey)];
   const decisions = new Map(selection?.decisions.map(({ task, route }) => [task, route]));
   const skipped = new Set(project ? plan.tasks.filter((t) => project.work[t.id].phase === "skipped").map((t) => t.id) : selection?.skipped);
   const [width, setWidth] = useState(800);
@@ -94,7 +99,8 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
     <div className="cloud-bar">
       <Modes label="Dependency view" value={mode} onSelect={setMode} choices={[[ "graph", "Graph" ], [ "list", "Tasks" ]]} />
       {routed && !project && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
-          value={selection ? pathKey : "all"} onValueChange={setPath} options={[{ value: "all", label: "All " + paths.length + " paths" },
+          value={selection ? pathKey : "all"} onValueChange={(key) => setPath({ key, match })} options={[{ value: "all", label: "All " + paths.length + " paths" },
+            ...(probe ? [{ value: "probe", label: "Input · " + probe.route }] : []),
             ...paths.map((p, i) => ({ value: String(i), label: (i + 1) + " / " + p.decisions.map((d) => d.route).join(" → ") }))]} /></div>}
       <div className="cloud-actions">
         {mode === "graph" && <>
@@ -119,7 +125,7 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
               const pos = positions.get(task.id)!;
               const state = stateFor(task);
               const route = project?.work[task.id]?.route ?? decisions.get(task.id);
-              const rule = task.voteLimit ? (project ? (project.work[task.id]?.votes?.length ?? 0) + "/" + task.voteLimit + " votes"
+              const rule = task.rule ? shortRule(task.rule) : task.voteLimit ? (project ? (project.work[task.id]?.votes?.length ?? 0) + "/" + task.voteLimit + " votes"
                 : Math.ceil(task.voteLimit / 2) + " of " + task.voteLimit + " votes") : "";
               const detail = task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
                 task.when ? "If " + task.when.route : task.merge ? "Merge 1 of " + task.merge.length : "";
@@ -155,7 +161,8 @@ export function TaskDetail({ task }: { task: Task }) {
   return <div className="grid gap-3">
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
     {task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
-    {task.routes && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
+    {task.rule && <p><small className="block">Read from {task.rule.source || "project input"}</small>{describeRule(task.rule, task.routes!)}</p>}
+    {task.routes && !task.rule && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
     {task.voteLimit && <p><small className="block">Decision rule</small>
       {Math.ceil(task.voteLimit / 2)} matching votes out of {task.voteLimit}. Stop if a majority becomes impossible.
       Each call can cost up to {cost(task.costMicros)}.</p>}

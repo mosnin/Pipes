@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ruleIssue, ruleSchema } from "./rule";
 import { pathsOf } from "./paths";
 import { RunError } from "@/domain/runs/engine";
 
@@ -11,11 +12,12 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const taskSchema = z.strictObject({
   id: key,
   title: text(120),
-  kind: z.enum(["agent", "workflow", "approval"]).default("agent"),
+  kind: z.enum(["agent", "workflow", "approval", "rule"]).default("agent"),
+  rule: ruleSchema.optional(),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
-  /** A successful read-only agent chooses exactly one named route. */
+  /** A read-only agent or a typed field comparison chooses exactly one named route. */
   routes: z.array(key).min(2).max(8).optional(),
   /** Upper bound on successful route samples. Every sample has a fresh lease. */
   voteLimit: z.union([z.literal(3), z.literal(5)]).optional(),
@@ -80,6 +82,16 @@ export function planOf(raw: unknown): Plan {
     if (seen.has(task.id)) return;
     if (active.has(task.id)) invalid(`Dependency cycle at ${task.title}. Use a bounded workflow loop inside a task.`);
     if ((task.kind === "workflow") !== Boolean(task.workflowId)) invalid("Only workflow tasks must name a workflowId.");
+    if (task.kind === "rule") {
+      if (!task.rule || task.routes?.length !== 2 || task.voteLimit || task.effect !== "read" || task.skills.length)
+        invalid("A field rule needs two routes, no votes, no skills and no external effects.");
+      const { source } = task.rule;
+      if (source && (!task.needs.includes(source) || task.waitOnly?.includes(source) || task.merge?.includes(source)))
+        invalid("The rule source must be a required direct input.");
+      const issue = ruleIssue(task.rule);
+      if (issue) invalid(issue);
+      Object.assign(task, { role: "Fabric1", costMicros: 0, failureRate: 0, durationMs: 1 });
+    } else if (task.rule) invalid("Choose the rule performer for a field comparison.");
     if (task.voteLimit && !task.routes) invalid("Use voting only on a read-only decision.");
     if (task.kind === "approval" && task.effect !== "read") invalid("Approval tasks record a decision only.");
     if (new Set(task.needs).size !== task.needs.length) invalid(`Duplicate dependency at ${task.id}.`);
@@ -175,6 +187,19 @@ export const examples: Record<string, PlanInput> = {
       { id: "challenge", title: "Look for contrary results", role: "Reviewer", needs: ["scope"], durationMs: 70_000, failureRate: 0.08 },
       { id: "compare", title: "Compare methods", role: "Analyst", needs: ["evidence", "challenge"], doneWhen: "Identify common assumptions, unresolved evidence and costs." },
       { id: "decide", title: "Review the recommendation", kind: "approval", role: "Reviewer", needs: ["compare"], durationMs: 120_000, failureRate: 0, costMicros: 0 }
+    ]
+  },
+  "Invoice policy": {
+    name: "Invoice policy", goal: "Check invoice amounts in whole dollars and prepare a recommendation. Never initiate payment.",
+    tasks: [
+      { id: "threshold", title: "Check invoice amount", kind: "rule", routes: ["review", "standard"],
+        rule: { field: "amount", op: "gte", value: 1000 } },
+      { id: "review", title: "Request a second review", role: "Controller", needs: ["threshold"],
+        when: { task: "threshold", route: "review" }, instructions: "Draft a review request. Identify any missing evidence and the reason for escalation. Do not send it.", costMicros: 2000, failureRate: 0 },
+      { id: "standard", title: "Prepare a standard check", role: "Analyst", needs: ["threshold"],
+        when: { task: "threshold", route: "standard" }, instructions: "Review the supplied invoice for missing information. Flag discrepancies. Do not pay it.", costMicros: 1000, failureRate: 0 },
+      { id: "report", title: "Record the recommendation", role: "Reviewer", needs: ["review", "standard"], merge: ["review", "standard"],
+        instructions: "Summarize the selected path, the rationale and any unanswered questions. Never initiate payment.", costMicros: 1000, failureRate: 0 }
     ]
   },
   "Support routing": {

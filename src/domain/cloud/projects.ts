@@ -69,12 +69,12 @@ export function projects(runtime: Runtime) {
     const charged = authorizeStart(release, trial, now());
     const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
     if (!quota.allowed) throw new RunError("quota_exceeded", quota.reason ?? "Run quota reached.");
-    const p = startProject({ id, version, input: initial }, context(ctx, release.plan, now()));
+    const started = [{ type: "started" }];
+    const p = startProject({ id, version, input: initial }, context(ctx, release.plan, now()), started);
     if (trial) {
       p.trial = trial;
       p.name = release.plan.name + " / Test " + (trial.slot + 1);
     }
-    const started = [{ type: "started" }];
     const saved = await repos.documents.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
       guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev, ...(charged?.testing ? { notAfter: charged.testing.expiresAt } : {}) },
