@@ -51,11 +51,17 @@ export function Studio(props: StudioProps) {
     const version = await fetcher<Release>("/api/studio?id=" + encodeURIComponent(id));
     return { version, record };
   }, { shouldRetryOnError: false, revalidateOnFocus: false });
+  const local=guest && study ? props.session?.study(study) : undefined;
+  const localVersion=guest ? props.session?.find(local?.release ?? requested ?? "") : undefined;
+  if (guest && (study || requested) && (!localVersion || study && !local)) return <div className="st-block st-list">
+    <p role="alert">This record is unavailable in the current tab and workspace.</p>
+    <CloudLink href="/studio">Open system studio</CloudLink>
+  </div>;
   if (key && !data) return <div className="st-block st-list">
     {error ? <><p role="alert">{message(error)}</p><CloudLink href="/studio">Open system studio</CloudLink></> : <p role="status">Opening system…</p>}
   </div>;
   return <Editor key={JSON.stringify([workspaceId, requested, study, params.get("example")])} {...props}
-    version={data?.version} record={data?.record} />;
+    version={localVersion ?? data?.version} record={local ?? data?.record} />;
 }
 function Editor({ session, start, version, record }: StudioProps & { version?: Release; record?: StudyRecord }) {
   const { params, guest } = useCloud();
@@ -66,7 +72,12 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
   const [mode, change] = useState<Mode>(() => record ? "Experiment" : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Experiment", "Evidence", "Impact", "Scenarios"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
-  const [study, remember] = useState<Study | undefined>(record?.study);
+  const [study, setStudy] = useState<Study | undefined>(record?.study);
+  const [recorded,setRecord]=useState<StudyRecord|undefined>(record);
+  function remember(next?:Study,receipt?:StudyRecord) {
+    setStudy(next);
+    setRecord(receipt);
+  }
   const [exercise,rehearse] = useState(record?.study.spec.exercise ?? params.get("exercise") ?? "");
   const [where, visit] = useState(params.get("scope") ?? "");
   const [item, pick] = useState<Selection>({ path: where });
@@ -162,7 +173,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const model: StudioState = {
     a, scope, selected, report, error, step, time, active, enter, select, edit, choose, plot, dirty,
     exercise:a.book.scenarios?.some((s) => s.id===exercise) ? exercise : "", rehearse,
-    study, remember, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
+    session,record:recorded,study, remember, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
   const currentTab = ["Experiment", "Capacity", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode;

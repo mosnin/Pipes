@@ -4,6 +4,8 @@
 
 **Release candidate · 26 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
+
 [System scenarios](scenarios.md) combine numerical dynamics and machine events on a shared clock. [State machines](state-machines.md) check coordination, forbidden states and progress. [System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
 
 ## Where to start
@@ -84,6 +86,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
 | Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate. |
+| Evidence | [Experiment history](https://docs.admetos.si/pipes/study-history) | `/studio?example=standby&view=experiment` | A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario. |
 | Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
 | Operations | [Schedules and webhooks](https://docs.admetos.si/pipes/triggers) | `/systems/{workflow}/triggers` | The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material. |
 | Operations | [Admetos MCP and skills](https://docs.admetos.si/pipes/mcp) | `/settings/agents` | The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions. |
@@ -112,10 +115,10 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 49,870 | 11,812 | 11,594 |
+| All 67 tools | 49,964 | 11,834 | 11,616 |
 | Worker | 5,061 | 1,218 | 1,184 |
 | Designer | 14,394 | 3,522 | 3,437 |
-| Studio | 6,764 | 1,659 | 1,615 |
+| Studio | 7,456 | 1,828 | 1,780 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 86.0% and worker discovery saved 89.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.

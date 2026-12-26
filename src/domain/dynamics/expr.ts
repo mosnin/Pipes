@@ -230,6 +230,8 @@ export function print(ast: Ast): string {
 export type EvalEnv = {
   get(name: string): number;
   time: number;
+  /** Time used only to compare step and pulse thresholds. */
+  triggerTime?: number;
   dt: number;
   /** A deterministic draw in [0, 1) for the nth random() call in this equation. */
   draw(index: number): number;
@@ -285,12 +287,14 @@ export function evaluate(ast: Ast, env: EvalEnv): number {
           case "or": return truthy(x(0)) || truthy(x(1)) ? 1 : 0;
           case "not": return truthy(x(0)) ? 0 : 1;
           // step(height, at): 0 before `at`, height from it on.
-          case "step": return env.time >= x(1) - 1e-9 ? x(0) : 0;
+          case "step": return (env.triggerTime ?? env.time) >= x(1) - (env.triggerTime===undefined ? 1e-9 : env.dt*1e-8) ? x(0) : 0;
           // pulse(at, width): 1 from `at` for `width`, so pulse * quantity / width delivers the quantity.
           case "pulse": {
             const at = x(0);
             const width = Math.max(x(1), env.dt);
-            return env.time >= at - 1e-9 && env.time < at + width - 1e-9 ? 1 : 0;
+            const t = env.triggerTime ?? env.time;
+            const tolerance = env.triggerTime===undefined ? 1e-9 : env.dt*1e-8;
+            return t >= at - tolerance && t < at + width - tolerance ? 1 : 0;
           }
           // ramp(slope, start, end?): rises at `slope` from `start`, flat after `end`.
           case "ramp": {

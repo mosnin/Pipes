@@ -21,7 +21,7 @@ const tabs=["Trace","Configure","JSON"] as const;
 function Request({cmd}:{cmd:Command}) {
   const {a}=useStudio();
   return <small>{"at" in cmd ? "At " + reading(cmd.at,a.book.time.unit) :
-    "after" in cmd ? reading(cmd.after.delay,a.book.time.unit) + " after " + cmd.after.event :
+    "after" in cmd ? reading(cmd.after.delay,a.book.time.unit) + (cmd.after.each ? " after each " : " after ") + cmd.after.event :
     cmd.when.path + (cmd.when.op==="gte" ? " ≥ " : " ≤ ") + cmd.when.threshold}</small>;
 }
 function label(v:Command["expect"]) {return v==="block" ? "Block" : v==="fire" ? "Fire" : "Observe";}
@@ -119,7 +119,7 @@ function Trace({spec,edit}:{spec:Scenario;edit:()=>void}) {
         <p>{spec.note ?? "Commands run at sample boundaries. Each step uses the active state settings."}</p>
       </div>
       <div className="st-actions">
-        <Action aria-pressed={fine} onClick={() => refine(!fine)}>{fine ? "Restore step" : "Half step"} · {reading(data.run.dt,a.book.time.unit)}</Action>
+        <Action aria-pressed={fine} onClick={() => refine(!fine)}>{fine ? "Restore step" : "Half step"} · {reading(fine ? a.book.time.dt : data.run.dt/2,a.book.time.unit)}</Action>
         <Action onClick={() => {
           if (exercise!==spec.id) rehearse(spec.id);
           remember(undefined); change("Experiment");
@@ -177,7 +177,7 @@ function TraceView({data,spec}:{data:Result;spec:Scenario}) {
       <div className="st-block st-signal">
         <Menu label="Measured variable" value={signal} choose={plot} options={series} />
         <span className="grow" />
-        <small>{number(data.run.times.length)} samples</small>
+        <small>{number(data.run.times.length)} samples · Δt {reading(data.run.dt,a.book.time.unit)}{spec.period && <><br />Control · {reading(spec.period,a.book.time.unit)}</>}</small>
       </div>
       <ScenarioChart data={data} signal={signal} step={step} seek={seek} />
       <div className="st-block st-loop-list">

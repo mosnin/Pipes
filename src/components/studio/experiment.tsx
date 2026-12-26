@@ -14,6 +14,12 @@ import { message, number, reading, Tool, useStudio } from "./context";
 import { Status } from "./inspector";
 
 function suggestion(a: Assembly): StudyInput {
+  const error=a.goals.findIndex((m)=>m.variable==="control.error_abs" && m.reading==="mean");
+  if(error>=0 && a.controls.has("available") && a.controls.has("primary.motor.armature.r") &&
+     a.controls.has("shaft.load") && a.book.scenarios?.some((s)=>s.id==="reactive"))
+    return {exercise:"reactive",axes:[{path:"available",values:[a.controls.get("available") ? 0 : 1]}],
+      objective:{reading:error,direction:"min"},validation:([{"shaft.load":4},{"primary.motor.armature.r":.53,"shaft.load":3.25}] as Record<string,number>[])
+        .filter((row)=>Object.entries(row).some(([k,v])=>a.controls.get(k)!==v))};
   const current=a.goals.findIndex((g) => g.variable==="motor.armature.current" && g.reading==="maximum");
   if (a.controls.has("motor.limiter.ceiling") && a.book.scenarios?.some((s) => s.id==="cutout") && current>=0)
     return { exercise:"cutout",axes:[{path:"motor.limiter.ceiling",values:[42,44,46,48,50]}],

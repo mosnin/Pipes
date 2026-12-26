@@ -72,7 +72,7 @@ function CommandForm({current,submit,cancel,remove,previous}:ModelForm<Command>&
     const common={event:on,expect};
     try {
       if (mode==="time") submit({...common,at:n("at")});
-      else if (mode==="relative") submit({...common,after:{event:trigger,delay:n("delay")}});
+      else if (mode==="relative") submit({...common,after:{event:trigger,delay:n("delay"),each:fields.get("each") ? true : undefined}});
       else submit({...common,when:{path:variable,op,threshold:parameter || n("threshold")},from:optional("from"),until:optional("until"),repeat:!!fields.get("repeat")});
     } catch(e) { notify(message(e),true); }
   }}>
@@ -83,9 +83,11 @@ function CommandForm({current,submit,cancel,remove,previous}:ModelForm<Command>&
     <Menu label="Trigger" options={[{label:"At a time",value:"time"},{label:"After an event",value:"relative",disabled:!earlier.length},
       {label:"On a measurement",value:"sensor",disabled:!vars.length}]} value={mode} choose={change} />
     {mode==="time" && <Field label={"Time ("+clock.unit+")"} required name="at" type="number" min={clock.start} max={clock.stop}
-      defaultValue={current && "at" in current ? current.at : clock.start} help="Off-grid times use the next sample." />}
+      defaultValue={current && "at" in current ? current.at : clock.start} help="Off-grid times use the next controller sample." />}
     {mode==="relative" && <>
-      <Menu label="After event" value={trigger} options={earlier} choose={after} help="The delay starts when this event first fires." />
+      <Menu label="After event" value={trigger} options={earlier} choose={after} help="By default the delay starts with the first firing." />
+      <label className="st-toggle"><Input type="checkbox" density="compact" name="each" defaultChecked={linked?.each} />Repeat after each firing by an earlier command</label>
+      <small>At most one follow-up per controller sample. Delays beyond the run end are outside this test.</small>
       <Field label={"Delay ("+clock.unit+")"} type="number" name="delay" min={0} required defaultValue={linked?.delay ?? 0} />
     </>}
     {mode==="sensor" && <>
@@ -140,7 +142,7 @@ export function ScenarioEditor({spec,save,open}:Props) {
             <span className="st-clip">{i+1}. {cmd.event}
               <small>{"at" in cmd ? reading(cmd.at,a.book.time.unit) : "when" in cmd ?
                 cmd.when.path + (cmd.when.op==="gte" ? " ≥ " : " ≤ ") + cmd.when.threshold + (cmd.repeat ? " · repeat" : "") :
-                reading(cmd.after.delay,a.book.time.unit) + " after " + cmd.after.event}</small>
+                reading(cmd.after.delay,a.book.time.unit) + (cmd.after.each ? " after each " : " after ") + cmd.after.event}</small>
             </span>
             <span>{cmd.expect==="fire" ? "Must fire" : cmd.expect==="block" ? "Must block" : "Observe"}</span>
           </SurfaceButton>
@@ -170,14 +172,18 @@ export function ScenarioEditor({spec,save,open}:Props) {
         editing ? <form className="st-list" onSubmit={(e) => {
           e.preventDefault();
           const data=new FormData(e.currentTarget);
-          apply({...spec,name:String(data.get("name")),note:String(data.get("note")||"") || undefined});
+          apply({...spec,name:String(data.get("name")),note:String(data.get("note")||"") || undefined,
+            period:data.get("period") ? Number(data.get("period")) : undefined});
         }}>
           <Field label="Scenario name" name="name" defaultValue={spec.name} maxLength={120} required />
           <Field label="Assumptions" name="note" defaultValue={spec.note} maxLength={1000} />
+          <Field label={"Controller period ("+a.book.time.unit+")"} name="period" type="number" defaultValue={spec.period} min={a.book.time.dt}
+            placeholder="Follow the solver" help="Leave blank for every solver step. A fixed period must contain whole steps and divide the run. It stays fixed at half step." />
           <Buttons {...opts} label="details" exists={false} />
         </form> : <>
           <h3>Simulation clock</h3>
           <p>From {reading(a.book.time.start,a.book.time.unit)} to {reading(a.book.time.stop,a.book.time.unit)} in steps of {reading(a.book.time.dt,a.book.time.unit)}.</p>
+          <p>{spec.period ? "The controller samples every "+reading(spec.period,a.book.time.unit)+" at either resolution." : "The controller checks commands at every solver step."}</p>
           <p>Commands cannot operate real equipment or start a project. Use half step in Trace to check timing.</p>
           <Action primary disabled={!spec.commands.length} onClick={open}>Run scenario</Action>
         </>}

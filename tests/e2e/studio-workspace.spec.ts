@@ -26,6 +26,15 @@ test("saves a private release, replays a study server-side and opens its deep li
   const { data: study } = await registered.json();
   expect(study.release).toBe(release.id);
   expect(study.trials).toBeGreaterThan(2);
+  const checking=response();
+  await button("Recheck results").click();
+  expect((await (await checking).json()).data).toMatchObject({id:study.id,status:"matched",cases:study.trials});
+  await expect(page.getByText(/Matched .* cases and the recorded selection/)).toBeVisible();
+  await page.getByRole("link", { name: "View evidence in graph" }).click();
+  await expect(page.getByRole("link", {name:"Open experiment"})).toBeVisible({timeout:45000});
+  await expect(page.getByText("Experiment evidence",{exact:true})).toBeVisible();
+  await page.getByRole("link", {name:"Open experiment"}).click();
+  await button("Export evidence").click({timeout:30000});
   await page.getByRole("link", { name: "Open the recorded experiment" }).click();
   await expect(page).toHaveURL(new RegExp("study=" + study.id));
   await expect(button("Export evidence")).toBeVisible({ timeout: 30000 });

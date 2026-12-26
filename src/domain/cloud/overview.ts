@@ -14,6 +14,8 @@ import { measure } from "./evidence";
 import { absent, authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
 import type { BenchmarkInfo } from "./benchmark";
 import { OUTCOME_KIND, PROJECT_KIND, BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { catalog, INDEX, LOG, type LogEntry, type Catalog } from "@/domain/studio/ledger";
+import type { IndexEntry } from "@/domain/studio/release";
 import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
 
 export async function compareDecision(repos: RepositorySet, ctx: AppContext, id: string) {
@@ -79,7 +81,7 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
   authorize(ctx);
   authorize(ctx, "workflows.view", "runs:read");
   const size = Math.min(150, Math.max(1, limit));
-  const [versions, projects, reports, summaries, systems, loops, runningTests, tests] = await Promise.all([
+  const [versions, projects, reports, summaries, systems, loops, runningTests, tests, models, experiments] = await Promise.all([
     recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, size),
     recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, size),
     recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, size),
@@ -87,7 +89,9 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
     repos.systems.list(ctx.workspaceId),
     recent<Loop>(repos, ctx, LOOP_KIND, size),
     recent<ProjectInfo>(repos, ctx, TRIAL_SUMMARY, size, "open"),
-    recent<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, size)
+    recent<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, size),
+    recent<IndexEntry>(repos,ctx,INDEX,size+1),
+    recent<LogEntry>(repos,ctx,LOG,size+1)
   ]);
   // A bounded bridge for stores that predate run projections.
   const runs = summaries.length ? summaries.map((s) => s.data)
@@ -95,6 +99,8 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
   return {
     workspace: { id: ctx.workspaceId, name: ctx.workspaceName ?? "Workspace", role: ctx.role, plan: ctx.plan },
     window: size,
+    ...(!models.length && !experiments.length ? {} : {studio:catalog(models.slice(0,size).map(m=>m.data),
+      experiments.slice(0,size).map(m=>m.data),models.length>size || experiments.length>size) as Catalog}),
     versions: versions.map((r) => r.data),
     reports: reports.map((r) => r.data),
     benchmarks: tests.map(({ data: { id, name, version, baseline } }) => ({ id, name, version, baseline })),

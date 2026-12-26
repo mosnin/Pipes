@@ -1,8 +1,11 @@
 import type { Overview } from "./overview";
 
-export type WorkKind = "workflow" | "system" | "project" | "run" | "evaluation" | "benchmark" | "loop";
-export type WorkObject = { key: string; kind: WorkKind; ref: string; title: string; href: string; state?: string };
-export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" | "compares" | "tests" };
+import type { Exposure } from "@/domain/studio/ledger";
+import type { StudyInfo } from "@/domain/studio/release";
+
+export type WorkKind = "assembly" | "experiment" | "workflow" | "system" | "project" | "run" | "evaluation" | "benchmark" | "loop";
+export type WorkObject = { key: string; kind: WorkKind; ref: string; title: string; href: string; state?: string; evidence?: Exposure; study?:StudyInfo };
+export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" | "compares" | "tests" | "selects" };
 export type WorkGraph = { nodes: WorkObject[]; links: WorkLink[] };
 
 /** A projection of records the caller can already see. References outside this window are omitted. */
@@ -44,6 +47,19 @@ export function workGraph(data: Overview): WorkGraph {
   for (const l of data.loops) {
     const from = add("loop", l.id, l.name, "/loops/" + encodeURIComponent(l.id), l.state);
     links.push({ from, to: "workflow:" + l.systemId, relation: "pursues" });
+  }
+  const namesByRelease=new Map(data.studio?.assemblies.map(m=>[m.id,m.name])??[]);
+  for (const v of data.studio?.assemblies??[]) {
+    const from=add("assembly",v.id,v.name,"/studio?id="+v.id,"saved");
+    if(v.evidence) nodes[nodes.length-1].evidence=v.evidence;
+    if (v.parent) links.push({from,to:"assembly:"+v.parent,relation:"derived from"});
+  }
+  for (const s of data.studio?.experiments??[]) {
+    const from=add("experiment",s.id,(namesByRelease.get(s.release)??"Simulation")+(s.exercise?" · "+s.exercise:""),
+      "/studio?study="+s.id,s.confirmed?"confirmed":s.safe?"unconfirmed":"unresolved");
+    nodes[nodes.length-1].study=s;
+    links.push({from,to:"assembly:"+s.release,relation:"evaluates"});
+    if(s.choice && s.choice!==s.release) links.push({from,to:"assembly:"+s.choice,relation:"selects"});
   }
   const visible = new Set(nodes.map((n) => n.key));
   return { nodes, links: links.filter((edge) => visible.has(edge.from) && visible.has(edge.to)) };

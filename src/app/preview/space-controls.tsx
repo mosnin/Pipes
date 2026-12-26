@@ -25,7 +25,7 @@ const seeds = { support: "Support team", research: "Research team", empty: "Blan
 export function makeSpace(id: string, name: string, seed: Seed) {
   let data: ReturnType<typeof createSample> | undefined;
   const workflow = createWorkflow();
-  return { id, name, seed, settings: defaults, studio: newSession(), workflow, sample: () => data ??= createSample({ id, name, seed }, workflow) };
+  return { id, name, seed, settings: defaults, studio: newSession(id), workflow, sample: () => data ??= createSample({ id, name, seed }, workflow) };
 }
 export type Space = ReturnType<typeof makeSpace>;
 type Options = { space: Space; update: (patch: Partial<Preferences>) => void };

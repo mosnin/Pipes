@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useSWRConfig } from "swr";
+import type { Recheck } from "@/domain/studio/ledger";
 import { Action, canEdit, CloudLink } from "@/components/cloud/ui";
 import { useCloud } from "@/components/cloud/data";
 import { useShell } from "@/components/shell/preferences";
@@ -12,21 +14,43 @@ import { Head, saveFile } from "./controls";
 import { message, useStudio } from "./context";
 
 export function Evidence() {
-  const { a, report, study, change, notify, saved, dirty, save } = useStudio();
-  const { guest } = useCloud();
-  const { role } = useShell();
-  const [record, set] = useState<StudyRecord>();
+  const { a, report, study, session, record, remember, change, notify, saved, dirty, save } = useStudio();
+  const { guest, params } = useCloud();
+  const { role,workspaceId } = useShell();
+  const {mutate}=useSWRConfig();
+  const [check,show]=useState<Recheck>();
+  const current=useRef(false);
+  useEffect(()=>{ current.current=true; return ()=>{ current.current=false; }; },[]);
   const [busy, wait] = useState(false);
   const names = legend(a);
+  async function post<T>(body:Record<string,unknown>) {
+    const response = await callApi<T>("/api/studio", { method: "POST", body });
+    if (!response.ok) throw new Error(response.message);
+    return response.data;
+  }
   async function archive() {
-    if (!saved || dirty || !study || guest) return;
+    if (!saved || dirty || !study || busy) return;
     wait(true);
     try {
-      const response = await callApi<StudyRecord>("/api/studio", { method: "POST", body: { release: saved, spec: study.spec } });
-      if (!response.ok) throw new Error(response.message);
-      set(response.data);
-      notify("Recorded an independent replay in the workspace library.");
+      const receipt=guest ? await session?.archive(saved,study.spec) : await post<StudyRecord>({release:saved,spec:study.spec});
+      if(!receipt) throw new Error("This workspace is unavailable.");
+      void mutate(guest?"guest:/api/cloud":"/api/cloud");
+      if(!guest) void mutate(["/api/studio?history",workspaceId]);
+      if(current.current) {
+        remember(receipt.study,receipt);
+        notify(guest?"Experiment saved in this tab.":"Experiment saved to the workspace library.");
+      }
     } catch (error) { notify(message(error), true); }
+    finally { wait(false); }
+  }
+  async function compare() {
+    if(!record || busy) return;
+    wait(true);
+    try {
+      const result=guest ? await session?.check(record.id) : await post<Recheck>({recheck:record.id});
+      if(!result) throw new Error("This workspace is unavailable.");
+      show(result);
+    } catch(error) { show(undefined); notify(message(error),true); }
     finally { wait(false); }
   }
   async function take(complete: boolean) {
@@ -48,14 +72,23 @@ export function Evidence() {
     </Head>
     <div className="st-two">
       <div>
-        {!guest && study && <div className="st-block st-list">
-          <h3>Workspace evidence</h3>
+        {study && <div className="st-block st-list">
+          <h3>{guest ? "Evidence in this tab" : "Workspace evidence"}</h3>
           {record ? <>
-            <p>{record.engine} · {record.trials} runs · Candidate {record.selected} · {record.confirmed ? "Confirmed" : "Unconfirmed"}</p>
-            <CloudLink href={"/studio?study=" + record.id}>Open the recorded experiment</CloudLink>
+            <p>{record.engine} · {record.trials} runs · {record.selected ? "Candidate "+record.selected : "Baseline"} · {record.confirmed ? "Confirmed" : "Unconfirmed"}</p>
+            <div className="st-actions">
+              <Action primary disabled={busy} onClick={compare}>Recheck results</Action>
+              <CloudLink className="ref" href={"/map?focus="+encodeURIComponent("experiment:"+record.id)}>View evidence in graph</CloudLink>
+            </div>
+            {check && check.id===record.id && (check.status==="matched" ?
+              <p role="status">Matched {check.cases} cases and the recorded selection. The original acceptance criteria still apply.</p> :
+              <p role="alert">{check.status==="unsupported"?"This solver version is unavailable.":"Results differ in "+check.issues.join(", ")+"."}
+              {check.first!==undefined && " First difference at case "+(check.first+1)+"."}</p>)}
+            <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change("Experiment"); } }}>Open the recorded experiment</CloudLink>
           </> : <>
-            <p>Save this version and have the server repeat the experiment. The library keeps the conditions and results together.</p>
-            {canEdit(role) && (saved && !dirty ? <Action primary onClick={archive} disabled={busy}>Record experiment</Action> :
+            <p>{guest ? "Save this version and repeat the experiment in this tab. Download evidence before reloading." :
+              "Save this version and have the server repeat the experiment. The library keeps the conditions and results together."}</p>
+            {(guest || canEdit(role)) && (saved && !dirty ? <Action primary onClick={archive} disabled={busy}>Record experiment</Action> :
               <Action onClick={() => save("")}>Save system first</Action>)}
           </>}
         </div>}

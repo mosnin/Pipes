@@ -21,6 +21,8 @@ export type Sampler = (time:number, index:number, observe:(inputs:StepInputs)=>S
 
 export type SimulateOptions = {
   sample?: Sampler;
+  /** Use the interval start for step and pulse time gates at every stage. */
+  sampledForcing?: boolean;
   /** Integrate material links with the same stages used to update stocks. */
   account?: boolean;
   method?: IntegrationMethod;
@@ -99,7 +101,7 @@ export type StepInputs = { readonly values?: Readonly<Record<string, number>>; r
 /** Every variable at the state the step starts from, and what each delayed link shows. */
 export type StepOutputs = { readonly transfers?: Readonly<Record<string, number>>; readonly values: Readonly<Record<string, number>>; readonly delayed: Readonly<Record<string, number>> };
 
-export type StepperOptions = { account?: boolean; method?: IntegrationMethod; dt?: number; seed?: number; overrides?: Record<string, number> };
+export type StepperOptions = { sampledForcing?: boolean; account?: boolean; method?: IntegrationMethod; dt?: number; seed?: number; overrides?: Record<string, number> };
 
 export type Stepper = {
   readonly compiled: Compiled;
@@ -140,7 +142,7 @@ function prepare(c: Compiled, opts: StepperOptions) {
   const constants = new Map(c.constants);
   for (const [k, v] of Object.entries(opts.overrides ?? {})) if (constants.has(k) && Number.isFinite(v)) constants.set(k, v);
   const nodeIndex = new Map(c.graph.nodes.map((n, i) => [n.id, i]));
-  return { c, stockIndex, delays, delayByEdge, size, constants, nodeIndex, seed: opts.seed ?? c.graph.seed };
+  return { c, sampledForcing:opts.sampledForcing, stockIndex, delays, delayByEdge, size, constants, nodeIndex, seed: opts.seed ?? c.graph.seed };
 }
 
 function delayOutput(d: Runtime["delays"][number], state: ArrayLike<number>, pipes: Pipes, t: number, initialInput: number): number {
@@ -182,6 +184,7 @@ function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: num
     const reads = c.reads.get(id)!;
     const env: EvalEnv = {
       time: t,
+      triggerTime: rt.sampledForcing ? c.graph.time.start+step*dt : undefined,
       dt,
       get: (name) => {
         const edge = reads.get(name);
@@ -357,7 +360,7 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   const steps = Math.round((stop - start) / dt);
   if (steps > 20000 || steps < 1) return { ok: false, status: "refused", problems: [...problems, { code: "steps", severity: "error", message: "A run takes 1 to 20000 steps." }], ...empty };
 
-  const stepper = stepperOf(compiled, { method, dt, seed: opts.seed, overrides: opts.overrides, account: opts.account });
+  const stepper = stepperOf(compiled, { ...opts, method, dt });
   const transfers: Record<string, number> | undefined = opts.account ? {} : undefined;
   const recorded = compiled.graph.nodes.filter((n) => n.kind !== "cloud" && n.kind !== "system").map((n) => n.id);
   const delayIds = compiled.delays.map((d) => d.edgeId);

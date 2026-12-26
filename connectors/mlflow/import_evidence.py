@@ -57,6 +57,7 @@ class Verification(Record):
 
 class Controller(Record):
     scenario: Ordinal
+    period: Scalar | None = Field(None, gt=0)
     start: Scalar
     stop: Scalar
     expected: list[Literal[-1, 0, 1]] = Field(max_length=128)
@@ -87,6 +88,7 @@ class Case(Record):
 class Packet(Record):
     format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2"]
     protocol: Controller | None = None
+    sampledForcing: bool = False
     source: Literal["simulation"]
     method: Literal["rk4", "euler"]
     dt: Scalar = Field(gt=0)
@@ -178,12 +180,19 @@ def load(path):
             require(dt > 0)
             steps = (data.protocol.stop - data.protocol.start) / dt
             require(math.isfinite(steps) and abs(steps - (c.samples - 1)) <= 1e-6)
+            stride = 1
+            if data.protocol.period is not None:
+                ratio = data.protocol.period / dt
+                require(math.isfinite(ratio))
+                stride = round(ratio)
+                require(stride >= 1 and abs(stride-ratio) <= 1e-8 and (c.samples - 1) % stride == 0)
             outcomes = defaultdict(list)
             prev = -math.inf
             for command, result, stamp in c.events.steps:
                 require(command < len(expected) and stamp >= prev)
                 step = (stamp - data.protocol.start) / dt
                 require(math.isfinite(step) and 0 <= round(step) < c.samples and abs(step - round(step)) <= 1e-6)
+                require(round(step) % stride == 0)
                 outcomes[command].append(result)
                 prev = stamp
             missed = [i for i, target in enumerate(expected)
@@ -376,6 +385,8 @@ def push(mlflow, data, digest, experiment_name, traces):
         totals = {"models": len(data.models), "cases": len(data.cases), "checked_metrics": tested}
         if data.protocol:
             totals["scenario"] = data.protocol.scenario
+            if data.protocol.period is not None:
+                totals["controller_period"] = data.protocol.period
             v = data.protocol.verification
             if v:
                 totals.update({"states": v.states, "passed_rules": v.passed, "rules": v.rules, "deadlocks": v.deadlocks})
@@ -383,7 +394,8 @@ def push(mlflow, data, digest, experiment_name, traces):
                     totals["max_event_shift"] = v.maxShift
         if data.largestDrift is not None:
             totals["largest_relative_drift"] = data.largestDrift
-        log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected})
+        log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected,
+                                   "forcing": "sampled" if data.sampledForcing else "stage"})
         for number, model in enumerate(data.models):
             role = "Baseline" if number == 0 else f"Candidate {number}"
             members = [c for c in data.cases if c.model == number]

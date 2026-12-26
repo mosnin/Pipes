@@ -1,6 +1,6 @@
 ---
 name: verify-a-design
-version: 1.0.0
+version: 1.1.0
 description: Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate.
 triggers:
   - verify a subsystem
@@ -28,7 +28,7 @@ A saved assembly has adjustable parameters and measurements or declared resource
 1. Use `inspect_assembly` with views controls and checks. Select a reading by its reported index. Use `simulate_assembly` to check the baseline. Review negative stocks, missing declarations and warnings.
 2. Freeze the operating conditions, objective and a distinct validation set. Do not sweep a condition on both axes. Keep trial counts small. Use `run_experiment` with release and spec. Repeating the same request reuses the record.
 3. When varying structure, use `response` with an explicit signal link ID, positive times and an optional initial value. This adds a first-order response system. Only design cases rank the candidates. A passing selection must also satisfy reserved cases and the half-step tolerance.
-4. Use `inspect_experiment` with study, candidate and phase to examine counterexamples. Check breaches by reading index. Use view spec for exact reproduction. Do not tune on a holdout and report it as fresh evidence.
+4. Use `inspect_experiment` with study, candidate and phase to examine counterexamples. Check breaches by reading index. Use view spec for exact reproduction. Use view replay for an exact recomputation and the review-experiment skill to check prior use of the reserved cases. Do not tune on a holdout and report it as fresh evidence.
 5. Give `derive_assembly` the study ID to materialize a confirmed selection. If it is unconfirmed, report the failed condition. Only name an exploratory candidate when the task calls for a draft. No deployment or external tracking occurs.
 
 ## Example

@@ -11,6 +11,7 @@
     "simulate_assembly",
     "run_experiment",
     "inspect_experiment",
+    "get_work_graph",
     "derive_assembly",
     "get_skill"
   ],

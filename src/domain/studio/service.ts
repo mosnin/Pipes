@@ -1,25 +1,27 @@
 import { z } from "zod";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { objectUrn } from "@/lib/admetos/events-contract";
-import { absent, authorize, read, record, uniqueId } from "@/domain/cloud/catalog";
+import { absent, authorize, read, record } from "@/domain/cloud/catalog";
 import { recent } from "@/domain/cloud/window";
 import { invalid, parse } from "@/domain/cloud/plan";
 import { checkTransfer } from "@/domain/cloud/shared-text";
 import { assemble } from "./assemble";
 import { BOUNDS, ModelError } from "./format";
 import { study, studySchema } from "./study";
-import { snapshot, studyInfo, summary, type Release, type IndexEntry, type StudyRecord, type StudyInfo } from "./release";
+import { snapshot, summary, type Release, type IndexEntry, type StudyRecord } from "./release";
 
-const ASSEMBLY = "studio_assembly", INDEX = "studio_index";
-const STUDY = "studio_experiment", LOG = "studio_history";
-export const STUDY_ENGINE = "fabric1.dynamics.v1";
+import { INDEX,LOG,subjectId,engineFor,experimentId,recheck,summarizeStudy,catalog,type LogEntry } from "./ledger";
+export { STUDY_ENGINE } from "./ledger";
+
+const ASSEMBLY = "studio_assembly";
+const STUDY = "studio_experiment";
 export const releaseKey = z.string().regex(/^fs_[0-9a-f]{64}$/);
 export const studioId = z.union([releaseKey, z.string().regex(/^sr_[0-9a-f]{32}$/)]);
 export const studyId = z.string().regex(/^sx_[0-9a-f]{32}$/);
 
 // A content digest is portable between workspaces. Bus subjects and storage
 // keys are tenant-specific, including when both teams use the same example.
-const keyFor = (ctx: AppContext, digest: string) => uniqueId("sr", [ctx.workspaceId, digest]);
+const keyFor = (ctx: AppContext, digest: string) => subjectId(ctx.workspaceId,digest);
 
 export function asRequestError(err: unknown): never {
   if (err instanceof ModelError) invalid(err.message);
@@ -73,7 +75,8 @@ export function studioService(repos: RepositorySet) {
   async function history(ctx: AppContext, release?: string) {
     authorize(ctx);
     const ref = release && await keyFor(ctx, (await version(ctx, release)).id);
-    return (await recent<StudyInfo>(repos, ctx, LOG, 100, ref || undefined)).map((r) => r.data);
+    const entries = await recent<LogEntry>(repos,ctx,LOG,100,ref||undefined);
+    return catalog([],entries.map(r=>r.data)).experiments;
   }
 
   /** Persist only server-computed evidence. Idempotency covers the exact
@@ -82,25 +85,25 @@ export function studioService(repos: RepositorySet) {
     authorize(ctx, "workflows.edit", "systems:write");
     const source = await version(ctx, release);
     const spec = parse(studySchema, input);
-    const engine = spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE, workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
-    const id = await uniqueId("sx", [workspaceId, engine, source.id, spec]);
+    const engine = engineFor(spec), workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
+    const id = await experimentId(workspaceId,source.id,engine,spec);
     const existing = await repos.documents.get<StudyRecord>(STUDY, id);
     if (existing) {
       if (existing.workspaceId !== workspaceId) throw absent();
       return { ...existing.data, replayed: true };
     }
-    let analysis;
-    try { analysis = study(assemble(source.book), spec); } catch (error) { return asRequestError(error); }
-    const { confirmed, safe, improved, selected } = analysis;
-    const data: StudyRecord = {
-      id, release: source.id, engine, study: analysis, created: new Date().toISOString(),
-      candidates: analysis.candidates.length, trials: analysis.trials.length, selected, confirmed, safe, improved
-    };
+    let evaluated;
+    try {
+      const a=assemble(source.book);
+      evaluated=await summarizeStudy(workspaceId,source.id,a,study(a,spec));
+    } catch (error) { return asRequestError(error); }
+    const {record:data,log}=evaluated;
+    const {confirmed,safe,improved,study:analysis}=data;
     if (new TextEncoder().encode(JSON.stringify(data)).length > 2 * BOUNDS.bytes)
       invalid("Reduce the experiment size to store the complete results.");
     const committed = await repos.documents.commit({
       put: { kind: STUDY, id, refId, workspaceId, data, expectedRev: -1 },
-      inserts: [{ kind: LOG, workspaceId, id, refId, data: studyInfo(data) }],
+      inserts: [{ kind: LOG, workspaceId, id, refId, data: log }],
       events: [{
         change: "experiment.recorded", kind: "experiment", id, at: Date.parse(data.created),
         links: [{ rel: "result_of", urn: objectUrn("assembly", refId) }],
@@ -113,5 +116,12 @@ export function studioService(repos: RepositorySet) {
     return data;
   }
 
-  return { list, save, version, run, result, history };
+  async function replay(ctx:AppContext,input:string) {
+    const data=await result(ctx,input);
+    const source=await version(ctx,data.release);
+    try { return await recheck(ctx.workspaceId,source,data); }
+    catch(error) {return asRequestError(error);}
+  }
+
+  return { list, save, version, run, result, history, replay };
 }

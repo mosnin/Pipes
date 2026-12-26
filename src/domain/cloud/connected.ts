@@ -4,6 +4,7 @@ import type { GraphReader, Neighbourhood } from "@/domain/observed/graph";
 import { graphReaderFor } from "@/lib/admetos/graph";
 import { LINK_RELATIONS, OBJECT_URN_PATTERN, objectUrn, type LinkRelation } from "@/lib/admetos/events-contract";
 import type { AppContext } from "@/lib/repositories/contracts";
+import { subjectId } from "@/domain/studio/ledger";
 import type { WorkObject } from "./topology";
 
 export type Adjacent = { urn: string; app: string; distance: number; direction: "out" | "in"; relation: LinkRelation };
@@ -62,7 +63,7 @@ export async function related(ctx: AppContext, node: WorkObject, depth = 2, limi
   if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
     throw new RunError("not_allowed", "Organization links require explicit runs:read and systems:read grants.");
   }
-  const root = objectUrn(node.kind === "system" ? "blueprint" : node.kind, node.ref);
+  const root = objectUrn(node.kind === "system" ? "blueprint" : node.kind, node.kind==="assembly" ? await subjectId(ctx.workspaceId,node.ref) : node.ref);
   const empty = { root, items: [], more: false };
   try {
     const reader = await source(ctx.workspaceId);

@@ -112,7 +112,10 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       return id;
     },
-    read: (url) => sample().read(url), write: (body) => sample().write(body) };
+    read: async (url) => {
+      const result=await sample().read(url);
+      return url==="/api/cloud" ? {...result as object,studio:space.studio.catalog()} : result;
+    },write: (body) => sample().write(body) };
   const title = groups.flatMap((g) => g.items).find((item) => item.href === page)?.label;
   const project = page === "/projects" && path.split("/")[2];
   const screen = useRef<HTMLElement>(null);

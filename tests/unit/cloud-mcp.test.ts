@@ -522,6 +522,12 @@ it("performs a scoped studio round trip with small results and no implicit deplo
   expect((await rpc(token, "inspect_experiment", { study: record.id, phase: "validation" })).items).toHaveLength(2);
   const next = await rpc(token, "derive_assembly", { study: record.id });
   expect(next.parent).toBe(studySource.id);
+  expect(record.selectedRelease).toBe(next.id);
+  const replay=await rpc(reader.secret,"inspect_experiment",{study:record.id,view:"replay"});
+  expect(replay).toMatchObject({status:"matched",cases:record.trials,choice:next.id});
+  expect(await rpc(token,"get_work_graph",{focus:"experiment:"+record.id})).toMatchObject({
+    nodes:[{key:"experiment:"+record.id,coverage:{design:1,reserved:1,reused:0}},{key:"assembly:"+studySource.id},{key:"assembly:"+next.id}]
+  });
   expect((await rpc(token, "simulate_assembly", { source: next.id })).capacity[0].peak).toBe(14);
   const saved = await rpc(token, "save_assembly", { source: "drive", patch: { path: "cooling.pack", extract: true } });
   expect(saved.systems).toBe(3);

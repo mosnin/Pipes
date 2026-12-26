@@ -53,7 +53,7 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
       path, name: s.name, definition: d.id, instances: occurrences(a, d.id).length, parts: d.parts.length,
       links: s.wires.length, ports: s.ports.length, checks: d.measures.length, pools: a.book.pools?.length ?? 0,
       ...(a.network ? { machines:a.network.regions.length, rules:a.network.rules.length, scenarios:(a.book.scenarios ?? []).map((v) => v.id) } : {}),
-      ...(path ? {} : { time: a.book.time, systems: a.scopes.size, variables: a.variables.size, allLinks: a.wires.length, allChecks: a.goals.length }),
+      ...(path ? {} : { time: a.book.time, method:a.book.method, ...(a.book.sampledForcing ? {sampledForcing:true} : {}), systems: a.scopes.size, variables: a.variables.size, allLinks: a.wires.length, allChecks: a.goals.length }),
       children: take([...s.children.values()].map(({ path, definition, name }) => [path, definition.id, name]))
     };
   }
@@ -85,10 +85,11 @@ export function simulateSummary(a: Assembly, args: {
   const n = samples ? Math.min(samples, run.times.length) : 0;
   return {
     ...(result.events ? { exercise:{
-      id:result.events.id,ok:result.events.ok,fired:result.events.fired,blocked:result.events.blocked,
+      id:result.events.id,period:a.book.scenarios?.find(s=>s.id===exercise)?.period ?? run.dt,ok:result.events.ok,fired:result.events.fired,blocked:result.events.blocked,
       missed:result.events.missed,violations:result.events.violations.length,firstViolation:result.events.violations[0],
       ...(events ? take(result.events.attempts) : {})
     }} : {}),
+    ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     steps: run.times.length - 1, tested: result.tested, passed: result.passed,
     negativeStocks: result.negatives.length, shortages: shortages.length, warnings: run.problems.length,
     ...(result.negatives.length ? { firstNegative: result.negatives[0] } : {}),

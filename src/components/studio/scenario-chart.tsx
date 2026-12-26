@@ -9,6 +9,22 @@ import { advance, type Network } from "@/domain/studio/protocol";
 import { domain, poly } from "./plot";
 import { number, reading, useStudio, useSize } from "./context";
 
+// A reused machine can appear more than once. Pick a distinguishing
+// instance segment, even when the leaves have identical display names.
+function labels(n:Network,pad:number) {
+  const max=Math.floor((pad-15)/7),used=new Set<string>();
+  return n.regions.map((r,i)=>{
+    const parts=r.path.split(".");
+    const other=n.regions.filter(x=>x!==r);
+    const compact=parts.find((p,j)=>!other.some(x=>x.path.split(".")[j]===p));
+    const full=(!r.path ? "System" : other.some(x=>x.name===r.name) ? compact || r.path : r.name);
+    const tag=full.length>max ? full.slice(0,max-1)+"…" : full;
+    const label=used.has(tag) ? (i+1)+" "+tag.slice(0,max-3) : tag;
+    used.add(label);
+    return label;
+  });
+}
+
 function lanes(n:Network, events:Attempt[], last:number) {
   const actions = new Map(n.actions.map((a) => [a.id,a]));
   let state=n.initial;
@@ -39,6 +55,7 @@ export function ScenarioChart({data,signal,step,seek}:{data:Result;signal:string
   const d = useMemo(() => domain([...(y ?? []),...(base ?? [])]),[y,base]);
   const unit = unitOf(a,signal);
   const pad=w<500 ? 80 : 110, end=w-24, width=Math.max(40,end-pad);
+  const names=useMemo(()=>labels(n,pad),[n,pad]);
   const h=w<500 ? 122 : 145, top=23;
   const left=(i:number) => pad+width*i/last;
   const point=(v:number) => top+h*(1-(v-d.lo)/(d.hi-d.lo));
@@ -79,8 +96,8 @@ export function ScenarioChart({data,signal,step,seek}:{data:Result;signal:string
         <polyline fill="none" points={coords.signal} stroke="var(--info-text)" strokeWidth={1.7} strokeLinejoin="round" />
         {machineLanes.map((spans,i) => <g key={i} transform={"translate(0,"+(offset+i*26)+")"}>
           <text x={pad-10} y={14} textAnchor="end" fontSize={11} fill="var(--text-secondary)">
-            {n.regions[i].name.length*7>pad-15 ? n.regions[i].name.slice(0,Math.floor((pad-23)/7))+"…" : n.regions[i].name}
-            <title>{n.regions[i].path || "root"}</title>
+            {names[i]}
+            <title>{n.regions[i].name} · {n.regions[i].path || "root"}</title>
           </text>
           {spans.map((s,j) => {
             const width=left(s.end)-left(s.start),label=n.regions[i].states[s.state].name;

@@ -210,11 +210,13 @@ export const CLOUD_TOOLS: McpTool[] = [
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
   tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
     "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional() }, async ({ focus, depth, limit, admetos }, { ctx, repos }) => {
-      const graph = workGraph(await overview(repos, ctx));
+      const summary = await overview(repos, ctx);
+      const graph = workGraph(summary);
       const result = neighborhood(graph, focus, depth, limit);
       if (!result) throw new RunError("not_found", "Object not in the current graph window.");
       const organization = admetos ? await related(ctx, result.nodes[0], depth, limit) : undefined;
-      return { ...result, ...(organization ? { admetos: organization } : {}),
-        nodes: result.nodes.map(({ key, title, state }) => ({ key, title, state })) };
+      return { ...result, ...(summary.studio?.more ? { partialHistory:true } : {}), ...(organization ? { admetos: organization } : {}),
+        nodes: result.nodes.map(({ key, title, state, evidence, study }) => ({ key, title, state,
+          ...(key===focus && evidence ? {evidence}:{}), ...(key===focus && study ? {trials:study.trials,coverage:study.coverage}: {}) })) };
     })
 ];

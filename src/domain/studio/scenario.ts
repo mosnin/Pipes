@@ -40,6 +40,17 @@ function parameterUnit(a:Assembly, path:string) {
   return part.unit ?? "";
 }
 
+// A controller can run on a fixed clock independent of solver refinement.
+// Refuse a fractional ratio so no time drift accumulates between clocks.
+export function controlStride(a:Assembly,spec:Scenario,dt:number) {
+  if (spec.period===undefined) return 1;
+  const ratio=spec.period/dt, n=Math.round(ratio);
+  const {start,stop}=a.book.time;
+  if (!Number.isSafeInteger(n) || n<1 || Math.abs(ratio-n)>1e-8 || Math.round((stop-start)/dt)%n!==0)
+    fail("The controller period must be a whole number of solver steps and divide the simulated interval.");
+  return n;
+}
+
 export function validateScenarios(a:Assembly) {
   if (!a.book.scenarios?.length) return;
   const net = a.network ?? fail("A scenario needs a state machine.");
@@ -51,6 +62,7 @@ export function validateScenarios(a:Assembly) {
   for (const spec of a.book.scenarios) {
     if (ids.has(spec.id)) fail("Duplicate scenario " + spec.id + ".");
     ids.add(spec.id);
+    controlStride(a,spec,a.book.time.dt);
     const owners = new Map<string,string>(), pairs = new Set<string>();
     for (const {machine,state,parameter} of spec.couplings) {
       const r = net.regions.find((r) => r.path === machine);
@@ -98,7 +110,9 @@ export function validateScenarios(a:Assembly) {
 export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record<string,number> = {}) {
   const n=a.network ?? fail("A scenario needs a state machine.");
   const {start} = a.book.time;
-  const tick = (time:number) => Math.ceil((time-start)/dt - 1e-8);
+  const stride=controlStride(a,spec,dt);
+  const delay=(duration:number)=>stride*Math.ceil(duration/(stride*dt)-1e-8);
+  const tick = (time:number) => delay(time-start);
   const bindings = spec.couplings.map(({machine,state,parameter,value}) => {
     const region=n.regions.find((r) => r.path === machine)!;
     return {region:region.index,mode:region.byId.get(state)!,parameter,value};
@@ -127,6 +141,10 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
   const safety = new Set(n.rules.filter((r) => r.kind==="forbid"));
   const attempts:Attempt[] = [], violations:CoupledRun["violations"] = [];
   const firstFire=new Map<string,number>();
+  // For a repeating follow-up use the earliest source position at each tick.
+  // Only earlier commands are eligible. Simultaneous firings coalesce and
+  // a follow-up cannot schedule itself. Space is bounded by EVENT_LIMIT.
+  const firings=new Map<string,Map<number,number>>();
   let work=0, fired=0, blocked=0;
   function charge(count:number) {
     work+=count;
@@ -143,6 +161,7 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
   }
   inspect(start,0);
   const sample:Sampler = (time,step,observe) => {
+    if (step%stride) return inputs;
     let snapshot:Readonly<Record<string,number>>|undefined;
     const before=inputs;
     charge(watches.length);
@@ -151,8 +170,14 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
       const cmd=w.command;
       let observation:number|undefined, threshold:number|undefined;
       if ("after" in cmd) {
-        const cause=firstFire.get(cmd.after.event);
-        if (w.hits || cause===undefined || step<cause+Math.ceil(cmd.after.delay/dt-1e-8)) continue;
+        const due=step-delay(cmd.after.delay);
+        if (cmd.after.each) {
+          const origin=firings.get(cmd.after.event)?.get(due);
+          if (origin===undefined || origin>=w.index) continue;
+        } else {
+          const cause=firstFire.get(cmd.after.event);
+          if (w.hits || cause===undefined || due<cause) continue;
+        }
       }
       if ("when" in cmd) {
         if (w.hits && !cmd.repeat) continue;
@@ -178,6 +203,9 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
       if (result==="enabled") {
         fired++;
         if (!firstFire.has(cmd.event)) firstFire.set(cmd.event,step);
+        let log=firings.get(cmd.event);
+        if (!log) firings.set(cmd.event,log=new Map());
+        if (!log.has(step)) log.set(step,w.index);
         state=advance(state,w.action);
         inspect(time,step);
         inputs={ values:levels() };

@@ -97,8 +97,8 @@ export const platform: Capability[] = [
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",
     description: "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
     boundary: "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks.",
-    routes: [["Current limiter", "/studio?example=regulated&view=scenarios"], ["Water reserve", "/studio?example=water&view=scenarios"], ["Unsafe restart", "/studio?example=drive&view=scenarios"]],
-    sample: "/studio?example=regulated&view=scenarios", next: ["states", "studio", "experiments"],
+    routes: [["Current limiter", "/studio?example=regulated&view=scenarios"], ["Standby drivetrain", "/studio?example=standby&view=scenarios"], ["Water reserve", "/studio?example=water&view=scenarios"], ["Unsafe restart", "/studio?example=drive&view=scenarios"]],
+    sample: "/studio?example=regulated&view=scenarios", next: ["states", "studio", "experiments", "study-history"],
     tools: ["simulate_assembly", "inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment"], skills: ["simulate-events"]
   },
   {
@@ -106,7 +106,7 @@ export const platform: Capability[] = [
     description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck the selected model at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
     routes: [["Compare designs", "/studio?view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
-    sample: "/studio?example=research&view=experiment", next: ["scenarios", "studio", "simulations", "outcomes", "answers"],
+    sample: "/studio?example=research&view=experiment", next: ["scenarios", "study-history", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {
@@ -200,7 +200,15 @@ export const platform: Capability[] = [
     group: "Operations", id: "graph", title: "Graph of work", guide: "graph",
     description: "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
     boundary: "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate.",
-    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["projects", "systems", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
+    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["projects", "systems", "study-history", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
+  },
+  {
+    group: "Evidence", id:"study-history", title:"Experiment history", guide:"study-history",
+    description:"Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+    boundary:"A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario.",
+    routes:[["Standby comparison","/studio?example=standby&view=experiment"],["System library","/studio?view=library"],["Graph of work","/map"]],
+    sample:"/studio?example=standby&view=scenarios",next:["graph","experiments","scenarios","studio"],
+    tools:["inspect_experiment","get_work_graph","inspect_assembly"],skills:["review-experiment"]
   },
   {
     group: "Operations", id: "monitoring", title: "Telemetry and traces", guide: "traces",

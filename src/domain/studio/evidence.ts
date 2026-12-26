@@ -71,9 +71,11 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
   const packet = {
     format: spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
+    ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,
     ...(spec ? { protocol:{
       scenario:a.book.scenarios!.indexOf(spec),start:a.book.time.start,stop:a.book.time.stop,
+      ...(spec.period===undefined ? {} : {period:spec.period}),
       expected:spec.commands.map((c) => c.expect==="fire" ? 1 : c.expect==="block" ? 0 : -1),
       verification:study?.verification ?? null
     } } : {}),

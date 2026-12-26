@@ -53,7 +53,7 @@
 .st-tools button:not(.primary):not(:disabled):hover, .st-tool:not(:disabled):hover { color: var(--text-primary); background: var(--state-hover); }
 .st-tabs { align-self: stretch; gap: 18px; overflow-x: auto; scrollbar-width: none; color: var(--text-tertiary); }
 .st-tabs button { height: 100%; border-bottom: 1px solid transparent; padding-inline: 1px; white-space: nowrap; }
-.st-tabs button:hover, .st-path button:hover, .st-pick:hover, .st-strip button:hover, .st-foot a:hover, .st-read-mode:hover { color: var(--text-primary); }
+.st-tabs button:hover, .st-path button:hover, .st-pick:hover, .st-strip button:not(.cloud-action):hover, .st-foot a:hover, .st-read-mode:hover { color: var(--text-primary); }
 .st-tabs button[aria-pressed="true"] { border-bottom-color: var(--text-primary); color: var(--text-primary); font-weight: 500; }
 .st-tabs button span { color: var(--text-tertiary); margin-left: 5px; font-size: 11px; }
 .st-inline { gap: 7px; flex-wrap: wrap; margin-top: 9px; }

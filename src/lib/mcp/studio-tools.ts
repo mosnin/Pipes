@@ -26,10 +26,12 @@ const path = z.string().max(2200);
 const changes = z.strictObject({
   path: path.default(""), local: z.boolean().default(false),
   scenario:scenarioSchema.optional(), removeScenario:identifier.optional(),
+  timing:z.strictObject({start:z.number().optional(),stop:z.number().optional(),dt:z.number().positive().optional(),
+    method:z.enum(["euler","rk4"]).optional(),seed:z.number().int().nonnegative().optional(),sampledForcing:z.boolean().optional()}).optional(),
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -47,7 +49,7 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, interlock, scenario, removeScenario, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
   if (removeScenario) {
     if (!a.book.scenarios?.some((s) => s.id===removeScenario)) invalid("Unknown scenario.");
     const next = a.book.scenarios!.filter((s) => s.id!==removeScenario);
@@ -61,7 +63,11 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (edits) a = assemble(editDefinition(a, path, edits));
   if (settings) a = assemble(applySettings(a, settings));
   if (take) a = assemble(extract(a, path));
-  if (scenario) a = assemble(setScenario(a,scenario));
+  if (scenario || timing) {
+    const book=scenario ? setScenario(a,scenario) : a.book;
+    const {method=book.method,seed=book.seed,sampledForcing=book.sampledForcing,...time}=timing ?? {};
+    a=assemble({...book,method,seed,...(sampledForcing!==undefined ? {sampledForcing}:{}),time:{...book.time,...time}});
+  }
   if (interlock) {
     const { book, plan, next } = propose(a, explore(a));
     if (!book || !next) invalid(plan.reason || "No new interlock to apply.");
@@ -120,18 +126,20 @@ export const STUDIO_TOOLS: McpTool[] = [
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && !t.complete ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), choice: selected, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Use replay to recompute the saved study and compare every case. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay"]).default("cases"),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
     async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
       const api = studioService(repositories);
+      if (view==="replay" && !study) invalid("Choose a study for independent replay.");
       if (!study && view==="events") invalid("Choose a study and a case index to inspect events.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
+      if(view==="replay") return api.replay(ctx,record.id);
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
       if (view === "spec") return { ...info, spec, largestDrift, verification:record.study.verification };

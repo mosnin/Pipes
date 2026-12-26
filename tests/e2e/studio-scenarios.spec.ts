@@ -122,3 +122,38 @@ test("reproduces a physical and logical failure on a shared time axis",async({pa
   expect(JSON.parse(await ui.getByLabel("Experiment JSON",{exact:true}).inputValue()).exercise).toBe("reactive");
   await shot("retest");
 });
+
+for (const width of [1440,390]) {
+  test("traces repeated trips, records and rechecks a standby experiment at "+width, async({page})=>{
+    test.setTimeout(180000);
+    const {ui,button,menu,shot}=await openModel(page,"standby",width);
+    await menu("Scenario","Repeated trips and recovery");
+    await expect(ui.getByText(/3 blocked · 0 unavailable/)).toBeVisible();
+    await shot("recurring");
+    await ui.getByRole("button",{name:/^Half step ·/}).click();
+    await expect(ui.getByText(/3 blocked · 0 unavailable/)).toBeVisible();
+    const transfer=await download(page,()=>ui.locator(".st-traces").getByRole("button",{name:"Evidence",exact:true}).click());
+    expect(JSON.parse(transfer)).toMatchObject({sampledForcing:true,dt:.0125,protocol:{period:.025}});
+    await menu("Scenario","Transfer on a measured trip");
+    await button("Compare designs").click();
+    await button("Compare designs").click();
+    await button("Export evidence").click({timeout:50000});
+    await button("Save system first").click();
+    await button("Record experiment").click();
+    await button("Recheck results").click({timeout:35000});
+    await expect(ui.getByText(/Matched 7 cases and the recorded selection/)).toBeVisible({timeout:38000});
+    await shot("record");
+    await page.getByRole("link",{name:"View evidence in graph"}).click();
+    await expect(page.getByRole("link",{name:"Open experiment"})).toBeVisible();
+    await expect(page.getByText(/1 design cases? · 2 reserved/)).toBeVisible();
+    await shot("work");
+    await page.getByRole("button",{name:/Standby drivetrain.*evaluates/}).click();
+    await expect(page.getByText(/2 distinct conditions in 2 reserved/)).toBeVisible();
+    await shot("stats");
+    await page.getByRole("button",{name:"Back one link"}).click();
+    await page.getByRole("link",{name:"Open experiment"}).click();
+    await button("Export evidence").click();
+    await expect(button("Recheck results")).toBeVisible();
+    await shot("history");
+  });
+}

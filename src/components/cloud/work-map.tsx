@@ -4,7 +4,7 @@ import { OrganizationLinks } from "./directory";
 import { ProductMap } from "./product-map";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { workGraph, type WorkGraph, type WorkObject } from "@/domain/cloud/topology";
 import { callApi } from "@/components/runs/run-format";
@@ -25,6 +25,27 @@ function Neighbor({ node, relation, inbound, choose }: {
     </span>
     <span className="text-xs text-muted-foreground">{relation}</span>
   </SurfaceButton>;
+}
+
+function EvidenceSummary({node}:{node:WorkObject}) {
+  const {study,evidence}=node;
+  if(!evidence && !study) return null;
+  return <Section title="Experiment evidence">
+    <div className="cloud-pad cloud-form">
+      {evidence && <>
+        <p>{evidence.studies} recorded · {evidence.confirmed} confirmed · {evidence.trials} runs</p>
+        {evidence.known>0 && <p>{evidence.distinct} distinct {evidence.distinct===1?"condition":"conditions"} in {evidence.reserved} reserved {evidence.reserved===1?"case":"cases"} · {evidence.reused} reused · {evidence.seenInDesign} also used for design</p>}
+        {evidence.known<evidence.studies && <p className="quiet">Condition history is missing for {evidence.studies-evidence.known} experiments.</p>}
+      </>}
+      {study && <>
+        <p>{study.candidates} designs · {study.trials} runs · {study.selected ? "Candidate "+study.selected : "Baseline"} · {time(study.created)}</p>
+        {study.coverage ? <p>{study.coverage.design} design {study.coverage.design===1?"case":"cases"} · {study.coverage.reserved} reserved · {study.coverage.reused} reused · {study.coverage.seenInDesign} also used for design</p> :
+          <p className="quiet">This experiment predates condition tracking.</p>}
+        {study.choice && <p className="quiet">The selected design links to a saved version when its content matches exactly.</p>}
+      </>}
+      <p className="quiet">Counts compare the same version and scenario across the visible history. Reuse can limit how much independent evidence a test provides.</p>
+    </div>
+  </Section>;
 }
 
 function Focus({ node, graph, choose, canSync }: {
@@ -65,6 +86,7 @@ function Focus({ node, graph, choose, canSync }: {
       </div>
       <Jump primary href={node.href}>Open {node.kind}</Jump>
     </div>
+    <EvidenceSummary node={node} />
     {node.kind === "workflow" && !guest && <div className="cloud-bar">
       <CloudLink className="ref" href={node.href + "/architecture"}>System graph</CloudLink>
       <CloudLink className="ref" href={node.href + "/observed"}>Observed and replay</CloudLink>
@@ -105,8 +127,17 @@ export function WorkMap() {
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
   const [selection, setSelection] = useState(params.get("focus") ?? "");
+  const list=useRef<HTMLElement>(null);
   const [trail, setTrail] = useState<string[]>([]);
   const graph = useMemo(() => data ? workGraph(data) : { nodes: [], links: [] }, [data]);
+  useEffect(()=>{
+    const nav=list.current;
+    const active=nav?.querySelector('button[aria-pressed="true"]');
+    if(!nav || !active) return;
+    const viewport=nav.getBoundingClientRect(),item=active.getBoundingClientRect();
+    if(item.top<viewport.top || item.bottom>viewport.bottom)
+      nav.scrollTop+=item.top-viewport.top-(viewport.height-item.height)/2;
+  },[selection,graph,kind,query]);
   if (!data) return <Loading error={error} retry={mutate} />;
   if (params.get("view") === "product") return <ProductMap data={data} />;
   const visible = graph.nodes.filter((n) => (!kind || n.kind === kind) && (n.title + " " + n.key).toLowerCase().includes(query.toLowerCase()));
@@ -124,11 +155,14 @@ export function WorkMap() {
       <div className="cloud-actions">
         {trail.length > 0 && <Action onClick={() => { setQuery(""); setKind(""); setSelection(trail.at(-1)!); setTrail(trail.slice(0, -1)); }}>Back one link</Action>}
         <label className="cloud-field"><Select size="sm" aria-label="Object type" value={kind} onValueChange={(choice) => setKind(choice)}
-        options={[{ value: "", label: "All objects" }, ...["workflow", "system", "project", "run", "evaluation", "benchmark", "loop"].map((value) => ({ value, label: value + " (" + graph.nodes.filter((n) => n.kind === value).length + ")" }))]} /></label>
+        options={[{ value: "", label: "All objects" }, ...["assembly", "experiment", "workflow", "system", "project", "run", "evaluation", "benchmark", "loop"].map((value) => ({ value, label: value + " (" + graph.nodes.filter((n) => n.kind === value).length + ")" }))]} /></label>
       </div>
     </div>
+    {data.studio?.more && <Quiet>The graph includes only recent versions and experiments. Earlier evidence may change the counts.</Quiet>}
+    {selection && !kind && !query && !graph.nodes.some(n=>n.key===selection) &&
+      <Notice>The requested record is outside this graph window. Showing available objects.</Notice>}
     {selected ? <div className="work-map">
-      <nav aria-label="Workspace graph objects">
+      <nav ref={list} aria-label="Workspace graph objects">
         {visible.map((node) => <SurfaceButton key={node.key} aria-pressed={selected.key === node.key} onClick={() => setSelection(node.key)}>
           <span className="block truncate">{node.title}</span>
           <small>{node.kind} / <code>{short(node.ref)}</code></small>

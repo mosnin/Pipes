@@ -15,7 +15,9 @@ export type Revision = { book: Book; release?: string; message?: string };
 export type StudioState = {
   a: Assembly; scope: Scope; mode: Mode; selected: Selection; report?: Report; error: string;
   exercise: string; rehearse:(id:string) => void;
-  study?: Study; remember: (s?: Study) => void;
+  session?:import("./library").Session;
+  record?:import("@/domain/studio/release").StudyRecord;
+  study?: Study; remember: (s?: Study, record?:import("@/domain/studio/release").StudyRecord) => void;
   dirty: boolean; saved?: string; reference?: Report; pin: (value?: Report) => void;
   step: number; time: number; seek: (step: number) => void;
   active: string; plot: (path: string) => void;

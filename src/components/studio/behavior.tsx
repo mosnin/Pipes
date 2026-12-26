@@ -134,7 +134,7 @@ export function Behavior() {
         e.preventDefault();
         const fields = new FormData(e.currentTarget);
         const n = (k: string) => Number(fields.get(k));
-        update(() => ({ ...a.book, method, time: { start: n("start"), stop: n("stop"), dt: n("dt"), unit: String(fields.get("unit")) }, seed: n("seed") }), "Simulation settings applied");
+        update(() => ({ ...a.book, method, sampledForcing:fields.get("sampled") ? true : undefined, time: { start: n("start"), stop: n("stop"), dt: n("dt"), unit: String(fields.get("unit")) }, seed: n("seed") }), "Simulation settings applied");
       }}>
         <h3>Simulation</h3>
         <Menu label="Integration method" options={METHODS.map((k) => ({ value: k, label: k === "rk4" ? "Runge–Kutta 4" : "Euler" }))}
@@ -146,6 +146,8 @@ export function Behavior() {
           <Field label="Unit" name="unit" defaultValue={x.unit} required />
         </div>
         <small>Changing a unit relabels the clock. Convert all rates and delays before switching units.</small>
+        <label className="st-toggle"><Input type="checkbox" density="compact" name="sampled" defaultChecked={!!a.book.sampledForcing} />Sample steps and pulses at interval start</label>
+        <small>Keep the switching time fixed throughout each integration interval. Align abrupt changes to the solver clock. Continuous time still advances at each stage.</small>
         <Field label="Random seed" type="number" step={1} min={0} name="seed" defaultValue={a.book.seed} required />
         <Action primary type="submit">Apply and simulate</Action>
         {!!report && <p>{report.run.times.length.toLocaleString("en-US")} observations per variable · {number(a.variables.size)} model elements</p>}

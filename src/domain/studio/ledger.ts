@@ -1,0 +1,134 @@
+import { canonicalJson,sha256Hex } from "@/domain/runs/version";
+import { releaseId,studyInfo,type IndexEntry,type StudyInfo,type StudyRecord,type Release } from "./release";
+import { assemble,type Assembly } from "./assemble";
+import { study,materialize,type Study,type StudySpec } from "./study";
+
+export const INDEX="studio_index",LOG="studio_history";
+export const STUDY_ENGINE="fabric1.dynamics.v1";
+export const engineFor=(spec:StudySpec)=>spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE;
+export const experimentId=async (workspace:string,release:string,engine:string,spec:StudySpec) =>
+  "sx_"+(await sha256Hex(canonicalJson([workspace,engine,release,spec]))).slice(0,32);
+export const subjectId=async(workspace:string,release:string) =>
+  "sr_"+(await sha256Hex(canonicalJson([workspace,release]))).slice(0,32);
+
+type Conditions={design:string[];validation:string[]};
+export type LogEntry=StudyInfo & {conditions?:Conditions};
+export type Exposure={
+  studies:number; confirmed:number; trials:number; known:number;
+  reserved:number; distinct:number; reused:number; seenInDesign:number;
+};
+export type Catalog={
+  assemblies:(IndexEntry & {evidence?:Exposure})[];
+  experiments:StudyInfo[];
+  more?:boolean;
+};
+
+async function selection(a:Assembly,s:Study) {
+  if (!s.improved) return undefined;
+  let selected:Assembly;
+  try { selected=assemble(materialize(a,s.candidates[s.selected])); }
+  catch { return undefined; }
+  return releaseId(selected.book);
+}
+
+/** The history index never stores a second copy of the model or the trial
+ * series. Use one key per operating condition, independent of phase, order,
+ * objective, candidate grid or gratuitous repetitions of default settings.
+ * Compare only within an exact source version and event scenario. */
+export async function summarizeStudy(workspace:string,release:string,a:Assembly,s:Study) {
+  const engine=engineFor(s.spec);
+  const id=await experimentId(workspace,release,engine,s.spec);
+  const record:StudyRecord={
+    id,release,engine,study:s,created:new Date().toISOString(),
+    candidates:s.candidates.length,trials:s.trials.length,selected:s.selected,
+    confirmed:s.confirmed,safe:s.safe,improved:s.improved,
+    ...(s.spec.exercise ? {exercise:s.spec.exercise} : {})
+  };
+  const choice=await selection(a,s);
+  if (choice) record.choice=choice;
+  const key=async (settings:Record<string,number>)=>{
+    const inputs=Object.fromEntries(Object.entries(settings).filter(([k,n])=>a.controls.get(k)!==n));
+    return (await sha256Hex(canonicalJson([workspace,release,s.spec.exercise??null,inputs]))).slice(0,32);
+  };
+  const conditions:Conditions={
+    design:await Promise.all(s.spec.design.map(key)),validation:await Promise.all(s.spec.validation.map(key))
+  };
+  return {record,log:{...studyInfo(record),conditions}};
+}
+
+export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalog {
+  const studies=[...new Map(logs.map(v=>[v.id,v])).values()];
+  const known=new Map<string,{stats:Exposure;design:Set<string>;use:Map<string,number>}>();
+  for(const s of studies) {
+    let item=known.get(s.release);
+    if (!item) {
+      item={stats:{studies:0,confirmed:0,trials:0,known:0,reserved:0,distinct:0,reused:0,seenInDesign:0},
+        design:new Set(),use:new Map()};
+      known.set(s.release,item);
+    }
+    item.stats.studies++;
+    if(s.confirmed) item.stats.confirmed++;
+    item.stats.trials+=s.trials;
+    if(!s.conditions) continue;
+    item.stats.known++;
+    for (const key of s.conditions.design) item.design.add(key);
+    for (const key of s.conditions.validation) {
+      item.stats.reserved++;
+      item.use.set(key,(item.use.get(key)??0)+1);
+    }
+  }
+  for(const {stats,design,use} of known.values()) {
+    stats.distinct=use.size;
+    for(const [key,count] of use) {
+      if(count>1) stats.reused++;
+      if(design.has(key)) stats.seenInDesign++;
+    }
+  }
+  return {
+    assemblies:versions.map(v=>known.has(v.id) ? {...v,evidence:known.get(v.id)!.stats} : v),
+    experiments:studies.map(({conditions,coverage:_previous,...s})=>{
+      if(!conditions) return s;
+      const {design,use}=known.get(s.release)!;
+      const coverage={design:conditions.design.length,reserved:conditions.validation.length,
+        reused:conditions.validation.filter(k=>use.get(k)!>1).length,
+        seenInDesign:conditions.validation.filter(k=>design.has(k)).length};
+      return {...s,coverage};
+    }),
+    ...(more ? {more:true} : {})
+  };
+}
+
+export type Recheck={id:string;release:string;engine:string;status:"matched"|"different"|"unsupported";
+  cases:number;differences:number;first?:number;choice?:string;issues:string[]};
+
+/** Recompute without trusting the stored winner, stage summaries or event
+ * records. Numeric reproducibility and design acceptance are separate. */
+export async function recheck(workspace:string,source:Release,record:StudyRecord):Promise<Recheck> {
+  const {id,release,engine,study:previous}=record;
+  const issues:string[]=[];
+  const result:Recheck={id,release,engine,status:"different",cases:0,differences:0,issues};
+  if(engineFor(previous.spec)!==engine) return {...result,status:"unsupported",issues:["engine"]};
+  if(await releaseId(source.book)!==release || source.id!==release) issues.push("source");
+  if(await experimentId(workspace,release,engine,previous.spec)!==id) issues.push("identity");
+  if(issues.length) return result;
+  const a=assemble(source.book),fresh=study(a,previous.spec);
+  result.cases=fresh.trials.length;
+  const equal=(a:unknown,b:unknown)=>canonicalJson(a??null)===canonicalJson(b??null);
+  for(let i=0;i<Math.max(fresh.trials.length,previous.trials.length);i++) {
+    if(!equal(fresh.trials[i],previous.trials[i])) {
+      result.first??=i;
+      result.differences++;
+    }
+  }
+  if(result.differences) issues.push("cases");
+  for(const key of ["candidates","verification","largestDrift","selected","confirmed","safe","improved"] as const)
+    if(!equal(fresh[key],previous[key])) issues.push(key);
+  if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
+    record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||
+    record.exercise!==fresh.spec.exercise && record.exercise!==undefined) issues.push("summary");
+  const choice=await selection(a,fresh);
+  if(choice) result.choice=choice;
+  if(record.choice!==undefined && choice!==record.choice) issues.push("choice");
+  if(!issues.length) result.status="matched";
+  return result;
+}

@@ -161,3 +161,69 @@ describe("Numerical and discrete dynamics on one clock",()=>{
     expect((await evidence(a,analyze(a))).format).toBe("fabric1.evidence.v1");
   },60000);
 });
+
+describe("Fixed controller clocks and repeated transfer",()=>{
+  it("uses whole control intervals, holds state between checks and ignores the order of unrelated firings",()=>{
+    const b=counter([{event:"open",at:.1},{event:"close",after:{event:"open",delay:.1,each:true}},{event:"open",at:6}]);
+    b.scenarios![0].period=2;
+    const a=assemble(b);
+    for (const fine of [false,true]) {
+      const r=evaluate(a,{},fine,false,"test");
+      expect(r.events?.attempts.map(x=>x.time)).toEqual([2,4,6]);
+      expect(r.readings[0].value).toBe(4);
+    }
+    for (const period of [0,.1,1.5,4,99]) {
+      b.scenarios![0].period=period;
+      expect(()=>assemble(b)).toThrow(/period|scenario/);
+    }
+  });
+
+  it("follows earlier firings once per controller tick without self-scheduling",()=>{
+    const b=counter([{event:"open",at:0},{event:"close",at:0},{event:"open",at:0},
+      {event:"open",at:2},{event:"close",after:{event:"open",delay:1,each:true}},
+      {event:"open",after:{event:"open",delay:1,each:true},expect:"observe"}]);
+    const r=evaluate(assemble(b),{},false,false,"test");
+    expect(r.events?.attempts.filter(x=>x.command===4).map(x=>x.time)).toEqual([1]);
+    expect(r.events?.attempts.filter(x=>x.command===5).map(x=>x.time)).toEqual([1]);
+    expect(r.events?.missed).toEqual([3]);
+    const c=counter([{event:"open",at:0},{event:"open",at:2},{event:"open",at:4},
+      {event:"close",after:{event:"open",delay:1,each:true}}]);
+    expect(evaluate(assemble(c),{},false,false,"test").events?.attempts.map(x=>x.step)).toEqual([0,1,2,3,4,5]);
+  });
+
+  it("integrates sample-aligned steps and pulses without introducing a sixth of a step before the jump",()=>{
+    const b=counter([]);
+    const p=b.definitions[0].parts.find(x=>x.id==="produce")!;
+    if (p.kind!=="flow") throw new Error("Missing rate");
+    p.equation="step(rate, 2) + rate * pulse(3, 2)";
+    const ordinary=evaluate(assemble(b));
+    expect(ordinary.run.series.count[2]).toBeCloseTo(1/3,10);
+    b.sampledForcing=true;
+    const a=assemble(b);
+    expect(Array.from(evaluate(a).run.series.count)).toEqual([0,0,0,2,6,10,12]);
+    expect(evaluate(a,{},true).readings[0].value).toBe(12);
+  });
+
+  it("distinguishes standby support, a repeated fault and a simultaneous loss of both drives",async()=>{
+    const a=assemble(example("standby"));
+    const g=explore(a);
+    expect([g.complete,g.ok,g.nodes.length,g.findings.length]).toEqual([true,true,13,6]);
+    const single=evaluate(a,{},false,false,"reactive");
+    const disabled=evaluate(a,{available:0},false,false,"reactive");
+    expect(single.passed).toBe(6);
+    expect(single.readings.find(x=>x.name==="Tracking error")?.value).toBeCloseTo(.5623,3);
+    expect(disabled.readings.find(x=>x.name==="Tracking error")?.value).toBeGreaterThan(2);
+    const multi=evaluate(a,{},false,false,"recurring");
+    expect(multi.events).toMatchObject({ok:true,blocked:3,missed:[],violations:[]});
+    expect(multi.events?.attempts.filter(x=>x.event==="trip")).toHaveLength(3);
+    for (let i=0;i<multi.run.times.length;i++) {
+      if(multi.run.series.normal[i]+multi.run.series.backup[i]>1) throw new Error("Dual engagement");
+    }
+    const packet=await evidence(a,multi);
+    expect(packet.protocol?.period).toBe(.025);
+    expect(packet.sampledForcing).toBe(true);
+    const loss=evaluate(a,{"reserve.cooling.pack.coil.capacity":10},false,false,"recurring");
+    expect(loss.events?.attempts.some(x=>x.event==="disconnect" && x.result==="fired")).toBe(true);
+    expect(loss.events?.violations).toEqual([]);
+  },60000);
+});
