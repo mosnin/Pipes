@@ -147,7 +147,7 @@ export function SearchDialog({ controller, isAdmin }: { controller: SearchContro
       }}
     >
       <DialogContent size="form" showClose={false} className="overflow-hidden">
-        <DialogTitle className="sr-only">Search Pipes</DialogTitle>
+        <DialogTitle className="sr-only">Search Fabric1</DialogTitle>
         <div className="p-2">
           <SearchInput
             autoFocus

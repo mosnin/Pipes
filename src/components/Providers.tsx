@@ -5,7 +5,6 @@ import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { SWRConfig, type SWRConfiguration } from "swr";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SweepProvider } from "@/lib/sweep";
 import { fetcher } from "@/lib/swr";
 
 /**
@@ -27,7 +26,7 @@ export function Providers({ children }: { children: ReactNode }): ReactNode {
       <SWRConfig value={SWR_CONFIG}>
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
-            <SweepProvider>{children}</SweepProvider>
+            {children}
           </TooltipProvider>
         </MotionConfig>
       </SWRConfig>

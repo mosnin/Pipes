@@ -23,7 +23,7 @@ async function send(url: string, method: "PUT" | "POST", body: unknown): Promise
     const json = await res.json().catch(() => null);
     return json?.ok ? { ok: true, message: "" } : { ok: false, message: apiErrorMessage(json, "That did not save. Try again.") };
   } catch {
-    return { ok: false, message: "Pipes could not be reached. Check your connection and try again." };
+    return { ok: false, message: "Fabric1 could not be reached. Check your connection and try again." };
   }
 }
 
@@ -142,7 +142,7 @@ function PasswordCard(): ReactNode {
           if (!current || !next || busy) return;
           setBusy(true);
           setError(null);
-          // Better Auth; Pipes signs out every other session on a password change.
+          // Better Auth; Fabric1 signs out every other session on a password change.
           const result = await authCall("/change-password", { currentPassword: current, newPassword: next, revokeOtherSessions: true });
           setBusy(false);
           if (!result.ok) return setError(result.message);

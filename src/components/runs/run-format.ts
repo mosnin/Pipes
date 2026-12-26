@@ -29,7 +29,7 @@ export async function callApi<T>(url: string, init?: { method?: string; body?: u
             : `The request failed with status ${res.status}.`;
     return { ok: false, error: typeof json?.error === "string" ? json.error : undefined, message };
   } catch {
-    return { ok: false, message: "Pipes could not be reached. Check your connection and try again." };
+    return { ok: false, message: "Fabric1 could not be reached. Check your connection and try again." };
   }
 }
 

@@ -30,8 +30,8 @@ type Data = {
 };
 
 const MODE: Record<Data["mode"], { role: "positive" | "caution" | "neutral"; label: string; help: string }> = {
-  live: { role: "positive", label: "Live", help: "Pipes acts where a step allows it and the policy is sure; otherwise it suggests or asks a person." },
-  shadow: { role: "caution", label: "Shadow", help: "Pipes asks and records every decision and shows suggestions, but never acts on its own. Use this until the numbers below are good enough." },
+  live: { role: "positive", label: "Live", help: "Fabric1 acts where a step allows it and the policy is sure; otherwise it suggests or asks a person." },
+  shadow: { role: "caution", label: "Shadow", help: "Fabric1 asks and records every decision and shows suggestions, but never acts on its own. Use this until the numbers below are good enough." },
   off: { role: "neutral", label: "Off", help: "No decision model is called. Set OPENROUTER_API_KEY to turn decisions on." }
 };
 
@@ -57,7 +57,7 @@ export function DecisionsView(): ReactNode {
   return (
     <SettingsShell
       title="Decisions"
-      description="Pipes can judge parts of a run with decision models: which route a step should take, what an agent's outcome meant, whether a step met its finish line, and what to do with an approval. The model makes judgments; rules in code decide what happens."
+      description="Fabric1 can judge parts of a run with decision models: which route a step should take, what an agent's outcome meant, whether a step met its finish line, and what to do with an approval. The model makes judgments; rules in code decide what happens."
       meta={mode ? <StatusPill role={mode.role}>{mode.label}</StatusPill> : undefined}
     >
       <SettingsSection title="How it is set up">
@@ -78,11 +78,11 @@ export function DecisionsView(): ReactNode {
         </Card>
       </SettingsSection>
 
-      <SettingsSection title="How often Pipes is right" description="Each decision is compared with what the person or agent then actually did. Raise a step's trust only when its band agrees almost every time.">
+      <SettingsSection title="How often Fabric1 is right" description="Each decision is compared with what the person or agent then actually did. Raise a step's trust only when its band agrees almost every time.">
         <RecordTable
           loading={!data}
           noun="band"
-          columns={[{ label: "How sure Pipes was" }, { label: "Decisions", numeric: true, className: "w-[110px]" }, { label: "Checked", numeric: true, className: "w-[110px]" }, { label: "Agreed", numeric: true, className: "w-[110px]" }]}
+          columns={[{ label: "How sure Fabric1 was" }, { label: "Decisions", numeric: true, className: "w-[110px]" }, { label: "Checked", numeric: true, className: "w-[110px]" }, { label: "Agreed", numeric: true, className: "w-[110px]" }]}
           rows={(data?.calibration.bands ?? []).map((b) => ({
             key: b.band,
             cells: [b.band, String(b.decisions), String(b.labelled), b.agreement === null ? <span key="n" className="text-ink-3">Not yet</span> : `${Math.round(b.agreement * 100)}%`]

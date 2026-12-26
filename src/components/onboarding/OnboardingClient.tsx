@@ -14,7 +14,6 @@ import { Field } from "@/components/ui/input";
 import { PageHeader, SectionHeading } from "@/components/ui/page-header";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useSweepTo } from "@/lib/sweep";
 
 type Recommendation = { id: string; title: string; description: string; category: string; useCase: string; complexity: string };
 type Path = "blank" | "template" | "ai" | "import";
@@ -41,13 +40,12 @@ async function postJson(url: string, body: unknown) {
     const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     return await res.json().catch(() => ({ ok: false }));
   } catch {
-    return { ok: false, message: "Pipes could not be reached. Check your connection and try again." };
+    return { ok: false, message: "Fabric1 could not be reached. Check your connection and try again." };
   }
 }
 
 export function OnboardingClient(): ReactNode {
   const router = useRouter();
-  const sweepTo = useSweepTo();
   const [role, setRole] = useState("builder");
   const [useCase, setUseCase] = useState("support");
   const [recommended, setRecommended] = useState<Recommendation[]>([]);
@@ -78,7 +76,7 @@ export function OnboardingClient(): ReactNode {
     setError(null);
     await complete("blank");
     const data = await postJson("/api/systems", { name: "Untitled workflow" });
-    if (data.ok) sweepTo(`/systems/${data.data.systemId}`);
+    if (data.ok) router.push(`/systems/${data.data.systemId}`);
     else fail(data, "The workflow could not be created.");
   };
   const startAi = async () => {
@@ -90,7 +88,7 @@ export function OnboardingClient(): ReactNode {
     const draft = await postJson("/api/ai/generate-system", { prompt: `Build a ${caseLabel.toLowerCase()} workflow for a team focused on ${roleLabel.toLowerCase()}` });
     if (!draft.ok) return fail(draft, "The draft could not be generated.");
     const commit = await postJson("/api/ai/generate-system", { commit: true, draft: draft.data });
-    if (commit.ok) sweepTo(`/systems/${commit.data.systemId}`);
+    if (commit.ok) router.push(`/systems/${commit.data.systemId}`);
     else fail(commit, "The draft could not be saved.");
   };
   const startImport = async () => {
@@ -103,7 +101,7 @@ export function OnboardingClient(): ReactNode {
     setError(null);
     await complete("template");
     const data = await postJson(`/api/templates/${templateId}/instantiate`, {});
-    if (data.ok) sweepTo(`/systems/${data.data.systemId}`);
+    if (data.ok) router.push(`/systems/${data.data.systemId}`);
     else fail(data, "That template could not be opened.");
   };
 
@@ -140,11 +138,11 @@ export function OnboardingClient(): ReactNode {
           <GroupedList>
             <GroupedRow title="Start blank" subtitle="An empty canvas. Add steps, tools and approvals yourself." trailing={busy === "blank" ? <span className="t-caption text-ink-3">Opening</span> : undefined} onClick={busy ? undefined : startBlank} />
             {aiAllowed ? (
-              <GroupedRow title="Draft with AI" subtitle="Pipes drafts a first version from your answers above for you to edit." trailing={busy === "ai" ? <span className="t-caption text-ink-3">Drafting</span> : undefined} onClick={busy ? undefined : startAi} />
+              <GroupedRow title="Draft with AI" subtitle="Fabric1 drafts a first version from your answers above for you to edit." trailing={busy === "ai" ? <span className="t-caption text-ink-3">Drafting</span> : undefined} onClick={busy ? undefined : startAi} />
             ) : (
               <GroupedRow
                 title="Draft with AI"
-                subtitle="On the Builder plan. Pipes drafts a first version from your answers above for you to edit."
+                subtitle="On the Builder plan. Fabric1 drafts a first version from your answers above for you to edit."
                 trailing={
                   <Button asChild variant="secondary" size="sm">
                     <Link href="/settings/billing">Upgrade</Link>

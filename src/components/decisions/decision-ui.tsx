@@ -9,7 +9,7 @@ import type { DecisionSuggestion } from "@/domain/decisions/types";
 const pct = (n?: number) => (n === undefined ? "" : `${Math.round(n * 100)}%`);
 
 /**
- * What Pipes' decision engine did on a step: chose the route itself,
+ * What Fabric1' decision engine did on a step: chose the route itself,
  * suggested one, or checked the output against doneWhen. One quiet line per
  * fact, under the step in a run's timeline.
  */
@@ -18,14 +18,14 @@ export function DecisionNotes({ step }: { step: StepRecord }): ReactNode {
   if (step.decidedBy) {
     lines.push(
       <span key="d">
-        Route chosen by Pipes <span className="tabular">({pct(step.decidedBy.confidence)} sure)</span>
+        Route chosen by Fabric1 <span className="tabular">({pct(step.decidedBy.confidence)} sure)</span>
       </span>
     );
   } else if (step.suggestion) {
     const followed = step.pipeId && step.suggestion.pipeId === step.pipeId;
     lines.push(
       <span key="s">
-        Pipes suggested “{step.suggestion.label}” <span className="tabular">({pct(step.suggestion.confidence)})</span>
+        Fabric1 suggested “{step.suggestion.label}” <span className="tabular">({pct(step.suggestion.confidence)})</span>
         {step.completedAt ? (followed ? ", and it was taken" : ", and a different route was taken") : ""}
       </span>
     );
@@ -52,13 +52,13 @@ export function DecisionNotes({ step }: { step: StepRecord }): ReactNode {
   );
 }
 
-/** Pipes' suggested route on the step being performed. The suggested route becomes the primary button. */
+/** Fabric1' suggested route on the step being performed. The suggested route becomes the primary button. */
 export function RouteSuggestion({ suggestion }: { suggestion: DecisionSuggestion }): ReactNode {
   return (
     <p className="flex items-start gap-2 rounded-lg bg-agent/10 px-3 py-2 text-[13px] text-foreground">
       <Agents animate="none" aria-hidden className="mt-[3px] size-3.5 shrink-0 text-agent" />
       <span>
-        Pipes suggests <span className="font-medium">{suggestion.label}</span> <span className="tabular text-muted-foreground">({pct(suggestion.confidence)})</span>
+        Fabric1 suggests <span className="font-medium">{suggestion.label}</span> <span className="tabular text-muted-foreground">({pct(suggestion.confidence)})</span>
         <span className="text-muted-foreground">. {suggestion.reason}</span>
       </span>
     </p>
@@ -71,7 +71,7 @@ const RISK = ["None", "Low", "Medium", "High"];
 const DECISION_LABEL: Record<string, string> = { approve: "Approve", reject: "Reject", send_back: "Send back" };
 
 /**
- * Pipes' suggestion for a person deciding an approval: what it would do, how
+ * Fabric1' suggestion for a person deciding an approval: what it would do, how
  * risky approving looks, whether the work looks complete. A suggestion only;
  * the person always decides.
  */
@@ -98,15 +98,15 @@ export function TriageSuggestion({ runId, rev }: { runId: string; rev?: number }
         <Agents animate="none" aria-hidden className="size-4 text-agent" />
         {triage.action === "suggest" && triage.choice ? (
           <span>
-            Pipes suggests <span className="font-medium">{DECISION_LABEL[triage.choice] ?? triage.choice}</span> <span className="tabular text-muted-foreground">({pct(triage.confidence)})</span>
+            Fabric1 suggests <span className="font-medium">{DECISION_LABEL[triage.choice] ?? triage.choice}</span> <span className="tabular text-muted-foreground">({pct(triage.confidence)})</span>
           </span>
         ) : (
-          <span>Pipes is not sure either way.</span>
+          <span>Fabric1 is not sure either way.</span>
         )}
         {risk ? <StatusPill role={risk === "High" ? "critical" : risk === "Medium" ? "caution" : "neutral"}>{`${risk} risk`}</StatusPill> : null}
         {triage.complete !== undefined ? <StatusPill role={triage.complete >= 0.8 ? "positive" : triage.complete <= 0.2 ? "critical" : "neutral"}>{triage.complete >= 0.8 ? "Looks complete" : triage.complete <= 0.2 ? "Looks incomplete" : "Completeness unclear"}</StatusPill> : null}
       </p>
-      <p className="text-[12px] text-muted-foreground">A suggestion only. You decide, and your decision is used to check how often Pipes is right.</p>
+      <p className="text-[12px] text-muted-foreground">A suggestion only. You decide, and your decision is used to check how often Fabric1 is right.</p>
     </div>
   );
 }

@@ -25,7 +25,6 @@ import { PlanNote } from "@/components/shell/plan-note";
 import { useBillingStatus } from "@/components/shell/use-billing-status";
 import { cn } from "@/lib/utils";
 import { MorphArrow } from "@/components/micro/morph-arrow";
-import { useSweepTo } from "@/lib/sweep";
 
 type LibraryRow = { id: string; name: string; description: string; createdAt: string; updatedAt: string; archivedAt?: string; createdBy: string; favorite: boolean; tags: string[]; lastOpenedAt?: string };
 type LibraryPayload = { rows: LibraryRow[]; recent: LibraryRow[]; favorites: LibraryRow[]; availableTags: string[] };
@@ -51,7 +50,6 @@ const ts = (value?: string) => (value ? new Date(value).getTime() : undefined);
 export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPayload }): ReactNode {
   const router = useRouter();
   // Opening a workflow you just made is a scene change, so it gets the sweep.
-  const sweepTo = useSweepTo();
   const [library, setLibrary] = useState<LibraryPayload>(initialLibrary);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("active");
@@ -110,7 +108,7 @@ export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPay
   };
   const launchTemplate = async (templateId: string) => {
     const data = await postJson(`/api/templates/${templateId}/instantiate`, {}).catch(() => null);
-    if (data?.ok) sweepTo(`/systems/${data.data.systemId}`);
+    if (data?.ok) router.push(`/systems/${data.data.systemId}`);
     else toast(apiErrorMessage(data, "That template could not be opened."));
   };
   const clearFilters = () => {
@@ -271,7 +269,7 @@ export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPay
         aiAllowed={aiAllowed}
         plan={billing?.plan}
         onClose={() => setCreateMode(null)}
-        onCreated={(systemId) => sweepTo(`/systems/${systemId}`)}
+        onCreated={(systemId) => router.push(`/systems/${systemId}`)}
       />
       <RenameDialog
         row={renameTarget}
@@ -378,8 +376,8 @@ function SystemsEmpty({ variant, onClear, onNew }: { variant: "never" | "filtere
 
 const CREATE_COPY: Record<Exclude<CreateMode, null>, { title: string; description: string; action: string }> = {
   blank: { title: "New workflow", description: "Start from an empty canvas. You can add steps, tools and approvals next.", action: "Create workflow" },
-  ai: { title: "Draft a workflow with AI", description: "Describe the workflow. Pipes drafts the steps and opens it for you to review and edit.", action: "Draft and open" },
-  import: { title: "Import a workflow", description: "Paste a pipes_schema_v1 document exported from Pipes or written by an agent.", action: "Import workflow" }
+  ai: { title: "Draft a workflow with AI", description: "Describe the workflow. Fabric1 drafts the steps and opens it for you to review and edit.", action: "Draft and open" },
+  import: { title: "Import a workflow", description: "Paste a pipes_schema_v1 document exported from Fabric1 or written by an agent.", action: "Import workflow" }
 };
 
 function CreateSystemDialog({

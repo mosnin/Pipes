@@ -91,3 +91,7 @@
   background:var(--text-primary); color:var(--surface-canvas); font-size:10px; font-weight:600;
   line-height:13px; font-variant-numeric:tabular-nums;
 }
+
+/* Empty workspace lists keep the next action above the fold. Status icons remain visible. */
+.fabric-shell .ea { display: none; }
+.fabric-shell [data-table-empty] { padding-block: var(--sizing-gap); }

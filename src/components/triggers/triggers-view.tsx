@@ -108,7 +108,7 @@ export function TriggersView({ systemId }: { systemId: string }): ReactNode {
       description={
         <>
           How runs of {editorLink} start without a person or an agent starting
-          them, and where Pipes reports what they did.
+          them, and where Fabric1 reports what they did.
         </>
       }
       actions={
@@ -268,7 +268,7 @@ function WebhookSection({
             />
             <CardFooter inset>
               <span className="t-caption text-ink-3">
-                Send the key in the x-pipes-key header. Pipes stores only its
+                Send the key in the x-pipes-key header. Fabric1 stores only its
                 hash.
               </span>
               <Button
@@ -355,7 +355,7 @@ function SchedulesSection({
       description={
         <>
           Start a run on a timetable, written as a five-field cron expression in
-          UTC. Pipes checks schedules when an operator calls{" "}
+          UTC. Fabric1 checks schedules when an operator calls{" "}
           <code className="t-mono-hash text-ink-2">
             GET /api/cron/schedules
           </code>{" "}
@@ -578,7 +578,7 @@ function OutboundSection({
   return (
     <SettingsSection
       title="Outbound events"
-      description="Pipes posts a JSON event to your endpoint when a run of this workflow changes state. Each request is signed, so your endpoint can check it came from Pipes."
+      description="Fabric1 posts a JSON event to your endpoint when a run of this workflow changes state. Each request is signed, so your endpoint can check it came from Fabric1."
       action={
         triggers ? (
           <StatusPill
@@ -710,7 +710,7 @@ function OutboundSection({
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Stop sending events?"
-        description="Pipes forgets the endpoint and its signing secret. Saving an endpoint again issues a new secret."
+        description="Fabric1 forgets the endpoint and its signing secret. Saving an endpoint again issues a new secret."
         confirmLabel="Stop sending"
         destructive
         onConfirm={async () => {

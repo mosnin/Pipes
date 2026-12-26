@@ -22,7 +22,7 @@ const DECISION_TYPES = new Set(["Decision", "Router", "Condition", "Switch", "Br
 const CONSEQUENCE_OPTIONS = [
   { value: "low", label: "Low: easy to undo" },
   { value: "medium", label: "Medium: noticeable, fixable" },
-  { value: "high", label: "High: never let Pipes decide alone" }
+  { value: "high", label: "High: never let Fabric1 decide alone" }
 ];
 
 const listOf = (text: string) => text.split(",").map((item) => item.trim()).filter(Boolean);
@@ -187,15 +187,15 @@ export function AgentStepPanel({
       {!isApproval && (isDecisionStep || spec?.doneWhen) ? (
         <div className="flex flex-col gap-3 border-t border-hairline pt-3">
           <SectionLabel>Decisions</SectionLabel>
-          <p className="t-caption text-ink-3">Let Pipes judge this step with a decision model. Every judgment is recorded and you can see how often it is right on the Decisions page.</p>
+          <p className="t-caption text-ink-3">Let Fabric1 judge this step with a decision model. Every judgment is recorded and you can see how often it is right on the Decisions page.</p>
           {isDecisionStep ? (
             <>
               <CheckRow checked={Boolean(decide.route)} onChange={(e) => setDecide({ route: e.target.checked })}>
-                Let Pipes choose the route. When decisions are live and it is sure, it takes the route itself; otherwise it suggests one to whoever works the step.
+                Let Fabric1 choose the route. When decisions are live and it is sure, it takes the route itself; otherwise it suggests one to whoever works the step.
               </CheckRow>
               {decide.route ? (
                 <>
-                  <Field label="If Pipes picks the wrong route, how bad is it?" htmlFor={`step-consequence-${nodeId}`}>
+                  <Field label="If Fabric1 picks the wrong route, how bad is it?" htmlFor={`step-consequence-${nodeId}`}>
                     <Select
                       id={`step-consequence-${nodeId}`}
                       size="sm"
@@ -222,7 +222,7 @@ export function AgentStepPanel({
       {!isApproval ? (
         <div className="flex flex-col gap-3 border-t border-hairline pt-3">
           <SectionLabel>Limits</SectionLabel>
-          <p className="t-caption text-ink-3">Rails Pipes enforces when an agent works this step. All optional.</p>
+          <p className="t-caption text-ink-3">Rails Fabric1 enforces when an agent works this step. All optional.</p>
           <Field label="Time limit in minutes" htmlFor={`step-timeout-${nodeId}`} error={timeoutInvalid ? "Use a number of minutes above 0." : undefined} hint="Counted from when the run reaches this step.">
             <Input
               id={`step-timeout-${nodeId}`}
@@ -246,7 +246,7 @@ export function AgentStepPanel({
               <Select id={`step-ontimeout-${nodeId}`} size="sm" value={rails.onTimeout ?? "failure_route"} onValueChange={(value) => setRails({ onTimeout: value as StepRails["onTimeout"] })} options={TIMEOUT_OPTIONS} />
             </Field>
           ) : null}
-          <Field label="Allowed outcomes" htmlFor={`step-outcomes-${nodeId}`} hint="Comma separated. Pipes refuses any other outcome. Leave empty to allow any.">
+          <Field label="Allowed outcomes" htmlFor={`step-outcomes-${nodeId}`} hint="Comma separated. Fabric1 refuses any other outcome. Leave empty to allow any.">
             <Input
               id={`step-outcomes-${nodeId}`}
               value={outcomesText}
@@ -281,7 +281,7 @@ export function AgentStepPanel({
               />
             </Field>
           ) : null}
-          <Field label="Cost limit per completion, in dollars" htmlFor={`step-cost-${nodeId}`} error={costInvalid ? "Use an amount above 0." : undefined} hint="Agents report what a step cost. Pipes refuses a report over this.">
+          <Field label="Cost limit per completion, in dollars" htmlFor={`step-cost-${nodeId}`} error={costInvalid ? "Use an amount above 0." : undefined} hint="Agents report what a step cost. Fabric1 refuses a report over this.">
             <Input
               id={`step-cost-${nodeId}`}
               inputMode="decimal"

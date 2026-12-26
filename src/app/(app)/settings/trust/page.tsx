@@ -20,7 +20,7 @@ async function mutate(url: string, method: "POST" | "PUT", body: unknown, fallba
     const json = await res.json().catch(() => null);
     return json?.ok ? null : apiErrorMessage(json, fallback);
   } catch {
-    return "Pipes could not be reached. Check your connection and try again.";
+    return "Fabric1 could not be reached. Check your connection and try again.";
   }
 }
 
