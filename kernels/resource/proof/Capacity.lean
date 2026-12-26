@@ -126,6 +126,21 @@ theorem feasible_iff (cap : Std.I32) (tree : Reservation) :
   · intro h
     exact ⟨v, hv, by rw [eq, bound, ite_eq_left h]; exact h.1⟩
 
+/-- A common integral divisor can shrink currency amounts for the I32
+    operation. Only the budget is rounded down. This result assumes the
+    independently checked exact total of a route, excluding skipped tasks. -/
+theorem scaled_feasible_iff (cap : Std.I32) (tree : Reservation)
+    (scale total budget : Int) (hs : 0 < scale) (hp : 0 ≤ total)
+    (ht : total = demand tree * scale) (hc : cap.val = budget / scale) :
+    (∃ v, check cap tree = ok v ∧ 0 ≤ v.val) ↔ total ≤ budget := by
+  have hn : 0 ≤ demand tree := by
+    by_contra h
+    have neg := mul_neg_of_neg_of_pos (lt_of_not_ge h) hs
+    omega
+  rw [feasible_iff, hc, and_iff_right hn, Int.le_ediv_iff_mul_le hs, ← ht]
+
+#print axioms scaled_feasible_iff
+
 #print axioms combine_exact
 #print axioms nested_exact
 #print axioms feasible_iff

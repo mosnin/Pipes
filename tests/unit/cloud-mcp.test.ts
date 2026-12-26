@@ -628,6 +628,15 @@ it("reuses pinned releases at multiple depths and returns only each instance's i
     links:[{from:"pair",to:"final",mode:"results"}]}});
   // The first report is intentionally wait-only and cannot leak through the second.
   expect(outer.structure).toEqual({instances:4,depth:2});
+  const view={version:outer.version,envelope:{budgetMicros:160,leases:3}};
+  const capacity=await rpc(token,"get_system",view);
+  expect(capacity).toMatchObject({first:1,funded:0,total:1,
+    initial:{budgetMicros:150,leases:3},reserve:{budgetMicros:300,leases:6}});
+  expect(JSON.stringify(capacity)).not.toContain("Read assigned evidence");
+  const pro=await rpc(token,"get_system",{version:outer.version,envelope:{path:1,pro:"initial"}});
+  expect(pro).toMatchObject({schema:"systems.composition.v1",nodes:{t2_a1:{requires:["t1_a1"]}}});
+  await rpc(token,"get_system",{...view,scope:""},true);
+  await rpc(token,"get_system",{version:outer.version,envelope:{pro:"initial"}},true);
   const query={version:outer.version,scope:"pair"};
   const overview=await rpc(token,"get_system",{...query,limit:1});
   expect(overview).toMatchObject({next:1,parts:[{path:"pair.one",name:"Reviewer A"}],links:[{from:"pair.one",to:"pair.two",waits:1,data:0}]});

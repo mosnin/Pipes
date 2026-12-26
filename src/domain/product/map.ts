@@ -135,7 +135,7 @@ export const platform: Capability[] = [
     description: "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
     boundary: "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
     routes: [["Combine systems", "/systems?compose=1"], ["Published versions", "/systems?library=1&state=published"]],
-    sample: "/systems?network=research", next: ["systems", "projects", "simulations", "answers", "fleet"],
+    sample: "/systems?network=research", next: ["limits", "systems", "projects", "simulations", "answers", "fleet"],
     tools: ["draft_system", "get_system", "get_project"], skills: ["nest-systems"]
   },
   {
@@ -167,6 +167,14 @@ export const platform: Capability[] = [
     boundary: "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts.",
     routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"]], next: ["replay", "schedules", "monitoring"],
     tools: ["list_loops", "get_loop", "create_loop", "propose_loop_version", "start_loop_run", "measure_loop"], skills: ["operate-a-loop"]
+  },
+  {
+    group: "Evidence", id: "limits", title: "Route limits", guide: "route-limits",
+    description: "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+    boundary: "Static estimates use declared prices and do not reserve funds, set policy or approve work.",
+    routes: [["Inspect a version", "/systems?version={version}&view=limits"], ["Choose a system", "/systems?library=1"]],
+    sample: "/systems?network=research&view=limits", next: ["composition", "simulations", "fleet", "outcomes"],
+    tools: ["get_system"], skills: ["check-project-limits"]
   },
   {
     group: "Evidence", id: "simulations", title: "Scheduling simulations", guide: "evaluate",

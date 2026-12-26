@@ -1,0 +1,28 @@
+.envelope { min-width:0; container-type:inline-size; }
+.env-head, .env-summary, .env-causes li { display:flex; align-items:center; justify-content:space-between; gap:9px; padding:11px var(--gutter); }
+.env-head { flex-wrap:wrap; }
+.env-head [data-slot="select-trigger"] { flex:1; max-width:340px; min-width:min(145px,100%); }
+.env-note, .env-conflict { padding:11px var(--gutter) 14px; font-size:12px; line-height:1.55; color:var(--text-secondary); }
+.env-head + .env-note { padding-top:0; }
+.env-note p + p, .env-conflict p { margin-top:6px; }
+.env-inputs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:0 var(--gutter) 14px; gap:10px; }
+.env-summary { justify-content:flex-start; gap:14px; border-block:1px solid var(--line-hairline); color:var(--text-secondary); font-size:12px; flex-wrap:wrap; background:var(--surface-rail); }
+.env-summary strong { color:var(--text-primary); font-weight:530; }
+.env-row { display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:9px; padding:11px var(--gutter); text-align:right; align-items:center; border-top:1px solid var(--line-hairline); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.env-row > :first-child { text-align:left; }
+.env-resources { border-bottom:1px solid var(--line-hairline); }
+.env-label { font-size:11.5px; padding-block:7px; color:var(--text-secondary); }
+.env-row[data-excess=true] > span:last-child, .env-conflict h3 { color:var(--caution-text); }
+.env-track { margin-top:5px; height:3px; max-width:124px; background:var(--surface-selected); }
+.env-track > div { height:100%; background:var(--text-secondary); }
+.env-row[data-excess=true] .env-track > div { background:var(--caution-mark); }
+.env-causes { max-height:275px; overflow:auto; }
+.env-causes li { font-variant-numeric:tabular-nums; border-bottom:1px solid var(--line-hairline); }
+.env-causes li > div { min-width:0; overflow-wrap:anywhere; }
+.env-causes button { white-space:normal; text-align:left; }
+@container (max-width:560px) {
+  .env-inputs { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .env-summary { gap:5px 11px; }
+  .env-row { font-size:11.5px; grid-template-columns:1fr repeat(3,minmax(0,1fr)); gap:4px; }
+  .env-label { font-size:11px; }
+}

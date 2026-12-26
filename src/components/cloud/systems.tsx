@@ -153,7 +153,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} hierarchy={value.hierarchy} selected={task} choose={choose}
+        <PlanGraph plan={plan} version={id} limits={params.get("view")==="limits"} hierarchy={value.hierarchy} selected={task} choose={choose}
           probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
         <Section title="Evaluation history" actions={<CloudLink className="ref" href={"/evaluations?version=" + id}>Compare</CloudLink>}>
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :

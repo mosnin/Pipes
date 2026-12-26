@@ -203,6 +203,11 @@
   "prompts": [
     {
       "arguments": [],
+      "description": "Check every reachable path at declared prices. Identify shared obligations and explain which limit fails before evaluating a release.",
+      "name": "check-project-limits"
+    },
+    {
+      "arguments": [],
       "description": "Coordinate concurrent machines, replay failures, check progress and evaluate an interlock before saving a system.",
       "name": "check-system-states"
     },
@@ -1462,6 +1467,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "envelope": {
+            "additionalProperties": {},
+            "description": "Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "full": {
             "type": "boolean"
           },

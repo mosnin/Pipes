@@ -1,6 +1,6 @@
 ---
 name: nest-systems
-version: 1.0.0
+version: 1.1.0
 description: Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.
 triggers:
   - build a system of systems
@@ -35,7 +35,7 @@ Reuse complete releases under one project policy. In Admetos, discover with `adm
 ```
 
 3. Every link holds all receiving entries until all source exits finish. Wait is the default and transfers nothing. Results mode defaults to every output and input. Narrow with send and receive arrays of local exit and entry IDs. Everyone sees the project input. Never put a private answer key there. A wait only limits the task packet. Workspace permissions still apply.
-4. Keep the combined plan within 128 tasks, 16 levels, 16 direct components per level, 32 prerequisites per task and 32 reachable routes. Merge conditional exits first. Preserve human checks. Do not raise retries beyond any source’s policy. Budget for retries across the whole project.
+4. Keep the combined plan within 128 tasks, 16 levels, 16 direct components per level, 32 prerequisites per task and 32 reachable routes. Merge conditional exits first. Preserve human checks. Do not raise retries beyond any source’s policy. Budget for retries across the whole project with the check-project-limits skill.
 5. Read the draft root with `get_system`. Recurse only where needed by passing a returned path as scope. Use limit and the returned next value as offset. Run `evaluate_system` on the combined version, inspect `get_evaluation` and tell a human which version and report to review. Simulations do not grade answer quality.
 6. For ongoing work use `get_project` with project and scope. Inspect charges, attempt counts and reported usage for one path. Each ancestor already includes its descendants. Never add the same work twice.
 

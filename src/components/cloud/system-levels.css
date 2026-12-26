@@ -43,7 +43,7 @@ button.sys-entry:hover { background:var(--state-hover); }
 .sys-edge > div { min-width:0; }
 .sys-edge > small { flex:none; }
 .sys-matrix { max-height:60dvh; padding:4px var(--gutter) 10px; }
-.sys-matrix-grid { --sys-label:clamp(120px,30cqw,230px); display:grid; grid-auto-rows:26px; gap:1px; width:max-content; border:1px solid var(--line-border); background-color:var(--surface-canvas);
+.sys-matrix-grid { --sys-label:clamp(165px,40cqw,230px); display:grid; grid-auto-rows:26px; gap:1px; width:max-content; border:1px solid var(--line-border); background-color:var(--surface-canvas);
   background-image:linear-gradient(to right,var(--line-hairline) 1px,transparent 1px),linear-gradient(to bottom,var(--line-hairline) 1px,transparent 1px);
   background-position:var(--sys-label) 26px; background-size:27px 27px; }
 .sys-corner,.sys-col,.sys-target,.sys-cell,.sys-diagonal { font-size:11.5px; background:var(--surface-canvas); color:var(--text-secondary); min-width:0; }

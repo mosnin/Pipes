@@ -47,7 +47,7 @@ if [ "${FETCH_MATHLIB:-1}" = 1 ]; then
 fi
 lake build FabricCapacity.Funs
 lake env lean -DwarningAsError=true Capacity.lean | tee "$tmp/proof.log"
-for t in combine_exact nested_exact feasible_iff; do
+for t in combine_exact nested_exact feasible_iff scaled_feasible_iff; do
   grep -Fxq "'Fabric1.$t' depends on axioms: [propext, Classical.choice, Quot.sound]" "$tmp/proof.log"
 done
 node "$here/artifact.mjs" "$tmp/fold.wasm" "$@"

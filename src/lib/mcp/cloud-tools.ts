@@ -17,6 +17,7 @@ import { invalid, parse, policySchema } from "@/domain/cloud/plan";
 import { bindImport, portable, prepareImport } from "@/domain/cloud/exchange";
 import { operateProcess, operateSchema } from "@/domain/cloud/operate";
 import { usageSchema } from "@/domain/cloud/runtime";
+import { inspectEnvelope } from "@/domain/cloud/envelope";
 import { projects, type ProjectInfo } from "@/domain/cloud/projects";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
 import { RunError } from "@/domain/runs/engine";
@@ -100,9 +101,13 @@ export const CLOUD_TOOLS: McpTool[] = [
         more: matching.length > limit || rows.length === 150 };
     }),
   tool("get_system", "Read a system", "Read a plan and pins. Use scope (empty for root) to inspect one level and ports, offset for more. Or choose full, portable or Operate.",
-    "systems:read", { version, scope,offset,limit, full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, scope,offset,limit,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+    "systems:read", { version, scope,offset,limit, envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
+    async ({ version, scope,offset,limit,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
+      if(envelope!==undefined) {
+        if(scope!==undefined || offset!==undefined || limit!==undefined || operate || transfer || full) invalid("Use envelope on its own.");
+        return inspectEnvelope(v.plan,v.hierarchy,v.id,envelope);
+      }
       if(scope!==undefined) {
         if(operate || transfer || full) invalid("Use scope on its own.");
         return level(v.plan,v.hierarchy,scope,offset,limit);

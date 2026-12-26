@@ -83,6 +83,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Workflow runs](https://docs.admetos.si/pipes/run) | `/runs` | An active performer supplies the work. Approvals pause execution until a person decides. |
 | Execution | [Approvals and recovery](https://docs.admetos.si/pipes/approvals) | `/approvals` | Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent. |
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
+| Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
 | Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
@@ -118,19 +119,20 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 50,459 | 11,978 | 11,757 |
+| All 67 tools | 50,651 | 12,025 | 11,803 |
 | Worker | 5,212 | 1,258 | 1,223 |
-| Designer | 14,738 | 3,626 | 3,539 |
+| Designer | 14,930 | 3,673 | 3,585 |
 | Studio | 7,456 | 1,828 | 1,780 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.7% and worker discovery saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.8% and worker discovery saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
 - [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 22 nodes, seven flows and 12 operations. All 57 structure, recovery, handoff and contradiction checks detected their test mutations. The owner decision is pending. These checks concern the blueprint.
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
+- [Route limits](route-limits.md) compare initial and full exposure per path. The [Systems Pro cross-check](review/obligations.json) matched all 512 independently verified cases, including shared prerequisites and commitments that only exceed the limit together.
 - [Nested fleet](review/hierarchy.json) tested 128 tasks from 48 instances in 4,096 synthetic runs. The chosen policy passed 244 of 256 held-out trials. The same cases gave 32 passes with only enough budget for one attempt per task. All 16 barriers withheld the upstream answer in a separate runtime exercise.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
 - [Test-only access](test-access.md) lets a reviewer authorize bounded answer tests while keeping ordinary launches closed.

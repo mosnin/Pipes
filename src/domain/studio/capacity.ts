@@ -101,3 +101,33 @@ export function capacity(a: Assembly, settings: Record<string, number> = {}): De
     };
   });
 }
+
+/** Check an inclusive sum without losing micro-units to the I32 ABI.
+ * When a common divisor exists the charges are exact multiples. Only the
+ * nonnegative limit is rounded down. Large irreducible numbers stay in JS.
+ * No input data or module comes from the surrounding network. */
+export function reserveTotal(amounts: number[], limit: number) {
+  const valid = (n: number) => Number.isSafeInteger(n) && n >= 0;
+  if (!valid(limit) || !amounts.every(valid)) fail("Reservations need nonnegative integer amounts.");
+  const total = amounts.reduce((sum, item) => sum + item, 0);
+  if (!valid(total)) fail("Reservation total exceeds the exact integer range.");
+  const fits = total <= limit;
+  function gcd(a: number, b: number) {
+    while (b) [a, b] = [b, a % b];
+    return a;
+  }
+  const scale = amounts.reduce(gcd, 0) || 1;
+  // Integer division stays exact even arbitrarily close to the next unit.
+  const cap = Number(BigInt(limit) / BigInt(scale));
+  const compiled = embedded();
+  if (!compiled || cap > MAX_QUANTITY || amounts.some(x => x / scale > MAX_QUANTITY))
+    return { total, limit, fits, engine:"typescript" as const, scale:1 };
+  let bounded = 0;
+  for (const value of amounts) {
+    const leaf = value / scale;
+    if (!valid(leaf) || leaf * scale !== value) fail("Invalid scale for reservation.");
+    bounded = compiled(cap, bounded, leaf, 0);
+  }
+  if (bounded !== (fits ? total / scale : -1)) fail("Project capacity checks disagree.");
+  return { total, limit, fits, engine:"pion-wasm" as const, scale };
+}
