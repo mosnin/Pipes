@@ -72,6 +72,9 @@ export function Outcomes({ version }: { version: Version }) {
         {" "}Review rates only describe graded results. Repeated inputs and reviewer selection can bias them.
         {data.canceledCostMicros > 0 && " Canceled spend " + cost(data.canceledCostMicros) + "."}
         {data.unresolvedMicros > 0 && " Unsettled reservations " + cost(data.unresolvedMicros) + "."}</Quiet>
+      {data.calibration && <Quiet>Completion forecast gap {(data.calibration.absoluteGap * 100).toFixed(1)} percentage points across {data.calibration.n} projects.
+        {" "}Brier score {data.calibration.brier.toFixed(3)}. Lower is better.</Quiet>}
+      {version.state === "published" && <div className="cloud-bar"><CloudLink className="ref" href={"/evaluations?view=schedule&version=" + version.id}>Compare task priorities</CloudLink></div>}
       {!!data.usage?.receipts && <Quiet>Worker reports cover {data.usage.receipts} of {data.attempts} task attempts.
         {" "}{data.usage.inputTokens.toLocaleString()} input tokens · {(data.usage.cachedTokens ?? 0).toLocaleString()} cached · {data.usage.outputTokens.toLocaleString()} output.
         {" "}Cached tokens are included in the input count.</Quiet>}

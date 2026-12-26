@@ -228,3 +228,18 @@
 .cloud-setting small { display:block; margin-top:3px; max-width:540px; color:var(--text-secondary); font-size:12px; line-height:1.5; }
 .cloud-setting + .cloud-setting, .cloud-thresholds + .cloud-setting { border-top:1px solid var(--line-hairline); }
 .cloud-thresholds { display:grid; grid-template-columns: repeat(auto-fit,minmax(min(158px,100%),1fr)); gap:12px; max-width:425px; padding:0 0 16px; }
+
+.schedule-chart td:nth-child(2) { width:38%; min-width:155px; }
+.schedule-bars { display:grid; gap:3px; background:var(--surface-rail); }
+.schedule-bars i { display:block; min-width:1px; height:5px; background:var(--text-tertiary); border-radius:2px; }
+.schedule-bars i + i { background:var(--text-primary); }
+
+.schedule-small { display:none; }
+@container (max-width: 640px) {
+  .cloud-modes[aria-label="Evidence"] { width:100%; display:grid; grid-template-columns:repeat(2,1fr); }
+  .cloud-modes[aria-label="Evidence"] button { min-height:31px; justify-content:center; }
+  .schedule-small { display:block; }
+  .cloud-table :is(.schedule-chart,.schedule-comparison) :is(td,th):nth-child(n+3) { display:none; }
+  .cloud-table :is(.schedule-chart,.schedule-comparison) :is(td,th) { white-space:normal; }
+  .cloud-table .schedule-chart td:nth-child(2) { width:43%; min-width:110px; }
+}

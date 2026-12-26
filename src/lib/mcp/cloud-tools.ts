@@ -110,8 +110,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       const result = await versions.report(ctx, report);
       return full ? result : scorecard(result);
     }),
-  tool("measure_system", "Measure observed outcomes", "Completion, timing, token usage, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
-    "runs:read", { version, limit }, async ({ version, limit }, { ctx, repos }) => {
+  tool("measure_system", "Measure observed outcomes", "Latest 150 closed projects. Costs, tokens, grades and retries. Set replay to compare read-only schedules and obtain a candidate snapshot. Replay needs explicit systems:read and runs:read.",
+    "runs:read", { version, limit, replay: z.boolean().optional() }, async ({ version, limit, replay }, { ctx, repos, versions }) => {
+      if (replay) {
+        const { test, ...study } = await versions.learning(ctx, version);
+        if (!test) return study;
+        const { weights, holdout, fit, rule } = test;
+        return { ...study, rule, train: fit.n, holdout, weights: weights.slice(0, limit ?? 5) };
+      }
       const { tasks, ...summary } = await evidence(repos, ctx, version);
       return { ...summary, taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
@@ -127,9 +133,11 @@ export const CLOUD_TOOLS: McpTool[] = [
       const { trials, ...summary } = result;
       return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
     }),
-  tool("refine_system", "Confirm a candidate", "Use a qualifying evaluation to draft the selected policy and test again on a fresh seed. A person publishes.",
-    "systems:write", { report: id }, async ({ report }, { ctx, versions }) => {
-      const result = await versions.refine(ctx, report);
+  tool("refine_system", "Confirm a candidate", "Draft and retest. Supply a report for policy changes or version and snapshot from measure_system replay for task priorities (also needs runs:read and systems:read). Human release.",
+    "systems:write", { report: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
+    async ({ report, version, snapshot }, { ctx, versions }) => {
+      if (report ? version || snapshot : !version || !snapshot) invalid("Send one report or a version and snapshot together.");
+      const result = report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
       return { version: result.version.id, state: result.version.state, evaluation: result.evaluation };
     }),
   tool("list_projects", "List projects", "Recent projects with counts. Use project_queue to dispatch work.",

@@ -9,6 +9,8 @@ import { drainSoon } from "@/lib/admetos/events";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { outcomes } from "./window";
+import { learn, replayCheck, type ReplayOrigin } from "./learning";
 import { evaluate, MODEL_VERSION, objectives } from "./evaluation";
 import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
@@ -76,7 +78,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study }) {
+    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study; replay?: ReplayOrigin }) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -106,7 +108,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
@@ -149,6 +151,31 @@ export function catalog({ repos, runs, now }: Runtime) {
     return { version: versionInfo(next), evaluation: reportInfo(assessment), study: proposal.study };
   }
 
+  async function replay(ctx: AppContext, id: string) {
+    authorize(ctx);
+    authorize(ctx, "workflows.view", "runs:read");
+    // Preserve legacy systems:write delegation elsewhere. Reading traces to learn weights requires explicit data scopes.
+    if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
+      throw new RunError("not_allowed", "Schedule replay needs explicit runs:read and systems:read grants.");
+    }
+    const source = await version(ctx, id);
+    const { rows, more } = await outcomes(repos, ctx, id);
+    const { study, proposal } = await learn(source, rows, more);
+    return { source, study, proposal };
+  }
+
+  async function reprioritize(ctx: AppContext, id: string, snapshot: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const { source, study, proposal } = await replay(ctx, id);
+    if (!proposal || !study.origin || study.origin.snapshot !== snapshot) {
+      throw conflict("This replay has changed or no longer qualifies. Check the latest timings.");
+    }
+    const next = await draft(ctx, { plan: proposal, parent: source.id },
+      { pins: source.pins, sources: source.sources, replay: study.origin });
+    const confirmation = await evaluateVersion(ctx, next.id, replayCheck(snapshot));
+    return { version: versionInfo(next), evaluation: reportInfo(confirmation) };
+  }
+
   async function refine(ctx: AppContext, evaluationId: string) {
     authorize(ctx, "workflows.edit", "systems:write");
     const run = await report(ctx, evaluationId);
@@ -171,6 +198,12 @@ export function catalog({ repos, runs, now }: Runtime) {
     if (previous.state === state) return versionInfo(previous);
     if (state === "published") {
       if (!evaluationId) invalid("Choose an evaluation for this version.");
+      if (previous.replay) {
+        const { study, proposal } = await replay(ctx, previous.replay.source);
+        if (!proposal || !study.origin || canonicalJson(proposal) !== canonicalJson(previous.plan)) {
+          throw new RunError("release_gate", "The latest outcomes no longer support these priorities. Run a new schedule replay.");
+        }
+      }
       const run = await report(ctx, evaluationId);
       // Control measures this exact version. A better proposed policy needs its own version and fresh check.
       if (run.version !== id || run.report.control.interval.lower < previous.plan.policy.target || !run.report.control.passed) {
@@ -191,7 +224,8 @@ export function catalog({ repos, runs, now }: Runtime) {
     return versionInfo(data);
   }
 
-  return { draft, design, evaluateVersion, refine, review,
+  return { draft, design, evaluateVersion, refine, review, reprioritize,
+    async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
     async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },
     async pin(ctx: AppContext, release: Version, workflowId: string) {

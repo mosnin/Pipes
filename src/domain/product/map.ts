@@ -118,10 +118,17 @@ export const platform: Capability[] = [
     skills: ["evaluate-a-system", "review-a-run"]
   },
   {
+    group: "Evidence", id: "priorities", title: "Schedule replay", guide: "schedule-replay",
+    description: "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+    boundary: "Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks.",
+    routes: [["Schedule replay", "/evaluations?view=schedule"]], sample: "/evaluations?view=schedule", next: ["outcomes", "simulations", "answers"],
+    tools: ["measure_system", "refine_system", "get_evaluation", "get_system"], skills: ["replay-a-schedule"]
+  },
+  {
     group: "Evidence", id: "outcomes", title: "Observed outcomes", guide: "outcomes",
     description: "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
     boundary: "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown.",
-    routes: [["Published versions", "/systems"], ["Project reports", "/projects"]], sample: "/systems", next: ["systems", "answers", "monitoring"],
+    routes: [["Published versions", "/systems"], ["Project reports", "/projects"]], sample: "/systems", next: ["systems", "answers", "priorities", "monitoring"],
     tools: ["measure_system", "measure_loop"], skills: ["evaluate-a-system", "review-a-run"]
   },
   {

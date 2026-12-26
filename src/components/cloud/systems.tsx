@@ -12,6 +12,7 @@ import { useAction, useCloud, useRecord } from "./data";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
+import { ReplaySource } from "./schedule-replay";
 import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
@@ -126,6 +127,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
+        <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
         <PlanGraph plan={plan} selected={task} choose={choose} />
@@ -148,7 +150,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         {picked ? <>
           <TaskDetail task={picked} />
           <Facts values={[[ "Requires", picked.needs.join(", ") || "Nothing" ], [ "Cost limit", cost(picked.costMicros) ],
-            [ "Expected duration", duration(picked.durationMs) ], [ "Failure assumption", percent(picked.failureRate) ]]} />
+            [ "Expected duration", duration(picked.durationMs) ], [ "Queue weight", duration(picked.priorityMs ?? picked.durationMs) ], [ "Failure assumption", percent(picked.failureRate) ]]} />
           <Action onClick={() => choose("")}>Back to version</Action>
         </> : <>
           <h2>Execution policy</h2>

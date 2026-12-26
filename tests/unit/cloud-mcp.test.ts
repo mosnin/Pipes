@@ -243,3 +243,40 @@ it("dispatches an isolated parallel wave through the real MCP service, replaying
   expect((await call()).ready).not.toContain(project);
   expect(await rpc(token, "get_project", { project })).toMatchObject({ completed: 2, reviews: ["Gate"], spent: 400 });
 }, 20000);
+
+it("minimizes schedule evidence and checks explicit scopes and snapshot binding over MCP", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { createSample } = await import("@/app/preview/sample");
+  const { examplePlan } = await import("@/app/preview/replay-example");
+  const { outcomeOf } = await import("@/domain/cloud/evidence");
+  const { OUTCOME_KIND } = await import("@/domain/cloud/kinds");
+  const versions = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  const plan = await versions.draft(ctx, { plan: examplePlan });
+  const version = plan.id;
+  const score = await versions.evaluateVersion(ctx, version, { trials: 256 });
+  await versions.review(ctx, version, "publish", score.id);
+  const sample = createSample();
+  const id = sample.exampleReplay();
+  for (const info of sample.snapshot().projects.filter((p) => p.version === id)) {
+    const detail = await sample.read("/?project=" + info.id) as { project: import("@/domain/cloud/runtime").Project };
+    await repos.documents.commit({ put: { workspaceId: ctx.workspaceId, refId: version, id: info.id, kind: OUTCOME_KIND,
+      expectedRev: -1, data: outcomeOf(detail.project, examplePlan) } });
+  }
+  const restricted = await services.protocol.createToken(ctx, { name: "Drafts", capabilities: ["systems:write"] });
+  const measure = { version, replay: true, limit: 1 };
+  await rpc(restricted.secret, "measure_system", measure, true);
+  const result = await rpc(token, "measure_system", measure);
+  expect(result).toMatchObject({ state: "candidate", train: 16, holdout: { n: 8, faster: 8 } });
+  expect(result.weights).toHaveLength(1);
+  expect(JSON.stringify(result)).not.toMatch(/Simulated incident|Sample receipt|sample-A/);
+  const request = { version, snapshot: result.origin.snapshot };
+  await rpc(restricted.secret, "refine_system", request, true);
+  await rpc(token, "refine_system", { ...request, report: score.id }, true);
+  await rpc(token, "refine_system", { version }, true);
+  await rpc(token, "refine_system", { ...request, snapshot: "a".repeat(64) }, true);
+  const draft = await rpc(token, "refine_system", request);
+  expect(draft.state).toEqual("draft");
+  expect(draft.evaluation.version).toEqual(draft.version);
+  await versions.review(ctx, draft.version, "publish", draft.evaluation.id);
+  expect((await versions.version(ctx, draft.version)).state).toEqual("published");
+});

@@ -22,6 +22,8 @@ const taskSchema = z.strictObject({
   effect: z.enum(["read", "external"]).default("read"),
   costMicros: money.default(10_000),
   durationMs: count(86_400_000).default(30_000),
+  /** Only a scheduling weight. A learned queue must never rewrite a release forecast. */
+  priorityMs: count(86_400_000).optional(),
   failureRate: z.number().min(0).max(1).default(0.05),
   skills: z.array(text(96)).max(8).default([])
 });
@@ -108,7 +110,7 @@ export function rankTasks(plan: Plan) {
   const children = dependents(plan);
   const depth = new Map<string, number>();
   for (const task of [...plan.tasks].reverse()) {
-    depth.set(task.id, task.durationMs + Math.max(0, ...children.get(task.id)!.map((child) => depth.get(child.id)!)));
+    depth.set(task.id, (task.priorityMs ?? task.durationMs) + Math.max(0, ...children.get(task.id)!.map((child) => depth.get(child.id)!)));
   }
   return depth;
 }

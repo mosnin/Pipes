@@ -25,8 +25,18 @@ and then the procedure). The skills themselves are written for Pipes.
 | `review-a-run` | Checking a finished run against each finish line. |
 | `design-a-workflow` | Drafting a workflow from a template. |
 | `write-step-instructions` | Instructions and finish lines a newcomer can follow and a reviewer can check. |
+| `compose-a-system` | Compare graph structures from a goal and reuse published components. |
+| `evaluate-a-system` | Compare scheduler policies and check reliability and cost. |
+| `replay-a-schedule` | Test a read-only queue against recent projects and propose revised priorities. |
+| `test-system-answers` | Run a bounded, paired comparison of outputs. |
+| `work-a-project` | Claim a lease, execute the assignment and report usage. |
+| `trace-a-project` | Inspect the relevant graph and investigate a bottleneck. |
+| `operate-a-loop` | Propose, measure and revise a version in a learning loop. |
 
 ## How agents get them
+
+The [agent kit](../integrations/fabric1/README.md) bundles these instructions with a small stdio and command-line client. Fetch it from `/api/skills?kit=agent` on a deployment of this release. The kit contains no credentials.
+
 
 - **MCP tools.** `list_skills` returns names, descriptions, triggers and the
   tools each uses. `get_skill { name }` returns the procedure. Both need only

@@ -1,5 +1,22 @@
 # Connecting agents over MCP
 
+## Fabric1 systems cloud
+
+The [client kit](../integrations/fabric1/README.md) supports direct MCP and the Admetos gateway. Confirm the deployment advertises the tools you need. A client can request `?profile=guide`, `?profile=designer` or `?profile=worker` for smaller discovery. The profile filters the list. Identity, installation, capabilities and workspace membership govern every operation.
+
+| Job | Tools to request |
+| --- | --- |
+| Discover | `get_product_map`, `get_skill`, `list_skills` |
+| Inspect and build | `list_systems`, `get_system`, `design_system`, `draft_system` |
+| Compare policies | `evaluate_system`, `get_evaluation`, `refine_system` |
+| Dispatch | `list_projects`, `launch_project`, `project_queue`, `get_project`, `work_project` |
+| Test answers | `register_benchmark`, `launch_trials`, `get_benchmark` |
+| Learn and inspect | `measure_system`, `get_work_graph`, `refine_system` |
+
+For [schedule replay](product/schedule-replay.md), pass `version` and `replay: true` to `measure_system`. Use the returned `origin.snapshot` with `version` in `refine_system` for a fresh draft and simulation. For a policy comparison continue to send only the original `report`. Both procedures leave publication to a person.
+
+## Workflow connection
+
 Pipes runs a Model Context Protocol server at:
 
 ```

@@ -11,6 +11,7 @@ import type { Goal, Study } from "@/domain/cloud/synthesis";
 import type { EvalOptions } from "@/domain/cloud/evaluation";
 import type { Command } from "@/domain/cloud/runtime";
 import type { BenchmarkSpec, BenchmarkInfo, BenchmarkResult } from "@/domain/cloud/benchmark";
+import type { Learning } from "@/domain/cloud/learning";
 import type { Evidence } from "@/domain/cloud/evidence";
 import type { Overview } from "@/domain/cloud/overview";
 import { isCloudKey } from "@/components/shell/activity";
@@ -28,6 +29,7 @@ export type Operations = {
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
   review: [ { version: string; decision: "publish" | "retire"; report?: string }, VersionInfo ];
+  reprioritize: [ { version: string; snapshot: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   refine: [ { report: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   launch: [ { version: string; input: string }, ProjectInfo ];
   command: [ { project: string; command: Command }, Awaited<ReturnType<ReturnType<typeof projects>["execute"]>> ];
@@ -37,6 +39,8 @@ export type RequestBody = { [K in Action]: { action: K; key?: string } & Operati
 
 export type Transport = {
   guest: boolean;
+  sampleReplay?: string;
+  exampleReplay?: () => Promise<string>;
   exampleBenchmark?: () => Promise<string>;
   route: string;
   params: URLSearchParams;
@@ -71,7 +75,7 @@ export function CloudLink({ href, children, ...props }: ComponentProps<"a"> & { 
   return guest ? <a href={"#" + href} {...props}>{children}</a> : <Link href={href} prefetch={false} {...props}>{children}</Link>;
 }
 
-type Answers = { benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
+type Answers = { learning: Learning; benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
 export function useRecord<K extends keyof Answers>(kind: K, id = "") {
   const { guest, read } = useCloud();
   const url = kind === "overview" ? "/api/cloud" : kind === "benchmarks" ? "/api/cloud?benchmarks" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;

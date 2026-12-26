@@ -1,4 +1,5 @@
 import { testable } from "./benchmark";
+import type { ReplayOrigin } from "./learning";
 import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
@@ -6,7 +7,7 @@ import { status, type Project, type Change } from "./runtime";
 
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
-  id: string; plan: Plan; pins: Record<string, string>; parent?: string; study?: Study; sources?: string[];
+  id: string; plan: Plan; pins: Record<string, string>; parent?: string; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "published" | "retired"; rev: number;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
 };

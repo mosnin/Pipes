@@ -227,6 +227,11 @@
     },
     {
       "arguments": [],
+      "description": "Compare read-only task priorities against completed projects and retest a qualifying draft.",
+      "name": "replay-a-schedule"
+    },
+    {
+      "arguments": [],
       "description": "Complete a step with an output the next step can use, notes a person can read, and nothing that will be refused.",
       "name": "report-a-step"
     },
@@ -1545,7 +1550,7 @@
       "name": "measure_loop"
     },
     {
-      "description": "Completion, timing, token usage, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
+      "description": "Latest 150 closed projects. Costs, tokens, grades and retries. Set replay to compare read-only schedules and obtain a candidate snapshot. Replay needs explicit systems:read and runs:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1553,6 +1558,9 @@
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
+          },
+          "replay": {
+            "type": "boolean"
           },
           "version": {
             "pattern": "^bp_[0-9a-f]{32}$",
@@ -1612,18 +1620,24 @@
       "name": "propose_loop_version"
     },
     {
-      "description": "Use a qualifying evaluation to draft the selected policy and test again on a fresh seed. A person publishes.",
+      "description": "Draft and retest. Supply a report for policy changes or version and snapshot from measure_system replay for task priorities (also needs runs:read and systems:read). Human release.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "report": {
             "pattern": "^[a-z]+_[0-9a-f]{32}$",
             "type": "string"
+          },
+          "snapshot": {
+            "pattern": "^[0-9a-f]{64}$",
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
           }
         },
-        "required": [
-          "report"
-        ],
+        "required": [],
         "type": "object"
       },
       "name": "refine_system"

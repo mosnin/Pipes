@@ -1,3 +1,4 @@
+import { expectedCalibrationError } from "@/domain/evals/calibration";
 import { wilson } from "@/domain/evals/estimators";
 import { capacity, combineMeters, type Project } from "./runtime";
 import type { Plan } from "./plan";
@@ -57,10 +58,16 @@ export function measure(v: Version, rows: Outcome[], forecast?: Report, more = f
   }).sort((a, b) => b.failed - a.failed || b.retried - a.retried || b.costMicros - a.costMicros);
   const published = forecast && forecast.id === v.evaluationId && forecast.version === v.id ? forecast.report.control : null;
   const reliability = rate(completed.length, closed.length);
+  // One released forecast for all projects. Splitting identical forecasts into bins by outcome creates false error.
+  const predictions = published ? closed.map((r) => ({ p: published.interval.estimate, y: Number(r.state === "completed") })) : [];
+  const calibration = predictions.length ? {
+    n: predictions.length, absoluteGap: expectedCalibrationError(predictions, 1).ece,
+    brier: predictions.reduce((sum, x) => sum + (x.p - x.y) ** 2, 0) / predictions.length
+  } : null;
   return {
     version: v.id, projects: rows.length, more, canceled: rows.filter((r) => r.state === "canceled").length,
     completed: completed.length, failed: closed.length - completed.length,
-    reliability, p50Ms: quantile(closed.map((r) => r.elapsedMs), 0.5), p95Ms: quantile(closed.map((r) => r.elapsedMs), 0.95),
+    reliability, calibration, p50Ms: quantile(closed.map((r) => r.elapsedMs), 0.5), p95Ms: quantile(closed.map((r) => r.elapsedMs), 0.95),
     usage: combineMeters(...tasks.map((s) => s.usage)),
     attempts: closed.reduce((n, r) => n + r.tasks.reduce((a, t) => a + t.attempt, 0), 0),
     costMicros: spent, meanCostMicros: closed.length ? Math.round(spent / closed.length) : null,

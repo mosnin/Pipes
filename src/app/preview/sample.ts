@@ -1,5 +1,7 @@
 import { assignment, benchmarkResult, observeTrial, prepareBenchmark, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
 import type { RequestBody } from "@/components/cloud/data";
+import { examplePlan, incidentSeries } from "./replay-example";
+import { learn, replayCheck } from "@/domain/cloud/learning";
 import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
@@ -46,6 +48,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   const suites = new Map<string, Benchmark>();
   const classifiers = new Map<string, (input: string) => string>();
   let example: string | undefined;
+  let incidentVersion: string | undefined;
+  const replayed = new Map<string, { version: string; report: string }>();
   const versions = new Map<string, Version>();
   const reports = new Map<string, Report>();
   const projects = new Map<string, Project>();
@@ -89,10 +93,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const event = { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: actor.id, actorType: actor.type, changes, state: p.state };
     log.set(p.id, [event, ...log.get(p.id) ?? []].slice(0, 120));
   }
-  function launch(id: string, input: string, trial?: Trial) {
+  function launch(id: string, input: string, trial?: Trial, at = Date.now()) {
     const v = version(id);
     if (v.state !== "published") throw new Error("Publish the version first.");
-    const at = Date.now();
     const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan });
     if (trial) {
       p.trial = trial;
@@ -101,10 +104,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     record(p, person, [{ type: "started" }]);
     return projectInfo(p, v.plan, at);
   }
-  function execute(id: string, command: unknown, actor = person) {
+  function execute(id: string, command: unknown, actor = person, at = Date.now()) {
     const p = structuredClone(project(id));
     const plan = version(p.version).plan;
-    const at = Date.now();
     const context = { actor, plan, at };
     const cmd = commandSchema.parse(command);
     const changes = advanceClock(p, context);
@@ -174,6 +176,29 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     }
     return { benchmark, items };
   }
+  function exampleReplay() {
+    if (incidentVersion && version(incidentVersion).state === "published") return incidentVersion;
+    const v = draft(examplePlan);
+    const start = Date.now();
+    v.createdAt = start - 7600000;
+    const grade = test(v.id, { trials: 256, seed: 63 });
+    grade.createdAt = v.createdAt + 1000;
+    review(v.id, "publish", grade.id);
+    version(v.id).reviewedAt = v.createdAt + 2000;
+    incidentSeries((index, at) => launch(v.id, "Simulated incident " + index, undefined, at).id, execute, start);
+    incidentVersion = v.id;
+    return v.id;
+  }
+  function outcomes(v: Version) {
+    const rows = newest(projects).filter((p) => !p.trial && p.version === v.id && !["running", "paused"].includes(p.state))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    return { outcomes: rows.slice(0, 150).map((p) => outcomeOf(p, v.plan)), more: rows.length > 150 };
+  }
+  function replay(id: string) {
+    const v = version(id);
+    const rows = outcomes(v);
+    return learn(v, rows.outcomes, rows.more);
+  }
   function exampleBenchmark() {
     if (example) return example;
     function classifier(name: string, instructions: string, classify: (s: string) => string) {
@@ -228,7 +253,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       workflows: [{ id: sampleSystemId, name: workflow.read().name, updatedAt: workflow.read().updatedAt }]
     };
   }
-  function write(body: RequestBody): unknown {
+  async function write(body: RequestBody): Promise<unknown> {
     switch (body.action) {
       case "register": return register(body.spec);
       case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
@@ -242,7 +267,26 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       }
       case "draft": return draft(body.plan, body.parent);
       case "evaluate": return test(body.version, body.options);
-      case "review": return review(body.version, body.decision, body.report);
+      case "review": {
+        const v = version(body.version);
+        if (body.decision === "publish" && v.replay) {
+          const result = await replay(v.replay.source);
+          if (JSON.stringify(result.proposal?.tasks.map((t) => t.priorityMs)) !== JSON.stringify(v.plan.tasks.map((t) => t.priorityMs)))
+            throw new Error("The latest projects no longer support this schedule.");
+        }
+        return review(body.version, body.decision, body.report);
+      }
+      case "reprioritize": {
+        const { study, proposal } = await replay(body.version);
+        if (!study.origin || study.origin.snapshot !== body.snapshot || !proposal) throw new Error("Refresh the schedule replay.");
+        const existing = replayed.get(body.snapshot);
+        if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
+        const next = draft(proposal, body.version);
+        next.replay = study.origin;
+        const grade = test(next.id, replayCheck(body.snapshot));
+        replayed.set(body.snapshot, { version: next.id, report: grade.id });
+        return { version: versionInfo(next), evaluation: reportInfo(grade) };
+      }
       case "launch": return launch(body.version, body.input);
       case "command": return execute(body.project, body.command);
       case "refine": {
@@ -257,7 +301,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     }
   }
   return {
-    team, snapshot, exampleBenchmark, simulate, workflow, simulation: (id: string) => runs.get(id),
+    get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
+    team, snapshot, exampleReplay, exampleBenchmark, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
@@ -268,11 +313,11 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       }
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
+      if (q.has("learning")) return (await replay(q.get("learning")!)).study;
       if (q.has("evidence")) {
         const v = version(q.get("evidence")!);
-        const rows = newest(projects).filter((p) => !p.trial && p.version === v.id && !["running", "paused"].includes(p.state))
-          .sort((a, b) => b.updatedAt - a.updatedAt);
-        return measure(v, rows.slice(0, 150).map((p) => outcomeOf(p, v.plan)), v.evaluationId ? report(v.evaluationId) : undefined, rows.length > 150);
+        const rows = outcomes(v);
+        return measure(v, rows.outcomes, v.evaluationId ? report(v.evaluationId) : undefined, rows.more);
       }
       if (q.has("project")) {
         const p = project(q.get("project")!);
@@ -283,7 +328,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     },
     async write(body: RequestBody) {
       if (body.key && requests.has(body.key)) return requests.get(body.key);
-      const value = write(body);
+      const value = await write(body);
       if (body.key) requests.set(body.key, value);
       return value;
     }

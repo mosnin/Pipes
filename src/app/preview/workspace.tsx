@@ -92,6 +92,13 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
   const page = paths.find((href) => path === href || (href === "/projects" && path.startsWith("/projects/"))) ?? "/dashboard";
   const route = page === "/dashboard" ? page : path;
   const transport: Transport = { actor: "guest", guest: true, route, params: new URLSearchParams(query), go,
+    get sampleReplay() { return sample().sampleReplay; },
+    exampleReplay: async () => {
+      const id = sample().exampleReplay();
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+      return id;
+    },
     exampleBenchmark: async () => {
       const id = sample().exampleBenchmark();
       chime(PlayCircle);

@@ -1,3 +1,4 @@
+import { recent, outcomes } from "./window";
 import { activityFeed, type Activity } from "./activity";
 import { eligible } from "@/lib/convex/workOffers";
 import type { Loop } from "@/domain/loops/types";
@@ -6,31 +7,24 @@ import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { ALERTS, WIDTH, HISTORY } from "./metrics";
-import { measure, type Outcome } from "./evidence";
+import { measure } from "./evidence";
 import { authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
 import type { BenchmarkInfo } from "./benchmark";
-import { BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, OUTCOME_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
 
 export async function evidence(repos: RepositorySet, ctx: AppContext, id: string) {
   authorize(ctx);
   authorize(ctx, "workflows.view", "runs:read");
   const v = await read<Version>(repos, ctx, RELEASE_KIND, id);
-  const count = 150;
-  const [rows, forecast] = await Promise.all([
-    recent<Outcome>(repos, ctx, OUTCOME_KIND, count + 1, id),
+  const [{ rows, more }, forecast] = await Promise.all([
+    outcomes(repos, ctx, id),
     v.evaluationId ? read<Report>(repos, ctx, EVAL_KIND, v.evaluationId) : undefined
   ]);
-  return measure(v, rows.slice(0, count).map((r) => r.data), forecast, rows.length > count);
+  return measure(v, rows, forecast, more);
 }
 
-export async function recent<T>(repos: RepositorySet, ctx: AppContext, kind: string, limit: number, refId?: string, oldest = false) {
-  const { documents } = repos;
-  const rows = documents.recent
-    ? await documents.recent<T>(kind, ctx.workspaceId, limit, refId, oldest)
-    : (await documents.list<T>(kind, { workspaceId: ctx.workspaceId, refId })).sort((a, b) => (oldest ? -1 : 1) * b.updatedAt.localeCompare(a.updatedAt));
-  return rows.filter((d) => d.workspaceId === ctx.workspaceId && (refId === undefined || d.refId === refId)).slice(0, limit);
-}
+export { recent } from "./window";
 
 export async function reviews(repos: RepositorySet, ctx: AppContext) {
   authorize(ctx, "workflows.view", "runs:read");

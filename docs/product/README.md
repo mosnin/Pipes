@@ -68,6 +68,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | Only published, read-only systems qualify. The answer key stays out of work packets. Use fresh cases after revising a design. |
 | Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
+| Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
 | Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | The graph is a recent, permission-filtered window. The optional Neo4j projection uses opaque identifiers and requires administrator setup. |
 | Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
@@ -86,18 +87,22 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 4. Keep the test oracle out of worker instructions. Run fixed cases on published read-only versions. Compare the same cases across candidates. Report missing observations, retries, coverage and regressions. Collect fresh cases before making a new claim after tuning.
 5. Treat traces and graphs as sensitive. Use the authoritative record before taking action. Stop automation on grant loss and examine undelivered events. Rotate secrets and revoke any temporary access after testing.
 
+## Improving a system from its history
+
+[Schedule replay](schedule-replay.md) learns queue priorities from earlier completed projects and replays the proposed order on later ones. It uses whole timing histories, tests both orders on the same inputs and leaves duration forecasts and budgets fixed. Agents can request a draft, receive an independent scheduler simulation and hand it to a reviewer. A late unsafe assessment blocks that proposal. Output quality, external effects and actual deployment cost require separate checks.
+
 ## Agent and operator costs
 
 Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 41,115 | 9,599 | 9,442 |
+| All 60 tools | 41,324 | 9,658 | 9,499 |
 | Worker | 4,997 | 1,203 | 1,170 |
-| Designer | 12,167 | 2,911 | 2,845 |
+| Designer | 12,376 | 2,970 | 2,902 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors in the release branch at `885d9ee`. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch with the schedule replay contract. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

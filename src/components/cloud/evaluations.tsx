@@ -2,6 +2,7 @@
 
 import { AnswerReport } from "./answer-report";
 import { AnswerTests, NewAnswerTest } from "./answer-tests";
+import { ReplaySource, ScheduleReplay } from "./schedule-replay";
 import { Outcomes } from "./outcomes";
 
 import { Select } from "@/components/ui/select";
@@ -24,7 +25,7 @@ export function EvaluationsView() {
   const version = useRecord("version", result.data?.version ?? "");
   const [query, setQuery] = useState("");
   const view = params.get("view");
-  const tab = view === "answers" || view === "observed" ? view : "sim";
+  const tab = view === "answers" || view === "observed" || view === "schedule" ? view : "sim";
   const benchmark = params.get("benchmark");
   const data = workspace.data;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
@@ -44,12 +45,12 @@ export function EvaluationsView() {
     </CloudTitle>
     <div className="cloud-bar">
       <Modes label="Evidence" value={tab} onSelect={(choice) => go("/evaluations" + (choice === "sim" ? "" : "?view=" + choice))}
-        choices={[[ "sim", "Simulations" ], ["answers", "Answer tests"], [ "observed", "Workflow replays" ]]}  />
+        choices={[[ "sim", "Simulations" ], ["answers", "Answer tests"], [ "schedule", "Schedule replay" ], [ "observed", "Workflow replays" ]]}  />
       {tab === "sim" ? <label className="cloud-field"><Select size="sm" aria-label="Filter by version" value={selected}
         onValueChange={(choice) => go("/evaluations" + (choice ? "?version=" + choice : ""))}
         options={[{ value: "", label: "All systems" }, ...data.versions.map((v) => ({ value: v.id, label: v.name + " / " + short(v.id) }))]} /></label> : tab === "observed" && <Filter value={query} change={setQuery} label="Filter workflows" />}
     </div>
-    {tab === "answers" ? <AnswerTests data={data} /> : tab === "sim" ? <div className="cloud-split">
+    {tab === "schedule" ? <ScheduleReplay data={data} selected={selected} /> : tab === "answers" ? <AnswerTests data={data} /> : tab === "sim" ? <div className="cloud-split">
       <div>
         {!entries.length ? <Quiet>There are no simulations for this selection.</Quiet> : <div className="cloud-table">
           <table><thead><tr><th>System version</th><th>Pass rate</th><th>95% lower bound</th><th>Estimated cost</th><th>Evaluated</th></tr></thead>
@@ -131,6 +132,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
     <Measures values={[[ "Version pass rate", percent(r.control.interval.estimate), r.control.passed + " passed" ],
       [ "95% lower bound", percent(r.control.interval.lower), percent(target) + " target" ], [ "P95 duration", duration(r.control.p95Ms), "Simulated wall time" ],
       [ "Cost per success", costPer(r.control), "Estimated USD" ]]} />
+    <ReplaySource version={version} />
     <div className="cloud-split">
       <div>
         <div className="cloud-pad"><Modes label="Report view" value={view} onSelect={setView} choices={[[ "comparison", "Comparison" ], [ "search", "Policy search" ], [ "failures", "Failures" ]]} /></div>

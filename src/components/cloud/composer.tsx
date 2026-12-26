@@ -102,6 +102,11 @@ function TaskEditor({ plan, task, workflows, patch, remove, close }: {
           change={(value) => patch({ costMicros: Math.round(value * 1e6) })} />}
         <NumberField label="Expected seconds" value={task.durationMs / 1000} min={0.001} max={86400} step={0.001}
           change={(value) => patch({ durationMs: Math.round(value * 1000) })} />
+        {task.priorityMs != null && <>
+          <NumberField label="Queue weight in seconds" value={task.priorityMs / 1000} min={0.001} max={86400} step={0.001}
+            change={(value) => patch({ priorityMs: Math.round(value * 1000) })} />
+          <Action onClick={() => patch({ priorityMs: undefined })}>Use expected duration as weight</Action>
+        </>}
         <NumberField label="Failure probability (%)" value={+(task.failureRate * 100).toFixed(4)} max={100} step={0.0001}
           change={(value) => patch({ failureRate: value / 100 })} />
       </div>
