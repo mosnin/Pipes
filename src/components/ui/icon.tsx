@@ -6,7 +6,7 @@
  *
  * The drawings are built into `@/components/jiggicons` from jiggicons.icons.json
  * by scripts/sync-jiggicons.mjs and never committed; without a licence key the
- * paid ones render as a neutral square. A new icon is a new id in the manifest
+ * remaining controls render local outlines with the same runtime. A new icon is a new id in the manifest
  * and a new name below.
  *
  * Podium's sizes (docs/DESIGN.md, Iconography): 15 to 18px in navigation, 16px
@@ -24,6 +24,11 @@ export {
   Add,
   Agents,
   Archive,
+  Bell,
+  Briefcase,
+  Folder,
+  Map as MapIcon,
+  Saved,
   ArrowCounterclockwise,
   ArrowDown,
   ArrowLeft,

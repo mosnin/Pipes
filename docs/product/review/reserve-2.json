@@ -1,0 +1,42 @@
+{
+  "schema": "systems.composition.v1",
+  "case": "fleet",
+  "revision": 2,
+  "limits": {
+    "micros": 1000000,
+    "slots": 4
+  },
+  "evidence": {},
+  "nodes": {
+    "unresolved": {
+      "uses": {
+        "micros": 220000,
+        "slots": 1
+      }
+    },
+    "parallel_review": {
+      "requires": [
+        "unresolved"
+      ],
+      "uses": {
+        "micros": 500000,
+        "slots": 2
+      }
+    },
+    "new_work": {
+      "requires": [
+        "unresolved"
+      ],
+      "uses": {
+        "micros": 280000,
+        "slots": 1
+      }
+    },
+    "settle": {
+      "requires": [
+        "parallel_review",
+        "new_work"
+      ]
+    }
+  }
+}

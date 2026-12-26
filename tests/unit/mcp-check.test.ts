@@ -3,6 +3,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DELETE, GET, POST } from "@/app/api/mcp/route";
+import { catalog } from "@/domain/cloud/catalog";
+import { projects } from "@/domain/cloud/projects";
+import { createRunService } from "@/domain/runs/service";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
 import { createMockRepositories } from "@/lib/repositories/mock";
@@ -30,7 +33,7 @@ async function world() {
   const full = await services.protocol.createToken({ ...ctx, plan: "Builder" }, { name: "Check", capabilities: [...AGENT_CAPABILITIES] });
   const reader = await services.protocol.createToken({ ...ctx, plan: "Builder" }, { name: "Reader", capabilities: READ_CAPABILITIES as never });
   const systemId = await services.systems.create(ctx, { name: "Intake", description: "A small workflow" });
-  return { ctx, services, full: full.secret, reader: reader.secret, systemId };
+  return { ctx: { ...ctx, plan: "Builder" as const }, services, repos, full: full.secret, reader: reader.secret, systemId };
 }
 
 async function call(token: string, name: string, args: Record<string, unknown>) {
@@ -66,11 +69,24 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
     expect(replayed.isError, replayed.content[0]?.text).toBeUndefined();
     const replayId = replayed.structuredContent.replay.id as string;
 
+    const runtime = { runs: createRunService(w.repos), repos: w.repos, now: Date.now };
+    const versions = catalog(runtime);
+    const draft = await versions.draft(w.ctx, { brief: { name: "Review", goal: "Prepare a summary", steps: "Read + Verify -> Combine" } });
+    const score = await versions.evaluateVersion(w.ctx, draft.id, { trials: 256 });
+    await versions.review(w.ctx, draft.id, "publish", score.id);
+    const project = await projects(runtime).start(w.ctx, draft.id, "Input", "first");
     const report = await runMcpCheck({
       name: "pipes",
       target: { url: URL_, fetch: handler, token: w.full },
       readTools: readToolsFromManifest(manifest),
       fixtures: {
+        get_system: { version: draft.id },
+        get_project: { project: project.id },
+        get_evaluation: { report: score.id },
+        get_benchmark: {},
+        get_product_map: {},
+        measure_system: { version: draft.id },
+        get_work_graph: { focus: "project:" + project.id },
         get_workflow: { systemId: w.systemId },
         get_current_step: { runId },
         get_run: { runId },
@@ -79,6 +95,7 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
         validate_workflow: { systemId: w.systemId },
         get_skill: { name: "walk-a-run" },
         get_loop: { loopId },
+        measure_loop: { loopId },
         get_observed_map: { systemId: w.systemId },
         get_replay: { replayId },
         get_model: { modelId },

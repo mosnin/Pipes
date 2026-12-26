@@ -65,7 +65,16 @@ describe("manifest objects", () => {
 
   it("opens every declared object inside Pipes", () => {
     // A loop version needs a lookup to find its loop; the object page does it.
-    for (const o of ADMETOS_OBJECTS) if (o.kind !== "loop_version" && o.kind !== "claim" && o.kind !== "simulation") expect(locateObject(o.kind, "abc123"), o.kind).toMatch(/^\/[a-z]/);
+    const project = "prj_" + "c".repeat(32);
+    for (const { kind } of ADMETOS_OBJECTS) {
+      if (kind === "task" || kind === "task_links" || kind === "project_ref") {
+        expect(locateObject(kind, "abc123")).toBeNull();
+        expect(locateObject(kind, project + ".2.1")).toBe("/projects/" + project +
+          (kind === "project_ref" ? "?sharing=1&grant=2" : "?slot=1&grant=2"));
+        continue;
+      }
+      if (kind !== "loop_version" && kind !== "claim" && kind !== "simulation") expect(locateObject(kind, "abc123"), kind).toMatch(/^\/[a-z]/);
+    }
     expect(locateObject("claim", "correction.reject.run.run_abc123")).toBe("/runs/run_abc123");
     expect(locateObject("claim", "abc123")).toBeNull();
     expect(locateObject("simulation", `sys_1.rpl_${"a".repeat(24)}`)).toBe(`/systems/sys_1/observed?replay=sys_1.rpl_${"a".repeat(24)}`);

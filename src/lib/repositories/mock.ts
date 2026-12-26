@@ -1,9 +1,17 @@
+import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
+import { RequestIssue } from "@/domain/request-issue";
+import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
+import { denied, requireAccess } from "@/lib/convex/project-access";
+import type { Principal } from "@/domain/cloud/transaction";
+import { authorityFor, matchesAuthority, type Authority } from "@/lib/convex/authority";
+import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
 import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
 import { secondsToWindowEnd } from "@/lib/rate-window";
 import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
+import { isTaskEvent, DIRECTORY } from "@/domain/cloud/directory";
 import { recordOutboxRow, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
 import { linkedSubject } from "@/lib/admetos/person-grader";
 import type { AdmetosChange, RecordChange } from "@/lib/admetos/events-contract";
@@ -23,7 +31,8 @@ async function systemEvent(change: AdmetosChange, system: { id: string; workspac
 
 /** Outbox rows for record changes in one workspace, built before the write that stores them. */
 async function recordEvents(workspaceId: string, records: RecordChange[] | undefined): Promise<OutboxRow[]> {
-  if (!records?.length || !admetosBusConfig()) return [];
+  if (!records?.length) return [];
+  if (!admetosBusConfig()) records = records.filter((r) => isTaskEvent("com.admetos.pipes." + r.change));
   const orgId = store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId;
   return orgId ? Promise.all(records.map((record) => recordOutboxRow({ record, orgId, workspaceId }))) : [];
 }
@@ -81,6 +90,7 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
   // Only the user's own memberships; with none left (say they were removed from every workspace)
   // they get a fresh personal workspace, never someone else's.
   const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === userId && m.workspaceId === identity.workspaceId) : undefined;
+  if (identity.workspaceId && !preferred) throw new Error("No workspace membership for this account.");
   let membership = preferred ?? db.memberships.find((m) => m.userId === userId);
   if (!membership) {
     const workspaceId = store.createId("wks");
@@ -91,13 +101,15 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
     store.writeDb(db);
   }
   const plan = db.planState.find((p) => p.workspaceId === membership.workspaceId)?.plan ?? "Free";
-  return { userId: user.id, workspaceId: membership.workspaceId, role: membership.role, plan, actorType: "user", actorId: user.id };
+  const workspace = db.workspaces.find((entry) => entry.id === membership.workspaceId);
+  if (!workspace || workspace.admetosEndedAt != null) throw new Error("No workspace membership for this account.");
+  return { userId: user.id, workspaceId: membership.workspaceId, workspaceName: workspace.name, role: membership.role, plan, actorType: "user", actorId: user.id };
 }
 
 function getBundle(systemId: string): SystemBundle {
   const db = store.readDb();
   const system = db.systems.find((s) => s.id === systemId && !s.archivedAt);
-  if (!system) throw new Error("System not found.");
+  if (!system) throw new RequestIssue("System not found.");
   const usersById = new Map(db.users.map((u) => [u.id, u]));
   return {
     system,
@@ -111,9 +123,69 @@ function getBundle(systemId: string): SystemBundle {
   };
 }
 
+function authority(db: DbShape, workspaceId: string, level: Authority["level"], userId?: string) {
+  const workspace = db.workspaces.find((w) => w.id === workspaceId);
+  const member = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === (userId ?? workspace?.ownerId));
+  return authorityFor(workspace, member, level, userId);
+}
+
+function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string) {
+  const { userId, actorId, requiresOpen } = request;
+  if (request.workspaceId !== workspaceId) throw denied();
+  const workspace = db.workspaces.find((w) => w.id === workspaceId);
+  const issuer = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId);
+  requireAccess(request, {
+    workspace, role: issuer?.role, issuer,
+    token: db.agentTokens.find((t) => t.id === actorId),
+    blocked: (db.admetosAgentBlocks ?? []).some((row) => row.orgId === workspace?.admetosOrgId && "admetos:" + row.agentId === actorId),
+    stop: requiresOpen ? db.documents.find((d) => d.kind === "rail_switch" && d.id === "ws:" + workspaceId) : null
+  });
+}
+
+async function metrics(request: MetricRequest): Promise<MetricResult> {
+  const { workspaceId, update } = request;
+  const find = (db: DbShape) => db.documents.find((d) => d.kind === METRICS && d.id === workspaceId);
+  for (let tries = 0; tries < 5; tries++) {
+    const db = store.readDb();
+    const ws = db.workspaces.find((w) => w.id === workspaceId);
+    if (!ws || ws.admetosEndedAt != null) return "denied";
+    const row = find(db);
+    if (row && row.workspaceId !== workspaceId) return "denied";
+    const state = structuredClone(row?.data as Metrics | undefined) ?? initialize();
+    const revision = state.rev;
+    const previous = signal(state)?.id;
+    const actor = principal(state, update);
+    const grant = actor ? authority(db, workspaceId, "Admin", actor) : null;
+    const { result, save, audit, events } = reduceMetrics(request, state, grant, !!ws.admetosOrgId, !!admetosBusConfig(), Date.now());
+    if (!save) return result;
+    const outbound = events?.length ? await recordEvents(workspaceId, events) : [];
+    // Creating an envelope is async. Never overwrite a competing policy edit or lost grant.
+    const live = store.readDb();
+    const existing = find(live);
+    if (((existing?.data as Metrics | undefined)?.rev ?? -1) !== revision ||
+      (grant && !matchesAuthority(authority(live, workspaceId, "Admin", actor), grant))) continue;
+    const ts = now();
+    if (existing) Object.assign(existing, { data: save, updatedAt: ts });
+    else live.documents.push({ id: workspaceId, workspaceId, kind: METRICS, data: save, createdAt: ts, updatedAt: ts });
+    const next = signal(save);
+    if (previous !== next?.id) {
+      live.documents = live.documents.filter((d) => !(d.kind === ALERTS && d.workspaceId === workspaceId));
+      if (next) live.documents.push({ id: workspaceId, kind: ALERTS, workspaceId, data: next, createdAt: ts, updatedAt: ts });
+    }
+    if (audit) live.audits.push({ id: store.createId("aud"), ...audit });
+    for (const message of outbound) enqueue(live, message);
+    store.writeDb(live);
+    if (previous !== next?.id) invalidateLocal(workspaceId);
+    return result;
+  }
+  return "stale";
+}
+
 export function createMockRepositories(): RepositorySet {
   return {
     documents: {
+      metrics,
+      async eventsReady() { return Boolean(admetosBusConfig()); },
       async get(kind, id) {
         const doc = store.readDb().documents.find((d) => d.kind === kind && d.id === id);
         return (doc as any) ?? null;
@@ -139,6 +211,11 @@ export function createMockRepositories(): RepositorySet {
           .readDb()
           .documents.filter((d) => d.kind === kind && (!workspaceId || d.workspaceId === workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
       },
+      async recent(kind, workspaceId, limit, refId, oldest) {
+        listWorkspace({ workspaceId });
+        return store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind && (refId === undefined || d.refId === refId))
+          .reverse().sort((a, b) => (oldest ? -1 : 1) * b.updatedAt.localeCompare(a.updatedAt)).slice(0, Math.min(250, Math.max(1, Math.trunc(limit)))) as never;
+      },
       async remove(kind, id) {
         const db = store.readDb();
         db.documents = db.documents.filter((d) => !(d.kind === kind && d.id === id));
@@ -152,6 +229,18 @@ export function createMockRepositories(): RepositorySet {
         const existing = db.documents.find((d) => d.kind === input.put.kind && d.id === input.put.id);
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
+        if (input.put.kind === DIRECTORY && (input.put.data as { enabled: boolean }).enabled && !admetosBusConfig()) return { ok: false as const, currentRev };
+        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId);
+        if (input.guard) {
+          const guard = input.guard;
+          if (guard.notAfter !== undefined && Date.now() >= guard.notAfter) return { ok: false as const, currentRev };
+          const grant = guard.authority;
+          if (grant && !matchesAuthority(authority(db, input.put.workspaceId, grant.level, grant.userId), grant)) return { ok: false as const, currentRev };
+          const parent = db.documents.find((d) => d.kind === guard.kind && d.id === guard.id);
+          if (!parent || parent.workspaceId !== input.put.workspaceId || ((parent.data as { rev?: number }).rev ?? 0) !== guard.expectedRev) {
+            return { ok: false as const, currentRev };
+          }
+        }
         const { expectedRev: _expectedRev, ...put } = input.put;
         for (const doc of [put, ...(input.inserts ?? [])]) assertDocumentWorkspace(db.documents.find((d) => d.kind === doc.kind && d.id === doc.id), doc.workspaceId);
         for (const doc of [put, ...(input.inserts ?? [])]) {
@@ -161,6 +250,7 @@ export function createMockRepositories(): RepositorySet {
         }
         for (const row of events) enqueue(db, row);
         store.writeDb(db);
+        if (input.inserts?.some((d) => d.kind.startsWith("cloud_") && d.kind.endsWith("_summary"))) invalidateLocal(put.workspaceId);
         return { ok: true as const };
       }
     },
@@ -192,6 +282,7 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     memberships: {
+      async authority(workspaceId, level, userId) { return authority(store.readDb(), workspaceId, level, userId); },
       async add(workspaceId, userId, role) {
         const db = store.readDb();
         const exists = db.memberships.some((m) => m.workspaceId === workspaceId && m.userId === userId);
@@ -208,7 +299,7 @@ export function createMockRepositories(): RepositorySet {
       async updateRole(workspaceId, userId, role) {
         const db = store.readDb();
         const row = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === userId);
-        if (!row) throw new Error("Membership not found.");
+        if (!row) throw new RequestIssue("Membership not found.");
         row.role = role;
         store.writeDb(db);
       },
@@ -222,7 +313,7 @@ export function createMockRepositories(): RepositorySet {
         const from = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === fromUserId);
         const to = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === toUserId);
         const workspace = db.workspaces.find((w) => w.id === workspaceId);
-        if (!from || !to || !workspace || from.role !== "Owner") throw new Error("Ownership can only move from the Owner to another member.");
+        if (!from || !to || !workspace || from.role !== "Owner") throw new RequestIssue("Ownership can only move from the Owner to another member.");
         from.role = "Admin";
         to.role = "Owner";
         workspace.ownerId = toUserId;
@@ -259,7 +350,7 @@ export function createMockRepositories(): RepositorySet {
       async update(systemId, patch) {
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         if (patch.name !== undefined) system.name = patch.name;
         if (patch.description !== undefined) system.description = patch.description;
         system.updatedAt = now();
@@ -269,11 +360,11 @@ export function createMockRepositories(): RepositorySet {
         const at = Date.now();
         const archivedAt = new Date(at).toISOString();
         const current = store.readDb().systems.find((s) => s.id === systemId);
-        if (!current) throw new Error("System not found.");
+        if (!current) throw new RequestIssue("System not found.");
         const event = await systemEvent("system.archived", current, at, archivedAt);
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         system.archivedAt = archivedAt;
         system.updatedAt = archivedAt;
         enqueue(db, event);
@@ -282,7 +373,7 @@ export function createMockRepositories(): RepositorySet {
       async restore(systemId) {
         const db = store.readDb();
         const system = db.systems.find((s) => s.id === systemId);
-        if (!system) throw new Error("System not found.");
+        if (!system) throw new RequestIssue("System not found.");
         delete system.archivedAt;
         system.updatedAt = now();
         store.writeDb(db);
@@ -307,7 +398,7 @@ export function createMockRepositories(): RepositorySet {
       async updateNode(input) {
         const db = store.readDb();
         const node = db.nodes.find((n) => n.id === input.nodeId);
-        if (!node) throw new Error("Node not found.");
+        if (!node) throw new RequestIssue("Node not found.");
         if (input.title !== undefined) node.title = input.title;
         if (input.description !== undefined) node.description = input.description;
         if (input.position) node.position = input.position;
@@ -327,7 +418,7 @@ export function createMockRepositories(): RepositorySet {
         const db = store.readDb();
         const fromNode = db.nodes.find((n) => n.id === input.fromNodeId);
         const toNode = db.nodes.find((n) => n.id === input.toNodeId);
-        if (!fromNode || !toNode) throw new Error("Nodes not found.");
+        if (!fromNode || !toNode) throw new RequestIssue("Nodes not found.");
         const pipeId = store.createId("pipe");
         db.pipes.push({ id: pipeId, systemId: input.systemId, fromPortId: fromNode.portIds.find((pid) => pid.endsWith("_out")) ?? fromNode.portIds[0], toPortId: toNode.portIds.find((pid) => pid.endsWith("_in")) ?? toNode.portIds[0] });
         store.writeDb(db);
@@ -383,7 +474,7 @@ export function createMockRepositories(): RepositorySet {
       async accept(token, userId, acceptor) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new Error(INVITE_INVALID);
+        if (!invite || !inviteAcceptable(invite, acceptor, Date.now())) throw new RequestIssue(INVITE_INVALID);
         invite.status = "accepted";
         invite.acceptedBy = userId;
         invite.acceptedAt = now();
@@ -395,7 +486,7 @@ export function createMockRepositories(): RepositorySet {
       async cancel(token) {
         const db = store.readDb();
         const invite = db.invites.find((i) => i.token === token);
-        if (!invite) throw new Error("Invite not found.");
+        if (!invite) throw new RequestIssue("Invite not found.");
         invite.status = "canceled";
         invite.canceledAt = now();
         store.writeDb(db);
@@ -493,7 +584,7 @@ export function createMockRepositories(): RepositorySet {
         const db = store.readDb();
         db.feedback = db.feedback ?? [];
         const row = db.feedback.find((item) => item.workspaceId === input.workspaceId && item.id === input.id);
-        if (!row) throw new Error("Feedback not found.");
+        if (!row) throw new RequestIssue("Feedback not found.");
         row.status = input.status;
         row.updatedAt = now();
         store.writeDb(db);
@@ -503,14 +594,18 @@ export function createMockRepositories(): RepositorySet {
       async create(input) {
         const id = store.createId("agt");
         const db = store.readDb();
+        const member = db.memberships.find((m) => m.workspaceId === input.workspaceId && m.userId === input.createdByUserId);
+        const workspace = db.workspaces.find((w) => w.id === input.workspaceId);
+        if (!member || !workspace || workspace.admetosEndedAt != null) throw new RequestIssue("Membership required.", 403);
         db.agentTokens.push({
-          id,
+          id, membershipId: member.id,
           workspaceId: input.workspaceId,
           name: input.name,
           capabilities: input.capabilities,
           systemId: input.systemId,
           tokenHash: input.tokenHash,
           tokenPreview: input.tokenPreview,
+          expiresAt: input.expiresAt,
           createdByUserId: input.createdByUserId,
           createdAt: now()
         });
@@ -518,7 +613,9 @@ export function createMockRepositories(): RepositorySet {
         return { id };
       },
       async list(workspaceId) {
-        return store.readDb().agentTokens
+        const db = store.readDb();
+        const issuers = new Map(db.memberships.filter((m) => m.workspaceId === workspaceId).map((m) => [m.userId, m]));
+        return db.agentTokens
           .filter((token) => token.workspaceId === workspaceId)
           .map((token) => ({
             id: token.id,
@@ -526,16 +623,23 @@ export function createMockRepositories(): RepositorySet {
             capabilities: token.capabilities,
             systemId: token.systemId,
             tokenPreview: token.tokenPreview,
+            issuerDetached: !issuerMatches(token, issuers.get(token.createdByUserId)),
             createdByUserId: token.createdByUserId,
             createdAt: token.createdAt,
             lastUsedAt: token.lastUsedAt,
+            reviewedBy: token.reviewedBy,
+            reviewedAt: token.reviewedAt,
+            reviewDueAt: token.reviewDueAt,
+            revision: token.revision ?? 0,
+            pausedAt: token.pausedAt,
+            expiresAt: token.expiresAt,
             revokedAt: token.revokedAt
           }));
       },
       async revoke(id) {
         const db = store.readDb();
         const token = db.agentTokens.find((row) => row.id === id);
-        if (!token) throw new Error("Agent token not found.");
+        if (!token) throw new RequestIssue("Agent token not found.");
         token.revokedAt = now();
         store.writeDb(db);
       },
@@ -549,15 +653,45 @@ export function createMockRepositories(): RepositorySet {
           capabilities: token.capabilities,
           systemId: token.systemId,
           createdByUserId: token.createdByUserId,
+          pausedAt: token.pausedAt,
+          expiresAt: token.expiresAt,
           revokedAt: token.revokedAt
         };
       },
-      async touchLastUsed(id) {
+      async change(request) {
         const db = store.readDb();
-        const token = db.agentTokens.find((row) => row.id === id);
-        if (!token) return;
-        token.lastUsedAt = now();
+        const { userId, workspaceId, tokenId } = request;
+        const token = db.agentTokens.find((t) => t.id === tokenId);
+        const workspace = db.workspaces.find((row) => row.id === workspaceId);
+        if (!token || !workspace || workspace.admetosEndedAt != null) return "unavailable";
+        const member = db.memberships.find((m) => m.userId === userId && m.workspaceId === workspaceId);
+        const at = Date.now();
+        const issuer = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === token.createdByUserId);
+        const decision = grantChange({ ...token, issuerDetached: !issuerMatches(token, issuer) }, request, member?.role, at);
+        if (decision.result !== "changed") return decision.result;
+        Object.assign(token, decision.patch);
+        db.audits.push({
+          id: store.createId("aud"), workspaceId, actorType: "user", actorId: userId,
+          action: "token." + request.change.action, targetType: "agent_token", targetId: tokenId,
+          outcome: "success", createdAt: new Date(at).toISOString(), metadata: decision.metadata, systemId: token.systemId
+        });
         store.writeDb(db);
+        return decision.result;
+      },
+      async authenticate(tokenHash) {
+        const db = store.readDb();
+        const token = db.agentTokens.find((row) => row.tokenHash === tokenHash);
+        const at = Date.now();
+        if (!token || grantStatus(token, at) !== "active") return null;
+        const { workspaceId, id, capabilities, systemId, createdByUserId } = token;
+        const workspace = db.workspaces.find((w) => w.id === workspaceId);
+        const member = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === createdByUserId);
+        if (!workspace || workspace.admetosEndedAt != null || !member || !issuerMatches(token, member)) return null;
+        if (!token.lastUsedAt || at - Date.parse(token.lastUsedAt) >= 1000) {
+          token.lastUsedAt = new Date(at).toISOString();
+          store.writeDb(db);
+        }
+        return { id, workspaceId, capabilities, systemId, createdByUserId, role: member.role };
       }
     },
     audits: {
@@ -609,7 +743,9 @@ export function createMockRepositories(): RepositorySet {
           row = { id: store.createId("rte"), bucket: input.bucket, windowStart, count: 0, updatedAt: input.now };
           db.rateLimits.push(row);
         }
-        row.count += 1;
+        const units = input.units ?? 1;
+        if (!Number.isSafeInteger(units) || units < 1 || units > 100) throw new Error("Invalid rate limit units.");
+        row.count += units;
         row.updatedAt = input.now;
         store.writeDb(db);
         const allowed = row.count <= input.limit;
@@ -637,6 +773,7 @@ export function createMockRepositories(): RepositorySet {
       async updateRun(input) {
         const db = store.readDb();
         const run = db.agentRuns.find((item) => item.id === input.runId);
+        if (input.expectedStatus !== undefined && run?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!run) return;
         run.status = input.status;
         run.startedAt = input.startedAt ?? run.startedAt;
@@ -677,12 +814,13 @@ export function createMockRepositories(): RepositorySet {
       },
       async listProposals(input) {
         return store.readDb().graphActionProposals
-          .filter((item) => (!input.runId || item.runId === input.runId) && (!input.systemId || item.targetSystemId === input.systemId) && (!input.status || item.status === input.status))
+          .filter((item) => (!input.workspaceId || item.workspaceId === input.workspaceId) && (!input.runId || item.runId === input.runId) && (!input.systemId || item.targetSystemId === input.systemId) && (!input.status || item.status === input.status))
           .sort((a, b) => a.sequence - b.sequence);
       },
       async updateProposal(input) {
         const db = store.readDb();
         const row = db.graphActionProposals.find((item) => item.id === input.proposalId);
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!row) return;
         row.status = input.status;
         row.appliedAt = input.appliedAt ?? row.appliedAt;
@@ -750,6 +888,7 @@ export function createMockRepositories(): RepositorySet {
       async updateApprovalRequest(input) {
         const db = store.readDb();
         const row = db.approvalRequests.find((item) => item.id === input.requestId);
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new RequestIssue("agent_state_changed", 409);
         if (!row) return;
         row.status = input.status;
         row.decidedAt = input.decidedAt ?? row.decidedAt;
@@ -1050,15 +1189,18 @@ export function createMockRepositories(): RepositorySet {
       async listRevisionRequests(input) { return store.readDb().revisionRequests.filter((row) => row.runId === input.runId && (!input.status || row.status === input.status)); },
       async updateRevisionRequest(input) {
         const db = store.readDb();
-        const row = db.revisionRequests.find((item) => item.id === input.revisionRequestId);
+        const row = db.revisionRequests.find((item) => item.id === input.revisionRequestId && item.workspaceId === input.workspaceId);
         if (!row) return;
         row.status = input.status;
         row.resolvedAt = input.resolvedAt ?? now();
         store.writeDb(db);
       },
-      async upsertAgentPolicy(input) {
+      async upsertAgentPolicy({ expectedUpdatedAt, ...input }) {
         const db = store.readDb();
         const existing = db.agentPolicies.find((row) => row.workspaceId === input.workspaceId && row.systemId === input.systemId);
+        if (expectedUpdatedAt !== undefined && (existing?.updatedAt ?? new Date(0).toISOString()) !== expectedUpdatedAt) {
+          throw new RequestIssue("agent_policy_changed", 409);
+        }
         if (existing) {
           Object.assign(existing, input, { updatedAt: input.updatedAt ?? now() });
           store.writeDb(db);

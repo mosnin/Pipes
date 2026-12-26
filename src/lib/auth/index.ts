@@ -3,13 +3,14 @@ import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { requestMeta, type RequestMeta } from "@/domain/auth/security";
+import { DEV_WORKSPACE_COOKIE, localWorkspaces } from "@/lib/auth/workspace";
 import { authSecret } from "@/lib/auth/secret";
 
 // Better Auth is loaded only when a real sign-in mode needs it, so demo mode never compiles or runs it.
 const loadAuth = async () => (await import("@/lib/auth/server")).getAuth();
 
 import { runtimeFlags } from "@/lib/env";
-import { ADMETOS_LOGOUT_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { ADMETOS_LOGOUT_PATH, isAdmetosEnabled, requiresAdmetos } from "@/lib/admetos/config";
 import { SESSION_COOKIE as ADMETOS_SESSION_COOKIE } from "@/lib/admetos/cookies";
 import { currentSession as admetosSession } from "@/lib/admetos/flow";
 import { admetosSessionDeps } from "@/lib/admetos/server";
@@ -23,6 +24,7 @@ export type AppUser = {
   name: string;
   /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
   workspaceId?: string;
+  orgSlug?: string;
   /** The Better Auth session id. Absent only in demo mode. */
   sid?: string;
   /** Whether this session passed a second factor. */
@@ -49,8 +51,7 @@ export const MOCK_USER: AppUser = {
 
 /**
  * How requests are authenticated (docs/security.md).
- * - mock: everyone is the demo owner. Allowed in development, or in production only when
- *   PIPES_USE_MOCKS=true is set explicitly (a deliberate demo deployment, never a default).
+ * - mock: a local development owner. Shared production deployments require Admetos.
  * - password: Better Auth with email and password (and two-step sign-in).
  * - auth0: Better Auth signing in through Auth0 (OIDC).
  * - admetos: Sign in with Admetos (docs/admetos.md). When it is configured it is the only sign-in:
@@ -62,10 +63,8 @@ export type AuthMode = "mock" | "password" | "auth0" | "admetos" | "unconfigured
 
 export function resolveAuthMode(): AuthMode {
   if (isAdmetosEnabled()) return "admetos";
-  if (runtimeFlags.useMocks) {
-    const explicitlyEnabled = process.env.PIPES_USE_MOCKS === "true";
-    return process.env.NODE_ENV !== "production" || explicitlyEnabled ? "mock" : "unconfigured";
-  }
+  if (requiresAdmetos()) return "unconfigured";
+  if (runtimeFlags.useMocks) return "mock";
   if (!authSecret()) return "unconfigured";
   return runtimeFlags.hasAuth0 ? "auth0" : "password";
 }
@@ -97,11 +96,14 @@ const currentSession = cache(async (): Promise<AppUser | null> => {
 
 class MockAuthService implements AuthService {
   async getCurrentUser() {
-    return MOCK_USER;
+    if (process.env.NODE_ENV !== "development") return MOCK_USER;
+    const chosen = (await cookies()).get(DEV_WORKSPACE_COOKIE)?.value;
+    return chosen && localWorkspaces(MOCK_USER.externalId).some((w) => w.id === chosen)
+      ? { ...MOCK_USER, workspaceId: chosen } : MOCK_USER;
   }
 
   async requireUser() {
-    return MOCK_USER;
+    return this.getCurrentUser();
   }
 
   getLogoutUrl() {
@@ -136,7 +138,7 @@ class AdmetosAuthService implements AuthService {
     if (deps.status !== "ready") return null;
     const session = await admetosSession({ ...deps.value, cookie: (await cookies()).get(ADMETOS_SESSION_COOKIE)?.value });
     if (!session) return null;
-    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId };
+    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId, orgSlug: session.orgSlug, sid: session.id, sessionCreatedAt: new Date(session.createdAt).toISOString() };
   }
 
   async requireUser() {

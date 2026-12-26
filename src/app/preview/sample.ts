@@ -1,0 +1,420 @@
+import { shadow } from "@/domain/cloud/shadow";
+import { invoiceCases, invoiceChoice, invoicePlan, invoiceThresholds } from "./invoice-fixture";
+import { thresholdPlan } from "@/domain/cloud/threshold-study";
+import { panelPlan } from "@/domain/cloud/vote-study";
+import { ticketChoice, tickets } from "./vote-fixture";
+import { authorizeStart, testWindow, type TestRequest } from "@/domain/cloud/testing";
+import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, trialOf, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
+import type { RequestBody } from "@/components/cloud/data";
+import { examplePlan, incidentSeries } from "./replay-example";
+import { learn, replayCheck } from "@/domain/cloud/learning";
+import { measure, outcomeOf } from "@/domain/cloud/evidence";
+import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
+import type { Overview } from "@/domain/cloud/overview";
+import { compose } from "@/domain/cloud/synthesis";
+import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
+import type { ProjectEvent } from "@/domain/cloud/projects";
+import { projectInfo, versionInfo, reportInfo, response, type Report, type Version } from "@/domain/cloud/records";
+import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
+  type Change, type Project, type Identity } from "@/domain/cloud/runtime";
+import { sampleSystemId } from "@/lib/convex/mockData";
+import type { Walk } from "@/domain/simulation/paths";
+import { createWorkflow, type Simulation } from "./workflow";
+
+const person: Identity = { id: "guest", type: "user" };
+const base: PlanInput = {
+  name: "Escalation review",
+  goal: "Prepare a support decision with an independent policy check and a human release.",
+  tasks: [
+    { id: "intake", title: "Extract the request", role: "Triage", doneWhen: "The product and issue are recorded." },
+    { id: "context", title: "Check account history", role: "Analyst", needs: ["intake"], instructions: "Identify previous incidents and known workarounds." },
+    { id: "policy", title: "Verify support policy", role: "Reviewer", needs: ["intake"], doneWhen: "Reference the applicable support agreement." },
+    { id: "reply", title: "Draft a response", role: "Writer", needs: ["context", "policy"], instructions: "Include the next step, its owner and the proposed response time." },
+    { id: "signoff", title: "Approve response", role: "Support lead", needs: ["reply"], kind: "approval" }
+  ]
+};
+const sampleOutputs = new Map([
+  ["intake", "A workspace manager reported the same billing error on two invoices."],
+  ["context", "The account has one resolved billing case. The earlier charge was reversed."],
+  ["policy", "The support agreement calls for a response within one business day. Finance must confirm any adjustment."],
+  ["reply", "We’ll review both invoices with Finance and send an update within one business day."]
+]);
+function lookup<T>(rows: Map<string, T>, id: string) {
+  const value = rows.get(id);
+  if (!value) throw new Error("This sample is no longer in this tab. Open a current record from the sidebar.");
+  return value;
+}
+const newest = <T>(rows: Map<string, T>) => Array.from(rows.values()).reverse();
+const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-", "");
+
+/** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
+export type Seed = "support" | "research" | "empty";
+export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow()) {
+  const runs = new Map<string, Simulation>();
+  const suites = new Map<string, Benchmark>();
+  const classifiers = new Map<string, (input: string) => string>();
+  let example: string | undefined;
+  let incidentVersion: string | undefined;
+  let invoiceExample: string | undefined;
+  let invoiceVersion: string | undefined;
+  let voteExample: string | undefined;
+  const ticketVersions = new Set<string>();
+  const replayed = new Map<string, { version: string; report: string }>();
+  const versions = new Map<string, Version>();
+  const reports = new Map<string, Report>();
+  const projects = new Map<string, Project>();
+  const log = new Map<string, ProjectEvent[]>();
+  const requests = new Map<string, unknown>();
+  const summaries: Overview["runs"] = [];
+  const version = (id: string) => lookup(versions, id);
+  const report = (id: string) => lookup(reports, id);
+  const project = (id: string) => lookup(projects, id);
+  function draft(input: PlanInput, parent?: string) {
+    const plan = planOf(input);
+    const pins: Record<string, string> = {};
+    for (const task of plan.tasks) {
+      if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
+      if (task.workflowId) pins[task.workflowId] = workflow.pin();
+    }
+    const v: Version = { plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
+    versions.set(v.id, v);
+    return v;
+  }
+  function test(id: string, options: EvalOptions) {
+    const entry: Report = { version: id, id: uid("ev"), createdAt: Date.now(), rev: 0, report: evaluate(version(id).plan, options) };
+    reports.set(entry.id, entry);
+    return entry;
+  }
+  function review(id: string, decision: "test" | "publish" | "retire", evaluationId?: string, request?: TestRequest) {
+    const v = version(id);
+    if (decision !== "retire") {
+      const score = evaluationId && report(evaluationId);
+      if (!score || score.version !== id || !score.report.control.passed || score.report.byPath?.some((p) => !p.control.meets) || score.report.control.interval.lower < v.plan.policy.target) {
+        throw new Error("Evaluate this exact version and meet the reliability target before publishing.");
+      }
+    }
+    const at = Date.now();
+    const { testing: _priorWindow, ...original } = v;
+    const next: Version = { ...original, evaluationId: evaluationId ?? v.evaluationId, rev: v.rev + 1,
+      state: decision === "publish" ? "published" : decision === "test" ? "testing" : "retired",
+      ...(decision === "test" ? { testing: testWindow(v, request, at) } : {}), reviewedBy: person.id, reviewedAt: at };
+    versions.set(id, next);
+    return versionInfo(next);
+  }
+  function record(p: Project, actor: Identity, changes: Change[]) {
+    projects.set(p.id, p);
+    const event = { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: actor.id, actorType: actor.type, changes, state: p.state };
+    log.set(p.id, [event, ...log.get(p.id) ?? []].slice(0, 120));
+  }
+  function launch(id: string, input: string, trial?: Trial, at = Date.now()) {
+    const v = version(id);
+    const charged = authorizeStart(v, trial, at);
+    const started: Change[] = [{ type: "started" }];
+    const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan }, started);
+    if (trial) {
+      if (charged) versions.set(id, charged);
+      p.trial = trial;
+      p.name = v.plan.name + " / Test " + (trial.slot + 1);
+    }
+    record(p, person, started);
+    return projectInfo(p, v.plan, at);
+  }
+  function execute(id: string, command: unknown, actor = person, at = Date.now()) {
+    const p = structuredClone(project(id));
+    const plan = version(p.version).plan;
+    const context = { actor, plan, at };
+    const cmd = commandSchema.parse(command);
+    const changes = advanceClock(p, context);
+    finalize(p, plan, changes, at);
+    const change = changes.length && p.state === "failed" ? changes.at(-1)! : transition(p, cmd, context);
+    if (!["idle", "busy", "sync"].includes(change.type) && !changes.includes(change)) changes.push(change);
+    const task = change.type === "claimed" && plan.tasks.find((t) => t.id === change.taskId);
+    if (task && task.kind === "workflow") {
+      const runId = uid("sample");
+      const pinned = version(p.version).pins[sampleSystemId];
+      if (!pinned) throw new Error("This task needs a pinned workflow version.");
+      const execution = workflow.simulate(undefined, pinned);
+      runs.set(runId, execution);
+      const { trace: sim, snapshot } = execution;
+      const status = sim.status === "success" ? "completed" : "failed";
+      attachedRun(p, task, runId);
+      finishChild(p, task, plan, at, { id: runId, status });
+      changes.push({ type: "child_" + status, taskId: task.id });
+      summaries.unshift({ id: runId, systemId: sampleSystemId, systemName: snapshot.name, status, stepCount: sim.steps.length,
+        costMicros: 0, updatedAt: new Date(at).toISOString(), durationMs: 0, startedAt: new Date(at).toISOString(),
+        endedAt: new Date(at).toISOString(), startedBy: actor, rev: 1, projectId: p.id, versionId: snapshot.id, trigger: "manual" });
+    }
+    if (changes.length) {
+      finalize(p, plan, changes, at);
+      p.rev++;
+      p.updatedAt = at;
+      record(p, actor, changes);
+    }
+    return response(p, plan, change, at);
+  }
+  function team(id: string, max = 128) {
+    let count = 0;
+    for (; count < max && project(id).state === "running"; count++) {
+      const p = project(id);
+      const plan = version(p.version).plan;
+      const info = projectInfo(p, plan, Date.now());
+      const task = plan.tasks.find((t) => info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
+      if (!task || info.active >= plan.policy.parallelism) break;
+      const agent: Identity = { type: "agent", id: "sample-" + task.role };
+      const job = execute(id, { op: "claim", taskId: task.id }, agent);
+      if (!job.work) continue;
+      // Demonstration only. Never infer an outcome from the held-back answer.
+      const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
+      const sample = p.trial && !task.voteLimit ? assignment(lookup(suites, p.trial.benchmark).info, p.trial.slot).repetition : job.work.attempt;
+      const route = task.routes && p.version === invoiceVersion ? invoiceChoice(p.input) :
+        task.routes && ticketVersions.has(p.version) ? ticketChoice(p.input, sample) :
+        task.routes?.find((r) => words.has(r.toLowerCase())) ??
+        task.routes?.find((r) => r === "unclear") ?? task.routes?.[0];
+      const result = route ? "Sample decision / " + route : classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
+      execute(id, { op: "report", taskId: task.id, attempt: job.work.attempt, result, ...(route ? { route } : {}),
+        success: true, costMicros: Math.floor(task.costMicros * 0.6) }, agent);
+    }
+    return count;
+  }
+  function register(input: unknown) {
+    const spec = validateBenchmark(input);
+    const source = retestSource(spec, version(spec.version));
+    const suite = prepareBenchmark(spec, { id: uid("bench"), source: "user", createdAt: Date.now() },
+      version(spec.version), spec.baseline ? version(spec.baseline) : undefined, source ? lookup(suites, source) : undefined);
+    suites.set(suite.info.id, suite);
+    return suite.info;
+  }
+  function trials(benchmark: string, start: number, count: number, maxCostMicros: number) {
+    const { info, cases } = lookup(suites, benchmark);
+    if (maxCostMicros < info.maxCostMicros || count > 4 || count < 1 || start < 0 || start + count > info.trials) {
+      throw new Error("Check the test range and budget.");
+    }
+    const items = [];
+    for (let slot = start; slot < start + count; slot++) {
+      const previous = newest(projects).find((p) => p.trial?.benchmark === benchmark && p.trial.slot === slot);
+      const a = assignment(info, slot);
+      const p = previous ?? launch(a.version, cases[a.index].input, trialOf(info, slot));
+      if (!previous) team(p.id);
+      items.push({ slot, project: p.id, state: project(p.id).state });
+    }
+    return { benchmark, items };
+  }
+  function exampleReplay() {
+    if (incidentVersion && version(incidentVersion).state === "published") return incidentVersion;
+    const v = draft(examplePlan);
+    const start = Date.now();
+    v.createdAt = start - 7600000;
+    const grade = test(v.id, { trials: 256, seed: 63 });
+    grade.createdAt = v.createdAt + 1000;
+    review(v.id, "publish", grade.id);
+    version(v.id).reviewedAt = v.createdAt + 2000;
+    incidentSeries((index, at) => launch(v.id, "Simulated incident " + index, undefined, at).id, execute, start);
+    incidentVersion = v.id;
+    return v.id;
+  }
+  function outcomes(v: Version) {
+    const rows = newest(projects).filter((p) => !p.trial && p.version === v.id && !["running", "paused"].includes(p.state))
+      .sort((a, b) => b.updatedAt - a.updatedAt);
+    return { outcomes: rows.slice(0, 150).map((p) => outcomeOf(p, v.plan)), more: rows.length > 150 };
+  }
+  function replay(id: string) {
+    const v = version(id);
+    const rows = outcomes(v);
+    return learn(v, rows.outcomes, rows.more);
+  }
+  function score(id: string) {
+    const suite = lookup(suites, id);
+    return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === id)
+      .map((p) => observeTrial(p, version(p.version).plan, suite)), suite.retest, suite);
+  }
+  let comparedInvoices = false;
+  function exampleShadow(id: string) {
+    const v = version(id);
+    if (!invoiceVersion || v.parent !== invoiceVersion || comparedInvoices || version(invoiceVersion).state !== "published")
+      throw new Error("Choose the draft from the invoice example.");
+    comparedInvoices = true;
+    for (const amount of [712, 813, 907, 951, 1011, 1085, 1101, 1321, 1588, undefined]) {
+      const p = launch(invoiceVersion, JSON.stringify({ amount }));
+      team(p.id);
+    }
+  }
+  function exampleThreshold() {
+    if (invoiceExample) return invoiceExample;
+    const v = draft(invoicePlan);
+    review(v.id, "publish", test(v.id, { trials: 256, seed: 701 }).id);
+    invoiceVersion = v.id;
+    const info = register({ name: "Invoice review threshold", version: v.id, output: "threshold",
+      grader: "route", repetitions: 1, thresholds: invoiceThresholds, cases: invoiceCases });
+    for (let i = 0; i < info.trials; i += 4) trials(info.id, i, Math.min(4, info.trials - i), info.maxCostMicros);
+    invoiceExample = info.id;
+    return info.id;
+  }
+  function exampleVotes() {
+    if (voteExample) return voteExample;
+    const v = draft({ ...examples["Support routing"], name: "Support intake" });
+    const check = test(v.id, { trials: 256, seed: 734 });
+    review(v.id, "publish", check.id);
+    ticketVersions.add(v.id);
+    const info = register({ name: "Support ticket decisions", version: v.id, output: "triage",
+      grader: "route", repetitions: 5, cases: tickets });
+    for (let i = 0; i < info.trials; i += 4) trials(info.id, i, Math.min(4, info.trials - i), info.maxCostMicros);
+    voteExample = info.id;
+    return info.id;
+  }
+  function exampleBenchmark() {
+    if (example) return example;
+    function classifier(name: string, instructions: string, classify: (s: string) => string) {
+      const plan = draft({ name, goal: "Route support tickets to Billing, Access or Support.",
+        tasks: [{ id: "route", role: "Triage", title: "Classify the request", instructions, failureRate: 0, costMicros: 1500 }] });
+      review(plan.id, "publish", test(plan.id, { trials: 96, seed: 31 }).id);
+      classifiers.set(plan.id, classify);
+      return plan.id;
+    }
+    const baseline = classifier("Keyword routing", "Route invoices to Billing and passwords to Access. Otherwise return Support.",
+      (s) => /invoice/i.test(s) ? "Billing" : /password/i.test(s) ? "Access" : "Support");
+    const version = classifier("Expanded routing", "Route invoices and charges to Billing. Route passwords and sign-in errors to Access. Otherwise return Support.",
+      (s) => /invoice|charg/i.test(s) ? "Billing" : /password|sign in/i.test(s) ? "Access" : "Support");
+    const info = register({ name: "Support routing accuracy", baseline, version, output: "route", baselineOutput: "route",
+      grader: "label", repetitions: 2, cases: [
+        { input: "My invoice shows the wrong tax", expected: "Billing" },
+        { input: "I was charged twice", expected: "Billing" },
+        { input: "I cannot sign in", expected: "Access" },
+        { input: "The charger is missing", expected: "Support" }
+      ] });
+    for (let slot = 0; slot < info.trials; slot += 4) trials(info.id, slot, 4, info.maxCostMicros);
+    example = info.id;
+    return info.id;
+  }
+  function simulate(walk?: Walk) {
+    const at = new Date().toISOString();
+    const execution = workflow.simulate(walk);
+    const { trace: result, snapshot } = execution;
+    const id = uid("sample");
+    runs.set(id, execution);
+    summaries.unshift({ id, systemId: sampleSystemId, systemName: snapshot.name,
+      status: result.status === "success" ? "completed" : "failed", stepCount: result.steps.length,
+      costMicros: 0, updatedAt: at, durationMs: 0, startedAt: at, endedAt: at, startedBy: person, projectId: undefined,
+      rev: 1, versionId: snapshot.id, trigger: "manual" });
+    return result;
+  }
+
+  if (options.seed !== "empty") {
+    const research = options.seed === "research";
+    const first = draft(research ? examples["Research review"] : base);
+    const grade = test(first.id, { trials: 256, seed: 42 });
+    review(first.id, "publish", grade.id);
+    const started = launch(first.id, research ? "Compare two approaches to verifying research citations." : "A customer found duplicate invoice charges.");
+    team(started.id, research ? 4 : 1);
+  }
+  function snapshot(): Overview {
+    return {
+      workspace: { id: options.id, name: options.name, role: "Owner", plan: "Builder" },
+      window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
+      benchmarks: newest(suites).map(({ info: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
+      reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
+      workflows: [{ id: sampleSystemId, name: workflow.read().name, updatedAt: workflow.read().updatedAt }]
+    };
+  }
+  async function write(body: RequestBody): Promise<unknown> {
+    switch (body.action) {
+      case "register": return register(body.spec);
+      case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
+      case "design": {
+        const proposal = compose(body.intent, (body.intent.systems ?? []).map(version));
+        const next = draft(proposal.plan);
+        next.sources = body.intent.systems;
+        next.study = proposal.study;
+        const grade = test(next.id, proposal.confirmation);
+        return { version: versionInfo(next), evaluation: reportInfo(grade), study: next.study };
+      }
+      case "draft": return draft(body.plan, body.parent);
+      case "evaluate": return test(body.version, body.options);
+      case "review": {
+        const v = version(body.version);
+        if (body.decision !== "retire" && v.replay) {
+          const result = await replay(v.replay.source);
+          if (JSON.stringify(result.proposal?.tasks.map((t) => t.priorityMs)) !== JSON.stringify(v.plan.tasks.map((t) => t.priorityMs)))
+            throw new Error("The latest projects no longer support this schedule.");
+        }
+        return review(body.version, body.decision, body.report, body.testing);
+      }
+      case "decisionDraft":
+      case "voteDraft": {
+        const result = score(body.benchmark);
+        const current = version(result.info.version);
+        const origin = result.voting?.origin ?? result.threshold?.origin;
+        if ((current.state !== "published" && current.state !== "testing") || !origin) throw new Error("Choose a qualifying test on a published version.");
+        const existing = replayed.get(body.benchmark);
+        if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
+        const next = draft(origin.method === "field-threshold.v1"
+          ? thresholdPlan(current.plan, origin) : panelPlan(current.plan, origin), current.id);
+        if (origin.method === "field-threshold.v1") next.threshold = origin;
+        else next.voting = origin;
+        next.sources = current.sources;
+        if (ticketVersions.has(current.id)) ticketVersions.add(next.id);
+        const grade = test(next.id, { trials: 256, rounds: 1, seed: parseInt(body.benchmark.slice(-8), 16) });
+        replayed.set(body.benchmark, { version: next.id, report: grade.id });
+        return { version: versionInfo(next), evaluation: reportInfo(grade) };
+      }
+      case "reprioritize": {
+        const { study, proposal } = await replay(body.version);
+        if (!study.origin || study.origin.snapshot !== body.snapshot || !proposal) throw new Error("Refresh the schedule replay.");
+        const existing = replayed.get(body.snapshot);
+        if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
+        const next = draft(proposal, body.version);
+        next.replay = study.origin;
+        const grade = test(next.id, replayCheck(body.snapshot));
+        replayed.set(body.snapshot, { version: next.id, report: grade.id });
+        return { version: versionInfo(next), evaluation: reportInfo(grade) };
+      }
+      case "launch": return launch(body.version, body.input);
+      case "command": return execute(body.project, body.command);
+      case "refine": {
+        const entry = report(body.report);
+        if (entry.report.verdict !== "review") throw new Error("No qualifying policy was found.");
+        const { selected, seed, trials, objective } = entry.report;
+        const plan = version(entry.version).plan;
+        const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version);
+        const grade = test(next.id, { seed: (seed + 0x9e3779b9) >>> 0, trials, objective, rounds: 1 });
+        return { version: versionInfo(next), evaluation: reportInfo(grade) };
+      }
+    }
+  }
+  return {
+    get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
+    exampleShadow,
+    get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
+    team, snapshot, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    async read(url: string) {
+      const q = new URL(url, "https://preview.invalid").searchParams;
+      if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
+      if (q.has("benchmark")) return score(q.get("benchmark")!);
+      if (q.has("version")) return version(q.get("version")!);
+      if (q.has("report")) return report(q.get("report")!);
+      if (q.has("shadow")) {
+        const v = version(q.get("shadow")!);
+        const parents = newest(projects).filter((p) => !p.trial && p.version === v.parent && ["completed", "failed", "canceled"].includes(p.state))
+          .sort((a, b) => b.updatedAt - a.updatedAt);
+        return shadow(v, parents);
+      }
+      if (q.has("learning")) return (await replay(q.get("learning")!)).study;
+      if (q.has("evidence")) {
+        const v = version(q.get("evidence")!);
+        const rows = outcomes(v);
+        return measure(v, rows.outcomes, v.evaluationId ? report(v.evaluationId) : undefined, rows.more);
+      }
+      if (q.has("project")) {
+        const p = project(q.get("project")!);
+        const plan = version(p.version).plan;
+        return { info: projectInfo(p, plan, Date.now()), project: p, plan, events: log.get(p.id) ?? [] };
+      }
+      return snapshot();
+    },
+    async write(body: RequestBody) {
+      if (body.key && requests.has(body.key)) return requests.get(body.key);
+      const value = await write(body);
+      if (body.key) requests.set(body.key, value);
+      return value;
+    }
+  };
+}

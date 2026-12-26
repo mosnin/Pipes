@@ -1,3 +1,4 @@
+import toolProfiles from "./profiles.json";
 import { publicFact, type MemoryScope } from "@/domain/memory/service";
 import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
@@ -9,6 +10,7 @@ import { AgentToolService } from "@/domain/services/agent_tools";
 import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { summarizeReplay } from "@/domain/observed/service";
+import { CLOUD_TOOLS } from "./cloud-tools";
 import { MODEL_TOOLS } from "./model-tools";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -321,9 +323,11 @@ export const MCP_TOOLS: McpTool[] = [
     description: "Check a workflow's design for problems, such as steps with nothing connected or no way to finish, before running it.",
     capability: "validation:read",
     effect: "read",
-    inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
+    inputSchema: obj({ systemId: str("The workflow id."), paths: { type: "boolean", description: "Add entry, exits, unreachable steps, cycles and review gaps." },
+      pipe: str("Optional pipe ID to trace one structural route.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
-    handler: async (args, tc) => new AgentToolService(tc.repositories).runTool(tc.ctx, await ownedSystem(tc, args.systemId), "get_validation_report", {})
+    handler: async (args, tc) => new AgentToolService(tc.repositories).runTool(tc.ctx, await ownedSystem(tc, args.systemId), "get_validation_report",
+      { paths: args.paths === true, pipe: typeof args.pipe === "string" ? args.pipe : undefined })
   },
   {
     name: "list_skills",
@@ -434,6 +438,21 @@ export const MCP_TOOLS: McpTool[] = [
     }
   },
   {
+    name: "measure_loop",
+    title: "Measure a loop",
+    description: "Read the latest 150 run summaries for one loop version as aggregate cost, time, completion and target measurements. Returns no step content. Requires runs:read and systems:read.",
+    capability: "runs:read",
+    effect: "read",
+    inputSchema: obj({ loopId: str("The loop id."), versionId: str("Optional exact loop version. Defaults to active or latest.") }, ["loopId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      if (tc.ctx.actorType !== "user" && !hasCapability(tc.ctx.capabilities, "systems:read")) throw new RunError("not_allowed", "This measure requires systems:read.");
+      const loop = await ownedLoop(tc, args.loopId);
+      const { runs: _records, ...summary } = await tc.workflow.loops.measure(tc.ctx, loop.id, args.versionId ? String(args.versionId) : undefined);
+      return summary;
+    }
+  },
+  {
     name: "create_loop",
     title: "Create a loop",
     description: `Create a loop for a workflow, as a draft. ${LOOP_VERSION_HELP} A person with the Admin role activates it in Pipes; until then it never runs.`,
@@ -514,7 +533,8 @@ export const MCP_TOOLS: McpTool[] = [
       return replay;
     }
   },
-  ...MODEL_TOOLS
+  ...MODEL_TOOLS,
+  ...CLOUD_TOOLS
 ];
 
 /** Tools that change something, metered against a token's write limit. */
@@ -522,4 +542,16 @@ export const WRITE_TOOLS: ReadonlySet<string> = new Set(MCP_TOOLS.filter((t) => 
 
 export function toolDescriptors() {
   return MCP_TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
+}
+
+const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
+const profiles = Object.fromEntries(Object.entries(toolProfiles).map(([name, tools]) => [name, new Set(tools)]));
+
+/** Optional discovery hints reduce tool tokens. They never grant a capability. */
+export function availableTools(ctx: AppContext, profile?: string | null) {
+  const selected = profile && Object.hasOwn(profiles, profile) ? profiles[profile] : undefined;
+  return toolDescriptors().filter(({ name }, index) =>
+    (!selected || selected.has(name)) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
+    (ctx.actorType === "user" || (hasCapability(ctx.capabilities, MCP_TOOLS[index].capability) &&
+      (!["get_work_graph", "measure_system", "measure_loop", "get_benchmark", "launch_trials"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
 }

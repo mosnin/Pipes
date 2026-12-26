@@ -85,6 +85,19 @@ describe("the system graph store", () => {
     expect((await graphs.view(owner, systemId, { level: 2 })).view.boxes.map((b) => b.path)).toEqual(["tree.b0", "tree.j0", "tree.b1"]);
   });
 
+  it("preserves identical publications in two workflows and checks the reviewed revision", async () => {
+    const { graphs, owner, systemId, second } = await world();
+    const a = await graphs.saveDraft(owner, systemId, tree, -1);
+    await graphs.saveDraft(owner, second, tree, -1);
+    const first = await graphs.publish(owner, systemId, a.head.rev);
+    const copy = await graphs.publish(owner, second);
+    expect(copy.version.id).toBe(first.version.id);
+    expect((await graphs.get(owner, second)).published?.systemId).toBe(second);
+    expect((await graphs.get(owner, systemId)).published?.systemId).toBe(systemId);
+    expect(await refusal(graphs.publish(owner, systemId, a.head.rev))).toBe("conflict");
+    expect(await refusal(graphs.saveDraft(owner, systemId, tree, a.head.rev))).toBe("conflict");
+  });
+
   it("keeps a draft with problems but refuses to publish it", async () => {
     const { owner, systemId, graphs } = await world();
     const broken: SgGraph = { ...tree.graph, inputs: {} };

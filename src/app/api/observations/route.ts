@@ -1,3 +1,4 @@
+import { boundedJson } from "@/lib/api/body";
 import { getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
 
 /**
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { ctx, workflow } = await getWorkflowApp();
-    const body = (await request.json().catch(() => null)) as { systemId?: string; source?: string; payload?: unknown } | null;
+    const body = (await boundedJson(request, 1048576)) as { systemId?: string; source?: string; payload?: unknown } | null;
     const systemId = String(body?.systemId ?? "");
     if (body?.source === "bus") return ok(await workflow.observability.recordLineage(ctx, systemId, body.payload));
     return ok(await workflow.observability.record(ctx, systemId, { source: body?.source as never, payload: body?.payload }));
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const { ctx, workflow } = await getWorkflowApp();
-    const body = (await request.json().catch(() => null)) as { systemId?: string; names?: unknown } | null;
+    const body = (await boundedJson(request, 1048576)) as { systemId?: string; names?: unknown } | null;
     return ok(await workflow.observability.bindNames(ctx, String(body?.systemId ?? ""), body?.names));
   } catch (error) {
     return workflowError(error);

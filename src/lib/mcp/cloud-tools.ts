@@ -1,0 +1,220 @@
+import { z } from "zod";
+import type { McpTool, ToolContext } from "./tools";
+import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
+import { areaFor, platform } from "@/domain/product/map";
+import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
+import { capacitySchema, planCapacity } from "@/domain/cloud/capacity";
+import { benchmarkSchema } from "@/domain/cloud/benchmark";
+import { challenge } from "@/domain/cloud/synthesis";
+import { objectives } from "@/domain/cloud/evaluation";
+import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
+import { related } from "@/domain/cloud/connected";
+import { overview, queue, recent, evidence, compareDecision } from "@/domain/cloud/overview";
+import { invalid, parse, policySchema } from "@/domain/cloud/plan";
+import { bindImport, portable, prepareImport } from "@/domain/cloud/exchange";
+import { operateProcess, operateSchema } from "@/domain/cloud/operate";
+import { usageSchema } from "@/domain/cloud/runtime";
+import { projects, type ProjectInfo } from "@/domain/cloud/projects";
+import { neighborhood, workGraph } from "@/domain/cloud/topology";
+import { RunError } from "@/domain/runs/engine";
+
+const id = z.string().regex(/^[a-z]+_[0-9a-f]{32}$/);
+const key = z.string().trim().min(1).max(160);
+const limit = z.number().int().min(1).max(30).optional();
+const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
+const project = z.string().regex(/^prj_[0-9a-f]{32}$/);
+
+function session({ ctx, repositories, workflow }: ToolContext) {
+  const runtime = { repos: repositories, runs: workflow.runs, now: Date.now };
+  return { ctx, repos: repositories, versions: catalog(runtime), jobs: projects(runtime), tests: benchmarks(runtime) };
+}
+type Session = ReturnType<typeof session>;
+
+// Derive compact discovery schemas from the same objects that validate the wire. The compiler
+// validates embedded plans, and a claim always returns just the current task and its direct inputs.
+function tool<T extends z.ZodRawShape>(name: string, title: string, description: string,
+  capability: McpTool["capability"], shape: T,
+  run: (args: z.infer<z.ZodObject<T>>, context: Session) => Promise<unknown>): McpTool {
+  const schema = z.strictObject(shape);
+  const { properties, required } = z.toJSONSchema(schema, { io: "input", target: "draft-7" });
+  const read = capability.endsWith(":read");
+  return {
+    name, title, description, capability, effect: read ? "read" : "write",
+    inputSchema: { type: "object", properties: properties ?? {}, required: required ?? [], additionalProperties: false },
+    ...(read ? { annotations: { readOnlyHint: true } } : {}),
+    async handler(args, tc) {
+      authorize(tc.ctx, read ? "workflows.view" : capability === "runs:write" ? "runs.operate" : "workflows.edit", capability);
+      return run(parse(schema, args), session(tc));
+    }
+  };
+}
+
+function scorecard(entry: Report) {
+  const { model, objective, trials, control, candidate, regressions, gains, selected, verdict, examples } = entry.report;
+  const summary = (s: typeof control) => ({ passed: s.passed, lower95: s.interval.lower, pass3: s.passThree, p95Ms: s.p95Ms, perSuccessMicros: s.perSuccessMicros });
+  return { id: entry.id, version: entry.version, model, objective, trials, control: summary(control), candidate: summary(candidate),
+    ...(entry.report.byPath ? { paths: entry.report.byPath.length,
+      held: entry.report.byPath.filter((p) => !p.control.meets).map((p) => p.number),
+      candidateHeld: entry.report.byPath.filter((p) => !p.candidate.meets || p.regressions).map((p) => p.number) } : {}),
+    selected, gains, regressions, verdict, examples: examples.slice(0, 2) };
+}
+
+function progress(p: ProjectInfo) {
+  const { id, version, rev, name, state, reason, ready, reviews, uncertain, active, spent, reserved, completed, total, deadline } = p;
+  return { id, name, version, rev, state, reason, completed, ...(p.skipped ? { skipped: p.skipped } : {}), total, active, ready, reviews, uncertain, spent, reserved, deadline };
+}
+
+export const CLOUD_TOOLS: McpTool[] = [
+  tool("get_product_map", "Discover Fabric1 capabilities", "List capability IDs, or give area for permitted direct tool names, skills, next steps and required decisions. The Admetos gateway adds pipes_ to tool names.",
+    "systems:read", { area: z.string().trim().min(1).max(60).optional() }, async ({ area }, { ctx }) => {
+      if (!area) return { areas: Object.fromEntries(platform.map((item) => [item.id, item.title])) };
+      const entry = areaFor(area);
+      if (!entry) invalid("Use an area ID from get_product_map.");
+      const { availableTools } = await import("./tools");
+      const allowed = new Set(availableTools(ctx).map((t) => t.name));
+      return { area: entry.id, purpose: entry.description, boundary: entry.boundary,
+        tools: entry.tools.filter((name) => allowed.has(name)), skills: entry.skills, next: entry.next,
+        guide: "https://docs.admetos.si/pipes/" + entry.guide };
+    }),
+  tool("list_systems", "List systems", "Recent reusable system versions and release states. Use get_system for a plan.",
+    "systems:read", { limit, state: z.enum(["draft", "testing", "published", "retired"]).optional() },
+    async ({ limit = 10, state }, { ctx, repos }) => {
+      const rows = await recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, state ? 150 : limit + 1);
+      const matching = rows.filter((r) => !state || r.data.state === state);
+      return { items: matching.slice(0, limit).map(({ data: v }) => ({ version: v.id, name: v.name, tasks: v.count, state: v.state })),
+        more: matching.length > limit || rows.length === 150 };
+    }),
+  tool("get_system", "Read a system", "Read a plan, pinned workflow versions and recent evaluations. Choose full instructions, portable plan or Operate process arguments. No external write.",
+    "systems:read", { version, full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
+    async ({ version, full, portable: transfer, operate }, { ctx, repos, versions }) => {
+      const v = await versions.version(ctx, version);
+      if (operate && (transfer || full)) invalid("Choose one system representation.");
+      if (operate) return operateProcess(v, operate);
+      if (transfer) return portable(v.plan);
+      const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, threshold: v.threshold, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
+        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
+        evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
+    }),
+  tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
+    "systems:write", challenge.shape, async (spec, { ctx, versions }) => {
+      const { version, evaluation, study } = await versions.design(ctx, spec);
+      return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
+        lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
+    }),
+  tool("draft_system", "Draft a system", "Draft from steps, tasks or source (Fabric1, Poggle, Everest SOP). See compose-a-system.",
+    "systems:write", {
+      name: z.string().min(1).max(100), goal: z.string().min(1).max(1200), steps: z.string().max(24000).optional(),
+      tasks: z.array(z.looseObject({ id: key, title: z.string().min(1).max(120) })).max(128).optional(),
+      policy: policySchema.partial().optional(), parent: version.optional(),
+      source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
+    }, async ({ name, goal, steps, tasks, policy, parent, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if (source) {
+        if (steps !== undefined || tasks) invalid("Use source on its own.");
+        const prepared = prepareImport(source, includeText, assist);
+        const plan = bindImport(prepared, bindings ?? {});
+        const v = await versions.draft(ctx, { parent, plan: { ...plan, name, goal, policy: { ...plan.policy, ...policy } } });
+        return { version: v.id, state: v.state, tasks: v.plan.tasks.length, pins: v.pins, source: prepared.source, notes: prepared.notes };
+      }
+      if (includeText !== undefined || assist !== undefined || bindings !== undefined) invalid("Use import settings only with source.");
+      if (steps !== undefined && tasks) invalid("Provide either steps or tasks.");
+      const v = await versions.draft(ctx, { parent, ...(tasks ? { plan: { name, goal, policy, tasks } } : { brief: { name, goal, policy, steps } }) });
+      return { version: v.id, state: v.state, tasks: v.plan.tasks.length, pins: v.pins };
+    }),
+  tool("evaluate_system", "Simulate a system", "Compare scheduling policies on held-out simulations. Returns modeled reliability, latency and cost. No project is launched.",
+    "systems:write", { version, trials: z.number().int().min(24).max(512).optional(), seed: z.number().int().nonnegative().max(4294967295).optional(),
+      objective: z.enum(objectives).optional(), rounds: z.number().int().min(1).max(16).optional() },
+    async ({ version, ...options }, { ctx, versions }) => scorecard(await versions.evaluateVersion(ctx, version, options))),
+  tool("get_evaluation", "Read an evaluation", "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
+    "systems:read", { report: id, full: z.boolean().optional() }, async ({ report, full }, { ctx, versions }) => {
+      const result = await versions.report(ctx, report);
+      return full ? result : scorecard(result);
+    }),
+  tool("measure_system", "Measure observed outcomes", "Outcomes on 150 closed projects. Choose replay for schedules, shadow for 10 parent decisions, or capacity for a fleet forecast. Use systems:read and runs:read. No dispatch.",
+    "runs:read", { version, limit, replay: z.boolean().optional(), shadow: z.boolean().optional(), capacity: capacitySchema.optional() },
+    async ({ version, limit, replay, shadow, capacity }, { ctx, repos, versions }) => {
+      if ([shadow, replay, capacity].filter(Boolean).length > 1) invalid("Choose one comparison.");
+      if (capacity) {
+        const v = await versions.version(ctx, version);
+        const { roles, designs: _options, inputs: _request, ...summary } = planCapacity(v.plan, capacity);
+        return { version, ...summary, allocation: roles.map((r) => [r.kind, r.role, r.size]),
+          waits: roles.filter((r) => r.waitMs).sort((a, b) => b.waitMs - a.waitMs).slice(0, limit ?? 5)
+            .map((r) => ({ role: r.role, kind: r.kind, meanWaitMs: Math.round(r.waitMs / r.count), peak: r.peak })) };
+      }
+      if (shadow) {
+        const { exceptions, ...facts } = await compareDecision(repos, ctx, version);
+        return { ...facts, exceptions: exceptions.slice(0, limit ?? 5) };
+      }
+      if (replay) {
+        const { test, ...study } = await versions.learning(ctx, version);
+        if (!test) return study;
+        const { weights, holdout, fit, rule } = test;
+        return { ...study, rule, train: fit.n, holdout, weights: weights.slice(0, limit ?? 5) };
+      }
+      const { tasks, paths, ...summary } = await evidence(repos, ctx, version);
+      const observed = paths?.filter((p) => p.seen).sort((a, b) => b.unsafe - a.unsafe ||
+        (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
+      return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
+    }),
+  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers. Read-only published or testing candidate. Optional published baseline or thresholds for a two-route entry decision. Reuse key. No dispatch. 120 trials max.",
+    "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
+  tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
+    "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),
+  tool("get_benchmark", "Read answer tests", "List recent tests or give benchmark for progress, all-repetition accuracy and paired changes after completion. Full includes project slots. No answers. Needs systems:read and runs:read.",
+    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), limit }, async ({ benchmark, full, limit }, { ctx, tests }) => {
+      if (!benchmark) return { items: (await tests.list(ctx, limit ?? 5)).map(({ id, name, version, cases, trials }) => ({ id, name, version, cases, trials })) };
+      const result = await tests.result(ctx, benchmark);
+      if (full) return result;
+      const { trials, ...summary } = result;
+      return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
+    }),
+  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin or threshold.origin. Replay needs runs:read and systems:read. Human release.",
+    "systems:write", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
+    async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
+      if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {
+        invalid("Send a benchmark, a report or a version and snapshot together.");
+      }
+      const result = benchmark ? await tests.proposeDecision(ctx, benchmark) :
+        report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
+      return { version: result.version.id, state: result.version.state, evaluation: result.evaluation };
+    }),
+  tool("list_projects", "List projects", "Recent projects with counts. Use project_queue to dispatch work.",
+    "runs:read", { limit }, async ({ limit = 10 }, { ctx, repos }) => {
+      const projects = await recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, limit + 1);
+      return { items: projects.slice(0, limit).map(({ data: p }) => ({ id: p.id, name: p.name, state: p.state, completed: p.completed, total: p.total })), more: projects.length > limit };
+    }),
+  tool("launch_project", "Launch a project", "Start one project from a published version. Reuse the same key and input on retries.",
+    "runs:write", { version, key, input: z.string().max(16384).optional() },
+    async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
+  tool("get_project", "Read project status", "See budget in micro-USD and ready, waiting or blocked work. Give taskId to retrieve a single result.",
+    "runs:read", { project, taskId: key.optional() }, async ({ project, taskId }, { ctx, jobs }) => {
+      const detail = await jobs.detail(ctx, project);
+      if (taskId) {
+        if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
+        const { phase, attempt, until, runId, result, charged, route } = detail.project.work[taskId];
+        const votes = detail.project.work[taskId].votes;
+        return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(votes ? { votesReceived: votes.length } : {}) };
+      }
+      const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
+      return { ...progress(detail.info), children };
+    }),
+  tool("project_queue", "Find available work", "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",
+    "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), limit }, async ({ role, limit, readOnly }, { ctx, repos }) => {
+      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly);
+      return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
+    }),
+  tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route on success if work.routes is present.",
+    "runs:write", { project, key, op: z.enum(["claim", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(),
+      attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
+      result: z.string().max(2048).optional(), route: z.string().max(48).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
+    async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
+  tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
+    "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional() }, async ({ focus, depth, limit, admetos }, { ctx, repos }) => {
+      const graph = workGraph(await overview(repos, ctx));
+      const result = neighborhood(graph, focus, depth, limit);
+      if (!result) throw new RunError("not_found", "Object not in the current graph window.");
+      const organization = admetos ? await related(ctx, result.nodes[0], depth, limit) : undefined;
+      return { ...result, ...(organization ? { admetos: organization } : {}),
+        nodes: result.nodes.map(({ key, title, state }) => ({ key, title, state })) };
+    })
+];

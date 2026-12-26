@@ -1,0 +1,233 @@
+"use client";
+
+import { useState } from "react";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
+import type { Overview } from "@/domain/cloud/overview";
+import type { Version } from "@/domain/cloud/records";
+import { CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { remainingTests } from "@/domain/cloud/testing";
+import { thresholdSchema, thresholdTarget, type Thresholds } from "@/domain/cloud/threshold-study";
+import { thresholdOps } from "./field-rule";
+import { useTestTime } from "./test-access";
+import { useAction, useCloud, useRecord } from "./data";
+import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, InputGroup, Jump, Loading, Notice, Quiet, Section, short, time } from "./ui";
+
+const home = "/evaluations?view=answers";
+const page = (id: string) => "/evaluations?benchmark=" + id;
+const names = { route: "Selected route", text: "Exact text", label: "Label, ignore case", number: "Number", json: "JSON value" };
+const label = (version: string, data: Overview) => (data.versions.find((v) => v.id === version)?.name ?? "System") + " / " + short(version);
+
+export function AnswerTests({ data }: { data: Overview }) {
+  const { go, exampleBenchmark } = useCloud();
+  const tests = useRecord("benchmarks");
+  const at = useTestTime();
+  const [error, setError] = useState("");
+  if (!tests.data) return <Loading error={tests.error} retry={tests.mutate} />;
+  const available = data.versions.some((v) => (v.state === "published" || remainingTests(v, at) > 0) && v.testable !== false);
+  return <>
+    <Section title="Registered tests" actions={<>
+      {exampleBenchmark && <Action onClick={() => void exampleBenchmark().then((id) => go(page(id))).catch((e) => setError(e.message))}>Run sample comparison</Action>}
+      {canEdit(data.workspace.role) && <Jump primary href={available ? "/evaluations?new=test" : "/systems"}>{available ? "New answer test" : "Choose a system"}</Jump>}
+    </>}>
+      {error && <div className="cloud-pad"><Notice>{error}</Notice></div>}
+      {tests.data.length ? <div className="cloud-table"><table><thead><tr>
+        <th>Test</th><th>Version</th><th>Cases</th><th>Projects</th><th>Max cost</th><th>Registered</th>
+      </tr></thead><tbody>{tests.data.map((t) => <tr key={t.id}>
+        <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{t.thresholds ? "Field rule" : names[t.grader]} / {t.repetitions}×</small></td>
+        <td>{label(t.version, data)}{t.baseline && <small className="summary">vs. {short(t.baseline)}</small>}</td>
+        <td>{t.cases}</td><td>{t.trials}</td><td>{cost(t.maxCostMicros)}</td><td>{time(t.createdAt)}</td>
+      </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published or test-only version with read-only agent tasks to grade its answers.
+        {exampleBenchmark && " Run the sample to compare two support routers in this tab."}</Quiet>}
+    </Section>
+    <Section title="Route voting" actions={exampleBenchmark && (
+      <Action onClick={() => void exampleBenchmark("votes").then((id) => go(page(id))).catch((e) => setError(e.message))}>Try 60 simulated decisions</Action>
+    )}>
+      <Quiet>Test an entry decision with at least 12 cases and 3 or 5 repetitions. Replay stops at a strict majority.
+        Compare the added calls with corrected mistakes before drafting a change.</Quiet>
+    </Section>
+    <Section title="Field rules" actions={exampleBenchmark && (
+      <Action onClick={() => void exampleBenchmark("threshold").then((id) => go(page(id))).catch((e) => setError(e.message))}>Try 24 invoice decisions</Action>
+    )}>
+      <Quiet>Test whether a number in the input can choose between two routes without a model call.
+        Set the thresholds first. Half the cases check the selected rule.</Quiet>
+    </Section>
+    <Section title="How grading works">
+      <Quiet>Fix the inputs, expected answers, versions and spending limit before dispatch. Each input runs on both versions when you select a baseline.
+        The report counts how often a version gets every repetition right. Failed and canceled projects count as misses.</Quiet>
+    </Section>
+  </>;
+}
+
+function PickOutput({ version, value, change, label, grader }: { grader: BenchmarkSpec["grader"]; version?: Version; value: string; change: (v: string) => void; label: string }) {
+  if (!version || !testable(version.plan)) return null;
+  return <InputGroup label={label}><Select size="sm" aria-label={label} value={value} onValueChange={change}
+    options={eligibleOutputs(version.plan, grader).map((t) => ({ value: t.id, label: t.title }))} /></InputGroup>;
+}
+
+function defaultTask(v: Version | undefined, grader: BenchmarkSpec["grader"]) {
+  return v ? eligibleOutputs(v.plan, grader).at(-1)?.id ?? "" : "";
+}
+
+export function NewAnswerTest({ data, target }: { data: Overview; target?: string }) {
+  const { go, guest } = useCloud();
+  const { submit, busy, error, clear } = useAction();
+  const at = useTestTime();
+  const options = data.versions.filter((v) => (v.state === "published" || remainingTests(v, at) > 0) && v.testable !== false)
+    .map((v) => ({ value: v.id, label: label(v.id, data) + (v.testing ? " · Test only" : ""), temporary: !!v.testing }));
+  const initial = data.versions.find((v) => v.id === target && options.some((o) => o.value === target));
+  const origin = initial?.voting ?? initial?.threshold;
+  const paired = origin && options.some((o) => !o.temporary && o.value === initial?.parent);
+  const [version, setVersion] = useState(initial?.id ?? options[0]?.value ?? "");
+  const [baseline, setBaseline] = useState(paired ? initial!.parent! : "");
+  const [task, setTask] = useState(origin?.task ?? "");
+  const [otherTask, setOtherTask] = useState(paired ? origin.task : "");
+  const [name, setName] = useState(paired ? "Route comparison / " + short(initial!.id) : "");
+  const [grader, setGrader] = useState<BenchmarkSpec["grader"]>(origin ? "route" : "label");
+  const [tolerance, setTolerance] = useState("0");
+  const [study, setStudy] = useState("");
+  const [field, setField] = useState("");
+  const [op, setOp] = useState<Thresholds["op"]>("gte");
+  const [values, setValues] = useState("");
+  const [repetitions, setRepetitions] = useState(1);
+  const [cases, setCases] = useState<BenchmarkSpec["cases"]>([{ input: "", expected: "" }]);
+  const [importError, setImportError] = useState("");
+  const candidate = useRecord("version", version);
+  const control = useRecord("version", baseline);
+  const output = task || defaultTask(candidate.data, grader);
+  const baselineOutput = otherTask || defaultTask(control.data, grader);
+  const routes = grader === "route" ? candidate.data?.plan.tasks.find((t) => t.id === output)?.routes : undefined;
+  const count = cases.length * repetitions;
+  const total = count * (baseline ? 2 : 1);
+  const candidateCap = count * (candidate.data ? maximumCost(candidate.data.plan) : 0);
+  const baselineCap = count * (control.data ? maximumCost(control.data.plan) : 0);
+  const cap = candidateCap + baselineCap;
+  const followUp = grader === "route" && !!baseline && candidate.data?.parent === baseline &&
+    (candidate.data.voting ?? candidate.data.threshold)?.task === output && output === baselineOutput;
+  const unavailable = candidate.data && !testable(candidate.data.plan) || control.data && !testable(control.data.plan);
+  const incomplete = !candidate.data || !!baseline && !control.data || !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
+  const checks = new Set(cases.map((c) => c.input.trim()));
+  const window = candidate.data?.testing;
+  const left = candidate.data ? remainingTests(candidate.data, at) : 0;
+  const key = version + "/" + output;
+  const eligible = routes && !baseline && candidate.data && thresholdTarget(candidate.data.plan, output);
+  const testingRule = eligible && study === key;
+  const numbers = values.split(",").map((s) => /^-?\d+$/.test(s.trim()) ? Number(s) : NaN);
+  const thresholds = testingRule ? thresholdSchema.safeParse({ field, op, values: numbers }).data : undefined;
+  const ruleIssue = !testingRule ? "" : cases.length < 16 ? "Include 16 to 64 cases with distinct field values." :
+    !thresholds || new Set(numbers).size !== numbers.length ? "Enter a field path and 1 to 12 distinct whole numbers." : "";
+  const problem = window && count > left ? "Reduce cases or repetitions to fit the remaining project allowance." :
+    grader === "route" && candidate.data && (!routes || (baseline && control.data && !baselineOutput))
+    ? "Choose a version with a decision on every path." :
+    routes && cases.some((c) => c.expected.trim() && !routes.includes(c.expected.trim()))
+      ? "Choose a declared route name for each case." : unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
+    ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : ruleIssue;
+  const update = (i: number, change: Partial<BenchmarkSpec["cases"][number]>) => {
+    clear();
+    setCases(cases.map((c, j) => i === j ? { ...c, ...change } : c));
+  };
+  const readFile = async (file: File) => {
+    try {
+      if (file.size > 220_000) throw new Error();
+      const rows: unknown = JSON.parse(await file.text());
+      if (!Array.isArray(rows) || !rows.length || rows.length > CASE_LIMIT || rows.some((r) =>
+        typeof r?.input !== "string" || typeof r?.expected !== "string" || Object.keys(r).length !== 2)) throw new Error();
+      setCases(rows);
+      setImportError("");
+    } catch { setImportError("Choose a JSON array with 1 to 64 pairs of input and expected strings, up to 220 KB."); }
+  };
+  async function register() {
+    const spec = { name, version, output, grader, repetitions, cases, ...(thresholds ? { thresholds } : {}),
+      ...(baseline ? { baseline, baselineOutput } : {}), ...(grader === "number" ? { tolerance: Number(tolerance) } : {}) };
+    const info = await submit("register", { spec });
+    if (info) go(page(info.id));
+  }
+  if (target && !initial) return <Quiet>
+    The requested version is unavailable for testing. Check its publication or test authorization in this workspace.{" "}
+    <CloudLink className="ref" href={home}>All tests</CloudLink>
+  </Quiet>;
+  if (!options.length || !canEdit(data.workspace.role)) return <Quiet>An editor needs to authorize tests or publish a read-only system first. <CloudLink className="ref" href="/systems">Systems</CloudLink></Quiet>;
+  return <form onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && !incomplete) void register(); }}>
+    <CloudTitle title="New answer test" subline="Fix the test conditions now. Launch projects separately.">
+      <Jump href={home}>Cancel</Jump>
+      <Action type="submit" primary disabled={!!busy || !!problem || incomplete}>{busy ? "Registering…" : "Register test"}</Action>
+    </CloudTitle>
+    <div className="cloud-split">
+      <div>
+        <div className="cloud-pad cloud-form">
+          <InputGroup label="Test name"><Input density="compact" placeholder="Support routing accuracy" maxLength={100} required value={name} onChange={(e) => setName(e.target.value)} /></InputGroup>
+          <div className="test-pair">
+            <InputGroup label="Version"><Select size="sm" aria-label="Version" value={version} options={options}
+              onValueChange={(v) => { setVersion(v); setStudy(""); setTask(""); if (v === baseline) { setBaseline(""); setOtherTask(""); } }} /></InputGroup>
+            <PickOutput grader={grader} label="Answer task" version={candidate.data} value={output} change={(t) => { setTask(t); setStudy(""); }} />
+            <InputGroup label="Baseline"><Select size="sm" aria-label="Baseline" value={baseline} onValueChange={(v) => { setBaseline(v); setStudy(""); setOtherTask(""); }}
+              options={[{ value: "", label: "No comparison" }, ...options.filter((v) => !v.temporary && v.value !== version)]} /></InputGroup>
+            <PickOutput grader={grader} label="Baseline answer task" version={control.data} value={baselineOutput} change={setOtherTask} />
+          </div>
+          {window && <p className="quiet">Test only · {left} candidate {left === 1 ? "project" : "projects"} left until {time(window.expiresAt)}.
+            Registration does not reserve slots.</p>}
+          {origin && version === initial?.id && !paired && <p className="quiet">The parent needs to be published to compare fresh cases.</p>}
+          {followUp && <p className="quiet">Use new cases from the traffic you expect. Both versions will see the same inputs.
+            Reusing selection or confirmation cases can inflate the measured improvement.</p>}
+          {routes && <small>Grade the selected route. Enter the exact label for each case. Available routes are {routes.join(", ")}.</small>}
+          {eligible && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={study === key}
+            onChange={(e) => { setStudy(e.target.checked ? key : ""); clear(); }} /> Test a field rule</label>}
+          {routes?.length === 2 && !eligible && !baseline && !candidate.data?.plan.tasks.find((t) => t.id === output)?.rule &&
+            <small>To test a field rule, choose a single-call entry agent with no skills. In Input sharing, withhold its answer from every dependent task.</small>}
+          {testingRule && routes && <>
+            <div className="test-pair">
+              <InputGroup label="Input field"><Input density="compact" required maxLength={192} value={field} placeholder="invoice.amount"
+                onChange={(e) => { setField(e.target.value); clear(); }} /></InputGroup>
+              <InputGroup label="Comparison"><Select size="sm" aria-label="Comparison" options={thresholdOps} value={op}
+                onValueChange={(v) => { setOp(v as Thresholds["op"]); clear(); }} /></InputGroup>
+            </div>
+            <InputGroup label="Thresholds" description="Separate up to 12 whole numbers with commas. Only these values can become a rule.">
+              <Input density="compact" aria-label="Thresholds" required maxLength={260} value={values} placeholder="800, 1000, 1200"
+                onChange={(e) => { setValues(e.target.value); clear(); }} />
+            </InputGroup>
+            <small>A match selects <code>{routes[0]}</code>. Otherwise the rule selects <code>{routes[1]}</code>.
+              Use 16 or more distinct whole numbers in JSON inputs. Sort by value and include each route at least three times in both odd and even positions.</small>
+          </>}
+          <Notice>{candidate.error?.message ?? control.error?.message}</Notice>
+        </div>
+        <Section title={"Cases / " + cases.length} actions={<Action disabled={cases.length === CASE_LIMIT}
+          onClick={() => setCases([...cases, { input: "", expected: "" }])}>Add case</Action>}>
+          {cases.map((item, i) => <div className="test-row" key={i}>
+            <small>{i + 1}</small>
+            <InputGroup label="Input"><Textarea density="compact" rows={2} aria-label={"Input " + (i + 1)} required maxLength={16384}
+              value={item.input} onChange={(e) => update(i, { input: e.target.value })} /></InputGroup>
+            <InputGroup label={routes ? "Expected route" : "Expected answer"}>{routes ?
+              <Select size="sm" placeholder="Choose a route" aria-label={"Expected route " + (i + 1)} value={item.expected}
+                options={routes.map((value) => ({ value, label: value }))} onValueChange={(value) => update(i, { expected: value })} />
+              : <Textarea density="compact" rows={2} aria-label={"Expected answer " + (i + 1)} required maxLength={2048}
+              value={item.expected} onChange={(e) => update(i, { expected: e.target.value })} />}</InputGroup>
+            <Action aria-label={"Remove case " + (i + 1)} disabled={cases.length === 1} onClick={() => setCases(cases.filter((_, j) => i !== j))}>Remove</Action>
+          </div>)}
+          <details className="cloud-pad"><summary>Import cases</summary><div className="cloud-form pt-3">
+            <InputGroup label="Replace the current cases with a JSON array" description={'[{"input":"Missing invoice","expected":"Billing"}]'}>
+              <Input density="compact" type="file" accept="application/json,.json" onChange={(e) => {
+                if (e.target.files?.[0]) void readFile(e.target.files[0]); e.target.value = "";
+              }} />
+            </InputGroup>
+            <Notice>{importError}</Notice>
+          </div></details>
+        </Section>
+      </div>
+      <aside className="cloud-panel">
+        <h2>Grading</h2>
+        <InputGroup label="Match"><Select size="sm" aria-label="Match" value={grader} onValueChange={(v) => { setGrader(v as BenchmarkSpec["grader"]); setStudy(""); setTask(""); setOtherTask(""); clear(); }}
+          options={graders.map((g) => ({ value: g, label: names[g] }))} /></InputGroup>
+        {grader === "number" && <InputGroup label="Absolute tolerance"><Input density="compact" type="number" min={0} step="any" value={tolerance} required onChange={(e) => setTolerance(e.target.value)} /></InputGroup>}
+        <InputGroup label="Repetitions per case"><Select size="sm" aria-label="Repetitions per case" value={String(repetitions)}
+          onValueChange={(v) => setRepetitions(Number(v))} options={[1, 2, 3, 4, 5].map((v) => ({ value: String(v), label: String(v) }))} /></InputGroup>
+        <Facts values={baseline ? [
+          ["Projects", total], ["Candidate cap", candidate.data ? cost(candidateCap) : "…"],
+          ["Baseline cap", control.data ? cost(baselineCap) : "…"], ["Max cost", candidate.data && control.data ? cost(cap) : "…"]
+        ] : [["Projects", total], ["Max cost", candidate.data ? cost(cap) : "…"]]} />
+        <p className="quiet">{guest ? "This sample runs in the current tab. Use fictional data." : "Workers see case inputs. Reference answers stay on the server. Use synthetic or approved examples."}</p>
+        <p className="quiet">Use read-only agents and optional human approvals. The baseline must be published. The cost ceiling includes retries and votes.</p>
+        <Notice>{problem || error}</Notice>
+      </aside>
+    </div>
+  </form>;
+}

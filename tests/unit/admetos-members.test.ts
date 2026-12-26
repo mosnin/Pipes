@@ -219,14 +219,17 @@ describe("Accounts' member events", () => {
     expect((await repos.systems.list(w.workspaceId)).map((s) => s.id)).toContain(systemId);
 
     // Ada still has an account, but signing in does not put her back in the workspace she owned.
-    const ada = await repos.users.provision({ externalId: "admetos|sub_ada", email: "ada@example.com", name: "Ada", workspaceId: w.workspaceId });
+    const account = { externalId: "admetos|sub_ada", email: "ada@example.com", name: "Ada" };
+    // A stale org assertion cannot silently reopen a different workspace.
+    await expect(repos.users.provision({ ...account, workspaceId: w.workspaceId })).rejects.toThrow("No workspace membership");
+    const ada = await repos.users.provision(account);
     expect(ada.userId).toBe(w.adaId);
     expect(ada.workspaceId).not.toBe(w.workspaceId);
   });
 
   it("refuses a Pipes protocol token once the person who made it is no longer a member", async () => {
     const w = await world();
-    w.db.agentTokens.push({ id: "tok_ada", workspaceId: w.workspaceId, name: "ci", capabilities: ["systems:read"], tokenHash: hashAgentToken("ptk_ada_secret"), tokenPreview: "p", createdByUserId: w.adaId, createdAt: "" });
+    w.db.agentTokens.push({ id: "tok_ada", workspaceId: w.workspaceId, name: "ci", capabilities: ["systems:read"], tokenHash: hashAgentToken("ptk_ada_secret"), tokenPreview: "p", createdByUserId: w.adaId, createdAt: new Date().toISOString() });
     // Pipes protocol tokens work on the Pro plan and above.
     w.db.planState = [...w.db.planState.filter((p) => p.workspaceId !== w.workspaceId), { workspaceId: w.workspaceId, plan: "Pro", status: "active", updatedAt: "" }];
     mockStore.writeDb(w.db);

@@ -1,0 +1,97 @@
+/* Shared Orbit and Fabric1 workspace geometry. */
+.fabric-shell, .fabric-side {
+  --row-height: 34px;
+  --sizing-gap: 8px;
+  --workspace-motion: 130ms;
+  font-feature-settings: "cv11", "ss03";
+  --work-line: var(--line-hairline);
+  font-size: 13px;
+  letter-spacing: -.014em;
+  color: var(--text-primary);
+  background: var(--surface-canvas);
+}
+.fabric-shell[data-density=comfortable], .fabric-shell[data-density=comfortable] .fabric-side { --row-height: 40px; --sizing-gap: 13px; }
+.fabric-shell[data-motion=reduce] *, .fabric-shell[data-motion=reduce] *::before, .fabric-shell[data-motion=reduce] *::after {
+  animation-duration: .01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: .01ms !important;
+  scroll-behavior: auto !important;
+}
+.fabric-side {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  background: var(--surface-rail);
+  flex: none;
+  border-right: 1px solid var(--line-border);
+  padding: 0 10px 8px;
+  width: 232px;
+  min-height: 0;
+  user-select: none;
+}
+.fabric-shell[data-density=compact] .fabric-page-head { padding-bottom: 18px; }
+.fabric-shell[data-density=compact] .fabric-page-head h1 { font-size: 19px; font-weight: 550; letter-spacing: -.025em; line-height: 26px; }
+.fabric-shell[data-density=compact] .fabric-page-head h1 + p { font-size: 13px; line-height: 20px; margin-top: 4px; }
+.fabric-rail { width: 54px; padding-inline: 8px; align-items: center; }
+.fabric-sidehead { height: 48px; display:flex; align-items:center; gap: 6px; flex-shrink: 0; }
+.fabric-workspace, .fabric-account, .fabric-icon {
+  background: transparent; display: flex; min-width: 0; flex: none; align-items: center; justify-content: center;
+  height: 30px; padding: 0 6px; border-radius: 6px; gap: 8px; font-size: 13px; font-weight: 520; color: var(--text-primary);
+}
+.fabric-workspace { max-width: calc(100% - 36px); margin-right: auto; font-weight: 590; letter-spacing: -.022em; }
+.fabric-account { margin-top: 6px; height: 36px; width: 100%; font-size: 12.5px; font-weight: 450; }
+.fabric-avatar { display: grid; place-items: center; font-size: 11px; font-weight: 550; border-radius: 50%; height: 22px; width: 22px; background: var(--surface-selected); border: 1px solid var(--line-border); }
+.fabric-icon { width: 30px; color: var(--text-secondary); }
+.fabric-icon svg, .fabric-row > svg { width: 16px; height: 16px; flex-shrink: 0; stroke-width: 1.7; }
+.fabric-sections { flex: 1 1 auto; min-height: 0; padding: 5px 2px 18px; margin-inline: -2px; overflow-y: auto; scrollbar-width: thin; }
+.fabric-row, .fabric-group {
+  display:flex; align-items:center; padding: 0 8px; width: 100%; height: var(--row-height); border-radius: 6px; gap: 9px;
+  color: var(--text-secondary); font-size: 12.5px; font-weight: 440; text-align: left; line-height: 1.3;
+}
+.fabric-row > span { flex: 1; min-width: 0; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
+.fabric-row kbd, .fabric-row small { color: var(--text-tertiary); font: inherit; font-size: 11px; font-variant-numeric: tabular-nums; }
+.fabric-group { margin-top: 13px; height: 27px; font-size: 11.5px; font-weight: 510; color: var(--text-tertiary); gap: 6px; }
+.fabric-group svg { opacity: 0; }
+.fabric-group:hover svg, .fabric-group:focus-visible svg, .fabric-group[aria-expanded=false] svg { opacity: 1; }
+.fabric-group[aria-expanded=false] svg { transform: rotate(-90deg); }
+.fabric-sidefoot { flex-shrink: 0; width: 100%; border-top: 1px solid var(--line-hairline); padding-top: 6px; }
+.fabric-row:hover, .fabric-workspace:hover, .fabric-account:hover, .fabric-icon:hover, .fabric-workspace[data-state=open], .fabric-icon[data-state=open] {
+  background: var(--state-hover); color: var(--text-primary);
+}
+.fabric-row[aria-current=page] { background: var(--surface-selected); color: var(--text-primary); font-weight: 530; }
+.fabric-row:focus-visible, .fabric-group:focus-visible, .fabric-icon:focus-visible, .fabric-side button:focus-visible { outline: 1px solid var(--text-secondary); }
+.fabric-rail .fabric-sidehead { height: auto; padding-top: 9px; flex-direction: column; gap: 4px; }
+.fabric-rail .fabric-workspace, .fabric-rail .fabric-row, .fabric-rail .fabric-icon { width: 34px; justify-content: center; max-width: none; margin: 0; padding: 0; }
+.fabric-rail .fabric-sections { scrollbar-width: none; }
+.fabric-rail section + section { border-top: 1px solid var(--line-border); margin-top: 6px; padding-top: 6px; }
+.fabric-resizer { width: 7px; position: absolute; inset-block: 0; right: -4px; cursor: ew-resize; touch-action: none; z-index: 12; }
+.fabric-resizer::after { content: ""; position: absolute; inset: 0 2px; background: transparent; transition: background .14s ease; }
+.fabric-resizer:hover::after, .fabric-resizer:focus-visible::after, .fabric-resizer:active::after { background: var(--line-strong); }
+.fabric-shell .fabric-flow-node { background: var(--surface-object); }
+.fabric-shell #workflow-inspector [role=tablist] { justify-content: space-between; gap: 5px; }
+.fabric-shell #workflow-inspector [role=tab] { padding: 0; font-size: 11.5px; line-height: 18px; font-weight: 500; min-height: 37px; }
+.fabric-shell #workflow-inspector [role=tab] .t-caption { font-size: 11px; }
+@media (min-width: 768px) and (max-width: 1279px) {
+  .fabric-shell #workflow-inspector > :first-child { padding-inline: 8px; }
+  .fabric-shell #workflow-inspector [role=tab] { font-size: 11px; }
+}
+.fabric-drawer { position: fixed; z-index: 50; inset: 0 auto 0 0; width: min(86vw, 296px); --row-height: 38px; }
+.fabric-shell .workspace-topbar { background: var(--surface-canvas); min-height: 44px; height: 44px; padding-inline: 18px 12px; }
+.fabric-shell .workspace-topbar li > span, .fabric-shell .workspace-topbar li > a { font-size: 12.5px; letter-spacing: -.01em; }
+@media (min-width: 981px) { .fabric-tablet { display:none; } }
+@media (max-width: 980px) { .fabric-full { display:none; } }
+@media (max-width: 767px) {
+  .fabric-rail { display:none; }
+  .fabric-shell .workspace-topbar { padding-inline: 10px; }
+  .fabric-drawer .fabric-group { margin-top: 9px; }
+}
+
+.fabric-unread-count {
+  position:absolute; right:-1px; top:-1px; border-radius:4px; padding:0 3px;
+  background:var(--text-primary); color:var(--surface-canvas); font-size:10px; font-weight:600;
+  line-height:13px; font-variant-numeric:tabular-nums;
+}
+
+/* Empty workspace lists keep the next action above the fold. Status icons remain visible. */
+.fabric-shell .ea { display: none; }
+.fabric-shell [data-table-empty] { padding-block: var(--sizing-gap); }

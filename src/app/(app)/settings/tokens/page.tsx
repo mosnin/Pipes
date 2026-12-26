@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
@@ -13,35 +13,77 @@ import { CheckRow } from "@/components/settings/check-row";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { PlanNote } from "@/components/shell/plan-note";
 import { useBillingStatus } from "@/components/shell/use-billing-status";
-import { useToast } from "@/components/ui/toast";
-import { HoldConfirm } from "@/components/micro/hold-confirm";
+import { Select } from "@/components/ui/select";
+import { durations, grantStatus, reviewDue } from "@/domain/permissions/grants";
+import { TokenReview, type GrantRow } from "@/components/settings/TokenReview";
 import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
+
+function useTokenList() {
+  const [tokens, setTokens] = useState<GrantRow[]>([]);
+  const [selected, setSelected] = useState<{ id: string; revision: number }>();
+  const loadId = useRef(0);
+  const [now, setNow] = useState(0);
+  const [loadError, setLoadError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const load = useCallback(async () => {
+    const request = ++loadId.current;
+    const data = await fetch("/api/settings/tokens", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    if (request !== loadId.current) return;
+    setNow(Date.now());
+    setLoaded(true);
+    if (!data?.ok) {
+      setSelected(undefined);
+      setTokens([]);
+      setLoadError(apiErrorMessage(data, "Could not load API tokens."));
+      return;
+    }
+    setTokens(data.data);
+    setLoadError("");
+  }, []);
+  useEffect(() => {
+    void load();
+    const tick = window.setInterval(() => setNow(Date.now()), 30_000);
+    window.addEventListener("focus", load);
+    return () => { window.clearInterval(tick); window.removeEventListener("focus", load); };
+  }, [load]);
+  const inspect = useCallback(async (token: GrantRow) => {
+    await load();
+    setSelected({ id: token.id, revision: token.revision ?? 0 });
+  }, [load]);
+  return { tokens, selected, setSelected, inspect, now, load, loadError, loaded };
+}
 
 export default function TokensSettingsPage() {
   const fieldId = useId();
-  const [tokens, setTokens] = useState<any[]>([]);
-  const [loaded, setLoaded] = useState(false);
+  const { tokens, selected, setSelected, inspect, now, load, loadError, loaded } = useTokenList();
+  const [query, setQuery] = useState("");
+  const [dueOnly, setDueOnly] = useState(false);
+  const [period, setPeriod] = useState("30");
+  const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState("CI Bot");
   const [capabilities, setCapabilities] = useState<string[]>(["systems:read", "schema:read"]);
   const [secret, setSecret] = useState<string | null>(null);
   const [authHeader, setAuthHeader] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const toast = useToast();
   const billing = useBillingStatus();
   const canCreate = billing ? billing.entitlements.apiMcpAccess : true;
   const groups = useGroupState("tokens");
 
-  const load = () => fetch("/api/settings/tokens").then((r) => r.json()).then((d) => { setTokens(d.data ?? []); setLoaded(true); });
-  useEffect(() => { load(); }, []);
+  const current = tokens.find((t) => t.id === selected?.id);
+  const due = (t: GrantRow) => ["active", "paused"].includes(grantStatus(t, now)) && reviewDue(t, now);
+  const matches = tokens.filter((t) => !dueOnly || due(t)).filter((t) =>
+    [t.name, t.id, t.systemId, t.createdByUserId, t.creatorName, ...t.capabilities].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+  const show = !loadError && (showForm || (loaded && tokens.length === 0));
 
   const create = async () => {
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/settings/tokens", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, capabilities }) }).catch(() => null);
+    const res = await fetch("/api/settings/tokens", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, capabilities, expiresInDays: period === "none" ? undefined : Number(period) }) }).catch(() => null);
     const data = await res?.json().catch(() => null);
     setBusy(false);
     if (data?.ok) {
+      setShowForm(false);
       setSecret(data.data.secret);
       setAuthHeader(data.data.authHeaderExample);
     } else {
@@ -53,8 +95,12 @@ export default function TokensSettingsPage() {
   return (
     <SettingsShell
       title="API tokens"
-      description="Bearer tokens for REST and MCP clients. Each token holds only the capabilities you grant it."
+      description="Review local REST and MCP clients. Manage organization agents in Admetos Govern."
+      actions={loaded && !loadError && tokens.length > 0 ? <Button variant={show ? "ghost" : "primary"} onClick={() => { setShowForm(!show); setSecret(null); setAuthHeader(null); }}>
+        {show ? "Cancel" : "New token"}
+      </Button> : undefined}
     >
+      {loadError && <Banner role="critical" title={loadError}><Button onClick={() => void load()}>Retry</Button></Banner>}
       {secret ? (
         <Banner role="caution" title="Copy this token now. It is shown once.">
           <div className="mt-1 flex flex-col gap-1.5">
@@ -64,11 +110,12 @@ export default function TokensSettingsPage() {
                 Send it as <code className="t-mono-hash break-all text-ink">{authHeader}</code>
               </span>
             ) : null}
+            <div><Button size="xs" onClick={() => { setSecret(null); setAuthHeader(null); }}>Hide token</Button></div>
           </div>
         </Banner>
       ) : null}
 
-      <SettingsSection title="New token">
+      {show && <SettingsSection title="New token">
         {!canCreate ? (
           <PlanNote title="API tokens are on the Pro plan" className="mb-3">
             {billing ? `This workspace is on the ${billing.plan} plan. REST and MCP access start on Pro.` : null}
@@ -82,9 +129,15 @@ export default function TokensSettingsPage() {
             }}
           >
             <div className="flex flex-col gap-5 p-4">
+              <div className="grid gap-3 sm:grid-cols-2">
               <Field label="Name" htmlFor={`${fieldId}-name`} hint="Name it after the client that will use it." className="max-w-[360px]">
-                <Input id={`${fieldId}-name`} value={name} onChange={(e) => setName(e.target.value)} placeholder="Token name" />
+                <Input id={`${fieldId}-name`} required maxLength={128} value={name} onChange={(e) => setName(e.target.value)} placeholder="Token name" />
               </Field>
+              <Field label="Expiration" htmlFor={`${fieldId}-period`} hint="After this date, issue a new token.">
+                <Select aria-label="Expiration" id={`${fieldId}-period`} value={period} onValueChange={setPeriod}
+                  options={[...durations.map((d) => ({ value: String(d), label: d === 1 ? "1 day" : d + " days" })), { value: "none", label: "No expiration" }]} />
+              </Field>
+              </div>
               <fieldset className="flex flex-col gap-1.5">
                 <legend className="t-caption-medium mb-1.5 text-ink">Capabilities</legend>
                 <div className="-mx-2 grid grid-cols-1 gap-0.5 sm:grid-cols-2 lg:grid-cols-3">
@@ -98,6 +151,9 @@ export default function TokensSettingsPage() {
                     />
                   ))}
                 </div>
+                {capabilities.includes("systems:write") && <p className="mt-2 t-caption text-ink-2">
+                  systems:write includes every capability except private memory and stored secrets. Grant individual capabilities for a narrower role.
+                </p>}
               </fieldset>
             </div>
             {error ? (
@@ -111,25 +167,33 @@ export default function TokensSettingsPage() {
               <span className="t-caption tabular text-ink-3">
                 {capabilities.length} of {AGENT_CAPABILITIES.length} capabilities
               </span>
-              <Button type="submit" variant="primary" size="sm" disabled={!canCreate} loading={busy}>
+              <Button type="submit" variant="primary" size="sm" disabled={!canCreate || !name.trim() || !capabilities.length} loading={busy}>
                 Create token
               </Button>
             </CardFooter>
           </form>
         </Card>
-      </SettingsSection>
-
-      {loaded && tokens.length === 0 ? (
+      </SettingsSection>}
+      {tokens.length > 0 && <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-36 flex-1"><Input density="compact" aria-label="Filter tokens" autoComplete="off" placeholder="Filter by name, owner or capability" value={query} onChange={(event) => setQuery(event.target.value)} /></div>
+        <Button size="sm" aria-pressed={dueOnly} variant={dueOnly ? "primary" : "secondary"} onClick={() => setDueOnly(!dueOnly)}>
+          Review due · {tokens.filter(due).length}
+        </Button>
+      </div>}
+      {current && <TokenReview key={current.id + "-" + current.revision} token={current} now={now}
+        stale={(current.revision ?? 0) !== selected?.revision} close={() => setSelected(undefined)} refresh={load} />}
+      {loadError ? null : loaded && tokens.length > 0 && !matches.length ? (
+        <p className="t-body text-ink-3">No tokens match these filters.</p>
+      ) : loaded && tokens.length === 0 ? (
         <EmptyState art="pins" title="No tokens yet" body="Create a token when you are ready to connect a REST or MCP client." />
       ) : (
-        <GroupList state={groups} hiddenLabels={{ active: "Active", revoked: "Revoked" }} bleed aria-label="Tokens">
+        <GroupList state={groups} hiddenLabels={{ active: "Active", paused: "Paused", inactive: "Inactive", expired: "Expired", revoked: "Revoked" }} bleed aria-label="Tokens">
           {!loaded ? (
             <GroupSkeleton rows={2} />
           ) : (
-            [
-              { id: "active", title: "Active", rows: tokens.filter((t) => !t.revokedAt) },
-              { id: "revoked", title: "Revoked", rows: tokens.filter((t) => t.revokedAt) }
-            ].map((g) => (
+            ["active", "paused", "inactive", "expired", "revoked"].map((id) => ({
+              id, title: id[0].toUpperCase() + id.slice(1), rows: matches.filter((t) => grantStatus(t, now) === id)
+            })).map((g) => (
               <Group key={g.id} id={g.id} title={g.title} count={g.rows.length} state={groups}>
                 {g.rows.map((t) => {
                   const caps: string[] = t.capabilities ?? [];
@@ -138,32 +202,23 @@ export default function TokensSettingsPage() {
                     <GroupRow
                       key={t.id}
                       title={t.name}
-                      muted={Boolean(t.revokedAt)}
+                      muted={g.id !== "active" && g.id !== "paused"}
+                      onClick={() => void inspect(t)}
+                      label={"Review " + t.name}
                       meta={
                         <>
                           <span title={caps.join(", ")} className="inline-flex">
                             <MetaPill>{caps.length === 1 ? caps[0] : `${caps.length} capabilities`}</MetaPill>
                           </span>
-                          <MetaPill>{`${calls.toLocaleString("en-US")} ${calls === 1 ? "call" : "calls"}`}</MetaPill>
+                          {due(t) ? <MetaPill tone="warn">Review due</MetaPill> :
+                            <MetaPill>{`${calls.toLocaleString("en-US")} recent ${calls === 1 ? "call" : "calls"}`}</MetaPill>}
                           <span className="t-mono-hash min-w-0 truncate text-faint max-md:hidden">{t.id}</span>
                         </>
                       }
                       right={
                         <>
                           {t.lastUsedAt ? <RelativeTime at={Date.parse(t.lastUsedAt)} className="max-sm:hidden" /> : <span className="t-caption text-faint max-sm:hidden">Never used</span>}
-                          {t.revokedAt ? null : (
-                            <HoldConfirm
-                              label="Revoke"
-                              confirmedLabel="Revoked"
-                              question={`Revoke ${t.name}? Clients using it stop working at once, and it cannot be turned back on.`}
-                              onConfirm={async () => {
-                                const res = await fetch(`/api/settings/tokens/${t.id}/revoke`, { method: "POST" }).catch(() => null);
-                                const data = await res?.json().catch(() => null);
-                                if (!data?.ok) toast(apiErrorMessage(data, "The token could not be revoked."), { tone: "error" });
-                                await load();
-                              }}
-                            />
-                          )}
+                          <Button size="xs" variant="ghost" onClick={() => void inspect(t)}>Details</Button>
                         </>
                       }
                     />

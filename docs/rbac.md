@@ -76,3 +76,13 @@ need the Editor role or higher to start runs, complete steps and cancel runs."
 2. Check it where the action happens with `assertCan(ctx, "...")` (domain) or
    `ensureCan(ctx, "...")` (route handlers).
 3. Add the row to the table above. The test fails until you do.
+
+## Local client access
+
+An active Admin or Owner can use **Settings → API tokens** to pause or resume a client, record a review or revoke its grant. The action requires a person. A review records the decision time, reviewer and a date 7, 30 or 90 days ahead. It cannot extend an expiration or restore access. Grant changes and their audit records commit together. A second administrator must reopen a changed grant before deciding.
+
+The form defaults to 30 days. The API accepts `expiresInDays` of 1, 7, 30, 90 or 365. Omitting it preserves the existing open-ended token behavior. Review existing tokens individually. The legacy `systems:write` capability includes other capabilities except private memory and connection secrets. Prefer smaller grants.
+
+REST and MCP use a single indexed authorization against the local client grant, workspace and issuing membership. Repeated use in the same second updates the timestamp at most once. A re-invitation has a different membership ID. For clients predating membership binding, the creation time must fall within the current membership. Replace clients with missing or unverifiable dates. Project transactions also check access when the command reaches durable storage, including retries and replays.
+
+Pausing blocks new requests. It cannot recall an external action already in progress. Review open leases and reconcile uncertain results before assigning work again. Manage centrally issued organization credentials in Admetos Accounts and Govern.

@@ -1,5 +1,5 @@
 import { ClientAppShell } from "@/components/shell/app-shell";
-import { canAccessAdmin } from "@/lib/admin/access";
+import { isVerifiedOperator } from "@/lib/admin/access";
 import { getServerApp } from "@/lib/composition/server";
 
 export async function AppShell({ children }: { children: React.ReactNode }) {
@@ -7,9 +7,12 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ClientAppShell
       user={{ name: identity.name, email: identity.email }}
-      workspaceLabel={`${identity.name.split(" ")[0]}'s workspace`}
+      workspaceId={ctx.workspaceId}
+      actorId={ctx.actorId}
+      role={ctx.role}
+      workspaceLabel={ctx.workspaceName || "Workspace"}
       plan={String(ctx.plan)}
-      isAdmin={canAccessAdmin(identity.email)}
+      isAdmin={isVerifiedOperator(identity)}
     >
       {children}
     </ClientAppShell>

@@ -1,10 +1,8 @@
 # Sign in with Admetos
 
-Pipes can use Admetos, a standard OpenID Connect issuer, as its sign-in.
+Production Fabric1 uses Admetos Accounts through OpenID Connect. The registered app and MCP namespace remain `pipes`. Use a dedicated confidential web client with the callback `https://fabric1.si/api/auth/admetos/callback`. Register logout and event destinations for that installation.
 
-## Turning it on
-
-Set all three, and Admetos is the **only** human sign-in:
+## Deployment settings
 
 | Variable | Where | Notes |
 |---|---|---|
@@ -14,24 +12,11 @@ Set all three, and Admetos is the **only** human sign-in:
 | `ADMETOS_SESSION_SECRET` | Next.js | 32+ random characters. Seals the session and sign-in cookies. |
 | `ADMETOS_EVENTS_URL` | Next.js | Optional. The event bus; with the three above, Pipes publishes the events below. |
 | `ADMETOS_WEBHOOK_SECRET_KEY` | Next.js | Optional. 32 bytes, base64. With the bus settings, Pipes consumes Accounts member events (see Leaving an org); it seals the subscription signing secrets at rest. |
-| `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
+| `PIPES_CONVEX_SERVER_KEY` | Next.js **and** Convex | Use a dedicated secret of at least 32 random characters for the application data functions. The legacy aliases are documented below. |
 
-Leave any of the first three unset and nothing changes: Auth0 (or the mock
-user in mock mode) works exactly as before.
+Production requires a durable Convex store, `PIPES_USE_MOCKS=false`, the exact HTTPS `NEXT_PUBLIC_APP_URL` and the complete client and session configuration. Set `ADMETOS_ISSUER` in Convex too for the operator-assisted transfer. The current hosted issuer is `https://admetos.si`. The organization gateway defaults to `https://admetos.si/mcp/<slug>` and supports an explicit `ADMETOS_MCP_BASE_URL`.
 
-When on:
-
-- `/api/auth/login` forwards to `/api/auth/admetos/login`; `/api/auth/callback`
-  (Auth0) answers 404; the old `pipes_session` cookie is never read; mock
-  sign-in is off even with `PIPES_USE_MOCKS=true`.
-- `/login` shows one button.
-- If Admetos is configured but cannot work (no session secret, no `PIPES_CONVEX_SECRET`
-  in provider mode, issuer unreachable), sign-in answers 503. It never falls
-  back to Auth0 or the mock user.
-
-No Pipes backend verifies Auth0 tokens: Auth0 was only used by the Next.js
-callback, which is refused. Protocol (agent) tokens are Pipes' own and are
-unaffected; Admetos agent tokens (below) are accepted beside them.
+In production or with any client variable set, missing configuration fails closed. `/login` forwards to Accounts, with separate confirmation for linking. Mock or password login is available only for local development without Admetos. Agent credentials are governed separately.
 
 ## Flow
 
@@ -56,12 +41,11 @@ shared with Convex), `store.ts` (mock database or Convex), `cookies.ts`.
 
 ## Accounts
 
-- A subject's **first** sign-in links to an existing Pipes account whose email
-  matches the verified email, and only when exactly one account matches. Linking
-  ends that account's earlier Admetos sessions and revokes the agent tokens it
-  created. An account already linked to another subject is refused.
-- Otherwise a new account is created (`externalId` `admetos|<sub>`).
-- Later sign-ins resolve by subject alone.
+Returning users resolve by issuer and subject. Email changes never redirect the binding. A unique match to a verified legacy email requires proof of both logins. The person starts a same-origin POST from the link screen. The server seals the active legacy session ID and principal into the temporary flow cookie. It checks that same unexpired session again after validating the Admetos response. The session must have a verified address and satisfy any enabled two-step policy.
+
+The link ends prior Fabric1 Admetos sessions and revokes tokens the person created. Legacy cookies cannot authorize product requests. A different subject cannot claim a linked account. Unverified or non-unique addresses cannot link. A new identity uses `admetos|<sub>`. Connecting the account leaves any personal workspaces in place.
+
+For owner recovery and moving an existing workspace into an organization, follow the [cutover runbook](product/cutover.md).
 
 ## Org
 
@@ -110,8 +94,9 @@ with the role `agent`.
   and an agent Accounts revoked or Govern stopped there (403; see Leaving an
   org).
 - **What it may do.** `context:read` grants the read capabilities (systems,
-  schema, templates, versions, validation); `context:write` grants every
-  capability a Pipes protocol token can hold. Without `context:write` the agent
+  schema, templates, versions, validation). `context:write` grants design, execution
+  and shared memory capabilities. Private memory and connection secrets require an
+  explicit, separately issued grant. Without `context:write` the agent
   is a Viewer.
 - **Who it is.** It acts as the workspace owner, and only while that person is
   still an Owner member of the workspace (see Ownerless workspaces). Every
@@ -126,6 +111,12 @@ Every record Pipes shares is named `urn:admetos:pipes:<kind>:<id>`.
 
 | Kind | Universal kind | Opens at |
 |---|---|---|
+| monitor | document | `/monitor?tab=service&window={id}` |
+| blueprint | document | `/systems?version={id}` |
+| project | run | `/projects/{id}` |
+| benchmark | document | `/evaluations?benchmark={id}` |
+| evaluation | run | `/evaluations?report={id}` |
+| claim | claim | `/o/claim/{id}` |
 | system | document | `/systems/{id}` |
 | workflow | document | `/systems/{id}` (a workflow is its system as agents walk it) |
 | run | run | `/runs/{id}` |
@@ -145,15 +136,23 @@ proposal or approval id checks that the object belongs to the caller's workspace
 
 ## Events
 
-Pipes publishes `com.admetos.pipes.system.created`,
-`com.admetos.pipes.system.archived`, `com.admetos.pipes.loop.created`,
-`com.admetos.pipes.loop.version_published`,
-`com.admetos.pipes.loop.activated` and `com.admetos.pipes.simulation.result`
-(a replay of recorded runs through a workflow version, docs/observed.md)
-(`ADMETOS_PUBLISHES`). Anything else never
-leaves the deployment. A loop event's subject is the loop's URN, its card the
-loop's name, and its one link (`about`) names the loop version; never the
-objective, measures or triggers. Loop events ride the documents commit that
+All published types have the prefix `com.admetos.pipes.`. Check
+[`ADMETOS_PUBLISHES`](../src/lib/admetos/events-contract.ts) and the deployed manifest together.
+
+| Event suffix | Record |
+| --- | --- |
+| `system.created`, `system.archived` | Workflow definition and state |
+| `blueprint.published`, `blueprint.retired` | Reviewed system version |
+| `project.changed`, `run.changed` | Task or run progress and measured capacity |
+| `benchmark.registered`, `evaluation.recorded` | Case counts and spend limits, or a simulation summary |
+| `loop.created`, `loop.version_published`, `loop.activated` | Objective lifecycle |
+| `claim.graded` | Human correction |
+| `simulation.result` | Replay against recorded runs |
+| `monitor.window_closed` | Opt-in aggregate service measurements |
+
+[Service monitoring](product/monitoring.md) has its own consent switch and lifetime.
+A loop event's subject is the loop's URN. Its card carries the name and its
+`about` link identifies the version. The objective, measures and triggers remain local. Loop events ride the documents commit that
 changes the loop (`events` on `documents.commit`), so they are in the outbox
 exactly when the change is.
 
@@ -367,22 +366,19 @@ offline against a fake ES256 issuer.
 
 ## Convex is server-only
 
-None of the Convex functions takes a caller identity: the Next.js server
-authenticates the person and then calls Convex. So every public function in
-`convex/` is declared through `serverMutation` / `serverQuery`
-(`convex/_server.ts`), which add a required `secret` argument, compare it in
-constant time with `PIPES_CONVEX_SECRET` (alias `ADMETOS_CONVEX_SECRET`), and
-strip it before the handler runs. An unset or short secret on Convex refuses
-every call. The Next.js client (`src/lib/convex/httpClient.ts`) adds the
-secret to every call and refuses to start without it.
+The Next.js server authenticates each caller. The Pipes application queries
+and mutations in `convex/lib.ts` require a `serverKey` before a handler runs.
+The wrapper checks that key and removes it from the arguments. The server
+client in `src/lib/convex/httpClient.ts` supplies it. Neither side accepts a
+missing key or a key shorter than 32 characters. Workspace authorization
+and role checks remain necessary after this boundary.
 
-The browser holds no Convex client; the editor reads through
-`/api/systems/[systemId]`. A future live browser subscription would need real
-user auth on Convex, not this secret.
-
-Rotating: set the new value on Convex and Next.js together (calls fail between
-the two). During a migration from `ADMETOS_CONVEX_SECRET`, set
-`PIPES_CONVEX_SECRET` to the same value on both, then remove the old name.
+Configure `PIPES_CONVEX_SERVER_KEY` in both environments. Legacy deployments
+can still read `PIPES_CONVEX_SECRET` and then `ADMETOS_CONVEX_SECRET` in that
+order of precedence. For a rename, put the existing value under the canonical
+name on both sides before retiring the aliases. For a rotation coordinate the
+two changes during a maintenance window. Calls fail while the keys differ.
+Never expose the value through public environment variables or a browser client.
 
 ## Auth0 session cookie
 

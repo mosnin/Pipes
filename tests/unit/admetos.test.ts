@@ -5,13 +5,13 @@ import { importBundled } from "./stubs/bundle-contracts";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from "jose";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { admetosConfig, ADMETOS_BACKCHANNEL_PATH, ADMETOS_CALLBACK_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { admetosConfig, gatewayBase, ADMETOS_BACKCHANNEL_PATH, ADMETOS_CALLBACK_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
 import { openFlow, openSessionCookie, seal } from "@/lib/admetos/cookies";
 import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, applyMemberEvent, consumeLogoutToken, endSession, revoke, signIn } from "@/lib/admetos/core";
 import { backchannelLogout, completeSignIn, currentSession, safeRelativePath, startSignIn } from "@/lib/admetos/flow";
 import type { Discovery } from "@/lib/admetos/oidc";
 import { admetosSessionDeps } from "@/lib/admetos/server";
-import { agentWorkspaceIn, dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
+import { agentWorkspaceIn, personWorkspaceIn, dbMemberRepo, dbRepo, type AdmetosStore } from "@/lib/admetos/store";
 import type { DbShape } from "@/lib/convex/store";
 
 const ISSUER = "https://accounts.test";
@@ -95,6 +95,7 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
     endSession: (id) => endSession(repo, id, now()),
     revoke: (input) => revoke(repo, input, now()),
     consumeLogoutToken: (input) => consumeLogoutToken(repo, input, now()),
+    personWorkspace: (key) => personWorkspaceIn(db, key),
     agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(db, orgId, agentId),
     orgOfWorkspace: async (workspaceId) => db.workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
     applyMemberEvent: (input) => applyMemberEvent(dbMemberRepo(db), input, now()),
@@ -109,8 +110,9 @@ function memoryStore(db: DbShape, now: () => number = Date.now): AdmetosStore {
 }
 
 /** Runs the whole callback against a fake token endpoint that returns the given tokens. */
-async function callback(db: DbShape, tokens: (nonce: string) => Promise<{ id_token?: string; access_token?: string }>, opts: { state?: string; flowCookie?: string | null } = {}) {
-  const { url, flowCookie } = await startSignIn({ config, discovery, secret: SECRET, returnTo: "/dashboard" });
+const proof = { externalId: "auth0|old", sessionId: "existing-session" };
+async function callback(db: DbShape, tokens: (nonce: string) => Promise<{ id_token?: string; access_token?: string }>, opts: { state?: string; flowCookie?: string | null; link?: typeof proof; current?: typeof proof | null } = {}) {
+  const { url, flowCookie } = await startSignIn({ config, discovery, secret: SECRET, returnTo: "/dashboard", link: opts.link });
   const authorize = new URL(url);
   const nonce = authorize.searchParams.get("nonce")!;
   const sent: URLSearchParams[] = [];
@@ -119,7 +121,7 @@ async function callback(db: DbShape, tokens: (nonce: string) => Promise<{ id_tok
     return new Response(JSON.stringify(await tokens(nonce)), { status: 200, headers: { "content-type": "application/json" } });
   }) as typeof fetch;
   const query = new URLSearchParams({ code: "code_1", state: opts.state ?? authorize.searchParams.get("state")! });
-  const result = await completeSignIn({ config, discovery, jwks, store: memoryStore(db), secret: SECRET, query, flowCookie: opts.flowCookie === null ? undefined : (opts.flowCookie ?? flowCookie), fetchImpl });
+  const result = await completeSignIn({ config, discovery, jwks, store: memoryStore(db), confirmLegacy: async () => opts.current === undefined ? opts.link ?? null : opts.current, secret: SECRET, query, flowCookie: opts.flowCookie === null ? undefined : (opts.flowCookie ?? flowCookie), fetchImpl });
   return { result, sent, authorize };
 }
 
@@ -225,9 +227,22 @@ describe("account linking", () => {
     return db;
   }
 
-  it("links the one account with the verified email on first sign-in and ends its earlier sessions and tokens", async () => {
+  it("requires a confirmed legacy session at both ends of a first-time link", async () => {
+    for (const opts of [{}, { link: proof, current: null }, { link: proof, current: { ...proof, sessionId: "changed" } },
+      { link: { ...proof, externalId: "auth0|other" } }]) {
+      const db = seeded();
+      const { result, authorize } = await callback(db, good, opts);
+      expect(result).toEqual({ ok: false, reason: "link" in opts ? "account_link_mismatch" : "account_link_required" });
+      expect(authorize.toString()).not.toContain("existing-session");
+      expect(db.admetosIdentities).toHaveLength(0);
+      expect(db.admetosSessions).toHaveLength(1);
+      expect(db.agentTokens[0].revokedAt).toBeFalsy();
+    }
+  });
+
+  it("links the proven account with a verified email and ends its earlier sessions and tokens", async () => {
     const db = seeded();
-    const { result } = await callback(db, good);
+    const { result } = await callback(db, good, { link: proof });
     expect(result.ok && result.linked).toBe(true);
     expect(db.admetosIdentities).toEqual([expect.objectContaining({ subject: "sub_ada", externalId: "auth0|old" })]);
     expect(db.admetosSessions.find((s) => s.id === "ses_old")?.revokedAt).not.toBeNull();
@@ -237,7 +252,7 @@ describe("account linking", () => {
 
   it("resolves later sign-ins by subject alone, never re-linking", async () => {
     const db = seeded();
-    await callback(db, good);
+    await callback(db, good, { link: proof });
     const second = await callback(db, async (n) => ({ id_token: await idToken(n, { email: "new@example.com" }), access_token: await accessToken() }));
     expect(second.result.ok && second.result.linked).toBe(false);
     expect(db.admetosSessions.at(-1)?.externalId).toBe("auth0|old");
@@ -312,6 +327,41 @@ describe("sessions", () => {
     expect(await activeSession(dbRepo(db), result.sessionId, Date.now() + 8 * 24 * 3600 * 1000)).toBeNull();
     await store.endSession(result.sessionId);
     expect(await currentSession({ store, secret: SECRET, cookie: result.sessionCookie })).toBeNull();
+  });
+});
+
+describe("delegated MCP memberships", () => {
+  it("renders the hosted gateway or an explicit service address", () => {
+    expect(gatewayBase({})).toEqual("https://admetos.si/mcp");
+    expect(gatewayBase({ ADMETOS_MCP_BASE_URL: "https://mcp.admetos.org/" })).toEqual("https://mcp.admetos.org");
+    for (const v of ["https://a:b@example.test", "http://test.local", "https://test.local/?q=1"]) {
+      expect(() => gatewayBase({ ADMETOS_MCP_BASE_URL: v })).toThrow();
+    }
+  });
+
+  it("needs a live known membership, honours role changes and rejects stale tokens", async () => {
+    const db = emptyDb();
+    const key = { issuer: ISSUER, orgId: ORG.id, subject: "sub_ada", version: 3 };
+    const store = memoryStore(db);
+    expect(await store.personWorkspace(key)).toBeNull();
+    expect(db.users).toHaveLength(0);
+    await callback(db, async (n) => ({ id_token: await idToken(n), access_token: await accessToken({ org: { ...ORG, membershipVersion: 3 } }) }));
+    const userId = db.users[0].id;
+    expect(db.admetosSessions[0].orgSlug).toBe("acme");
+    expect(await store.personWorkspace(key)).toEqual({ userId, workspaceId: db.workspaces[0].id, canWrite: true });
+    for (const change of [{ issuer: "other" }, { subject: "other" }, { orgId: "other" }, { version: 2 }, { version: undefined }]) {
+      expect(await store.personWorkspace({ ...key, ...change })).toBeNull();
+    }
+    db.memberships[0].role = "Viewer";
+    expect(await store.personWorkspace(key)).toMatchObject({ canWrite: false });
+    db.workspaces[0].admetosEndedAt = 1;
+    expect(await store.personWorkspace(key)).toBeNull();
+    delete db.workspaces[0].admetosEndedAt;
+    db.admetosIdentities[0].erasedAt = 1;
+    expect(await store.personWorkspace(key)).toBeNull();
+    delete db.admetosIdentities[0].erasedAt;
+    db.memberships.length = 0;
+    expect(await store.personWorkspace(key)).toBeNull();
   });
 });
 

@@ -1,19 +1,15 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { AgentRun } from "@/domain/agent_builder/model";
+import { presets, BuilderPresetId } from "@/domain/agent_builder/presets";
+import { HttpError } from "@/lib/api/errors";
+import { AgentPolicyService } from "./agent_policy";
 import { canEditSystem } from "@/domain/permissions";
 import { requireRunInWorkspace } from "@/domain/services/object_access";
 import type { RunComparisonRecord, RunControlAction, RunControlStatus, RunTraceSummary, StrategyPreset, PromptVersion, StrategyVersion, SkillVersionBinding, ActiveBuilderPreset, ExperimentRecord, ExperimentAssignment, ExperimentOutcomeSummary } from "@/domain/agent_builder/operations";
 
 const now = () => new Date().toISOString();
 const id = (prefix: string) => `${prefix}_${Math.random().toString(36).slice(2, 10)}`;
-
-const PRESETS: Array<Pick<StrategyPreset, "id" | "name" | "batchingPosture" | "reviewHint">> = [
-  { id: "architecture_first_preset", name: "Architecture first", batchingPosture: "balanced", reviewHint: "standard" },
-  { id: "fast_draft_preset", name: "Fast draft", batchingPosture: "large_batches", reviewHint: "light" },
-  { id: "cautious_review_preset", name: "Cautious review", batchingPosture: "small_batches", reviewHint: "strict" },
-  { id: "subsystem_heavy_preset", name: "Subsystem heavy", batchingPosture: "balanced", reviewHint: "standard" },
-  { id: "template_first_preset", name: "Template first", batchingPosture: "small_batches", reviewHint: "standard" }
-];
 
 export class AgentOperationsService {
   constructor(private readonly repos: RepositorySet) {}
@@ -99,13 +95,20 @@ export class AgentOperationsService {
     return record;
   }
 
-  async listBuilderPresets(ctx: AppContext): Promise<StrategyPreset[]> {
-    const active = await this.getActivePreset(ctx);
-    return PRESETS.map((preset) => ({ id: preset.id, workspaceId: ctx.workspaceId, name: preset.name, batchingPosture: preset.batchingPosture, reviewHint: preset.reviewHint, strategyVersionId: undefined, promptVersionId: undefined, createdAt: now(), updatedAt: now() })).map((row) => ({ ...row, updatedAt: active?.presetId === row.id ? active.updatedAt : row.updatedAt }));
+  async listBuilderPresets(ctx: AppContext): Promise<Array<StrategyPreset & { active: boolean }>> {
+    const current = await new AgentPolicyService(this.repos).getPolicy(ctx, {});
+    return presets.map((p) => ({
+      ...p, workspaceId: ctx.workspaceId, active: p.id === current.presetId,
+      createdAt: current.createdAt, updatedAt: current.updatedAt
+    }));
   }
 
   async setActivePreset(ctx: AppContext, presetId: string): Promise<ActiveBuilderPreset> {
-    const entry = await this.repos.agentMemory.addMemoryEntry({ workspaceId: ctx.workspaceId, scope: "workspace", type: "builder_strategy", source: "user_saved", confidence: "high", status: "active", title: "active_builder_preset", summary: presetId, detail: "workspace-selected preset", tags: ["agent_ops", "preset_selected"], provenance: { createdBy: ctx.userId }, createdAt: now(), updatedAt: now() });
+    const parsed = BuilderPresetId.safeParse(presetId);
+    if (!parsed.success) throw new HttpError(400, "invalid_preset", "Choose a listed builder preset.");
+    const policies = new AgentPolicyService(this.repos);
+    const current = await policies.getPolicy(ctx, {});
+    const entry = await policies.updatePolicy(ctx, { ...current, presetId: parsed.data, expectedUpdatedAt: current.updatedAt });
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "preset_selected", targetType: "builder_preset", targetId: presetId, outcome: "success" });
     return { id: entry.id, workspaceId: ctx.workspaceId, presetId, status: "active", createdAt: entry.createdAt, updatedAt: entry.updatedAt };
   }
@@ -147,17 +150,10 @@ export class AgentOperationsService {
     return Object.entries(grouped).map(([variantId, runCount]) => ({ id: id("expout"), workspaceId: ctx.workspaceId, experimentId, variantId, runCount, avgScore: Math.min(1, 0.5 + runCount * 0.1), notes: "First pass bounded rollout summary.", createdAt: now() }));
   }
 
-  private async getActivePreset(ctx: AppContext): Promise<ActiveBuilderPreset | null> {
-    const rows = await this.repos.agentMemory.listMemoryEntries({ workspaceId: ctx.workspaceId, type: "builder_strategy" });
-    const latest = rows.filter((row) => row.title === "active_builder_preset").sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (!latest) return null;
-    return { id: latest.id, workspaceId: latest.workspaceId, presetId: latest.summary, status: "active", createdAt: latest.createdAt, updatedAt: latest.updatedAt };
-  }
-
   /** The run, only when it is in the caller's workspace; changing it also needs an editing role. */
   private async mustRun(ctx: AppContext, runId: string, intent: "read" | "control" = "read") {
     const run = await requireRunInWorkspace(this.repos, ctx, runId);
-    if (intent === "control" && !canEditSystem(ctx.role)) throw new Error("Insufficient permissions.");
+    if (intent === "control" && !canEditSystem(ctx.role)) throw new RequestIssue("Insufficient permissions.");
     return run;
   }
 }

@@ -30,6 +30,7 @@ import { Toggle } from "@/components/triggers/toggle";
 import { useIntro } from "@/lib/onboarding";
 
 type Schedule = {
+  blocked?: boolean;
   id: string;
   cron: string;
   enabled: boolean;
@@ -39,6 +40,8 @@ type Schedule = {
 };
 
 type TriggersView = {
+  webhookBlocked?: boolean;
+  outboundBlocked?: boolean;
   webhookEnabled: boolean;
   webhookKeyPreview?: string;
   schedules: Schedule[];
@@ -108,7 +111,7 @@ export function TriggersView({ systemId }: { systemId: string }): ReactNode {
       description={
         <>
           How runs of {editorLink} start without a person or an agent starting
-          them, and where Pipes reports what they did.
+          them, and where Fabric1 reports what they did.
         </>
       }
       actions={
@@ -231,7 +234,7 @@ function WebhookSection({
                   value: (
                     <span className="inline-flex items-center gap-2">
                       <span className="t-body text-ink-2">
-                        {triggers.webhookEnabled
+                        {triggers.webhookBlocked ? "Rotate the key to restore access" : triggers.webhookEnabled
                           ? "On"
                           : hasKey
                             ? "Off"
@@ -239,8 +242,8 @@ function WebhookSection({
                       </span>
                       <Toggle
                         label="Accept webhook calls"
-                        checked={triggers.webhookEnabled}
-                        disabled={!hasKey}
+                        checked={triggers.webhookEnabled && !triggers.webhookBlocked}
+                        disabled={!hasKey || triggers.webhookBlocked}
                         onCheckedChange={setEnabled}
                       />
                     </span>
@@ -268,7 +271,7 @@ function WebhookSection({
             />
             <CardFooter inset>
               <span className="t-caption text-ink-3">
-                Send the key in the x-pipes-key header. Pipes stores only its
+                Send the key in the x-pipes-key header. Fabric1 stores only its
                 hash.
               </span>
               <Button
@@ -355,7 +358,7 @@ function SchedulesSection({
       description={
         <>
           Start a run on a timetable, written as a five-field cron expression in
-          UTC. Pipes checks schedules when an operator calls{" "}
+          UTC. Fabric1 checks schedules when an operator calls{" "}
           <code className="t-mono-hash text-ink-2">
             GET /api/cron/schedules
           </code>{" "}
@@ -460,12 +463,12 @@ function SchedulesSection({
                   </span>
                 ),
                 <span key="r" className="t-body text-ink-2">
-                  {readCron(s.cron) ?? "Custom schedule"}
+                  {s.blocked ? "Access changed. Turn on to authorize again." : readCron(s.cron) ?? "Custom schedule"}
                 </span>,
                 <Toggle
                   key="e"
                   label={`Run ${s.label ?? s.cron}`}
-                  checked={s.enabled}
+                  checked={s.enabled && !s.blocked}
                   onCheckedChange={async (enabled) => {
                     const res = await act({
                       action: "update_schedule",
@@ -578,13 +581,13 @@ function OutboundSection({
   return (
     <SettingsSection
       title="Outbound events"
-      description="Pipes posts a JSON event to your endpoint when a run of this workflow changes state. Each request is signed, so your endpoint can check it came from Pipes."
+      description="Fabric1 posts a JSON event to your endpoint when a run of this workflow changes state. Each request is signed, so your endpoint can check it came from Fabric1."
       action={
         triggers ? (
           <StatusPill
-            role={triggers.outboundConfigured ? "positive" : "neutral"}
+            role={triggers.outboundConfigured && !triggers.outboundBlocked ? "positive" : "neutral"}
           >
-            {triggers.outboundConfigured ? "Sending" : "Not set up"}
+            {triggers.outboundBlocked ? "Access changed" : triggers.outboundConfigured ? "Sending" : "Not set up"}
           </StatusPill>
         ) : null
       }
@@ -593,6 +596,7 @@ function OutboundSection({
         <LoadingCard />
       ) : (
         <div className="flex flex-col gap-3">
+          {triggers.outboundBlocked && <Banner role="caution" title="Review the destination and save it again to resume delivery with a new secret." />}
           {secret ? (
             <Banner
               role="caution"
@@ -710,7 +714,7 @@ function OutboundSection({
         open={confirmClear}
         onOpenChange={setConfirmClear}
         title="Stop sending events?"
-        description="Pipes forgets the endpoint and its signing secret. Saving an endpoint again issues a new secret."
+        description="Fabric1 forgets the endpoint and its signing secret. Saving an endpoint again issues a new secret."
         confirmLabel="Stop sending"
         destructive
         onConfirm={async () => {

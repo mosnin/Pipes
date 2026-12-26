@@ -1,3 +1,4 @@
+import type { GrantRequest, GrantResult, GrantState, TokenSummary } from "@/domain/permissions/grants";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { RecordChange } from "@/lib/admetos/events-contract";
 import type { InviteAcceptor } from "@/lib/invites/accept";
@@ -14,6 +15,7 @@ import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnap
 export type AppContext = {
   userId: string;
   workspaceId: string;
+  workspaceName?: string;
   role: Role;
   plan: Plan;
   actorType: "user" | "agent";
@@ -67,6 +69,7 @@ export interface WorkspacesRepository {
 }
 
 export interface MembershipsRepository {
+  authority(workspaceId: string, level: import("@/lib/convex/authority").Authority["level"], userId?: string): Promise<import("@/lib/convex/authority").Authority | null>;
   add(workspaceId: string, userId: string, role: Role): Promise<void>;
   /** Members with their name and email, so people are never shown as ids. */
   list(workspaceId: string): Promise<Array<{ userId: string; role: Role; name?: string; email?: string }>>;
@@ -195,10 +198,23 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Reads the publisher configuration where events are delivered. */
+  eventsReady?(): Promise<boolean>;
+  /** Update bounded request counts and the matching transactional outbox together. */
+  metrics?(request: import("@/domain/cloud/metrics").MetricRequest): Promise<import("@/domain/cloud/metrics").MetricResult>;
+  /** Provider-side atomic execution, when the project needs no child workflow runner. */
+  applyProject?(input: import("@/domain/cloud/transaction").DispatchRequest): Promise<import("@/domain/cloud/transaction").DispatchResult>;
+  /** Read-only comparison against recent parent projects, without exporting their inputs. */
+  compareDecision?(workspaceId: string, version: string): Promise<import("@/domain/cloud/shadow").Shadow | null>;
+  /** Production queues page through the role and deadline indexes inside one read transaction. */
+  findWork?<T>(input: { workspaceId: string; role?: string; readOnly: boolean; limit: number; now: number }):
+    Promise<{ ready: T[]; due: string[]; more: boolean }>;
   get<T>(kind: string, id: string): Promise<StoredDocument<T> | null>;
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;
   /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */
   list<T>(kind: string, filter: DocumentListScope): Promise<StoredDocument<T>[]>;
+  /** Bounded, newest-first indexed lookup for activity feeds. */
+  recent?<T>(kind: string, workspaceId: string, limit: number, refId?: string, oldest?: boolean): Promise<StoredDocument<T>[]>;
   remove(kind: string, id: string): Promise<void>;
   /**
    * Conditional write, all or nothing: `put` lands only if the stored
@@ -214,6 +230,10 @@ export interface DocumentsRepository {
      * when the bus is configured and the put's workspace mirrors an Admetos org).
      */
     events?: RecordChange[];
+    /** The parent must still be at the observed revision when this child commits. */
+    guard?: import("@/lib/convex/authority").DocumentGuard;
+    /** Recheck live access and the workspace switch while committing a project. */
+    dispatch?: import("@/domain/cloud/transaction").Principal & { requiresOpen: boolean };
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 
@@ -236,11 +256,14 @@ export type RepositorySet = {
   entitlements: EntitlementsRepository;
   feedback: FeedbackRepository;
   agentTokens: {
-    create(input: { workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string }): Promise<{ id: string }>;
-    list(workspaceId: string): Promise<Array<{ id: string; name: string; capabilities: string[]; systemId?: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>>;
+    create(input: { workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; expiresAt?: string }): Promise<{ id: string }>;
+    list(workspaceId: string): Promise<TokenSummary[]>;
+    change(request: GrantRequest): Promise<GrantResult>;
     revoke(id: string): Promise<void>;
-    findByHash(tokenHash: string): Promise<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; createdByUserId: string; revokedAt?: string } | null>;
-    touchLastUsed(id: string): Promise<void>;
+    findByHash(tokenHash: string): Promise<GrantState & { id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; createdByUserId: string } | null>;
+    authenticate(tokenHash: string): Promise<{
+      id: string; workspaceId: string; role: Role; capabilities: string[]; systemId?: string; createdByUserId: string;
+    } | null>;
   };
   audits: {
     add(input: { actorType: "user" | "agent"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string }): Promise<void>;
@@ -254,21 +277,21 @@ export type RepositorySet = {
     put(input: { workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number }): Promise<void>;
   };
   rateLimits: {
-    consume(input: { bucket: string; windowSeconds: number; limit: number; now: string }): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }>;
+    consume(input: { bucket: string; windowSeconds: number; limit: number; now: string; units?: number }): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }>;
   };
   agentBuilder: {
     createSession(input: { workspaceId: string; systemId?: string; title: string; createdBy: string }): Promise<AgentSession>;
     listSessions(input: { workspaceId: string; systemId?: string }): Promise<AgentSession[]>;
     createRun(input: { sessionId: string; workspaceId: string; systemId?: string; userMessageId: string }): Promise<AgentRun>;
-    updateRun(input: { runId: string; status: RunStatus; startedAt?: string; endedAt?: string; error?: string }): Promise<void>;
+    updateRun(input: { runId: string; status: RunStatus; expectedStatus?: RunStatus; startedAt?: string; endedAt?: string; error?: string }): Promise<void>;
     getRun(runId: string): Promise<AgentRun | null>;
     addMessage(input: { sessionId: string; runId?: string; workspaceId: string; systemId?: string; role: "user" | "assistant" | "system"; body: string }): Promise<RunMessage>;
     listMessages(input: { sessionId: string }): Promise<RunMessage[]>;
     addEvent(input: Omit<RunEvent, "id">): Promise<RunEvent>;
     listRunEvents(input: { sessionId?: string; runId?: string }): Promise<RunEvent[]>;
     addProposal(input: Omit<GraphActionProposal, "id">): Promise<GraphActionProposal>;
-    listProposals(input: { runId?: string; systemId?: string; status?: GraphActionProposalStatus }): Promise<GraphActionProposal[]>;
-    updateProposal(input: { proposalId: string; status: GraphActionProposalStatus; appliedAt?: string; reviewDecision?: GraphActionProposal["reviewDecision"]; error?: string }): Promise<void>;
+    listProposals(input: { workspaceId?: string; runId?: string; systemId?: string; status?: GraphActionProposalStatus }): Promise<GraphActionProposal[]>;
+    updateProposal(input: { proposalId: string; status: GraphActionProposalStatus; expectedStatus?: GraphActionProposalStatus; appliedAt?: string; reviewDecision?: GraphActionProposal["reviewDecision"]; error?: string }): Promise<void>;
     getProposal(proposalId: string): Promise<GraphActionProposal | null>;
     addAppliedAction(input: Omit<AppliedGraphActionRecord, "id">): Promise<AppliedGraphActionRecord>;
     listAppliedActions(input: { runId?: string; systemId?: string }): Promise<AppliedGraphActionRecord[]>;
@@ -279,7 +302,7 @@ export type RepositorySet = {
     addApprovalRequest(input: Omit<ApprovalRequest, "id">): Promise<ApprovalRequest>;
     listApprovalRequests(input: { runId?: string; systemId?: string; status?: ApprovalRequest["status"] }): Promise<ApprovalRequest[]>;
     getApprovalRequest(id: string): Promise<ApprovalRequest | null>;
-    updateApprovalRequest(input: { requestId: string; status: ApprovalRequest["status"]; decidedAt?: string; decidedBy?: string; decisionNote?: string }): Promise<void>;
+    updateApprovalRequest(input: { requestId: string; status: ApprovalRequest["status"]; expectedStatus?: ApprovalRequest["status"]; decidedAt?: string; decidedBy?: string; decisionNote?: string }): Promise<void>;
     addStageRecord(input: Omit<StageRecord, "id">): Promise<StageRecord>;
     listStageRecords(input: { runId: string }): Promise<StageRecord[]>;
     addPlanRevision(input: Omit<PlanRevision, "id">): Promise<PlanRevision>;
@@ -332,8 +355,8 @@ export type RepositorySet = {
     updateHandoffStatus(input: { handoffId: string; workspaceId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<boolean>;
     addRevisionRequest(input: Omit<RevisionRequest, "id">): Promise<RevisionRequest>;
     listRevisionRequests(input: { runId: string; status?: RevisionRequest["status"] }): Promise<RevisionRequest[]>;
-    updateRevisionRequest(input: { revisionRequestId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;
-    upsertAgentPolicy(input: Omit<AgentPolicy, "id" | "createdAt" | "updatedAt"> & { id?: string; createdAt?: string; updatedAt?: string }): Promise<AgentPolicy>;
+    updateRevisionRequest(input: { revisionRequestId: string; workspaceId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;
+    upsertAgentPolicy(input: Omit<AgentPolicy, "id" | "createdAt" | "updatedAt"> & { expectedUpdatedAt?: string; id?: string; createdAt?: string; updatedAt?: string }): Promise<AgentPolicy>;
     getAgentPolicy(input: { workspaceId: string; systemId?: string }): Promise<AgentPolicy | null>;
     addRunPolicySnapshot(input: Omit<RunPolicySnapshot, "id">): Promise<RunPolicySnapshot>;
     getRunPolicySnapshot(input: { runId: string }): Promise<RunPolicySnapshot | null>;

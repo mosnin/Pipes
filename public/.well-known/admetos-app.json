@@ -39,6 +39,46 @@
   "events": {
     "publishes": [
       {
+        "type": "com.admetos.pipes.monitor.window_closed",
+        "description": "Consented service counts and response times for an active workspace"
+      },
+      {
+        "type": "com.admetos.pipes.blueprint.testing",
+        "description": "An operator authorized bounded tests of a read-only system"
+      },
+      {
+        "type": "com.admetos.pipes.blueprint.published",
+        "description": "An operator approved a reusable system version"
+      },
+      {
+        "type": "com.admetos.pipes.blueprint.retired",
+        "description": "An operator retired a reusable system version"
+      },
+      {
+        "type": "com.admetos.pipes.project.changed",
+        "description": "Project state, capacity and aggregate cost changed"
+      },
+      {
+        "type": "com.admetos.pipes.task.changed",
+        "description": "A shared task state or prerequisite changed"
+      },
+      {
+        "type": "com.admetos.pipes.task.deleted",
+        "description": "A project administrator withdrew a shared task reference"
+      },
+      {
+        "type": "com.admetos.pipes.benchmark.registered",
+        "description": "An answer test fixed its versions, case count and spending ceiling"
+      },
+      {
+        "type": "com.admetos.pipes.evaluation.recorded",
+        "description": "A simulation recorded a paired comparison on reserved cases"
+      },
+      {
+        "type": "com.admetos.pipes.run.changed",
+        "description": "Workflow run progress, duration and reported costs changed"
+      },
+      {
         "type": "com.admetos.pipes.system.created",
         "description": "A system was created"
       },
@@ -107,6 +147,54 @@
     ]
   },
   "objects": [
+    {
+      "kind": "monitor",
+      "is": "document",
+      "url": "https://fabric1.si/monitor?tab=service&window={id}",
+      "description": "A closed five-minute interval of service measurements"
+    },
+    {
+      "kind": "blueprint",
+      "is": "document",
+      "url": "https://fabric1.si/systems?version={id}",
+      "description": "An immutable reusable system plan"
+    },
+    {
+      "kind": "project",
+      "is": "run",
+      "url": "https://fabric1.si/projects/{id}",
+      "description": "A project running a reviewed system version"
+    },
+    {
+      "kind": "task",
+      "is": "work",
+      "url": "https://fabric1.si/o/task/{id}",
+      "description": "A numbered task in a shared project graph"
+    },
+    {
+      "kind": "project_ref",
+      "is": "document",
+      "url": "https://fabric1.si/o/project_ref/{id}",
+      "description": "A project link to a shared record in another Admetos app"
+    },
+    {
+      "kind": "task_links",
+      "is": "document",
+      "url": "https://fabric1.si/o/task_links/{id}",
+      "description": "Additional prerequisites for a shared task"
+    },
+    {
+      "kind": "benchmark",
+      "is": "document",
+      "url": "https://fabric1.si/evaluations?benchmark={id}",
+      "description": "A registered answer test on fixed projects"
+    },
+    {
+      "kind": "evaluation",
+      "is": "run",
+      "url": "https://fabric1.si/evaluations?report={id}",
+      "description": "A bounded, simulated system evaluation"
+    },
     {
       "kind": "system",
       "is": "document",
@@ -256,6 +344,10 @@
         "effect": "read"
       },
       {
+        "name": "measure_loop",
+        "effect": "read"
+      },
+      {
         "name": "create_loop",
         "effect": "write"
       },
@@ -332,6 +424,78 @@
       {
         "name": "delete_model",
         "effect": "destructive"
+      },
+      {
+        "name": "get_product_map",
+        "effect": "read"
+      },
+      {
+        "name": "list_systems",
+        "effect": "read"
+      },
+      {
+        "name": "get_system",
+        "effect": "read"
+      },
+      {
+        "name": "design_system",
+        "effect": "write"
+      },
+      {
+        "name": "draft_system",
+        "effect": "write"
+      },
+      {
+        "name": "evaluate_system",
+        "effect": "write"
+      },
+      {
+        "name": "get_evaluation",
+        "effect": "read"
+      },
+      {
+        "name": "measure_system",
+        "effect": "read"
+      },
+      {
+        "name": "register_benchmark",
+        "effect": "write"
+      },
+      {
+        "name": "launch_trials",
+        "effect": "write"
+      },
+      {
+        "name": "get_benchmark",
+        "effect": "read"
+      },
+      {
+        "name": "refine_system",
+        "effect": "write"
+      },
+      {
+        "name": "list_projects",
+        "effect": "read"
+      },
+      {
+        "name": "launch_project",
+        "effect": "write"
+      },
+      {
+        "name": "get_project",
+        "effect": "read"
+      },
+      {
+        "name": "project_queue",
+        "effect": "read"
+      },
+      {
+        "name": "work_project",
+        "effect": "write"
+      },
+      {
+        "name": "get_work_graph",
+        "effect": "read"
       }
     ]
   },

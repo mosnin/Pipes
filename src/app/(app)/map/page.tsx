@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation";
+import { LiveCloud } from "@/components/cloud/data";
+import { WorkMap } from "@/components/cloud/work-map";
 
-/** The organization map was removed: a workflow's editor shows what it touches. */
-export default function MapPage() {
-  redirect("/dashboard");
+export const metadata = { title: "Graph of work" };
+export default function Page() {
+  return <LiveCloud><div className="cloud"><WorkMap /></div></LiveCloud>;
 }

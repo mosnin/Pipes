@@ -1,0 +1,219 @@
+"use client";
+
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useTheme } from "next-themes";
+import { SWRConfig, useSWRConfig } from "swr";
+import { SideResizer } from "@/components/shell/side-resizer";
+import { SearchDialog, useSearchDialog } from "@/components/shell/search-dialog";
+import { chime } from "@/lib/sounds";
+import { NAV_GROUPS } from "@/components/shell/nav-config";
+import { NavigationDrawer } from "@/components/ui/dialog";
+import { BookOpen, ChevronRight, DarkTheme, Dismiss, Navigation, PanelLeft, PlayCircle, Search } from "@/components/ui/icon";
+import { Button, SurfaceButton } from "@/components/ui/button";
+import { CloudContext, useCloud, useRecord, type Transport } from "@/components/cloud/data";
+import { ProjectsView } from "@/components/cloud/projects";
+import { SystemsView } from "@/components/cloud/systems";
+import { Agents } from "@/components/cloud/agents";
+import { WorkMap } from "@/components/cloud/work-map";
+import { EvaluationsView } from "@/components/cloud/evaluations";
+import { Monitor } from "@/components/cloud/monitor";
+import { WorkflowPreview } from "./workflow-preview";
+import type { Walk } from "@/domain/simulation/paths";
+import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, type Directory } from "./space-controls";
+
+type Skills = { name: string; description: string }[];
+const paths = ["/dashboard", "/projects", "/map", "/systems", "/agents", "/evaluations", "/monitor", "/settings"];
+const groups = NAV_GROUPS.filter((g) => !g.adminOnly).map((g) => ({
+  label: g.label, items: g.items.filter(({ href }) => paths.includes(href))
+}));
+const pages = groups.flatMap((g) => g.items);
+const current = () => location.hash.slice(1) || "/dashboard";
+const subscribe = (changed: () => void) => {
+  window.addEventListener("hashchange", changed);
+  return () => window.removeEventListener("hashchange", changed);
+};
+const go = (href: string) => { window.location.hash = href; };
+const serverRoute = () => "/dashboard";
+
+type MenuProps = { directory: Directory; search: () => void; create: () => void; };
+function Menu({ directory, search, create, rail, close, mobile = false, toggle }: MenuProps & {
+  rail: boolean; close: () => void; mobile?: boolean; toggle: () => void;
+}) {
+  const { route } = useCloud();
+  return <>
+    <div className="fabric-sidehead">
+      <Picker directory={directory} rail={rail} close={close} create={create} />
+      <SurfaceButton surface="icon" onClick={mobile ? close : toggle}
+        title={mobile ? "Close navigation" : rail ? "Expand sidebar" : "Collapse sidebar"}
+        aria-label={mobile ? "Close navigation" : rail ? "Expand sidebar" : "Collapse sidebar"}>
+        {mobile ? <Dismiss /> : <PanelLeft />}
+      </SurfaceButton>
+    </div>
+    <nav className="fabric-sections" aria-label="Sample workspace">
+      <SurfaceButton type="button" surface="row" title="Search" aria-label="Search workspace" onClick={() => { close(); search(); }}>
+        <Search />{!rail && <><span>Search</span><kbd>⌘ K</kbd></>}
+      </SurfaceButton>
+      {groups.map((group) => ({ ...group, items: group.items.filter((item) => !directory.space.settings.hidden.includes(item.href)) }))
+        .map((group, i) => group.items.length > 0 && <div key={i} className="sample-group">
+        {group.label && !rail && <div className="fabric-group">{group.label}</div>}
+        {group.items.map(({ href, label, icon: Icon }) => <a href={"#" + href} key={href} title={label} aria-label={label}
+          aria-current={route.startsWith(href) ? "page" : undefined} className="fabric-row" onClick={close}>
+          <Icon />{!rail && <span>{label}</span>}
+        </a>)}
+      </div>)}
+    </nav>
+    <div className="fabric-sidefoot">
+      <a href="https://docs.admetos.si/pipes" target="_blank" rel="noreferrer" className="fabric-row" title="Docs" aria-label="Docs">
+        <BookOpen />{!rail && <span>Docs</span>}
+      </a>
+      {!rail && <div className="sample-note">Changes stay in this tab.</div>}
+    </div>
+  </>;
+}
+
+function SampleSearch({ controller }: { controller: ReturnType<typeof useSearchDialog> }) {
+  const { data } = useRecord("overview");
+  return <SearchDialog controller={controller} isAdmin={false} sample={{ data, pages }} />;
+}
+
+function Workspace({ skills, directory }: { skills: Skills; directory: Directory }) {
+  const { mutate } = useSWRConfig();
+  const { resolvedTheme, setTheme } = useTheme();
+  const { space, update } = directory;
+  const { compact, rail, motion, width } = space.settings;
+  const search = useSearchDialog();
+  const [creating, setCreating] = useState(false);
+  const create = () => setCreating(true);
+  const [drawer, setDrawer] = useState(false);
+  const [notice, setNotice] = useState("");
+  const { sample } = space;
+  const hash = useSyncExternalStore(subscribe, current, serverRoute);
+  const [path, query] = hash.split("?");
+  const page = paths.find((href) => path === href || (href === "/projects" && path.startsWith("/projects/"))) ?? "/dashboard";
+  const route = page === "/dashboard" ? page : path;
+  const transport: Transport = { actor: "guest", guest: true, route, params: new URLSearchParams(query), go,
+    get sampleInvoices() { return sample().sampleInvoices; },
+    exampleShadow: async (version) => {
+      sample().exampleShadow(version);
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+    },
+    get sampleReplay() { return sample().sampleReplay; },
+    exampleReplay: async () => {
+      const id = sample().exampleReplay();
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+      return id;
+    },
+    exampleBenchmark: async (mode) => {
+      const id = mode === "votes" ? sample().exampleVotes() : mode === "threshold" ? sample().exampleThreshold() : sample().exampleBenchmark();
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+      return id;
+    },
+    read: (url) => sample().read(url), write: (body) => sample().write(body) };
+  const title = groups.flatMap((g) => g.items).find((item) => item.href === page)?.label;
+  const project = page === "/projects" && path.split("/")[2];
+  const screen = useRef<HTMLElement>(null);
+  useEffect(() => {
+    setDrawer(false);
+    setNotice("");
+    screen.current?.scrollTo(0, 0);
+  }, [hash]);
+  async function team(id: string) {
+    try {
+      const n = sample().team(id);
+      if (n) chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+      setNotice(n ? "Simulated " + n + (n === 1 ? " task attempt." : " task attempts.") : "No pending read tasks are available to simulate.");
+    } catch (e) { setNotice(e instanceof Error ? e.message : "Could not simulate work."); }
+  }
+  const close = () => setDrawer(false);
+  const toggle = () => update({ rail: !rail });
+  const menu = { directory, toggle, close, create, search: search.open };
+  const simulate = (walk?: Walk) => {
+    const result = sample().simulate(walk);
+    chime(PlayCircle);
+    void mutate("guest:/api/cloud");
+    return result;
+  };
+  return <CloudContext.Provider value={transport}>
+    <div className="fabric-shell sample-shell flex h-dvh min-h-0 overflow-hidden" data-density={compact ? "compact" : "comfortable"}
+      data-motion={motion ? "default" : "reduce"}>
+      <aside className={"fabric-side sample-sidebar" + (rail ? " fabric-rail" : "")} style={rail ? undefined : { width }}>
+        <Menu {...menu} rail={rail} />
+        {!rail && <SideResizer width={width} change={(width) => update({ width })} />}
+      </aside>
+      <NavigationDrawer open={drawer} onOpenChange={setDrawer} title="Sample workspace">
+        <Menu {...menu} mobile rail={false} />
+      </NavigationDrawer>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sample-top">
+          <span className="sample-navigation"><SurfaceButton surface="icon" aria-label="Open navigation" onClick={() => setDrawer(true)}><Navigation /></SurfaceButton></span>
+          <a href="#/dashboard" className="sample-brand">{space.id === "demo" ? "Sample workspace" : space.name}</a>
+          <ChevronRight />
+          <a href={"#" + page}>{title}</a>
+          <span className="grow" />
+          {project && <Button variant="ghost" size="sm" onClick={() => void team(project)}>Simulate team</Button>}
+          <a href="#/settings" className="sample-label">Preview</a>
+          <SampleNotifications space={space} update={update} />
+          <SurfaceButton surface="icon" aria-label="Toggle appearance" title="Toggle appearance"
+            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}><DarkTheme /></SurfaceButton>
+        </header>
+        {notice && <div className="sample-notice" role="status">{notice}
+          <SurfaceButton surface="icon" aria-label="Dismiss" onClick={() => setNotice("")}><Dismiss /></SurfaceButton>
+        </div>}
+        <main className="min-h-0 flex-1 overflow-auto" ref={screen} tabIndex={-1}>
+          {page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
+            history={path.startsWith("/runs/") || path.endsWith("/runs") || path.endsWith("/observed")}
+            recorded={path.startsWith("/runs/") ? sample().simulation(path.split("/")[2]) : undefined}
+            runs={() => sample().snapshot().runs.map((r) => ({ id: r.id, steps: r.stepCount, version: r.versionId,
+              label: r.systemName + " · " + new Date(r.startedAt).toLocaleTimeString() }))}
+            change={() => { void mutate("guest:/api/cloud"); }} /> :
+            <div className="cloud" key={hash}>
+              {page === "/projects" && <ProjectsView />}
+              {page === "/map" && <WorkMap />}
+              {page === "/systems" && <SystemsView />}
+              {page === "/agents" && <Agents skills={skills} />}
+              {page === "/evaluations" && <EvaluationsView />}
+              {page === "/monitor" && <Monitor />}
+              {page === "/settings" && <SampleSettings directory={directory} create={create} items={pages} />}
+            </div>}
+        </main>
+      </div>
+      <CreateSpace directory={directory} open={creating} close={() => setCreating(false)} />
+      {search.isOpen && <SampleSearch controller={search} />}
+    </div>
+  </CloudContext.Provider>;
+}
+
+export function PublicWorkspace({ skills }: { skills: Skills }) {
+  const [spaces, setSpaces] = useState(() => [
+    makeSpace("demo", "Fabric1", "support"), makeSpace("research", "Research", "research")
+  ]);
+  const [selected, select] = useState("demo");
+  const [resetCount, remount] = useState(0);
+  const space = spaces.find((entry) => entry.id === selected)!;
+  const switchTo = (id: string) => {
+    go("/projects");
+    select(id);
+  };
+  const directory: Directory = {
+    spaces, space, switchTo,
+    update: (changes) => setSpaces((items) => items.map((s) => s.id === selected ? { ...s, settings: { ...s.settings, ...changes } } : s)),
+    add: (name, seed) => {
+      const next = makeSpace(crypto.randomUUID(), name, seed);
+      setSpaces((items) => [...items, next]);
+      switchTo(next.id);
+    },
+    reset: () => {
+      go("/dashboard");
+      setSpaces((items) => items.map((s) => s.id === selected ? makeSpace(s.id, s.name, s.seed) : s));
+      remount((n) => n + 1);
+    }
+  };
+  // Each visit gets a fresh client cache. Only the workspace's own in-memory records survive a switch.
+  return <SWRConfig key={selected + ":" + resetCount} value={{ provider: () => new Map(), revalidateOnFocus: false, dedupingInterval: 0 }}>
+    <Workspace skills={skills} directory={directory} />
+  </SWRConfig>;
+}

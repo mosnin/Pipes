@@ -1,3 +1,4 @@
+import { workspaceHeaders } from "@/lib/workspace-request";
 import type { SignalRole } from "@/components/ledger/status";
 import type { Actor, RouteKind, RunStatus, WorkflowRun } from "@/domain/runs/types";
 import type { RunSummary } from "@/domain/runs/service";
@@ -12,7 +13,7 @@ export async function callApi<T>(url: string, init?: { method?: string; body?: u
   try {
     const res = await fetch(url, {
       method: init?.method ?? "GET",
-      headers: init?.body !== undefined ? { "content-type": "application/json" } : undefined,
+      headers: { ...(url.startsWith("/api/") ? workspaceHeaders() : {}), ...(init?.body !== undefined ? { "content-type": "application/json" } : {}) },
       body: init?.body !== undefined ? JSON.stringify(init.body) : undefined,
       cache: "no-store"
     });
@@ -28,7 +29,7 @@ export async function callApi<T>(url: string, init?: { method?: string; body?: u
             : `The request failed with status ${res.status}.`;
     return { ok: false, error: typeof json?.error === "string" ? json.error : undefined, message };
   } catch {
-    return { ok: false, message: "Pipes could not be reached. Check your connection and try again." };
+    return { ok: false, message: "Fabric1 could not be reached. Check your connection and try again." };
   }
 }
 

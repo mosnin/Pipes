@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { grantStatus, grantChange, issuerMatches } from "../src/domain/permissions/grants";
 import { billingEventOutcome } from "../src/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "../src/lib/invites/accept";
 import { enqueueSystemEvent } from "./admetosOutbox";
@@ -11,10 +12,12 @@ export const provisionUser = mutation({
   args: { externalId: v.string(), email: v.string(), name: v.string(), workspaceId: v.optional(v.id("workspaces")) },
   handler: async (ctx, args) => {
     let user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", args.externalId)).first();
-    // The workspace a sign-in names (an Admetos org) wins when the user is a member of it.
-    if (user && args.workspaceId) {
+    // Never substitute another workspace when the signed session has an explicit org.
+    if (args.workspaceId) {
+      const workspace = await ctx.db.get(args.workspaceId);
+      if (!user || !workspace || workspace.admetosEndedAt != null) return { user, membership: null };
       const preferred = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", user._id)).first();
-      if (preferred) return { user, membership: preferred };
+      return { user, membership: preferred, workspaceName: workspace.name };
     }
     const personalWorkspace = async (userId) => {
       const workspaceId = await ctx.db.insert("workspaces", { ownerId: userId, name: `${args.name.split(" ")[0]}'s Workspace`, slug: `${args.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now(), updatedAt: now() });
@@ -23,9 +26,10 @@ export const provisionUser = mutation({
       return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", workspaceId).eq("userId", userId)).first();
     };
     if (!user) {
-      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
+      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, emailKey: args.email.trim().toLowerCase(), name: args.name, createdAt: now(), updatedAt: now() });
       user = await ctx.db.get(userId);
-      return { user, membership: await personalWorkspace(userId) };
+      const membership = await personalWorkspace(userId);
+      return { user, membership, workspaceName: (await ctx.db.get(membership.workspaceId))?.name };
     }
 
     // A workspace the user owns, while they are still a member of it; else any membership they
@@ -33,7 +37,7 @@ export const provisionUser = mutation({
     const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).first();
     const ownedMembership = owned ? await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned._id).eq("userId", user._id)).first() : null;
     const membership = ownedMembership ?? (await ctx.db.query("workspace_members").withIndex("by_user", (q) => q.eq("userId", user._id)).first()) ?? (await personalWorkspace(user._id));
-    return { user, membership };
+    return { user, membership, workspaceName: (await ctx.db.get(membership.workspaceId))?.name };
   }
 });
 
@@ -361,6 +365,12 @@ export const applyBillingEvent = mutation({
   }
 });
 
+async function tokenIssuer(ctx, workspaceId, userId) {
+  const member = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+    q.eq("workspaceId", workspaceId).eq("userId", userId)).unique();
+  return member && { id: member._id, createdAt: member.createdAt, role: member.role };
+}
+
 export const createAgentToken = mutation({
   args: {
     workspaceId: v.id("workspaces"),
@@ -369,16 +379,23 @@ export const createAgentToken = mutation({
     systemId: v.optional(v.id("systems")),
     tokenHash: v.string(),
     tokenPreview: v.string(),
+    expiresAt: v.optional(v.string()),
     createdByUserId: v.id("users")
   },
   handler: async (ctx, args) => {
+    const [member, workspace] = await Promise.all([
+      tokenIssuer(ctx, args.workspaceId, args.createdByUserId), ctx.db.get("workspaces", args.workspaceId)
+    ]);
+    if (!workspace || workspace.admetosEndedAt != null || !member) throw new Error("Membership required.");
     return ctx.db.insert("agent_tokens", {
+      membershipId: member.id,
       workspaceId: args.workspaceId,
       name: args.name,
       capabilities: args.capabilities,
       systemId: args.systemId,
       tokenHash: args.tokenHash,
       tokenPreview: args.tokenPreview,
+      expiresAt: args.expiresAt,
       createdByUserId: args.createdByUserId,
       createdAt: now()
     });
@@ -387,7 +404,16 @@ export const createAgentToken = mutation({
 
 export const listAgentTokens = query({
   args: { workspaceId: v.id("workspaces") },
-  handler: async (ctx, args) => ctx.db.query("agent_tokens").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect()
+  handler: async (ctx, args) => {
+    const [tokens, members] = await Promise.all([
+      ctx.db.query("agent_tokens").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect(),
+      ctx.db.query("workspace_members").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).collect()
+    ]);
+    const issuers = new Map(members.map((m) => [m.userId, { id: m._id, createdAt: m.createdAt }]));
+    return tokens.map(({ tokenHash, membershipId, ...row }) => ({
+      ...row, issuerDetached: !issuerMatches({ membershipId, createdAt: row.createdAt }, issuers.get(row.createdByUserId))
+    }));
+  }
 });
 
 export const getAgentTokenByHash = query({
@@ -395,14 +421,64 @@ export const getAgentTokenByHash = query({
   handler: async (ctx, args) => ctx.db.query("agent_tokens").withIndex("by_token_hash", (q) => q.eq("tokenHash", args.tokenHash)).first()
 });
 
+// Changing the grant and recording the decision are one transaction. A stale
+// settings tab cannot resume a grant after another reviewer has acted on it.
+export const changeAgentGrant = mutation({
+  args: {
+    workspaceId: v.id("workspaces"), userId: v.id("users"), tokenId: v.string(),
+    change: v.union(
+      v.object({ action: v.union(v.literal("pause"), v.literal("resume")), revision: v.number() }),
+      v.object({ action: v.literal("review"), revision: v.number(), days: v.union(v.literal(7), v.literal(30), v.literal(90)) }),
+      v.object({ action: v.literal("revoke") })
+    )
+  },
+  handler: async (ctx, request) => {
+    const { workspaceId, userId } = request;
+    const id = ctx.db.normalizeId("agent_tokens", request.tokenId);
+    if (!id) return "unavailable";
+    const [token, workspace, member] = await Promise.all([
+      ctx.db.get("agent_tokens", id), ctx.db.get("workspaces", workspaceId),
+      ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+        q.eq("workspaceId", workspaceId).eq("userId", userId)).unique()
+    ]);
+    if (!token || !workspace || workspace.admetosEndedAt != null) return "unavailable";
+    const at = Date.now();
+    const issuer = await tokenIssuer(ctx, workspaceId, token.createdByUserId);
+    const decision = grantChange({ ...token, issuerDetached: !issuerMatches(token, issuer) }, request, member?.role, at);
+    if (decision.result !== "changed") return decision.result;
+    await ctx.db.patch(id, decision.patch);
+    await ctx.db.insert("audit_events", {
+      workspaceId, actorType: "user", actorId: userId, action: "token." + request.change.action,
+      targetType: "agent_token", targetId: id, outcome: "success",
+      createdAt: new Date(at).toISOString(), metadata: decision.metadata, systemId: token.systemId
+    });
+    return decision.result;
+  }
+});
+
 export const revokeAgentToken = mutation({
   args: { tokenId: v.id("agent_tokens") },
   handler: async (ctx, args) => ctx.db.patch(args.tokenId, { revokedAt: now() })
 });
 
-export const touchAgentToken = mutation({
-  args: { tokenId: v.id("agent_tokens") },
-  handler: async (ctx, args) => ctx.db.patch(args.tokenId, { lastUsedAt: now() })
+/** One indexed authorization per request. The grant, issuer and organization
+ * are observed in one snapshot. Never return the stored digest. */
+export const authenticateAgentToken = mutation({
+  args: { tokenHash: v.string() },
+  handler: async (ctx, { tokenHash }) => {
+    const token = await ctx.db.query("agent_tokens").withIndex("by_token_hash", (q) => q.eq("tokenHash", tokenHash)).unique();
+    const at = Date.now();
+    if (!token || grantStatus(token, at) !== "active") return null;
+    const { workspaceId, createdByUserId, capabilities, systemId } = token;
+    const [workspace, issuer] = await Promise.all([
+      ctx.db.get("workspaces", workspaceId), tokenIssuer(ctx, workspaceId, createdByUserId)
+    ]);
+    if (!workspace || workspace.admetosEndedAt != null || !issuerMatches(token, issuer)) return null;
+    // Avoid contending on a busy shared grant for every concurrent fleet request.
+    if (!token.lastUsedAt || at - Date.parse(token.lastUsedAt) >= 1000)
+      await ctx.db.patch(token._id, { lastUsedAt: new Date(at).toISOString() });
+    return { id: token._id, workspaceId, createdByUserId, capabilities, systemId, role: issuer.role };
+  }
 });
 
 export const addAuditEvent = mutation({
@@ -470,15 +546,17 @@ export const putIdempotencyKey = mutation({
 });
 
 export const consumeRateLimit = mutation({
-  args: { bucket: v.string(), windowStart: v.string() },
+  args: { bucket: v.string(), windowStart: v.string(), units: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    const units = args.units ?? 1;
+    if (!Number.isSafeInteger(units) || units < 1 || units > 100) throw new Error("Invalid rate limit units.");
     const row = await ctx.db.query("rate_limits").withIndex("by_bucket_window", (q) => q.eq("bucket", args.bucket).eq("windowStart", args.windowStart)).first();
     if (row) {
-      await ctx.db.patch(row._id, { count: row.count + 1, updatedAt: now() });
-      return row.count + 1;
+      await ctx.db.patch(row._id, { count: row.count + units, updatedAt: now() });
+      return row.count + units;
     }
-    await ctx.db.insert("rate_limits", { bucket: args.bucket, windowStart: args.windowStart, count: 1, updatedAt: now() });
-    return 1;
+    await ctx.db.insert("rate_limits", { bucket: args.bucket, windowStart: args.windowStart, count: units, updatedAt: now() });
+    return units;
   }
 });
 
@@ -542,9 +620,10 @@ export const createAgentRun = mutation({
 });
 
 export const patchAgentRun = mutation({
-  args: { runId: v.id("agent_runs"), status: v.string(), startedAt: v.optional(v.string()), endedAt: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { runId: v.id("agent_runs"), status: v.string(), expectedStatus: v.optional(v.string()), startedAt: v.optional(v.string()), endedAt: v.optional(v.string()), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const run = await ctx.db.get(args.runId);
+    if (args.expectedStatus !== undefined && run?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!run) return;
     await ctx.db.patch(args.runId, { status: args.status, startedAt: args.startedAt ?? run.startedAt, endedAt: args.endedAt ?? run.endedAt, error: args.error ?? run.error, updatedAt: now() });
   }
@@ -601,9 +680,10 @@ export const addGraphActionProposal = mutation({
 });
 
 export const patchGraphActionProposal = mutation({
-  args: { proposalId: v.id("graph_action_proposals"), status: v.string(), appliedAt: v.optional(v.string()), reviewDecision: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { proposalId: v.id("graph_action_proposals"), status: v.string(), expectedStatus: v.optional(v.string()), appliedAt: v.optional(v.string()), reviewDecision: v.optional(v.string()), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.proposalId);
+    if (args.expectedStatus !== undefined && row?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!row) return;
     await ctx.db.patch(args.proposalId, {
       status: args.status,
@@ -620,14 +700,14 @@ export const getGraphActionProposal = query({
 });
 
 export const listGraphActionProposals = query({
-  args: { runId: v.optional(v.id("agent_runs")), systemId: v.optional(v.id("systems")), status: v.optional(v.string()) },
+  args: { workspaceId: v.optional(v.id("workspaces")), runId: v.optional(v.id("agent_runs")), systemId: v.optional(v.id("systems")), status: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const rows = args.runId
       ? await ctx.db.query("graph_action_proposals").withIndex("by_run", (q) => q.eq("runId", args.runId!)).collect()
       : args.systemId
         ? await ctx.db.query("graph_action_proposals").withIndex("by_system", (q) => q.eq("targetSystemId", args.systemId!)).collect()
-        : [];
-    return rows.filter((row) => !args.status || row.status === args.status);
+        : args.workspaceId ? await ctx.db.query("graph_action_proposals").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).order("desc").take(250) : [];
+    return rows.filter((row) => (!args.workspaceId || args.workspaceId === row.workspaceId) && (!args.status || row.status === args.status));
   }
 });
 
@@ -714,9 +794,10 @@ export const getApprovalRequest = query({
 });
 
 export const patchApprovalRequest = mutation({
-  args: { requestId: v.id("approval_requests"), status: v.string(), decidedAt: v.optional(v.string()), decidedBy: v.optional(v.id("users")), decisionNote: v.optional(v.string()) },
+  args: { requestId: v.id("approval_requests"), status: v.string(), expectedStatus: v.optional(v.string()), decidedAt: v.optional(v.string()), decidedBy: v.optional(v.id("users")), decisionNote: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.requestId);
+    if (args.expectedStatus !== undefined && row?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!row) return;
     await ctx.db.patch(args.requestId, { status: args.status, decidedAt: args.decidedAt ?? row.decidedAt, decidedBy: args.decidedBy ?? row.decidedBy, decisionNote: args.decisionNote ?? row.decisionNote });
   }

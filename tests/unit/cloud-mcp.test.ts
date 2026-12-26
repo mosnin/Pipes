@@ -1,0 +1,480 @@
+// @vitest-environment node
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
+import { afterEach, expect, it, vi } from "vitest";
+import { POST, GET, DELETE } from "@/app/api/mcp/route";
+import { createSwitchService } from "@/domain/rails/switches";
+import { catalog } from "@/domain/cloud/catalog";
+import { createRunService } from "@/domain/runs/service";
+import { createBoundedServices } from "@/domain/services/bounded";
+import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
+import { createMockRepositories } from "@/lib/repositories/mock";
+import * as server from "@/lib/admetos/server";
+import { mockAdmetosStore } from "@/lib/admetos/store";
+import manifest from "../../public/.well-known/admetos-app.json";
+import { handle } from "../../workers/fleet";
+import { connect } from "../../workers/fleet/transport";
+import { importBundled } from "./stubs/bundle-contracts";
+
+afterEach(() => vi.restoreAllMocks());
+const url = manifest.mcp.url;
+const headers = (token: string) => ({ authorization: "Bearer " + token, "content-type": "application/json" });
+const message = (method: string, params = {}) => ({ jsonrpc: "2.0", id: 7, method, params });
+function send(token: string, body: unknown, suffix = "") {
+  return POST(new Request(url + suffix, { method: "POST", headers: headers(token), body: JSON.stringify(body) }));
+}
+async function rpc(token: string, name: string, args: object, refused = false) {
+  const result = await (await send(token, message("tools/call", { name, arguments: args }))).json();
+  if (refused) { expect(result.result?.isError ?? !!result.error).toBe(true); return; }
+  expect(result.error).toBeUndefined();
+  expect(result.result.isError, result.result.content[0]?.text).toBeFalsy();
+  return result.result.structuredContent;
+}
+async function setup() {
+  const repos = createMockRepositories();
+  const services = createBoundedServices(repos);
+  const user = await repos.users.provision({ externalId: "mock|test", name: "A", email: "member@example.test" });
+  const ctx = { ...user, plan: "Builder" as const };
+  await repos.entitlements.upsertPlanState({ workspaceId: ctx.workspaceId, plan: ctx.plan, status: "active" });
+  const issue = async (name: string, systemId?: string) => (await services.protocol.createToken(ctx, {
+    name, capabilities: [...AGENT_CAPABILITIES], systemId
+  })).secret;
+  return { repos, services, ctx, issue, token: await issue("operator") };
+}
+
+it("supports a bounded fleet cycle without granting delegated human decisions", async () => {
+  const { repos, ctx, token, issue } = await setup();
+  const designed = await rpc(token, "design_system", { name: "Study", goal: "Evaluate release quality" });
+  expect(designed).toMatchObject({ structures: 3, state: "draft" });
+  expect((await rpc(token, "get_system", { version: designed.version, full: true })).study.candidates).toHaveLength(3);
+  const draft = await rpc(token, "draft_system", { name: "Summarize", goal: "Compare sources", steps: "@Analyst Compare -> approve: Review" });
+  const { version } = draft;
+  const score = await rpc(token, "evaluate_system", { version, trials: 192, seed: 13 });
+  expect(score.trials).toEqual(192);
+  expect(await rpc(token, "get_evaluation", { report: score.id })).toMatchObject({ version });
+  const options = { version, input: "Two sources", key: "case-43" };
+  await rpc(token, "launch_project", options, true);
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", score.id);
+  const { id: project } = await rpc(token, "launch_project", options);
+  expect(await rpc(token, "launch_project", options)).toMatchObject({ id: project });
+  expect((await rpc(token, "project_queue", { role: "Analyst" })).ready[0].id).toEqual(project);
+  const claim = { project, op: "claim", key: "claim-1", role: "Analyst" };
+  const { work } = await rpc(token, "work_project", claim);
+  expect(work.attempt).toBe(1);
+  expect((await rpc(token, "work_project", claim)).replayed).toBe(true);
+  const receipt = { project, key: "result-1", op: "report", taskId: work.taskId, attempt: work.attempt, success: true, result: "agree", costMicros: 25 };
+  await rpc(await issue("different"), "work_project", receipt, true);
+  await rpc(token, "work_project", receipt);
+  const status = await rpc(token, "get_project", { project });
+  expect(status.completed).toBe(1);
+  expect(status.reviews).toHaveLength(1);
+  await rpc(token, "work_project", { project, key: "gate", op: "decide", taskId: status.reviews[0] }, true);
+  expect((await rpc(token, "get_work_graph", { focus: "project:" + project })).nodes).toEqual(
+    expect.arrayContaining([expect.objectContaining({ key: "system:" + version })]));
+}, 20_000);
+
+it("runs answer trials using compact agent calls, without returning a key to the performer", async () => {
+  const { repos, ctx, token, issue } = await setup();
+  const { version } = await rpc(token, "draft_system", { name: "Classify", goal: "Classify requests", tasks: [{ id: "route", title: "Route", failureRate: 0 }] });
+  const score = await rpc(token, "evaluate_system", { version });
+  const spec = { version, output: "route", name: "Labels", grader: "label", repetitions: 1,
+    cases: [{ input: "Charge dispute", expected: "Accounts" }], key: "test" };
+  await rpc(token, "register_benchmark", spec, true);
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", spec);
+  expect(info.source).toBe("agent");
+  const benchmark = info.id;
+  const range = { benchmark, start: 0, count: 1, maxCostMicros: info.maxCostMicros };
+  const { items } = await rpc(token, "launch_trials", range);
+  const performer = await issue("reader");
+  expect((await rpc(performer, "launch_trials", range)).items).toEqual(items);
+  const project = items[0].project;
+  const { work } = await rpc(performer, "work_project", { project, op: "claim", key: "take", readOnly: true });
+  expect(work.input).toBe("Charge dispute");
+  expect(JSON.stringify([work, info])).not.toContain("Accounts");
+  await rpc(performer, "work_project", { project, op: "report", key: "post", taskId: work.taskId, attempt: 1,
+    result: "Finances", success: true, costMicros: 20 });
+  const result = await rpc(token, "get_benchmark", { benchmark });
+  expect(result).toMatchObject({ complete: true, next: null, candidate: { passed: 0, executionFailures: 0 } });
+  expect(result).not.toHaveProperty("trials");
+  const all = await rpc(token, "get_benchmark", { benchmark, full: true });
+  expect(all.trials[0]).toMatchObject({ project, pass: false });
+  expect(JSON.stringify(all)).not.toMatch(/Accounts|Finances|dispute/);
+  const pair = await rpc(token, "register_benchmark", { ...spec, repetitions: 2, key: "pair" });
+  await createSwitchService(repos).saveSettings(ctx.workspaceId, { tokenLimits: { startsPerHour: 1 } });
+  const limited = await issue("one-start");
+  await rpc(limited, "launch_trials", { benchmark: pair.id, start: 0, count: 2, maxCostMicros: pair.maxCostMicros }, true);
+  expect((await rpc(token, "get_benchmark", { benchmark: pair.id })).started).toBe(0);
+}, 20_000);
+
+it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized batches", async () => {
+  const { services, ctx, token, issue } = await setup();
+  const system = await services.systems.create(ctx, { name: "Private", description: "Scoped" });
+  const scoped = await issue("scoped", system);
+  const list = async (key: string, suffix = "") => (await (await send(key, message("tools/list"), suffix)).json()).result.tools;
+  const all = await list(token);
+  const guide = await list(token, "?profile=guide");
+  expect(guide).toHaveLength(3);
+  expect(guide.map((t: { name: string }) => t.name)).toContain("get_product_map");
+  expect((await rpc(token, "get_product_map", { area: "answers" })).tools).toContain("launch_trials");
+  expect((await rpc(token, "get_product_map", { area: "pipes_register_benchmark" })).area).toBe("answers");
+  const reader = await services.protocol.createToken(ctx, { name: "Research", capabilities: ["systems:read"] });
+  expect((await rpc(reader.secret, "get_product_map", { area: "answers" })).tools).toEqual([]);
+  const worker = await list(token, "?profile=worker");
+  const design = await list(token, "?profile=designer");
+  expect(worker).toHaveLength(7);
+  expect(design.length).toBeLessThan(all.length);
+  expect(JSON.stringify(worker).length).toBeLessThan(JSON.stringify(all).length / 3);
+  expect(JSON.stringify(await list(scoped))).not.toContain("project_queue");
+  await rpc(scoped, "project_queue", {}, true);
+  expect((await send(token, Array(13).fill(message("ping")))).status).toBe(400);
+  expect((await send(token, message("ping", { data: "x".repeat(524288) }))).status).toBe(413);
+  expect((await (await send(token, Array(12).fill(message("ping")))).json()).length).toBe(12);
+  if (process.env.ADMETOS_PLATFORM_DIR) console.log("MCP descriptor bytes", [all, worker, design, guide].map((x) => Buffer.byteLength(JSON.stringify(x))));
+});
+
+// Use the actual sibling Admetos checkout when present. Accounts and DNS are isolated fixtures.
+const platform = process.env.ADMETOS_PLATFORM_DIR;
+it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway discovery and policy", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "pipes-gateway-"));
+  try {
+    const load = (name: string) => importBundled(path.join(platform!, "apps/mcp/src", name + ".ts"), path.join(dir, name + ".mjs"));
+    const { createGateway } = await load("gateway");
+    const { memoryPolicy } = await load("policy");
+    const origin = "https://mcp.admetos.org";
+    const issuer = "https://accounts.admetos.org";
+    const org = { id: "org_acme0001", name: "Acme", slug: "acme", role: "owner" as const, membershipVersion: 3 };
+    const sub = "usr_ada00001";
+    const scope = "org:read context:read context:write";
+    const store = mockAdmetosStore();
+    const login = await store.signIn({ issuer, org, subject: sub, email: "ada@example.test", emailVerified: true,
+      name: "Ada", sid: "session", expiresAt: Date.now() + 600000 });
+    if (!login.ok) throw Error(login.reason);
+    await createMockRepositories().entitlements.upsertPlanState({ workspaceId: login.workspaceId, plan: "Builder", status: "active" });
+    const pair = await generateKeyPair("ES256");
+    const jwks = createLocalJWKSet({ keys: [{ ...(await exportJWK(pair.publicKey)), kid: "accounts", alg: "ES256", use: "sig" }] });
+    vi.spyOn(server, "admetosRuntime").mockResolvedValue({ status: "ready", value: { config: { issuer }, jwks, store } } as never);
+    const access_token = await new SignJWT({ org, sub, scope, client_id: "test-gateway", jti: "jti_123456" })
+      .setProtectedHeader({ typ: "at+jwt", alg: "ES256", kid: "accounts" }).setIssuedAt().setExpirationTime("5m")
+      .setAudience("urn:admetos:app:pipes").setIssuer(issuer).sign(pair.privateKey);
+    const net: typeof fetch = async (input, init) => {
+      const req = new Request(input, init);
+      expect(req.url).toEqual(url);
+      expect(req.headers.get("authorization")).toEqual("Bearer " + access_token);
+      return req.method === "GET" ? GET() : req.method === "DELETE" ? DELETE() : POST(req);
+    };
+    const gateway = createGateway({
+      origin, issuer, verify: async () => ({ kind: "person", org, sub, scope: "openid offline_access " + scope }),
+      accounts: {
+        catalog: async () => [{ id: "pipes", name: "Fabric1", mcp: url, scopes: scope.split(" "), tools: manifest.mcp.tools }],
+        exchange: async () => ({ access_token, scope, expires_in: 300 })
+      },
+      policy: memoryPolicy(), fetch: net, resolve: async () => ["93.184.216.34"],
+      connect: (target: URL, init: RequestInit) => net(target.toString(), init),
+      timeouts: { accounts: 2000, list: 4000, call: 6000 }
+    });
+    const via = async (method: string, params = {}, slug = "acme") => (await gateway.fetch(new Request(origin + "/" + slug,
+      { method: "POST", headers: { ...headers("fixture"), accept: "application/json, text/event-stream" }, body: JSON.stringify(message(method, params)) }))).json();
+    const list = await via("tools/list", {}, "acme/all");
+    expect(list.result?.tools.some((t: { name: string }) => t.name === "pipes_work_project"), JSON.stringify(list.error)).toBe(true);
+    const call = await via("tools/call", { name: "admetos_call", arguments: { name: "pipes_list_systems", arguments: {} } });
+    expect(call.result?.isError, JSON.stringify(call)).toBeFalsy();
+    expect(JSON.stringify(call.result)).toContain("items");
+    const { client } = await import(/* @vite-ignore */ path.resolve("integrations/fabric1/client.mjs"));
+    const profiles = (await import("@/lib/mcp/profiles.json")).default;
+    const bridge = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_TOKEN: "managed-fixture-token" },
+      (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
+    expect(await bridge.doctor()).toMatchObject({ available: 3, missingOrRestricted: [] });
+    const area = await bridge.call("get_product_map", { area: "projects" });
+    expect(area.isError).toBeFalsy();
+    expect(JSON.stringify(area)).toContain("launch_project");
+    const invoke = await connect({ FABRIC_MCP_URL: origin + "/acme", FABRIC_WORKER_TOKEN: "managed-fixture-token" },
+      (request) => gateway.fetch(request));
+    expect(await invoke("project_queue", { role: "Analyst", readOnly: true })).toMatchObject({ ready: [], due: [] });
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}, 30_000);
+
+it("dispatches an isolated parallel wave through the real MCP service, replaying only lost receipts", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { version } = await rpc(token, "draft_system", { name: "Release", goal: "Compare two analyses", tasks: [
+    ...["Latency", "Rollback"].map((id) => ({ id, title: id, role: "Analyst", skills: ["work-a-project"], failureRate: 0 })),
+    { id: "Gate", title: "Sign off", kind: "approval", needs: ["Latency", "Rollback"], failureRate: 0, costMicros: 0 }
+  ] });
+  const evaluation = await rpc(token, "evaluate_system", { version, seed: 120 });
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version, input: "Sample change 483", key: "case-483" });
+  const worker = await services.protocol.createToken(ctx, { name: "Worker", capabilities: ["runs:read", "runs:write", "systems:read"] });
+  const processed: string[] = [];
+  const env = { DISPATCH_SECRET: "d".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: "Analyst",
+    PERFORMER: { fetch: async (req: Request) => {
+      const { task, procedures } = await req.json();
+      expect(procedures[0].name).toBe("work-a-project");
+      expect(task.input).toBe("Sample change 483");
+      expect(req.headers.get("idempotency-key")).toBe(project + "." + task.instructions + ".1");
+      expect(req.headers.has("authorization")).toBe(false);
+      processed.push(task.instructions);
+      return Response.json({ result: "Referenced test report", success: true, costMicros: 200 });
+    } } };
+  let skillRequests = 0;
+  let reports = 0;
+  const net = async (req: Request) => {
+    const { params } = await req.clone().json();
+    if (params.name === "get_skill") skillRequests++;
+    const response = await POST(req);
+    if (params.arguments.op === "report" && ++reports === 1) throw Error("Lost receipt");
+    return response;
+  };
+  const call = async (payload?: object) => {
+    const req = new Request("https://worker.test/v1/" + (payload ? "dispatch" : "queue"), {
+      method: payload ? "POST" : "GET", headers: headers(env.DISPATCH_SECRET), body: payload ? JSON.stringify(payload) : undefined
+    });
+    return (await handle(req, env, net)).json();
+  };
+  expect((await call()).ready).toContain(project);
+  const wave = { project, key: "wave-1" };
+  const result = await call(wave);
+  expect(result.items?.map((i: { status: string }) => i.status), JSON.stringify(result)).toEqual(["reported", "reported"]);
+  expect(reports).toBe(3);
+  expect(skillRequests).toBe(1);
+  expect((await call(wave)).items).toEqual([{ status: "duplicate" }, { status: "duplicate" }]);
+  expect(processed.sort()).toEqual(["Latency", "Rollback"]);
+  expect(JSON.stringify(result)).not.toContain("Sample change 483");
+  expect((await call()).ready).not.toContain(project);
+  expect(await rpc(token, "get_project", { project })).toMatchObject({ completed: 2, reviews: ["Gate"], spent: 400 });
+}, 20000);
+
+it("minimizes schedule evidence and checks explicit scopes and snapshot binding over MCP", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { createSample } = await import("@/app/preview/sample");
+  const { examplePlan } = await import("@/app/preview/replay-example");
+  const { outcomeOf } = await import("@/domain/cloud/evidence");
+  const { OUTCOME_KIND } = await import("@/domain/cloud/kinds");
+  const versions = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  const plan = await versions.draft(ctx, { plan: examplePlan });
+  const version = plan.id;
+  const score = await versions.evaluateVersion(ctx, version, { trials: 256 });
+  await versions.review(ctx, version, "publish", score.id);
+  const sample = createSample();
+  const id = sample.exampleReplay();
+  for (const info of sample.snapshot().projects.filter((p) => p.version === id)) {
+    const detail = await sample.read("/?project=" + info.id) as { project: import("@/domain/cloud/runtime").Project };
+    await repos.documents.commit({ put: { workspaceId: ctx.workspaceId, refId: version, id: info.id, kind: OUTCOME_KIND,
+      expectedRev: -1, data: outcomeOf(detail.project, examplePlan) } });
+  }
+  const restricted = await services.protocol.createToken(ctx, { name: "Drafts", capabilities: ["systems:write"] });
+  const measure = { version, replay: true, limit: 1 };
+  await rpc(restricted.secret, "measure_system", measure, true);
+  const result = await rpc(token, "measure_system", measure);
+  expect(result).toMatchObject({ state: "candidate", train: 16, holdout: { n: 8, faster: 8 } });
+  expect(result.weights).toHaveLength(1);
+  expect(JSON.stringify(result)).not.toMatch(/Simulated incident|Sample receipt|sample-A/);
+  const request = { version, snapshot: result.origin.snapshot };
+  await rpc(restricted.secret, "refine_system", request, true);
+  await rpc(token, "refine_system", { ...request, report: score.id }, true);
+  await rpc(token, "refine_system", { version }, true);
+  await rpc(token, "refine_system", { ...request, snapshot: "a".repeat(64) }, true);
+  const draft = await rpc(token, "refine_system", request);
+  expect(draft.state).toEqual("draft");
+  expect(draft.evaluation.version).toEqual(draft.version);
+  await versions.review(ctx, draft.version, "publish", draft.evaluation.id);
+  expect((await versions.version(ctx, draft.version)).state).toEqual("published");
+});
+
+it("builds a routed project through MCP and dispatches only the selected branch to the fleet", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const input = examples["Support routing"];
+  const { version } = await rpc(token, "draft_system", input);
+  const system = await rpc(token, "get_system", { version });
+  expect(system.tasks[0].routes).toEqual(["billing", "technical", "unclear"]);
+  expect(system.tasks[1].when).toEqual({ task: "triage", route: "billing" });
+  const evaluation = await rpc(token, "evaluate_system", { version });
+  expect(evaluation).toMatchObject({ paths: 3, held: [] });
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version, input: "Software failure", key: "triage-1" });
+  const worker = await services.protocol.createToken(ctx, { name: "Worker", capabilities: ["runs:read", "runs:write", "systems:read"] });
+  const processed: string[] = [];
+  for (const role of ["Triage", "Billing", "Support", "Writer"]) {
+    const env = { DISPATCH_SECRET: "d".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: role,
+      PERFORMER: { fetch: async (req: Request) => {
+        const { task } = await req.json();
+        processed.push(task.role);
+        if (role === "Triage") expect(task.routes).toEqual(system.tasks[0].routes);
+        if (role === "Writer") expect(task.inputs).toEqual([{ id: "diagnose", output: "Support result" }]);
+        return Response.json({ result: role + " result", success: true, costMicros: 200, ...(role === "Triage" && { route: "technical" }) });
+      } } };
+    const req = new Request("https://worker.test/v1/dispatch", { method: "POST", headers: headers(env.DISPATCH_SECRET),
+      body: JSON.stringify({ project, key: "wave-" + role, count: 1 }) });
+    const receipt = await (await handle(req, env, POST)).json();
+    if (role !== "Billing") expect(receipt.items?.[0].status).toBe("reported");
+  }
+  expect(processed).toEqual(["Triage", "Support", "Writer"]);
+  expect(await rpc(token, "get_project", { project })).toMatchObject({ completed: 3, skipped: 2, spent: 600 });
+  expect(await rpc(token, "get_project", { project, taskId: "triage" })).toMatchObject({ route: "technical" });
+  expect(await rpc(token, "measure_system", { version })).toMatchObject({ unresolvedPaths: 0, pathCount: 3, pathsSeen: 1,
+    paths: [{ decisions: [{ task: "triage", route: "technical" }], seen: 1, completed: 1, meanCostMicros: 600 }] });
+}, 30000);
+
+it("confirms a panel through a scoped agent and stops asking workers once a majority is certain", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const { TRIAL_KIND } = await import("@/domain/cloud/kinds");
+  const { assignment } = await import("@/domain/cloud/benchmark");
+  const { version } = await rpc(token, "draft_system", examples["Support routing"]);
+  const score = await rpc(token, "evaluate_system", { version });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", {
+    key: "panel-input", name: "Decisions", version, output: "triage", grader: "route", repetitions: 3,
+    cases: Array.from({ length: 12 }, (_, i) => ({ input: "private-request-" + i, expected: "billing" }))
+  });
+  const actions = { benchmark: info.id };
+  await rpc(token, "refine_system", actions, true);
+  // Immutable observation fixtures. The Convex test exercises the dispatch and receipt path in full.
+  for (let slot = 0; slot < info.trials; slot++) {
+    const id = "prj_" + String(slot).padStart(32, "0");
+    const { repetition } = assignment(info, slot);
+    const pass = repetition > 1;
+    await repos.documents.commit({ put: { kind: TRIAL_KIND, workspaceId: ctx.workspaceId, refId: info.id, id, expectedRev: -1,
+      data: { slot, project: id, closed: true, state: "completed", route: pass ? "billing" : "technical", pass,
+        decision: { spent: 200, tokens: 100 }, costMicros: 600, reserved: 0, elapsedMs: 3000 }
+    } });
+  }
+  const report = await rpc(token, "get_benchmark", actions);
+  expect(report.voting).toMatchObject({ origin: { benchmark: info.id, task: "triage", limit: 3 } });
+  expect(JSON.stringify(report)).not.toContain("private-request-");
+  const writer = await services.protocol.createToken(ctx, { name: "Writer", capabilities: ["systems:write"] });
+  await rpc(writer.secret, "refine_system", actions, true);
+  await rpc(token, "refine_system", { ...actions, report: score.id }, true);
+  const draft = await rpc(token, "refine_system", actions);
+  expect(draft.state).toBe("draft");
+  const detail = await rpc(token, "get_system", { version: draft.version });
+  expect(detail.tasks[0].voteLimit).toBe(3);
+  expect(detail.voting.benchmark).toBe(info.id);
+  await library.review(ctx, draft.version, "publish", draft.evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version: draft.version, input: "Invoice", key: "fresh-input" });
+  const worker = await services.protocol.createToken(ctx, { name: "Operator", capabilities: ["runs:write", "runs:read", "systems:read"] });
+  const env = { DISPATCH_SECRET: "f".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: "Triage",
+    PERFORMER: { fetch: async (req: Request) => {
+      const { task } = await req.json();
+      expect(task).not.toHaveProperty("votes");
+      return Response.json({ result: "Invoice", success: true, costMicros: 200, route: "billing" });
+    } } };
+  for (const [i, expected] of ["vote_recorded", "reported", "idle"].entries()) {
+    const dispatch = new Request("https://worker.test/v1/dispatch", { method: "POST", headers: headers(env.DISPATCH_SECRET),
+      body: JSON.stringify({ project, key: "decision-wave-" + i, count: 1 }) });
+    expect((await (await handle(dispatch, env, POST)).json()).items[0].status).toBe(expected);
+  }
+  expect(await rpc(token, "get_project", { project, taskId: "triage" })).toMatchObject({
+    phase: "done", attempt: 2, charged: 400, votesReceived: 2, route: "billing"
+  });
+}, 30000);
+
+it("converts Poggle via MCP, keeps a draft gated, and exports only a portable plan", async () => {
+  const { token } = await setup();
+  const source = { graph: {
+    nodes: [
+      { node_key: "start", node_type: "start" },
+      { node_key: "extract", node_type: "transform", config: { system_prompt: "private", user_prompt_template: "{{topic}}" } },
+      { node_key: "end", node_type: "end" }
+    ],
+    edges: [{ source_node_key: "start", target_node_key: "extract" }, { source_node_key: "extract", target_node_key: "end" }]
+  }, user_id: "not-for-export", trigger_id: "not-for-export" };
+  const identity = { name: "Extract", goal: "Explore research results" };
+  await rpc(token, "draft_system", { ...identity, includeText: true }, true);
+  await rpc(token, "draft_system", { ...identity, steps: "unsafe mix", source }, true);
+  const draft = await rpc(token, "draft_system", { ...identity, source });
+  expect(draft).toMatchObject({ state: "draft", tasks: 2, source: "Poggle" });
+  await rpc(token, "launch_project", { version: draft.version, input: "placeholder", key: "premature" }, true);
+  const file = await rpc(token, "get_system", { version: draft.version, portable: true });
+  expect(Object.keys(file).sort()).toEqual(["format", "plan"]);
+  expect(JSON.stringify(file)).not.toMatch(/private|not-for-export|trigger_id|user_id|source_node/);
+  const copied = await rpc(token, "draft_system", { ...identity, name: "Copy", source: file });
+  expect(copied).toMatchObject({ state: "draft", tasks: 2, source: "Fabric1" });
+  expect(copied.version).not.toEqual(draft.version);
+  expect((await rpc(token, "get_system", { version: copied.version, full: true })).tasks).toEqual(file.plan.tasks);
+  await rpc(token, "draft_system", { ...identity, source: file, bindings: { fake: "abc" } }, true);
+  await rpc(token, "draft_system", { ...identity, source: { ...file, approvals: ["all"] } }, true);
+});
+
+it("imports a procedure as a draft and prepares Operate arguments only after human publication", async () => {
+  const { repos, ctx, token } = await setup();
+  const source = { sop: { title: "Intake", category: "support", status: "published",
+    body: "Private SOP details", steps: [{ text: "Check scope" }, { text: "Verify owner" }] } };
+  const draft = { name: "Intake", goal: "Review scope and owner", source };
+  const { version, state, tasks } = await rpc(token, "draft_system", draft);
+  expect({ state, tasks }).toEqual({ state: "draft", tasks: 2 });
+  const operate = { listId: "list_1", mode: "checklist" };
+  await rpc(token, "get_system", { version, operate }, true);
+  const score = await rpc(token, "evaluate_system", { version, trials: 128 });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  await rpc(token, "get_system", { version, operate, full: true }, true);
+  const args = await rpc(token, "get_system", { version, operate });
+  expect(args).toMatchObject({ sourceVersion: version, sourceUrn: "urn:admetos:pipes:blueprint:" + version, listId: "list_1" });
+  expect(args.steps).toHaveLength(2);
+  expect(args.steps[0].gate.criteria[0]).toMatchObject({ kind: "approvals", must: true, min: 1 });
+  expect(JSON.stringify(args)).not.toContain("Private SOP details");
+  const assisted = await rpc(token, "draft_system", { ...draft, assist: true });
+  expect(assisted.tasks).toBe(4);
+  const evaluation = await rpc(token, "evaluate_system", { version: assisted.version, trials: 128 });
+  await library.review(ctx, assisted.version, "publish", evaluation.id);
+  await rpc(token, "get_system", { version: assisted.version, operate }, true);
+  const minimal = await rpc(token, "get_system", { version: assisted.version, operate: { ...operate, mode: "supervision" } });
+  expect(minimal.steps).toHaveLength(3);
+  expect(JSON.stringify(minimal)).not.toMatch(/Check scope|Private SOP details|Verify owner/);
+});
+
+it("allows a scoped designer to test a whole-number policy and draft it without receiving private cases", async () => {
+  const { repos, ctx, token } = await setup();
+  const { invoicePlan, invoiceCases, invoiceChoice, invoiceThresholds } = await import("@/app/preview/invoice-fixture");
+  const { TRIAL_KIND } = await import("@/domain/cloud/kinds");
+  const { version } = await rpc(token, "draft_system", invoicePlan);
+  const score = await rpc(token, "evaluate_system", { version });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", {
+    key: "propose-rule", name: "Review route", version, output: "threshold", grader: "route", repetitions: 1,
+    thresholds: invoiceThresholds, cases: invoiceCases
+  });
+  const action = { benchmark: info.id };
+  await rpc(token, "refine_system", action, true);
+  for (const [slot, row] of invoiceCases.entries()) {
+    const id = "prj_" + String(slot).padStart(32, "0");
+    const route = invoiceChoice(row.input);
+    await repos.documents.commit({ put: { kind: TRIAL_KIND, workspaceId: ctx.workspaceId, refId: info.id, id, expectedRev: -1,
+      data: { slot, project: id, closed: true, state: "completed", pass: route === row.expected, route,
+        decision: { spent: 900, tokens: 120 }, costMicros: 1500, reserved: 0, elapsedMs: 3000 }
+    } });
+  }
+  const result = await rpc(token, "get_benchmark", action);
+  expect(result.threshold).toMatchObject({ state: "proposal", decision: { tokens: 2880 }, origin: { field: "amount", value: 1000 } });
+  expect(JSON.stringify(result)).not.toMatch(/"(?:input|expected)":/);
+  expect(result).not.toHaveProperty("trials");
+  const draft = await rpc(token, "refine_system", action);
+  const detail = await rpc(token, "get_system", { version: draft.version });
+  expect(detail).toMatchObject({ state: "draft", parent: version, threshold: result.threshold.origin });
+  expect(await rpc(token, "measure_system", { version: draft.version, shadow: true })).toMatchObject({ compared: 0, parent: version });
+  await rpc(token, "measure_system", { version: draft.version, replay: true, shadow: true }, true);
+  expect(detail.tasks[0]).toMatchObject({ kind: "rule", rule: { field: "amount", op: "gte", value: 1000 } });
+  await rpc(token, "launch_project", { version: draft.version, input: '{"amount":1000}', key: "test-proposal" }, true);
+}, 30000);
+
+it("forecasts fleet demand with compact MCP results without starting a project", async () => {
+  const { token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const { version } = await rpc(token, "draft_system", examples["Support routing"]);
+  const capacity = { projects: 24, maxSlots: 32, intervalMs: 10000, targetMs: 180000 };
+  const forecast = await rpc(token, "measure_system", { version, capacity, limit: 2 });
+  expect(forecast).toMatchObject({ method: "fleet-calendar.v1", state: "sensitive", selected: { size: 6, met: 24 },
+    checks: { burst: { met: 10 }, stress: { met: 0 } } });
+  expect(forecast.allocation).toHaveLength(4);
+  expect(forecast.waits.length).toBeLessThanOrEqual(2);
+  expect(forecast).not.toHaveProperty("designs");
+  expect(JSON.stringify(forecast)).not.toMatch(/instructions|doneWhen/);
+  await rpc(token, "measure_system", { version, replay: true, capacity }, true);
+  await rpc(token, "measure_system", { version, capacity: { ...capacity, projects: 129 } }, true);
+  expect((await rpc(token, "list_projects", {})).items).toEqual([]);
+});

@@ -1,5 +1,7 @@
 "use client";
 
+import { useShell } from "@/components/shell/preferences";
+import { workspaceHeaders } from "@/lib/workspace-request";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -10,21 +12,19 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
-import { Add, Agents, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
+import { Add, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
 import { Field, Input, SearchInput, Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { GreetingBand, StartCard } from "@/components/ui/greeting-band";
-import { SectionTitle } from "@/components/ui/panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { useIntro } from "@/lib/onboarding";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { PlanNote } from "@/components/shell/plan-note";
 import { useBillingStatus } from "@/components/shell/use-billing-status";
 import { cn } from "@/lib/utils";
 import { MorphArrow } from "@/components/micro/morph-arrow";
-import { useSweepTo } from "@/lib/sweep";
 
 type LibraryRow = { id: string; name: string; description: string; createdAt: string; updatedAt: string; archivedAt?: string; createdBy: string; favorite: boolean; tags: string[]; lastOpenedAt?: string };
 type LibraryPayload = { rows: LibraryRow[]; recent: LibraryRow[]; favorites: LibraryRow[]; availableTags: string[] };
@@ -41,22 +41,23 @@ const SORTS: Array<{ value: SortKey; label: string }> = [
 ];
 
 async function postJson<T = any>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", headers: { ...workspaceHeaders(), "content-type": "application/json" }, body: JSON.stringify(body) });
   return res.json();
 }
 
 const ts = (value?: string) => (value ? new Date(value).getTime() : undefined);
 
-export function DashboardClient({ initialLibrary, firstName }: { initialLibrary: LibraryPayload; firstName?: string }): ReactNode {
+export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPayload }): ReactNode {
   const router = useRouter();
   // Opening a workflow you just made is a scene change, so it gets the sweep.
-  const sweepTo = useSweepTo();
   const [library, setLibrary] = useState<LibraryPayload>(initialLibrary);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<Status>("active");
   const [sort, setSort] = useState<SortKey>("recent_activity");
   const [selectedTag, setSelectedTag] = useState("");
-  const [density, setDensity] = useState<Density>("comfortable");
+  const { settings, update } = useShell();
+  const density: Density = settings.compact ? "compact" : "comfortable";
+  const setDensity = (next: Density) => update({ compact: next === "compact" });
   const [loading, setLoading] = useState(false);
   const [createMode, setCreateMode] = useState<CreateMode>(null);
   const [tagTarget, setTagTarget] = useState<LibraryRow | null>(null);
@@ -107,7 +108,7 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
   };
   const launchTemplate = async (templateId: string) => {
     const data = await postJson(`/api/templates/${templateId}/instantiate`, {}).catch(() => null);
-    if (data?.ok) sweepTo(`/systems/${data.data.systemId}`);
+    if (data?.ok) router.push(`/systems/${data.data.systemId}`);
     else toast(apiErrorMessage(data, "That template could not be opened."));
   };
   const clearFilters = () => {
@@ -151,18 +152,17 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
   return (
     <div className="flex flex-col">
       <div className="max-w-[1100px] px-6 pt-5 max-[980px]:px-4">
-        <GreetingBand name={firstName}>Every workflow your team and agents follow, versioned and ready to open.</GreetingBand>
-
-        <section aria-labelledby="start-heading" className="mb-8">
-          <SectionTitle>
-            <span id="start-heading">Start something</span>
-          </SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StartCard palette="sky" icons={[Flowchart, Add, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
-            <StartCard palette="bloom" icons={[Agents, Flowchart, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
-            <StartCard palette="lagoon" icons={[DocumentArrowRight, Flowchart, Checkmark]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
-          </div>
-        </section>
+        <PageHeader
+          title="Workflows"
+          description="Design and version the workflows your team and agents follow."
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setCreateMode("import")}><DocumentArrowRight />Import a schema</Button>
+              <Button variant="ghost" size="sm" onClick={() => setCreateMode("ai")}><Bot />Draft with AI</Button>
+              <Button variant="primary" size="sm" onClick={() => setCreateMode("blank")}><Add />New workflow</Button>
+            </>
+          }
+        />
 
         {/* The list's band: every control on one line over a hairline, scrolling sideways on a phone rather than stacking. */}
         <div role="toolbar" aria-label="Workflow list" className="flex flex-wrap items-center gap-2 border-b border-border pb-3">
@@ -269,7 +269,7 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
         aiAllowed={aiAllowed}
         plan={billing?.plan}
         onClose={() => setCreateMode(null)}
-        onCreated={(systemId) => sweepTo(`/systems/${systemId}`)}
+        onCreated={(systemId) => router.push(`/systems/${systemId}`)}
       />
       <RenameDialog
         row={renameTarget}
@@ -376,8 +376,8 @@ function SystemsEmpty({ variant, onClear, onNew }: { variant: "never" | "filtere
 
 const CREATE_COPY: Record<Exclude<CreateMode, null>, { title: string; description: string; action: string }> = {
   blank: { title: "New workflow", description: "Start from an empty canvas. You can add steps, tools and approvals next.", action: "Create workflow" },
-  ai: { title: "Draft a workflow with AI", description: "Describe the workflow. Pipes drafts the steps and opens it for you to review and edit.", action: "Draft and open" },
-  import: { title: "Import a workflow", description: "Paste a pipes_schema_v1 document exported from Pipes or written by an agent.", action: "Import workflow" }
+  ai: { title: "Draft a workflow with AI", description: "Describe the workflow. Fabric1 drafts the steps and opens it for you to review and edit.", action: "Draft and open" },
+  import: { title: "Import a workflow", description: "Paste a pipes_schema_v1 document exported from Fabric1 or written by an agent.", action: "Import workflow" }
 };
 
 function CreateSystemDialog({

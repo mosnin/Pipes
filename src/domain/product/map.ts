@@ -1,0 +1,259 @@
+/**
+ * Shared by the signed-in workspace, the offline example and the MCP reference.
+ * Route tokens require an object visible in the current workspace. No application
+ * secrets or tenant data belong here. Tests compare tools, skills and routes to source.
+ */
+export const groups = ["Design", "Execution", "Evidence", "Operations", "Administration"] as const;
+export type Group = typeof groups[number];
+export type Capability = {
+  id: string; group: Group; title: string; description: string; boundary: string;
+  guide: string; routes: [string, string][]; sample?: string; next: string[];
+  tools: string[]; skills: string[];
+};
+
+export const platform: Capability[] = [
+  {
+    group: "Design", id: "workflows", title: "Workflow editor", guide: "editor",
+    description: "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+    boundary: "Validate ports and branches. Save an explicit version before handing work to a team.",
+    routes: [["Workflows", "/dashboard"], ["Editor", "/systems/{workflow}"], ["Architecture", "/systems/{workflow}/architecture"], ["Handoff", "/systems/{workflow}/handoff"]],
+    sample: "/dashboard", next: ["systems", "runs", "memory", "schedules"],
+    tools: ["list_workflows", "get_workflow", "edit_workflow_graph", "validate_workflow", "create_workflow_version", "add_comment"],
+    skills: ["design-a-workflow", "write-step-instructions", "choose-a-route"]
+  },
+  {
+    group: "Design", id: "templates", title: "Templates and exchange", guide: "templates",
+    description: "Start from a template or transfer a workflow between workspaces with a portable definition.",
+    boundary: "Check the imported graph and restore its connections in the receiving workspace.",
+    routes: [["Templates", "/templates"], ["Workflows", "/dashboard"]], next: ["workflows", "access"],
+    tools: ["list_templates", "create_workflow_from_template", "export_workflow", "import_workflow"], skills: ["design-a-workflow"]
+  },
+  {
+    group: "Design", id: "systems", title: "Reusable systems", guide: "compose",
+    description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+    boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
+    routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
+    sample: "/systems", next: ["routing", "exchange", "simulations", "projects", "graph"],
+    tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
+  },
+  {
+    group: "Design", id: "routing", title: "Decisions and routes", guide: "routing",
+    description: "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+    boundary: "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path.",
+    routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"], ["Compare thresholds", "/evaluations?view=answers"]],
+    sample: "/systems?new=1&example=routing", next: ["rules", "systems", "simulations", "answers", "outcomes"],
+    tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system", "refine_system"],
+    skills: ["compose-a-system", "work-a-project", "evaluate-a-system", "test-system-answers"]
+  },
+  {
+    group: "Design", id: "rules", title: "Field rules", guide: "field-rules",
+    description: "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+    boundary: "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access.",
+    routes: [["Invoice policy", "/systems?new=1&example=rule"], ["Test decisions", "/evaluations?new=test"], ["Compare thresholds", "/evaluations?view=answers"]],
+    sample: "/systems?new=1&example=rule", next: ["routing", "answers", "exchange"],
+    tools: ["draft_system", "get_system", "evaluate_system", "register_benchmark", "get_benchmark", "refine_system", "measure_system"], skills: ["compose-a-system", "test-system-answers"]
+  },
+  {
+    group: "Design", id: "exchange", title: "System import and export", guide: "system-files",
+    description: "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+    boundary: "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source.",
+    routes: [["Import system", "/systems?new=1&import=1"], ["Systems", "/systems?library=1"]],
+    sample: "/systems?new=1&import=1", next: ["systems", "procedures", "access", "simulations"],
+    tools: ["get_system", "draft_system", "list_workflows"], skills: ["transfer-a-system"]
+  },
+  {
+    group: "Design", id: "procedures", title: "Checklists and approvals", guide: "procedures",
+    description: "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+    boundary: "Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission.",
+    routes: [["Review a checklist", "/systems?new=1&import=1&example=sop"], ["Published versions", "/systems?library=1"]],
+    sample: "/systems?new=1&import=1&example=sop", next: ["exchange", "simulations", "reviews", "projects"],
+    tools: ["draft_system", "evaluate_system", "get_system"], skills: ["transfer-a-system", "evaluate-a-system"]
+  },
+  {
+    group: "Design", id: "builder", title: "Agent design", guide: "build-from-goal",
+    description: "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+    boundary: "The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules.",
+    routes: [["Build from a goal", "/systems?design=1"], ["Builder", "/agents?tab=builder"], ["Assistant settings", "/settings/operations"]],
+    sample: "/systems?design=1", next: ["systems", "simulations", "governance"],
+    tools: ["design_system", "draft_system", "refine_system"], skills: ["compose-a-system", "evaluate-a-system"]
+  },
+  {
+    group: "Design", id: "models", title: "System models", guide: "models",
+    description: "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+    boundary: "Model behavior depends on the supplied assumptions and starting conditions.",
+    routes: [["Models", "/models"], ["Model editor", "/models/{model}"]], next: ["systems", "loops"],
+    tools: ["get_glossary", "list_model_templates", "list_models", "get_model", "check_model", "simulate_model", "explain_model", "get_agent_observation", "create_model", "update_model", "delete_model"], skills: []
+  },
+  {
+    group: "Design", id: "memory", title: "Memory and decisions", guide: "memory",
+    description: "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+    boundary: "Limit access by memory scope. Put credentials in connections and use references in shared instructions.",
+    routes: [["Workflow memory", "/systems/{workflow}/memory"], ["Decisions", "/settings/decisions"], ["Connections", "/settings/connections"]],
+    next: ["workflows", "governance"], tools: ["search_memory", "remember", "forget_memory"], skills: ["remember-what-matters", "choose-a-route"]
+  },
+  {
+    group: "Execution", id: "projects", title: "Projects and tasks", guide: "launch",
+    description: "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+    boundary: "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry.",
+    routes: [["Projects", "/projects"], ["Project", "/projects/{project}"]], sample: "/projects", next: ["fleet", "reviews", "outcomes"],
+    tools: ["list_projects", "launch_project", "get_project", "work_project"], skills: ["work-a-project", "trace-a-project"]
+  },
+  {
+    group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
+    description: "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+    boundary: "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
+    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["projects", "monitoring", "protocol"],
+    tools: ["project_queue", "work_project", "get_project", "get_skill", "measure_system"], skills: ["work-a-project", "resume-after-a-disconnect", "evaluate-a-system"]
+  },
+  {
+    group: "Execution", id: "runs", title: "Workflow runs", guide: "run",
+    description: "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+    boundary: "An active performer supplies the work. Approvals pause execution until a person decides.",
+    routes: [["All runs", "/runs"], ["Workflow history", "/systems/{workflow}/runs"], ["Run journal", "/runs/{run}"]],
+    sample: "/systems/{workflow}/runs", next: ["reviews", "replay", "monitoring"],
+    tools: ["start_run", "get_current_step", "complete_step", "get_run", "get_run_events", "list_runs", "cancel_run"],
+    skills: ["walk-a-run", "report-a-step", "hand-off-a-run", "debug-a-failed-run", "resume-after-a-disconnect"]
+  },
+  {
+    group: "Execution", id: "reviews", title: "Approvals and recovery", guide: "approvals",
+    description: "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+    boundary: "Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent.",
+    routes: [["Approvals", "/approvals"], ["Project reviews", "/projects?review=1"]], sample: "/projects?review=1", next: ["projects", "runs", "outcomes"],
+    tools: ["get_project", "get_run", "get_current_step"], skills: ["wait-for-approval", "recover-from-a-refusal", "review-a-run"]
+  },
+  {
+    group: "Execution", id: "loops", title: "Standing objectives", guide: "loops",
+    description: "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+    boundary: "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts.",
+    routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"]], next: ["replay", "schedules", "monitoring"],
+    tools: ["list_loops", "get_loop", "create_loop", "propose_loop_version", "start_loop_run", "measure_loop"], skills: ["operate-a-loop"]
+  },
+  {
+    group: "Evidence", id: "simulations", title: "Scheduling simulations", guide: "evaluate",
+    description: "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+    boundary: "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality.",
+    routes: [["Evaluations", "/evaluations"]], sample: "/evaluations", next: ["answers", "outcomes", "systems"],
+    tools: ["evaluate_system", "get_evaluation", "refine_system"], skills: ["evaluate-a-system"]
+  },
+  {
+    group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",
+    description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+    boundary: "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
+    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "fleet", "outcomes"],
+    tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
+  },
+  {
+    group: "Evidence", id: "replay", title: "Observed paths and replay", guide: "replay",
+    description: "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+    boundary: "Check coverage. A new branch can lack observations even when recorded paths agree.",
+    routes: [["Replay a workflow", "/evaluations?view=observed"], ["Observed paths", "/systems/{workflow}/observed"]],
+    next: ["workflows", "loops", "monitoring"], tools: ["get_observed_map", "replay_workflow_version", "get_replay"],
+    skills: ["evaluate-a-system", "review-a-run"]
+  },
+  {
+    group: "Evidence", id: "priorities", title: "Schedule replay", guide: "schedule-replay",
+    description: "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+    boundary: "Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks.",
+    routes: [["Schedule replay", "/evaluations?view=schedule"]], sample: "/evaluations?view=schedule", next: ["outcomes", "simulations", "answers"],
+    tools: ["measure_system", "refine_system", "get_evaluation", "get_system"], skills: ["replay-a-schedule"]
+  },
+  {
+    group: "Evidence", id: "outcomes", title: "Observed outcomes", guide: "outcomes",
+    description: "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+    boundary: "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown.",
+    routes: [["Published versions", "/systems"], ["Project reports", "/projects"]], sample: "/systems", next: ["systems", "answers", "priorities", "monitoring"],
+    tools: ["measure_system", "measure_loop"], skills: ["evaluate-a-system", "review-a-run"]
+  },
+  {
+    group: "Operations", id: "graph", title: "Graph of work", guide: "graph",
+    description: "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+    boundary: "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate.",
+    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["projects", "systems", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
+  },
+  {
+    group: "Operations", id: "monitoring", title: "Telemetry and traces", guide: "traces",
+    description: "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+    boundary: "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials.",
+    routes: [["Monitoring", "/monitor"], ["Service", "/monitor?tab=service"], ["Traces", "/monitor?tab=traces"], ["Admetos and usage", "/monitor?tab=delivery"], ["Usage", "/settings/usage"]],
+    sample: "/monitor", next: ["graph", "outcomes", "governance"], tools: ["get_run_events", "measure_system"], skills: ["debug-a-failed-run", "trace-a-project"]
+  },
+  {
+    group: "Operations", id: "schedules", title: "Schedules and webhooks", guide: "triggers",
+    description: "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+    boundary: "The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material.",
+    routes: [["Triggers", "/systems/{workflow}/triggers"]], next: ["runs", "loops", "access"], tools: ["list_runs"], skills: ["stay-inside-the-rails"]
+  },
+  {
+    group: "Operations", id: "protocol", title: "Admetos MCP and skills", guide: "mcp",
+    description: "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+    boundary: "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions.",
+    routes: [["Connect an agent", "/settings/agents"], ["Skills", "/agents?tab=skills"], ["API tokens", "/settings/tokens"]],
+    sample: "/agents?tab=skills", next: ["fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
+  },
+  {
+    group: "Administration", id: "access", title: "Organization and identity", guide: "access",
+    description: "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+    boundary: "The signed organization and current membership determine access. Account migration requires proof of both identities.",
+    routes: [["Account", "/settings/account"], ["Security", "/settings/security"], ["Members", "/settings/collaboration"]], next: ["governance", "protocol"], tools: [], skills: []
+  },
+  {
+    group: "Administration", id: "governance", title: "Policies and audit", guide: "audit",
+    description: "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+    boundary: "Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence.",
+    routes: [["Trust", "/settings/trust"], ["Client reviews", "/settings/tokens"], ["Execution rails", "/settings/rails"], ["Workflow rails", "/systems/{workflow}/rails"], ["Audit", "/settings/audit"]],
+    next: ["fleet", "reviews", "access"], tools: [], skills: ["stay-inside-the-rails"]
+  },
+  {
+    group: "Administration", id: "workspace", title: "Workspace and plans", guide: "customize",
+    description: "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+    boundary: "Preferences are personal to this browser and workspace. Plan changes require billing access.",
+    routes: [["Settings", "/settings"], ["Preferences", "/settings/preferences"], ["Billing", "/settings/billing"], ["Feedback", "/settings/feedback"], ["Setup", "/onboarding"]],
+    sample: "/settings", next: ["access", "protocol"], tools: [], skills: []
+  },
+  {
+    group: "Administration", id: "operator", title: "Operator console", guide: "deployment",
+    description: "Review support activity, product signals, deployment checks and open issues.",
+    boundary: "Restricted to designated application operators. Workspace ownership alone does not grant platform support access.",
+    routes: [["Support", "/admin"], ["Insights", "/admin/insights"], ["Release", "/admin/release"], ["Issues", "/admin/issues"]],
+    next: ["monitoring", "governance"], tools: [], skills: []
+  }
+];
+
+export function platformIndex() {
+  return { product: "Fabric1", id: "pipes", schema: 1, capabilities: platform,
+    tools: new Set(platform.flatMap((a) => a.tools)).size, skills: new Set(platform.flatMap((a) => a.skills)).size };
+}
+
+// Several surfaces use the same tools. Keep one default destination for direct
+// lookups and list the other relevant areas as alternatives.
+const primary = new Map(Object.entries({
+  get_system: "systems", draft_system: "systems", evaluate_system: "simulations", get_evaluation: "simulations",
+  work_project: "fleet", register_benchmark: "answers", get_benchmark: "answers", measure_system: "outcomes", refine_system: "simulations",
+  get_project: "projects", get_skill: "protocol", get_current_step: "runs", get_run: "runs", get_run_events: "runs",
+  list_runs: "runs", measure_loop: "loops", "design-a-workflow": "workflows", "choose-a-route": "workflows",
+  "compose-a-system": "systems", "work-a-project": "fleet", "evaluate-a-system": "simulations",
+  "test-system-answers": "answers", "trace-a-project": "graph", "resume-after-a-disconnect": "runs",
+  "walk-a-run": "runs", "debug-a-failed-run": "runs", "review-a-run": "reviews", "stay-inside-the-rails": "governance"
+}));
+
+function term(text: string) {
+  const key = text.trim().toLowerCase().slice(0, 160);
+  return key.startsWith("pipes_") && key.length > 6 ? key.slice(6) : key;
+}
+
+export function areaFor(text: string) {
+  const key = term(text);
+  const canonical = primary.get(key) ?? key;
+  return platform.find((a) => a.id === canonical) ??
+    platform.find((a) => a.tools.includes(key) || a.skills.includes(key) || a.title.toLowerCase() === key);
+}
+
+export function findAreas(text: string, includeDescription = false) {
+  const key = term(text);
+  if (!key) return platform;
+  const first = areaFor(text);
+  const matches = platform.filter((a) => a !== first &&
+    [a.id, a.title, ...a.tools, ...a.skills, ...(includeDescription ? [a.description] : [])]
+      .some((part) => part.toLowerCase().includes(key)));
+  return first ? [first, ...matches] : matches;
+}

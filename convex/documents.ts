@@ -1,13 +1,104 @@
 // @ts-nocheck
-import { mutation, query } from "./lib";
+import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
-import { enqueueRecordEvent } from "./admetosOutbox";
+import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
+import { matchesAuthority } from "../src/lib/convex/authority";
+import { eligible, positions, selector } from "../src/lib/convex/workOffers";
+import { internalMutation } from "./_generated/server";
+import { internal } from "./_generated/api";
+import { ALERTS, signal, HISTORY, WIDTH, METRICS, initialize, principal as metricPrincipal, reduceMetrics } from "../src/domain/cloud/metrics";
+import { SHADOW_LIMIT, shadow } from "../src/domain/cloud/shadow";
+import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND, PROJECT_KIND, OUTCOME_KIND } from "../src/domain/cloud/kinds";
+import { admetosBusConfig } from "../src/lib/admetos/bus";
+import { DIRECTORY } from "../src/domain/cloud/directory";
+import { enqueueRecordEvent, enqueueRecordBatch } from "./admetosOutbox";
 import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
 
 const now = () => new Date().toISOString();
 
 type Row = { kind: string; docId: string; workspaceId: string; refId?: string; data: unknown; createdAt: string; updatedAt: string };
 const shape = (row: Row) => ({ kind: row.kind, id: row.docId, workspaceId: row.workspaceId, refId: row.refId, data: row.data, createdAt: row.createdAt, updatedAt: row.updatedAt });
+
+/** Maintain compact role and deadline memberships atomically with the work record.
+ * A renewal normally touches only the deadline. Keep active roles at the original FIFO position. */
+async function syncOffers(ctx, row) {
+  if (row.kind !== QUEUE_INDEX) return;
+  const { workspaceId, id: projectId } = row;
+  const next = positions(row.data, row.refId === "closed");
+  const old = await ctx.db.query("workOffers").withIndex("by_project", (q) =>
+    q.eq("workspaceId", workspaceId).eq("projectId", projectId)).collect();
+  for (const item of old) {
+    const position = next.get(item.selector);
+    if (position === undefined) await ctx.db.delete(item._id);
+    else if (item.selector === "due" && position !== item.position) await ctx.db.patch(item._id, { position });
+    next.delete(item.selector);
+  }
+  for (const [selector, position] of next) await ctx.db.insert("workOffers", { workspaceId, projectId, selector, position });
+}
+
+/** Upgrade pre-index queues in bounded pages. Missing read eligibility must never widen a claim. */
+export const reindexWork = internalMutation({
+  args: { after: v.optional(v.string()) },
+  handler: async (ctx, { after }) => {
+    const rows = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+      q.eq("kind", QUEUE_INDEX).gt("docId", after ?? "")).take(9);
+    for (const row of rows.slice(0, 8)) {
+      const lookup = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+        q.eq("kind", kind).eq("docId", id)).unique();
+      if (row.refId === "ready" && !row.data.readRoles) {
+        const summary = await lookup(PROJECT_SUMMARY, row.docId);
+        const release = summary?.data.version ? await lookup(RELEASE_KIND, summary.data.version) : undefined;
+        if (summary?.workspaceId !== row.workspaceId || release?.workspaceId !== row.workspaceId) throw new Error("incomplete_queue");
+        const roles = new Set(release.data.plan.tasks.filter((task) => summary.data.ready.includes(task.id) &&
+          task.kind === "agent" && task.effect === "read" && task.costMicros <= summary.data.remaining).map((task) => task.role));
+        row.data = { ...row.data, readRoles: row.data.roles.filter((role) => roles.has(role)) };
+        await ctx.db.patch(row._id, { data: row.data });
+      }
+      await syncOffers(ctx, { ...row, id: row.docId });
+    }
+    return { processed: Math.min(8, rows.length), after: rows.length > 8 ? rows[7].docId : null };
+  }
+});
+
+/** Single consistent snapshot. Never send a project input to the API process. */
+export const compareDecision = query({
+  args: { workspaceId: v.string(), version: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const load = async (kind: string, id: string, refId?: string) => {
+      const doc = await ctx.db.query("documents").withIndex("by_kind_doc",
+        (q) => q.eq("kind", kind).eq("docId", id)).first();
+      if (doc?.workspaceId !== workspaceId || doc.data.id !== id || refId && doc.refId !== refId) return null;
+      return doc.data;
+    };
+    const version = await load(RELEASE_KIND, args.version);
+    if (!version?.threshold || !version.parent || !await load(RELEASE_KIND, version.parent)) return null;
+    const outcomes = await ctx.db.query("documents").withIndex("by_kind_workspace_ref_updated", (q) =>
+      q.eq("kind", OUTCOME_KIND).eq("workspaceId", workspaceId).eq("refId", version.parent))
+      .order("desc").take(SHADOW_LIMIT + 1);
+    const rows = await Promise.all(outcomes.slice(0, SHADOW_LIMIT).map((r) => load(PROJECT_KIND, r.docId, version.parent)));
+    return shadow(version, rows, outcomes.length > SHADOW_LIMIT);
+  }
+});
+
+export const findWork = query({
+  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), limit: v.number(), now: v.number() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const n = Math.max(1, Math.min(Math.trunc(args.limit), 30));
+    const offers = (name: string, due = false) => ctx.db.query("workOffers").withIndex("by_selector", (q) => {
+      const scope = q.eq("workspaceId", workspaceId).eq("selector", name);
+      return due ? scope.lte("position", args.now) : scope;
+    }).order("asc").take(n + 1);
+    const [ready, due] = await Promise.all([offers(selector(args.role, args.readOnly)), offers("due", true)]);
+    const rows = await Promise.all(ready.slice(0, n).map((item) => ctx.db.query("documents").withIndex("by_kind_doc",
+      (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
+    return { ready: rows.flatMap((row) => {
+      const item = row?.workspaceId === workspaceId && row.refId === "ready" && eligible(row.data, args.role, args.readOnly);
+      return item ? [item] : [];
+    }), due: due.slice(0, n).map((item) => item.projectId), more: ready.length > n || due.length > n };
+  }
+});
 
 export const get = query({
   args: { kind: v.string(), id: v.string() },
@@ -20,6 +111,7 @@ export const get = query({
 export const put = mutation({
   args: { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() },
   handler: async (ctx, args) => {
+    if (args.kind === QUEUE_INDEX) await syncOffers(ctx, args);
     const existing = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
     assertDocumentWorkspace(existing, args.workspaceId);
     const ts = now();
@@ -33,7 +125,33 @@ export const put = mutation({
   }
 });
 
-/** One workspace's documents of a kind, or every workspace's when the caller says `allWorkspaces` (system jobs). */
+/** Subscription fingerprint only. The app server reauthorizes each subsequent data read. */
+export const cloudHead = query({
+  args: { workspaceId: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary", ALERTS].map(async (kind) => {
+      const row = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
+        q.eq("kind", kind).eq("workspaceId", workspaceId)).order("desc").first();
+      return row ? [row.docId, row.data.rev ?? 0, row.updatedAt] : null;
+    }));
+  }
+});
+
+export const recent = query({
+  args: { kind: v.string(), workspaceId: v.string(), limit: v.number(), refId: v.optional(v.string()), oldest: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const count = Math.min(250, Math.max(1, Math.trunc(args.limit)));
+    const base = ctx.db.query("documents");
+    const indexed = args.refId === undefined
+      ? base.withIndex("by_kind_workspace_updated", (q) => q.eq("kind", args.kind).eq("workspaceId", workspaceId))
+      : base.withIndex("by_kind_workspace_ref_updated", (q) => q.eq("kind", args.kind).eq("workspaceId", workspaceId).eq("refId", args.refId));
+    const rows = await indexed.order(args.oldest ? "asc" : "desc").take(count);
+    return rows.map(shape);
+  }
+});
+
 export const list = query({
   args: { kind: v.string(), workspaceId: v.optional(v.string()), allWorkspaces: v.optional(v.literal(true)), refId: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -51,6 +169,7 @@ export const remove = mutation({
   args: { kind: v.string(), id: v.string() },
   handler: async (ctx, args) => {
     const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
+    if (row?.kind === QUEUE_INDEX) await syncOffers(ctx, { ...row, id: row.docId, refId: "closed" });
     if (row) await ctx.db.delete(row._id);
   }
 });
@@ -60,26 +179,135 @@ export const remove = mutation({
  * read of the current rev, the compare and every write below happen as one
  * unit: if another commit moved the rev first, this one writes nothing.
  */
+const level = v.union(v.literal("Admin"), v.literal("Editor"));
+const authority = v.object({ userId: v.string(), member: v.string(), organization: v.string(), level });
+
+export const automationAuthority = query({
+  args: { workspaceId: v.string(), level, userId: v.optional(v.string()) },
+  handler: async (ctx, args) => currentAuthority(ctx, args.workspaceId, args.level, args.userId)
+});
+
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
-export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())) },
-  handler: async (ctx, args) => {
-    const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
-    const existing = await find(args.put.kind, args.put.id);
-    const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
-    if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
-    const ts = now();
-    const { expectedRev, ...put } = args.put;
-    const docs = [put, ...(args.inserts ?? [])];
-    // Every document is checked before anything is written.
-    for (const doc of docs) assertDocumentWorkspace(doc === put ? existing : await find(doc.kind, doc.id), doc.workspaceId);
-    for (const doc of docs) {
-      const found = doc === put ? existing : await find(doc.kind, doc.id);
-      if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
-      else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
-    }
-    // The events commit with the change or not at all (convex/admetosOutbox.ts).
-    for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
-    return { ok: true };
+const principal = { actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
+
+async function commitBatch(ctx, args) {
+  const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
+  const existing = await find(args.put.kind, args.put.id);
+  const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
+  if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
+  if (args.put.kind === DIRECTORY && args.put.data.enabled && !admetosBusConfig()) return { ok: false, currentRev };
+  if (args.dispatch) {
+    if (args.dispatch.workspaceId !== args.put.workspaceId) throw new Error("workspace_mismatch");
+    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen);
   }
+  if (args.guard) {
+    if (args.guard.notAfter !== undefined && Date.now() >= args.guard.notAfter) return { ok: false, currentRev };
+    const a = args.guard.authority;
+    if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
+    const parent = await find(args.guard.kind, args.guard.id);
+    if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
+  }
+  const ts = now();
+  const { expectedRev, ...put } = args.put;
+  const docs = [put, ...(args.inserts ?? [])];
+  // Validate all targets before applying the batch. Reuse index lookups for unique targets.
+  const rows = await Promise.all(docs.map((doc) => doc === put ? existing : find(doc.kind, doc.id)));
+  for (const [i, doc] of docs.entries()) assertDocumentWorkspace(rows[i], doc.workspaceId);
+  const applied = new Set();
+  for (const [i, doc] of docs.entries()) {
+    const key = JSON.stringify([doc.kind, doc.id]);
+    const found = applied.has(key) ? await find(doc.kind, doc.id) : rows[i];
+    assertDocumentWorkspace(found, doc.workspaceId);
+    if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
+    else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
+    applied.add(key);
+  }
+  for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
+  if (args.events?.length) await enqueueRecordBatch(ctx, args.events, args.put.workspaceId);
+  return { ok: true };
+}
+
+export const commit = mutation({
+  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
+    dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
+    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority) })) },
+  handler: commitBatch
+});
+
+export const applyProject = mutation({
+  args: { items: v.array(v.object({ ...principal, project: v.string(), receiptId: v.string(), cmd: v.any(), digest: v.string(), at: v.number() })) },
+  handler: (ctx, args) => applyInDatabase(ctx, args.items, async (batch) => {
+    if (!(await commitBatch(ctx, batch)).ok) throw new Error("project_revision_changed");
+  })
+});
+
+export const eventsReady = query({ args: {}, handler: () => Boolean(admetosBusConfig()) });
+
+/** Coarse workspace delivery metrics. Never return event bodies, authentication data or provider failures. */
+export const deliveryStats = query({
+  args: { workspaceId: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const id = ctx.db.normalizeId("workspaces", workspaceId);
+    const workspace = id ? await ctx.db.get(id) : null;
+    const [pending, dead, sent] = await Promise.all(["pending", "dead", "sent"].map((status) =>
+      ctx.db.query("admetos_outbox").withIndex("by_workspace_status_created", (q) =>
+        q.eq("workspaceId", workspaceId).eq("status", status)).order("desc").take(101)));
+    return {
+      configured: !!admetosBusConfig(), linked: !!workspace?.admetosOrgId,
+      pending: pending.length, dead: dead.length, sent: sent.length,
+      lastSentAt: sent.reduce((last, row) => Math.max(last, row.sentAt ?? 0), 0)
+    };
+  }
+});
+
+/** Keep one bounded record per workspace. Convex runs the close even when an application
+ * instance goes to sleep. The second wake-up removes idle aggregates after retention. */
+async function sample(ctx, request) {
+  const { workspaceId, update } = request;
+  if (update.op === "batch" && update.samples.length > 128) throw new Error("Batch too large");
+  const id = ctx.db.normalizeId("workspaces", workspaceId);
+  const ws = id && await ctx.db.get(id);
+  if (!ws || ws.admetosEndedAt != null) return "denied";
+  const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+    q.eq("kind", METRICS).eq("docId", workspaceId)).first();
+  if (row && row.workspaceId !== workspaceId) return "denied";
+  const state = row?.data ?? initialize();
+  const previous = signal(state)?.id;
+  const actor = metricPrincipal(state, update);
+  const authority = actor ? await currentAuthority(ctx, workspaceId, "Admin", actor) : null;
+  const now = Date.now();
+  const { result, save, events, audit, schedule } = reduceMetrics(request, state, authority,
+    Boolean(ws.admetosOrgId), Boolean(admetosBusConfig(process.env)), now);
+  if (!save) return result;
+  const timestamp = new Date(now).toISOString();
+  if (row) await ctx.db.patch(row._id, { data: save, updatedAt: timestamp });
+  else await ctx.db.insert("documents", { kind: METRICS, docId: workspaceId, workspaceId, data: save, createdAt: timestamp, updatedAt: timestamp });
+  if (audit) await ctx.db.insert("audit_events", audit);
+  const next = signal(save);
+  if (previous !== next?.id) {
+    const alert = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+      q.eq("kind", ALERTS).eq("docId", workspaceId)).first();
+    if (alert && alert.workspaceId !== workspaceId) throw new Error("workspace_mismatch");
+    if (alert && !next) await ctx.db.delete(alert._id);
+    else if (alert) await ctx.db.patch(alert._id, { data: next, updatedAt: timestamp });
+    else if (next) await ctx.db.insert("documents", { kind: ALERTS, docId: workspaceId, workspaceId, data: next, createdAt: timestamp, updatedAt: timestamp });
+  }
+  for (const event of events ?? []) await enqueueRecordEvent(ctx, event, workspaceId);
+  if (schedule && save.open) {
+    const start = save.open.start;
+    const job = { workspaceId, epoch: save.epoch, start };
+    await ctx.scheduler.runAt(start + WIDTH, internal.documents.checkpointMetrics, job);
+    await ctx.scheduler.runAt(start + (HISTORY + 1) * WIDTH, internal.documents.checkpointMetrics, job);
+  }
+  return result;
+}
+
+export const metrics = mutation({
+  args: { workspaceId: v.string(), update: v.any() },
+  handler: sample
+});
+export const checkpointMetrics = internalMutation({
+  args: { workspaceId: v.string(), epoch: v.string(), start: v.number() },
+  handler: (ctx, { workspaceId, epoch, start }) => sample(ctx, { workspaceId, update: { op: "checkpoint", epoch, start } })
 });

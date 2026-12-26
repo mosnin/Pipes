@@ -1,0 +1,240 @@
+import { z } from "zod";
+import { checkSharedText } from "./shared-text";
+import { assertCan, type Permission } from "@/domain/permissions";
+import { findStartNode, RunError } from "@/domain/runs/engine";
+import type { RunService } from "@/domain/runs/service";
+import type { WorkflowSnapshot } from "@/domain/runs/types";
+import { canonicalJson, sha256Hex, snapshotVersionId } from "@/domain/runs/version";
+import { drainSoon } from "@/lib/admetos/events";
+import { objectUrn } from "@/lib/admetos/events-contract";
+import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
+import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { testWindow, type TestRequest } from "./testing";
+import { outcomes } from "./window";
+import { learn, replayCheck, type ReplayOrigin } from "./learning";
+import { evaluate, routeModel, objectives } from "./evaluation";
+import { evaluationEvent } from "./events";
+import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
+import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
+
+import { challenge, compose, type Study } from "./synthesis";
+import { reportInfo, versionInfo, type Version, type Report } from "./records";
+export { checkSharedText };
+export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
+export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
+export type Pin = { workflowId: string; versionId: string; snapshot: WorkflowSnapshot };
+
+const briefSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100), goal: z.string().trim().min(1).max(1200),
+  steps: z.string().max(24000).optional(), policy: policySchema.partial().optional()
+});
+const settingsSchema = z.strictObject({
+  objective: z.enum(objectives).optional(),
+  seed: z.number().int().min(0).max(0xffffffff).optional(),
+  trials: z.number().int().min(24).max(512).optional(), rounds: z.number().int().min(1).max(16).optional()
+});
+
+export const absent = () => new RunError("not_found", "This record is unavailable in the current workspace.");
+export const conflict = (message: string) => new RunError("conflict", message);
+export const uniqueId = async (prefix: string, parts: unknown) => prefix + "_" + (await sha256Hex(canonicalJson(parts))).slice(0, 32);
+export const pinId = (workspace: string, workflow: string, version: string) => uniqueId("pin", [workspace, workflow, version]);
+export function authorize(ctx: AppContext, permission: Permission = "workflows.view", capability: AgentCapability = "systems:read") {
+  assertCan(ctx, permission);
+  if (ctx.systemScope || (ctx.actorType === "agent" && !hasCapability(ctx.capabilities, capability))) {
+    throw new RunError("not_allowed", "This operation needs a workspace grant with " + capability + ".");
+  }
+}
+
+export async function record(repos: RepositorySet, ctx: AppContext, targetType: string, targetId: string, action: string) {
+  void drainSoon();
+  // The transition journal and bus change already committed. An unavailable secondary index cannot replay a command.
+  await repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId,
+    action, targetType, targetId, outcome: "success" }).catch(() => undefined);
+}
+
+export async function read<T>(repo: RepositorySet, ctx: AppContext, kind: string, id: string): Promise<T> {
+  const item = await repo.documents.get<T>(kind, id);
+  if (!item || item.workspaceId !== ctx.workspaceId) throw absent();
+  return item.data;
+}
+
+/** Immutable content, mutable release status. A decision is scoped to exactly one version. */
+export function catalog({ repos, runs, now }: Runtime) {
+  const version = (ctx: AppContext, id: string) => read<Version>(repos, ctx, RELEASE_KIND, id);
+  const report = (ctx: AppContext, id: string) => read<Report>(repos, ctx, EVAL_KIND, id);
+
+  async function pin(ctx: AppContext, workflowId: string, expected?: string) {
+    if (!expected) throw absent();
+    const stored = await read<Pin>(repos, ctx, PIN_KIND, await pinId(ctx.workspaceId, workflowId, expected));
+    if (stored.workflowId !== workflowId || stored.versionId !== expected || await snapshotVersionId(stored.snapshot) !== expected) throw absent();
+    return stored;
+  }
+
+  async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
+    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
+    const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
+    checkSharedText(plan);
+    const previous = input.parent ? await version(ctx, input.parent) : null;
+    const pins: Record<string, string> = {};
+    const workflows = [...new Set(plan.tasks.flatMap((task) => task.workflowId ? [task.workflowId] : []))];
+    if (workflows.length > 16) invalid("A system can reference at most 16 distinct workflows.");
+    const inserts = [];
+    let totalBytes = 0;
+    for (const workflowId of workflows) {
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(workflowId) || Object.hasOwn(Object.prototype, workflowId)) throw absent();
+      if (origin && Object.hasOwn(origin.pins, workflowId)) {
+        const frozen = await pin(ctx, workflowId, origin.pins[workflowId]);
+        totalBytes += new TextEncoder().encode(JSON.stringify(frozen)).length;
+        if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
+        pins[workflowId] = frozen.versionId;
+        continue;
+      }
+      const frozen = await runs.snapshot(workflowId).catch(() => null);
+      if (!frozen || frozen.workspaceId !== ctx.workspaceId) throw absent();
+      findStartNode(frozen.snapshot);
+      pins[workflowId] = frozen.versionId;
+      const id = await pinId(ctx.workspaceId, workflowId, frozen.versionId);
+      const data: Pin = { workflowId, versionId: frozen.versionId, snapshot: frozen.snapshot };
+      totalBytes += new TextEncoder().encode(JSON.stringify(data)).length;
+      if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
+      inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
+    }
+    const provenance = { ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+      ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
+    const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
+    const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
+      createdAt: now(), createdBy: ctx.actorId, rev: 0, state: "draft" };
+    const committed = await repos.documents.commit({
+      put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data: value, expectedRev: -1 },
+      inserts: [...inserts, { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(value) }]
+    });
+    if (!committed.ok) return version(ctx, id);
+    await record(repos, ctx, "blueprint", id, "blueprint.created");
+    return value;
+  }
+
+  async function evaluateVersion(ctx: AppContext, id: string, options: unknown = {}) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const current = await version(ctx, id);
+    const settings = parse(settingsSchema, options);
+    const key = await uniqueId("ev", [ctx.workspaceId, id, routeModel(current.plan), settings]);
+    const saved = await repos.documents.get<Report>(EVAL_KIND, key);
+    if (saved?.workspaceId === ctx.workspaceId) return saved.data;
+    const data: Report = { id: key, version: id, createdAt: now(), report: evaluate(current.plan, settings), rev: 0 };
+    const committed = await repos.documents.commit({
+      put: { kind: EVAL_KIND, id: key, workspaceId: ctx.workspaceId, refId: id, data, expectedRev: -1 },
+      inserts: [{ kind: REPORT_SUMMARY, id: key, workspaceId: ctx.workspaceId, refId: id, data: reportInfo(data) }],
+      events: [evaluationEvent(key, id, data.report, data.createdAt)]
+    });
+    if (!committed.ok) return report(ctx, key);
+    await record(repos, ctx, "evaluation", key, "evaluation.recorded");
+    return data;
+  }
+
+  async function design(ctx: AppContext, intent: unknown) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const spec = parse(challenge, intent);
+    checkSharedText(spec);
+    const modules = await Promise.all((spec.systems ?? []).map((id) => version(ctx, id)));
+    const proposal = compose(spec, modules);
+    const next = await draft(ctx, { plan: proposal.plan }, { sources: spec.systems, pins: proposal.pins, study: proposal.study });
+    const assessment = await evaluateVersion(ctx, next.id, proposal.confirmation);
+    return { version: versionInfo(next), evaluation: reportInfo(assessment), study: proposal.study };
+  }
+
+  async function replay(ctx: AppContext, id: string) {
+    authorize(ctx);
+    authorize(ctx, "workflows.view", "runs:read");
+    // Preserve legacy systems:write delegation elsewhere. Reading traces to learn weights requires explicit data scopes.
+    if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
+      throw new RunError("not_allowed", "Schedule replay needs explicit runs:read and systems:read grants.");
+    }
+    const source = await version(ctx, id);
+    const { rows, more } = await outcomes(repos, ctx, id);
+    const { study, proposal } = await learn(source, rows, more);
+    return { source, study, proposal };
+  }
+
+  async function reprioritize(ctx: AppContext, id: string, snapshot: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const { source, study, proposal } = await replay(ctx, id);
+    if (!proposal || !study.origin || study.origin.snapshot !== snapshot) {
+      throw conflict("This replay has changed or no longer qualifies. Check the latest timings.");
+    }
+    const next = await draft(ctx, { plan: proposal, parent: source.id },
+      { pins: source.pins, sources: source.sources, replay: study.origin });
+    const confirmation = await evaluateVersion(ctx, next.id, replayCheck(snapshot));
+    return { version: versionInfo(next), evaluation: reportInfo(confirmation) };
+  }
+
+  async function refine(ctx: AppContext, evaluationId: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const run = await report(ctx, evaluationId);
+    const original = await version(ctx, run.version);
+    if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
+    const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
+    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources });
+    if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
+    const confirmation = await evaluateVersion(ctx, candidate.id, {
+      seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1, objective: run.report.objective
+    });
+    return { version: versionInfo(candidate), evaluation: reportInfo(confirmation) };
+  }
+
+  async function review(ctx: AppContext, id: string, action: "publish" | "retire" | "test", evaluationId?: string, request?: TestRequest) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    if (ctx.actorType !== "user") throw new RunError("not_allowed", "An authorized person reviews each system version.");
+    const previous = await version(ctx, id);
+    const state = action === "publish" ? "published" : action === "test" ? "testing" : "retired";
+    if (previous.state === state) {
+      if (state === "testing" && (!request || !previous.testing || request.revision + 1 !== previous.testing.revision ||
+          request.projects !== previous.testing.limit || evaluationId !== previous.evaluationId))
+        throw conflict("A test authorization already exists. Refresh to see the remaining allowance.");
+      return versionInfo(previous);
+    }
+    if (state !== "retired") {
+      if (!evaluationId) invalid("Choose an evaluation for this version.");
+      if (previous.replay) {
+        const { study, proposal } = await replay(ctx, previous.replay.source);
+        if (!proposal || !study.origin || canonicalJson(proposal) !== canonicalJson(previous.plan)) {
+          throw new RunError("release_gate", "The latest outcomes no longer support these priorities. Run a new schedule replay.");
+        }
+      }
+      const run = await report(ctx, evaluationId);
+      // Control measures this exact version. A better proposed policy needs its own version and fresh check.
+      if (run.version !== id || run.report.control.interval.lower < previous.plan.policy.target || !run.report.control.passed ||
+          (previous.plan.tasks.some((t) => t.routes) && (!run.report.byPath?.length || run.report.byPath.some((p) => !p.control.meets)))) {
+        throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
+      }
+    }
+    const { testing: _priorWindow, ...rest } = previous;
+    const at = now();
+    const testing = state === "testing" ? testWindow(previous, request, at) : undefined;
+    const data: Version = { ...rest, rev: previous.rev + 1, state, reviewedAt: at, reviewedBy: ctx.actorId,
+      ...(testing ? { testing } : {}), ...(state !== "retired" ? { evaluationId } : {}) };
+    const change = state === "published" ? "blueprint.published" : state === "testing" ? "blueprint.testing" : "blueprint.retired";
+    const committed = await repos.documents.commit({
+      put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data, expectedRev: previous.rev },
+      ...(testing ? { dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId,
+        actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen: true } } : {}),
+      inserts: [{ kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
+      events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
+        ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
+        links: Object.keys(data.pins).map((workflowId) => ({ rel: "from", urn: objectUrn("workflow", workflowId) })) }]
+    });
+    if (!committed.ok) throw conflict("Another reviewer changed this version. Refresh before deciding.");
+    await record(repos, ctx, "blueprint", id, change);
+    return versionInfo(data);
+  }
+
+  return { draft, design, evaluateVersion, refine, review, reprioritize,
+    async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
+    async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
+    async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },
+    async pin(ctx: AppContext, release: Version, workflowId: string) {
+      return pin(ctx, workflowId, release.pins[workflowId]);
+    }
+  };
+}

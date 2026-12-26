@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   allowedDevOrigins: ["127.0.0.1"],
   // The skills catalog is read from disk at request time (src/lib/skills/catalog.ts).
-  outputFileTracingIncludes: { "/api/mcp": ["./src/skills/**/*"], "/settings/agents": ["./src/skills/**/*"], "/api/runs/[runId]": ["./src/skills/**/*"] },
+  outputFileTracingIncludes: { "/api/skills": ["./src/skills/**/*", "./integrations/fabric1/client.mjs", "./integrations/fabric1/README.md"], "/agents": ["./src/skills/**/*"], "/api/mcp": ["./src/skills/**/*"], "/settings/agents": ["./src/skills/**/*"], "/api/runs/[runId]": ["./src/skills/**/*"] },
   // Security headers on every response (docs/security.md). The CSP sets only directives that never break
   // Next's own scripts: no framing, no plugins, no foreign base URLs. form-action is left out on purpose:
   // OAuth consent posts a form that redirects to the client's callback, which form-action would block.

@@ -20,7 +20,7 @@ async function mutate(url: string, method: "POST" | "PUT", body: unknown, fallba
     const json = await res.json().catch(() => null);
     return json?.ok ? null : apiErrorMessage(json, fallback);
   } catch {
-    return "Pipes could not be reached. Check your connection and try again.";
+    return "Fabric1 could not be reached. Check your connection and try again.";
   }
 }
 
@@ -51,20 +51,6 @@ export default function TrustSettingsPage() {
     })();
   }, []);
 
-  const cycleRisk = async () => {
-    const next = policy?.risk?.posture === "conservative" ? "balanced" : policy?.risk?.posture === "balanced" ? "aggressive" : "conservative";
-    const payload = {
-      ...policy,
-      scope: "workspace",
-      risk: { ...policy.risk, posture: next, safeAutoApplyEnabled: next !== "conservative", maxProposalBatchSize: next === "conservative" ? 2 : next === "aggressive" ? 8 : 5 },
-      approval: { ...policy.approval, strictness: next === "conservative" ? "strict" : next === "aggressive" ? "relaxed" : "standard" }
-    };
-    const failed = await mutate("/api/agent/policy", "POST", payload, "The risk posture did not change.");
-    if (failed) toast(failed);
-    const refreshed = await fetch("/api/agent/policy").then((r) => r.json());
-    if (refreshed.ok) setPolicy(refreshed.data);
-  };
-
   const workspaceState = data?.workspaceState?.state ?? "active";
   const retention = data?.retention;
 
@@ -77,7 +63,7 @@ export default function TrustSettingsPage() {
     >
       <SettingsSection title="Sign-in" description="Two-step sign-in, session length and allowed email domains are set on the Security page, where they apply to every request.">
         <Card>
-          <CardFooter className="border-t-0">
+          <CardFooter>
             <span className="t-body text-ink-2">Sign-in policy and roles</span>
             <Button asChild variant="secondary" size="sm">
               <Link href="/settings/security">Open Security</Link>
@@ -86,6 +72,14 @@ export default function TrustSettingsPage() {
         </Card>
       </SettingsSection>
 
+      <SettingsSection title="Service monitoring" description="Review call counts and response times. Administrators control workspace alerts and sharing with Admetos.">
+        <Card>
+          <CardFooter>
+            <span className="t-body text-ink-2">Measurements and alerts</span>
+            <Button asChild variant="secondary" size="sm"><Link href="/monitor?tab=service">Open monitoring</Link></Button>
+          </CardFooter>
+        </Card>
+      </SettingsSection>
       <SettingsSection title="Retention">
         <Card>
           <FactList
@@ -101,9 +95,7 @@ export default function TrustSettingsPage() {
       <SettingsSection
         title="Agent policy"
         action={
-          <Button variant="secondary" size="sm" onClick={() => void cycleRisk()} disabled={!policy}>
-            Cycle risk posture
-          </Button>
+          <Button asChild variant="secondary" size="sm"><Link href="/settings/operations">Edit policy</Link></Button>
         }
       >
         <Card>

@@ -1,0 +1,208 @@
+{
+  "synthetic": true,
+  "parameters": {
+    "seed": 260126,
+    "cohorts": 512,
+    "cases": 24,
+    "futureCases": 256,
+    "agentAccuracy": 0.96,
+    "threshold": 1300
+  },
+  "candidates": [
+    900,
+    1100,
+    1300,
+    1500,
+    1700
+  ],
+  "fixtures": [
+    {
+      "name": "Stable"
+    },
+    {
+      "name": "Unknown threshold",
+      "values": [
+        900,
+        1100,
+        1500,
+        1700
+      ]
+    },
+    {
+      "name": "Ambiguous",
+      "values": [
+        900,
+        1100,
+        1300,
+        1500,
+        1700,
+        1299
+      ]
+    },
+    {
+      "name": "Rare exceptions",
+      "exception": 0.02
+    },
+    {
+      "name": "Frequent exceptions",
+      "exception": 0.1
+    },
+    {
+      "name": "Policy change",
+      "future": 1500
+    },
+    {
+      "name": "Missing field",
+      "missing": 0.08
+    }
+  ],
+  "results": [
+    {
+      "name": "Stable",
+      "actions": {
+        "invalid": 0,
+        "keep": 0,
+        "check": 0,
+        "proposal": 512
+      },
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 131072,
+        "correct": 131072,
+        "original": 125858,
+        "gains": 5214,
+        "losses": 0,
+        "halted": 0,
+        "agent": 0.96022,
+        "rule": 1,
+        "change": 0.03978
+      }
+    },
+    {
+      "name": "Unknown threshold",
+      "actions": {
+        "invalid": 0,
+        "keep": 512,
+        "check": 0,
+        "proposal": 0
+      },
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 0,
+        "correct": 0,
+        "original": 0,
+        "gains": 0,
+        "losses": 0,
+        "halted": 0,
+        "agent": null,
+        "rule": null,
+        "change": null
+      }
+    },
+    {
+      "name": "Ambiguous",
+      "actions": {
+        "invalid": 0,
+        "keep": 512,
+        "check": 0,
+        "proposal": 0
+      },
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 0,
+        "correct": 0,
+        "original": 0,
+        "gains": 0,
+        "losses": 0,
+        "halted": 0,
+        "agent": null,
+        "rule": null,
+        "change": null
+      }
+    },
+    {
+      "name": "Rare exceptions",
+      "actions": {
+        "invalid": 0,
+        "keep": 75,
+        "check": 105,
+        "proposal": 332
+      },
+      "worse": 25,
+      "futureOnProposals": {
+        "n": 84992,
+        "correct": 83258,
+        "original": 81637,
+        "gains": 3285,
+        "losses": 1664,
+        "halted": 0,
+        "agent": 0.96053,
+        "rule": 0.9796,
+        "change": 0.01907
+      }
+    },
+    {
+      "name": "Frequent exceptions",
+      "actions": {
+        "invalid": 2,
+        "keep": 318,
+        "check": 139,
+        "proposal": 53
+      },
+      "worse": 53,
+      "futureOnProposals": {
+        "n": 13568,
+        "correct": 12119,
+        "original": 13025,
+        "gains": 480,
+        "losses": 1386,
+        "halted": 0,
+        "agent": 0.95998,
+        "rule": 0.8932,
+        "change": -0.06677
+      }
+    },
+    {
+      "name": "Policy change",
+      "actions": {
+        "invalid": 0,
+        "keep": 0,
+        "check": 0,
+        "proposal": 512
+      },
+      "worse": 501,
+      "futureOnProposals": {
+        "n": 131072,
+        "correct": 120172,
+        "original": 125858,
+        "gains": 4738,
+        "losses": 10424,
+        "halted": 0,
+        "agent": 0.96022,
+        "rule": 0.91684,
+        "change": -0.04338
+      }
+    },
+    {
+      "name": "Missing field",
+      "actions": {
+        "invalid": 0,
+        "keep": 0,
+        "check": 0,
+        "proposal": 512
+      },
+      "worse": 498,
+      "futureOnProposals": {
+        "n": 131072,
+        "correct": 120586,
+        "original": 125858,
+        "gains": 4813,
+        "losses": 10085,
+        "halted": 10486,
+        "agent": 0.96022,
+        "rule": 0.92,
+        "change": -0.04022
+      }
+    }
+  ]
+}

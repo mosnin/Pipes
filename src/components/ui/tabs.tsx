@@ -17,6 +17,8 @@ export interface TabsProps {
   onValueChange: (v: string) => void;
   items: TabItem[];
   label?: string;
+  compact?: boolean;
+  borderless?: boolean;
   className?: string;
 }
 export function Tabs({
@@ -24,6 +26,8 @@ export function Tabs({
   onValueChange,
   items,
   label,
+  compact = false,
+  borderless = false,
   className,
 }: TabsProps): ReactNode {
   const id = useId();
@@ -54,7 +58,8 @@ export function Tabs({
   return (
     <div
       className={cn(
-        "min-w-0 overflow-x-auto border-b border-border",
+        "min-w-0 overflow-x-auto",
+        !borderless && "border-b border-border",
         className,
       )}
     >
@@ -66,7 +71,7 @@ export function Tabs({
         <TabsList
           aria-label={label}
           onKeyDown={navigate}
-          className="gap-4 border-0"
+          className={cn("border-0", compact ? "gap-2" : "gap-4")}
         >
           <>
             {items.map((item) => (
@@ -76,7 +81,7 @@ export function Tabs({
                 value={item.value}
                 disabled={item.disabled}
                 tabIndex={item.value === value ? 0 : -1}
-                className="shrink-0 gap-1 whitespace-nowrap px-0.5 t-body-strong focus-ring outline-none disabled:opacity-50"
+                className={cn("shrink-0 gap-1 whitespace-nowrap px-0.5 focus-ring outline-none disabled:opacity-50", compact ? "t-micro" : "t-body-strong")}
                 indicatorClassName="bg-ink"
               >
                 {item.label}

@@ -56,7 +56,9 @@ let cache: Skill[] | null = null;
 
 /** Every skill, sorted in the order an agent tends to need them (the catalog's own order file wins when present). */
 export function listSkills(dir = SKILLS_DIR): Skill[] {
-  if (cache && dir === SKILLS_DIR) return cache;
+  // Skills are files outside the module graph. Read changes on the next development request.
+  const cacheable = dir === SKILLS_DIR && process.env.NODE_ENV !== "development";
+  if (cache && cacheable) return cache;
   const names = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
   const skills = names.map((name) => {
     const skill = parseSkill(readFileSync(path.join(dir, name, "SKILL.md"), "utf8"));
@@ -65,7 +67,7 @@ export function listSkills(dir = SKILLS_DIR): Skill[] {
   });
   const order = ORDER;
   skills.sort((a, b) => (order.indexOf(a.name) + 1 || 999) - (order.indexOf(b.name) + 1 || 999) || a.name.localeCompare(b.name));
-  if (dir === SKILLS_DIR) cache = skills;
+  if (cacheable) cache = skills;
   return skills;
 }
 
@@ -87,7 +89,15 @@ const ORDER = [
   "debug-a-failed-run",
   "review-a-run",
   "design-a-workflow",
-  "write-step-instructions"
+  "write-step-instructions",
+  "compose-a-system",
+  "transfer-a-system",
+  "evaluate-a-system",
+  "test-system-answers",
+  "work-a-project",
+  "trace-a-project",
+  "replay-a-schedule",
+  "operate-a-loop"
 ];
 
 /** The skill as one markdown document, frontmatter summarised, for prompts and get_skill. */

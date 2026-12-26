@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import { createHash } from "node:crypto";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { FileBundleRef, SandboxSession, WorkspaceMountRef } from "@/domain/runtime/sandbox";
@@ -57,7 +58,7 @@ export class SandboxSessionService {
   async getSession(ctx: AppContext, sessionId: string): Promise<SandboxSession> {
     const rows = await this.repos.agentMemory.listMemoryEntries({ workspaceId: ctx.workspaceId, type: "plan_memory" });
     const row = rows.filter((entry) => entry.tags.includes("sandbox_session") && entry.title === sessionId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (!row) throw new Error("sandbox_session_not_found");
+    if (!row) throw new RequestIssue("sandbox_session_not_found", 404);
     return JSON.parse(row.detail ?? "{}") as SandboxSession;
   }
 

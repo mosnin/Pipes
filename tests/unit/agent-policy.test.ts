@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { AgentPolicySchema } from "@/domain/agent_builder/policy";
-import { AgentPolicyService } from "@/domain/services/agent_policy";
+import { AgentPolicyService, DEFAULT_AGENT_POLICY } from "@/domain/services/agent_policy";
 import { AgentRunService } from "@/domain/services/agent_builder";
 import { createMockRepositories } from "@/lib/repositories/mock";
 
 const ownerCtx = { userId: "usr_1", workspaceId: "wks_1", role: "Owner", plan: "Pro", actorType: "user" as const, actorId: "usr_1" };
 
 describe("agent policy and controls", () => {
+  it("inherits a later admin policy and denies policy changes by workers and editors", async () => {
+    const service = new AgentPolicyService(createMockRepositories());
+    const ctx = ownerCtx as never;
+    expect((await service.getPolicy(ctx, { systemId: "sys_1" })).id).toBe("default");
+    for (const actor of [{ ...ownerCtx, role: "Editor" }, { ...ownerCtx, actorType: "agent" }]) {
+      await expect(service.updatePolicy(actor as never, DEFAULT_AGENT_POLICY)).rejects.toThrow();
+    }
+    const policy = await service.updatePolicy(ctx, { ...DEFAULT_AGENT_POLICY, cost: { ...DEFAULT_AGENT_POLICY.cost, maxRunCostUsd: 0.42 } });
+    const snapshot = await service.resolveRunPolicySnapshot(ctx, { runId: "test-policy", systemId: "sys_1" });
+    expect(snapshot).toMatchObject({ policyId: policy.id, systemId: "sys_1", resolvedFromScope: "workspace", cost: { maxRunCostUsd: 0.42 } });
+  });
+
   it("validates policy schema and resolves snapshot", async () => {
     const repos = createMockRepositories();
     const service = new AgentPolicyService(repos);
@@ -61,3 +73,21 @@ describe("agent policy and controls", () => {
     expect(policyService.isToolAllowed(snapshot, "unknown_tool")).toBe(false);
   });
 });
+
+it("reserves one automatic edit and holds later changes for review", async () => {
+  const repos = createMockRepositories();
+  const actor = ownerCtx as never;
+  await new AgentPolicyService(repos).updatePolicy(actor, {
+    ...DEFAULT_AGENT_POLICY, risk: { ...DEFAULT_AGENT_POLICY.risk, maxAutoAppliedActionsPerRun: 1 }
+  });
+  const systemId = (await repos.systems.list(ownerCtx.workspaceId))[0].id;
+  const service = new AgentRunService(repos);
+  const session = await service.createSession(actor, { systemId, title: "Ceiling" });
+  const { run } = await service.createRun(actor, { sessionId: session.id, systemId, message: "Add notes" });
+  await service.streamRun(actor, { runId: run.id, message: "Add notes" });
+  expect(await service.listAppliedActions(actor, { runId: run.id })).toHaveLength(1);
+  expect((await repos.agentBuilder.getRuntimeUsageRecord({ runId: run.id }))?.autoAppliedActions).toBe(1);
+  const held = await service.listApprovals(actor, { runId: run.id, status: "pending" });
+  expect(held.length).toBeGreaterThan(0);
+  expect((await service.listProposals(actor, { runId: run.id })).every((p) => p.actionType !== "delete_node")).toBe(true);
+}, 20000);

@@ -1,0 +1,8 @@
+{
+  "schema": "framework.project.v1",
+  "product": "fabric1",
+  "revision": "2026-12-26-planner",
+  "inputs": {
+    "agent-core-pro": "agent-workflows.json"
+  }
+}

@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { HandoffAcceptanceCriteria, HandoffArtifact, HandoffGenerationRecord, HandoffPackage, HandoffTarget, HandoffVersion } from "@/domain/handoff/model";
 import { SandboxArtifactService } from "@/domain/services/sandbox_artifact";
@@ -87,7 +88,7 @@ export class HandoffGenerationService {
   async getPackage(ctx: AppContext, packageId: string) {
     const entries = await this.repos.agentMemory.listMemoryEntries({ workspaceId: ctx.workspaceId, type: "plan_memory" });
     const packageEntry = entries.filter((row) => row.tags.includes("handoff_package") && row.title === packageId).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0];
-    if (!packageEntry) throw new Error("handoff_package_not_found");
+    if (!packageEntry) throw new RequestIssue("handoff_package_not_found", 404);
     const artifactEntries = await this.repos.agentMemory.listMemoryEntries({ workspaceId: ctx.workspaceId, type: "validation_lesson" });
     const artifacts = artifactEntries.filter((row) => row.tags.includes(`package:${packageId}`)).map((row) => JSON.parse(row.detail ?? "{}") as HandoffArtifact);
     const decisionEntries = await this.repos.agentMemory.listDecisionRecords({ workspaceId: ctx.workspaceId });

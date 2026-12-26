@@ -1,0 +1,342 @@
+import { z } from "zod";
+import { gate } from "./paths";
+import { RunError } from "@/domain/runs/engine";
+import { decide } from "./rule";
+import { tally } from "./majority";
+import { failureLimit, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
+
+export type TaskPhase = "pending" | "leased" | "waiting" | "uncertain" | "done" | "failed" | "rejected" | "skipped";
+const tokenCount = z.number().int().min(0).max(10000000);
+export const usageSchema = z.strictObject({ inputTokens: tokenCount, outputTokens: tokenCount, cachedTokens: tokenCount.optional() })
+  .refine((v) => (v.cachedTokens ?? 0) <= v.inputTokens, "Cached tokens cannot exceed input tokens.");
+export type TokenUsage = z.infer<typeof usageSchema>;
+export type Meter = TokenUsage & { receipts: number };
+/** Count only measured attempts. An unmetered receipt is not evidence of zero consumption. */
+export function combineMeters(...meters: (Meter | undefined)[]): Meter {
+  const total: Meter = { inputTokens: 0, outputTokens: 0, cachedTokens: 0, receipts: 0 };
+  for (const item of meters) if (item) {
+    total.inputTokens += item.inputTokens;
+    total.outputTokens += item.outputTokens;
+    total.cachedTokens = (total.cachedTokens ?? 0) + (item.cachedTokens ?? 0);
+    total.receipts += item.receipts;
+  }
+  return total;
+}
+
+export type WorkState = {
+  ruleError?: string;
+  votes?: string[];
+  route?: string;
+  usage?: Meter;
+  phase: TaskPhase;
+  attempt: number;
+  holder?: string;
+  until?: number;
+  charged: number;
+  result?: string;
+  runId?: string;
+  finishedAt?: number;
+  firstClaimedAt?: number;
+};
+
+export type Project = {
+  // Pseudonymous Admetos task references rotate on each new grant. The authorizer stays in a private record.
+  sharing?: { enabled: boolean; generation: number; at: number };
+  trial?: import("./benchmark").Trial;
+  id: string;
+  name: string;
+  version: string;
+  createdAt: number;
+  updatedAt: number;
+  createdBy: string;
+  input: string;
+  rev: number;
+  state: "running" | "paused" | "completed" | "failed" | "canceled";
+  reason?: string;
+  work: Record<string, WorkState>;
+  participants?: string[];
+  assessment?: {
+    outcome: "accepted" | "needs_changes" | "unsafe"; notes: string;
+    reviewer: string; independent: boolean; at: number; endedAt: number;
+  };
+};
+
+export type Identity = { id: string; type: "user" | "agent" };
+const id = z.string().min(1).max(128);
+const result = z.string().trim().min(1).max(CLOUD_LIMITS.result);
+const money = z.number().int().min(0).max(1_000_000_000_000);
+const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
+const taskFields = { taskId: id, attempt: z.number().int().min(1) };
+export const commandSchema = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
+  z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
+  z.strictObject({ op: z.literal("reconcile"), ...taskFields, result, costMicros: money, outcome: z.enum(["confirmed", "not_performed", "failed"]) }),
+  z.strictObject({ op: z.literal("pause") }),
+  z.strictObject({ op: z.literal("resume") }),
+  z.strictObject({ op: z.literal("cancel"), reason: z.string().max(300).optional() }),
+  z.strictObject({ op: z.literal("assess"), outcome: z.enum(["accepted", "needs_changes", "unsafe"]), notes: z.string().trim().min(1).max(500) }),
+  z.strictObject({ op: z.literal("sync") })
+]);
+
+export type Command = z.infer<typeof commandSchema>;
+export type Change = { type: string; taskId?: string; attempt?: number; costMicros?: number; usage?: TokenUsage };
+export type Context = { actor: Identity; at: number; plan: Plan };
+
+export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context, changes?: Change[]): Project {
+  const project: Project = {
+    ...input, name: plan.name, createdBy: actor.id, participants: actor.type === "user" ? [actor.id] : [], createdAt: at, updatedAt: at, rev: 0, state: "running",
+    work: Object.fromEntries(plan.tasks.map((task) => [task.id, { phase: "pending", attempt: 0, charged: 0 }]))
+  };
+  if (plan.tasks.some((t) => t.rule)) finalize(project, plan, changes, at);
+  return project;
+}
+
+const terminal = (project: Project) => ["completed", "canceled", "failed"].includes(project.state);
+export const isReady = (p: Project, t: Task) => t.kind !== "rule" && p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
+export function capacity(p: Project, plan: Plan) {
+  let spent = 0;
+  let reserved = 0;
+  let active = 0;
+  let completed = 0;
+  let skipped = 0;
+  for (const task of plan.tasks) {
+    const item = p.work[task.id];
+    spent += item.charged;
+    if (item.phase === "done") completed++;
+    if (item.phase === "skipped") skipped++;
+    if (["leased", "waiting", "uncertain"].includes(item.phase)) {
+      reserved += task.costMicros;
+      active++;
+    }
+  }
+  return { spent, reserved, remaining: plan.policy.budgetMicros - spent - reserved, active, completed, ...(skipped ? { skipped } : {}), total: plan.tasks.length };
+}
+
+export function status(p: Project, plan: Plan, at: number) {
+  const usage = capacity(p, plan);
+  const ready = plan.tasks.filter((t) => isReady(p, t));
+  const reviews = ready.filter((t) => t.kind === "approval").map((t) => t.id);
+  const uncertain = plan.tasks.filter((t) => p.work[t.id].phase === "uncertain").map((t) => t.id);
+  const expired = plan.tasks.filter((t) => (p.work[t.id].until ?? Infinity) <= at).map((t) => t.id);
+  return { ...usage, reviews, uncertain, expired, deadline: p.createdAt + plan.policy.deadlineMs,
+    ready: ready.filter((t) => t.kind !== "approval").map((t) => t.id) };
+}
+
+function stop(p: Project, state: Project["state"], reason: string) {
+  p.state = state;
+  p.reason = reason;
+}
+
+const conflict = (message: string): never => { throw new RunError("conflict", message); };
+function human(actor: Identity) {
+  if (actor.type !== "user") throw new RunError("not_allowed", "Only a person can make this decision.");
+}
+
+function settle(p: Project, task: Task, plan: Plan, at: number, success: boolean, output: string, charged: number) {
+  const item = p.work[task.id];
+  if (charged > task.costMicros) conflict("The reported cost exceeds the reserved task budget.");
+  item.charged += charged;
+  item.result = output;
+  delete item.until;
+  if (success) {
+    item.phase = "done";
+    item.finishedAt = at;
+  } else if (item.attempt - (item.votes?.length ?? 0) < failureLimit(task, plan.policy)) {
+    item.phase = "pending";
+    delete item.holder;
+  } else {
+    item.phase = "failed";
+    stop(p, "failed", `Task failed: ${task.title}`);
+  }
+}
+
+/** Each caller supplies a clock. Expiry of an effectful task cannot grant a new attempt. */
+export function advanceClock(p: Project, { at, plan }: Context): Change[] {
+  if (terminal(p)) return [];
+  const changes: Change[] = [];
+  for (const task of plan.tasks) {
+    const item = p.work[task.id];
+    if (item.phase !== "leased" || !item.until || item.until > at) continue;
+    delete item.until;
+    if (task.effect === "external" || task.kind === "workflow") {
+      item.phase = "uncertain";
+    } else {
+      // A lost read can have consumed its reservation. Charge the cap before retrying.
+      settle(p, task, plan, at, false, "Lease expired without a receipt.", task.costMicros);
+    }
+    changes.push({ type: item.phase === "uncertain" ? "held" : "expired", taskId: task.id, attempt: item.attempt });
+  }
+  if (!terminal(p) && at >= p.createdAt + plan.policy.deadlineMs) {
+    stop(p, "failed", "Project deadline reached.");
+    changes.push({ type: "deadline" });
+  }
+  return changes;
+}
+
+export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.updatedAt) {
+  if (terminal(p)) return;
+  // One topological pass propagates a decision through every dependent task.
+  // No lease, cost, output or synthetic success is generated for an inactive branch.
+  if (plan.tasks.some((t) => t.when)) for (const task of plan.tasks) {
+    const step = p.work[task.id];
+    if (step.phase !== "pending") continue;
+    const state = gate(task, p.work);
+    if (state === "skipped") {
+      step.phase = "skipped";
+      changes?.push({ type: "skipped", taskId: task.id });
+    } else if (task.rule && state === "ready" && p.state === "running") {
+      const source = task.rule.source ? p.work[task.rule.source]?.result : p.input;
+      const decision = decide(task.rule, source);
+      step.finishedAt = at;
+      if ("error" in decision) {
+        step.phase = "failed";
+        step.ruleError = decision.error;
+        changes?.push({ type: "rule_failed", taskId: task.id });
+        stop(p, "failed", "Check the input for " + task.title + " (" + decision.error.replaceAll("_", " ") + ").");
+        return;
+      }
+      step.phase = "done";
+      step.route = task.routes![decision.matches ? 0 : 1];
+      step.result = step.route;
+      changes?.push({ type: "routed", taskId: task.id });
+    }
+  }
+  const totals = capacity(p, plan);
+  if (totals.completed + (totals.skipped ?? 0) === plan.tasks.length) {
+    p.state = "completed";
+    delete p.reason;
+  } else if (p.state === "running" && totals.active === 0 && !plan.tasks.some((t) => isReady(p, t) && (t.kind === "approval" || t.costMicros <= totals.remaining))) {
+    stop(p, "failed", "The remaining budget cannot cover another ready task.");
+  }
+}
+
+export function attachedRun(p: Project, task: Task, runId: string) {
+  const item = p.work[task.id];
+  if (task.kind !== "workflow" || item.phase !== "leased") conflict("This workflow is no longer leased.");
+  item.runId = runId;
+  item.phase = "waiting";
+  delete item.until;
+}
+
+export function finishChild(p: Project, task: Task, plan: Plan, at: number, run: { id: string; status: string; costMicros?: number }) {
+  const item = p.work[task.id];
+  if (item.phase !== "waiting" || run.id !== item.runId || !["completed", "failed", "canceled"].includes(run.status)) return false;
+  settle(p, task, plan, at, run.status === "completed", run.id, run.costMicros ?? 0);
+  return true;
+}
+
+/** Mutates only the caller's private copy. Publication requires the project revision to match. */
+export function transition(p: Project, cmd: Command, { actor, at, plan }: Context): Change {
+  if (cmd.op === "assess") {
+    human(actor);
+    if (p.state !== "completed" || p.assessment) conflict("Only a completed, ungraded project can receive an outcome.");
+    // Legacy projects lack complete participation history. Never attest to independence for them.
+    const independent = !!p.participants && !p.participants.includes(actor.id);
+    p.assessment = { outcome: cmd.outcome, notes: cmd.notes, reviewer: actor.id, independent, at, endedAt: p.updatedAt };
+    return { type: "assessed" };
+  }
+  if (terminal(p)) conflict("This project has ended.");
+  if (actor.type === "user" && p.participants && !p.participants.includes(actor.id) &&
+    ["claim", "decide", "reconcile", "pause", "resume"].includes(cmd.op)) p.participants.push(actor.id);
+  if (cmd.op === "sync") return { type: "sync" };
+  if (cmd.op === "cancel") {
+    human(actor);
+    stop(p, "canceled", cmd.reason || "Stopped by an operator.");
+    return { type: "canceled" };
+  }
+  if (cmd.op === "pause" || cmd.op === "resume") {
+    human(actor);
+    if ((cmd.op === "pause") !== (p.state === "running")) conflict("The project state changed. Refresh before continuing.");
+    p.state = cmd.op === "pause" ? "paused" : "running";
+    return { type: p.state };
+  }
+  // Work in flight can still return a receipt while a project is paused.
+  if (p.state !== "running" && !["report", "reconcile"].includes(cmd.op)) conflict("This project is paused.");
+  if (cmd.op === "claim") {
+    const totals = capacity(p, plan);
+    if (totals.active >= plan.policy.parallelism) return { type: "busy" };
+    const rank = rankTasks(plan);
+    const task = plan.tasks
+      .filter((t) => t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
+    if (!task) return { type: "idle" };
+    const item = p.work[task.id];
+    item.phase = "leased";
+    item.attempt++;
+    item.firstClaimedAt ??= at;
+    item.holder = actor.type + ":" + actor.id;
+    item.until = Math.min(at + cmd.leaseSeconds * 1000, p.createdAt + plan.policy.deadlineMs);
+    delete item.result;
+    return { type: "claimed", taskId: task.id, attempt: item.attempt };
+  }
+  const task = plan.tasks.find((t) => t.id === cmd.taskId);
+  if (!task) throw new RunError("not_found", "No such task in this project.");
+  const item = p.work[task.id];
+  if (cmd.op === "decide") {
+    human(actor);
+    if (task.kind !== "approval" || !isReady(p, task)) conflict("This approval is no longer pending.");
+    item.phase = cmd.approve ? "done" : "rejected";
+    item.holder = actor.type + ":" + actor.id;
+    item.result = cmd.result;
+    item.finishedAt = at;
+    if (!cmd.approve) stop(p, "failed", `Approval rejected: ${task.title}`);
+    return { type: cmd.approve ? "approved" : "rejected", taskId: task.id };
+  }
+  if (item.attempt !== cmd.attempt) conflict("That attempt has ended. Read the latest task.");
+  if (cmd.op === "reconcile") {
+    human(actor);
+    if (item.phase !== "uncertain") conflict("There is no unresolved effect to reconcile.");
+    if (cmd.outcome === "not_performed") {
+      if (cmd.costMicros !== 0) conflict("A task that never ran must have zero cost.");
+      item.phase = "pending";
+      delete item.holder;
+      item.result = cmd.result;
+    } else {
+      settle(p, task, plan, at, cmd.outcome === "confirmed", cmd.result, cmd.costMicros);
+    }
+    return { type: "reconciled", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros };
+  }
+  if (item.phase !== "leased" || item.holder !== actor.type + ":" + actor.id || !item.until || item.until <= at) {
+    conflict("Only the current lease holder can report or renew this attempt.");
+  }
+  if (cmd.op === "renew") {
+    item.until = Math.min(p.createdAt + plan.policy.deadlineMs, at + cmd.leaseSeconds * 1000);
+    return { type: "renewed", taskId: task.id, attempt: item.attempt };
+  }
+  if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
+  if (cmd.costMicros > task.costMicros) conflict("The reported cost exceeds the reserved task budget.");
+  if (task.routes && cmd.success) {
+    if (!cmd.route || !task.routes.includes(cmd.route)) conflict("Choose one of this task’s declared routes.");
+  } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
+  const metering = cmd.usage ? { usage: cmd.usage } : {};
+  if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
+  if (cmd.success && cmd.route) {
+    if (task.voteLimit) {
+      (item.votes ??= []).push(cmd.route);
+      const decision = tally(item.votes, task.voteLimit);
+      if (decision.state !== "chosen") {
+        item.charged += cmd.costMicros;
+        delete item.until;
+        delete item.holder;
+        delete item.result;
+        const split = decision.state === "split";
+        item.phase = split ? "failed" : "pending";
+        if (split) stop(p, "failed", "No majority on " + task.title + ". Review the decision before starting again.");
+        return { type: split ? "no_majority" : "vote_recorded", taskId: task.id,
+          attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
+      }
+      // The decisive receipt supplies the supporting evidence passed downstream.
+      item.route = decision.route;
+    } else item.route = cmd.route;
+  }
+  if (!cmd.success && task.effect === "external") {
+    item.phase = "uncertain";
+    item.result = cmd.result;
+    delete item.until;
+    return { type: "held", taskId: task.id, attempt: item.attempt, ...metering };
+  }
+  settle(p, task, plan, at, cmd.success, cmd.result, cmd.costMicros);
+  return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
+}

@@ -122,7 +122,7 @@ export function RunDetailClient({ runId }: { runId: string }): ReactNode {
         ) : null}
         {loadError ? (
           <Banner role="caution" title="Live updates paused">
-            {loadError.message} Pipes will keep trying.
+            {loadError.message} Fabric1 will keep trying.
           </Banner>
         ) : null}
         {run.status === "failed" && run.error ? <Banner role="critical" title="This run failed">{run.error}</Banner> : null}

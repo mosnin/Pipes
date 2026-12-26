@@ -1,6 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { InstallationReview } from "@/components/admin/installation-review";
+import { workspaceHeaders } from "@/lib/workspace-request";
 import { Banner } from "@/components/ui/banner";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,44 +20,64 @@ import { apiErrorMessage } from "@/components/shell/api-error";
 
 const FLOW_ROLE: Record<string, SignalRole> = { pass: "positive", passed: "positive", ready: "positive", review: "caution", fail: "critical", failed: "critical", blocked: "critical" };
 
-function Readiness({ ready }: { ready: boolean }) {
-  return <StatusPill role={ready ? "positive" : "neutral"}>{ready ? "Configured" : "Not configured"}</StatusPill>;
-}
-
 export default function AdminReleasePage() {
   const [since, setSince] = useState("");
   const [data, setData] = useState<any | null>(null);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    const q = new URLSearchParams();
-    if (since) q.set("since", since);
-    const res = await fetch(`/api/admin/release?${q.toString()}`);
-    const body = await res.json();
-    if (!body.ok) {
-      setError(apiErrorMessage(body, "The release review could not be loaded."));
-      return;
-    }
+  const [denied, setDenied] = useState(false);
+  const [pending, setPending] = useState(true);
+  const request = useRef<AbortController | null>(null);
+  const load = useCallback(async (from = "") => {
+    request.current?.abort();
+    const controller = new AbortController();
+    request.current = controller;
+    setPending(true);
     setError("");
-    setData(body.data);
-  }, [since]);
+    const q = new URLSearchParams();
+    if (from) q.set("since", from);
+    try {
+      const res = await fetch(`/api/admin/release?${q.toString()}`, {
+        cache: "no-store", signal: controller.signal, headers: workspaceHeaders()
+      });
+      const body = await res.json();
+      if (controller.signal.aborted) return;
+      setDenied(res.status === 401 || res.status === 403);
+      if (!body.ok) {
+        setData(null);
+        setError(apiErrorMessage(body, "The release review could not be loaded."));
+        return;
+      }
+      setData(body.data);
+    } catch {
+      if (controller.signal.aborted) return;
+      setDenied(false);
+      setData(null);
+      setError("Fabric1 could not load the checks. Refresh to try again.");
+    } finally {
+      if (!controller.signal.aborted) setPending(false);
+    }
+  }, []);
 
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+    return () => request.current?.abort();
+  }, [load]);
 
   const env = data?.environment;
 
   return (
-    <SettingsShell title="Release review" description="Whether the environment, the critical flows and the failure counts are ready for the next beta release.">
+    <SettingsShell title="Release review" description="Check this installation and review customer activity before a rollout.">
       <Toolbar>
         <div className="min-w-[200px] flex-1 sm:max-w-[320px]">
           <Input aria-label="Since" value={since} onChange={(e) => setSince(e.target.value)} placeholder="Since, ISO timestamp" />
         </div>
-        <Button variant="secondary" size="sm" onClick={() => void load()}>
-          Refresh
+        <Button variant="secondary" size="sm" disabled={pending} onClick={() => void load(since)}>
+          {pending ? "Checking…" : "Refresh"}
         </Button>
       </Toolbar>
 
-      {error ? <OperatorGate error={error} /> : null}
+      {error && (denied ? <OperatorGate error={error} /> : <Banner role="caution" title={error} />)}
 
       {!data ? null : (
         <>
@@ -70,15 +92,15 @@ export default function AdminReleasePage() {
               <FactList
                 facts={[
                   { label: "Runtime mode", value: <span className="t-mono-hash">{env.runtimeMode}</span> },
-                  { label: "Plan", value: `${env.plan} · billing ${env.billingStatus}` },
-                  { label: "Convex", value: <Readiness ready={Boolean(env.providerReadiness.convexConfigured)} /> },
-                  { label: "Auth", value: <Readiness ready={Boolean(env.providerReadiness.authConfigured)} /> },
-                  { label: "Billing", value: <Readiness ready={Boolean(env.providerReadiness.billingConfigured)} /> },
-                  { label: "AI", value: <Readiness ready={Boolean(env.providerReadiness.aiConfigured)} /> }
+                  { label: "Plan", value: `${env.plan} · billing ${env.billingStatus}` }
                 ]}
               />
             </Card>
           </SettingsSection>
+
+          {data.deployment && data.installation && (
+            <InstallationReview deployment={data.deployment} installation={data.installation} checkedAt={data.checkedAt} />
+          )}
 
           <SettingsSection title="Signup and activation">
             <StatStrip>
@@ -105,7 +127,7 @@ export default function AdminReleasePage() {
               rows={data.checklist.criticalFlows.map((item: any) => ({
                 key: item.key,
                 cells: [
-                  <span key="k" className="t-mono-hash">{item.key}</span>,
+                  <span key="k">{sentenceCase(item.key)}</span>,
                   <span key="r" className="t-mono-hash text-ink-2">{item.route}</span>,
                   <StatusPill key="s" role={FLOW_ROLE[item.status] ?? "neutral"}>{sentenceCase(item.status)}</StatusPill>
                 ]

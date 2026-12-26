@@ -1,3 +1,4 @@
+import type { TokenSummary } from "@/domain/permissions/grants";
 import type { MembershipMarkRow } from "@/lib/admetos/membership";
 import fs from "node:fs";
 import path from "node:path";
@@ -80,7 +81,7 @@ type DbShape = {
   planState: Array<{ workspaceId: string; plan: Plan; status: "active" | "canceled" | "past_due" | "trialing"; updatedAt: string; externalCustomerId?: string; externalSubscriptionId?: string; lastEventAt?: number }>;
   /** Billing provider events seen, by event id, so a redelivery changes nothing. */
   billingEvents: Array<{ eventId: string; workspaceId: string; occurredAt: number; outcome: "applied" | "stale" | "superseded"; receivedAt: string }>;
-  agentTokens: Array<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>;
+  agentTokens: Array<TokenSummary & { workspaceId: string; tokenHash: string }>;
   audits: Array<{ id: string; actorType: "user" | "agent" | "system"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
   idempotency: Array<{ id: string; workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number; createdAt: string }>;
   rateLimits: Array<{ id: string; bucket: string; windowStart: string; count: number; updatedAt: string }>;

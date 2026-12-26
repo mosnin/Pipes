@@ -1,3 +1,4 @@
+import { effectiveRails } from "@/domain/rails/effective";
 import type { Actor, CurrentStep, NextOption, RouteKind, StepRecord, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 
 /** Node types that never take part in a run. */
@@ -88,11 +89,14 @@ export function startRun(input: {
   versionName?: string;
   loopId?: string;
   loopVersionId?: string;
+  loopRails?: WorkflowRun["loopRails"];
+  project?: WorkflowRun["project"];
   startNodeId?: string;
 }): WorkflowRun {
   const at = input.at ?? nowIso();
   const startNodeId = findStartNode(input.snapshot, input.startNodeId);
-  const maxDurationMs = input.snapshot.rails?.budgets?.maxDurationMs;
+  const maxDurationMs = effectiveRails(input.snapshot.rails, input.loopRails)?.budgets?.maxDurationMs;
+  const deadline = Math.min(maxDurationMs ? Date.parse(at) + maxDurationMs : Infinity, input.project?.deadline ?? Infinity);
   const base: WorkflowRun = {
     id: input.id,
     systemId: input.systemId,
@@ -100,6 +104,7 @@ export function startRun(input: {
     systemName: input.systemName,
     versionId: input.versionId,
     versionName: input.versionName,
+    ...(input.loopRails ? { loopRails: input.loopRails } : {}),
     ...(input.loopId ? { loopId: input.loopId, loopVersionId: input.loopVersionId } : {}),
     status: "running",
     input: input.input,
@@ -110,7 +115,8 @@ export function startRun(input: {
     startedAt: at,
     snapshot: input.snapshot,
     rev: 0,
-    deadlineAt: maxDurationMs ? new Date(new Date(at).getTime() + maxDurationMs).toISOString() : undefined
+    ...(input.project ? { project: input.project } : {}),
+    deadlineAt: Number.isFinite(deadline) ? new Date(deadline).toISOString() : undefined
   };
   return enterNode(base, startNodeId, at);
 }
@@ -349,7 +355,7 @@ export function describeCurrentStep(run: WorkflowRun): CurrentStep {
 /** The limits the current step and run are under, for the performer. Undefined when there are none. */
 function railsFor(run: WorkflowRun, spec: WorkflowRun["snapshot"]["steps"][string], nodeId: string): CurrentStep["rails"] {
   const stepRails = spec.rails;
-  const budgets = run.snapshot.rails?.budgets;
+  const budgets = effectiveRails(run.snapshot.rails, run.loopRails)?.budgets;
   const record = run.steps[run.steps.length - 1];
   const done = run.steps.filter((s) => s.completedAt).length;
   const info: NonNullable<CurrentStep["rails"]> = {

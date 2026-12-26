@@ -6,7 +6,7 @@ import { getEntitlements } from "@/domain/templates/plans";
 import { hashAgentToken, hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import { getRepositories, getServerApp } from "@/lib/composition/server";
 import { ProtocolError } from "@/lib/protocol/errors";
-import { AgentTokenError, looksLikeJwt, verifyAgentToken, type VerifiedAgent } from "@/lib/admetos/agent-token";
+import { AgentTokenError, looksLikeJwt, verifyGatewayToken, capabilitiesFor, type VerifiedAgent } from "@/lib/admetos/agent-token";
 import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
 
 const createRepositories = getRepositories;
@@ -24,15 +24,11 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
     return getServerApp();
   }
   const repositories = createRepositories();
-  if (looksLikeJwt(bearer)) return { ctx: await admetosAgentContext(bearer, repositories), services: createBoundedServices(repositories), repositories };
-  const token = await repositories.agentTokens.findByHash(hashAgentToken(bearer));
-  if (!token || token.revokedAt) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
-  // A token acts for the person who issued it: it stops working when they leave
-  // the workspace, and never acts above their role (capped at Editor).
-  const creator = (await repositories.memberships.list(token.workspaceId)).find((m) => m.userId === token.createdByUserId);
-  if (!creator) throw new ProtocolError("AUTH_INVALID", "This token's creator is no longer in the workspace.", 401);
-  const role = (ROLE_RANK[creator.role] ?? 0) < ROLE_RANK.Editor ? creator.role : "Editor";
-  await repositories.agentTokens.touchLastUsed(token.id);
+  if (looksLikeJwt(bearer)) return { ctx: await admetosBearerContext(bearer, repositories), services: createBoundedServices(repositories), repositories };
+  const token = await repositories.agentTokens.authenticate(hashAgentToken(bearer));
+  if (!token) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  // A grant never acts above the creator's current role or above Editor.
+  const role = (ROLE_RANK[token.role] ?? 0) < ROLE_RANK.Editor ? token.role : "Editor";
   // Meter token-authenticated calls (the MCP endpoint meters its own tool calls separately).
   if (!new URL(request.url).pathname.startsWith("/api/mcp")) {
     await createUsageService(repositories).record(token.workspaceId, "api_call", { actorType: "agent" }).catch(() => undefined);
@@ -64,15 +60,32 @@ const AGENT_REFUSALS = {
  * as `admetos:<agent id>`. Without Admetos configured, for an org no workspace mirrors, once Pipes was
  * removed from the org or the org deleted, or for an agent Admetos revoked or stopped, it is refused.
  */
-async function admetosAgentContext(bearer: string, repositories: ReturnType<typeof createRepositories>): Promise<AppContext> {
+async function admetosBearerContext(bearer: string, repositories: ReturnType<typeof createRepositories>): Promise<AppContext> {
   const runtime = await admetosRuntime();
   if (runtime.status !== "ready") throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
   let verified;
   try {
-    verified = await verifyAgentToken(bearer, { jwks: runtime.value.jwks, issuer: runtime.value.config.issuer });
+    verified = await verifyGatewayToken(bearer, { jwks: runtime.value.jwks, issuer: runtime.value.config.issuer });
   } catch (error) {
     logAdmetos("agent token refused", error instanceof AgentTokenError ? error.reason : "error");
     throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  }
+  if ("subject" in verified) {
+    const member = await runtime.value.store.personWorkspace({
+      issuer: runtime.value.config.issuer,
+      orgId: verified.orgId,
+      subject: verified.subject,
+      ...(verified.membershipVersion ? { version: verified.membershipVersion } : {})
+    });
+    if (!member) throw new ProtocolError("PERMISSION_DENIED", "Sign in to Fabric1 with an active organization membership.", 403);
+    const plan = await repositories.entitlements.getPlan(member.workspaceId);
+    if (!getEntitlements(plan).apiMcpAccess) throw new ProtocolError("PLAN_REQUIRED", "API and MCP access start on the Pro plan.", 403);
+    const canWrite = member.canWrite && verified.canWrite;
+    const capabilities = canWrite ? verified.capabilities : capabilitiesFor(verified.scopes.filter((s) => s === "context:read"));
+    if (!capabilities.length) throw new ProtocolError("PERMISSION_DENIED", "No available scope for this role.", 403);
+    // A person delegated this call to an MCP client. It is never an interactive human approval.
+    return { workspaceId: member.workspaceId, userId: member.userId, plan, role: canWrite ? "Editor" : "Viewer",
+      actorType: "agent", actorId: `admetos:person:${member.userId}`, capabilities };
   }
   const found = await runtime.value.store.agentWorkspace(verified.orgId, verified.agent.id);
   if (!found.ok) {

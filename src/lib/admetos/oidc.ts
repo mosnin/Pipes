@@ -152,6 +152,7 @@ export function authorizationUrl(opts: {
   nonce: string;
   codeChallenge: string;
   resource: string;
+  selectWorkspace?: boolean;
 }): string {
   const url = new URL(opts.endpoint);
   url.search = new URLSearchParams({
@@ -164,6 +165,7 @@ export function authorizationUrl(opts: {
     code_challenge: opts.codeChallenge,
     code_challenge_method: "S256",
     resource: opts.resource,
+    ...(opts.selectWorkspace ? { prompt: "select_account" } : {})
   }).toString();
   return url.toString();
 }

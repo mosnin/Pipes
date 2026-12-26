@@ -1,0 +1,41 @@
+{
+  "schema": "math.request.v1",
+  "id": "fleet01",
+  "caller": "systems-pro",
+  "objective": "meet_target",
+  "scope": "review_capacity",
+  "evidence": {
+    "basis": "synthetic",
+    "source": "planning_fixture"
+  },
+  "units": {
+    "quantity": "reviews",
+    "cost": "credits",
+    "time": "hour"
+  },
+  "horizon": 1,
+  "data": {
+    "target": 24,
+    "budget": 75,
+    "pools": [
+      {
+        "name": "standard",
+        "floor": 3,
+        "cap": 16,
+        "price": 2
+      },
+      {
+        "name": "specialist",
+        "floor": 2,
+        "cap": 8,
+        "price": 4
+      },
+      {
+        "name": "human",
+        "floor": 1,
+        "cap": 5,
+        "price": 8
+      }
+    ]
+  }
+}

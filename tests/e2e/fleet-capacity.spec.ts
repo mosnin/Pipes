@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+
+for (const width of [1440, 390]) test("tests a fleet allocation under burst and deadline pressure at " + width + "px", async ({ page }) => {
+  test.setTimeout(100000);
+  await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
+  await page.addInitScript(() => localStorage.setItem("theme", "dark"));
+  const errors: string[] = [];
+  page.on("request", (req) => { if (new URL(req.url()).pathname.startsWith("/api/")) errors.push(req.url()); });
+  page.on("pageerror", (e) => errors.push(e.message));
+  const shot = async (name: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (process.env.FABRIC1_SCREENSHOTS) await page.screenshot({ path: process.env.FABRIC1_SCREENSHOTS + "/capacity-" + name + "-" + width + ".png" });
+  };
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto((process.env.FABRIC1_PREVIEW ?? "/preview") + "#/agents?tab=capacity");
+  const table = page.getByRole("table", { name: "Load checks" });
+  await expect(table.getByRole("row")).toHaveCount(4, { timeout: 30000 });
+  await expect(table.getByText(/Stress/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Export estimate" })).toBeVisible();
+  await shot("plan");
+  const cursor = page.getByRole("slider", { name: "Inspect staffing level" });
+  await cursor.press("End");
+  await expect(cursor).toHaveAttribute("aria-valuetext", /32 slots/);
+  await shot("curve");
+  await page.getByLabel("Time target (s)", { exact: true }).fill("1");
+  await expect(page.getByRole("link", { name: "Export estimate" })).toHaveCount(0);
+  await button("Run capacity study").click();
+  await expect(page.getByText("No qualifying allocation")).toBeVisible();
+  await expect(table.getByRole("row")).toHaveCount(2);
+  await shot("limit");
+  await page.getByText("Role limits and rates").click();
+  await page.getByLabel("Rate ($)", { exact: true }).first().fill("5");
+  await page.getByLabel("Slot budget ($)", { exact: true }).fill("2");
+  await button("Run capacity study").click();
+  await expect(table).toHaveCount(0);
+  await expect(page.getByText("Minimum reservation")).toBeVisible();
+  await button("Reset").click();
+  await expect(table.getByRole("row")).toHaveCount(4);
+  expect(errors).toEqual([]);
+});

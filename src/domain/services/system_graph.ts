@@ -62,9 +62,12 @@ export function createSystemGraphService(repos: RepositorySet) {
     return doc && doc.workspaceId === ctx.workspaceId ? doc.data : null;
   }
 
-  async function version(ctx: AppContext, versionId: string): Promise<SystemGraphVersion | null> {
-    const doc = await repos.documents.get<SystemGraphVersion>(SYSTEM_VERSION_KIND, versionId);
-    return doc && doc.workspaceId === ctx.workspaceId ? doc.data : null;
+  async function version(ctx: AppContext, systemId: string, versionId: string): Promise<SystemGraphVersion | null> {
+    // The content hash is portable. The document key includes the workflow to avoid collisions
+    // when two workflows publish identical graphs. Continue to read earlier hash-only keys.
+    const doc = (await repos.documents.get<SystemGraphVersion>(SYSTEM_VERSION_KIND, systemId + "/" + versionId))
+      ?? await repos.documents.get<SystemGraphVersion>(SYSTEM_VERSION_KIND, versionId);
+    return doc && doc.workspaceId === ctx.workspaceId && doc.data.systemId === systemId ? doc.data : null;
   }
 
   /**
@@ -81,7 +84,7 @@ export function createSystemGraphService(repos: RepositorySet) {
       const id = queue.shift()!;
       if (id in systems) continue;
       const h = await head(ctx, id);
-      const v = h?.publishedVersionId ? await version(ctx, h.publishedVersionId) : null;
+      const v = h?.publishedVersionId ? await version(ctx, id, h.publishedVersionId) : null;
       if (!v) continue;
       systems[id] = v.content.graph;
       queue.push(...dependencies(v.content.graph).systems);
@@ -105,7 +108,7 @@ export function createSystemGraphService(repos: RepositorySet) {
       const id = await ensureSystem(ctx, systemId);
       const h = await head(ctx, id);
       if (!h) return { head: null, published: null, problems: [] };
-      const published = h.publishedVersionId ? await version(ctx, h.publishedVersionId) : null;
+      const published = h.publishedVersionId ? await version(ctx, id, h.publishedVersionId) : null;
       return { head: h, published, problems: validateGraph(h.draft.graph, await library(ctx, id, h.draft)) };
     },
 
@@ -115,7 +118,7 @@ export function createSystemGraphService(repos: RepositorySet) {
       const id = await ensureSystem(ctx, systemId);
       const h = await head(ctx, id);
       if (!h) throw new RunError("not_found", "This system has no graph yet.");
-      const v = options.which === "draft" ? null : h.publishedVersionId ? await version(ctx, h.publishedVersionId) : null;
+      const v = options.which === "draft" ? null : h.publishedVersionId ? await version(ctx, id, h.publishedVersionId) : null;
       if (options.which === "published" && !v) throw new RunError("not_found", "This system has no published graph yet.");
       const content = v ? v.content : h.draft;
       const level = Number.isInteger(options.level) && options.level >= 1 ? Math.min(options.level, 64) : 1;
@@ -128,12 +131,13 @@ export function createSystemGraphService(repos: RepositorySet) {
     },
 
     /** Save the draft. Problems are returned, not refused, so unfinished work can be kept. */
-    async saveDraft(ctx: AppContext, systemId: string, input: unknown): Promise<{ head: SystemGraphHead; problems: GraphProblem[] }> {
+    async saveDraft(ctx: AppContext, systemId: string, input: unknown, expectedRev?: number): Promise<{ head: SystemGraphHead; problems: GraphProblem[] }> {
       assertCan(ctx, "workflows.edit");
       const id = await ensureSystem(ctx, systemId);
       const draft = read(input);
       for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
         const before = await head(ctx, id);
+        if (expectedRev !== undefined && (before?.rev ?? -1) !== expectedRev) throw new RunError("conflict", "The graph changed. Reload it before saving.");
         const after: SystemGraphHead = {
           systemId: id,
           workspaceId: ctx.workspaceId,
@@ -151,16 +155,17 @@ export function createSystemGraphService(repos: RepositorySet) {
     },
 
     /** Publish the draft. Refused while it has errors; the same content publishes as the version it already is. */
-    async publish(ctx: AppContext, systemId: string): Promise<{ version: SystemGraphVersion; created: boolean }> {
+    async publish(ctx: AppContext, systemId: string, expectedRev?: number): Promise<{ version: SystemGraphVersion; created: boolean }> {
       assertCan(ctx, "workflows.edit");
       const id = await ensureSystem(ctx, systemId);
       for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
         const h = await head(ctx, id);
         if (!h) throw new RunError("not_found", "This system has no graph to publish. Save a draft first.");
+        if (expectedRev !== undefined && h.rev !== expectedRev) throw new RunError("conflict", "The draft changed. Review it before publishing.");
         const errors = validateGraph(h.draft.graph, await library(ctx, id, h.draft)).filter((p) => p.severity === "error");
         if (errors.length) throw new RunError("bad_request", `The graph has ${errors.length} problem${errors.length === 1 ? "" : "s"} to fix before it can be published. First: ${errors[0].message}`);
         const ids = await systemVersionIds(h.draft);
-        const seen = await version(ctx, ids.versionId);
+        const seen = await version(ctx, id, ids.versionId);
         if (seen && seen.systemId === id) {
           if (h.publishedVersionId === seen.id) return { version: seen, created: false };
           const moved = await repos.documents.commit({ put: { kind: SYSTEM_GRAPH_KIND, id, workspaceId: ctx.workspaceId, refId: id, data: { ...h, publishedVersionId: seen.id, rev: h.rev + 1, updatedAt: new Date().toISOString() }, expectedRev: h.rev } });
@@ -171,7 +176,7 @@ export function createSystemGraphService(repos: RepositorySet) {
         const v: SystemGraphVersion = { id: ids.versionId, systemId: id, workspaceId: ctx.workspaceId, seq: h.versionCount + 1, content: h.draft, contentHash: ids.contentHash, publishedBy: actorOf(ctx), publishedAt: at };
         const result = await repos.documents.commit({
           put: { kind: SYSTEM_GRAPH_KIND, id, workspaceId: ctx.workspaceId, refId: id, data: { ...h, publishedVersionId: v.id, versionCount: v.seq, rev: h.rev + 1, updatedAt: at }, expectedRev: h.rev },
-          inserts: [{ kind: SYSTEM_VERSION_KIND, id: v.id, workspaceId: ctx.workspaceId, refId: id, data: v }]
+          inserts: [{ kind: SYSTEM_VERSION_KIND, id: id + "/" + v.id, workspaceId: ctx.workspaceId, refId: id, data: v }]
         });
         if (result.ok) return { version: v, created: true };
       }
