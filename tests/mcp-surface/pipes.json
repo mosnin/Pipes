@@ -252,7 +252,7 @@
     },
     {
       "arguments": [],
-      "description": "Run bounded answer tests on published systems, compare paired results and propose a revision without touching live outcome metrics.",
+      "description": "Run bounded answer tests on authorized systems, compare paired results and propose a revision without touching live outcome metrics.",
       "name": "test-system-answers"
     },
     {
