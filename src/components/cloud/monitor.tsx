@@ -107,6 +107,7 @@ function Traces({ data, workflow }: { data: Overview; workflow: string }) {
     </div>
     <div className="cloud-split"><div>
       {!reading ? <Loading error={query.error} retry={query.mutate} /> : <>
+        {reading.collection.more && <Quiet>Some traces are still queued. Refresh to collect the next batch. If the queue persists, check retention and storage limits.</Quiet>}
         <Measures values={[[ "Traces", reading.observed.traces ], [ "Observations", reading.observed.observations ],
           [ "Unobserved steps", reading.comparison.designedOnly.nodes.length ], [ "Unexpected edges", reading.comparison.observedOnly.edges.length ]]} />
         <Section title="Observed nodes" actions={<Refresh run={query.mutate} />}>

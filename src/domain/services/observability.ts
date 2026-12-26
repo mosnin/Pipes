@@ -1,3 +1,4 @@
+import { TRACE_QUEUE } from "@/domain/cloud/kinds";
 import { assertCan } from "@/domain/permissions";
 import { aggregate, expandedView, inWindow } from "@/domain/observability/aggregate";
 import { compareShapes, observedShape, workflowShape } from "@/domain/observability/compare";
@@ -114,7 +115,7 @@ export function createObservabilityService(repos: RepositorySet) {
   }
 
   /** Raw observations no rollup covers, of traces that started at or after `after`. */
-  async function stored(ctx: AppContext, systemId: string, after?: string): Promise<Observation[]> {
+  async function stored(ctx: Pick<AppContext, "workspaceId">, systemId: string, after?: string): Promise<Observation[]> {
     const docs = (await repos.documents.list<Observation>(OBSERVATION_KIND, { workspaceId: ctx.workspaceId, refId: systemId })).map((d) => d.data);
     const starts = traceStarts(docs);
     return remainder(await rollupsOf(ctx.workspaceId, systemId), docs.filter((o) => after === undefined || starts.get(o.traceId)! >= after)).observations;
@@ -143,6 +144,57 @@ export function createObservabilityService(repos: RepositorySet) {
     }
   }
 
+  async function persist(ctx: Pick<AppContext, "workspaceId">, id: string, batch: Observation[], clock?: Clock) {
+    if (batch.length > INGEST_LIMITS.batch) throw badRequest(`A batch holds at most ${INGEST_LIMITS.batch} observations.`);
+    const foreign = batch.find((o) => o.binding.systemId !== undefined && o.binding.systemId !== id);
+    if (foreign) throw badRequest(`Observation ${foreign.id} names another system.`);
+    const mapping = await names(id);
+    const bound = batch.map((o) => bindByName({ ...o, binding: { ...o.binding, systemId: id } }, mapping));
+    const { cutoff: at } = await sweepWorkspace(ctx.workspaceId, clock, id);
+    const rollups = await rollupsOf(ctx.workspaceId, id);
+    const existing = await stored(ctx, id);
+    // A row is refused when it started before the cutoff, or would join a trace or a day already rolled.
+    const rolledTraces = new Set(rollups.flatMap((r) => r.traces));
+    const rolledDays = new Set(rollups.map((r) => r.day));
+    const candidates = bound.filter((o) => o.startTime >= at && !rolledTraces.has(o.traceId));
+    const starts = traceStarts([...existing, ...candidates]);
+    const current = candidates.filter((o) => !rolledDays.has(dayOf(starts.get(o.traceId)!)));
+    const { result } = ingest(new Map(existing.map((o) => [o.id, o])), current);
+    if (existing.length + result.added.length > INGEST_LIMITS.stored) throw new RunError("quota_exceeded", `A system keeps at most ${INGEST_LIMITS.stored} observations.`);
+    for (const o of result.added) await repos.documents.put({ kind: OBSERVATION_KIND, id: `${id}:${o.id}`, workspaceId: ctx.workspaceId, refId: id, data: o });
+    return { ...result, observations: existing.length + result.added.length, expired: bound.length - current.length };
+  }
+
+  /** A marker is acknowledged only after the entire trace has passed through retention and deduplication.
+   * A crash or competing reader may reapply a batch. Stable observation ids make that harmless. */
+  async function collect(workspaceId: string, systemId: string, clock?: Clock) {
+    type Marker = { nodes: [string, string][] };
+    const repo = repos.documents;
+    const limit = 12;
+    const rows = repo.recent ? await repo.recent<Marker>(TRACE_QUEUE, workspaceId, limit + 1, systemId, true)
+      : (await repo.list<Marker>(TRACE_QUEUE, { workspaceId, refId: systemId })).slice(0, limit + 1);
+    const pending = rows.filter((r) => r.workspaceId === workspaceId && r.refId === systemId);
+    if (!pending.length) return { collected: 0, more: false };
+    const entries = await Promise.all(pending.slice(0, limit).map(async (row) => {
+      const journal = await repo.list<RunEvent>(RUN_EVENT_KIND, { workspaceId, refId: row.id });
+      const events = journal.filter((d) => d.workspaceId === workspaceId && d.refId === row.id && d.data.runId === row.id).map((d) => d.data);
+      if (events.find((e) => e.type === "run.started")?.data.systemId !== systemId) return null;
+      return { id: row.id, observations: fromJournal(events, { systemId, nodeTypes: Object.fromEntries(row.data.nodes) }) };
+    }));
+    const batch: Observation[] = [];
+    const ready: string[] = [];
+    for (const entry of entries) {
+      if (!entry || !entry.observations.length || batch.length + entry.observations.length > INGEST_LIMITS.batch) continue;
+      batch.push(...entry.observations);
+      ready.push(entry.id);
+    }
+    if (batch.length) {
+      await persist({ workspaceId }, systemId, batch, clock);
+      for (const run of ready) await repo.remove(TRACE_QUEUE, run);
+    }
+    return { collected: ready.length, more: ready.length < pending.length };
+  }
+
   return {
     async record(ctx: AppContext, systemId: string, input: { source: IngestSource; payload: unknown }, clock?: Clock): Promise<IngestResult & { observations: number; expired: number }> {
       assertCan(ctx, "workflows.edit");
@@ -155,24 +207,7 @@ export function createObservabilityService(repos: RepositorySet) {
         if (error instanceof TraceShapeError) throw badRequest(error.message);
         throw error;
       }
-      if (batch.length > INGEST_LIMITS.batch) throw badRequest(`A batch holds at most ${INGEST_LIMITS.batch} observations.`);
-      const foreign = batch.find((o) => o.binding.systemId !== undefined && o.binding.systemId !== id);
-      if (foreign) throw badRequest(`Observation ${foreign.id} names another system.`);
-      const mapping = await names(id);
-      const bound = batch.map((o) => bindByName({ ...o, binding: { ...o.binding, systemId: id } }, mapping));
-      const { cutoff: at } = await sweepWorkspace(ctx.workspaceId, clock, id);
-      const rollups = await rollupsOf(ctx.workspaceId, id);
-      const existing = await stored(ctx, id);
-      // A row is refused when it started before the cutoff, or would join a trace or a day already rolled.
-      const rolledTraces = new Set(rollups.flatMap((r) => r.traces));
-      const rolledDays = new Set(rollups.map((r) => r.day));
-      const candidates = bound.filter((o) => o.startTime >= at && !rolledTraces.has(o.traceId));
-      const starts = traceStarts([...existing, ...candidates]);
-      const current = candidates.filter((o) => !rolledDays.has(dayOf(starts.get(o.traceId)!)));
-      if (existing.length + current.length > INGEST_LIMITS.stored) throw new RunError("quota_exceeded", `A system keeps at most ${INGEST_LIMITS.stored} observations.`);
-      const { result } = ingest(new Map(existing.map((o) => [o.id, o])), current);
-      for (const o of result.added) await repos.documents.put({ kind: OBSERVATION_KIND, id: `${id}:${o.id}`, workspaceId: ctx.workspaceId, refId: id, data: o });
-      return { ...result, observations: existing.length + result.added.length, expired: bound.length - current.length };
+      return persist(ctx, id, batch, clock);
     },
 
     /** Bus events, reduced to lineage (id, type, source, time, cause, correlation, binding); their data is never read. */
@@ -224,6 +259,12 @@ export function createObservabilityService(repos: RepositorySet) {
     /** The observed graph over a window, compared with the designed workflow; with `traceId`, that trace expanded. */
     /** The cron pass: sweeps every workspace that holds observations or lineage. */
     async sweepAll(clock?: Clock): Promise<{ workspaces: number; observations: number; lineage: number; rolled: number }> {
+      const pending = await repos.documents.list(TRACE_QUEUE, { allWorkspaces: true });
+      const queues = new Map(pending.filter((d) => d.refId).map((d) => [JSON.stringify([d.workspaceId, d.refId]), d]));
+      for (const { workspaceId, refId } of queues.values()) {
+        const system = await repos.systems.get(refId!).catch(() => null);
+        if (system?.workspaceId === workspaceId) await collect(workspaceId, refId!, clock).catch(() => undefined);
+      }
       const kinds = [OBSERVATION_KIND, BUS_LINEAGE_KIND];
       const workspaces = new Set<string>();
       for (const kind of kinds) for (const d of await repos.documents.list(kind, { allWorkspaces: true })) workspaces.add(d.workspaceId);
@@ -250,6 +291,8 @@ export function createObservabilityService(repos: RepositorySet) {
       assertCan(ctx, "workflows.view");
       const id = await ensureSystem(ctx, systemId);
       for (const t of [query.from, query.to]) if (t !== undefined && !Number.isFinite(Date.parse(t))) throw badRequest("from and to must be times.");
+      // A failed collection never takes the historical graph down. Unacknowledged markers stay queued.
+      const collection = await collect(ctx.workspaceId, id, clock).catch(() => ({ collected: 0, more: true }));
       // Expired rows are rolled up first, so the view is rollups plus current raw rows, with no overlap.
       const { cutoff: kept } = await sweepWorkspace(ctx.workspaceId, clock, id);
       const all = await stored(ctx, id, kept);
@@ -262,7 +305,7 @@ export function createObservabilityService(repos: RepositorySet) {
       // Operations need a window of positive length: the one asked for, else the span of what was observed.
       const span = { start: query.from ?? window.map((o) => o.startTime).sort()[0], end: query.to ?? window.map((o) => o.endTime).sort().at(-1) };
       const ops = span.start && span.end && Date.parse(span.end) > Date.parse(span.start) ? operations(all, { start: new Date(span.start).toISOString(), end: new Date(span.end).toISOString() }) : null;
-      return { observed, comparison, operations: ops, ...(query.traceId ? { trace: { aggregated: aggregate(window.filter((o) => o.traceId === query.traceId)), expanded: expandedView(window, query.traceId) } } : {}) };
+      return { observed, comparison, operations: ops, collection, ...(query.traceId ? { trace: { aggregated: aggregate(window.filter((o) => o.traceId === query.traceId)), expanded: expandedView(window, query.traceId) } } : {}) };
     }
   };
 }

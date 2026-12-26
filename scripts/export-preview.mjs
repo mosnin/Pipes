@@ -2,7 +2,12 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/pro
 import { dirname, resolve } from "node:path";
 
 const render = resolve(".next/server/app/preview.html");
-const html = await readFile(render, "utf8");
+// GitHub project pages mount below the repository name. The Sites package lives at /.
+const prefix = process.env.PREVIEW_PATH || "";
+if (prefix && !/^\/[A-Za-z0-9_-]+$/.test(prefix)) throw new Error("Use a single root-relative path segment for PREVIEW_PATH.");
+const html = (await readFile(render, "utf8")).replaceAll("/_next/", prefix + "/_next/").replaceAll("/icon.svg?", prefix + "/icon.svg?")
+  // The browser module registry must resolve the same prefix as the script tags.
+  .replace("<head>", prefix ? `<head><script>globalThis.TURBOPACK_CHUNK_BASE_PATH="${prefix}/_next/"</script>` : "<head>");
 if (!html.includes("Support triage router")) {
   throw new Error("The production build did not prerender the Fabric1 workflow preview.");
 }

@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import type { Project } from "@/domain/cloud/runtime";
-import { PROJECT_KIND, RUN_SUMMARY } from "@/domain/cloud/kinds";
+import { PROJECT_KIND, RUN_SUMMARY, TRACE_QUEUE } from "@/domain/cloud/kinds";
 import { workflowEvent } from "@/domain/cloud/events";
 import { admetosBusConfig } from "@/lib/admetos/bus";
 import { createDesignService } from "@/domain/design/service";
@@ -114,10 +114,15 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       guard = { kind: PROJECT_KIND, id: parent.id, expectedRev: parent.data.rev };
     }
     const outbound = admetosBusConfig() ? [...admetos, workflowEvent(saved, Date.parse(journal.at(-1)?.at ?? saved.startedAt))] : admetos;
+    // Enqueue exactly once at the closing revision. No transport or analytics on the step hot path.
+    const trace = isTerminal(saved) && (!before || !isTerminal(before)) ? [{
+      kind: TRACE_QUEUE, id: saved.id, workspaceId: saved.workspaceId, refId: saved.systemId,
+      data: { nodes: saved.snapshot.nodes.map(({ id, type }) => [id, type] as const) }
+    }] : [];
     const res = await repos.documents.commit<WorkflowRun>({
       ...(guard ? { guard } : {}),
       put: { kind: RUN_KIND, id: saved.id, workspaceId: saved.workspaceId, refId: saved.systemId, data: saved, expectedRev: baseRev },
-      inserts: [runSummaryRow(saved, journal.at(-1)?.at ?? saved.startedAt), ...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])],
+      inserts: [...trace, runSummaryRow(saved, journal.at(-1)?.at ?? saved.startedAt), ...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])],
       ...(outbound.length ? { events: outbound } : {})
     });
     if (res.ok && outbound.length) void drainSoon();

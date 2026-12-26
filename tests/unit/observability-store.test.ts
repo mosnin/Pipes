@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { createWorkflowServices } from "@/domain/workflow";
+import { TRACE_QUEUE } from "@/domain/cloud/kinds";
 import { RUN_EVENT_KIND } from "@/domain/rails/journal";
 import type { RunEvent } from "@/domain/rails/types";
 import { BUS_LINEAGE_KIND, NAME_BINDING_KIND, OBSERVATION_KIND } from "@/domain/services/observability";
@@ -114,4 +115,35 @@ describe("the observation store", () => {
     expect(g.observed.edges).toEqual([{ from: `node:${plan}`, to: `node:${fetch}`, evidence: "bus", count: 1 }]);
     expect(g.comparison.both.edges).toEqual([[`node:${plan}`, `node:${fetch}`]]);
   });
+});
+
+it("collects a terminal run automatically, survives a failed acknowledgement, and never exposes payloads", async () => {
+  const { repos, systemId, owner, intruder, viewer, obs } = await world();
+  const { runs } = createWorkflowServices(repos);
+  const run = await runs.start(owner, { systemId, trigger: "manual", input: { text: PLANTED_PROMPT } });
+  expect(await repos.documents.get(TRACE_QUEUE, run.id)).toBeNull();
+  await runs.cancel(owner, run.id, PLANTED_OUTPUT);
+  expect(await repos.documents.get(TRACE_QUEUE, run.id)).toMatchObject({ workspaceId: owner.workspaceId, refId: systemId });
+  expect(await refusal(obs.graph(intruder, systemId))).toBe("not_found");
+  const remove = vi.spyOn(repos.documents, "remove").mockRejectedValueOnce(new Error("retry"));
+  const partial = await obs.graph(viewer, systemId);
+  expect(partial.collection.more).toBe(true);
+  remove.mockRestore();
+  const graph = await obs.graph(viewer, systemId, { traceId: run.id });
+  expect(graph.collection).toEqual({ collected: 1, more: false });
+  expect(graph.observed.traces).toBe(1);
+  expect(JSON.stringify(graph)).not.toContain(PLANTED_PROMPT);
+  expect(JSON.stringify(graph)).not.toContain(PLANTED_OUTPUT);
+  expect(await repos.documents.get(TRACE_QUEUE, run.id)).toBeNull();
+  expect((await obs.graph(owner, systemId)).collection.collected).toBe(0);
+});
+
+it("collects untouched terminal journals during retention sweeps", async () => {
+  const { repos, systemId, owner, obs } = await world();
+  const { runs } = createWorkflowServices(repos);
+  const run = await runs.start(owner, { systemId, trigger: "manual" });
+  await runs.cancel(owner, run.id);
+  await obs.sweepAll();
+  expect(await repos.documents.get(TRACE_QUEUE, run.id)).toBeNull();
+  expect((await obs.graph(owner, systemId)).observed.traces).toBe(1);
 });

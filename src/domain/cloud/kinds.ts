@@ -1,4 +1,5 @@
 // Distinct kinds keep project data out of imports, trigger sweeps and workflow histories.
+export const TRACE_QUEUE = "cloud_trace_queue";
 export const RUN_SUMMARY = "cloud_run_summary";
 export const VERSION_SUMMARY = "cloud_version_summary";
 export const PROJECT_SUMMARY = "cloud_project_summary";
