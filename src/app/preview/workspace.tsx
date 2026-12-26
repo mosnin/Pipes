@@ -74,6 +74,11 @@ function Workspace({ skills }: { skills: Skills }) {
   const page = paths.find((href) => path === href || (href === "/projects" && path.startsWith("/projects/"))) ?? "/dashboard";
   const route = page === "/dashboard" ? page : path;
   const transport: Transport = { actor: "guest", guest: true, route, params: new URLSearchParams(query), go,
+    exampleBenchmark: async () => {
+      const id = sample().exampleBenchmark();
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
+      return id;
+    },
     read: (url) => sample().read(url), write: (body) => sample().write(body) };
   const title = groups.flatMap((g) => g.items).find((item) => item.href === page)?.label;
   const project = page === "/projects" && path.split("/")[2];

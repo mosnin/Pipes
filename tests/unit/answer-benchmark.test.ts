@@ -1,0 +1,131 @@
+// @vitest-environment node
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { convexWorld } from "../support/convex-world";
+import { assignment, matches, pairedTail, validateBenchmark, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { benchmarks } from "@/domain/cloud/benchmarks";
+import { catalog } from "@/domain/cloud/catalog";
+import { evidence, overview, queue } from "@/domain/cloud/overview";
+import { projects } from "@/domain/cloud/projects";
+import { createRunService } from "@/domain/runs/service";
+
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
+
+describe("fixed reference grading", () => {
+  it.each([
+    ["text", " a ", "a", true], ["text", "A", "a", false], ["label", "Á", "a\u0301", true],
+    ["number", "1.50", "1.5", true], ["number", "0xff", "255", false], ["number", "1e500", "0", false],
+    ["number", "1e-999", "0", false], ["number", "9007199254740993", "9007199254740992", false],
+    ["json", '{"b":[1,"x"],"a":null}', '{"a":null, "b":[1,"x"]}', true],
+    ["json", '{"b":2,"b":1}', '{"b":1}', false], ["json", '{"url":"https://x/"}', '{"url": "https://x/"}', true],
+    ["json", "null", "broken", false], ["json", "[1,2]", "[2,1]", false],
+    ["json", "[1e999]", "[null]", false], ["json", "[".repeat(40) + "]".repeat(40), "[]", false]
+  ] as const)("%s compares %s against %s", (grader, a, b, pass) => {
+    expect(matches({ grader }, a, b)).toBe(pass);
+  });
+  it("uses an absolute tolerance and an exact two-sided comparison", () => {
+    expect(matches({ grader: "number", tolerance: 0.5 }, "0.5", "1")).toBe(true);
+    expect(matches({ grader: "number", tolerance: 0.5 }, "1001", "1000")).toBe(false);
+    expect(pairedTail(0, 0)).toBe(1);
+    expect(pairedTail(0, 6)).toBeCloseTo(0.03125);
+    expect(pairedTail(4, 1)).toBeCloseTo(0.375);
+  });
+  it("prevents duplicate inputs, incomplete pairs, unlimited trials and malformed reference answers", () => {
+    const spec = { name: "Trial", version: "bp_" + "a".repeat(32), grader: "number", output: "t", repetitions: 1, cases: [{ input: "a", expected: "1" }] };
+    expect(() => validateBenchmark({ ...spec, cases: [...spec.cases, ...spec.cases] })).toThrow(/distinct/);
+    expect(() => validateBenchmark({ ...spec, baseline: "bp_" + "b".repeat(32) })).toThrow(/baseline/);
+    expect(() => validateBenchmark({ ...spec, repetitions: 5, cases: Array.from({ length: 25 }, (_, i) => ({ input: String(i), expected: "1" })) })).toThrow(/120/);
+    expect(() => validateBenchmark({ ...spec, cases: [{ input: "a", expected: "" + Infinity }] })).toThrow(/invalid/);
+    expect(() => validateBenchmark({ ...spec, grader: "text", tolerance: 0 })).toThrow(/numeric/);
+  });
+});
+
+async function setup() {
+  const { repos, owner, other } = await convexWorld();
+  let clock = Date.now();
+  const runtime = { repos, runs: createRunService(repos), now: () => clock++ };
+  const library = catalog(runtime);
+  const jobs = projects(runtime);
+  const tests = benchmarks(runtime);
+  async function publish(title: string, effect = "read", publish = true) {
+    const draft = await library.draft(owner, { plan: { name: title, goal: "Classify input",
+      tasks: [...(effect === "external" ? [{ id: "review", kind: "approval", title: "Check", costMicros: 0, failureRate: 0 }] : []),
+        { id: "decide", title, effect, needs: effect === "external" ? ["review"] : [], costMicros: 120, failureRate: 0 }] } });
+    if (publish) {
+      const simulation = await library.evaluateVersion(owner, draft.id);
+      await library.review(owner, draft.id, "publish", simulation.id);
+    }
+    return draft.id;
+  }
+  const version = await publish("Revised");
+  const spec: BenchmarkSpec = { name: "Case review", version, output: "decide", grader: "label",
+    cases: [{ input: "x", expected: "Sensitive reference" }, { input: "y", expected: "No" }], repetitions: 2 };
+  return { repos, owner, other, library, jobs, tests, publish, spec };
+}
+
+it("grades immutable paired trials on the actual Convex write path, excludes trials from live metrics and keeps references private", async () => {
+  const { repos, owner, other, jobs, tests, publish, spec } = await setup();
+  const input = { ...spec, baseline: await publish("Earlier"), baselineOutput: "decide" };
+  const info = await tests.register(owner, input, "suite");
+  expect(info).toMatchObject({ cases: 2, repetitions: 2, trials: 8, maxCostMicros: 1920 });
+  expect(JSON.stringify(info)).not.toContain("Sensitive reference");
+  expect(await tests.register(owner, input, "suite")).toEqual(info);
+  await expect(tests.register(owner, { ...input, name: "Other" }, "suite")).rejects.toThrow(/different/);
+  expect(await tests.list(other)).toEqual([]);
+  await expect(tests.result(other, info.id)).rejects.toThrow(/unavailable/);
+  const batch = { benchmark: info.id, start: 0, count: 4, maxCostMicros: info.maxCostMicros };
+  await expect(tests.launch(other, batch)).rejects.toThrow(/unavailable/);
+  await expect(tests.launch(owner, { ...batch, maxCostMicros: 1 })).rejects.toThrow(/cost/);
+  await expect(tests.launch(owner, { ...batch, start: 6 })).rejects.toThrow(/range/);
+  const worker = { ...owner, actorType: "agent" as const, actorId: "worker", capabilities: ["runs:write", "runs:read"] };
+  await expect(tests.launch(worker, batch)).rejects.toThrow(/systems:read/);
+  await expect(tests.result(worker, info.id)).rejects.toThrow(/systems:read/);
+  const dispatcher = { ...worker, capabilities: [...worker.capabilities, "systems:read"] };
+  const [a, b] = await Promise.all([tests.launch(dispatcher, batch), tests.launch(owner, batch)]);
+  expect(a).toEqual(b);
+  expect((await queue(repos, owner, Date.now())).ready).toHaveLength(4);
+  expect((await overview(repos, owner)).projects).toHaveLength(4);
+  expect((await tests.result(owner, info.id)).trials).toHaveLength(8);
+  const c = await tests.launch(owner, { ...batch, start: 4 });
+  for (const { slot, project } of [...a.items, ...c.items]) {
+    const { baseline, index, repetition } = assignment(info, slot);
+    if (slot === 7) {
+      await jobs.execute(owner, project, { op: "cancel" }, "stop");
+      continue;
+    }
+    const { work } = await jobs.execute(worker, project, { op: "claim", readOnly: true }, "claim");
+    expect(work!.input).toEqual(input.cases[index].input);
+    expect(JSON.stringify(work)).not.toContain("Sensitive reference");
+    const pass = baseline ? index === 1 : index === 0 || repetition === 1;
+    const result = pass ? input.cases[index].expected.toUpperCase() : "incorrect";
+    await jobs.execute(worker, project, { op: "report", taskId: work!.taskId, attempt: work!.attempt, success: true,
+      result, costMicros: 50, usage: { inputTokens: 8, cachedTokens: 2, outputTokens: 5 } }, "finish");
+    if (slot === 1) {
+      const partial = await tests.result(owner, info.id);
+      expect(partial).toMatchObject({ complete: false, started: 8, closed: 2, candidate: null, comparison: null });
+      expect(partial.trials[0]).not.toHaveProperty("pass");
+    }
+  }
+  const result = await tests.result(owner, info.id);
+  expect(JSON.stringify(result)).not.toMatch(/Sensitive reference|incorrect/i);
+  expect(result).toMatchObject({ complete: true, started: 8, closed: 8, costMicros: 350,
+    candidate: { passed: 3, consistent: 1, executionFailures: 1, passAll: { estimate: 0.5 }, counts: [2, 1],
+      usage: { receipts: 3, inputTokens: 24, outputTokens: 15, cachedTokens: 6 } },
+    baseline: { passed: 2, consistent: 1, counts: [0, 2] }, comparison: { gains: 1, losses: 1, change: 0, p: 1 } });
+  expect((await evidence(repos, owner, spec.version)).projects).toBe(0);
+  expect((await overview(repos, owner)).projects).toHaveLength(0);
+  expect((await queue(repos, owner, Date.now())).ready).toHaveLength(0);
+}, 30_000);
+
+it("refuses drafts and external work, and rechecks retirement before every slot", async () => {
+  const { owner, tests, publish, spec, library } = await setup();
+  for (const version of [await publish("External", "external"), await publish("Private", "read", false)]) {
+    await expect(tests.register(owner, { ...spec, version }, "refused")).rejects.toThrow(/published/);
+  }
+  await expect(tests.register(owner, { ...spec, output: "bogus" }, "bad")).rejects.toThrow(/task/);
+  const info = await tests.register(owner, spec, "new");
+  const batch = { benchmark: info.id, start: 0, count: 1, maxCostMicros: info.maxCostMicros };
+  const before = await tests.launch(owner, batch);
+  await library.review(owner, spec.version, "retire");
+  expect(await tests.launch(owner, batch)).toEqual(before);
+  await expect(tests.launch(owner, { ...batch, start: 1 })).rejects.toThrow(/publish/);
+}, 10_000);

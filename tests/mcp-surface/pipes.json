@@ -34,6 +34,9 @@
     "get_agent_observation": {
       "readOnlyHint": true
     },
+    "get_benchmark": {
+      "readOnlyHint": true
+    },
     "get_current_step": {
       "readOnlyHint": true
     },
@@ -78,6 +81,7 @@
     },
     "import_workflow": null,
     "launch_project": null,
+    "launch_trials": null,
     "list_loops": {
       "readOnlyHint": true
     },
@@ -116,6 +120,7 @@
     },
     "propose_loop_version": null,
     "refine_system": null,
+    "register_benchmark": null,
     "remember": null,
     "replay_workflow_version": null,
     "search_memory": {
@@ -995,6 +1000,29 @@
       "name": "get_agent_observation"
     },
     {
+      "description": "List recent tests or give benchmark for progress, all-repetition accuracy and paired changes after completion. Full includes project slots. No answers. Needs systems:read and runs:read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark": {
+            "pattern": "^[a-z]+_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_benchmark"
+    },
+    {
       "description": "Get the step a run is on now: its instructions, how to tell it is done, skills and connections to use, and the routes out of it.",
       "inputSchema": {
         "additionalProperties": false,
@@ -1313,6 +1341,41 @@
       "name": "launch_project"
     },
     {
+      "description": "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "benchmark": {
+            "pattern": "^bench_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "count": {
+            "maximum": 4,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "maxCostMicros": {
+            "maximum": 120000000000000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "start": {
+            "maximum": 119,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "benchmark",
+          "count",
+          "maxCostMicros",
+          "start"
+        ],
+        "type": "object"
+      },
+      "name": "launch_trials"
+    },
+    {
       "description": "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
       "inputSchema": {
         "additionalProperties": false,
@@ -1540,6 +1603,94 @@
         "type": "object"
       },
       "name": "refine_system"
+    },
+    {
+      "description": "Freeze distinct inputs and private answers for published read-only versions. Select an agent task per version. No dispatch. Reuse key on retries. Up to 120 total trials.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "baseline": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "baselineOutput": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,47}$",
+            "type": "string"
+          },
+          "cases": {
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "expected": {
+                  "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "input": {
+                  "maxLength": 16384,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "expected",
+                "input"
+              ],
+              "type": "object"
+            },
+            "maxItems": 64,
+            "minItems": 1,
+            "type": "array"
+          },
+          "grader": {
+            "enum": [
+              "json",
+              "label",
+              "number",
+              "text"
+            ],
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "output": {
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,47}$",
+            "type": "string"
+          },
+          "repetitions": {
+            "maximum": 5,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "tolerance": {
+            "minimum": 0,
+            "type": "number"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cases",
+          "grader",
+          "key",
+          "name",
+          "output",
+          "repetitions",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "register_benchmark"
     },
     {
       "description": "Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run (\"Acme wants invoices in EUR\", not \"I am on step 3\"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.",

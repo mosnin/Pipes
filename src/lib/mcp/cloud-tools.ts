@@ -1,6 +1,8 @@
 import { z } from "zod";
 import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
+import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
+import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
@@ -19,7 +21,7 @@ const project = z.string().regex(/^prj_[0-9a-f]{32}$/);
 
 function session({ ctx, repositories, workflow }: ToolContext) {
   const runtime = { repos: repositories, runs: workflow.runs, now: Date.now };
-  return { ctx, repos: repositories, versions: catalog(runtime), jobs: projects(runtime) };
+  return { ctx, repos: repositories, versions: catalog(runtime), jobs: projects(runtime), tests: benchmarks(runtime) };
 }
 type Session = ReturnType<typeof session>;
 
@@ -100,6 +102,18 @@ export const CLOUD_TOOLS: McpTool[] = [
     "runs:read", { version, limit }, async ({ version, limit }, { ctx, repos }) => {
       const { tasks, ...summary } = await evidence(repos, ctx, version);
       return { ...summary, taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
+    }),
+  tool("register_benchmark", "Register an answer test", "Freeze distinct inputs and private answers for published read-only versions. Select an agent task per version. No dispatch. Reuse key on retries. Up to 120 total trials.",
+    "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
+  tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
+    "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),
+  tool("get_benchmark", "Read answer tests", "List recent tests or give benchmark for progress, all-repetition accuracy and paired changes after completion. Full includes project slots. No answers. Needs systems:read and runs:read.",
+    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), limit }, async ({ benchmark, full, limit }, { ctx, tests }) => {
+      if (!benchmark) return { items: (await tests.list(ctx, limit ?? 5)).map(({ id, name, version, cases, trials }) => ({ id, name, version, cases, trials })) };
+      const result = await tests.result(ctx, benchmark);
+      if (full) return result;
+      const { trials, ...summary } = result;
+      return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
     }),
   tool("refine_system", "Confirm a candidate", "Use a qualifying evaluation to draft the selected policy and test again on a fresh seed. A person publishes.",
     "systems:write", { report: id }, async ({ report }, { ctx, versions }) => {

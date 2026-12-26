@@ -13,3 +13,7 @@ export const RECEIPT_KIND = "cloud_receipt";
 export const REVIEW_INDEX = "cloud_review_index";
 export const QUEUE_INDEX = "cloud_task_queue";
 export const OUTCOME_KIND = "cloud_project_outcome";
+export const BENCHMARK_KIND = "cloud_benchmark";
+export const BENCHMARK_SUMMARY = "cloud_benchmark_summary";
+export const TRIAL_KIND = "cloud_trial";
+export const TRIAL_SUMMARY = "cloud_trial_summary";

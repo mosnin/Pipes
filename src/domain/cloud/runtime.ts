@@ -34,6 +34,7 @@ export type WorkState = {
 };
 
 export type Project = {
+  trial?: import("./benchmark").Trial;
   id: string;
   name: string;
   version: string;

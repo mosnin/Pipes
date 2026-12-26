@@ -44,6 +44,7 @@ export function ProjectsView() {
   const available = data.versions.filter((v) => v.state === "published");
   return <>
     <CloudTitle title="Projects" subline="Track work from a published system across agents and reviewers.">
+      <Jump href="/evaluations?view=answers">Answer tests</Jump>
       <Jump href="/agents">Connect agents</Jump>
       {canEdit(data.workspace.role) && <Action primary onClick={() => available.length ? setNewProject(!newProject) : go("/systems")}><Add />{available.length ? "Start project" : "Choose a system"}</Action>}
     </CloudTitle>
@@ -173,6 +174,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
   };
   return <>
     <CloudTitle title={project.name} subline={<><State value={project.state} /> / Project <code>{short(project.id)}</code> / Version <CloudLink className="ref" href={"/systems?version=" + project.version}>{short(project.version)}</CloudLink></>}>
+      {project.trial && <Jump href={"/evaluations?benchmark=" + project.trial.benchmark}>Answer test</Jump>}
       <Jump href="/projects">All projects</Jump>
       {edit && open && <>
         <Action disabled={!!busy} onClick={() => act({ op: "sync" })}>Sync</Action>

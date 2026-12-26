@@ -1,3 +1,4 @@
+import { testable } from "./benchmark";
 import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
@@ -10,12 +11,12 @@ export type Version = {
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
 };
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan" | "study"> & { name: string; goal: string; count: number; policy: Plan["policy"] };
+export type VersionInfo = Omit<Version, "plan" | "study"> & { testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
 export type ReportInfo = Omit<Report, "report"> & { trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
   const { plan, study: _screening, ...fields } = v;
-  return { ...fields, name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
+  return { ...fields, testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
 }
 export function reportInfo(r: Report): ReportInfo {
   const { report, ...fields } = r;
@@ -25,7 +26,7 @@ export function reportInfo(r: Report): ReportInfo {
 
 export function projectInfo(p: Project, plan: Plan, at: number) {
   const { id, name, version, rev, state, createdAt, updatedAt, reason } = p;
-  return { id, name, version, rev, state, createdAt, updatedAt, reason, ...status(p, plan, at) };
+  return { id, name, version, rev, state, createdAt, updatedAt, reason, ...(p.trial ? { trial: p.trial } : {}), ...status(p, plan, at) };
 }
 
 export type ProjectInfo = ReturnType<typeof projectInfo>;

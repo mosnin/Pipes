@@ -10,6 +10,7 @@ import type { PlanInput } from "@/domain/cloud/plan";
 import type { Goal, Study } from "@/domain/cloud/synthesis";
 import type { EvalOptions } from "@/domain/cloud/evaluation";
 import type { Command } from "@/domain/cloud/runtime";
+import type { BenchmarkSpec, BenchmarkInfo, BenchmarkResult } from "@/domain/cloud/benchmark";
 import type { Evidence } from "@/domain/cloud/evidence";
 import type { Overview } from "@/domain/cloud/overview";
 import { isCloudKey } from "@/components/shell/activity";
@@ -21,6 +22,8 @@ import { callApi } from "@/components/runs/run-format";
 
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
+  register: [ { spec: BenchmarkSpec }, BenchmarkInfo ];
+  trials: [ { batch: { benchmark: string; start: number; count: number; maxCostMicros: number } }, { benchmark: string; items: { slot: number; project: string; state: string }[] } ];
   design: [ { intent: Goal }, { version: VersionInfo; evaluation: ReportInfo; study: Study } ];
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
@@ -34,6 +37,7 @@ export type RequestBody = { [K in Action]: { action: K; key?: string } & Operati
 
 export type Transport = {
   guest: boolean;
+  exampleBenchmark?: () => Promise<string>;
   route: string;
   params: URLSearchParams;
   go: (href: string) => void;
@@ -67,10 +71,10 @@ export function CloudLink({ href, children, ...props }: ComponentProps<"a"> & { 
   return guest ? <a href={"#" + href} {...props}>{children}</a> : <Link href={href} prefetch={false} {...props}>{children}</Link>;
 }
 
-type Answers = { evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
+type Answers = { benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
 export function useRecord<K extends keyof Answers>(kind: K, id = "") {
   const { guest, read } = useCloud();
-  const url = kind === "overview" ? "/api/cloud" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;
+  const url = kind === "overview" ? "/api/cloud" : kind === "benchmarks" ? "/api/cloud?benchmarks" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;
   const key = guest && url ? "guest:" + url : url;
   return useSWR<Answers[K]>(key, () => read(url!) as Promise<Answers[K]>, { shouldRetryOnError: false, revalidateOnFocus: !guest });
 }
@@ -89,7 +93,7 @@ export function useAction() {
     setError("");
     try {
       let key: string | undefined;
-      if (action === "command" || action === "launch") {
+      if (action === "register" || action === "command" || action === "launch") {
         const body = JSON.stringify([action, fields]);
         if (last.current?.body !== body) last.current = { body, key: crypto.randomUUID() };
         key = last.current.key;

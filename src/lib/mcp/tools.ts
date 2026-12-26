@@ -545,7 +545,7 @@ const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
 const profiles: Record<string, Set<string>> = {
   worker: new Set(["project_queue", "work_project", "get_project", "get_current_step", "complete_step", "get_run", "get_skill"]),
   designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "design_system", "evaluate_system",
-    "get_evaluation", "measure_system", "measure_loop", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
+    "get_evaluation", "measure_system", "register_benchmark", "get_benchmark", "launch_trials", "measure_loop", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
 };
 
 /** Optional discovery hints reduce tool tokens. They never grant a capability. */
@@ -554,5 +554,5 @@ export function availableTools(ctx: AppContext, profile?: string | null) {
   return toolDescriptors().filter(({ name }, index) =>
     (!selected || selected.has(name)) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
     (ctx.actorType === "user" || (hasCapability(ctx.capabilities, MCP_TOOLS[index].capability) &&
-      (!["get_work_graph", "measure_system", "measure_loop"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
+      (!["get_work_graph", "measure_system", "measure_loop", "get_benchmark", "launch_trials"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
 }

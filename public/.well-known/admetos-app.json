@@ -51,6 +51,10 @@
         "description": "Project state, capacity and aggregate cost changed"
       },
       {
+        "type": "com.admetos.pipes.benchmark.registered",
+        "description": "An answer test fixed its versions, case count and spending ceiling"
+      },
+      {
         "type": "com.admetos.pipes.evaluation.recorded",
         "description": "A simulation recorded a paired comparison on reserved cases"
       },
@@ -138,6 +142,12 @@
       "is": "run",
       "url": "https://fabric1.si/projects/{id}",
       "description": "A project running a reviewed system version"
+    },
+    {
+      "kind": "benchmark",
+      "is": "document",
+      "url": "https://fabric1.si/evaluations?benchmark={id}",
+      "description": "A registered answer test on fixed projects"
     },
     {
       "kind": "evaluation",
@@ -401,6 +411,18 @@
       },
       {
         "name": "measure_system",
+        "effect": "read"
+      },
+      {
+        "name": "register_benchmark",
+        "effect": "write"
+      },
+      {
+        "name": "launch_trials",
+        "effect": "write"
+      },
+      {
+        "name": "get_benchmark",
         "effect": "read"
       },
       {

@@ -103,7 +103,7 @@ export const cloudHead = query({
   args: { workspaceId: v.string() },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
-    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary"].map(async (kind) => {
+    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary"].map(async (kind) => {
       const row = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
         q.eq("kind", kind).eq("workspaceId", workspaceId)).order("desc").first();
       return row ? [row.docId, row.data.rev ?? 0, row.updatedAt] : null;

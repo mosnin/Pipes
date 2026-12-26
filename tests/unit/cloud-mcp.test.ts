@@ -5,6 +5,7 @@ import path from "node:path";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from "jose";
 import { afterEach, expect, it, vi } from "vitest";
 import { POST, GET, DELETE } from "@/app/api/mcp/route";
+import { createSwitchService } from "@/domain/rails/switches";
 import { catalog } from "@/domain/cloud/catalog";
 import { createRunService } from "@/domain/runs/service";
 import { createBoundedServices } from "@/domain/services/bounded";
@@ -72,6 +73,40 @@ it("supports a bounded fleet cycle without granting delegated human decisions", 
   await rpc(token, "work_project", { project, key: "gate", op: "decide", taskId: status.reviews[0] }, true);
   expect((await rpc(token, "get_work_graph", { focus: "project:" + project })).nodes).toEqual(
     expect.arrayContaining([expect.objectContaining({ key: "system:" + version })]));
+}, 20_000);
+
+it("runs answer trials using compact agent calls, without returning a key to the performer", async () => {
+  const { repos, ctx, token, issue } = await setup();
+  const { version } = await rpc(token, "draft_system", { name: "Classify", goal: "Classify requests", tasks: [{ id: "route", title: "Route", failureRate: 0 }] });
+  const score = await rpc(token, "evaluate_system", { version });
+  const spec = { version, output: "route", name: "Labels", grader: "label", repetitions: 1,
+    cases: [{ input: "Charge dispute", expected: "Accounts" }], key: "test" };
+  await rpc(token, "register_benchmark", spec, true);
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", spec);
+  expect(info.source).toBe("agent");
+  const benchmark = info.id;
+  const range = { benchmark, start: 0, count: 1, maxCostMicros: info.maxCostMicros };
+  const { items } = await rpc(token, "launch_trials", range);
+  const performer = await issue("reader");
+  expect((await rpc(performer, "launch_trials", range)).items).toEqual(items);
+  const project = items[0].project;
+  const { work } = await rpc(performer, "work_project", { project, op: "claim", key: "take", readOnly: true });
+  expect(work.input).toBe("Charge dispute");
+  expect(JSON.stringify([work, info])).not.toContain("Accounts");
+  await rpc(performer, "work_project", { project, op: "report", key: "post", taskId: work.taskId, attempt: 1,
+    result: "Finances", success: true, costMicros: 20 });
+  const result = await rpc(token, "get_benchmark", { benchmark });
+  expect(result).toMatchObject({ complete: true, next: null, candidate: { passed: 0, executionFailures: 0 } });
+  expect(result).not.toHaveProperty("trials");
+  const all = await rpc(token, "get_benchmark", { benchmark, full: true });
+  expect(all.trials[0]).toMatchObject({ project, pass: false });
+  expect(JSON.stringify(all)).not.toMatch(/Accounts|Finances|dispute/);
+  const pair = await rpc(token, "register_benchmark", { ...spec, repetitions: 2, key: "pair" });
+  await createSwitchService(repos).saveSettings(ctx.workspaceId, { tokenLimits: { startsPerHour: 1 } });
+  const limited = await issue("one-start");
+  await rpc(limited, "launch_trials", { benchmark: pair.id, start: 0, count: 2, maxCostMicros: pair.maxCostMicros }, true);
+  expect((await rpc(token, "get_benchmark", { benchmark: pair.id })).started).toBe(0);
 }, 20_000);
 
 it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized batches", async () => {

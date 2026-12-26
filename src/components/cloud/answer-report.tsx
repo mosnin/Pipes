@@ -1,0 +1,129 @@
+"use client";
+
+import { useState } from "react";
+import type { BenchmarkResult } from "@/domain/cloud/benchmark";
+import { useAction, useCloud, useRecord } from "./data";
+import { Action, CloudLink, CloudTitle, cost, duration, Facts, Jump, Loading, Measures, Modes, Notice, percent, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
+
+type Arm = NonNullable<BenchmarkResult["candidate"]>;
+
+function Comparison({ result }: { result: BenchmarkResult }) {
+  if (!result.candidate) return null;
+  const { candidate, baseline, comparison, info } = result;
+  const rows: [string, (a: Arm) => string | number][] = [
+    ["Every repetition correct", (a) => a.consistent + " / " + info.cases],
+    ["95% Wilson interval", (a) => percent(a.passAll.lower) + " to " + percent(a.passAll.upper)],
+    ["Correct answers", (a) => a.passed + " / " + a.attempts],
+    ["Wrong answers", (a) => a.attempts - a.passed - a.executionFailures],
+    ["Failed or canceled", (a) => a.executionFailures],
+    ["P95 duration", (a) => duration(a.p95Ms)],
+    ["Total cost", (a) => cost(a.costMicros)],
+    ["Cost per correct answer", (a) => cost(a.costPerPassMicros)],
+    ["Measured task attempts", (a) => a.usage.receipts || "Unmetered"],
+    ["Input / cached / output tokens", (a) => a.usage.receipts
+      ? [a.usage.inputTokens, a.usage.cachedTokens ?? 0, a.usage.outputTokens].map((n) => n.toLocaleString("en-US")).join(" / ") : "Unmetered"]
+  ];
+  return <Section title="Answer quality">
+    <div className="cloud-table test-results"><table><thead><tr><th>Measure</th><th>Candidate</th>{baseline && <th>Baseline</th>}</tr></thead>
+      <tbody>{rows.map(([title, fn]) => <tr key={title}><td>{title}</td><td>{fn(candidate)}</td>{baseline && <td>{fn(baseline)}</td>}</tr>)}</tbody>
+    </table></div>
+    {comparison && <Quiet>Across {info.cases} cases, {comparison.gains} improved, {comparison.losses} regressed and {comparison.ties} were unchanged.
+      {" "}The paired change was {comparison.change > 0 ? "+" : ""}{percent(comparison.change)} (two-sided exact p = {Number(comparison.p.toPrecision(3))}).
+      {" "}Small tests can miss meaningful differences.</Quiet>}
+  </Section>;
+}
+
+function CaseGrid({ result }: { result: BenchmarkResult }) {
+  const [view, setView] = useState<"all" | "misses" | "losses">("all");
+  const { info, trials, candidate, baseline, complete } = result;
+  const cases = Array.from({ length: info.cases }, (_, i) => i).filter((i) => view === "all" ||
+    (candidate?.counts[i] !== info.repetitions && (view === "misses" || baseline?.counts[i] === info.repetitions)));
+  function cell(index: number, control: boolean) {
+    return <div className="trial-cells">{trials.filter((t) => t.index === index && t.baseline === control).map((t) => {
+      const label = t.pass === undefined ? t.state ?? "Pending" : t.pass ? "Pass" : t.state === "completed" ? "Miss" : t.state;
+      return t.project ? <CloudLink key={t.slot} href={"/projects/" + t.project} className="trial-link" data-outcome={t.pass === true ? "pass" : t.pass === false ? "miss" : "open"}
+        aria-label={"Case " + (index + 1) + ", " + (control ? "baseline" : "candidate") + ", repetition " + t.repetition + ", " + label}
+        title={"Project " + short(t.project) + " / " + cost(t.costMicros)}>{t.repetition} {label}</CloudLink>
+        : <span key={t.slot} className="trial-link">{t.repetition} Pending</span>;
+    })}</div>;
+  }
+  return <Section title={"Cases / " + cases.length} actions={complete && <Modes label="Cases" value={view} onSelect={setView}
+    choices={baseline ? [["all", "All"], ["misses", "Misses"], ["losses", "Regressions"]] : [["all", "All"], ["misses", "Misses"]]} />}>
+    {cases.length ? <div className="cloud-table test-results"><table><thead><tr><th>Case</th><th>Candidate</th>{info.baseline && <th>Baseline</th>}</tr></thead>
+      <tbody>{cases.map((i) => <tr key={i}><td>{i + 1}</td><td>{cell(i, false)}</td>{info.baseline && <td>{cell(i, true)}</td>}</tr>)}</tbody>
+    </table></div> : <Quiet>No cases match this filter.</Quiet>}
+    <Quiet>Open any trial to inspect its input, agent work and receipts. The answer key stays out of the report.</Quiet>
+  </Section>;
+}
+
+export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
+  const { guest } = useCloud();
+  const request = useRecord("benchmark", id);
+  const { busy, submit, error } = useAction();
+  const [confirm, setConfirm] = useState<number | null>(null);
+  const data = request.data;
+  if (!data) return <Loading error={request.error} retry={request.mutate} />;
+  const { info, candidate, complete, started, closed } = data;
+  const start = data.trials.findIndex((t) => !t.project);
+  const count = start < 0 ? 0 : Math.min(4, data.trials.slice(start).filter((t) => !t.project).length,
+    (data.trials.slice(start).find((t) => t.project)?.slot ?? info.trials) - start);
+  async function dispatch() {
+    if (confirm !== start || !count) return;
+    const result = await submit("trials", { batch: { benchmark: id, start, count, maxCostMicros: info.maxCostMicros } });
+    if (result) setConfirm(null);
+    void request.mutate().catch(() => undefined);
+  }
+  const version = (id: string) => <CloudLink href={"/systems?version=" + id} className="ref">{short(id)}</CloudLink>;
+  return <>
+    <CloudTitle title={info.name} subline={"Answer test / " + short(info.id) + " / " + info.cases + " cases / " + time(info.createdAt)}>
+      <Jump href="/evaluations?view=answers">All tests</Jump>
+      <Refresh run={() => void request.mutate()} />
+      {complete && <a className="cloud-action" download={"fabric1-answers-" + short(id) + ".json"}
+        href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2))}>Export JSON</a>}
+    </CloudTitle>
+    <Measures values={candidate ? [
+      ["Consistent cases", percent(candidate.passAll.estimate), info.repetitions === 1 ? "First answer correct" : "All " + info.repetitions + " repetitions correct"],
+      ["Correct answers", candidate.passed + "/" + candidate.attempts, "Candidate projects"],
+      ["Cost per correct answer", cost(candidate.costPerPassMicros), "Includes failed trials"],
+      ["Total spend", cost(data.costMicros), "Across all versions"]
+    ] : [
+      ["Launched", started + "/" + info.trials, "Projects"], ["Finished", closed, "Including stopped projects"],
+      ["Spent", cost(data.costMicros), cost(data.reserved) + " reserved"], ["Max cost", cost(info.maxCostMicros), "All versions and retries"]
+    ]} />
+    <div className="cloud-split">
+      <div>
+        {!complete && <Section title="Dispatch" actions={<Progress label="Completed trials" value={closed} total={info.trials} />}>
+          <div className="cloud-form cloud-pad">
+            <p>{count ? "Launch up to four projects at a time. All projects in this test share the registered spending ceiling."
+              : "All trials have started. Scores appear when every project finishes."}</p>
+            <p className="quiet">{guest ? "Simulated agents complete read tasks. You decide any approvals." :
+              "Connected workers or people can claim read tasks. A person must decide any approvals. Each project counts toward workspace usage."}</p>
+            {!!count && edit && <div className="cloud-actions">{confirm !== start ?
+              <Action primary disabled={!!busy} onClick={() => setConfirm(start)}>Launch {count} {count === 1 ? "project" : "projects"}</Action> : <>
+                <Action disabled={!!busy} onClick={() => setConfirm(null)}>Cancel</Action>
+                <Action primary disabled={!!busy} onClick={dispatch}>{busy ? "Launching…" : "Confirm launch"}</Action>
+              </>}{started > closed && <Jump href="/agents">Open queue</Jump>}</div>}
+            {!count && <div className="cloud-actions"><Jump href="/agents">Open queue</Jump></div>}
+            <Notice>{error}</Notice>
+          </div>
+        </Section>}
+        <Comparison result={data} />
+        <CaseGrid result={data} />
+      </div>
+      <aside className="cloud-panel">
+        <h2>Test conditions</h2>
+        <State value={complete ? "completed" : started ? "running" : "draft"} label={complete ? "Complete" : started ? "In progress" : "Registered"} />
+        <Facts values={[
+          ["Candidate", version(info.version)], ["Answer task", info.output],
+          ...(info.baseline ? [["Baseline", version(info.baseline)], ["Baseline task", info.baselineOutput]] as [string, React.ReactNode][] : []),
+          ["Registered by", guest ? "Sample workspace" : info.source === "user" ? "Person" : "Agent"],
+          ["Match", info.grader], ["Repetitions", info.repetitions], ["Max cost", cost(info.maxCostMicros)], ["Method", info.method]
+        ]} />
+        {info.grader === "number" && <p>Absolute tolerance {info.tolerance ?? 0}.</p>}
+        {guest && <p className="quiet">Sample workers use local rules. Costs and timings are illustrative.</p>}
+        <p className="quiet">Each case counts once. Every repetition must pass. Intervals assume independent cases. Use fresh cases to verify a revision.</p>
+        {complete && edit && <Jump href={"/systems?from=" + info.version}>Draft a revision</Jump>}
+      </aside>
+    </div>
+  </>;
+}

@@ -1,3 +1,4 @@
+import { assignment, benchmarkResult, observeTrial, prepareBenchmark, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
 import type { RequestBody } from "@/components/cloud/data";
 import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
@@ -35,10 +36,13 @@ function lookup<T>(rows: Map<string, T>, id: string) {
   return value;
 }
 const newest = <T>(rows: Map<string, T>) => Array.from(rows.values()).reverse();
-const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-", "").slice(0, 20);
+const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-", "");
 
 /** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
 export function createSample() {
+  const suites = new Map<string, Benchmark>();
+  const classifiers = new Map<string, (input: string) => string>();
+  let example: string | undefined;
   const versions = new Map<string, Version>();
   const reports = new Map<string, Report>();
   const projects = new Map<string, Project>();
@@ -82,11 +86,15 @@ export function createSample() {
     const event = { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: actor.id, actorType: actor.type, changes, state: p.state };
     log.set(p.id, [event, ...log.get(p.id) ?? []].slice(0, 120));
   }
-  function launch(id: string, input: string) {
+  function launch(id: string, input: string, trial?: Trial) {
     const v = version(id);
     if (v.state !== "published") throw new Error("Publish the version first.");
     const at = Date.now();
     const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan });
+    if (trial) {
+      p.trial = trial;
+      p.name = v.plan.name + " / Test " + (trial.slot + 1);
+    }
     record(p, person, [{ type: "started" }]);
     return projectInfo(p, v.plan, at);
   }
@@ -131,11 +139,57 @@ export function createSample() {
       const agent: Identity = { type: "agent", id: "sample-" + task.role };
       const job = execute(id, { op: "claim", taskId: task.id }, agent);
       if (!job.work) continue;
-      const result = (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
+      const result = classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
       execute(id, { op: "report", taskId: task.id, attempt: job.work.attempt, result,
         success: true, costMicros: Math.floor(task.costMicros * 0.6) }, agent);
     }
     return count;
+  }
+  function register(input: unknown) {
+    const spec = validateBenchmark(input);
+    const suite = prepareBenchmark(spec, { id: uid("bench"), source: "user", createdAt: Date.now() },
+      version(spec.version), spec.baseline ? version(spec.baseline) : undefined);
+    suites.set(suite.info.id, suite);
+    return suite.info;
+  }
+  function trials(benchmark: string, start: number, count: number, maxCostMicros: number) {
+    const { info, cases } = lookup(suites, benchmark);
+    if (maxCostMicros < info.maxCostMicros || count > 4 || count < 1 || start < 0 || start + count > info.trials) {
+      throw new Error("Check the test range and budget.");
+    }
+    const items = [];
+    for (let slot = start; slot < start + count; slot++) {
+      const previous = newest(projects).find((p) => p.trial?.benchmark === benchmark && p.trial.slot === slot);
+      const a = assignment(info, slot);
+      const p = previous ?? launch(a.version, cases[a.index].input, { benchmark, slot });
+      if (!previous) team(p.id);
+      items.push({ slot, project: p.id, state: project(p.id).state });
+    }
+    return { benchmark, items };
+  }
+  function exampleBenchmark() {
+    if (example) return example;
+    function classifier(name: string, instructions: string, classify: (s: string) => string) {
+      const plan = draft({ name, goal: "Route support tickets to Billing, Access or Support.",
+        tasks: [{ id: "route", role: "Triage", title: "Classify the request", instructions, failureRate: 0, costMicros: 1500 }] });
+      review(plan.id, "publish", test(plan.id, { trials: 96, seed: 31 }).id);
+      classifiers.set(plan.id, classify);
+      return plan.id;
+    }
+    const baseline = classifier("Keyword routing", "Route invoices to Billing and passwords to Access. Otherwise return Support.",
+      (s) => /invoice/i.test(s) ? "Billing" : /password/i.test(s) ? "Access" : "Support");
+    const version = classifier("Expanded routing", "Route invoices and charges to Billing. Route passwords and sign-in errors to Access. Otherwise return Support.",
+      (s) => /invoice|charg/i.test(s) ? "Billing" : /password|sign in/i.test(s) ? "Access" : "Support");
+    const info = register({ name: "Support routing accuracy", baseline, version, output: "route", baselineOutput: "route",
+      grader: "label", repetitions: 2, cases: [
+        { input: "My invoice shows the wrong tax", expected: "Billing" },
+        { input: "I was charged twice", expected: "Billing" },
+        { input: "I cannot sign in", expected: "Access" },
+        { input: "The charger is missing", expected: "Support" }
+      ] });
+    for (let slot = 0; slot < info.trials; slot += 4) trials(info.id, slot, 4, info.maxCostMicros);
+    example = info.id;
+    return info.id;
   }
   const first = draft(base);
   const grade = test(first.id, { trials: 256, seed: 42 });
@@ -145,13 +199,15 @@ export function createSample() {
   function snapshot(): Overview {
     return {
       workspace: { id: "demo", name: "Sample workspace", role: "Owner", plan: "Builder" },
-      window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).map((p) => projectInfo(p, version(p.version).plan, Date.now())),
+      window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
       reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
       workflows: [{ id: sampleSystemId, name: sampleSystem.name, updatedAt: new Date(first.createdAt).toISOString() }]
     };
   }
   function write(body: RequestBody): unknown {
     switch (body.action) {
+      case "register": return register(body.spec);
+      case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
       case "design": {
         const proposal = compose(body.intent, (body.intent.systems ?? []).map(version));
         const next = draft(proposal.plan);
@@ -177,14 +233,20 @@ export function createSample() {
     }
   }
   return {
-    team, snapshot,
+    team, snapshot, exampleBenchmark,
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
+      if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
+      if (q.has("benchmark")) {
+        const suite = lookup(suites, q.get("benchmark")!);
+        return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === suite.info.id)
+          .map((p) => observeTrial(p, version(p.version).plan, suite)));
+      }
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
       if (q.has("evidence")) {
         const v = version(q.get("evidence")!);
-        const rows = newest(projects).filter((p) => p.version === v.id && !["running", "paused"].includes(p.state))
+        const rows = newest(projects).filter((p) => !p.trial && p.version === v.id && !["running", "paused"].includes(p.state))
           .sort((a, b) => b.updatedAt - a.updatedAt);
         return measure(v, rows.slice(0, 150).map((p) => outcomeOf(p, v.plan)), v.evaluationId ? report(v.evaluationId) : undefined, rows.length > 150);
       }

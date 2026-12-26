@@ -1,5 +1,7 @@
 "use client";
 
+import { AnswerReport } from "./answer-report";
+import { AnswerTests, NewAnswerTest } from "./answer-tests";
 import { Outcomes } from "./outcomes";
 
 import { Select } from "@/components/ui/select";
@@ -21,9 +23,13 @@ export function EvaluationsView() {
   const result = useRecord("report", id);
   const version = useRecord("version", result.data?.version ?? "");
   const [query, setQuery] = useState("");
-  const [tab, setTab] = useState<"sim" | "observed">("sim");
+  const view = params.get("view");
+  const tab = view === "answers" || view === "observed" ? view : "sim";
+  const benchmark = params.get("benchmark");
   const data = workspace.data;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
+  if (benchmark) return <AnswerReport key={benchmark} id={benchmark} edit={canEdit(data.workspace.role)} />;
+  if (params.get("new") === "test") return <NewAnswerTest data={data} />;
   if (id) {
     if (!result.data || !version.data) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
     return <EvaluationDetails key={id} result={result.data} version={version.data} data={data} />;
@@ -33,16 +39,17 @@ export function EvaluationsView() {
   const list = data.workflows.filter((w) => w.name.toLowerCase().includes(query.toLowerCase()));
   const target = selected || data.versions[0]?.id;
   return <>
-    <CloudTitle title="Evaluations" subline="Compare system policies and replay completed workflow runs.">
+    <CloudTitle title="Evaluations" subline="Compare scheduling policies, grade answers and replay workflows.">
       <Jump href="/systems">Systems</Jump>
     </CloudTitle>
     <div className="cloud-bar">
-      <Modes label="Evidence" value={tab} onSelect={setTab} choices={[[ "sim", "Simulations" ], [ "observed", "Workflow replays" ]]} />
+      <Modes label="Evidence" value={tab} onSelect={(choice) => go("/evaluations" + (choice === "sim" ? "" : "?view=" + choice))}
+        choices={[[ "sim", "Simulations" ], ["answers", "Answer tests"], [ "observed", "Workflow replays" ]]}  />
       {tab === "sim" ? <label className="cloud-field"><Select size="sm" aria-label="Filter by version" value={selected}
         onValueChange={(choice) => go("/evaluations" + (choice ? "?version=" + choice : ""))}
-        options={[{ value: "", label: "All systems" }, ...data.versions.map((v) => ({ value: v.id, label: v.name + " / " + short(v.id) }))]} /></label> : <Filter value={query} change={setQuery} label="Filter workflows" />}
+        options={[{ value: "", label: "All systems" }, ...data.versions.map((v) => ({ value: v.id, label: v.name + " / " + short(v.id) }))]} /></label> : tab === "observed" && <Filter value={query} change={setQuery} label="Filter workflows" />}
     </div>
-    {tab === "sim" ? <div className="cloud-split">
+    {tab === "answers" ? <AnswerTests data={data} /> : tab === "sim" ? <div className="cloud-split">
       <div>
         {!entries.length ? <Quiet>There are no simulations for this selection.</Quiet> : <div className="cloud-table">
           <table><thead><tr><th>System version</th><th>Pass rate</th><th>95% lower bound</th><th>Estimated cost</th><th>Evaluated</th></tr></thead>
@@ -173,6 +180,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
               <p>Publishing permits authorized people and agents to start projects using this version and its pinned workflows.</p>
               <div className="cloud-actions"><Action onClick={() => setConfirm(false)}>Cancel</Action><Action primary disabled={!!busy} onClick={publish}>Confirm publication</Action></div>
             </> : <Action primary onClick={() => setConfirm(true)}>Publish this version</Action>)}
+          {version.state === "published" && <Jump href="/evaluations?view=answers">Test answers</Jump>}
           <Jump href={"/systems?from=" + version.id}>Edit as new version</Jump>
         </>}
         <Notice>{error}</Notice>

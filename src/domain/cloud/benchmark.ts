@@ -1,0 +1,185 @@
+import { z } from "zod";
+import { wilson } from "@/domain/evals/estimators";
+import { canonicalJson } from "@/domain/runs/version";
+import { attemptsFor, CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
+import { capacity, combineMeters, type Project } from "./runtime";
+import type { Version } from "./records";
+
+export const CASE_LIMIT = 64;
+export const TRIAL_LIMIT = 120;
+export const GRADER = "answer.v1";
+export const graders = ["text", "label", "number", "json"] as const;
+const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
+const task = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/);
+export const benchmarkSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  version, output: task, baseline: version.optional(), baselineOutput: task.optional(),
+  grader: z.enum(graders), tolerance: z.number().finite().min(0).optional(),
+  repetitions: z.number().int().min(1).max(5),
+  cases: z.array(z.strictObject({
+    input: z.string().trim().min(1).max(CLOUD_LIMITS.inputs),
+    expected: z.string().trim().min(1).max(CLOUD_LIMITS.result)
+  })).min(1).max(CASE_LIMIT)
+});
+export type BenchmarkSpec = z.infer<typeof benchmarkSchema>;
+export type BenchmarkInfo = Omit<BenchmarkSpec, "cases"> & {
+  id: string; createdAt: number; source: "user" | "agent"; cases: number;
+  trials: number; maxCostMicros: number; method: typeof GRADER;
+};
+export type Benchmark = { info: BenchmarkInfo; cases: BenchmarkSpec["cases"]; rev: 0 };
+type Rule = Pick<BenchmarkSpec, "grader" | "tolerance">;
+
+function numeric(text: string) {
+  if (!/^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$/.test(text)) return null;
+  const n = Number(text);
+  if (!Number.isFinite(n) || (Number.isInteger(n) && !Number.isSafeInteger(n))) return null;
+  if (n === 0 && /[1-9]/.test(text.split(/[eE]/)[0])) return null;
+  return n;
+}
+
+/** Compare parsed values, preserving array order. Reject ambiguous duplicate keys and deep trees. */
+function jsonValue(text: string) {
+  try {
+    const value: unknown = JSON.parse(text);
+    let keys = 0;
+    function check(x: unknown, depth = 0): boolean {
+      if (depth > 32) return false;
+      if (typeof x === "number") return Number.isFinite(x) && (!Number.isInteger(x) || Number.isSafeInteger(x));
+      if (typeof x !== "object" || x == null) return true;
+      if (!Array.isArray(x)) keys += Object.keys(x).length;
+      return Object.values(x).every((v) => check(v, depth + 1));
+    }
+    // Count colons outside strings before comparing to the surviving object keys.
+    if (!check(value) || (text.replace(/"(?:[^"\\]|\\.)*"/g, "").match(/:/g)?.length ?? 0) !== keys) return null;
+    return canonicalJson(value);
+  } catch { return null; }
+}
+
+export function matches(rule: Rule, actual: string, expected: string): boolean {
+  const a = actual.trim(), b = expected.trim();
+  if (!a || !b) return false;
+  switch (rule.grader) {
+    case "text": return a === b;
+    case "label": return a.normalize("NFC").toLowerCase() === b.normalize("NFC").toLowerCase();
+    case "json": {
+      const x = jsonValue(a);
+      return x !== null && x === jsonValue(b);
+    }
+    case "number": {
+      const x = numeric(a), y = numeric(b);
+      return x !== null && y !== null && Math.abs(x - y) <= (rule.tolerance ?? 0);
+    }
+  }
+}
+
+export function validateBenchmark(raw: unknown) {
+  const spec = parse(benchmarkSchema, raw);
+  if (spec.baseline === spec.version || Boolean(spec.baseline) !== Boolean(spec.baselineOutput))
+    invalid("Choose a different baseline version and select its output task.");
+  if (spec.grader !== "number" && spec.tolerance !== undefined) invalid("Only numeric answers take an absolute tolerance.");
+  if (new Set(spec.cases.map((c) => c.input)).size !== spec.cases.length) invalid("Use distinct inputs. Select repetitions to retry the same case.");
+  if (spec.cases.length * spec.repetitions * (spec.baseline ? 2 : 1) > TRIAL_LIMIT) invalid("Reduce repetitions or split the cases. One test can contain up to 120 projects.");
+  for (const [i, row] of spec.cases.entries()) {
+    if (!matches(spec, row.expected, row.expected)) invalid("Expected answer " + (i + 1) + " is invalid for this grading rule.");
+  }
+  return spec;
+}
+
+export function maximumCost(plan: Plan) {
+  return Math.min(plan.policy.budgetMicros, plan.tasks.reduce((n, t) => n + t.costMicros * attemptsFor(t, plan.policy), 0));
+}
+export const testable = (plan: Plan) => plan.tasks.every((t) => t.kind !== "workflow" && t.effect === "read") && plan.tasks.some((t) => t.kind === "agent");
+
+export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; createdAt: number; source: BenchmarkInfo["source"] }, candidate: Version, baseline?: Version): Benchmark {
+  const { cases, ...design } = spec;
+  function check(v: Version | undefined, id: string, output?: string) {
+    if (!v || v.id !== id || v.state !== "published" || !testable(v.plan))
+      invalid("Choose a published system with read-only agent tasks and optional human approvals.");
+    if (!v.plan.tasks.some((t) => t.id === output && t.kind === "agent")) invalid("Select the agent task that produces the answer.");
+    return maximumCost(v.plan);
+  }
+  const cost = check(candidate, spec.version, spec.output) + (spec.baseline ? check(baseline, spec.baseline, spec.baselineOutput) : 0);
+  const count = cases.length * spec.repetitions;
+  return { info: { ...design, ...context, method: GRADER, cases: cases.length, trials: count * (spec.baseline ? 2 : 1),
+    maxCostMicros: count * cost }, cases, rev: 0 };
+}
+
+/** Case order cycles on each repetition. Alternate which version gets the first slot. */
+export function assignment(info: BenchmarkInfo, slot: number) {
+  if (!Number.isInteger(slot) || slot < 0 || slot >= info.trials) invalid("Select a trial in this test.");
+  const pair = info.baseline ? Math.floor(slot / 2) : slot;
+  const baseline = !!info.baseline && (pair + slot) % 2 === 1;
+  return { slot, index: pair % info.cases, repetition: Math.floor(pair / info.cases) + 1, baseline,
+    version: baseline ? info.baseline! : info.version, output: baseline ? info.baselineOutput! : info.output };
+}
+
+export type Trial = { benchmark: string; slot: number };
+export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
+  const { slot } = p.trial!;
+  const completed = p.state === "completed", closed = completed || p.state === "failed" || p.state === "canceled";
+  let pass = false;
+  if (completed) {
+    if (!suite || p.trial!.benchmark !== suite.info.id) invalid("Missing grading rule.");
+    const { version, index, output } = assignment(suite.info, slot);
+    const row = suite.cases[index];
+    if (p.version !== version || p.input !== row.input) invalid("The project does not match its registered case.");
+    pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
+  }
+  const usage = combineMeters(...Object.values(p.work).map((w) => w.usage));
+  const cost = capacity(p, plan);
+  return { slot, project: p.id, state: p.state, closed, costMicros: cost.spent, reserved: cost.reserved,
+    elapsedMs: Math.max(0, (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt),
+    ...(usage.receipts ? { usage } : {}),
+    ...(closed ? { pass } : {}) };
+}
+export type Observation = ReturnType<typeof observeTrial>;
+
+/** Exact two-sided sign test on discordant case pairs. No independence assumption between repeats. */
+export function pairedTail(gains: number, losses: number) {
+  const count = gains + losses;
+  let term = 0.5 ** count, sum = term;
+  for (let i = 1; i <= Math.min(gains, losses); i++) {
+    term *= (count - i + 1) / i;
+    sum += term;
+  }
+  return Math.min(1, 2 * sum);
+}
+
+export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]) {
+  const seen = new Map(observations.map((o) => [o.slot, o]));
+  const closed = observations.filter((o) => o.closed).length;
+  const complete = closed === info.trials && seen.size === closed;
+  const trials = Array.from({ length: info.trials }, (_, slot) => {
+    const o = seen.get(slot);
+    const { index, baseline, repetition } = assignment(info, slot);
+    return { slot, index, baseline, repetition, state: o?.state, project: o?.project, costMicros: o?.costMicros,
+      ...(complete ? { pass: o?.pass } : {}) };
+  });
+  function arm(baseline: boolean) {
+    const results = trials.filter((t) => t.baseline === baseline);
+    const rows = results.map((t) => seen.get(t.slot)!);
+    const counts = Array<number>(info.cases).fill(0);
+    let passed = 0;
+    for (const trial of results) if (trial.pass) { counts[trial.index]++; passed++; }
+    const consistent = counts.filter((n) => n === info.repetitions).length;
+    const times = rows.map((o) => o.elapsedMs).sort((a, b) => a - b);
+    const costMicros = rows.reduce((n, o) => n + o.costMicros, 0);
+    return { attempts: results.length, passed, consistent, passAll: wilson(consistent, info.cases), counts,
+      p95Ms: times[Math.ceil(times.length * 0.95) - 1], costMicros,
+      costPerPassMicros: passed ? Math.round(costMicros / passed) : null,
+      usage: combineMeters(...rows.map((r) => r.usage)),
+      executionFailures: rows.filter((r) => r.state !== "completed").length };
+  }
+  const candidate = complete ? arm(false) : null;
+  const baseline = complete && info.baseline ? arm(true) : null;
+  let comparison = null;
+  if (candidate && baseline) {
+    const differences = candidate.counts.map((n, i) => Number(n === info.repetitions) - Number(baseline.counts[i] === info.repetitions));
+    const gains = differences.filter((d) => d > 0).length;
+    const losses = differences.filter((d) => d < 0).length;
+    comparison = { gains, losses, ties: info.cases - gains - losses, change: (gains - losses) / info.cases, p: pairedTail(gains, losses) };
+  }
+  return { info, trials, candidate, baseline, comparison, complete, started: seen.size, closed,
+    costMicros: observations.reduce((n, o) => n + o.costMicros, 0), reserved: observations.reduce((n, o) => n + o.reserved, 0) };
+}
+export type BenchmarkResult = ReturnType<typeof benchmarkResult>;

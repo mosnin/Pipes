@@ -78,14 +78,17 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         if (auth.ctx.actorType === "agent" && WRITE_TOOLS.has(tool.name)) {
           const limits = (await createSwitchService(auth.repositories).settings(auth.ctx.workspaceId)).tokenLimits;
           const now = new Date().toISOString();
-          const writes = await auth.repositories.rateLimits.consume({ bucket: `mcp:w:${auth.ctx.actorId}`, windowSeconds: 60, limit: limits.writesPerMinute, now });
+          // A bounded range is still one launch and one write per slot.
+          const count = params?.arguments?.count;
+          const units = tool.name === "launch_trials" && Number.isSafeInteger(count) && count >= 1 && count <= 4 ? Number(count) : 1;
+          const writes = await auth.repositories.rateLimits.consume({ bucket: `mcp:w:${auth.ctx.actorId}`, windowSeconds: 60, limit: limits.writesPerMinute, now, units });
           if (!writes.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.writesPerMinute} run changes a minute. Try again in ${writes.retryAfterSeconds}s.`, 429, { retryAfterSeconds: writes.retryAfterSeconds });
           if (tool.name === "design_system" || tool.name === "evaluate_system" || tool.name === "refine_system") {
             const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now });
             if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429, { retryAfterSeconds: sims.retryAfterSeconds });
           }
-          if (tool.name === "start_run" || tool.name === "start_loop_run" || tool.name === "launch_project") {
-            const starts = await auth.repositories.rateLimits.consume({ bucket: `mcp:s:${auth.ctx.actorId}`, windowSeconds: 3600, limit: limits.startsPerHour, now });
+          if (tool.name === "start_run" || tool.name === "start_loop_run" || tool.name === "launch_project" || tool.name === "launch_trials") {
+            const starts = await auth.repositories.rateLimits.consume({ bucket: `mcp:s:${auth.ctx.actorId}`, windowSeconds: 3600, limit: limits.startsPerHour, now, units });
             if (!starts.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.startsPerHour} runs an hour.`, 429, { retryAfterSeconds: starts.retryAfterSeconds });
           }
         }

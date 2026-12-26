@@ -6,6 +6,8 @@ import { RUN_KIND, runSummaryRow } from "@/domain/runs/service";
 import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
+import { observeTrial, type Benchmark, type Trial } from "./benchmark";
+import { BENCHMARK_KIND, TRIAL_KIND, TRIAL_SUMMARY } from "./kinds";
 import { outcomeOf } from "./evidence";
 import { OUTCOME_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import { projectEvent, workflowEvent } from "./events";
@@ -33,7 +35,7 @@ const transitions = (ctx: AppContext, p: Project, changes: Change[]) => ({
 export type QueueEntry = { id: string; rev: number; roles: string[]; readRoles?: string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
-function summaries(ctx: AppContext, p: Project, plan: Plan) {
+function summaries(ctx: AppContext, p: Project, plan: Plan, suite?: Benchmark) {
   const info = projectInfo(p, plan, p.updatedAt);
   const base = { id: p.id, workspaceId: ctx.workspaceId };
   const items: ReviewEntry["items"] = plan.tasks.flatMap((t): ReviewEntry["items"] => {
@@ -48,8 +50,10 @@ function summaries(ctx: AppContext, p: Project, plan: Plan) {
   const readRoles = [...new Set(eligible.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
   const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
   return [
-    ...(open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
-    { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
+    ...(p.trial ? [{ ...base, kind: TRIAL_KIND, refId: p.trial.benchmark, data: observeTrial(p, plan, suite) }]
+      : open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
+    p.trial ? { ...base, kind: TRIAL_SUMMARY, refId: open ? "open" : "closed", data: info }
+      : { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : roles.length ? "ready" : "waiting",
@@ -70,9 +74,11 @@ export function projects(runtime: Runtime) {
   const get = (ctx: AppContext, id: string) => read<Project>(repos, ctx, PROJECT_KIND, id);
   const getVersion = (ctx: AppContext, key: string) => read<Version>(repos, ctx, RELEASE_KIND, key);
 
-  async function start(ctx: AppContext, version: string, input: string, key: string) {
+  async function start(ctx: AppContext, version: string, input: string, key: string, trial?: Trial) {
     authorize(ctx, "runs.operate", "runs:write");
-    const id = await uniqueId("prj", [ctx.workspaceId, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
+    // Trial identity is shared between dispatchers. Two workers may race a slot, never start it twice.
+    const id = await uniqueId("prj", trial ? [ctx.workspaceId, "trial", trial.benchmark, trial.slot]
+      : [ctx.workspaceId, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
     const release = await getVersion(ctx, version);
     const initial = parse(inputSchema, input);
     checkSharedText(initial);
@@ -90,6 +96,10 @@ export function projects(runtime: Runtime) {
     const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
     if (!quota.allowed) throw new RunError("quota_exceeded", quota.reason ?? "Run quota reached.");
     const p = startProject({ id, version, input: initial }, context(ctx, release.plan, now()));
+    if (trial) {
+      p.trial = trial;
+      p.name = release.plan.name + " / Test " + (trial.slot + 1);
+    }
     const started = [{ type: "started" }];
     const saved = await repos.documents.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
@@ -151,9 +161,10 @@ export function projects(runtime: Runtime) {
       const ack: Receipt = { digest, change, rev: p.rev };
       const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0]) => {
         if (new TextEncoder().encode(JSON.stringify(p)).length > 850_000) invalid("Shorten the result and return a reference to the full artifact.");
+        const suite = p.trial && p.state === "completed" ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
         const saved = await repos.documents.commit({
           put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: p.version, expectedRev: before.rev, data: p },
-          inserts: [...inserts, ...summaries(ctx, p, plan), transitions(ctx, p, changes), { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: id, data: ack }],
+          inserts: [...inserts, ...summaries(ctx, p, plan, suite), transitions(ctx, p, changes), { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: id, data: ack }],
           events: [projectEvent(p, plan, changes), ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
         });
         return saved.ok;
