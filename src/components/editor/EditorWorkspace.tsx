@@ -19,8 +19,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, PlayCircle, Route, Target } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Chord, CheckRow, Fact, ObjectRow, Quiet, SectionLabel, StatusPill, ToolButton, ToolbarRule, severityTone, type Tone } from "@/components/editor/editor-ui";
-import { validateSystem } from "@/domain/validation";
-import { simulateSystem } from "@/domain/simulation";
+import { validateGraph } from "@/domain/validation";
+import { traceRoute } from "@/domain/simulation";
+import { graphOf, inspectPaths } from "@/domain/simulation/paths";
+import { PathInspector } from "./path-review";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { WorkflowSteps, WorkflowViewTabs, type WorkflowView } from "@/components/editor/workspace-view";
 import { clientRuntimeFlags } from "@/lib/env/client";
@@ -29,7 +31,7 @@ import { EditorErrorBoundary } from "@/components/editor/EditorErrorBoundary";
 import { type InsertContext, groupByCategory, nodeLibraryCatalog, rankLibraryEntries } from "@/domain/templates/node_library";
 import { computeCompatibilityHint, createDefaultNodeDefinition, summarizeContract, type ContractType, type FieldContract, type NodeDefinition, validateNodeDefinition } from "@/components/editor/node_definition";
 import { autoArrange, collapseAwareGraph, computeSubsystemBoundary, createSubsystemFromSelection, type LayoutPreset, type Subsystem } from "@/components/editor/structure_model";
-import { presentPipes, summarizeTrace, traceEdgesFromSteps, type PipeRouteKind, type PipeSemantics } from "@/components/editor/pipe_semantics";
+import { presentPipes, summarizeTrace, type PipeRouteKind, type PipeSemantics } from "@/components/editor/pipe_semantics";
 import type { ConnectionsState } from "@/components/editor/AgentStepPanel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSystemDesign } from "@/components/editor/design_sync";
@@ -349,15 +351,19 @@ function EditorWorkspaceView({ systemId, data, reload, assistant }: { assistant?
     return paletteGrouped ? groupByCategory(ranked).flatMap((group) => group.entries) : ranked;
   }, [favorites, insertContext, paletteGrouped, paletteQuery, recents]);
 
-  const validationReport = useMemo(() => validateSystem({ id: systemId, workspaceId: "wks", name: data?.system.name ?? "", description: data?.system.description ?? "", createdBy: "usr", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), nodeIds: nodes.map((n) => n.id), portIds: nodes.flatMap((n) => n.portIds), pipeIds: pipes.map((p) => p.id), groupIds: [], annotationIds: [], commentIds: data?.comments.map((c) => c.id) ?? [], assetIds: [], snippetIds: [], subsystemNodeIds: [] }, nodes as never, nodes.flatMap((n) => [{ id: n.portIds[0], nodeId: n.id, key: "in", label: "in", direction: "input", dataType: "any", required: false }, { id: n.portIds[1], nodeId: n.id, key: "out", label: "out", direction: "output", dataType: "any", required: false }]), pipes as never), [data?.comments, data?.system.description, data?.system.name, nodes, pipes, systemId]);
+  const validationReport = useMemo(() => validateGraph(systemId, nodes, pipes), [nodes, pipes, systemId]);
   useEffect(() => {
     if (nodes.length > 60 || pipes.length > 120) trackSignal("validation_slow", { nodeCount: nodes.length, pipeCount: pipes.length });
   }, [nodes.length, pipes.length, trackSignal]);
 
-  const sim = useMemo(() => simulateSystem({ id: systemId, workspaceId: "wks", name: data?.system.name ?? "", description: data?.system.description ?? "", createdBy: "usr", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), nodeIds: nodes.map((n) => n.id), portIds: nodes.flatMap((n) => n.portIds), pipeIds: pipes.map((p) => p.id), groupIds: [], annotationIds: [], commentIds: [], assetIds: [], snippetIds: [], subsystemNodeIds: [] }, nodes as never, nodes.flatMap((n) => [{ id: n.portIds[0], nodeId: n.id, key: "in", label: "in", direction: "input", dataType: "any", required: false }, { id: n.portIds[1], nodeId: n.id, key: "out", label: "out", direction: "output", dataType: "any", required: false }]), pipes as never, { decision: "primary" }), [data?.system.description, data?.system.name, nodes, pipes, systemId]);
-  const tracedEdgeIds = useMemo(() => traceEdgesFromSteps(sim.steps, pipes), [pipes, sim.steps]);
+  const [chosenPath, selectPath] = useState<string>();
+  const [priorityPipe, prioritize] = useState<string>();
+  const pathReview = useMemo(() => mode === "simulation" ? inspectPaths(nodes, pipes, priorityPipe) : null, [mode, nodes, pipes, priorityPipe]);
+  const activePath = pathReview?.examples.find((route) => route.through === chosenPath);
+  const sim = useMemo(() => traceRoute(systemId, graphOf(nodes, pipes), { decision: "primary" }, activePath), [nodes, pipes, systemId, activePath]);
+  const tracedEdgeIds = sim.pipeIds;
   const invalidPipeIds = useMemo(() => validationReport.issues.filter((issue) => issue.pipeId && issue.severity === "error").map((issue) => issue.pipeId as string), [validationReport.issues]);
-  const traceSummary = useMemo(() => summarizeTrace(sim.steps, pipes, pipeSemantics), [pipeSemantics, pipes, sim.steps]);
+  const traceSummary = useMemo(() => summarizeTrace(sim.steps, pipes, pipeSemantics, sim.pipeIds), [pipeSemantics, pipes, sim]);
   const presentedEdges = useMemo(
     () => presentPipes({ baseEdges: flowView.flowEdges, pipes, selectedEdgeIds, tracedEdgeIds, invalidEdgeIds: invalidPipeIds, focusNodeId: routeFocusMode ? selectedNodeId : undefined, semantics: pipeSemantics, nodeDefinitions }).map((edge) => {
       // The canvas paints edges from tokens; it reads the signal from `data.tone`.
@@ -1107,18 +1113,30 @@ function EditorWorkspaceView({ systemId, data, reload, assistant }: { assistant?
                   <Fact label="Pipes traversed">{tracedEdgeIds.length}</Fact>
                 </div>
                 <div className="flex flex-col gap-1.5">
+                  {pathReview && <PathInspector review={pathReview} trace={sim} nodes={nodes} pipes={pipes}
+                    selection={activePath?.through} choose={(walk) => selectPath(walk?.through)} focus={(id) => { prioritize(id); selectPath(id); }}
+                    show={(id) => {
+                      setTableSelection(id);
+                      setSelectedNodeIds([id]);
+                      setSelectedEdgeIds([]);
+                      setInspectorTab("overview");
+                      setFrameRequest((n) => n + 1);
+                      setMode("design");
+                    }} />}
+                </div>
+                {traceSummary.branchDecisions.length > 0 && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Branch decisions</SectionLabel>
-                  {traceSummary.branchDecisions.length === 0 ? <Quiet>No labelled branches in this run.</Quiet> : traceSummary.branchDecisions.map((item) => <p key={item} className="t-mono-micro text-ink-2">{item}</p>)}
-                </div>
-                <div className="flex flex-col gap-1.5">
+                  {traceSummary.branchDecisions.map((item, i) => <p key={i} className="t-caption text-ink-2">{item}</p>)}
+                </div>}
+                {traceSummary.loopSummaries.length > 0 && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Loops</SectionLabel>
-                  {traceSummary.loopSummaries.length === 0 ? <Quiet>No loop revisits detected.</Quiet> : traceSummary.loopSummaries.map((item) => <p key={item} className="t-caption text-ink-2">{item}</p>)}
-                </div>
-                <div className="flex flex-col gap-1.5">
+                  {traceSummary.loopSummaries.map((item, i) => <p key={i} className="t-caption text-ink-2">{item}</p>)}
+                </div>}
+                {(traceSummary.blocked.length > 0 || invalidPipeIds.length > 0) && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Blocked or invalid routes</SectionLabel>
-                  {traceSummary.blocked.length === 0 ? <Quiet>Nothing blocked the trace.</Quiet> : traceSummary.blocked.map((item) => <p key={item} className="t-caption text-critical-text">{item}</p>)}
-                  {invalidPipeIds.length > 0 ? <p className="t-caption text-ink-2">Validation errors on pipes <span className="t-mono-micro">{invalidPipeIds.join(", ")}</span></p> : null}
-                </div>
+                  {traceSummary.blocked.map((item, i) => <p key={i} className="t-caption text-critical-text">{item}</p>)}
+                  {invalidPipeIds.length > 0 && <p className="t-caption text-ink-2">Validation errors on pipes <span className="t-mono-micro">{invalidPipeIds.join(", ")}</span></p>}
+                </div>}
               </div>
             ) : null}
 

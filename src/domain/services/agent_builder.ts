@@ -5,7 +5,7 @@ import { presetFor } from "@/domain/agent_builder/presets";
 import { assertCan } from "@/domain/permissions";
 import { getAgentStreamingProvider } from "@/lib/ai/agent_stream";
 import { AccessService, EntitlementService, GraphService, SchemaExportService, VersionService } from "@/domain/services/bounded";
-import { validateSystem } from "@/domain/validation";
+import { validateGraph } from "@/domain/validation";
 import { AgentToolService } from "@/domain/services/agent_tools";
 import { PlanRevisionSchema, ProposalBatchSchema, RoleActivitySchema, RunStageSchema, type RunStage } from "@/domain/agent_builder/staged";
 import { getSkillDefinition, isSkillAllowedForRole } from "@/domain/services/agent_skills";
@@ -38,13 +38,6 @@ export class ModalReadyAgentRuntime implements AgentRuntime {
   async executeRun(input: { service: AgentRunService; ctx: AppContext; runId: string; message: string; systemName?: string; systemDescription?: string; onEvent?: (event: RunEvent) => Promise<void> }) {
     return this.inline.executeRun(input);
   }
-}
-
-function buildPorts(bundle: Awaited<ReturnType<RepositorySet["systems"]["getBundle"]>>) {
-  return bundle.nodes.flatMap((node) => [
-    node.portIds[0] ? { id: node.portIds[0], nodeId: node.id, key: "in", label: "in", direction: "input", dataType: "any", required: false } : null,
-    node.portIds[1] ? { id: node.portIds[1], nodeId: node.id, key: "out", label: "out", direction: "output", dataType: "any", required: false } : null
-  ].filter(Boolean)) as any[];
 }
 
 export class AgentRunService {
@@ -393,7 +386,7 @@ export class AgentRunService {
 
     await this.applyPayloadThroughTrustedPath(ctx, proposal.payload, proposal.targetSystemId);
     const bundle = await this.repos.systems.getBundle(proposal.targetSystemId);
-    const report = validateSystem(bundle.system as never, bundle.nodes as never, buildPorts(bundle) as never, bundle.pipes as never);
+    const report = validateGraph(bundle.system.id, bundle.nodes, bundle.pipes);
     await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, status: "applied", appliedAt: now() });
     await this.repos.agentBuilder.addAppliedAction({ proposalId: proposal.id, runId: proposal.runId, sessionId: proposal.sessionId, workspaceId: proposal.workspaceId, targetSystemId: proposal.targetSystemId, actionType: proposal.actionType, appliedAt: now(), validationIssueCount: report.issues.length, versionCheckpointId });
     return { ...proposal, status: "applied" as const, appliedAt: now() };

@@ -13,7 +13,7 @@ import { getEmailService } from "@/lib/email";
 import { EMAIL_UNVERIFIED, INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, normalizeEmail, type InviteAcceptor } from "@/lib/invites/accept";
 import { getAiService } from "@/lib/ai";
 import { starterTemplates } from "@/domain/templates/catalog";
-import { validateSystem } from "@/domain/validation";
+import { validateGraph } from "@/domain/validation";
 import { hashAgentToken, issueAgentTokenSecret, parseCapabilityList, type AgentCapability } from "@/lib/protocol/tokens";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { canAccessAdmin } from "@/lib/admin/access";
@@ -481,7 +481,7 @@ export class AiGenerationService {
       skipped.push({ id: c.id, reason: `Unsupported action ${c.action}` });
     }
     const b = await this.systems.getBundle(ctx, systemId);
-    const validation = validateSystem({ id: b.system.id, workspaceId: b.system.workspaceId, name: b.system.name, description: b.system.description, createdBy: b.system.createdBy, createdAt: b.system.createdAt, updatedAt: b.system.updatedAt, nodeIds: b.nodes.map((n) => n.id), portIds: b.nodes.flatMap((n) => n.portIds), pipeIds: b.pipes.map((p) => p.id), groupIds: [], annotationIds: [], commentIds: b.comments.map((c) => c.id), assetIds: [], snippetIds: [], subsystemNodeIds: [] } as never, b.nodes as never, [] as never, b.pipes as never);
+    const validation = validateGraph(b.system.id, b.nodes, b.pipes);
     if (selected.length !== changes.length) await this.signals.track(ctx, "ai_edit_partially_applied", { systemId, selected: selected.length, total: changes.length, skipped: skipped.length });
     return { validation, appliedChangeIds: selected.map((c: any) => c.id), skipped };
   }

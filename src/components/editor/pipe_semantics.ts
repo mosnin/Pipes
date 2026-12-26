@@ -78,7 +78,7 @@ export function traceEdgesFromSteps(steps: Array<{ nodeId: string }>, pipes: Gra
   return ids;
 }
 
-export function summarizeTrace(steps: Array<{ nodeId: string; summary: string }>, pipes: GraphPipe[], semantics: Record<string, PipeSemantics>): { branchDecisions: string[]; loopSummaries: string[]; blocked: string[] } {
+export function summarizeTrace(steps: Array<{ nodeId: string; summary: string }>, pipes: GraphPipe[], semantics: Record<string, PipeSemantics>, tracedPipeIds?: string[]): { branchDecisions: string[]; loopSummaries: string[]; blocked: string[] } {
   const branchDecisions: string[] = [];
   const loopSummaries: string[] = [];
   const blocked: string[] = [];
@@ -89,7 +89,8 @@ export function summarizeTrace(steps: Array<{ nodeId: string; summary: string }>
     if ((visits.get(step.nodeId) ?? 0) > 1) loopSummaries.push(`Looped through node ${step.nodeId} (${visits.get(step.nodeId)} visits)`);
     const next = steps[i + 1];
     if (!next) continue;
-    const pipe = pipes.find((item) => item.fromNodeId === step.nodeId && item.toNodeId === next.nodeId);
+    const pipe = pipes.find((item) => item.fromNodeId === step.nodeId && item.toNodeId === next.nodeId &&
+      (!tracedPipeIds || item.id === tracedPipeIds[i]));
     if (!pipe) {
       blocked.push(`No pipe found between ${step.nodeId} and ${next.nodeId}`);
       continue;

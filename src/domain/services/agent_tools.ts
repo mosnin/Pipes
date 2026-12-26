@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { starterTemplates } from "@/domain/templates/catalog";
 import { nodeLibraryCatalog } from "@/domain/templates/node_library";
-import { validateSystem } from "@/domain/validation";
-import { simulateSystem } from "@/domain/simulation";
+import { validateGraph } from "@/domain/validation";
+import { describePaths, graphOf, inspectPaths } from "@/domain/simulation/paths";
+import { traceRoute } from "@/domain/simulation";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { requireSystemInWorkspace } from "@/domain/services/object_access";
 
@@ -44,19 +45,14 @@ export class AgentToolService {
     if (toolName === "get_node_type_details") return nodeLibraryCatalog.find((n) => n.nodeType === input.nodeTypeId) ?? null;
     if (toolName === "get_validation_report") {
       const bundle = await this.repos.systems.getBundle(systemId);
-      const ports = bundle.nodes.flatMap((node) => [
-        node.portIds[0] ? { id: node.portIds[0], nodeId: node.id, key: "in", label: "in", direction: "input", dataType: "any", required: false } : null,
-        node.portIds[1] ? { id: node.portIds[1], nodeId: node.id, key: "out", label: "out", direction: "output", dataType: "any", required: false } : null
-      ].filter(Boolean)) as any[];
-      return validateSystem(bundle.system as never, bundle.nodes as never, ports as never, bundle.pipes as never);
+      const validation = validateGraph(bundle.system.id, bundle.nodes, bundle.pipes);
+      if (!input.paths && !input.pipe) return validation;
+      const pipe = typeof input.pipe === "string" ? input.pipe : undefined;
+      return { ...validation, paths: describePaths(inspectPaths(bundle.nodes, bundle.pipes, pipe), pipe) };
     }
     if (toolName === "run_simulation_summary") {
       const bundle = await this.repos.systems.getBundle(systemId);
-      const ports = bundle.nodes.flatMap((node) => [
-        node.portIds[0] ? { id: node.portIds[0], nodeId: node.id, key: "in", label: "in", direction: "input", dataType: "any", required: false } : null,
-        node.portIds[1] ? { id: node.portIds[1], nodeId: node.id, key: "out", label: "out", direction: "output", dataType: "any", required: false } : null
-      ].filter(Boolean)) as any[];
-      return simulateSystem(bundle.system as never, bundle.nodes as never, ports as never, bundle.pipes as never, {});
+      return traceRoute(systemId, graphOf(bundle.nodes, bundle.pipes), {});
     }
     return { ok: true, note: "tool acknowledged" };
   }

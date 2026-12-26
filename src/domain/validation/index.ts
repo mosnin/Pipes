@@ -1,178 +1,90 @@
-import type { Pipe, Port, System, ValidationIssue, ValidationReport, Node } from "@/domain/pipes_schema_v1/schema";
+import type { Pipe, Port, ValidationIssue, ValidationReport } from "@/domain/pipes_schema_v1/schema";
+import { breadth, graphOf, loopGroups } from "@/domain/simulation/paths";
+import type { SnapshotNode } from "@/domain/runs/types";
 
 export type ValidationSeverity = "info" | "warning" | "error";
+type Step = SnapshotNode & { portIds: string[] };
+type Scoped = Step & { systemId: string };
+const start = new Set(["Input", "Trigger", "Schedule"]);
+const end = new Set(["Output", "Monitor"]);
+const note = new Set(["Annotation", "Reference"]);
 
-function issue(systemId: string, data: Omit<ValidationIssue, "id" | "systemId">): ValidationIssue {
-  return {
-    id: `issue_${Math.random().toString(36).slice(2, 9)}`,
-    systemId,
-    ...data
-  };
+/** Repository bundles store ordered port IDs. Imported documents with explicit contracts use validateSystem instead. */
+export function portsForSteps(nodes: Step[]): Port[] {
+  return nodes.flatMap((node) => node.portIds.map((id, i): Port => {
+    const output = id.endsWith("_out") || (!id.endsWith("_in") && (i !== 0 || (node.portIds.length === 1 && start.has(node.type))));
+    const key = output ? "out" : "in";
+    return { id, nodeId: node.id, label: key, key, direction: output ? "output" : "input", required: false, dataType: "any" };
+  }));
 }
 
-export function validateSystem(system: System, nodes: Node[], ports: Port[], pipes: Pipe[]): ValidationReport {
+export function validateGraph(systemId: string, nodes: Step[], pipes: Pipe[]) {
+  return validateSystem({ id: systemId }, nodes.map((n) => ({ ...n, systemId })), portsForSteps(nodes), pipes);
+}
+
+/** Validate the authored port contract. Reachability from the runtime's chosen entry is also available via inspectPaths. */
+export function validateSystem(system: { id: string }, nodes: Scoped[], ports: Port[], pipes: Pipe[]): ValidationReport {
+  const systemId = system.id;
   const issues: ValidationIssue[] = [];
-
-  const systemNodes = nodes.filter((node) => node.systemId === system.id);
-  const portMap = new Map(ports.map((port) => [port.id, port]));
-
-  for (const node of systemNodes) {
-    const nodePorts = ports.filter((port) => port.nodeId === node.id);
-    const hasInput = nodePorts.some((port) => port.direction === "input");
-    const hasOutput = nodePorts.some((port) => port.direction === "output");
-
-    if (!hasInput && node.type !== "Input" && node.type !== "Trigger") {
-      issues.push(
-        issue(system.id, {
-          severity: "warning",
-          code: "missing_required_inputs",
-          message: `${node.title} has no input ports.`,
-          nodeId: node.id
-        })
-      );
+  function add(severity: ValidationSeverity, code: string, message: string, subject: { nodeId?: string; pipeId?: string }) {
+    issues.push({ id: [systemId, code, subject.nodeId ?? subject.pipeId].join("_"), systemId, severity, code, message, ...subject });
+  }
+  const all = nodes.filter((node) => node.systemId === systemId);
+  const steps = all.filter((node) => !note.has(node.type));
+  const byNode = new Map(all.map((n) => [n.id, [] as Port[]]));
+  const byPort = new Map<string, Port>();
+  for (const port of ports) {
+    if (!byNode.has(port.nodeId)) continue;
+    byNode.get(port.nodeId)!.push(port);
+    byPort.set(port.id, port);
+  }
+  const linked = new Set<string>();
+  const edges = [];
+  for (const pipe of pipes) {
+    if (pipe.systemId !== systemId) continue;
+    const from = byPort.get(pipe.fromPortId);
+    const to = byPort.get(pipe.toPortId);
+    const item = { pipeId: pipe.id };
+    if (!from || !to) {
+      add("error", "missing_endpoint", "This pipe has a missing port.", item);
+      continue;
     }
-
-    if (!hasOutput && node.type !== "Output" && node.type !== "Monitor") {
-      issues.push(
-        issue(system.id, {
-          severity: "warning",
-          code: "missing_outputs",
-          message: `${node.title} has no output ports.`,
-          nodeId: node.id
-        })
-      );
+    linked.add(from.nodeId);
+    linked.add(to.nodeId);
+    edges.push({ id: pipe.id, fromNodeId: from.nodeId, toNodeId: to.nodeId });
+    if (from.direction !== "output" || to.direction !== "input") {
+      add("error", "incompatible_port_direction", "Pipe direction must connect output to input.", item);
+    }
+    if (from.dataType !== "any" && to.dataType !== "any" && from.dataType !== to.dataType) {
+      add("error", "incompatible_port_types", `Pipe ${pipe.id} connects incompatible data types (${from.dataType} → ${to.dataType}).`, item);
     }
   }
-
-  const connectedNodeIds = new Set<string>();
-
-  for (const p of pipes) {
-    const fromPort = portMap.get(p.fromPortId);
-    const toPort = portMap.get(p.toPortId);
-
-    if (!fromPort || !toPort) continue;
-
-    connectedNodeIds.add(fromPort.nodeId);
-    connectedNodeIds.add(toPort.nodeId);
-
-    if (fromPort.direction !== "output" || toPort.direction !== "input") {
-      issues.push(
-        issue(system.id, {
-          severity: "error",
-          code: "incompatible_port_direction",
-          message: "Pipe direction must connect output to input.",
-          pipeId: p.id
-        })
-      );
+  const graph = graphOf(all, edges);
+  const roots = steps.filter((n) => start.has(n.type)).map((n) => n.id);
+  const seen = breadth(graph, roots.length || !graph.entry ? roots : [graph.entry]);
+  for (const node of steps) {
+    const list = byNode.get(node.id)!;
+    const item = { nodeId: node.id };
+    if (!start.has(node.type) && !list.some((p) => p.direction === "input")) {
+      add("warning", "missing_required_inputs", node.title + " has no input ports.", item);
     }
-
-    if (fromPort.dataType !== "any" && toPort.dataType !== "any" && fromPort.dataType !== toPort.dataType) {
-      issues.push(
-        issue(system.id, {
-          severity: "error",
-          code: "incompatible_port_types",
-          message: `Pipe ${p.id} connects incompatible data types (${fromPort.dataType} -> ${toPort.dataType}).`,
-          pipeId: p.id
-        })
-      );
+    if (!end.has(node.type) && !list.some((p) => p.direction === "output")) {
+      add("warning", "missing_outputs", node.title + " has no output ports.", item);
+    }
+    if (!linked.has(node.id)) add("warning", "orphan_node", node.title + " is not connected.", item);
+    if (!seen.has(node.id)) add("warning", "unreachable_node", node.title + " is unreachable from a starting step.", item);
+    if (node.type === "Subsystem" && !list.some((p) => p.required)) {
+      add("warning", "incomplete_subsystem_interface", node.title + " is missing required interface ports.", item);
     }
   }
-
-  for (const node of systemNodes) {
-    if (!connectedNodeIds.has(node.id) && node.type !== "Annotation") {
-      issues.push(
-        issue(system.id, {
-          severity: "warning",
-          code: "orphan_node",
-          message: `${node.title} is not connected.`,
-          nodeId: node.id
-        })
-      );
-    }
+  // Remove explicit Loop boundaries. Any remaining cycle can bypass the loop policy.
+  const plain = steps.filter((node) => node.type !== "Loop");
+  const unbounded = graphOf(plain, edges);
+  for (const group of loopGroups(unbounded, new Set(unbounded.byId.keys()), new Map())) {
+    add("error", "invalid_cycle", "Cycle detected outside loop node boundaries.", { nodeId: group.nodes[0] });
   }
-
-  const adjacency = new Map<string, string[]>();
-  for (const node of systemNodes) adjacency.set(node.id, []);
-
-  for (const p of pipes) {
-    const fromPort = portMap.get(p.fromPortId);
-    const toPort = portMap.get(p.toPortId);
-    if (!fromPort || !toPort) continue;
-    adjacency.get(fromPort.nodeId)?.push(toPort.nodeId);
-  }
-
-  const starts = systemNodes.filter((n) => n.type === "Input" || n.type === "Trigger");
-  const reachable = new Set<string>();
-
-  const walk = (nodeId: string) => {
-    if (reachable.has(nodeId)) return;
-    reachable.add(nodeId);
-    adjacency.get(nodeId)?.forEach(walk);
-  };
-
-  starts.forEach((s) => walk(s.id));
-
-  for (const node of systemNodes) {
-    if (!reachable.has(node.id) && node.type !== "Annotation") {
-      issues.push(
-        issue(system.id, {
-          severity: "warning",
-          code: "unreachable_node",
-          message: `${node.title} is unreachable from any input or trigger.`,
-          nodeId: node.id
-        })
-      );
-    }
-  }
-
-  const seen = new Set<string>();
-  const stack = new Set<string>();
-
-  const hasCycle = (nodeId: string): boolean => {
-    if (stack.has(nodeId)) return true;
-    if (seen.has(nodeId)) return false;
-    seen.add(nodeId);
-    stack.add(nodeId);
-    for (const next of adjacency.get(nodeId) ?? []) {
-      if (hasCycle(next)) return true;
-    }
-    stack.delete(nodeId);
-    return false;
-  };
-
-  for (const node of systemNodes) {
-    if (hasCycle(node.id) && node.type !== "Loop") {
-      issues.push(
-        issue(system.id, {
-          severity: "error",
-          code: "invalid_cycle",
-          message: "Cycle detected outside loop node boundaries.",
-          nodeId: node.id
-        })
-      );
-      break;
-    }
-  }
-
-  for (const node of systemNodes.filter((n) => n.type === "Subsystem")) {
-    const hasInterface = ports.some((port) => port.nodeId === node.id && port.required);
-    if (!hasInterface) {
-      issues.push(
-        issue(system.id, {
-          severity: "warning",
-          code: "incomplete_subsystem_interface",
-          message: `${node.title} is missing required interface ports.`,
-          nodeId: node.id
-        })
-      );
-    }
-  }
-
   return {
-    id: `report_${system.id}`,
-    systemId: system.id,
-    generatedAt: new Date().toISOString(),
-    issues,
+    id: "report_" + systemId, systemId, generatedAt: new Date().toISOString(), issues,
     isValid: issues.every((item) => item.severity !== "error")
   };
 }

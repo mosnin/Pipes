@@ -322,9 +322,11 @@ export const MCP_TOOLS: McpTool[] = [
     description: "Check a workflow's design for problems, such as steps with nothing connected or no way to finish, before running it.",
     capability: "validation:read",
     effect: "read",
-    inputSchema: obj({ systemId: str("The workflow id.") }, ["systemId"]),
+    inputSchema: obj({ systemId: str("The workflow id."), paths: { type: "boolean", description: "Add entry, exits, unreachable steps, cycles and review gaps." },
+      pipe: str("Optional pipe ID to trace one structural route.") }, ["systemId"]),
     annotations: { readOnlyHint: true },
-    handler: async (args, tc) => new AgentToolService(tc.repositories).runTool(tc.ctx, await ownedSystem(tc, args.systemId), "get_validation_report", {})
+    handler: async (args, tc) => new AgentToolService(tc.repositories).runTool(tc.ctx, await ownedSystem(tc, args.systemId), "get_validation_report",
+      { paths: args.paths === true, pipe: typeof args.pipe === "string" ? args.pipe : undefined })
   },
   {
     name: "list_skills",

@@ -197,7 +197,7 @@
     },
     {
       "arguments": [],
-      "description": "Turn a process someone describes into a Pipes workflow draft, starting from the closest template.",
+      "description": "Turn a process into a working Pipes draft, trace its branches and prepare it for human review.",
       "name": "design-a-workflow"
     },
     {
@@ -1946,6 +1946,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "paths": {
+            "description": "Add entry, exits, unreachable steps, cycles and review gaps.",
+            "type": "boolean"
+          },
+          "pipe": {
+            "description": "Optional pipe ID to trace one structural route.",
+            "type": "string"
+          },
           "systemId": {
             "description": "The workflow id.",
             "type": "string"

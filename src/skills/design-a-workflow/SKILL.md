@@ -1,7 +1,7 @@
 ---
 name: design-a-workflow
-version: 1.0.0
-description: Turn a process someone describes into a Pipes workflow draft, starting from the closest template.
+version: 1.1.0
+description: Turn a process into a working Pipes draft, trace its branches and prepare it for human review.
 triggers:
   - make a workflow
   - turn this into a process
@@ -10,44 +10,41 @@ tools:
   - list_templates
   - create_workflow_from_template
   - export_workflow
+  - edit_workflow_graph
+  - validate_workflow
+  - create_workflow_version
   - add_comment
 capabilities:
   - templates:read
   - templates:instantiate
   - schema:read
+  - graph:write
+  - validation:read
+  - versions:write
   - comments:write
 ---
 
 # Design a workflow
 
-A good workflow is the smallest set of steps that someone new could follow
-and get the right result. Start from a template, then shape it.
-
 ## When to use
 
-Someone describes a process they want agents to follow and there is no
-workflow for it yet.
+Use this skill for one process with decisions and review gates. For parallel work across several processes, use compose-a-system.
 
 ## Steps
 
-1. Write the process as a numbered list first: who does what, where it can
-   branch, where a person must sign off, and what done means overall.
-2. `list_templates` and pick the closest match by shape, not by name.
-3. `create_workflow_from_template` with a plain name ("Refund requests").
-4. `export_workflow` to see its steps, then compare with your list.
-5. Leave a comment with `add_comment` listing the changes to make in the
-   editor: steps to add or remove, route labels, approvals, and instructions
-   and finish lines for each step (write-step-instructions helps).
-6. Hand the link to the person who asked, so they can review and publish.
+1. Specify the input, observable finish line, performers, branch outcomes, side effects and conditions requiring human review. Keep private examples out of the draft.
+2. Use `list_templates` to find the closest structure. Call `create_workflow_from_template` once. Record the returned ID. Continue only on that new draft.
+3. Inspect `export_workflow` once. Keep the step and pipe IDs locally. Save a checkpoint with `create_workflow_version` before removals.
+4. Call `edit_workflow_graph` with the systemId and one action at a time. Use `addNode` with type, title and description, `updateNode` with nodeId, and `addPipe` with fromNodeId and toNodeId. Remove superseded connections with `deletePipe` and pipeId. Prefer outcome labels and explicit HumanApproval steps. On a timeout, inspect the graph before retrying a write.
+5. Call `validate_workflow` with systemId and paths set to true. Resolve invalid ports, unintended unreachable steps, cycles without an exit and any action reachable without required review. To trace a branch, supply its pipe ID in `pipe`. Check `missing` for paths outside the bounded examples. Structural coverage cannot verify predicates, external calls, permissions or answer quality.
+6. Save a version. Use `add_comment` to identify the draft, known gaps, and acceptance cases for both success and failure. Send the owner the link for review.
 
 ## Rules
 
-- Put a human approval before anything that leaves the building: money,
-  messages to customers, deletions.
-- Name routes by what happened ("Refund approved"), not by the next step.
-- Fewer steps is better. Merge steps one performer would always do together.
+- Do not change another workflow, self-approve, publish or run live actions.
+- Put a human approval before sending messages, moving money, deleting data or taking other irreversible actions. Review tools embedded in ordinary steps too.
+- Stop on missing authority or ambiguous input. State exactly what remains.
 
 ## Done when
 
-A draft exists, and the comment lists every change it needs to match the
-process.
+A versioned draft and a concise validation summary are ready for review. List any untested paths explicitly.
