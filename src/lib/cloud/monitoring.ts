@@ -11,7 +11,7 @@ import type { AppContext, DocumentsRepository } from "@/lib/repositories/contrac
 
 export function traceResponse<T extends Response>(request: Request, response: T): T {
   response.headers.set(TRACEPARENT_HEADER, childTraceparent(request.headers.get(TRACEPARENT_HEADER)));
-  response.headers.set("Cache-Control", "private, no-store");
+  response.headers.set("Cache-Control", "no-store");
   return response;
 }
 
