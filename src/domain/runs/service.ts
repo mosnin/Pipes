@@ -108,7 +108,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
    * only if the run's rev is still `before.rev`; returns false when another
    * write got there first, so the caller re-reads and decides again.
    */
-  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = [], admetos: RecordChange[] = [], initialGuard?: { kind: string; id: string; expectedRev: number }) {
+  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = [], admetos: RecordChange[] = [], initialGuard?: import("@/lib/convex/authority").DocumentGuard) {
     const baseRev = before ? (before.rev ?? 0) : -1;
     const startSeq = Math.max(baseRev, 0);
     const journal = events.map((e, i) => ({ ...e, runId: after.id, seq: startSeq + i + 1 }) as RunEvent);
@@ -255,6 +255,8 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       ctx: AppContext,
       input: {
         systemId: string; trigger: WorkflowRun["trigger"]; input?: unknown; startNodeId?: string; actorLabel?: string; idempotencyKey?: string;
+        /** Internal. The trigger and sponsor must still be active in the start transaction. */
+        triggerGuard?: import("@/lib/convex/authority").DocumentGuard;
         pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string; headRev: number; rails?: WorkflowRun["loopRails"] };
         /** Only a project coordinator can create a child. Its single commit owns both journals. */
         linked?: {
@@ -264,7 +266,9 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       }
     ): Promise<WorkflowRun> {
       const key = input.idempotencyKey?.trim().slice(0, 200);
-      const loopGuard = input.pinned ? { kind: LOOP_KIND, id: input.pinned.loopId, expectedRev: input.pinned.headRev } : undefined;
+      const startGuard = input.pinned
+        ? { kind: LOOP_KIND, id: input.pinned.loopId, expectedRev: input.pinned.headRev, ...(input.triggerGuard?.authority ? { authority: input.triggerGuard.authority } : {}) }
+        : input.triggerGuard;
       const keyId = key ? `${ctx.workspaceId}:${key}` : undefined;
       const replay = async (runId: string) => {
         const previous = await load(ctx, runId);
@@ -321,7 +325,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         // The key document is the commit target: if another start with this key landed first, ours writes nothing.
         const journal: RunEvent = { ...startedEvent, runId: run.id, seq: 1 };
         const res = await repos.documents.commit({
-          ...(loopGuard ? { guard: loopGuard } : {}),
+          ...(startGuard ? { guard: startGuard } : {}),
           ...(admetosBusConfig() ? { events: [workflowEvent({ ...run, rev: 1 }, Date.parse(at))] } : {}),
           put: { kind: RUN_START_KEY_KIND, id: keyId, workspaceId: ctx.workspaceId, refId: input.systemId, data: { runId: run.id }, expectedRev: -1 },
           inserts: [
@@ -337,8 +341,8 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         }
         saved = { ...run, rev: 1 };
       } else {
-        saved = await commitRun(null, run, [startedEvent], [], [], loopGuard);
-        if (!saved) throw new RunError("conflict", loopGuard ? "The loop changed before dispatch. Refresh and retry." : "That run id is already taken. Try again.");
+        saved = await commitRun(null, run, [startedEvent], [], [], startGuard);
+        if (!saved) throw new RunError("conflict", startGuard ? "The trigger or its access changed before dispatch. Refresh and retry." : "That run id is already taken. Try again.");
       }
       if (keyId || input.linked) void drainSoon();
       await usage.record(ctx.workspaceId, "run_started", { systemId: saved.systemId, runId: saved.id, actorType: ctx.actorType, id: `start_${saved.id}` });

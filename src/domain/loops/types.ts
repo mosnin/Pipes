@@ -68,6 +68,8 @@ export type Loop = {
   activatedAt?: string;
   /** Explicitly enabled by a manager for this activation. Older proposals are inert. */
   schedulesEnabled?: boolean;
+  /** Computed on read from current access. Never stored in a loop version. */
+  scheduleBlocked?: boolean;
   /** Compare and set: a head write lands only if this has not moved. */
   rev: number;
 };

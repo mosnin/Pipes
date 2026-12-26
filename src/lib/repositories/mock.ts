@@ -1,3 +1,4 @@
+import { authorityFor, matchesAuthority, type Authority } from "@/lib/convex/authority";
 import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
 import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
@@ -115,6 +116,12 @@ function getBundle(systemId: string): SystemBundle {
   };
 }
 
+function authority(db: DbShape, workspaceId: string, level: Authority["level"], userId?: string) {
+  const workspace = db.workspaces.find((w) => w.id === workspaceId);
+  const member = db.memberships.find((m) => m.workspaceId === workspaceId && m.userId === (userId ?? workspace?.ownerId));
+  return authorityFor(workspace, member, level, userId);
+}
+
 export function createMockRepositories(): RepositorySet {
   return {
     documents: {
@@ -163,8 +170,10 @@ export function createMockRepositories(): RepositorySet {
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
         if (input.guard) {
           const guard = input.guard;
+          const grant = guard.authority;
+          if (grant && !matchesAuthority(authority(db, input.put.workspaceId, grant.level, grant.userId), grant)) return { ok: false as const, currentRev };
           const parent = db.documents.find((d) => d.kind === guard.kind && d.id === guard.id);
-          if (!parent || parent.workspaceId !== input.put.workspaceId || (parent.data as { rev?: number }).rev !== guard.expectedRev) {
+          if (!parent || parent.workspaceId !== input.put.workspaceId || ((parent.data as { rev?: number }).rev ?? 0) !== guard.expectedRev) {
             return { ok: false as const, currentRev };
           }
         }
@@ -209,6 +218,7 @@ export function createMockRepositories(): RepositorySet {
       }
     },
     memberships: {
+      async authority(workspaceId, level, userId) { return authority(store.readDb(), workspaceId, level, userId); },
       async add(workspaceId, userId, role) {
         const db = store.readDb();
         const exists = db.memberships.some((m) => m.workspaceId === workspaceId && m.userId === userId);

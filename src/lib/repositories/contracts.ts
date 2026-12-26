@@ -68,6 +68,7 @@ export interface WorkspacesRepository {
 }
 
 export interface MembershipsRepository {
+  authority(workspaceId: string, level: import("@/lib/convex/authority").Authority["level"], userId?: string): Promise<import("@/lib/convex/authority").Authority | null>;
   add(workspaceId: string, userId: string, role: Role): Promise<void>;
   /** Members with their name and email, so people are never shown as ids. */
   list(workspaceId: string): Promise<Array<{ userId: string; role: Role; name?: string; email?: string }>>;
@@ -221,7 +222,7 @@ export interface DocumentsRepository {
      */
     events?: RecordChange[];
     /** The parent must still be at the observed revision when this child commits. */
-    guard?: { kind: string; id: string; expectedRev: number };
+    guard?: import("@/lib/convex/authority").DocumentGuard;
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 

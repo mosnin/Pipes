@@ -153,7 +153,11 @@ export function LoopView(props: Props) {
         {proposing ? <Proposal key={selected.id} selected={selected} skills={props.skills} busy={busy} save={act} close={() => propose(false)} /> : <>
           <h2>Version {selected.seq}</h2>
           <Facts values={[[ "Workflow pin", short(selected.content.workflow.versionId) ], [ "Autonomy", operation(selected.content.autonomy) ],
-            [ "Skills", selected.content.skills.join(", ") || "None" ], [ "Schedule", current && loop.schedulesEnabled ? "Enabled" : "Off" ]]} />
+            [ "Skills", selected.content.skills.join(", ") || "None" ], [ "Schedule", current && loop.scheduleBlocked ? "Access changed" : current && loop.schedulesEnabled ? "Enabled" : "Off" ]]} />
+          {current && loop.scheduleBlocked && <>
+            <Notice>Scheduled starts are on hold. An administrator must review the trigger and authorize it again.</Notice>
+            {props.canManage && <Action disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, schedules: true })}>Authorize schedule</Action>}
+          </>}
           {schedules.map((t, i) => <small key={i}>{t.cron} / {t.tz}</small>)}
           {selected.content.rails && <details><summary className="cursor-pointer">Additional limits</summary>
             <pre className="whitespace-pre-wrap break-all">{JSON.stringify(selected.content.rails, null, 2)}</pre></details>}

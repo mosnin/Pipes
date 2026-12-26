@@ -134,6 +134,9 @@ export function createConvexRepositories(): RepositorySet {
       }
     },
     memberships: {
+      async authority(workspaceId, level, userId) {
+        return getConvexHttpClient().query(api.documents.automationAuthority, { workspaceId, level, ...(userId ? { userId } : {}) } as never);
+      },
       async add(workspaceId, userId, role) {
         await convexAddCollaborator(workspaceId, userId, "", role);
       },

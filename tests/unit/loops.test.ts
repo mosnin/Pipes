@@ -293,3 +293,22 @@ it("measures the exact loop version and does not execute arbitrary sources or ac
   expect(okay.observations[0]).toMatchObject({ state: "met", benchmark: 0.9, observed: 1 });
   expect(loopResults(version, inputs, Date.now(), true).observations[0].state).toBe("partial");
 });
+
+it("stops timer dispatch when a sponsor loses admin rights, leaves or rejoins", async () => {
+  const { repos, owner, loops, systemId } = await world();
+  const version = { ...VERSION, triggers: [{ type: "schedule", cron: "* * * * *", tz: "UTC" }] };
+  const { loop } = await loops.create(owner, { name: "Approval lifetime", systemId, version });
+  const admin = { ...owner, userId: "usr_sponsor", actorId: "usr_sponsor", role: "Admin" as const };
+  await repos.memberships.add(owner.workspaceId, admin.userId, admin.role);
+  await loops.activate(admin, loop.id, loop.latestVersionId, { schedules: true });
+  const due = new Date(Date.now() + 120_000);
+  await repos.memberships.updateRole(owner.workspaceId, admin.userId, "Editor");
+  expect(await dispatchLoops(repos, loops, due)).toEqual([{ loopId: loop.id, error: "not_allowed" }]);
+  expect((await loops.get(owner, loop.id)).scheduleBlocked).toBe(true);
+  await repos.memberships.remove(owner.workspaceId, admin.userId);
+  await repos.memberships.add(owner.workspaceId, admin.userId, "Admin");
+  expect(await dispatchLoops(repos, loops, due)).toEqual([{ loopId: loop.id, error: "not_allowed" }]);
+  expect(await repos.documents.list(LOOP_RUN_KIND, { workspaceId: owner.workspaceId })).toHaveLength(0);
+  await loops.activate(owner, loop.id, loop.latestVersionId, { schedules: true });
+  expect((await dispatchLoops(repos, loops, due))[0].runId).toBeTruthy();
+});

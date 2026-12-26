@@ -30,6 +30,7 @@ import { Toggle } from "@/components/triggers/toggle";
 import { useIntro } from "@/lib/onboarding";
 
 type Schedule = {
+  blocked?: boolean;
   id: string;
   cron: string;
   enabled: boolean;
@@ -39,6 +40,8 @@ type Schedule = {
 };
 
 type TriggersView = {
+  webhookBlocked?: boolean;
+  outboundBlocked?: boolean;
   webhookEnabled: boolean;
   webhookKeyPreview?: string;
   schedules: Schedule[];
@@ -231,7 +234,7 @@ function WebhookSection({
                   value: (
                     <span className="inline-flex items-center gap-2">
                       <span className="t-body text-ink-2">
-                        {triggers.webhookEnabled
+                        {triggers.webhookBlocked ? "Rotate the key to restore access" : triggers.webhookEnabled
                           ? "On"
                           : hasKey
                             ? "Off"
@@ -239,8 +242,8 @@ function WebhookSection({
                       </span>
                       <Toggle
                         label="Accept webhook calls"
-                        checked={triggers.webhookEnabled}
-                        disabled={!hasKey}
+                        checked={triggers.webhookEnabled && !triggers.webhookBlocked}
+                        disabled={!hasKey || triggers.webhookBlocked}
                         onCheckedChange={setEnabled}
                       />
                     </span>
@@ -460,12 +463,12 @@ function SchedulesSection({
                   </span>
                 ),
                 <span key="r" className="t-body text-ink-2">
-                  {readCron(s.cron) ?? "Custom schedule"}
+                  {s.blocked ? "Access changed. Turn on to authorize again." : readCron(s.cron) ?? "Custom schedule"}
                 </span>,
                 <Toggle
                   key="e"
                   label={`Run ${s.label ?? s.cron}`}
-                  checked={s.enabled}
+                  checked={s.enabled && !s.blocked}
                   onCheckedChange={async (enabled) => {
                     const res = await act({
                       action: "update_schedule",
@@ -582,9 +585,9 @@ function OutboundSection({
       action={
         triggers ? (
           <StatusPill
-            role={triggers.outboundConfigured ? "positive" : "neutral"}
+            role={triggers.outboundConfigured && !triggers.outboundBlocked ? "positive" : "neutral"}
           >
-            {triggers.outboundConfigured ? "Sending" : "Not set up"}
+            {triggers.outboundBlocked ? "Access changed" : triggers.outboundConfigured ? "Sending" : "Not set up"}
           </StatusPill>
         ) : null
       }
@@ -593,6 +596,7 @@ function OutboundSection({
         <LoadingCard />
       ) : (
         <div className="flex flex-col gap-3">
+          {triggers.outboundBlocked && <Banner role="caution" title="Review the destination and save it again to resume delivery with a new secret." />}
           {secret ? (
             <Banner
               role="caution"

@@ -52,16 +52,28 @@ export function matches(schedule: CronSchedule, date: Date): boolean {
   return true;
 }
 
-/** The first matching minute strictly after `after` and no later than `until`, or null. Looks at most 8 days ahead. */
+/** First match in (after, until]. Scan allowed days, then the requested clock times.
+ * Eight years covers the longest gap between leap days across an omitted century. */
 export function nextFireBetween(expression: string, after: Date, until: Date): Date | null {
   const schedule = parseCron(expression);
-  const cursor = new Date(after);
-  cursor.setUTCSeconds(0, 0);
-  cursor.setUTCMinutes(cursor.getUTCMinutes() + 1);
-  const limit = Math.min(until.getTime(), after.getTime() + 8 * 24 * 60 * 60 * 1000);
-  while (cursor.getTime() <= limit) {
-    if (matches(schedule, cursor)) return new Date(cursor);
-    cursor.setUTCMinutes(cursor.getUTCMinutes() + 1);
+  const first = after.getTime(), stop = until.getTime();
+  if (!(stop > first) || !Number.isFinite(first) || !Number.isFinite(stop)) return null;
+  const hours = [...schedule.hours].sort((a, b) => a - b);
+  const minutes = [...schedule.minutes].sort((a, b) => a - b);
+  const day = new Date(after);
+  day.setUTCHours(hours[0], minutes[0], 0, 0);
+  for (let i = 0; i <= 8 * 366 && day.getTime() <= stop; i++, day.setUTCDate(day.getUTCDate() + 1)) {
+    if (!matches(schedule, day)) continue;
+    const midnight = day.getTime() - (hours[0] * 60 + minutes[0]) * 60_000;
+    for (const hour of hours) {
+      const base = midnight + hour * 3_600_000;
+      if (base + 3_600_000 <= first) continue;
+      for (const minute of minutes) {
+        const at = base + minute * 60_000;
+        if (at > stop) return null;
+        if (at > first) return new Date(at);
+      }
+    }
   }
   return null;
 }

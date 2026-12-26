@@ -28,3 +28,11 @@ An applied move cannot be canceled. For recovery, fence traffic and workers, pre
 ## Evidence
 
 Run `npx vitest run tests/unit/admetos-transfer.test.ts tests/unit/admetos.test.ts tests/unit/cloud-convex.test.ts tests/unit/cloud-mcp.test.ts`. Provide `ADMETOS_PLATFORM_DIR` for the sibling gateway fixture. These tests use controlled identities and Convex's test engine. They do not attest to a production issuer, customer transfer, compliance audit or signed release.
+
+## Trigger ownership and recovery
+
+New schedules, inbound keys and outbound endpoints carry the editor's workspace membership and organization. A loop timer carries the administrator's membership. A scheduled or webhook run checks the grant again when it records the start. The configuration revision must still match. Removing and re-inviting a person creates a different membership. A revoked sponsor, ended organization or changed organization blocks dispatch. Manual runs still check the current operator's own permissions.
+
+For legacy workflow triggers with no recorded sponsor, the live workspace owner must be present. Older loop timers require the active version's recorded administrator. Before transferring an organization, disable all old triggers and have a person in the receiving workspace review each destination and explicitly re-enable the approved set. Rotate inbound keys and save outbound configurations again. New outbound signing secrets use the same authenticated encryption and production key policy as connections. An existing plaintext legacy value is migrated on the next trigger configuration write. Rotate it during cutover. Never put signing keys in the webhook URL.
+
+A paused trigger does not backfill work from the pause. The scheduler coalesces missed minutes and advances the workflow schedule cursor only after successful start. A lost response reuses the due time as its key. Review outstanding starts before restoring cron, especially if manual runs have covered the outage. Reauthorize a blocked loop in its version panel. Check the configured timezone and schedule before turning it back on.

@@ -2,6 +2,8 @@ import crypto from "node:crypto";
 import { assertCan } from "@/domain/permissions";
 import { RunError } from "@/domain/runs/engine";
 import type { createRunService } from "@/domain/runs/service";
+import { requireAuthority } from "@/domain/triggers/authority";
+import type { Authority } from "@/lib/convex/authority";
 import type { Actor, WorkflowRun } from "@/domain/runs/types";
 import { canonicalJson, sha256Hex } from "@/domain/runs/version";
 import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
@@ -132,20 +134,31 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       .catch(() => undefined);
   }
 
+  async function timerAuthority(ctx: AppContext, loop: Loop) {
+    const timer = await repos.documents.get<{ sponsor?: Authority; activatedAt: string; version: string }>(LOOP_TIMER_KIND, loop.id);
+    if (!timer || timer.workspaceId !== ctx.workspaceId || timer.refId !== "enabled" || timer.data.version !== loop.activeVersionId ||
+      timer.data.activatedAt !== loop.activatedAt || loop.activatedBy?.type !== "user") {
+      throw new RunError("not_active", "Schedule approval is unavailable.");
+    }
+    return requireAuthority(repos, ctx.workspaceId, "Admin", loop.activatedBy.id, timer.data.sponsor);
+  }
+
   /** Only a person with loops.manage changes whether a loop runs. */
   function ensureManager(ctx: AppContext) {
     if (ctx.actorType !== "user") throw new RunError("not_allowed", "Only a person can activate, pause or archive a loop. An agent's loop stays a draft until someone with the Admin role activates it.");
     assertCan(ctx, "loops.manage");
   }
 
-  async function saveHead(ctx: AppContext, before: Loop, change: (loop: Loop) => Loop, extra: { inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>; events?: RecordChange[] } = {}): Promise<boolean> {
+  async function saveHead(ctx: AppContext, before: Loop, change: (loop: Loop) => Loop, extra: { inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>; events?: RecordChange[] } = {}, sponsor?: Authority): Promise<boolean> {
     const after = { ...change(before), rev: before.rev + 1, updatedAt: new Date().toISOString() };
     // Only a reviewed activation can create a visible timer. Publishing a new draft leaves it alone.
     const timer = after.state === "active" && after.schedulesEnabled;
     const timers = before.schedulesEnabled || timer ? [{ kind: LOOP_TIMER_KIND, id: after.id,
       workspaceId: ctx.workspaceId, refId: timer ? "enabled" : "disabled",
-      data: { version: after.activeVersionId, activatedAt: after.activatedAt } }] : [];
-    const result = await repos.documents.commit({ put: { kind: LOOP_KIND, id: before.id, workspaceId: ctx.workspaceId, refId: before.systemId, data: after, expectedRev: before.rev }, ...extra, inserts: [...(extra.inserts ?? []), ...timers] });
+      data: { version: after.activeVersionId, activatedAt: after.activatedAt, ...(timer && sponsor ? { sponsor } : {}) } }] : [];
+    const result = await repos.documents.commit({ put: { kind: LOOP_KIND, id: before.id, workspaceId: ctx.workspaceId, refId: before.systemId, data: after, expectedRev: before.rev },
+      ...(sponsor ? { guard: { kind: LOOP_KIND, id: before.id, expectedRev: before.rev, authority: sponsor } } : {}),
+      ...extra, inserts: [...(extra.inserts ?? []), ...timers] });
     if (result.ok && extra.events?.length) void drainSoon();
     return result.ok;
   }
@@ -215,10 +228,16 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         const version = await versionDoc(ctx, loop, versionId ?? loop.latestVersionId);
         await storedWorkflow(ctx, version.content.workflow);
         const schedulesEnabled = options.schedules === true;
+        const sponsor = schedulesEnabled ? await requireAuthority(repos, ctx.workspaceId, "Admin", ctx.userId) : undefined;
         if (schedulesEnabled && !version.content.triggers.some((t) => t.type === "schedule")) {
           throw new RunError("bad_request", "This version has no scheduled trigger.");
         }
-        if (loop.state === "active" && loop.activeVersionId === version.id && Boolean(loop.schedulesEnabled) === schedulesEnabled) return loop;
+        if (loop.state === "active" && loop.activeVersionId === version.id && Boolean(loop.schedulesEnabled) === schedulesEnabled) {
+          if (!sponsor) return loop;
+          const timer = await repos.documents.get<{ sponsor?: Authority }>(LOOP_TIMER_KIND, loop.id);
+          if (timer?.workspaceId === ctx.workspaceId && timer.data.sponsor?.member === sponsor.member &&
+            timer.data.sponsor.organization === sponsor.organization) return loop;
+        }
         if (options.gate) {
           const active = loop.activeVersionId ? await versionDoc(ctx, loop, loop.activeVersionId) : undefined;
           if (version.content.workflow.versionId !== active?.content.workflow.versionId) {
@@ -233,7 +252,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         const at = new Date().toISOString();
         const saved = await saveHead(ctx, loop, (l) => ({ ...l, state: "active", activeVersionId: version.id, schedulesEnabled, activatedBy: actorOf(ctx), activatedAt: at }), {
           events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), `${version.id}@${at}`)]
-        });
+        }, sponsor);
         if (saved) {
           await audit(ctx, "loop.activated", loop, { versionId: version.id, schedulesEnabled });
           return head(ctx, loop.id);
@@ -270,7 +289,11 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
 
     async get(ctx: AppContext, loopId: string): Promise<Loop> {
       assertCan(ctx, "workflows.view");
-      return head(ctx, loopId);
+      const loop = await head(ctx, loopId);
+      if (loop.state === "active" && loop.schedulesEnabled && !await timerAuthority(ctx, loop).catch(() => null)) {
+        return { ...loop, scheduleBlocked: true };
+      }
+      return loop;
     },
 
     async version(ctx: AppContext, loopId: string, versionId: string): Promise<LoopVersion> {
@@ -313,6 +336,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       if ((input.expectedVersion && input.expectedVersion !== loop.activeVersionId) || (input.trigger === "schedule" && (!loop.schedulesEnabled || loop.activatedAt !== input.expectedActivation))) {
         throw new RunError("conflict", "The active loop changed. Refresh before dispatch.");
       }
+      const authority = input.trigger === "schedule" ? await timerAuthority(ctx, loop) : undefined;
       const version = await versionDoc(ctx, loop, loop.activeVersionId);
       const workflow = await storedWorkflow(ctx, version.content.workflow);
       return runs.start(ctx, {
@@ -321,6 +345,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         input: input.input,
         idempotencyKey: input.idempotencyKey,
         actorLabel: input.actorLabel,
+        ...(authority ? { triggerGuard: { kind: LOOP_KIND, id: loop.id, expectedRev: loop.rev, authority } } : {}),
         pinned: { snapshot: workflow.snapshot, versionId: workflow.versionId, loopId: loop.id, loopVersionId: version.id, headRev: loop.rev, rails: version.content.rails }
       });
     }

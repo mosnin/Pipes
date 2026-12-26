@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { authorityFor, matchesAuthority } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
 import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND } from "../src/domain/cloud/kinds";
@@ -152,17 +153,38 @@ export const remove = mutation({
  * read of the current rev, the compare and every write below happen as one
  * unit: if another commit moved the rev first, this one writes nothing.
  */
+const level = v.union(v.literal("Admin"), v.literal("Editor"));
+const authority = v.object({ userId: v.string(), member: v.string(), organization: v.string(), level });
+
+async function currentAuthority(ctx, workspaceId, level, userId?) {
+  const w = ctx.db.normalizeId("workspaces", workspaceId);
+  const workspace = w && await ctx.db.get(w);
+  if (!workspace || workspace.admetosEndedAt != null) return null;
+  const u = ctx.db.normalizeId("users", userId ?? workspace.ownerId);
+  if (!u) return null;
+  const member = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+    q.eq("workspaceId", w).eq("userId", u)).first();
+  return authorityFor(workspace, member && { id: member._id, role: member.role, userId: u }, level, userId);
+}
+
+export const automationAuthority = query({
+  args: { workspaceId: v.string(), level, userId: v.optional(v.string()) },
+  handler: async (ctx, args) => currentAuthority(ctx, args.workspaceId, args.level, args.userId)
+});
+
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
 export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())), guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number() })) },
+  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())), guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), authority: v.optional(authority) })) },
   handler: async (ctx, args) => {
     const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
     const existing = await find(args.put.kind, args.put.id);
     const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
     if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
     if (args.guard) {
+      const a = args.guard.authority;
+      if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
       const parent = await find(args.guard.kind, args.guard.id);
-      if (!parent || parent.workspaceId !== args.put.workspaceId || parent.data?.rev !== args.guard.expectedRev) return { ok: false, currentRev };
+      if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
     }
     const ts = now();
     const { expectedRev, ...put } = args.put;
