@@ -3,6 +3,7 @@ import { internalAction, internalMutation, internalQuery } from "./_generated/se
 import { internal } from "./_generated/api";
 import { v } from "convex/values";
 import { currentAuthority } from "./lib";
+import { acknowledge, DIRECTORY, isTaskEvent, permits, reference } from "../src/domain/cloud/directory";
 import { canDeliver, METRICS } from "../src/domain/cloud/metrics";
 import { BusTokenCache, admetosBusConfig } from "../src/lib/admetos/bus";
 import type { AdmetosChange, RecordChange } from "../src/lib/admetos/events-contract";
@@ -60,16 +61,32 @@ export async function enqueueSystemEvent(ctx, change: AdmetosChange, system: { i
 }
 
 /** Called from a mutation that changed any other record Pipes publishes (a loop): same rules. */
-export async function enqueueRecordEvent(ctx, record: RecordChange, workspaceIdText: string) {
-  if (!admetosBusConfig(process.env)) return;
+export async function enqueueRecordEvent(ctx, record: RecordChange, workspaceId: string) {
+  await enqueueRecordBatch(ctx, [record], workspaceId);
+}
+
+/** A wide graph gets one scheduler wakeup. Keep authorized withdrawals queued through outages. */
+export async function enqueueRecordBatch(ctx, records: RecordChange[], workspaceIdText: string) {
+  const configured = !!admetosBusConfig(process.env);
+  const eligible = configured ? records : records.filter((r) => r.change === "task.deleted" || r.change === "task.changed");
+  if (!eligible.length) return;
   const workspaceId = ctx.db.normalizeId("workspaces", workspaceIdText);
   const workspace = workspaceId ? await ctx.db.get(workspaceId) : null;
   if (!workspace?.admetosOrgId) return;
-  const row = await recordOutboxRow({ record, orgId: workspace.admetosOrgId, workspaceId: workspaceIdText });
-  const existing = await ctx.db.query("admetos_outbox").withIndex("by_event", (q) => q.eq("eventId", row.eventId)).first();
-  if (existing) return;
-  await ctx.db.insert("admetos_outbox", defined(row));
-  await ctx.scheduler.runAfter(0, internal.admetosOutbox.drain, {});
+  let added = false;
+  for (const record of eligible) {
+    const row = await recordOutboxRow({ record, orgId: workspace.admetosOrgId, workspaceId: workspaceIdText });
+    const existing = await ctx.db.query("admetos_outbox").withIndex("by_event", (q) => q.eq("eventId", row.eventId)).first();
+    if (existing) continue;
+    await ctx.db.insert("admetos_outbox", defined(row));
+    added = true;
+  }
+  if (added && configured) await ctx.scheduler.runAfter(0, internal.admetosOutbox.drain, {});
+}
+
+async function directoryEntry(ctx, workspaceId: string, project: string) {
+  const doc = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", DIRECTORY).eq("docId", project)).first();
+  return doc?.workspaceId === workspaceId ? doc : null;
 }
 
 /**
@@ -83,6 +100,17 @@ export const claim = internalMutation({
     const docs = await ctx.db.query("admetos_outbox").withIndex("by_status_due", (q) => q.eq("status", "pending").lte("nextAttemptAt", now)).take(limit);
     const rows = [];
     for (const doc of docs) {
+      if (isTaskEvent(doc.envelope.type)) {
+        const ref = reference(doc.envelope);
+        const entry = ref && await directoryEntry(ctx, doc.workspaceId, ref.project);
+        const workspaceId = ctx.db.normalizeId("workspaces", doc.workspaceId);
+        const workspace = workspaceId && await ctx.db.get(workspaceId);
+        const live = entry && !ref.removal ? await currentAuthority(ctx, doc.workspaceId, "Admin", entry.data.grant.userId) : null;
+        if (!entry || !permits(entry.data, live, doc.envelope, workspace?.admetosOrgId)) {
+          await ctx.db.delete(doc._id);
+          continue;
+        }
+      }
       if (doc.envelope.type === "com.admetos.pipes.monitor.window_closed") {
         const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
           q.eq("kind", METRICS).eq("docId", doc.workspaceId)).first();
@@ -112,6 +140,12 @@ export const settle = internalMutation({
     if (!doc) return false;
     const row = toRow(doc);
     if (!settleRow(row, claimId, settlement)) return false;
+    const ref = reference(row.envelope);
+    if (ref && row.status !== "pending") {
+      const entry = await directoryEntry(ctx, row.workspaceId, ref.project);
+      const data = entry && acknowledge(entry.data, row.envelope, row.status);
+      if (data) await ctx.db.patch(entry._id, { data });
+    }
     await ctx.db.replace(doc._id, defined(row));
     return true;
   }

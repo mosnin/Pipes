@@ -7,6 +7,7 @@ import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
+import { related } from "@/domain/cloud/connected";
 import { overview, queue, recent, evidence } from "@/domain/cloud/overview";
 import { invalid, parse, policySchema } from "@/domain/cloud/plan";
 import { usageSchema } from "@/domain/cloud/runtime";
@@ -169,11 +170,13 @@ export const CLOUD_TOOLS: McpTool[] = [
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
       result: z.string().max(2048).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
-  tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as system:bp_… or project:prj_….",
-    "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit }, async ({ focus, depth, limit }, { ctx, repos }) => {
+  tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
+    "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional() }, async ({ focus, depth, limit, admetos }, { ctx, repos }) => {
       const graph = workGraph(await overview(repos, ctx));
       const result = neighborhood(graph, focus, depth, limit);
       if (!result) throw new RunError("not_found", "Object not in the current graph window.");
-      return { ...result, nodes: result.nodes.map(({ key, title, state }) => ({ key, title, state })) };
+      const organization = admetos ? await related(ctx, result.nodes[0], depth, limit) : undefined;
+      return { ...result, ...(organization ? { admetos: organization } : {}),
+        nodes: result.nodes.map(({ key, title, state }) => ({ key, title, state })) };
     })
 ];

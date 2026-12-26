@@ -234,7 +234,7 @@ export const orgOfWorkspace = mutation({
   handler: async (ctx, args) => {
     const id = ctx.db.normalizeId("workspaces", args.workspaceId);
     const workspace = id ? await ctx.db.get(id) : null;
-    return workspace?.admetosOrgId ?? null;
+    return workspace?.admetosEndedAt == null ? workspace?.admetosOrgId ?? null : null;
   }
 });
 

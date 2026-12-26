@@ -11,6 +11,7 @@ import type { Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
+import { ProjectSharing } from "./directory";
 import { Assessment } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, Filter, InputGroup, Jump, Loading, Measures, Modes, Notice, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -154,8 +155,11 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
 function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }) {
   const { submit, error, busy } = useAction();
   const { info, project, plan, events } = data;
-  const { params } = useCloud();
-  const [choice, choose] = useState(params.get("task") ?? "");
+  const { params, guest } = useCloud();
+  const [sharing, setSharing] = useState(params.has("sharing") || params.has("slot"));
+  const linked = project.sharing?.enabled && String(project.sharing.generation) === params.get("grant") ?
+    plan.tasks[Number(params.get("slot")) - 1] : undefined;
+  const [choice, choose] = useState(params.get("task") ?? linked?.id ?? "");
   const [cancel, setCancel] = useState(false);
   const [message, setMessage] = useState("");
   const running = project.state === "running";
@@ -176,6 +180,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
     <CloudTitle title={project.name} subline={<><State value={project.state} /> / Project <code>{short(project.id)}</code> / Version <CloudLink className="ref" href={"/systems?version=" + project.version}>{short(project.version)}</CloudLink></>}>
       {project.trial && <Jump href={"/evaluations?benchmark=" + project.trial.benchmark}>Answer test</Jump>}
       <Jump href="/projects">All projects</Jump>
+      {!guest && !project.trial && <Action aria-expanded={sharing} onClick={() => setSharing(!sharing)}>Admetos graph</Action>}
       {edit && open && <>
         <Action disabled={!!busy} onClick={() => act({ op: "sync" })}>Sync</Action>
         <Action disabled={!!busy} onClick={() => act({ op: running ? "pause" : "resume" })}>{running ? "Pause" : "Resume"}</Action>
@@ -194,6 +199,10 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
       [ "Spent", cost(info.spent), cost(info.reserved) + " reserved" ], [ "Budget left", cost(info.remaining) ], [ "Reviews", info.reviews.length ]]} />
     <div className="cloud-split">
       <div>
+        {!guest && !project.trial && sharing && <>
+          {params.has("slot") && !linked && <Quiet>This task reference is no longer shared. Showing the project instead.</Quiet>}
+          <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
+        </>}
         <PlanGraph {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
           <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>

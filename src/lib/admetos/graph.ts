@@ -44,10 +44,10 @@ export function httpGraphReader(cfg: AdmetosBusConfig, orgId: string, deps: Publ
 }
 
 /** The Graph reader for a workspace, or null when the bus is not configured or no org is mirrored. */
-export async function graphReaderFor(workspaceId: string, source: Record<string, string | undefined> = process.env): Promise<GraphReader | null> {
+export async function graphReaderFor(workspaceId: string, source: Record<string, string | undefined> = process.env, expectedOrganization?: string): Promise<GraphReader | null> {
   const cfg = admetosBusConfig(source);
   if (!cfg) return null;
   const orgId = await admetosStore(source).orgOfWorkspace(workspaceId).catch(() => null);
-  if (!orgId) return null;
+  if (!orgId || (expectedOrganization !== undefined && orgId !== expectedOrganization)) return null;
   return httpGraphReader(cfg, orgId, { fetch, now: Date.now, cache: tokens });
 }

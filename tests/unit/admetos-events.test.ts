@@ -126,7 +126,7 @@ describe("Admetos events", () => {
       actortype: "system",
       data: { object: { is: "document", title: "Support triage" }, workspaceId: "wks_1" }
     });
-    expect(Object.keys(env!.data.object)).toEqual(["is", "title"]);
+    expect(Object.keys(env!.data.object!)).toEqual(["is", "title"]);
   });
 
   it("publishes nothing for a workspace that mirrors no org", async () => {

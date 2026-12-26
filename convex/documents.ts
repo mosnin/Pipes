@@ -9,7 +9,8 @@ import { internal } from "./_generated/api";
 import { ALERTS, signal, HISTORY, WIDTH, METRICS, initialize, principal as metricPrincipal, reduceMetrics } from "../src/domain/cloud/metrics";
 import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
-import { enqueueRecordEvent } from "./admetosOutbox";
+import { DIRECTORY } from "../src/domain/cloud/directory";
+import { enqueueRecordEvent, enqueueRecordBatch } from "./admetosOutbox";
 import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
 
 const now = () => new Date().toISOString();
@@ -172,6 +173,7 @@ async function commitBatch(ctx, args) {
   const existing = await find(args.put.kind, args.put.id);
   const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
   if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
+  if (args.put.kind === DIRECTORY && args.put.data.enabled && !admetosBusConfig()) return { ok: false, currentRev };
   if (args.dispatch) {
     if (args.dispatch.workspaceId !== args.put.workspaceId) throw new Error("workspace_mismatch");
     await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen);
@@ -198,7 +200,7 @@ async function commitBatch(ctx, args) {
     applied.add(key);
   }
   for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
-  for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
+  if (args.events?.length) await enqueueRecordBatch(ctx, args.events, args.put.workspaceId);
   return { ok: true };
 }
 
@@ -215,6 +217,8 @@ export const applyProject = mutation({
     if (!(await commitBatch(ctx, batch)).ok) throw new Error("project_revision_changed");
   })
 });
+
+export const eventsReady = query({ args: {}, handler: () => Boolean(admetosBusConfig()) });
 
 /** Coarse workspace delivery metrics. Never return event bodies, authentication data or provider failures. */
 export const deliveryStats = query({

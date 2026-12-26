@@ -1,10 +1,11 @@
 import { after } from "next/server";
+import { acknowledge, DIRECTORY, isTaskEvent, permits, reference, type Directory } from "@/domain/cloud/directory";
 import { canDeliver, METRICS, type Metrics } from "@/domain/cloud/metrics";
 import { authorityFor } from "@/lib/convex/authority";
 import { store } from "@/lib/convex/store";
 import { BusTokenCache, admetosBusConfig } from "./bus";
 import { buildEnvelope, cardTitle, type AdmetosChange, type AdmetosEnvelope } from "./events-contract";
-import { drainOutbox, rowsOutboxStore, type DrainResult, type OutboxStore } from "./outbox";
+import { drainOutbox, rowsOutboxStore, settleRow, type DrainResult, type OutboxStore } from "./outbox";
 import { logAdmetos } from "./server";
 
 /**
@@ -45,9 +46,30 @@ export function mockOutboxStore(): OutboxStore {
       store.writeDb(db);
     }
   );
-  return { ...adapter, async claim(now, limit) {
+  return { ...adapter,
+    async settle(eventId, claimId, settlement) {
+      const db = store.readDb();
+      const row = db.admetosOutbox.find((r) => r.eventId === eventId);
+      if (!row || !settleRow(row, claimId, settlement)) return false;
+      const ref = reference(row.envelope);
+      if (ref && row.status !== "pending") {
+        const entry = db.documents.find((d) => d.kind === DIRECTORY && d.id === ref.project && d.workspaceId === row.workspaceId);
+        const data = entry && acknowledge(entry.data as Directory, row.envelope, row.status);
+        if (entry && data) entry.data = data;
+      }
+      store.writeDb(db);
+      return true;
+    },
+    async claim(now, limit) {
     const db = store.readDb();
     const eligible = db.admetosOutbox.filter((row) => {
+      if (row.status === "pending" && isTaskEvent(row.envelope.type)) {
+        const ref = reference(row.envelope);
+        const workspace = db.workspaces.find((w) => w.id === row.workspaceId);
+        const data = db.documents.find((d) => d.kind === DIRECTORY && d.id === ref?.project && d.workspaceId === row.workspaceId)?.data as Directory | undefined;
+        const member = db.memberships.find((m) => m.workspaceId === row.workspaceId && m.userId === data?.grant.userId);
+        return permits(data, authorityFor(workspace, member, "Admin", data?.grant.userId), row.envelope, workspace?.admetosOrgId);
+      }
       if (row.status !== "pending" || row.envelope.type !== "com.admetos.pipes.monitor.window_closed") return true;
       const id = row.workspaceId;
       const state = db.documents.find((d) => d.kind === METRICS && d.id === id && d.workspaceId === id)?.data as Metrics | undefined;

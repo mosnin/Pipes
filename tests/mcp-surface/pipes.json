@@ -1274,10 +1274,13 @@
       "name": "get_system"
     },
     {
-      "description": "Inspect an authorized object and its direct or second-degree links. Use kind:id such as system:bp_… or project:prj_….",
+      "description": "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "admetos": {
+            "type": "boolean"
+          },
           "depth": {
             "anyOf": [
               {

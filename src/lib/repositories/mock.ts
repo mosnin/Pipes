@@ -9,6 +9,7 @@ import { secondsToWindowEnd } from "@/lib/rate-window";
 import { billingEventOutcome } from "@/lib/billing/apply";
 import { INVITE_INVALID, inviteAcceptable } from "@/lib/invites/accept";
 import { admetosBusConfig } from "@/lib/admetos/bus";
+import { isTaskEvent, DIRECTORY } from "@/domain/cloud/directory";
 import { recordOutboxRow, systemOutboxRow, type OutboxRow } from "@/lib/admetos/outbox";
 import { linkedSubject } from "@/lib/admetos/person-grader";
 import type { AdmetosChange, RecordChange } from "@/lib/admetos/events-contract";
@@ -28,7 +29,8 @@ async function systemEvent(change: AdmetosChange, system: { id: string; workspac
 
 /** Outbox rows for record changes in one workspace, built before the write that stores them. */
 async function recordEvents(workspaceId: string, records: RecordChange[] | undefined): Promise<OutboxRow[]> {
-  if (!records?.length || !admetosBusConfig()) return [];
+  if (!records?.length) return [];
+  if (!admetosBusConfig()) records = records.filter((r) => isTaskEvent("com.admetos.pipes." + r.change));
   const orgId = store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId;
   return orgId ? Promise.all(records.map((record) => recordOutboxRow({ record, orgId, workspaceId }))) : [];
 }
@@ -180,6 +182,7 @@ export function createMockRepositories(): RepositorySet {
   return {
     documents: {
       metrics,
+      async eventsReady() { return Boolean(admetosBusConfig()); },
       async get(kind, id) {
         const doc = store.readDb().documents.find((d) => d.kind === kind && d.id === id);
         return (doc as any) ?? null;
@@ -223,6 +226,7 @@ export function createMockRepositories(): RepositorySet {
         const existing = db.documents.find((d) => d.kind === input.put.kind && d.id === input.put.id);
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
+        if (input.put.kind === DIRECTORY && (input.put.data as { enabled: boolean }).enabled && !admetosBusConfig()) return { ok: false as const, currentRev };
         if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId);
         if (input.guard) {
           const guard = input.guard;

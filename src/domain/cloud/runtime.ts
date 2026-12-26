@@ -34,6 +34,8 @@ export type WorkState = {
 };
 
 export type Project = {
+  // Pseudonymous Admetos task references rotate on each new grant. The authorizer stays in a private record.
+  sharing?: { enabled: boolean; generation: number; at: number };
   trial?: import("./benchmark").Trial;
   id: string;
   name: string;

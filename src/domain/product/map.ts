@@ -133,9 +133,9 @@ export const platform: Capability[] = [
   },
   {
     group: "Operations", id: "graph", title: "Graph of work", guide: "graph",
-    description: "Follow links between a system, its components, projects, runs and evidence. Agents can request a bounded neighborhood.",
-    boundary: "The graph is a recent, permission-filtered window. The optional Neo4j projection uses opaque identifiers and requires administrator setup.",
-    routes: [["Graph of work", "/map"]], sample: "/map", next: ["projects", "systems", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
+    description: "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+    boundary: "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate.",
+    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["projects", "systems", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
   },
   {
     group: "Operations", id: "monitoring", title: "Telemetry and traces", guide: "traces",

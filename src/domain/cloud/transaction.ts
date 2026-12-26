@@ -1,6 +1,7 @@
 import type { AppContext } from "@/lib/repositories/contracts";
 import { observeTrial, type Benchmark } from "./benchmark";
 import { outcomeOf } from "./evidence";
+import { taskCards } from "./directory";
 import { projectEvent } from "./events";
 import { TRIAL_KIND, TRIAL_SUMMARY, OUTCOME_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND,
   PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
@@ -69,11 +70,12 @@ export function applyCommand(p: Project, cmd: Command, clock: Context, changes: 
 
 export function writes(ctx: Principal, p: Project, plan: Plan, changes: Change[], change: Change, receiptId: string, digest: string, suite?: Benchmark) {
   if (new TextEncoder().encode(JSON.stringify(p)).length > 850_000) invalid("Shorten the result and return a reference to the full artifact.");
+  if (p.sharing?.enabled) p.sharing.at = Math.max(p.sharing.at + 1, p.updatedAt);
   const ack: Receipt = { digest, change, rev: p.rev };
   return {
     put: { kind: PROJECT_KIND, id: p.id, workspaceId: ctx.workspaceId, refId: p.version, expectedRev: p.rev - 1, data: p },
     inserts: [...summaries(ctx, p, plan, suite), transitions(ctx, p, changes),
       { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: p.id, data: ack }],
-    events: [projectEvent(p, plan, changes)]
+    events: [projectEvent(p, plan, changes), ...taskCards(p, plan, changes)]
   };
 }

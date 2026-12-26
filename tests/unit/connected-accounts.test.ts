@@ -8,6 +8,11 @@ import { startSignIn, completeSignIn, currentSession, backchannelLogout } from "
 import { convexAdmetosStore, mockAdmetosStore } from "@/lib/admetos/store";
 import { BusTokenCache } from "@/lib/admetos/bus";
 import { recordOutboxRow, rowsOutboxStore, drainOutbox } from "@/lib/admetos/outbox";
+import { httpGraphReader } from "@/lib/admetos/graph";
+import { related, visibleCard } from "@/domain/cloud/connected";
+import { projectReference, taskCards, taskReference } from "@/domain/cloud/directory";
+import { startProject } from "@/domain/cloud/runtime";
+import { planOf } from "@/domain/cloud/plan";
 import { EVENTS_AUDIENCE } from "@/lib/admetos/events-contract";
 import { metricEvent, period, WIDTH } from "@/domain/cloud/metrics";
 import { traceIdOf } from "@/lib/admetos/trace";
@@ -102,6 +107,55 @@ it.runIf(!!directory)("registers Fabric1, signs in, picks another organization a
       expect(new Set(traceIds)).toEqual(new Set([traceIdOf(row.traceparent)]));
       expect(raw.prepare("select orgid, publisher_app from events where id = ?").all(row.eventId))
         .toEqual([{ orgid: a.result.orgId, publisher_app: "pipes" }]);
+      // Submit the real card vocabulary to the Events worker. Its graph must retain the structural
+      // edges, remove withdrawn subjects and ignore a late, previously unsubmitted older update.
+      const plan = planOf({ name: "Private", goal: "Private", tasks: [
+        { id: "hidden", title: "Private source" }, { id: "redacted", title: "Private review", needs: ["hidden"] }
+      ] });
+      const project = startProject({ id: "prj_" + "3".repeat(32), version: "sample", input: "private" },
+        { at: Date.now() - 3000, plan, actor: { id: "test", type: "user" } });
+      const reader = httpGraphReader({ ...config, eventsUrl }, a.result.orgId, transport);
+      // Index the counterpart through the actual graph reducer. Only the external record is a fixture.
+      const { graphStatements } = await load("../events/src/graph.ts");
+      const foreign = "urn:admetos:orbit:project:sample";
+      const contribute = async (orgid: string) => d1.batch(graphStatements(d1, {
+        id: crypto.randomUUID(), subject: foreign, type: "project.changed", orgid, time: new Date().toISOString(),
+        data: { object: { is: "document", title: "External and confidential" } }
+      }, "orbit", Date.now()));
+      await contribute("unrelated");
+      expect(await visibleCard(reader, foreign)).toBe(false);
+      await contribute(a.result.orgId);
+      expect(await visibleCard(reader, foreign)).toBe(true);
+      const traverse = () => related({
+        userId: "fixture", actorId: "fixture", actorType: "user", role: "Owner", plan: "Builder", workspaceId: a.session.workspaceId
+      }, { kind: "project", key: "project:" + project.id, ref: project.id, title: "Synthetic", href: "/projects/" + project.id },
+      2, 10, async () => reader);
+      const publish = async (enabled: boolean, delta: number) => {
+        project.rev++;
+        project.sharing = { enabled, at: project.createdAt + delta, generation: 1 };
+        let rows = await Promise.all([...taskCards(project, plan), projectReference(project, enabled ? foreign : undefined)].map((record) => recordOutboxRow({
+          record, workspaceId: a.session.workspaceId, orgId: a.result.orgId
+        })));
+        const count = rows.length;
+        const outbound = rowsOutboxStore(() => rows, (next) => { rows = next; });
+        const result = await drainOutbox(outbound, { ...config, eventsUrl }, transport);
+        expect(result.sent).toBe(count);
+      };
+      const source = taskReference(project.id, 1, 1), review = taskReference(project.id, 1, 2);
+      await publish(true, 200);
+      const connected = await reader.neighbours(review, 1);
+      expect(connected.edges).toContainEqual(expect.objectContaining({ from: review, to: source, rel: "from" }));
+      expect(JSON.stringify(connected)).not.toMatch(/Private|hidden|redacted/);
+      const association = await traverse();
+      expect(association.items).toEqual([{ urn: foreign, app: "orbit", distance: 2, direction: "out", relation: "about" }]);
+      expect(JSON.stringify(association)).not.toMatch(/External|confidential/);
+      await publish(false, 1200);
+      await publish(true, 800);
+      const deleted = raw.prepare("select deleted, card from objects where urn = ? and orgid = ?").get(review, a.result.orgId);
+      expect(deleted).toMatchObject({ deleted: 1, card: null });
+      expect((await reader.neighbours(review, 1)).edges).toEqual([]);
+      expect((await traverse()).items).toEqual([]);
+      expect(await visibleCard(reader, foreign)).toBe(true);
       const removed = await browser.post("/orgs/studio/apps/remove", { app: manifest.id });
       expect(removed.status).toBe(303);
       const afterRemoval = await recordOutboxRow({ record: { ...record, id: record.id + "-stopped" },

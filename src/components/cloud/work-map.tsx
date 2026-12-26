@@ -1,5 +1,6 @@
 "use client";
 
+import { OrganizationLinks } from "./directory";
 import { ProductMap } from "./product-map";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
@@ -81,6 +82,7 @@ function Focus({ node, graph, choose, canSync }: {
     {!!next.length && <Section title={"Two steps away (" + next.length + ")"}>
       {next.map((n) => <Neighbor key={n.key} node={n} relation="Indirect" inbound={false} choose={choose} />)}
     </Section>}
+    {!guest && <OrganizationLinks focus={node.key} />}
     {!guest && <Section title="Neo4j projection">
       <div className="cloud-pad cloud-form">
         <p className="quiet">{providerError ? "The projection is unavailable. Showing workspace records." :

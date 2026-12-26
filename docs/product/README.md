@@ -40,6 +40,8 @@ flowchart LR
   C --> S[(Convex)]
   S --> O[Admetos outbox]
   S --> V[Work graph projection]
+  P -->|Admin opt-in| W[Admetos task graph]
+  W -->|Reviewed reference| X[Connected app]
   V --> N[(Optional Neo4j)]
   S --> I[Replay, answer tests and observed outcomes]
   I --> D
@@ -70,7 +72,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
 | Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
-| Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | The graph is a recent, permission-filtered window. The optional Neo4j projection uses opaque identifiers and requires administrator setup. |
+| Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate. |
 | Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
 | Operations | [Schedules and webhooks](https://docs.admetos.si/pipes/triggers) | `/systems/{workflow}/triggers` | The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material. |
 | Operations | [Admetos MCP and skills](https://docs.admetos.si/pipes/mcp) | `/settings/agents` | The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions. |
@@ -78,6 +80,8 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Administration | [Policies and audit](https://docs.admetos.si/pipes/audit) | `/settings/trust` | Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence. |
 | Administration | [Workspace and plans](https://docs.admetos.si/pipes/customize) | `/settings` | Preferences are personal to this browser and workspace. Plan changes require billing access. |
 | Administration | [Operator console](https://docs.admetos.si/pipes/deployment) | `/admin` | Restricted to designated application operators. Workspace ownership alone does not grant platform support access. |
+
+[Sharing task references and withdrawing access](directory.md) covers the second graph boundary, the separate administrator grant, delivery receipts and the two-hop lookup.
 
 ## Operating rules
 
@@ -97,12 +101,12 @@ Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 41,324 | 9,658 | 9,499 |
+| All 60 tools | 41,408 | 9,678 | 9,519 |
 | Worker | 4,997 | 1,203 | 1,170 |
 | Designer | 12,376 | 2,970 | 2,902 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch with the schedule replay contract. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including the optional Admetos graph lookup. Worker discovery saved 87.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

@@ -21,6 +21,7 @@ export const EVENT_TYPE_PATTERN = /^com\.admetos\.[a-z][a-z0-9-]*\.[a-z][a-z0-9_
 export type Link = { rel: LinkRelation; urn: string; is?: UniversalKind; title?: string };
 export type ObjectCard =
   | { is: "document"; title: string; excerpt?: string }
+  | { is: "work"; title: string; state: "open" | "active" | "done" | "canceled" }
   | { is: "run"; title: string; state: "queued" | "running" | "succeeded" | "failed" | "canceled" }
   | { is: "claim"; title: string; state: "graded"; due: string; outcome: "refuted" };
 
@@ -36,6 +37,9 @@ export const ADMETOS_OBJECTS = [
   { kind: "monitor", is: "document", path: "/monitor?tab=service&window={id}", description: "A closed five-minute interval of service measurements" },
   { kind: "blueprint", is: "document", path: "/systems?version={id}", description: "An immutable reusable system plan" },
   { kind: "project", is: "run", path: "/projects/{id}", description: "A project running a reviewed system version" },
+  { kind: "task", is: "work", path: "/o/task/{id}", description: "A numbered task in a shared project graph" },
+  { kind: "project_ref", is: "document", path: "/o/project_ref/{id}", description: "A project link to a shared record in another Admetos app" },
+  { kind: "task_links", is: "document", path: "/o/task_links/{id}", description: "Additional prerequisites for a shared task" },
   { kind: "benchmark", is: "document", path: "/evaluations?benchmark={id}", description: "A registered answer test on fixed projects" },
   { kind: "evaluation", is: "run", path: "/evaluations?report={id}", description: "A bounded, simulated system evaluation" },
   { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" },
@@ -61,6 +65,14 @@ export function approvalStepId(runId: string, nodeId: string): string {
 export function locateObject(kind: string, id: string): string | null {
   if (!/^[A-Za-z0-9._~-]{1,128}$/.test(id)) return null;
   if (kind === "loop_version") return null; // needs a lookup: src/app/(app)/o/[kind]/[id]/page.tsx
+  if (kind === "project_ref") {
+    const m = /^(prj_[0-9a-f]{32})\.([1-9][0-9]{0,12})\.1$/.exec(id);
+    return m ? "/projects/" + m[1] + "?sharing=1&grant=" + m[2] : null;
+  }
+  if (kind === "task" || kind === "task_links") {
+    const m = /^(prj_[0-9a-f]{32})\.([1-9][0-9]{0,12})\.([1-9][0-9]{0,2})$/.exec(id);
+    return m && Number(m[3]) <= 128 ? "/projects/" + m[1] + "?slot=" + m[3] + "&grant=" + m[2] : null;
+  }
   if (kind === "claim") {
     const runId = /^correction\.reject\.run\.([A-Za-z0-9_~-]{1,100})$/.exec(id)?.[1];
     return runId ? `/runs/${runId}` : null;
@@ -84,6 +96,8 @@ export const ADMETOS_PUBLISHES = [
   { type: "blueprint.published", description: "An operator approved a reusable system version" },
   { type: "blueprint.retired", description: "An operator retired a reusable system version" },
   { type: "project.changed", description: "Project state, capacity and aggregate cost changed" },
+  { type: "task.changed", description: "A shared task state or prerequisite changed" },
+  { type: "task.deleted", description: "A project administrator withdrew a shared task reference" },
   { type: "benchmark.registered", description: "An answer test fixed its versions, case count and spending ceiling" },
   { type: "evaluation.recorded", description: "A simulation recorded a paired comparison on reserved cases" },
   { type: "run.changed", description: "Workflow run progress, duration and reported costs changed" },
@@ -116,7 +130,7 @@ export type AdmetosEnvelope = {
   time: string;
   subject: string;
   datacontenttype: "application/json";
-  data: { object: ObjectCard; links?: Link[]; workspaceId: string } & Record<string, unknown>;
+  data: { object?: ObjectCard; links?: Link[]; workspaceId: string } & Record<string, unknown>;
   orgid: string;
   actortype: "system";
   actorid: string;
@@ -152,7 +166,7 @@ export async function buildEnvelope(change: RecordChange, orgId: string, workspa
     time: new Date(change.at).toISOString(),
     subject,
     datacontenttype: "application/json",
-    data: { ...(change.data ?? {}), object: change.card, ...(links.length ? { links } : {}), workspaceId },
+    data: change.change === "task.deleted" ? { workspaceId } : { ...(change.data ?? {}), object: change.card, ...(links.length ? { links } : {}), workspaceId },
     orgid: orgId,
     actortype: "system",
     actorid: ADMETOS_APP_ID

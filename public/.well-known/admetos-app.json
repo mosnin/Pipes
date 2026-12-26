@@ -55,6 +55,14 @@
         "description": "Project state, capacity and aggregate cost changed"
       },
       {
+        "type": "com.admetos.pipes.task.changed",
+        "description": "A shared task state or prerequisite changed"
+      },
+      {
+        "type": "com.admetos.pipes.task.deleted",
+        "description": "A project administrator withdrew a shared task reference"
+      },
+      {
         "type": "com.admetos.pipes.benchmark.registered",
         "description": "An answer test fixed its versions, case count and spending ceiling"
       },
@@ -152,6 +160,24 @@
       "is": "run",
       "url": "https://fabric1.si/projects/{id}",
       "description": "A project running a reviewed system version"
+    },
+    {
+      "kind": "task",
+      "is": "work",
+      "url": "https://fabric1.si/o/task/{id}",
+      "description": "A numbered task in a shared project graph"
+    },
+    {
+      "kind": "project_ref",
+      "is": "document",
+      "url": "https://fabric1.si/o/project_ref/{id}",
+      "description": "A project link to a shared record in another Admetos app"
+    },
+    {
+      "kind": "task_links",
+      "is": "document",
+      "url": "https://fabric1.si/o/task_links/{id}",
+      "description": "Additional prerequisites for a shared task"
     },
     {
       "kind": "benchmark",

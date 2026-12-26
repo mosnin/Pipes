@@ -322,7 +322,7 @@ export function mockAdmetosStore(now: () => number = Date.now): AdmetosStore {
     consumeLogoutToken: (input) => run((repo) => consumeLogoutToken(repo, input, now())),
     personWorkspace: (key) => personWorkspaceIn(store.readDb(), key),
     agentWorkspace: async (orgId, agentId) => agentWorkspaceIn(store.readDb(), orgId, agentId),
-    orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId)?.admetosOrgId ?? null,
+    orgOfWorkspace: async (workspaceId) => store.readDb().workspaces.find((w) => w.id === workspaceId && w.admetosEndedAt == null)?.admetosOrgId ?? null,
     applyMemberEvent: async (input) => {
       const db = store.readDb();
       const result = await applyMemberEvent(dbMemberRepo(db), input, now());

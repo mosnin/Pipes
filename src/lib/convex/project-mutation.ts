@@ -45,7 +45,7 @@ function failure(error: unknown) {
 /** Work on a copy so an invalid command cannot leave clock, participant or budget
  * changes for another actor in the batch. Report receipts replace their usage object. */
 function copy(p: Project) {
-  return { ...p, ...(p.participants ? { participants: [...p.participants] } : {}),
+  return { ...p, ...(p.sharing ? { sharing: { ...p.sharing } } : {}), ...(p.participants ? { participants: [...p.participants] } : {}),
     work: Object.fromEntries(Object.entries(p.work).map(([id, value]) => [id, { ...value }])) };
 }
 

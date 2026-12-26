@@ -36,7 +36,8 @@ describe("Convex fleet", () => {
     const claims = await Promise.all(Array.from({ length: 12 }, (_, i) => jobs.execute(owner, id, { op: "claim", leaseSeconds: 15 }, "take-" + i)));
     expect(claims.filter((x) => x.work)).toHaveLength(1);
     expect(await queue(repos, owner, now())).toEqual({ ready: [], due: [], more: false });
-    tick(16000);
+    // Follow the lease issued by database time even when a cold CI worker takes a second to load.
+    tick(claims.find((c) => c.work)!.work!.until! - now() + 1);
     expect((await queue(repos, owner, now())).due).toEqual([id]);
     await jobs.execute(owner, id, { op: "sync" }, "check-expiry");
     const attempt = await jobs.execute(owner, id, { op: "claim", role: "Reader" }, "second");
