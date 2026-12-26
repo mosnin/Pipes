@@ -12,6 +12,7 @@ try {
   await mkdir(resolve(staging, "_next"));
   await cp(resolve(".next/static"), resolve(staging, "_next/static"), { recursive: true });
   await writeFile(resolve(staging, "index.html"), html);
+  await cp(resolve("src/app/icon.svg"), resolve(staging, "icon.svg"));
   await rm(resolve("out"), { recursive: true, force: true });
   await rename(staging, resolve("out"));
 } finally {

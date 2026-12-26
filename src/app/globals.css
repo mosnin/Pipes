@@ -24,8 +24,13 @@
    ========================================================================== */
 
 :root {
-  --workflow-canvas: #fafafa;
+  --workflow-canvas: var(--surface-inset);
   --workflow-pipe: #8f8f8f;
+  --workflow-input: var(--info-mark);
+  --workflow-agent: var(--agent-mark);
+  --workflow-check: var(--positive-mark);
+  --workflow-review: var(--caution-mark);
+  --workflow-output: var(--positive-mark);
   /* Podium's names for the same surfaces (see docs/DESIGN.md). */
   --sky: #2fb4f5;
   --ease-podium-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -235,72 +240,69 @@
 }
 
 :root.dark {
-  --workflow-canvas: #111;
-  --workflow-pipe: #737373;
+  /* Match Orbit's black stage and monochrome workspace chrome. */
+  --workflow-pipe: #77777e;
+  --workflow-input: #a7c9ff;
+  --workflow-agent: #c9afff;
+  --workflow-check: #99e3d4;
+  --workflow-review: #ffb898;
+  --workflow-output: #abdfaa;
   --sky: #4cc3f7;
   --shadow-panel-v: 0 0 0 0.5px rgb(255 255 255 / 0.04);
   --shadow-lit-v: inset 0 1px 0 rgb(255 255 255 / 0.04);
   --row-hover-v: rgb(255 255 255 / 0.025);
-  /* The reference's dark theme: one near-black ground for page, rail and
-     card alike, with alpha-white lines doing the separating. */
-  --surface-canvas: #1c1c1c;
-  --surface-rail: #242424;
-  --surface-raised: #242424;
-  --surface-inset: #292929;
-  --surface-selected: #292929;
-  --surface-object: #292929;
-  --surface-overlay: #242424;
-  /* Derived, not measured: the references are all light. It sits between
-     `overlay` and `raised` by the same step the light pair takes. */
-  --surface-band: #292929;
-  --surface-inverse: #f5f5f5;
-  --track: #292929;
-  --segment-track: #292929;
-  --segment-thumb: #1a1a1a;
-  --surface-scrim: rgba(0, 0, 0, 0.5);
+  --surface-canvas: #000000;
+  --surface-rail: #080809;
+  --surface-raised: #09090a;
+  --surface-inset: #000000;
+  --surface-selected: #151517;
+  --surface-object: #151517;
+  --surface-overlay: #171719;
+  --surface-band: #09090a;
+  --surface-inverse: #f4f4f5;
+  --track: #151517;
+  --segment-track: #151517;
+  --segment-thumb: #252527;
+  --surface-scrim: rgba(0, 0, 0, 0.6);
 
   --state-hover: rgba(255, 255, 255, 0.05);
   --state-active: rgba(255, 255, 255, 0.08);
   --state-selected: rgba(255, 255, 255, 0.07);
 
-  --line-hairline: #2f2f2f;
-  --line-border: #2f2f2f;
-  --line-strong: #424242;
+  --line-hairline: #202022;
+  --line-border: #202022;
+  --line-strong: #49494b;
 
-  /* The bar stays the darkest band in both themes: in dark it is a step
-     below the rail, not above it, so the chassis reads top-down the same
-     way it does in light. */
-  --bar-fill: #242424;
-  --bar-field: #292929;
-  --bar-field-hover: #333333;
-  --bar-ink: #f0f0f0;
-  --bar-ink-dim: #b0b0b0;
-  --bar-line: #2f2f2f;
-  --rail-selected: #292929;
+  --bar-fill: var(--surface-raised);
+  --bar-field: var(--surface-selected);
+  --bar-field-hover: #252527;
+  --bar-ink: #f4f4f5;
+  --bar-ink-dim: #b7b7bb;
+  --bar-line: var(--line-border);
+  --rail-selected: var(--surface-selected);
 
-  --text-primary: #f0f0f0;
-  --text-secondary: #b0b0b0; /* support text: darker than primary, same weight */
-  --text-tertiary: #a3a3a3; /* 4.6:1 on --track */
-  --text-quaternary: #949494; /* 4.7:1 on the canvas */
-  --text-inverse: #171717;
+  --text-primary: #f4f4f5;
+  --text-secondary: #b7b7bb;
+  --text-tertiary: #939397;
+  --text-quaternary: #77777e;
+  --text-inverse: #09090a;
 
-  --accent: #1f8fff;
-  --accent-hover: #3d9eff;
-  --accent-active: #0f85ff;
-  --accent-text: #5aacff; /* 8.2:1 on the canvas */
-  --accent-wash: rgba(31, 143, 255, 0.16);
-  --accent-border: rgba(31, 143, 255, 0.36);
-  /* Inverted: on a near-black canvas the primary action is the light one. */
-  --action-fill: #f5f5f5;
-  --action-label: #171717;
-  --action-fill-hover: #e0e0e0;
+  --accent: #cfcfcf;
+  --accent-hover: #e4e4e4;
+  --accent-active: #b7b7bb;
+  --accent-text: #e4e4e4;
+  --accent-wash: rgba(207, 207, 207, 0.14);
+  --accent-border: rgba(207, 207, 207, 0.36);
+  --action-fill: #f4f4f5;
+  --action-label: #09090a;
+  --action-fill-hover: #e4e4e4;
   --action-fill-active: #ffffff;
-  --control-fill: #292929;
-  --control-fill-hover: #424242;
-  --control-fill-active: #4a4a4a;
-  --focus-ring: var(--accent);
-  --selection: rgba(31, 143, 255, 0.28);
-  --link-underline: rgba(31, 143, 255, 0.45);
+  --control-fill: #151517;
+  --control-fill-hover: #252527;
+  --control-fill-active: #303033;
+  --focus-ring: #f2f2f2;
+  --selection: rgba(207, 207, 207, 0.28);
+  --link-underline: rgba(207, 207, 207, 0.45);
 
   --positive-text: #4cd47b;
   --positive-mark: #33cc66;
@@ -939,7 +941,7 @@ body {
   --color-secondary-foreground: var(--text-primary);
   --color-popover: var(--surface-overlay);
   --color-popover-foreground: var(--text-primary);
-  --color-accent-foreground: #ffffff;
+  --color-accent-foreground: var(--action-label);
   --color-input: var(--line-border);
   --color-ring: var(--focus-ring);
   --color-destructive: var(--critical-mark);

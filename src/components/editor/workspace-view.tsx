@@ -28,14 +28,14 @@ export function stepTypeLabel(type: string) {
 }
 
 const STEP_SWATCHES: Record<string, string> = {
-  Input: "bg-info",
-  Trigger: "bg-info",
-  Agent: "bg-agent",
-  Guardrail: "bg-floor",
-  HumanApproval: "bg-queued",
-  Output: "bg-floor",
-  Decision: "bg-queued",
-  Condition: "bg-queued"
+  Input: "bg-(--workflow-input)",
+  Trigger: "bg-(--workflow-input)",
+  Agent: "bg-(--workflow-agent)",
+  Guardrail: "bg-(--workflow-check)",
+  HumanApproval: "bg-(--workflow-review)",
+  Output: "bg-(--workflow-output)",
+  Decision: "bg-(--workflow-review)",
+  Condition: "bg-(--workflow-review)"
 };
 
 export function StepType({ type }: { type: string }) {

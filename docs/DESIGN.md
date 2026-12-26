@@ -23,7 +23,7 @@ where something is alive or needs you:
 - something needs a person: an approval, a caution (orange, `queued`)
 - something failed or is destructive (red, `destructive`)
 - agent origin (violet, `agent`), sparingly
-- links, focus and selection (the one blue, `accent`)
+- links, focus and selection (`accent`, blue in the light appearance and neutral in dark)
 - empty states (sky blue isometric figures, `sky`)
 - a first visit or a finished milestone (the block shader)
 - finishing Get started, or opening a workflow you just made (a glimm sweep)
@@ -37,7 +37,7 @@ moments and places where work begins; that restraint is what makes them land.
 
 | Trait | How Pipes does it |
 |---|---|
-| One card in a window | The window is the canvas (`#f5f5f5`, `#1c1c1c` dark). The sidebar sits straight on it with no card behind it; the view is one inset card: 8px from the window's top, right and bottom edges, 14px corners concentric with the window's, a hairline and a lit top edge (`shadow-lit`). Phones drop the inset. This is Podium's structure, set by the owner, and outranks the earlier two-panel layout. |
+| One card in a window | The window is the canvas (`#f5f5f5`, `#000000` dark). The sidebar sits straight on it with no card behind it; the view is one inset card: 8px from the window's top, right and bottom edges, 14px corners concentric with the window's, a hairline and a lit top edge (`shadow-lit`). Phones drop the inset. This is Podium's structure, set by the owner, and outranks the earlier two-panel layout. |
 | Quiet sidebar | 236px wide, 200px under 1240px, the rail under 980px. 10px side padding. 30px rows, 13px medium text, 16px icons at a 1.7 stroke with a 10px gap, `muted` fill when current. Section labels are 12px medium, sentence case, 20px above and 6px below. Titled sections carry the hook rail. The foot is one 44px account row (avatar, name, workspace) with the theme toggle beside it, 8px below the nav, as in Podium. It opens the workspace menu upward, which also holds Protocol and Docs (search finds them too). |
 | Workspace switcher | Gradient logo square, name, `ChevronsUpDown`; search and collapse on the right. The menu holds the account, the workspace and its plan, invite, billing and sign out. |
 | Collapsed rail | 84px of icons on the canvas, no card. The workflow editor always opens on the rail, for canvas room. The choice is saved as `pipes.sidebar`. |
@@ -57,7 +57,7 @@ breadcrumb and the ⌘K palette.
 
 The editor follows Orbit’s graph-first workspace model. Graph and Table share
 the workflow and its active selection. The graph keeps a plain neutral canvas,
-with square type swatches on nodes and a single zoom dock. Minimap, node library
+with square type swatches from Orbit’s graph palette in dark mode and a single zoom dock. Minimap, node library
 and inspector each have their own control. On phones, the inspector and library
 sit below the canvas. Workflow actions live beside Run, and the library’s create
 and import actions sit beside the page heading.
@@ -67,21 +67,21 @@ support router. Its simulation traces the sample route in the browser.
 
 ## Colour
 
-Tokens are plain colours on `:root` and `:root.dark` in `globals.css`. Podium's
-names are aliased onto them in `@theme`, so Podium code ports as written:
+Tokens live on `:root` and `:root.dark` in `globals.css`. The default dark appearance uses the Orbit workspace palette. Fabric1 primitives keep their existing token names through the `@theme` aliases.
 
 | Podium name | Pipes token | Light | Dark |
 |---|---|---|---|
-| `canvas` | `--surface-canvas` | `#f5f5f5` | `#1c1c1c` |
-| `background`, `card`, `sidebar` | `--surface-raised`, `--surface-rail` | white | `#242424` |
-| `subtle` | `--surface-inset` | `#fafafa` | `#292929` |
-| `muted` | `--surface-selected` | `#ededed` | `#292929` |
-| `border` / `border-strong` | `--line-border` / `--line-strong` | `#ececec` / `#d6d6d6` | `#2f2f2f` / `#424242` |
-| `foreground` | `--text-primary` | `#0f0f0f` | `#f0f0f0` |
-| `muted-foreground` | `--text-secondary` | `#666666` | `#b0b0b0` |
-| `faint` | `--text-quaternary` | `#757575` | `#949494` |
-| `primary` | `--action-fill` | `#171717` | `#f5f5f5` |
-| `accent` | `--accent` | `#0080ff` | `#1f8fff` |
+| `canvas` | `--surface-canvas` | `#f5f5f5` | `#000000` |
+| `background`, `card` | `--surface-raised` | white | `#09090a` |
+| `sidebar` | `--surface-rail` | white | `#080809` |
+| `subtle` | `--surface-inset` | `#fafafa` | `#000000` |
+| `muted` | `--surface-selected` | `#ededed` | `#151517` |
+| `border` / `border-strong` | `--line-border` / `--line-strong` | `#ececec` / `#d6d6d6` | `#202022` / `#49494b` |
+| `foreground` | `--text-primary` | `#0f0f0f` | `#f4f4f5` |
+| `muted-foreground` | `--text-secondary` | `#666666` | `#b7b7bb` |
+| `faint` | `--text-quaternary` | `#757575` | `#77777e` |
+| `primary` | `--action-fill` | `#171717` | `#f4f4f5` |
+| `accent` | `--accent` | `#0080ff` | `#cfcfcf` |
 | `floor` | `--positive-mark` | `#25a750` | `#33cc66` |
 | `queued` | `--caution-mark` | `#ff8000` | `#ff8f1f` |
 | `destructive` | `--critical-mark` | `#e03a3f` | `#f0525a` |

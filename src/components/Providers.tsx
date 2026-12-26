@@ -23,7 +23,7 @@ const SWR_CONFIG: SWRConfiguration = {
 
 export function Providers({ children }: { children: ReactNode }): ReactNode {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <SWRConfig value={SWR_CONFIG}>
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
