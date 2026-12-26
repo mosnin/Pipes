@@ -228,7 +228,7 @@ export function platformIndex() {
 // lookups and list the other relevant areas as alternatives.
 const primary = new Map(Object.entries({
   get_system: "systems", draft_system: "systems", evaluate_system: "simulations", get_evaluation: "simulations",
-  work_project: "fleet", register_benchmark: "answers", measure_system: "outcomes", refine_system: "simulations",
+  work_project: "fleet", register_benchmark: "answers", get_benchmark: "answers", measure_system: "outcomes", refine_system: "simulations",
   get_project: "projects", get_skill: "protocol", get_current_step: "runs", get_run: "runs", get_run_events: "runs",
   list_runs: "runs", measure_loop: "loops", "design-a-workflow": "workflows", "choose-a-route": "workflows",
   "compose-a-system": "systems", "work-a-project": "fleet", "evaluate-a-system": "simulations",
