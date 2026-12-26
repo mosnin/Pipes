@@ -196,6 +196,9 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Production queues page through the role and deadline indexes inside one read transaction. */
+  findWork?<T>(input: { workspaceId: string; role?: string; readOnly: boolean; limit: number; now: number }):
+    Promise<{ ready: T[]; due: string[]; more: boolean }>;
   get<T>(kind: string, id: string): Promise<StoredDocument<T> | null>;
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;
   /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */

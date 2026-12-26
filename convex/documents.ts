@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { eligible, positions, selector } from "../src/lib/convex/workOffers";
+import { QUEUE_INDEX } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { enqueueRecordEvent } from "./admetosOutbox";
 import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
@@ -9,6 +11,42 @@ const now = () => new Date().toISOString();
 
 type Row = { kind: string; docId: string; workspaceId: string; refId?: string; data: unknown; createdAt: string; updatedAt: string };
 const shape = (row: Row) => ({ kind: row.kind, id: row.docId, workspaceId: row.workspaceId, refId: row.refId, data: row.data, createdAt: row.createdAt, updatedAt: row.updatedAt });
+
+/** Maintain compact role and deadline memberships atomically with the work record.
+ * A renewal normally touches only the deadline. Keep active roles at the original FIFO position. */
+async function syncOffers(ctx, row) {
+  if (row.kind !== QUEUE_INDEX) return;
+  const { workspaceId, id: projectId } = row;
+  const next = positions(row.data, row.refId === "closed");
+  const old = await ctx.db.query("workOffers").withIndex("by_project", (q) =>
+    q.eq("workspaceId", workspaceId).eq("projectId", projectId)).collect();
+  for (const item of old) {
+    const position = next.get(item.selector);
+    if (position === undefined) await ctx.db.delete(item._id);
+    else if (item.selector === "due" && position !== item.position) await ctx.db.patch(item._id, { position });
+    next.delete(item.selector);
+  }
+  for (const [selector, position] of next) await ctx.db.insert("workOffers", { workspaceId, projectId, selector, position });
+}
+
+export const findWork = query({
+  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), limit: v.number(), now: v.number() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const n = Math.max(1, Math.min(Math.trunc(args.limit), 30));
+    const offers = (name: string, due = false) => ctx.db.query("workOffers").withIndex("by_selector", (q) => {
+      const scope = q.eq("workspaceId", workspaceId).eq("selector", name);
+      return due ? scope.lte("position", args.now) : scope;
+    }).order("asc").take(n + 1);
+    const [ready, due] = await Promise.all([offers(selector(args.role, args.readOnly)), offers("due", true)]);
+    const rows = await Promise.all(ready.slice(0, n).map((item) => ctx.db.query("documents").withIndex("by_kind_doc",
+      (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
+    return { ready: rows.flatMap((row) => {
+      const item = row?.workspaceId === workspaceId && row.refId === "ready" && eligible(row.data, args.role, args.readOnly);
+      return item ? [item] : [];
+    }), due: due.slice(0, n).map((item) => item.projectId), more: ready.length > n || due.length > n };
+  }
+});
 
 export const get = query({
   args: { kind: v.string(), id: v.string() },
@@ -21,6 +59,7 @@ export const get = query({
 export const put = mutation({
   args: { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() },
   handler: async (ctx, args) => {
+    if (args.kind === QUEUE_INDEX) await syncOffers(ctx, args);
     const existing = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
     assertDocumentWorkspace(existing, args.workspaceId);
     const ts = now();
@@ -78,6 +117,7 @@ export const remove = mutation({
   args: { kind: v.string(), id: v.string() },
   handler: async (ctx, args) => {
     const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
+    if (row?.kind === QUEUE_INDEX) await syncOffers(ctx, { ...row, id: row.docId, refId: "closed" });
     if (row) await ctx.db.delete(row._id);
   }
 });
@@ -109,6 +149,7 @@ export const commit = mutation({
       if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
       else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
     }
+    for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
     // The events commit with the change or not at all (convex/admetosOutbox.ts).
     for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
     return { ok: true };

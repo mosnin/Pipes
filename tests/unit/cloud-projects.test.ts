@@ -282,3 +282,20 @@ describe("version outcomes", () => {
       tasks: [{ seen: 2, failed: 1 }], reviews: { graded: 1, unsafe: 1, independent: 0, independentAcceptance: null } });
   });
 });
+
+it("a read-only claim never starts an external effect or a child run even with a matching task id", async () => {
+  const { jobs, launch, versions } = world();
+  const { id } = await launch();
+  await jobs.execute(worker, id, { op: "claim", readOnly: true }, "take");
+  await jobs.execute(worker, id, { op: "report", taskId: "check", attempt: 1, success: true, costMicros: 1, result: "ok" }, "report");
+  await jobs.execute(person, id, { op: "decide", taskId: "review", approve: true, result: "confirmed" }, "gate");
+  const blocked = await jobs.execute(worker, id, { op: "claim", taskId: "ship", readOnly: true }, "blocked");
+  expect(blocked.change.type).toBe("idle");
+  const draft = await versions.draft(worker, { plan: { ...plan, tasks: [{ id: "child", kind: "workflow",
+    workflowId: "sys", title: "Read workflow", failureRate: 0, costMicros: 10 }] } });
+  const evaluation = await versions.evaluateVersion(worker, draft.id);
+  await versions.review(person, draft.id, "publish", evaluation.id);
+  const project = await jobs.start(worker, draft.id, "", "child-start");
+  const result = await jobs.execute(worker, project.id, { op: "claim", taskId: "child", readOnly: true }, "read-offer");
+  expect(result.change.type).toBe("idle");
+});

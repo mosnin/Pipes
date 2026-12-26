@@ -134,6 +134,13 @@ export default defineSchema({
     statusCode: v.number(),
     createdAt: v.string()
   }).index("by_lookup", ["workspaceId", "actorId", "route", "key"]),
+  // One membership per active role, plus a deadline index. No project inputs or results.
+  workOffers: defineTable({
+    workspaceId: v.string(), projectId: v.string(), selector: v.string(), position: v.number()
+  })
+    .index("by_project", ["workspaceId", "projectId"])
+    .index("by_selector", ["workspaceId", "selector", "position"]),
+
   documents: defineTable({
     kind: v.string(),
     docId: v.string(),

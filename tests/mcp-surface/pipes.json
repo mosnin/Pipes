@@ -1480,7 +1480,7 @@
       "name": "measure_system"
     },
     {
-      "description": "Oldest ready projects for an optional role and projects due for sync. Availability is rechecked on claim.",
+      "description": "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1488,6 +1488,9 @@
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
+          },
+          "readOnly": {
+            "type": "boolean"
           },
           "role": {
             "maxLength": 48,
@@ -1817,6 +1820,9 @@
           "project": {
             "pattern": "^prj_[0-9a-f]{32}$",
             "type": "string"
+          },
+          "readOnly": {
+            "type": "boolean"
           },
           "result": {
             "maxLength": 2048,

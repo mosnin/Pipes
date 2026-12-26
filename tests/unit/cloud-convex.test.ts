@@ -70,3 +70,27 @@ describe("Convex fleet", () => {
     await expect(syncProjection(config, graph, owner.workspaceId, 100, response([scoped.version]))).resolves.toMatchObject({ at: 100, objects: graph.nodes.length });
   });
 });
+
+it("finds a specialist beyond 500 unrelated offers and isolates roles, due work and workspace", async () => {
+  const { repos, owner, other } = await convexWorld();
+  const kind = "cloud_task_queue";
+  const workspaceId = owner.workspaceId;
+  const item = (i: number, role: string, readOnly: boolean, due: number) => ({
+    kind, id: "test-" + i, workspaceId, refId: "ready",
+    data: { id: "test-" + i, roles: [role], readRoles: readOnly ? [role] : [], nextCheck: due, updatedAt: i, rev: 1 }
+  });
+  for (let start = 0; start < 512; start += 64) {
+    const [head, ...inserts] = Array.from({ length: 64 }, (_, j) => item(start + j, "Writer", false, 8000));
+    expect(await repos.documents.commit({ put: { ...head, expectedRev: -1 }, inserts })).toMatchObject({ ok: true });
+  }
+  await repos.documents.put(item(512, "Auditor", true, 7000));
+  await repos.documents.put(item(513, "Specialist", false, 5000));
+  const found = await queue(repos, owner, 6000, "Auditor", 5, true);
+  expect(found).toMatchObject({ ready: [{ id: "test-512" }], due: ["test-513"], more: false });
+  expect(await queue(repos, other, 8000)).toEqual({ ready: [], due: [], more: false });
+  expect((await queue(repos, owner, 6000, "Writer", 1)).more).toBe(true);
+  expect((await queue(repos, owner, 6000, "Writer", 1, true)).ready).toEqual([]);
+  await repos.documents.put({ ...item(512, "Auditor", true, 7000), refId: "closed" });
+  await repos.documents.remove(kind, "test-513");
+  expect(await queue(repos, owner, 7000, "Auditor", 1, true)).toEqual({ ready: [], due: [], more: false });
+}, 30_000);

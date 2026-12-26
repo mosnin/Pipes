@@ -30,7 +30,7 @@ const transitions = (ctx: AppContext, p: Project, changes: Change[]) => ({
   data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
 });
 
-export type QueueEntry = { id: string; rev: number; roles: string[]; nextCheck: number; updatedAt: number };
+export type QueueEntry = { id: string; rev: number; roles: string[]; readRoles?: string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
 function summaries(ctx: AppContext, p: Project, plan: Plan) {
@@ -42,8 +42,10 @@ function summaries(ctx: AppContext, p: Project, plan: Plan) {
     return [];
   });
   const open = p.state === "running" || p.state === "paused";
-  const roles = p.state === "running" && info.active < plan.policy.parallelism
-    ? [...new Set(plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining).map((t) => t.role))] : [];
+  const eligible = p.state === "running" && info.active < plan.policy.parallelism
+    ? plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining) : [];
+  const roles = [...new Set(eligible.map((t) => t.role))];
+  const readRoles = [...new Set(eligible.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
   const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
   return [
     ...(open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
@@ -51,7 +53,7 @@ function summaries(ctx: AppContext, p: Project, plan: Plan) {
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : roles.length ? "ready" : "waiting",
-      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
+      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
   ];
 }
 

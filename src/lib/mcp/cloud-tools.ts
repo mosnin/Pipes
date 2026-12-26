@@ -124,14 +124,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
       return { ...progress(detail.info), children };
     }),
-  tool("project_queue", "Find available work", "Oldest ready projects for an optional role and projects due for sync. Availability is rechecked on claim.",
-    "runs:read", { role: z.string().max(48).optional(), limit }, async ({ role, limit }, { ctx, repos }) => {
-      const q = await queue(repos, ctx, Date.now(), role, limit);
+  tool("project_queue", "Find available work", "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",
+    "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), limit }, async ({ role, limit, readOnly }, { ctx, repos }) => {
+      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly);
       return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
     }),
   tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report with taskId, attempt, success, result and costMicros. See work-a-project.",
     "runs:write", { project, key, op: z.enum(["claim", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(),
-      attempt: z.number().int().positive().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
+      attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
       result: z.string().max(2048).optional(), costMicros: z.number().int().nonnegative().optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
   tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as system:bp_… or project:prj_….",

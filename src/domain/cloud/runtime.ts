@@ -41,7 +41,7 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
 const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
   z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
@@ -202,7 +202,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     if (totals.active >= plan.policy.parallelism) return { type: "busy" };
     const rank = rankTasks(plan);
     const task = plan.tasks
-      .filter((t) => t.kind !== "approval" && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .filter((t) => t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
     if (!task) return { type: "idle" };
     const item = p.work[task.id];

@@ -1,3 +1,4 @@
+import { eligible } from "@/lib/convex/workOffers";
 import type { Loop } from "@/domain/loops/types";
 import { LOOP_KIND } from "@/domain/loops/service";
 import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
@@ -35,15 +36,19 @@ export async function reviews(repos: RepositorySet, ctx: AppContext) {
   return { items, more: rows.length > 100 };
 }
 
-export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10) {
+export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false) {
   authorize(ctx, "workflows.view", "runs:read");
-  const [available, waiting] = await Promise.all([
-    recent<QueueEntry>(repos, ctx, QUEUE_INDEX, 250, "ready", true),
-    recent<QueueEntry>(repos, ctx, QUEUE_INDEX, 250, "waiting", true)
-  ]);
-  const ready = available.map((r) => r.data).filter((p) => !role || p.roles.includes(role));
-  const due = waiting.filter((r) => r.data.nextCheck <= now).map((r) => r.id);
-  return { ready: ready.slice(0, limit), due: due.slice(0, limit), more: ready.length > limit || due.length > limit || available.length === 250 || waiting.length === 250 };
+  const size = Math.max(1, Math.min(30, Math.trunc(limit)));
+  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ workspaceId: ctx.workspaceId, now, role, readOnly, limit: size });
+  // Local stores have no secondary tables. Filter before applying a bound, just as the production index does.
+  const active = (await repos.documents.list<QueueEntry>(QUEUE_INDEX, { workspaceId: ctx.workspaceId }))
+    .filter((r) => r.workspaceId === ctx.workspaceId && r.refId !== "closed");
+  const ready = active.flatMap((r) => {
+    const offer = r.refId === "ready" && eligible(r.data, role, readOnly);
+    return offer ? [offer] : [];
+  }).sort((a, b) => a.updatedAt - b.updatedAt);
+  const due = active.filter((r) => r.data.nextCheck <= now).sort((a, b) => a.data.nextCheck - b.data.nextCheck).map((r) => r.id);
+  return { ready: ready.slice(0, size), due: due.slice(0, size), more: ready.length > size || due.length > size };
 }
 
 /** Bounded projections for the workspace. Old run journals stay available through Runs. */
