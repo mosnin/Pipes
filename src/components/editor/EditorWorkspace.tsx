@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { api } from "../../../convex/_generated/api";
-import { Button, IconButton } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Input, Textarea, Field, SearchInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/segmented";
@@ -16,7 +16,7 @@ import { Banner } from "@/components/ui/banner";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, More, Options, PanelLeft, PlayCircle, Route, Target } from "@/components/ui/icon";
+import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, PlayCircle, Route, Target } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Chord, CheckRow, Fact, ObjectRow, Quiet, SectionLabel, StatusPill, ToolButton, ToolbarRule, severityTone, type Tone } from "@/components/editor/editor-ui";
 import { validateSystem } from "@/domain/validation";
@@ -658,7 +658,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           <Button size="sm" variant="primary" loading={starting} onClick={startRun}>Run</Button>
           <DropdownMenu modal={false}>
             <DropdownMenuTrigger asChild>
-              <IconButton label="Workflow actions" title="Workflow actions"><More aria-hidden="true" /></IconButton>
+              <Button variant="ghost" size="sm" aria-label="Workflow actions">Actions</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={openRename}>Rename</DropdownMenuItem>
@@ -678,7 +678,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
 
       <div className="flex min-w-0 items-center gap-2 border-b border-border px-4 py-2 md:px-6">
         <div role="toolbar" aria-label="Editor actions" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:thin]">
-        <ToolButton label="Node library" pressed={libraryOpen} onClick={() => setLibraryOpen((value) => !value)}><PanelLeft aria-hidden="true" /></ToolButton>
+        <Button variant="ghost" size="sm" aria-pressed={libraryOpen} aria-controls="workflow-library" onClick={() => setLibraryOpen((value) => !value)}>Node library</Button>
         <ToolbarRule />
         <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><ArrowUndo aria-hidden="true" /></ToolButton>
         <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><ArrowUndo aria-hidden="true" className="-scale-x-100" /></ToolButton>
@@ -716,11 +716,11 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
         <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => { setView("graph"); setFitRequest((n) => n + 1); }}><DocumentSearch aria-hidden="true" /></ToolButton>
         <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => { setView("graph"); setFrameRequest((n) => n + 1); }} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
         </div>
-        <IconButton label="Inspector" title="Inspector" aria-pressed={inspectorOpen} aria-controls="workflow-inspector" onClick={() => setInspectorOpen((value) => !value)}><Options aria-hidden="true" /></IconButton>
+        <Button variant="ghost" size="sm" aria-pressed={inspectorOpen} aria-controls="workflow-inspector" onClick={() => setInspectorOpen((value) => !value)}>Inspector</Button>
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col md:min-h-[520px] md:flex-row">
-        <section aria-label="Node library" className={cn("order-3 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-1 md:w-60 md:shrink-0 md:border-r md:border-t-0", !libraryOpen && "hidden")}>
+        <section id="workflow-library" aria-label="Node library" className={cn("order-3 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-1 md:w-60 md:shrink-0 md:border-r md:border-t-0", !libraryOpen && "hidden")}>
           <div className="flex flex-col gap-1.5 border-b border-hairline px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="t-label-caps text-ink">Node library</h2>
@@ -850,7 +850,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
             {view === "table" ? (
               <div className="absolute inset-0">
                 <WorkflowSteps nodes={nodes} pipes={pipes} selectedId={selectedNodeId} onSelect={(id) => {
-                  setTableSelection(id);
+                  if (flowView.flowNodes.some((node) => node.id === id)) setTableSelection(id);
                   setSelectedNodeIds([id]);
                   setSelectedEdgeIds([]);
                   setInspectorOpen(true);
@@ -869,7 +869,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
             value={mode}
             onValueChange={(value) => setMode(value as EditorMode)}
             label="Editor mode"
-            className="shrink-0 border-hairline px-4"
+            className="shrink-0 border-hairline px-3 [&_[role=tablist]]:gap-2 [&_[role=tab]]:text-xs"
             items={[
               { value: "design", label: "Design" },
               { value: "validation", label: "Validation", count: errorCount + warningCount },
