@@ -9,6 +9,7 @@ import { AgentToolService } from "@/domain/services/agent_tools";
 import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { summarizeReplay } from "@/domain/observed/service";
+import { CLOUD_TOOLS } from "./cloud-tools";
 import { MODEL_TOOLS } from "./model-tools";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -514,7 +515,8 @@ export const MCP_TOOLS: McpTool[] = [
       return replay;
     }
   },
-  ...MODEL_TOOLS
+  ...MODEL_TOOLS,
+  ...CLOUD_TOOLS
 ];
 
 /** Tools that change something, metered against a token's write limit. */
@@ -522,4 +524,20 @@ export const WRITE_TOOLS: ReadonlySet<string> = new Set(MCP_TOOLS.filter((t) => 
 
 export function toolDescriptors() {
   return MCP_TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
+}
+
+const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
+const profiles: Record<string, Set<string>> = {
+  worker: new Set(["project_queue", "work_project", "get_project", "get_current_step", "complete_step", "get_run", "get_skill"]),
+  designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "evaluate_system",
+    "get_evaluation", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
+};
+
+/** Optional discovery hints reduce tool tokens. They never grant a capability. */
+export function availableTools(ctx: AppContext, profile?: string | null) {
+  const selected = profile && Object.hasOwn(profiles, profile) ? profiles[profile] : undefined;
+  return toolDescriptors().filter(({ name }, index) =>
+    (!selected || selected.has(name)) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
+    (ctx.actorType === "user" || (hasCapability(ctx.capabilities, MCP_TOOLS[index].capability) &&
+      (name !== "get_work_graph" || hasCapability(ctx.capabilities, "systems:read")))));
 }

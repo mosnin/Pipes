@@ -82,7 +82,7 @@ export function ActivityMenu() {
     <DropdownMenuTrigger asChild>
       <SurfaceButton type="button" surface="icon" className="relative" title="Notifications" aria-label={unread ? "Notifications, " + unread + " unread" : "Notifications"}>
         <Bell />
-        {unread > 0 && <span aria-hidden className="absolute right-1 top-1 size-1.5 rounded-full bg-foreground" />}
+        {unread > 0 && <span aria-hidden className="fabric-unread-count">{unread}</span>}
       </SurfaceButton>
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end" className="w-80 max-w-[92vw]" outline>
@@ -99,7 +99,7 @@ export function ActivityMenu() {
               <span className="block text-xs text-muted-foreground">{item.detail}</span>
             </span>
             <time className="t-caption text-faint" title={new Date(item.at).toLocaleString()}>{new Date(item.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
-            <span className={"size-1.5 rounded-full " + (item.at > settings.seen ? "bg-foreground" : "bg-transparent")} />
+            {item.at > settings.seen && <small className="font-medium text-foreground">New</small>}
           </Link>
         </DropdownMenuItem>)}
       <DropdownMenuSeparator />

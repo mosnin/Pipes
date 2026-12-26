@@ -473,15 +473,17 @@ export const putIdempotencyKey = mutation({
 });
 
 export const consumeRateLimit = mutation({
-  args: { bucket: v.string(), windowStart: v.string() },
+  args: { bucket: v.string(), windowStart: v.string(), units: v.optional(v.number()) },
   handler: async (ctx, args) => {
+    const units = args.units ?? 1;
+    if (!Number.isSafeInteger(units) || units < 1 || units > 100) throw new Error("Invalid rate limit units.");
     const row = await ctx.db.query("rate_limits").withIndex("by_bucket_window", (q) => q.eq("bucket", args.bucket).eq("windowStart", args.windowStart)).first();
     if (row) {
-      await ctx.db.patch(row._id, { count: row.count + 1, updatedAt: now() });
-      return row.count + 1;
+      await ctx.db.patch(row._id, { count: row.count + units, updatedAt: now() });
+      return row.count + units;
     }
-    await ctx.db.insert("rate_limits", { bucket: args.bucket, windowStart: args.windowStart, count: 1, updatedAt: now() });
-    return 1;
+    await ctx.db.insert("rate_limits", { bucket: args.bucket, windowStart: args.windowStart, count: units, updatedAt: now() });
+    return units;
   }
 });
 

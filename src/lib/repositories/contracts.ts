@@ -259,7 +259,7 @@ export type RepositorySet = {
     put(input: { workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number }): Promise<void>;
   };
   rateLimits: {
-    consume(input: { bucket: string; windowSeconds: number; limit: number; now: string }): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }>;
+    consume(input: { bucket: string; windowSeconds: number; limit: number; now: string; units?: number }): Promise<{ allowed: boolean; remaining: number; retryAfterSeconds: number }>;
   };
   agentBuilder: {
     createSession(input: { workspaceId: string; systemId?: string; title: string; createdBy: string }): Promise<AgentSession>;

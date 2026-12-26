@@ -457,7 +457,7 @@ export function createConvexRepositories(): RepositorySet {
       async consume(input) {
         const client = getConvexHttpClient();
         const windowStart = new Date(Math.floor(new Date(input.now).getTime() / (input.windowSeconds * 1000)) * input.windowSeconds * 1000).toISOString();
-        const count = await client.mutation(api.app.consumeRateLimit, { bucket: input.bucket, windowStart });
+        const count = await client.mutation(api.app.consumeRateLimit, { bucket: input.bucket, windowStart, units: input.units });
         const allowed = count <= input.limit;
         return { allowed, remaining: Math.max(0, input.limit - count), retryAfterSeconds: allowed ? 0 : secondsToWindowEnd(input.now, input.windowSeconds) };
       }

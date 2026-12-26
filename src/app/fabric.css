@@ -83,3 +83,9 @@
   .fabric-shell .workspace-topbar { padding-inline: 10px; }
   .fabric-drawer .fabric-group { margin-top: 9px; }
 }
+
+.fabric-unread-count {
+  position:absolute; right:-1px; top:-1px; border-radius:4px; padding:0 3px;
+  background:var(--text-primary); color:var(--surface-canvas); font-size:10px; font-weight:600;
+  line-height:13px; font-variant-numeric:tabular-nums;
+}

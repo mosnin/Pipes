@@ -370,6 +370,54 @@
       {
         "name": "delete_model",
         "effect": "destructive"
+      },
+      {
+        "name": "list_systems",
+        "effect": "read"
+      },
+      {
+        "name": "get_system",
+        "effect": "read"
+      },
+      {
+        "name": "draft_system",
+        "effect": "write"
+      },
+      {
+        "name": "evaluate_system",
+        "effect": "write"
+      },
+      {
+        "name": "get_evaluation",
+        "effect": "read"
+      },
+      {
+        "name": "refine_system",
+        "effect": "write"
+      },
+      {
+        "name": "list_projects",
+        "effect": "read"
+      },
+      {
+        "name": "launch_project",
+        "effect": "write"
+      },
+      {
+        "name": "get_project",
+        "effect": "read"
+      },
+      {
+        "name": "project_queue",
+        "effect": "read"
+      },
+      {
+        "name": "work_project",
+        "effect": "write"
+      },
+      {
+        "name": "get_work_graph",
+        "effect": "read"
       }
     ]
   },

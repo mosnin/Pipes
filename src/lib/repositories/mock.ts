@@ -626,7 +626,9 @@ export function createMockRepositories(): RepositorySet {
           row = { id: store.createId("rte"), bucket: input.bucket, windowStart, count: 0, updatedAt: input.now };
           db.rateLimits.push(row);
         }
-        row.count += 1;
+        const units = input.units ?? 1;
+        if (!Number.isSafeInteger(units) || units < 1 || units > 100) throw new Error("Invalid rate limit units.");
+        row.count += units;
         row.updatedAt = input.now;
         store.writeDb(db);
         const allowed = row.count <= input.limit;

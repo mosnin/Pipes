@@ -32,7 +32,7 @@ export function Jump({ primary, className, ...props }: ComponentProps<typeof Clo
 }
 
 export function State({ value, label }: { value: string; label?: string }) {
-  return <span className="cloud-state" data-state={value}><i aria-hidden />{label ?? value.replaceAll("_", " ")}</span>;
+  return <span className="cloud-state" data-state={value}>{label ?? value.replaceAll("_", " ")}</span>;
 }
 
 export function Notice({ children, role = "alert" }: { children: ReactNode; role?: "alert" | "status" }) {

@@ -15,9 +15,11 @@
     "delete_model": {
       "destructiveHint": true
     },
+    "draft_system": null,
     "edit_workflow_graph": {
       "destructiveHint": true
     },
+    "evaluate_system": null,
     "explain_model": {
       "readOnlyHint": true
     },
@@ -34,6 +36,9 @@
     "get_current_step": {
       "readOnlyHint": true
     },
+    "get_evaluation": {
+      "readOnlyHint": true
+    },
     "get_glossary": {
       "readOnlyHint": true
     },
@@ -44,6 +49,9 @@
       "readOnlyHint": true
     },
     "get_observed_map": {
+      "readOnlyHint": true
+    },
+    "get_project": {
       "readOnlyHint": true
     },
     "get_replay": {
@@ -58,10 +66,17 @@
     "get_skill": {
       "readOnlyHint": true
     },
+    "get_system": {
+      "readOnlyHint": true
+    },
+    "get_work_graph": {
+      "readOnlyHint": true
+    },
     "get_workflow": {
       "readOnlyHint": true
     },
     "import_workflow": null,
+    "launch_project": null,
     "list_loops": {
       "readOnlyHint": true
     },
@@ -71,10 +86,16 @@
     "list_models": {
       "readOnlyHint": true
     },
+    "list_projects": {
+      "readOnlyHint": true
+    },
     "list_runs": {
       "readOnlyHint": true
     },
     "list_skills": {
+      "readOnlyHint": true
+    },
+    "list_systems": {
       "readOnlyHint": true
     },
     "list_templates": {
@@ -83,7 +104,11 @@
     "list_workflows": {
       "readOnlyHint": true
     },
+    "project_queue": {
+      "readOnlyHint": true
+    },
     "propose_loop_version": null,
+    "refine_system": null,
     "remember": null,
     "replay_workflow_version": null,
     "search_memory": {
@@ -97,7 +122,8 @@
     "update_model": null,
     "validate_workflow": {
       "readOnlyHint": true
-    }
+    },
+    "work_project": null
   },
   "capabilities": {
     "prompts": {
@@ -128,14 +154,14 @@
     },
     "serverVersion": {
       "name": "pipes",
-      "title": "Pipes",
-      "version": "1.0.0"
+      "title": "Fabric1",
+      "version": "1.1.0"
     },
     "transport": "streamable-http"
   },
   "instructions": {
-    "length": 870,
-    "sha256": "354a7500e58374fcb029f3375c7991f2ae15661264706bba66167bc936d4c6fc"
+    "length": 475,
+    "sha256": "18881201179293a02a995ebc7405d9e2cfd3399d310832527761d9728cb2e0e8"
   },
   "kind": "server-snapshot",
   "prompts": [
@@ -480,6 +506,98 @@
       "name": "delete_model"
     },
     {
+      "description": "Create a version. Separate stages with -> and parallel tasks with +. Use @Role, workflow: ID, approve: or external:. For a DAG use tasks instead of steps. See compose-a-system.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "goal": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "parent": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "policy": {
+            "additionalProperties": false,
+            "properties": {
+              "attempts": {
+                "default": 2,
+                "maximum": 4,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "budgetMicros": {
+                "default": 1000000,
+                "maximum": 1000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "deadlineMs": {
+                "default": 3600000,
+                "maximum": 2592000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "parallelism": {
+                "default": 4,
+                "maximum": 32,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "target": {
+                "default": 0.9,
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "steps": {
+            "maxLength": 24000,
+            "type": "string"
+          },
+          "tasks": {
+            "items": {
+              "additionalProperties": {},
+              "properties": {
+                "id": {
+                  "maxLength": 160,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "title": {
+                  "maxLength": 120,
+                  "minLength": 1,
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "type": "object"
+            },
+            "maxItems": 128,
+            "type": "array"
+          }
+        },
+        "required": [
+          "goal",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "draft_system"
+    },
+    {
       "description": "Change one thing in a workflow's design: add, rename or delete a step, or add or delete a connection between two steps. Deleting cannot be undone except by restoring a version.",
       "inputSchema": {
         "additionalProperties": false,
@@ -561,6 +679,47 @@
         "type": "object"
       },
       "name": "edit_workflow_graph"
+    },
+    {
+      "description": "Compare scheduling policies on held-out simulations. Returns modeled reliability, latency and cost. No project is launched.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "objective": {
+            "enum": [
+              "balanced",
+              "cost",
+              "latency",
+              "reliability"
+            ],
+            "type": "string"
+          },
+          "rounds": {
+            "maximum": 16,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "seed": {
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "trials": {
+            "maximum": 512,
+            "minimum": 24,
+            "type": "integer"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "evaluate_system"
     },
     {
       "description": "A plain account of a model: its loops, how each stock behaves and which loop dominates when, with the glossary terms it uses. Every sentence is computed from the model.",
@@ -706,6 +865,26 @@
       "name": "get_current_step"
     },
     {
+      "description": "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "full": {
+            "type": "boolean"
+          },
+          "report": {
+            "pattern": "^[a-z]+_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "type": "object"
+      },
+      "name": "get_evaluation"
+    },
+    {
       "description": "The system dynamics terms Pipes uses, each with a definition, notation, where Pipes uses it and related terms. Pass term (an id, name or alias) for one, or category for a group; with neither you get every term's id, name and category.",
       "inputSchema": {
         "additionalProperties": false,
@@ -774,6 +953,28 @@
         "type": "object"
       },
       "name": "get_observed_map"
+    },
+    {
+      "description": "See budget in micro-USD and ready, waiting or blocked work. Give taskId to retrieve a single result.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "project": {
+            "pattern": "^prj_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "taskId": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "type": "object"
+      },
+      "name": "get_project"
     },
     {
       "description": "Get one replay: both versions' results run by run, the comparison, the verification gate's grade or why it is ungraded, and whether the version may release on it.",
@@ -849,6 +1050,61 @@
       "name": "get_skill"
     },
     {
+      "description": "Read a plan, pinned workflow versions and recent evaluations. Request full for all task instructions.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "full": {
+            "type": "boolean"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "get_system"
+    },
+    {
+      "description": "Inspect an authorized object and its direct or second-degree links. Use kind:id such as system:bp_… or project:prj_….",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "depth": {
+            "anyOf": [
+              {
+                "const": 1,
+                "type": "number"
+              },
+              {
+                "const": 2,
+                "type": "number"
+              }
+            ]
+          },
+          "focus": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "focus"
+        ],
+        "type": "object"
+      },
+      "name": "get_work_graph"
+    },
+    {
       "description": "Get a workflow's steps, routes and per-step instructions, so you can understand the procedure before running it.",
       "inputSchema": {
         "additionalProperties": false,
@@ -881,6 +1137,33 @@
         "type": "object"
       },
       "name": "import_workflow"
+    },
+    {
+      "description": "Start one project from a published version. Reuse the same key and input on retries.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "input": {
+            "maxLength": 16384,
+            "type": "string"
+          },
+          "key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "launch_project"
     },
     {
       "description": "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
@@ -918,6 +1201,22 @@
       "name": "list_models"
     },
     {
+      "description": "Recent projects with counts. Use project_queue to dispatch work.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_projects"
+    },
+    {
       "description": "List recent runs, optionally for one workflow or with one status (running, waiting_approval, completed, failed, canceled).",
       "inputSchema": {
         "additionalProperties": false,
@@ -947,6 +1246,30 @@
       "name": "list_skills"
     },
     {
+      "description": "Recent reusable system versions and release states. Use get_system for a plan.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "published",
+              "retired"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "list_systems"
+    },
+    {
       "description": "List starter workflow templates.",
       "inputSchema": {
         "additionalProperties": false,
@@ -965,6 +1288,26 @@
         "type": "object"
       },
       "name": "list_workflows"
+    },
+    {
+      "description": "Oldest ready projects for an optional role and projects due for sync. Availability is rechecked on claim.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "role": {
+            "maxLength": 48,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "project_queue"
     },
     {
       "description": "Propose a new version of a loop. A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: \"manual\" } or { type: \"schedule\", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one. The same content returns the version that already has it. A proposal never runs until a person with the Admin role activates it.",
@@ -987,6 +1330,23 @@
         "type": "object"
       },
       "name": "propose_loop_version"
+    },
+    {
+      "description": "Use a qualifying evaluation to draft the selected policy and test again on a fresh seed. A person publishes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "report": {
+            "pattern": "^[a-z]+_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "type": "object"
+      },
+      "name": "refine_system"
     },
     {
       "description": "Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run (\"Acme wants invoices in EUR\", not \"I am on step 3\"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.",
@@ -1229,6 +1589,71 @@
         "type": "object"
       },
       "name": "validate_workflow"
+    },
+    {
+      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report with taskId, attempt, success, result and costMicros. See work-a-project.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "attempt": {
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991,
+            "type": "integer"
+          },
+          "costMicros": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "key": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "leaseSeconds": {
+            "maximum": 900,
+            "minimum": 15,
+            "type": "integer"
+          },
+          "op": {
+            "enum": [
+              "claim",
+              "renew",
+              "report",
+              "sync"
+            ],
+            "type": "string"
+          },
+          "project": {
+            "pattern": "^prj_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "result": {
+            "maxLength": 2048,
+            "type": "string"
+          },
+          "role": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "taskId": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "op",
+          "project"
+        ],
+        "type": "object"
+      },
+      "name": "work_project"
     }
   ],
   "toolsMetadata": {}
