@@ -265,6 +265,8 @@ describe("behaviour modes", () => {
   const range = (n: number, f: (t: number) => number) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
   it("names the classic shapes", () => {
     expect(classifyBehaviour(range(100, () => 3))).toBe("equilibrium");
+    expect(classifyBehaviour(range(301, (t) => 2 + t * 360))).toBe("linear_growth");
+    expect(classifyBehaviour(range(301, (t) => 2 - t * 360))).toBe("linear_decline");
     expect(classifyBehaviour(range(100, (t) => Math.exp(4 * t)))).toBe("growth");
     expect(classifyBehaviour(range(100, (t) => 10 - 8 * Math.exp(-5 * t)))).toBe("goal_seeking");
     expect(classifyBehaviour(range(100, (t) => 1 / (1 + Math.exp(-12 * (t - 0.5)))))).toBe("s_shaped");

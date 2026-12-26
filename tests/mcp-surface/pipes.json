@@ -15,6 +15,9 @@
     "delete_model": {
       "destructiveHint": true
     },
+    "derive_assembly": {
+      "idempotentHint": true
+    },
     "design_system": null,
     "draft_system": null,
     "edit_workflow_graph": {
@@ -83,6 +86,12 @@
       "readOnlyHint": true
     },
     "import_workflow": null,
+    "inspect_assembly": {
+      "readOnlyHint": true
+    },
+    "inspect_experiment": {
+      "readOnlyHint": true
+    },
     "launch_project": null,
     "launch_trials": null,
     "list_loops": {
@@ -126,7 +135,16 @@
     "register_benchmark": null,
     "remember": null,
     "replay_workflow_version": null,
+    "run_experiment": {
+      "idempotentHint": true
+    },
+    "save_assembly": {
+      "idempotentHint": true
+    },
     "search_memory": {
+      "readOnlyHint": true
+    },
+    "simulate_assembly": {
       "readOnlyHint": true
     },
     "simulate_model": {
@@ -175,8 +193,8 @@
     "transport": "streamable-http"
   },
   "instructions": {
-    "length": 531,
-    "sha256": "3c565f76e59799afe7a0d2fad0e2f7b62e876a9a5efbfdbb0bcca543f34d873d"
+    "length": 632,
+    "sha256": "cd438ceeb1411bc6859d2c1fa251f190ccba36e2c153fab0623d3181f30ecb71"
   },
   "kind": "server-snapshot",
   "prompts": [
@@ -209,6 +227,11 @@
       "arguments": [],
       "description": "Stop partway through a run and leave it so a person or another agent can carry on without asking you anything.",
       "name": "hand-off-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
+      "name": "model-a-system"
     },
     {
       "arguments": [],
@@ -264,6 +287,11 @@
       "arguments": [],
       "description": "Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process.",
       "name": "transfer-a-system"
+    },
+    {
+      "arguments": [],
+      "description": "Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate.",
+      "name": "verify-a-design"
     },
     {
       "arguments": [],
@@ -559,6 +587,28 @@
         "type": "object"
       },
       "name": "delete_model"
+    },
+    {
+      "description": "Materialize the confirmed winner as a new workspace version. An explicit candidate ID permits an exploratory draft. Never deploys.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "study": {
+            "pattern": "^sx_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "study"
+        ],
+        "type": "object"
+      },
+      "name": "derive_assembly"
     },
     {
       "description": "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
@@ -1397,6 +1447,134 @@
       "name": "import_workflow"
     },
     {
+      "description": "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "path": {
+            "maxLength": 2200,
+            "type": "string"
+          },
+          "reverse": {
+            "type": "boolean"
+          },
+          "shared": {
+            "type": "boolean"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "target": {
+            "maxLength": 2145,
+            "type": "string"
+          },
+          "view": {
+            "default": "summary",
+            "enum": [
+              "book",
+              "checks",
+              "controls",
+              "definition",
+              "impact",
+              "instances",
+              "links",
+              "mermaid",
+              "parts",
+              "ports",
+              "summary"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "inspect_assembly"
+    },
+    {
+      "description": "Omit study for recent experiments. Read a page of cases, candidates or the frozen experiment specification.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "candidate": {
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "design",
+              "finer",
+              "validation"
+            ],
+            "type": "string"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "pattern": "^fs_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "pattern": "^sr_[0-9a-f]{32}$",
+                "type": "string"
+              }
+            ]
+          },
+          "study": {
+            "pattern": "^sx_[0-9a-f]{32}$",
+            "type": "string"
+          },
+          "view": {
+            "default": "cases",
+            "enum": [
+              "candidates",
+              "cases",
+              "spec"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "inspect_experiment"
+    },
+    {
       "description": "Start one project from a published version. Reuse the same key and input on retries.",
       "inputSchema": {
         "additionalProperties": false,
@@ -1986,6 +2164,77 @@
       "name": "replay_workflow_version"
     },
     {
+      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?}. Hold out distinct conditions.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "release": {
+            "anyOf": [
+              {
+                "pattern": "^fs_[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "pattern": "^sr_[0-9a-f]{32}$",
+                "type": "string"
+              }
+            ]
+          },
+          "spec": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          }
+        },
+        "required": [
+          "release",
+          "spec"
+        ],
+        "type": "object"
+      },
+      "name": "run_experiment"
+    },
+    {
+      "description": "Apply one atomic patch and store a new version. Use extract to publish one component to the workspace library. No workflows run.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "patch": {
+            "additionalProperties": {},
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "save_assembly"
+    },
+    {
       "description": "Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow. Facts that were replaced or forgotten are not returned.",
       "inputSchema": {
         "additionalProperties": false,
@@ -2021,6 +2270,76 @@
         "type": "object"
       },
       "name": "search_memory"
+    },
+    {
+      "description": "Evaluate an optional patch without saving. Results prioritize missed checks. Request one variable path for extrema and sampled [time,value] pairs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "patch": {
+            "additionalProperties": {},
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "path": {
+            "maxLength": 2200,
+            "type": "string"
+          },
+          "samples": {
+            "maximum": 256,
+            "minimum": 2,
+            "type": "integer"
+          },
+          "settings": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "maxLength": 2145,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "simulate_assembly"
     },
     {
       "description": "Run a model and get every variable over time, each one's behaviour mode, the loops with polarities inferred where none was drawn, and which loop dominates when. Deterministic for a seed. Saves nothing.",

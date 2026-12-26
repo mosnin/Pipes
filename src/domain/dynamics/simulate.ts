@@ -15,6 +15,8 @@ import type { IntegrationMethod, Problem, SystemGraph, TablePoint } from "./type
  */
 
 export type SimulateOptions = {
+  /** Integrate material links with the same stages used to update stocks. */
+  account?: boolean;
   method?: IntegrationMethod;
   dt?: number;
   stop?: number;
@@ -38,6 +40,7 @@ export type SimulationResult = {
   transit: number[];
   /** Net flow across the model boundary at each time (from clouds minus into clouds). */
   boundary: number[];
+  transfers?: Record<string, number>;
 };
 
 export function tableLookup(table: TablePoint[], x: number): number {
@@ -88,9 +91,9 @@ export type StepState = {
 export type StepInputs = { readonly values?: Readonly<Record<string, number>>; readonly rates?: Readonly<Record<string, number>> };
 
 /** Every variable at the state the step starts from, and what each delayed link shows. */
-export type StepOutputs = { readonly values: Readonly<Record<string, number>>; readonly delayed: Readonly<Record<string, number>> };
+export type StepOutputs = { readonly transfers?: Readonly<Record<string, number>>; readonly values: Readonly<Record<string, number>>; readonly delayed: Readonly<Record<string, number>> };
 
-export type StepperOptions = { method?: IntegrationMethod; dt?: number; seed?: number; overrides?: Record<string, number> };
+export type StepperOptions = { account?: boolean; method?: IntegrationMethod; dt?: number; seed?: number; overrides?: Record<string, number> };
 
 export type Stepper = {
   readonly compiled: Compiled;
@@ -261,6 +264,10 @@ function stepperOf(c: Compiled, opts: StepperOptions): Stepper {
   const start = c.graph.time.start;
   const noInitial: Record<string, number> = {};
   const pipelines = rt.delays.filter((d) => d.pipe >= 0);
+  const flows = new Set(opts.account ? c.graph.nodes.filter((n) => n.kind === "flow").map((n) => n.id) : []);
+  const ledger = opts.account ? c.graph.edges.filter((e) => e.kind === "material").map((e) => ({
+    id: e.id, variable: flows.has(e.from) ? e.from : e.to
+  })) : undefined;
 
   const observeAt = (state: StepState, inputs: StepInputs, dt: number): Evaluated => evaluateAll(rt, state.stocks, state.pipes, start + state.step * dt, state.step, dt, inputs, noInitial);
   const outputs = (ev: Evaluated): StepOutputs => ({ values: ev.values, delayed: ev.delayOut });
@@ -293,19 +300,32 @@ function stepperOf(c: Compiled, opts: StepperOptions): Stepper {
       const x = state.stocks;
       const k1 = derivative(rt, x, ev, inputs);
       let next: number[];
+      const transfer: Record<string, number> | undefined = ledger ? {} : undefined;
       if (method === "euler") {
+        if (transfer && ledger) for (const f of ledger)
+          transfer[f.id] = dt * (ev.delayOut[f.id] ?? ev.values[f.variable]);
         next = Array.from(x, (v, i) => v + dt * k1[i]);
       } else {
         const at = (slope: Float64Array, h: number) => Float64Array.from(x, (v, i) => v + h * slope[i]);
         const s2 = at(k1, dt / 2);
-        const k2 = derivative(rt, s2, evaluateAll(rt, s2, pipes, t + dt / 2, k, dt, inputs, noInitial), inputs);
+        const stage2 = evaluateAll(rt, s2, pipes, t + dt / 2, k, dt, inputs, noInitial);
+        const k2 = derivative(rt, s2, stage2, inputs);
         const s3 = at(k2, dt / 2);
-        const k3 = derivative(rt, s3, evaluateAll(rt, s3, pipes, t + dt / 2, k, dt, inputs, noInitial), inputs);
+        const stage3 = evaluateAll(rt, s3, pipes, t + dt / 2, k, dt, inputs, noInitial);
+        const k3 = derivative(rt, s3, stage3, inputs);
         const s4 = at(k3, dt);
-        const k4 = derivative(rt, s4, evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial), inputs);
+        const stage4 = evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial);
+        const k4 = derivative(rt, s4, stage4, inputs);
+        if (transfer && ledger) for (const f of ledger) {
+          const v1 = ev.delayOut[f.id] ?? ev.values[f.variable];
+          const v2 = stage2.delayOut[f.id] ?? stage2.values[f.variable];
+          const v3 = stage3.delayOut[f.id] ?? stage3.values[f.variable];
+          const v4 = stage4.delayOut[f.id] ?? stage4.values[f.variable];
+          transfer[f.id] = (dt / 6) * (v1 + 2 * v2 + 2 * v3 + v4);
+        }
         next = Array.from(x, (v, i) => v + (dt / 6) * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
       }
-      return { next: { step: k + 1, stocks: next, pipes }, outputs: outputs(ev) };
+      return { next: { step: k + 1, stocks: next, pipes }, outputs: transfer ? { ...outputs(ev), transfers: transfer } : outputs(ev) };
     },
     held(state) {
       let held = 0;
@@ -331,7 +351,8 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   const steps = Math.round((stop - start) / dt);
   if (steps > 20000 || steps < 1) return { ok: false, status: "refused", problems: [...problems, { code: "steps", severity: "error", message: "A run takes 1 to 20000 steps." }], ...empty };
 
-  const stepper = stepperOf(compiled, { method, dt, seed: opts.seed, overrides: opts.overrides });
+  const stepper = stepperOf(compiled, { method, dt, seed: opts.seed, overrides: opts.overrides, account: opts.account });
+  const transfers: Record<string, number> | undefined = opts.account ? {} : undefined;
   const recorded = compiled.graph.nodes.filter((n) => n.kind !== "cloud" && n.kind !== "system").map((n) => n.id);
   const delayIds = compiled.delays.map((d) => d.edgeId);
   const series: Record<string, number[]> = Object.fromEntries(recorded.map((id) => [id, []]));
@@ -359,6 +380,7 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     }
     const { next, outputs } = stepper.step(state, NONE, dt);
     record(outputs, t, state);
+    if (transfers && outputs.transfers) for (const [key, v] of Object.entries(outputs.transfers)) transfers[key] = (transfers[key] ?? 0) + v;
     if (next.stocks.some((v) => !Number.isFinite(v))) {
       status = "diverged";
       out.push({ code: "diverged", severity: "error", message: `The run stopped at time ${+(t + dt).toPrecision(6)}: a value became infinite or undefined. Check for division by zero, or lower dt.` });
@@ -366,5 +388,5 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     }
     state = next;
   }
-  return { ok: status === "completed", status, problems: out, method, dt, times, series, delayed, transit, boundary };
+  return { ok: status === "completed", status, problems: out, method, dt, times, series, delayed, transit, boundary, ...(transfers ? { transfers } : {}) };
 }

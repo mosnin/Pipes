@@ -39,6 +39,14 @@
   "events": {
     "publishes": [
       {
+        "type": "com.admetos.pipes.assembly.saved",
+        "description": "A workspace saved a system version"
+      },
+      {
+        "type": "com.admetos.pipes.experiment.recorded",
+        "description": "A simulation study finished with reproducible evidence"
+      },
+      {
         "type": "com.admetos.pipes.monitor.window_closed",
         "description": "Consented service counts and response times for an active workspace"
       },
@@ -147,6 +155,18 @@
     ]
   },
   "objects": [
+    {
+      "kind": "assembly",
+      "is": "document",
+      "url": "https://fabric1.si/studio?id={id}",
+      "description": "A saved system with all nested definitions and settings"
+    },
+    {
+      "kind": "experiment",
+      "is": "run",
+      "url": "https://fabric1.si/studio?study={id}",
+      "description": "Reproducible simulation results for one system version"
+    },
     {
       "kind": "monitor",
       "is": "document",
@@ -496,6 +516,30 @@
       {
         "name": "get_work_graph",
         "effect": "read"
+      },
+      {
+        "name": "inspect_assembly",
+        "effect": "read"
+      },
+      {
+        "name": "save_assembly",
+        "effect": "write"
+      },
+      {
+        "name": "simulate_assembly",
+        "effect": "read"
+      },
+      {
+        "name": "run_experiment",
+        "effect": "write"
+      },
+      {
+        "name": "inspect_experiment",
+        "effect": "read"
+      },
+      {
+        "name": "derive_assembly",
+        "effect": "write"
       }
     ]
   },

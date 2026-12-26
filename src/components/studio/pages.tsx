@@ -1,0 +1,26 @@
+"use client";
+
+import { useStudio } from "./context";
+import { Build } from "./build";
+import { Feedback } from "./feedback";
+import { Behavior } from "./behavior";
+import { Checks } from "./checks";
+import { Capacity } from "./budget";
+import { Evidence } from "./evidence";
+import { Impact, Matrix } from "./matrix";
+import { Source } from "./source";
+import { Experiment } from "./experiment";
+
+export function Pages() {
+  const { mode } = useStudio();
+  if (mode === "Feedback") return <Feedback />;
+  if (mode === "Behavior") return <Behavior />;
+  if (mode === "Matrix") return <Matrix />;
+  if (mode === "Impact") return <Impact />;
+  if (mode === "Source") return <Source />;
+  if (mode === "Checks") return <Checks />;
+  if (mode === "Capacity") return <Capacity />;
+  if (mode === "Experiment") return <Experiment />;
+  if (mode === "Evidence") return <Evidence />;
+  return <Build />;
+}

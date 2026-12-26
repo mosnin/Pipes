@@ -19,7 +19,7 @@ it("maps every shipped MCP tool and skill and resolves related areas", () => {
     for (const id of item.next) expect(names.has(id), id).toBe(true);
     expect(item.guide).toMatch(/^[a-z-]+$/);
     expect(item.routes.length).toBeGreaterThan(0);
-    if (item.sample) expect(item.sample).toMatch(/^\/(projects|agents|monitor|map|evaluations|settings|systems|dashboard)\b/);
+    if (item.sample) expect(item.sample).toMatch(/^\/(projects|agents|monitor|map|evaluations|settings|systems|studio|dashboard)\b/);
   }
 });
 

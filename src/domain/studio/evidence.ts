@@ -1,0 +1,75 @@
+import { assemble, type Assembly } from "./assemble";
+import { kernel } from "./capacity";
+import { fail, join, parentOf, READINGS } from "./format";
+import { releaseId } from "./release";
+import { materialize, trial, type Candidate, type Study, type Trial } from "./study";
+import type { Report } from "./evaluate";
+
+export const EVIDENCE = "fabric1.evidence.v1";
+const MAX_EXPORT = 2_000_000;
+export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, version fingerprints and the shape of the system can still be sensitive.";
+
+export function legend(a: Assembly) {
+  return {
+    systems: [...a.scopes.keys()], variables: [...a.controls.keys()], links: a.wires.map((w) => w.id),
+    criteria: a.goals.map((g) => g.variable + " · " + g.name), pools: a.book.pools?.map((p) => p.name) ?? []
+  };
+}
+
+/** Export an allowlist, never an input object with a few keys removed. The
+ * local ordinal legend intentionally remains in the caller's workspace. */
+export async function evidence(a: Assembly, report: Report, study?: Study) {
+  const names = legend(a);
+  const variants = study?.candidates ?? [{ id: 0, settings: {} }];
+  const trials = study?.trials ?? [trial(report)];
+  const conditions = study ? [...study.spec.design, ...study.spec.validation] : [{}];
+  const settings = (v: Record<string, number>) =>
+    Object.entries(v).map(([k, x]) => {
+      const i = names.variables.indexOf(k);
+      if (i < 0 || !Number.isFinite(x)) fail("Unknown study input.");
+      return [i, x];
+    });
+  const models = [];
+  let scopes = 0;
+  for (const c of variants as Candidate[]) {
+    let model: Assembly;
+    try { model = c.id ? assemble(materialize(a, c)) : a; }
+    catch {
+      if (trials.some((t) => t.candidate === c.id && !t.error)) fail("Results belong to another revision.");
+      models.push({ revision: null, parameters: settings(c.settings), response: null, scopes: [] });
+      continue;
+    }
+    scopes += model.scopes.size;
+    if (scopes > 12000) fail("Choose a smaller study to export.");
+    const ids = new Map([...model.scopes.keys()].map((path, i) => [path, i]));
+    models.push({
+      revision: await releaseId(model.book), parameters: settings(c.settings),
+      response: c.response ? [names.links.indexOf(c.response.link), c.response.time, c.response.initial] : null,
+      // Parent index (-1 for root), local elements, instance ports, local connections and the original scope ordinal.
+      scopes: [...model.scopes.values()].map((s) =>
+        [s.path ? ids.get(parentOf(s.path))! : -1, s.definition.parts.length - s.children.size, s.ports.length, s.wires.length, names.systems.indexOf(s.path)])
+    });
+  }
+  const checks = a.goals.map((g) => ({
+    scope: names.systems.indexOf(parentOf(join(g.scope, g.path))),
+    reading: READINGS.indexOf(g.reading), min: g.min ?? null, max: g.max ?? null,
+    start: g.from ?? a.book.time.start, stop: g.until ?? a.book.time.stop
+  }));
+  const cases = trials.map((r: Trial) => ({
+    model: r.candidate, phase: r.phase,
+    condition: r.scenario + (r.phase === "validation" ? study?.spec.design.length ?? 0 : 0),
+    ok: r.complete, error: !!r.error, negativeStocks: r.unsafe, samples: r.samples,
+    values: r.observations, breaches: r.breaches, incomplete: r.missing,
+    capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
+  }));
+  const packet = {
+    format: EVIDENCE, source: "simulation", method: a.book.method, dt: a.book.time.dt, seed: a.book.seed,
+    kernel: a.book.pools?.length ? kernel.wasm : null,
+    selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,
+    models, conditions: conditions.map(settings), checks, cases
+  };
+  if (new TextEncoder().encode(JSON.stringify(packet)).length > MAX_EXPORT)
+    fail("Export exceeds 2 MB. Reduce the number of candidates.");
+  return packet;
+}
+export type Packet = Awaited<ReturnType<typeof evidence>>;

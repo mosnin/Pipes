@@ -5,7 +5,7 @@ import "./sample.css";
 
 export const metadata: Metadata = {
   title: "Systems workspace preview",
-  description: "Explore a workflow, build a reusable system, compare simulations and run a sample team."
+  description: "Inspect nested systems, test feedback and compare simulated behavior. Run sample teams and their workflows."
 };
 
 export default function PreviewPage() {

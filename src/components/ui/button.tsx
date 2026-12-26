@@ -210,6 +210,21 @@ const surfaces = {
   libraryEntry: "focus-ring flex w-full min-w-0 flex-col items-start gap-1 whitespace-normal rounded-8 px-2 py-2 text-left hover:bg-state-hover disabled:opacity-50",
   task: "plan-node", neighbor: "graph-neighbor", workspace: "fabric-workspace",
   account: "fabric-account", group: "fabric-group", icon: "fabric-icon", row: "fabric-row",
+  studioTool: "st-tool focus-ring",
+  studioPick: "st-pick focus-ring",
+  studioMetric: "st-metric focus-ring",
+  studioRow: "st-row focus-ring",
+  studioLine: "st-line focus-ring",
+  studioTrial: "st-run-line focus-ring",
+  studioRoot: "st-root focus-ring",
+  studioMode: "st-muted st-read-mode focus-ring",
+  studioZoom: "st-zoom focus-ring",
+  studioCrumb: "st-crumb focus-ring",
+  studioTitle: "st-title focus-ring",
+  studioLegend: "st-legend focus-ring",
+  studioTab: "st-tab focus-ring",
+  studioCell: "st-cell focus-ring",
+  studioTile: "st-tile focus-ring",
   primary: "cloud-action primary", secondary: "cloud-action", danger: "cloud-action danger"
 } as const;
 export type SurfaceButtonProps = ComponentProps<"button"> & { surface?: keyof typeof surfaces };

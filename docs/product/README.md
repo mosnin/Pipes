@@ -2,12 +2,15 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Seven journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
-**Release candidate · 26 December 2026.** Fabric1 is the workspace for creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
+**Release candidate · 26 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
+
+[System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
 
 ## Where to start
 
 | Team | First useful result | Evidence to keep |
 | --- | --- | --- |
+| Model designer | Open the drivetrain, follow a thermal path, compare operating conditions and derive a candidate. | Version, ports, checks, failed cases and half-step comparison |
 | One operator | Edit [Support Triage](https://docs.admetos.si/pipes/edit-sample), add a billing path and check its route. Save a version and export the definition. | Graph version, selected pipe, diagnostic and simulation result |
 | A small team | Combine a checked workflow with an independent review. Evaluate a system, publish the chosen revision and run a project. | Immutable source pins, evaluation ID, publication decision and receipts |
 | A fleet | Let an authorized designer compare drafts and request review. Have separately scoped workers claim the approved work. | Issuer, organization, actor, claim generation, attempt, evidence, budget and audit history |
@@ -64,6 +67,8 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [System import and export](https://docs.admetos.si/pipes/system-files) | `/systems?new=1&import=1` | Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source. |
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
+| Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Evidence | [Simulation studies](https://docs.admetos.si/pipes/experiments) | `/studio?view=experiment` | Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data. |
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
 | Execution | [Projects and tasks](https://docs.admetos.si/pipes/launch) | `/projects` | Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry. |
@@ -101,16 +106,17 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Agent and operator costs
 
-Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
+Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 42,490 | 9,982 | 9,810 |
+| All 66 tools | 48,262 | 11,396 | 11,189 |
 | Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 13,394 | 3,259 | 3,179 |
+| Designer | 14,394 | 3,522 | 3,437 |
+| Studio | 5,156 | 1,243 | 1,210 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 89.1% and worker discovery saved 89.3% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

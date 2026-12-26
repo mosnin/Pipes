@@ -12,6 +12,7 @@ import { useShell, type Preferences } from "./preferences";
 import type { Activity } from "@/domain/cloud/overview";
 
 export function isCloudKey(key: unknown) {
+  if (Array.isArray(key)) return key[0] === "/api/studio" || key[0] === "/api/studio?history" || key[0] === "/api/models";
   return typeof key === "string" && (key === "/api/cloud" || key === "/api/cloud/metrics" || key.startsWith("/api/cloud?") || key.startsWith("/api/cloud/directory?") || key.startsWith("/api/runs/count") || key.startsWith("/api/loops/") || key.startsWith("/api/observations?"));
 }
 

@@ -28,7 +28,7 @@ for (const width of [1440, 390]) test("edits and replays an isolated graph at " 
   const dialog = page.getByRole("dialog");
   const inspect = page.getByRole("complementary", { name: "Workflow inspector" });
   const nodes = page.locator(".react-flow__node");
-  await page.goto(process.env.FABRIC1_PREVIEW ?? "/preview");
+  await page.goto((process.env.FABRIC1_PREVIEW ?? "/preview") + "#/dashboard");
   await expect(nodes).toHaveCount(6, { timeout: 30000 });
   await button("Insert step").click();
   await expect(dialog.getByRole("heading", { name: "Insert step" })).toBeVisible();

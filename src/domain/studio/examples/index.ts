@@ -1,0 +1,32 @@
+import type { Book } from "../format";
+import { assemble } from "../assemble";
+import { extract } from "../composition";
+import { book, component, constant, flow, outside, stock, measure, carry, output } from "./helpers";
+import { electricDrive } from "./drive";
+import { serviceCompany } from "./company";
+import { waterNetwork } from "./water";
+import { researchProgram } from "./research";
+
+export const EXAMPLES = [
+  { id: "drive", label: "Electric drivetrain", domain: "Mechanical", build: electricDrive },
+  { id: "company", label: "Service company", domain: "Business", build: serviceCompany },
+  { id: "water", label: "Water distribution", domain: "Engineering", build: waterNetwork },
+  { id: "research", label: "Research program", domain: "Research", build: researchProgram },
+  { id: "support", label: "Customer support", domain: "Operations", build: () => extract(assemble(serviceCompany()), "support") },
+  { id: "sales", label: "Sales pipeline", domain: "Sales", build: () => extract(assemble(serviceCompany()), "sales") }
+];
+export function example(id?: string | null): Book {
+  return (EXAMPLES.find((x) => x.id === id) ?? EXAMPLES[0]).build();
+}
+export function blank(name: string, unit = "day") {
+  return book(30, .1, unit, component("system", name, "Set the system boundary and the behavior you want to measure.", []));
+}
+export function balance(name: string, dimension = "item", unit = "day") {
+  const rate = dimension + "/" + unit;
+  return book(30, .1, unit, component("balance", name, "A stock that changes with incoming and outgoing material.",
+    [constant("rate", "Arrival rate", 10, rate), constant("duration", "Residence time", 5, unit),
+      outside("source", "Source"), flow("arrivals", "Arrivals", "rate", rate),
+      stock("level", "Level", 20, dimension, true), flow("leaving", "Departures", "level / duration", rate), outside("sink", "Sink")],
+    [...carry("source", "arrivals", "level"), ...carry("level", "leaving", "sink")],
+    [output("amount", "Level", "level")], [measure("End level", "level")]));
+}

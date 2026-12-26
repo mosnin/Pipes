@@ -8,8 +8,8 @@ if (prefix && !/^\/[A-Za-z0-9_-]+$/.test(prefix)) throw new Error("Use a single 
 const html = (await readFile(render, "utf8")).replaceAll("/_next/", prefix + "/_next/").replaceAll("/icon.svg?", prefix + "/icon.svg?")
   // The browser module registry must resolve the same prefix as the script tags.
   .replace("<head>", prefix ? `<head><script>globalThis.TURBOPACK_CHUNK_BASE_PATH="${prefix}/_next/"</script>` : "<head>");
-if (!html.includes("Support triage router")) {
-  throw new Error("The production build did not prerender the Fabric1 workflow preview.");
+if (!html.includes("Electric drivetrain")) {
+  throw new Error("The production build did not prerender the Fabric1 system studio preview.");
 }
 
 const staging = await mkdtemp(resolve(".preview-export-"));

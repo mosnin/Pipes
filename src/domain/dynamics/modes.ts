@@ -7,6 +7,8 @@
 
 export const BEHAVIOUR_MODES = [
   "equilibrium",
+  "linear_growth",
+  "linear_decline",
   "growth",
   "decline",
   "goal_seeking",
@@ -20,7 +22,9 @@ export type BehaviourMode = (typeof BEHAVIOUR_MODES)[number];
 
 export const MODE_LABEL: Record<BehaviourMode, string> = {
   equilibrium: "Equilibrium",
-  growth: "Exponential growth",
+  linear_growth: "Linear growth",
+  linear_decline: "Linear decline",
+  growth: "Accelerating growth",
   decline: "Accelerating decline",
   goal_seeking: "Goal seeking",
   s_shaped: "S-shaped growth",
@@ -33,6 +37,8 @@ export const MODE_LABEL: Record<BehaviourMode, string> = {
 /** The glossary term each mode is. */
 export const MODE_TERM: Record<BehaviourMode, string> = {
   equilibrium: "equilibrium",
+  linear_growth: "behaviour-mode",
+  linear_decline: "behaviour-mode",
   growth: "exponential-growth",
   decline: "behaviour-mode",
   goal_seeking: "goal-seeking",
@@ -104,6 +110,11 @@ export function classifyBehaviour(values: number[]): BehaviourMode {
   const peakAt = d.indexOf(Math.max(...d));
   const position = peakAt / Math.max(1, d.length - 1);
   const rising = xs[xs.length - 1] > xs[0];
+  // Equal increments also put the last increment near the maximum.
+  // Check the whole path against the secant before testing acceleration.
+  const slope = (xs[xs.length - 1] - xs[0]) / (xs.length - 1);
+  if (xs.every((x, i) => Math.abs(x - (xs[0] + i * slope)) <= 1e-7 * range + 1e-12 * scale))
+    return rising ? "linear_growth" : "linear_decline";
   const tail = d[d.length - 1];
   const head = d[0];
   const top = d[peakAt];

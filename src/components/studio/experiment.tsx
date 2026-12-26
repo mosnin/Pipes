@@ -1,0 +1,223 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Action, InputGroup, Progress } from "@/components/cloud/ui";
+import { Input, Textarea } from "@/components/ui/input";
+import { SurfaceButton } from "@/components/ui/button";
+import { Add, Dismiss } from "@/components/ui/icon";
+import { experiment, materialize, studySchema, type Candidate, type Progress as Turn, type Study, type StudyInput, type Trial } from "@/domain/studio/study";
+import type { Assembly } from "@/domain/studio/assemble";
+import { describe } from "@/domain/studio/projection";
+import { CheckTabs } from "./checks";
+import { Field, Head, Menu, useChoices } from "./controls";
+import { message, number, reading, Tool, useStudio } from "./context";
+import { Status } from "./inspector";
+
+function suggestion(a: Assembly): StudyInput {
+  const link = a.root.wires.find((w) => w.to === "control.target" && w.from === "profile.target");
+  if (link && a.controls.has("shaft.load")) return { response: { link: link.id, times: [.15, .3, .5, .7] },
+    validation: [{ "shaft.load": 3 }, { "shaft.load": 4 }].filter((s) => s["shaft.load"] !== a.controls.get("shaft.load")) };
+  if (a.controls.has("data.capacity") && a.controls.has("lab.base"))
+    return { axes: [{ path: "data.capacity", values: [6, 7, 8] }],
+      objective: a.goals.some((g) => g.variable === "replica.verified") ? { reading: a.goals.findIndex((g) => g.variable === "replica.verified"), direction: "max" } : undefined,
+      validation: [{ "lab.base": 12 }, { "lab.base": 15 }].filter((s) => s["lab.base"] !== a.controls.get("lab.base")) };
+  if (a.controls.has("dispatch.gain") && a.controls.has("district.event"))
+    return { axes: [{ path: "dispatch.gain", values: [12, 18, 24, 30] }], validation: [{ "district.event": 190 }, { "district.event": 210 }] };
+  if (a.controls.has("budget.ads") && a.controls.has("support.contact"))
+    return { axes: [{ path: "budget.ads", values: [3500, 5000, 6500] }], validation: [{ "support.contact": .7 }] };
+  return {};
+}
+export function candidateLabel(a: Assembly, c: Candidate) {
+  if (!c.id) return "Baseline";
+  const values = Object.entries(c.settings).map(([k, x]) => describe(a, k) + " " + number(x));
+  if (c.response) values.push("Filter " + reading(c.response.time, a.book.time.unit));
+  return values.join(" · ");
+}
+function list(text: string) {
+  const pieces = text.trim().split(/[\s,]+/);
+  if (!pieces.length || pieces.some((x) => !x || !Number.isFinite(Number(x)))) throw new Error("Separate numbers with commas.");
+  return pieces.map(Number);
+}
+
+function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boolean }) {
+  const { a, study, notify } = useStudio();
+  const choices = useChoices();
+  const seed = study?.spec ?? suggestion(a);
+  const [axes, setAxes] = useState((seed.axes ?? []).map((item) => ({ path: item.path, values: item.values.join(", ") })));
+  const [link, chooseLink] = useState(seed.response?.link ?? "");
+  const [times, setTimes] = useState(seed.response?.times.join(", ") ?? "");
+  const [shock, perturb] = useState(Object.keys(seed.validation?.[0] ?? {})[0] ?? "");
+  const [levels, setLevels] = useState(seed.validation?.map((r) => r[shock]).join(", ") ?? "");
+  const [objective, goal] = useState(seed.objective?.reading.toString() ?? "");
+  const [direction, prefer] = useState<"max" | "min">(seed.objective?.direction ?? "min");
+  const [finer, repeat] = useState(seed.finer ?? true);
+  const custom = !!(seed.design?.some((row) => Object.keys(row).length) || seed.response?.initial ||
+    seed.validation?.some((row) => Object.keys(row).length !== 1 || !(shock in row)));
+  const [advanced, toggle] = useState(custom);
+  const [source, edit] = useState(JSON.stringify(seed, null, 2));
+  const [drift, bound] = useState(String((seed.maxDrift ?? .01) * 100));
+  const signals = a.wires.filter((w) => !w.implicit && w.kind !== "material" && w.to.includes("."));
+  function form(): StudyInput {
+    return {
+        axes: axes.map((axis) => ({ path: axis.path, values: list(axis.values) })),
+        response: link ? { link, times: list(times) } : undefined,
+        validation: shock ? list(levels).map((x) => ({ [shock]: x })) : [],
+        objective: objective ? { reading: Number(objective), direction } : undefined, finer, maxDrift: Number(drift) / 100
+    };
+  }
+  function submit() {
+    try {
+      if (advanced && source.length > 200000) throw new Error("Choose a smaller study.");
+      start(studySchema.parse(advanced ? JSON.parse(source) : form()));
+    } catch (e) { notify(message(e), true); }
+  }
+  return <form className="st-block st-list" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+    <div className="st-strip"><h3>Design choices</h3><Action onClick={() => {
+      if (advanced) { toggle(false); return; }
+      try { edit(JSON.stringify(form(), null, 2)); toggle(true); }
+      catch (e) { notify(message(e), true); }
+    }}>{advanced ? "Back to form" : "Edit JSON"}</Action></div>
+    {advanced ? <>
+      <InputGroup label="Experiment JSON" description="Use design and validation arrays for multiple conditions. Going back restores the form.">
+        <Textarea density="compact" value={source} rows={22} onChange={(e) => edit(e.target.value)} />
+      </InputGroup>
+      <p>Axes vary adjustable parameters. Give design and validation different conditions. maxDrift is a fraction, so 0.01 means 1%.</p>
+    </> : <>
+    {axes.map((axis, i) => <div key={i} className="st-axis">
+      <div className="st-strip"><small>Parameter {i + 1}</small>
+        <Tool title={"Remove parameter " + (i + 1)} onClick={() => setAxes(axes.filter((_, k) => k !== i))}><Dismiss /></Tool></div>
+      <Menu label="Parameter" value={axis.path} choose={(path) => setAxes(axes.map((v, k) => k === i ? { path, values: String(a.controls.get(path)) } : v))}
+        options={choices.controls} />
+      <Field label="Values" value={axis.values} required onChange={(e) => setAxes(axes.map((v, k) => k === i ? { ...axis, values: e.target.value } : v))} />
+    </div>)}
+    <Action disabled={axes.length >= Math.min(6, a.controls.size)} onClick={() => {
+      const key = choices.controls.find((p) => !axes.some((x) => x.path === p.value))?.value;
+      if (key) setAxes([...axes, { path: key, values: String(a.controls.get(key)) }]);
+    }}><Add />Parameter</Action>
+    <Menu label="Insert a response system" value={link} choose={chooseLink}
+      options={[{ value: "", label: "Keep topology" }, ...signals.map((w) => ({ value: w.id, label: (w.label ? w.label + " · " : "") + w.id + " → " + w.to }))]} />
+    {link && <Field label={"Time constants (" + a.book.time.unit + ")"} value={times} onChange={(e) => setTimes(e.target.value)} required
+      help="Each alternative adds a first-order filter with zero initial output. Include the original design for comparison." />}
+    <Menu label="Objective after constraints" options={[{ value: "", label: "Meet targets" }, ...a.goals.map((x, i) => ({
+      value: String(i), label: x.name + " · " + x.variable
+    }))]} value={objective} choose={goal} />
+    {objective && <Menu label="Prefer" value={direction} choose={(v) => prefer(v as "min" | "max")}
+      options={[{ value: "min", label: "Lower worst value" }, { value: "max", label: "Higher worst value" }]} />}
+    <h3>Validation</h3>
+    <Menu label="Hold out a condition" options={[{ label: "No held-out conditions", value: "" }, ...choices.controls]} value={shock} choose={perturb} />
+    {shock && <Field label="Reserved values" value={levels} required onChange={(e) => setLevels(e.target.value)} help={"Current setting is " + number(a.controls.get(shock)) + ". Use other values."} />}
+    <label className="st-toggle"><Input type="checkbox" density="compact" checked={finer} onChange={(e) => repeat(e.target.checked)} />Recheck at half the time step</label>
+    {finer && <Field label="Maximum drift (%)" type="number" min={0} max={200} required value={drift} onChange={(e) => bound(e.target.value)} />}
+    </>}
+    <Action primary type="submit" disabled={busy || !a.variables.size}>Compare designs</Action>
+  </form>;
+}
+
+function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (row: Trial) => void }) {
+  const { a } = useStudio();
+  const [metric, setMetric] = useState(String(data.spec.objective?.reading ?? data.trials.find((r) => r.candidate === data.selected && r.breaches.length)?.breaches[0] ?? data.trials.find((r) => r.breaches.length)?.breaches[0] ?? Math.max(0, a.goals.findIndex((m) => m.max !== undefined))));
+  const controls = (r: Trial) => r.phase === "validation" ? data.spec.validation[r.scenario] :
+    r.phase === "design" ? data.spec.design[r.scenario] : [...data.spec.design, ...data.spec.validation][r.scenario];
+  return <div className="st-block">
+    <div className="st-strip"><h3>Decision log</h3>
+      <small>{data.trials.length} runs</small></div>
+    {!!a.goals.length && <Menu label="Compare" value={metric} choose={setMetric}
+      options={a.goals.map((m, i) => ({ value: String(i), label: m.name + " · " + m.variable }))} />}
+    {(["design", "validation", "finer"] as const).map((phase) => {
+      const rows = data.trials.filter((t) => t.phase === phase);
+      return !!rows.length && <div className="st-runs" key={phase}>
+        <div className="st-run-line st-muted"><strong>{phase === "design" ? "Design" : phase === "validation" ? "Held out" : "Half step"}</strong><span>Value</span><span>Targets</span><span>Issues</span><span /></div>
+        {rows.map((row, i) => <SurfaceButton key={i} surface="studioTrial" onClick={() => open(row)} aria-pressed={active === row}>
+          <span><span>{candidateLabel(a, data.candidates[row.candidate])}</span>
+            <small>{Object.entries(controls(row)).map(([k, x]) => describe(a, k) + " " + number(x)).join(" · ") || "Nominal"}</small></span>
+          <span>{number(row.observations[Number(metric)], true)}</span>
+          <span>{row.passed}/{row.tested}</span>
+          <span>{row.error ? "Error" : row.unsafe + row.budgets + row.missing + row.breaches.length}</span>
+          <Status value={row.complete} />
+        </SurfaceButton>)}
+      </div>;
+    })}
+  </div>;
+}
+
+function Results({ data }: { data: Study }) {
+  const { a, report, update, change, notify } = useStudio();
+  const [index, setIndex] = useState(-1);
+  const row = data.trials[index] ?? data.trials.find((r) => r.candidate === data.selected && !r.complete) ??
+    data.trials.find((r) => r.candidate === data.selected)!;
+  const choice = data.candidates[row.candidate];
+  const verdict = data.confirmed ? "Passed reserved conditions" : !data.safe ? "Unresolved conditions" : !data.improved ? "Keep baseline" : "Unconfirmed design";
+  function apply() {
+    if (update(() => materialize(a, choice), "Applied as a draft. Original readings pinned for comparison.", "Map", "")) notify("Draft updated. Undo restores the previous system.");
+  }
+  return <div>
+    <div className="st-block st-list">
+      <div className="st-strip"><h3>{verdict}</h3><Action onClick={() => change("Evidence")}>Export evidence</Action></div>
+      <p>{candidateLabel(a, data.candidates[data.selected])} ranked first on design cases. {data.spec.validation.length ?
+        "Reserved cases tested the selection without changing the ranking." : "No cases were reserved."}
+        {data.largestDrift !== undefined && " The largest change at half step was " + number(100 * data.largestDrift) + "%."}</p>
+    </div>
+    <div className="st-block st-list">
+      <div className="st-strip"><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
+      {row.error ? <p role="alert">{row.error}</p> : <>
+        {row.breaches.map((k) => <p key={k}>{a.goals[k].name} outside target · {reading(row.observations[k], report?.readings[k].unit)}</p>)}
+        {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
+        {row.negatives.map((path) => <p key={path}>{path} went below zero.</p>)}
+        {!!row.missing && <p>Missing resource declarations.</p>}
+        {row.complete && <p>All declared checks satisfied in this case.</p>}
+        <details><summary>All measurements</summary>
+          {row.observations.map((v, i) => <div className="st-result" key={i}><div>{a.goals[i].name}<small>{a.goals[i].variable}</small></div>
+            <span>{reading(v, report?.readings[i].unit)}</span></div>)}
+        </details>
+        {!!choice.id && <Action onClick={apply}>Apply design as draft</Action>}
+      </>}
+    </div>
+    <TrialRows data={data} active={row} open={(r) => setIndex(data.trials.indexOf(r))} />
+  </div>;
+}
+
+export function Experiment() {
+  const { a, study, remember, notify } = useStudio();
+  const [progress, show] = useState<Turn>();
+  const scroll = useRef<HTMLDivElement>(null);
+  const cancel = useRef(false);
+  useEffect(() => () => { cancel.current = true; }, []);
+  async function start(spec: StudyInput) {
+    if (progress) return;
+    notify("");
+    cancel.current = false;
+    try {
+      const run = experiment(a, spec);
+      for (;;) {
+        const next = run.next();
+        if (next.done) {
+          remember(next.value);
+          requestAnimationFrame(() => scroll.current?.scrollTo({ top: 0 }));
+          break;
+        }
+        show(next.value);
+        await new Promise((resolve) => setTimeout(resolve, 12));
+        if (cancel.current) { return; }
+      }
+    } catch (e) { notify(message(e), true); }
+    finally { show(undefined); }
+  }
+  return <div className="st-scroll" ref={scroll}>
+    <CheckTabs />
+    <Head title="Design experiment" detail="Compare parameter sets and structural changes. Keep the original and reserve operating conditions before ranking.">
+      {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={() => { cancel.current = true; }}>Stop</Action></>}
+    </Head>
+    <div className="st-two st-experiment" data-editing={!study}>
+      {study && !progress ? <Results data={study} /> : <div className="st-block st-list">
+        <h3>{progress ? "Running " + progress.phase + " cases" : "Decision rule"}</h3>
+        <p>First avoid simulation errors, then minimize the worst and total number of violations. Break ties by the size of the shortfalls, then by the chosen objective. Prefer smaller relative changes on a tie. Confirmation needs held-out cases without regressions and a half-step replay within the drift limit.</p>
+        <p>Confirmation requires a change, defined targets, complete resource declarations, and at least one held-out condition. Each selected run must pass, including any half-step checks. The held-out comparison must be at least as good as the original.</p>
+        <h3>Baseline · {a.root.name}</h3>
+        {a.goals.filter((m) => m.min !== undefined || m.max !== undefined).map((m, i) => <div key={i} className="st-result"><div>{m.name}<small>{m.variable}</small></div>
+          <span>{m.min !== undefined && "≥ " + number(m.min)} {m.max !== undefined && "≤ " + number(m.max)}</span></div>)}
+        {a.book.pools?.map((p) => <div className="st-result" key={p.id}><div>{p.name}</div><span>≤ {p.limit} {p.unit}</span></div>)}
+      </div>}
+      <Setup start={start} busy={!!progress} />
+    </div>
+  </div>;
+}

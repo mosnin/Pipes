@@ -17,7 +17,7 @@ export const platform: Capability[] = [
     description: "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
     boundary: "Validate ports and branches. Save an explicit version before handing work to a team.",
     routes: [["Workflows", "/dashboard"], ["Editor", "/systems/{workflow}"], ["Architecture", "/systems/{workflow}/architecture"], ["Handoff", "/systems/{workflow}/handoff"]],
-    sample: "/dashboard", next: ["systems", "runs", "memory", "schedules"],
+    sample: "/dashboard", next: ["studio", "systems", "runs", "memory", "schedules"],
     tools: ["list_workflows", "get_workflow", "edit_workflow_graph", "validate_workflow", "create_workflow_version", "add_comment"],
     skills: ["design-a-workflow", "write-step-instructions", "choose-a-route"]
   },
@@ -76,6 +76,22 @@ export const platform: Capability[] = [
     routes: [["Build from a goal", "/systems?design=1"], ["Builder", "/agents?tab=builder"], ["Assistant settings", "/settings/operations"]],
     sample: "/systems?design=1", next: ["systems", "simulations", "governance"],
     tools: ["design_system", "draft_system", "refine_system"], skills: ["compose-a-system", "evaluate-a-system"]
+  },
+  {
+    group: "Design", id: "studio", title: "System studio", guide: "studio",
+    description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+    boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
+    routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
+    sample: "/studio", next: ["experiments", "models", "systems", "graph"],
+    tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
+  },
+  {
+    group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",
+    description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck the selected model at half the time step.",
+    boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
+    routes: [["Compare designs", "/studio?view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
+    sample: "/studio?example=research&view=experiment", next: ["studio", "simulations", "outcomes", "answers"],
+    tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {
     group: "Design", id: "models", title: "System models", guide: "models",

@@ -1,0 +1,122 @@
+import { z } from "zod";
+import { BUILTINS } from "@/domain/dynamics/expr";
+import { NODE_ID } from "@/domain/dynamics/normalize";
+import { LIMITS, METHODS, POLARITIES, PORT_KINDS } from "@/domain/dynamics/types";
+import { WIRE_KINDS } from "@/domain/systemgraph/ports";
+
+export const EDITION = "fabric1.system.v1" as const;
+export const BOUNDS = {
+  bytes: 245_760, depth: 32, definitions: 256, parts: 1600, links: 4800, samples: 1_500_000, measures: 1600,
+  cases: 128, studyWork: 6_000_000
+} as const;
+
+export const identifier = z.string().regex(NODE_ID).refine(
+  (id) => !BUILTINS.has(id) && !Object.hasOwn(Object.prototype, id),
+  "Use a lowercase identifier other than time, dt, pi or a reserved property."
+);
+const title = (n: number) => z.string().trim().min(1).max(n);
+const name = title(120);
+const note = title(1000).optional();
+const unit = title(80).optional();
+const base = { id: identifier, name, note, position: z.strictObject({ x: z.number(), y: z.number() }).optional() };
+const expression = title(LIMITS.expression);
+const path = (depth: number) => z.string().max(depth * 65).refine((v) => {
+  const parts = v.split(".");
+  return parts.length <= depth && parts.every((p) => identifier.safeParse(p).success);
+}, "Use a path of component identifiers separated by dots.");
+export const address = path(BOUNDS.depth + 1);
+const endpoint = path(2);
+export const delay = z.strictObject({ order: z.union([z.literal(1), z.literal(3), z.literal("pipeline")]), time: z.number().positive() });
+const table = z.array(z.tuple([z.number(), z.number()])).min(2).max(64).refine(
+  (rows) => rows.every(([x], i) => !i || x > rows[i - 1][0]), "Table inputs must strictly increase."
+);
+const binding = z.strictObject({ workflowId: title(120), nodeId: title(120).optional() });
+const overrides = z.record(address, z.number());
+export const partSchema = z.discriminatedUnion("kind", [
+  z.strictObject({ ...base, kind: z.literal("constant"), unit, value: z.number() }),
+  z.strictObject({ ...base, kind: z.literal("stock"), unit, initial: expression, nonNegative: z.boolean().optional() }),
+  z.strictObject({ ...base, kind: z.literal("auxiliary"), unit, equation: expression, table: table.optional() }),
+  z.strictObject({ ...base, kind: z.literal("flow"), unit, equation: expression, nonNegative: z.boolean().optional() }),
+  z.strictObject({ ...base, kind: z.literal("agent"), unit, rule: expression, binding: binding.optional() }),
+  z.strictObject({ ...base, kind: z.literal("cloud") }),
+  z.strictObject({ ...base, kind: z.literal("system"), ref: identifier, settings: overrides.optional() })
+]);
+
+export const linkSchema = z.strictObject({
+  from: endpoint, to: endpoint,
+  kind: z.enum(WIRE_KINDS).default("information"), polarity: z.enum(POLARITIES).optional(),
+  delay: delay.optional(), label: title(80).optional()
+});
+export const portSchema = z.strictObject({
+  id: identifier, name, kind: z.enum(PORT_KINDS), binds: endpoint, unit
+});
+
+export const READINGS = ["end", "minimum", "maximum", "mean", "change", "integral"] as const;
+export const measureSchema = z.strictObject({
+  name, path: address, reading: z.enum(READINGS).default("end"),
+  from: z.number().optional(), until: z.number().optional(),
+  min: z.number().optional(), max: z.number().optional()
+});
+export const MAX_QUANTITY = 2_147_483_647;
+const quantity = z.number().int().nonnegative().max(MAX_QUANTITY);
+const pool = z.strictObject({ id: identifier, name, unit: title(80), limit: quantity });
+const reservation = z.strictObject({
+  pool: identifier, own: z.union([quantity, identifier]), mode: z.enum(["concurrent", "exclusive"]).default("concurrent")
+});
+export type Pool = z.output<typeof pool>;
+export type Reservation = z.output<typeof reservation>;
+
+const definitionSchema = z.strictObject({
+  id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
+  parts: z.array(partSchema).max(LIMITS.nodes),
+  links: z.array(linkSchema).max(LIMITS.edges).default([]),
+  measures: z.array(measureSchema).max(128).default([]),
+  reservations: z.array(reservation).max(16).optional(),
+  order: z.array(identifier).max(LIMITS.nodes).optional(),
+  annotations: z.array(z.discriminatedUnion("kind", [
+    z.strictObject({ ...base, kind: z.literal("loop"), nodes: z.array(address).max(400), polarity: z.enum(["R", "B"]).optional() }),
+    z.strictObject({ id: identifier, position: base.position, kind: z.literal("archetype"), archetype: title(160) })
+  ])).max(256).optional()
+});
+export const clockSchema = z.strictObject({
+  start: z.number().default(0), stop: z.number(), dt: z.number().positive(),
+  unit: z.string().regex(/^[a-z][a-z_]{0,31}$/)
+});
+export const systemSchema = z.strictObject({
+  format: z.literal(EDITION),
+  root: identifier, time: clockSchema, method: z.enum(METHODS).default("rk4"),
+  seed: z.number().int().nonnegative().default(42),
+  pools: z.array(pool).max(16).optional(),
+  definitions: z.array(definitionSchema).min(1).max(BOUNDS.definitions)
+});
+export type Book = z.output<typeof systemSchema>;
+export type BookSource = z.input<typeof systemSchema>;
+export type Definition = Book["definitions"][number];
+export type Part = Definition["parts"][number];
+export type Use = Extract<Part, { kind: "system" }>;
+export type Element = Exclude<Part, Use>;
+export type Link = Definition["links"][number];
+export type Measure = Definition["measures"][number];
+
+export class ModelError extends Error {}
+export function fail(message: string): never { throw new ModelError(message); }
+export const join = (parent: string, child: string) => parent ? parent + "." + child : child;
+export const parentOf = (path: string) => path.substring(0, path.lastIndexOf("."));
+export const leaf = (path: string) => path.slice(path.lastIndexOf(".") + 1);
+export const within = (path: string, parent: string) => !parent || path === parent || path.startsWith(parent + ".");
+export const unprefix = (path: string, parent: string) => parent ? path.slice(parent.length + 1) : path;
+
+export function readBook(input: unknown): Book {
+  let raw: string;
+  try { raw = JSON.stringify(input); } catch { fail("Use plain JSON."); }
+  if (!raw || new TextEncoder().encode(raw).length > BOUNDS.bytes) fail("Use a system file up to " + BOUNDS.bytes + " bytes.");
+  const result = systemSchema.safeParse(input);
+  if (!result.success) fail(result.error.issues.slice(0, 4).map((issue) =>
+    [issue.path.join("."), issue.message].filter(Boolean).join(" · ")).join(" / "));
+  const book = result.data;
+  const { start, stop, dt } = book.time;
+  const steps = (stop - start) / dt;
+  if (!(steps >= 1 && steps <= LIMITS.steps && start + dt > start && stop - dt < stop))
+    fail("Choose a finite horizon of 1 to " + LIMITS.steps + " steps.");
+  return book;
+}

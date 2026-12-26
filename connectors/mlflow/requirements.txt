@@ -1,0 +1,2 @@
+mlflow==3.19.0
+pydantic>=2.10,<3

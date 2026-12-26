@@ -1,0 +1,316 @@
+"""Import numeric Fabric1 evidence. This process never loads or runs a system."""
+
+import argparse
+from collections import defaultdict
+from contextlib import contextmanager
+from hashlib import sha256
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import sys
+import time
+from typing import Annotated, Literal
+from urllib.parse import urlsplit
+
+from pydantic import BaseModel, ConfigDict, Field, ValidationError
+
+Ordinal = Annotated[int, Field(ge=0, le=100_000)]
+Scalar = Annotated[float, Field(allow_inf_nan=False)]
+Setting = tuple[Ordinal, Scalar]
+Scope = tuple[int, Ordinal, Ordinal, Ordinal, int]
+
+
+class Record(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
+
+
+class Model(Record):
+    revision: str | None = Field(pattern=r"^fs_[0-9a-f]{64}$")
+    parameters: list[Setting] = Field(max_length=6)
+    response: tuple[Ordinal, Scalar, Scalar] | None
+    scopes: list[Scope] = Field(max_length=1601)
+
+
+class Check(Record):
+    scope: Ordinal
+    reading: int = Field(ge=0, le=5)
+    min: Scalar | None
+    max: Scalar | None
+    start: Scalar
+    stop: Scalar
+
+
+class Case(Record):
+    model: Ordinal
+    phase: Literal["design", "validation", "finer"]
+    condition: Ordinal
+    ok: bool
+    error: bool
+    negativeStocks: Ordinal
+    samples: Ordinal
+    values: list[Scalar] = Field(max_length=1600)
+    breaches: list[Ordinal] = Field(max_length=1600)
+    incomplete: Ordinal
+    capacity: list[tuple[int, int, Ordinal, int]] = Field(max_length=16)
+
+
+class Packet(Record):
+    format: Literal["fabric1.evidence.v1"]
+    source: Literal["simulation"]
+    method: Literal["rk4", "euler"]
+    dt: Scalar = Field(gt=0)
+    seed: int = Field(ge=0, le=9007199254740991)
+    kernel: str | None = Field(pattern=r"^[0-9a-f]{64}$")
+    selected: Ordinal
+    confirmed: bool
+    largestDrift: Scalar | None
+    models: list[Model] = Field(min_length=1, max_length=128)
+    conditions: list[Annotated[list[Setting], Field(max_length=16)]] = Field(min_length=1, max_length=64)
+    checks: list[Check] = Field(max_length=1600)
+    cases: list[Case] = Field(min_length=1, max_length=128)
+
+
+def require(valid):
+    if not valid:
+        raise ValueError("Inconsistent Fabric1 evidence")
+
+
+def load(path):
+    with path.open("rb") as src:
+        raw = src.read(2_000_001)
+    require(len(raw) <= 2_000_000)
+    data = Packet.model_validate_json(raw)
+    require(data.selected < len(data.models) and data.models[0].scopes)
+    size = len(data.models[0].scopes)
+    require(sum(len(m.scopes) for m in data.models) <= 12000)
+    for m in data.models:
+        require(bool(m.revision) == bool(m.scopes))
+        depth = []
+        for i, (parent, _, _, _, index) in enumerate(m.scopes):
+            require((parent == -1 if i == 0 else 0 <= parent < i) and -1 <= index < size)
+            depth.append(depth[parent] + 1 if i else 0)
+            require(depth[i] <= 32)
+        if m.scopes:
+            require(sorted(row[4] for row in m.scopes if row[4] >= 0) == list(range(size)))
+    require(all(c.scope < size and c.start <= c.stop for c in data.checks))
+    require(sum(len(data.models[c.model].scopes) for c in data.cases if c.model < len(data.models)) <= 24000)
+    require({c.model for c in data.cases} == set(range(len(data.models))))
+    for c in data.cases:
+        require(c.condition < len(data.conditions))
+        if c.error:
+            require(not (c.ok or c.values or c.samples or c.capacity or c.breaches))
+            continue
+        m = data.models[c.model]
+        require(m.scopes and c.samples and len(c.values) == len(data.checks))
+        failed = [
+            i for i, (x, k) in enumerate(zip(c.values, data.checks, strict=True))
+            if (k.min is not None and x < k.min) or (k.max is not None and x > k.max)
+        ]
+        require(c.breaches == failed)
+        require(all(0 <= n <= 1601 * 2147483647 and 0 <= lim <= 2147483647
+                    and declared <= len(m.scopes) and wasm in (0, 1)
+                    for n, lim, declared, wasm in c.capacity))
+        require(c.incomplete == sum(declared < len(m.scopes) for _, _, declared, _ in c.capacity))
+        exceeds = any(n > limit for n, limit, _, _ in c.capacity)
+        require(c.ok == (not (failed or c.negativeStocks or exceeds or c.incomplete)))
+    if data.confirmed:
+        require(data.selected != 0)
+        require(any(c.phase == "validation" and c.model == data.selected for c in data.cases))
+        require(all(c.ok for c in data.cases if c.model == data.selected))
+    return data, sha256(raw).hexdigest()
+
+
+def configure(home, remote):
+    # Import the SDK only after explicitly choosing the destination. The
+    # packet cannot select a host, an MLflow experiment, an artifact or code.
+    for key in list(os.environ):
+        if key.startswith("OTEL_") or key in {
+            "MLFLOW_TRACING_DESTINATION", "MLFLOW_RUN_ID", "MLFLOW_EXPERIMENT_ID",
+            "MLFLOW_EXPERIMENT_NAME", "MLFLOW_ACTIVE_MODEL_ID", "MLFLOW_REGISTRY_URI"
+        }:
+            os.environ.pop(key)
+    os.environ.update({
+        "MLFLOW_DISABLE_TELEMETRY": "true",
+        "MLFLOW_ENABLE_ASYNC_TRACE_LOGGING": "false",
+        "MLFLOW_ENABLE_ASYNC_LOGGING": "false",
+        "MLFLOW_ENABLE_SYSTEM_METRICS_LOGGING": "false",
+        "MLFLOW_ALLOW_MODEL_CODE_EXECUTION": "false",
+        "MLFLOW_TRACE_SAMPLING_RATIO": "1",
+    })
+    if remote:
+        uri = os.environ.get("MLFLOW_TRACKING_URI", "")
+        address = urlsplit(uri)
+        require(address.scheme == "https" and address.hostname and not address.username
+                and not address.password and not address.query and not address.fragment
+                and os.environ.get("MLFLOW_TRACKING_INSECURE_TLS", "").lower() not in ("true", "1"))
+    else:
+        uri = "sqlite:///" + str(home / "fabric1.db")
+    os.environ["MLFLOW_TRACKING_URI"] = uri
+    os.chdir(home)
+    import mlflow
+
+    require(mlflow.__version__ == "3.19.0")
+    mlflow.set_tracking_uri(uri)
+    return mlflow
+
+
+@contextmanager
+def run(client, experiment, name, parent, tags):
+    labels = {"mlflow.user": "fabric1", **tags}
+    if parent:
+        labels["mlflow.parentRunId"] = parent
+    job = client.create_run(experiment, tags=labels, run_name=name)
+    try:
+        yield job.info.run_id
+    except BaseException:
+        client.set_terminated(job.info.run_id, status="FAILED")
+        raise
+    client.set_terminated(job.info.run_id, status="FINISHED")
+
+
+def log(client, job, metrics, params=None):
+    from mlflow.entities import Metric, Param
+
+    stamp = time.time_ns() // 1_000_000
+    values = [Metric(k, float(v), stamp, 0) for k, v in metrics.items() if math.isfinite(v)]
+    for i in range(0, len(values), 500):
+        client.log_batch(job, metrics=values[i:i+500])
+    if params:
+        client.log_batch(job, params=[Param(k, str(v)) for k, v in params.items()])
+
+
+def trace_case(mlflow, data, case, job):
+    from mlflow.entities import AssessmentSource
+    from mlflow.tracing.utils.environment import resolve_env_metadata
+
+    # In 3.19 MLflow adds the host user, source path, and Git context to
+    # reconstructed traces. Replace these in memory before the root ends.
+    redact = {k: "fabric1" for k in resolve_env_metadata()}
+
+    model = data.models[case.model]
+    children, metrics = defaultdict(list), defaultdict(list)
+    for i, (parent, _, _, _, _) in enumerate(model.scopes):
+        children[parent].append(i)
+    for i, check in enumerate(data.checks):
+        metrics[check.scope].append(i)
+
+    def visit(i):
+        _, parts, ports, links, index = model.scopes[i]
+        name = f"system.s{index}" if index >= 0 else f"response.r{i}"
+        with mlflow.start_span(name, span_type="CHAIN") as part:
+            part.set_inputs({"elements": parts, "ports": ports, "connections": links})
+            for child in children[i]:
+                visit(child)
+            part.set_outputs({f"m{k}": case.values[k] for k in metrics[index] if k < len(case.values)})
+            part.set_attribute("fabric1.breaches", sum(k in failed for k in metrics[index]))
+
+    failed = set(case.breaches)
+    with mlflow.start_span("fabric1.simulation_summary", span_type="CHAIN", run_id=job) as root:
+        mlflow.update_current_trace(metadata=redact)
+        trace = root.trace_id
+        root.set_inputs({"model": case.model, "condition": case.condition, "phase": case.phase})
+        if model.scopes:
+            visit(0)
+        root.set_outputs({"meets_checks": case.ok, "simulation_error": case.error})
+        mlflow.update_current_trace(tags={"fabric1.phase": case.phase, "fabric1.kind": "reconstructed"})
+    saved = mlflow.get_trace(trace)
+    require(saved and len(saved.data.spans) == len(model.scopes) + 1)
+    require(all(saved.info.trace_metadata.get(k) == "fabric1" for k in redact))
+    if case.capacity or case.error or any(k.min is not None or k.max is not None for k in data.checks):
+        mlflow.log_feedback(trace_id=trace, name="fabric1_checks", value=case.ok,
+                            source=AssessmentSource(source_type="CODE", source_id="fabric1.evidence.v1"))
+    return trace
+
+
+def push(mlflow, data, digest, experiment_name, traces):
+    experiment = mlflow.set_experiment(experiment_name).experiment_id
+    client = mlflow.MlflowClient()
+    flavor = "spans_v2" if traces else "runs"
+    lookup = (f"tags.\x60fabric1.key\x60 = '{digest}.{flavor}' AND "
+              "attributes.status = 'FINISHED'")
+    prior = client.search_runs([experiment], filter_string=lookup, max_results=1)
+    if prior:
+        return {"study": prior[0].info.run_id, "replayed": True}
+    tags = {"fabric1.key": digest + "." + flavor, "fabric1.format": data.format,
+            "fabric1.kind": "simulation", "fabric1.reported_confirmation": str(data.confirmed).lower()}
+    if data.kernel:
+        tags["fabric1.capacity_kernel"] = data.kernel
+    tested = sum(k.min is not None or k.max is not None for k in data.checks)
+    with run(client, experiment, "System study " + digest[:8], None, tags) as root:
+        totals = {"models": len(data.models), "cases": len(data.cases), "checked_metrics": tested}
+        if data.largestDrift is not None:
+            totals["largest_relative_drift"] = data.largestDrift
+        log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected})
+        for number, model in enumerate(data.models):
+            role = "Baseline" if number == 0 else f"Candidate {number}"
+            members = [c for c in data.cases if c.model == number]
+            with run(client, experiment, role, root, {
+                "fabric1.revision": model.revision or "invalid",
+                "fabric1.selected": str(data.selected == number).lower(),
+            }) as variant:
+                params = {f"p{k}": x for k, x in model.parameters}
+                if model.response:
+                    params.update(dict(zip(("link", "tau", "initial"), model.response, strict=True)))
+                log(client, variant, {
+                    "systems": len(model.scopes), "cases": len(members),
+                    "satisfied": sum(c.ok for c in members), "errors": sum(c.error for c in members),
+                }, params)
+                for case in members:
+                    with run(client, experiment, f"{case.phase} {case.condition}", variant, {
+                        "fabric1.phase": case.phase, "fabric1.kind": "simulation"
+                    }) as job:
+                        stats = {
+                            "satisfied": case.ok, "simulation_error": case.error,
+                            "breaches": len(case.breaches), "negative_stocks": case.negativeStocks,
+                            "incomplete_pools": case.incomplete, "samples": case.samples,
+                            **{f"m{i}": x for i, x in enumerate(case.values)},
+                        }
+                        for i, (need, cap, declared, wasm) in enumerate(case.capacity):
+                            stats.update({f"reserve{i}.demand": need, f"reserve{i}.limit": cap,
+                                          f"reserve{i}.declared": declared, f"reserve{i}.wasm": wasm,
+                                          f"reserve{i}.margin": cap - need})
+                        log(client, job, stats, {f"p{k}": x for k, x in data.conditions[case.condition]})
+                        if traces:
+                            trace = trace_case(mlflow, data, case, job)
+                            client.set_tag(job, "fabric1.trace", trace)
+    return {"study": root, "models": len(data.models), "cases": len(data.cases),
+            "traces": len(data.cases) if traces else 0, "replayed": False}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("packet", type=Path)
+    parser.add_argument("--directory", default=Path(".fabric1-mlflow"), type=Path)
+    parser.add_argument("--experiment", default="Fabric1")
+    parser.add_argument("--remote", action="store_true", help="Use the operator's HTTPS MLFLOW_TRACKING_URI")
+    parser.add_argument("--traces", action="store_true", help="Reconstruct the scope hierarchy as MLflow spans")
+    parser.add_argument("--check", action="store_true", help="Validate and count only")
+    args = parser.parse_args()
+    try:
+        require(re.fullmatch("[a-zA-Z0-9 _.-]{1,100}", args.experiment))
+        data, digest = load(args.packet)
+    except (OSError, ValidationError, ValueError, OverflowError):
+        parser.exit(2, "Expected a complete Fabric1 numeric evidence export up to 2 MB.\n")
+    if args.check:
+        print(json.dumps({"valid": True, "models": len(data.models), "cases": len(data.cases)}))
+        return
+    home = args.directory.resolve()
+    os.umask(0o077)
+    home.mkdir(parents=True, exist_ok=True, mode=0o700)
+    try:
+        mlflow = configure(home, args.remote)
+        with (home / ".fabric1.lock").open("a") as guard:
+            fcntl.flock(guard.fileno(), fcntl.LOCK_EX)
+            result = push(mlflow, data, digest, args.experiment, args.traces)
+        print(json.dumps(result))
+    except Exception as error:
+        print("MLflow export failed. Check the tracker settings and failed runs.",
+              type(error).__name__, file=sys.stderr)
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

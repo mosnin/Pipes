@@ -11,6 +11,7 @@ import { nodeTypeValues } from "@/domain/pipes_schema_v1/schema";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { summarizeReplay } from "@/domain/observed/service";
 import { CLOUD_TOOLS } from "./cloud-tools";
+import { STUDIO_TOOLS } from "./studio-tools";
 import { MODEL_TOOLS } from "./model-tools";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
@@ -534,7 +535,8 @@ export const MCP_TOOLS: McpTool[] = [
     }
   },
   ...MODEL_TOOLS,
-  ...CLOUD_TOOLS
+  ...CLOUD_TOOLS,
+  ...STUDIO_TOOLS
 ];
 
 /** Tools that change something, metered against a token's write limit. */
@@ -544,7 +546,7 @@ export function toolDescriptors() {
   return MCP_TOOLS.map(({ name, title, description, inputSchema, annotations }) => ({ name, title, description, inputSchema, annotations }));
 }
 
-const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
+const workspaceOnly = new Set([...CLOUD_TOOLS, ...STUDIO_TOOLS].map((t) => t.name));
 const profiles = Object.fromEntries(Object.entries(toolProfiles).map(([name, tools]) => [name, new Set(tools)]));
 
 /** Optional discovery hints reduce tool tokens. They never grant a capability. */

@@ -1,0 +1,102 @@
+import { inferPolarities, loopDominance, type Dominance } from "@/domain/dynamics/dominance";
+import { findLoops, type LoopReport } from "@/domain/dynamics/loops";
+import { simulate, type SimulationResult } from "@/domain/dynamics/simulate";
+import { formatUnit, multiply, parseUnit } from "@/domain/dynamics/units";
+import { control, type Assembly, type Goal } from "./assemble";
+import { BOUNDS, fail, within } from "./format";
+import { capacity, type Demand } from "./capacity";
+
+export type Settings = Record<string, number>;
+export type Reading = Goal & { value: number; at?: number; unit: string; pass?: boolean };
+export type Result = {
+  demands: Demand[]; run: SimulationResult; readings: Reading[]; passed: number; tested: number;
+  negatives: { path: string; value: number; time: number }[];
+};
+export type Report = Result & { feedback: LoopReport; dominance?: Dominance };
+
+export function prettyUnit(unit: string | undefined) {
+  const known = new Map([
+    ["1", ""], ["s", "s"], ["1/s", "s⁻¹"], ["1/s^2", "s⁻²"], ["rev/min", "rpm"],
+    ["kg*m^2/s^3/a", "V"], ["kg*m^2/s^2/a", "N·m/A"], ["kg*m^2/s^3/a^2", "Ω"],
+    ["kg*m^2/s^2/a^2", "H"], ["kg*m^2/s^2/k", "J/K"], ["kg*m^2/s^3/k", "W/K"],
+    ["kg*m*m/s^2", "N·m"], ["kg*m^2/s^3", "W"], ["kg*m^2/s^2", "J"], ["kg*m^2", "kg·m²"],
+    ["a", "A"], ["k", "K"], ["a/s", "A/s"], ["usd", "USD"]
+  ]);
+  return unit ? known.get(unit) ?? unit : "";
+}
+export function unitOf(a: Assembly, path: string) {
+  const v = a.variables.get(path)?.part;
+  return v && "unit" in v && v.unit ? v.unit : "";
+}
+
+function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
+  const times = run.times, values = run.series[m.variable], start = times[0];
+  const lo = m.from !== undefined ? Math.ceil((m.from - start) / run.dt - 1e-8) : 0;
+  const hi = m.until !== undefined ? Math.floor((m.until - start) / run.dt + 1e-8) : values.length - 1;
+  let value = values[hi], at: number | undefined;
+  let unit = unitOf(a, m.variable);
+  switch (m.reading) {
+    case "end": at = times[hi]; break;
+    case "change": value -= values[lo]; break;
+    case "minimum":
+    case "maximum": {
+      let ix = lo;
+      for (let i = lo + 1; i <= hi; i++) if (m.reading === "minimum" ? values[i] < values[ix] : values[i] > values[ix]) ix = i;
+      value = values[ix];
+      at = times[ix];
+      break;
+    }
+    case "mean":
+    case "integral": {
+      let total = 0;
+      for (let i = lo; i < hi; i++) total += (values[i] + values[i + 1]) * run.dt / 2;
+      if (m.reading === "integral") {
+        value = total;
+        unit = unit ? formatUnit(multiply(parseUnit(unit)!, parseUnit(a.book.time.unit)!)) : "";
+      } else value = hi === lo ? values[hi] : total / (times[hi] - times[lo]);
+      break;
+    }
+  }
+  if (!Number.isFinite(value)) fail(m.name + " returned a non-finite reading. Check the model and window.");
+  const pass = m.min === undefined && m.max === undefined ? undefined : (m.min === undefined || value >= m.min) && (m.max === undefined || value <= m.max);
+  return { ...m, value, unit, ...(at !== undefined ? { at } : {}), ...(pass !== undefined ? { pass } : {}) };
+}
+
+export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account = false): Result {
+  control(a, overrides);
+  if ((refine ? 2 : 1) * a.work > BOUNDS.samples)
+    fail("Shorten the horizon or increase the step. The simulation exceeds the sample budget.");
+  const demands = capacity(a, overrides);
+  const graph = a.root.graph;
+  const run = simulate(graph, { overrides, account, dt: graph.time.dt / (refine ? 2 : 1) });
+  const errors = run.problems.filter((p) => p.severity === "error");
+  if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
+  const negatives: Result["negatives"] = [];
+  for (const { path, part } of a.variables.values()) {
+    if (part.kind === "cloud") continue;
+    const values = run.series[path];
+    if (!values.every(Number.isFinite)) fail("A value at " + path + " is not finite. Check inputs or reduce the time step.");
+    if (part.kind !== "stock" || !part.nonNegative) continue;
+    const i = values.findIndex((v) => v < -1e-9);
+    if (i >= 0) negatives.push({ path, value: values[i], time: run.times[i] });
+  }
+  const readings = a.goals.map((m) => measure(a, run, m));
+  const tested = readings.filter((r) => r.pass !== undefined);
+  return { demands, run, negatives, readings, passed: tested.filter((r) => r.pass).length, tested: tested.length };
+}
+
+export function analyze(a: Assembly, overrides: Settings = {}): Report {
+  const result = evaluate(a, overrides, false, true);
+  const graph = a.root.graph;
+  const feedback = findLoops(graph, inferPolarities(graph, result.run), 96);
+  const work = feedback.loops.reduce((n, l) => n + l.length * result.run.times.length, 0);
+  const dominance = work <= 750_000 ? loopDominance(graph, result.run, feedback.loops) : undefined;
+  return { ...result, feedback, dominance };
+}
+
+export function health(result: Result, path = "") {
+  const tests = result.readings.filter((r) => r.pass !== undefined && within(r.variable, path));
+  const misses = tests.filter((r) => !r.pass);
+  const negatives = result.negatives.filter((r) => within(r.path, path));
+  return { tests, misses, negatives, ok: misses.length === 0 && negatives.length === 0 };
+}

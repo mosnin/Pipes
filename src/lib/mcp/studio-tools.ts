@@ -1,0 +1,132 @@
+import { z } from "zod";
+import { authorize } from "@/domain/cloud/catalog";
+import { invalid, parse } from "@/domain/cloud/plan";
+import { checkTransfer } from "@/domain/cloud/shared-text";
+import { createModelService } from "@/domain/dynamics/service";
+import { inspect, inspectArgs, page, simulateSummary, windowArgs } from "@/domain/studio/agent";
+import { assemble, type Assembly } from "@/domain/studio/assemble";
+import { applySettings, extract, isolate, nest } from "@/domain/studio/composition";
+import { editDefinition, editSchema } from "@/domain/studio/editing";
+import { EXAMPLES, example, blank } from "@/domain/studio/examples";
+import { fromDynamics } from "@/domain/studio/exchange";
+import { address, identifier } from "@/domain/studio/format";
+import { studyInfo } from "@/domain/studio/release";
+import { asRequestError, studioId, studioService, studyId } from "@/domain/studio/service";
+import { materialize } from "@/domain/studio/study";
+import type { McpTool, ToolContext } from "./tools";
+
+const source = z.union([z.string().min(1).max(128), z.record(z.string(), z.unknown())])
+  .describe("Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book.");
+const offset = windowArgs.offset, limit = windowArgs.limit;
+const settings = z.record(address, z.number());
+const path = z.string().max(2200);
+const changes = z.strictObject({
+  path: path.default(""), local: z.boolean().default(false),
+  insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
+  edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), extract: z.boolean().optional()
+});
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract}. See model-a-system.");
+
+async function open(tc: ToolContext, value: z.infer<typeof source>) {
+  if (typeof value !== "string") {
+    checkTransfer(value);
+    return assemble(value);
+  }
+  if (value === "blank") return assemble(blank("Untitled system"));
+  if (EXAMPLES.some((x) => x.id === value)) return assemble(example(value));
+  if (value.startsWith("sdm_")) {
+    const model = await createModelService(tc.repositories).get(tc.ctx, value);
+    return assemble(fromDynamics(model.graph, model.name, model.description));
+  }
+  return assemble((await studioService(tc.repositories).version(tc.ctx, value)).book);
+}
+
+async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
+  if (!input) return a;
+  const { path, local, insert, edits, settings, extract: take } = parse(changes, input);
+  if (local) a = assemble(isolate(a, path));
+  if (insert) {
+    const sub = await open(tc, insert.source);
+    a = assemble(nest(a, path, sub.book, insert.id, insert.replace).book);
+  }
+  if (edits) a = assemble(editDefinition(a, path, edits));
+  if (settings) a = assemble(applySettings(a, settings));
+  if (take) a = assemble(extract(a, path));
+  checkTransfer(a.book);
+  return a;
+}
+
+function tool<T extends z.ZodRawShape>(name: string, title: string, description: string, write: boolean,
+  shape: T, run: (input: z.infer<z.ZodObject<T>>, tc: ToolContext) => Promise<unknown>): McpTool {
+  const schema = z.strictObject(shape);
+  const { properties, required } = z.toJSONSchema(schema, { io: "input", target: "draft-7" });
+  const capability = write ? "systems:write" : "systems:read";
+  return {
+    name, title, description, capability, effect: write ? "write" : "read",
+    inputSchema: { type: "object", properties: properties ?? {}, required: required ?? [], additionalProperties: false },
+    annotations: write ? { idempotentHint: true } : { readOnlyHint: true },
+    async handler(args, tc) {
+      authorize(tc.ctx, write ? "workflows.edit" : "workflows.view", capability);
+      try { return await run(parse(schema, args), tc); }
+      catch (error) { return asRequestError(error); }
+    }
+  };
+}
+
+export const STUDIO_TOOLS: McpTool[] = [
+  tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.", false,
+    { source: source.optional(), ...inspectArgs.shape },
+    async ({ source, ...options }, tc) => {
+      if (!source) return {
+        examples: ["blank", ...EXAMPLES.map((v) => v.id)],
+        ...page((await studioService(tc.repositories).list(tc.ctx)).map((e) => ({ id: e.id, name: e.name, systems: e.systems, unit: e.unit })), options.offset, options.limit)
+      };
+      return inspect(await open(tc, source), options);
+    }),
+  tool("save_assembly", "Save a system version", "Apply one atomic patch and store a new version. Use extract to publish one component to the workspace library. No workflows run.", true,
+    { source, patch: diff },
+    async ({ source, patch }, tc) => {
+      const a = await revise(tc, await open(tc, source), patch);
+      const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
+      return studioService(tc.repositories).save(tc.ctx, a.book, parent);
+    }),
+  tool("simulate_assembly", "Simulate a nested system", "Evaluate an optional patch without saving. Results prioritize missed checks. Request one variable path for extrema and sampled [time,value] pairs.", false,
+    { source, patch: diff, settings: settings.optional(), path: path.optional(),
+      samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit },
+    async ({ source, patch, ...params }, tc) => simulateSummary(await revise(tc, await open(tc, source), patch), params)),
+  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?}. Hold out distinct conditions.", true,
+    { release: studioId, spec: z.record(z.string(), z.unknown()) },
+    async ({ release, spec }, { ctx, repositories }) => {
+      const result = await studioService(repositories).run(ctx, release, spec);
+      const { candidates, trials, largestDrift } = result.study;
+      const selected = candidates[result.selected];
+      const failures = trials.map((t, i) => t.candidate === selected.id && !t.complete ? i : -1).filter((i) => i >= 0);
+      return { ...studyInfo(result), choice: selected, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+    }),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read a page of cases, candidates or the frozen experiment specification.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec"]).default("cases"),
+      candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
+    async ({ study, release, view, candidate, phase, offset, limit }, { ctx, repositories }) => {
+      const api = studioService(repositories);
+      if (!study) return page(await api.history(ctx, release), offset, limit);
+      const record = await api.result(ctx, study);
+      if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
+      const { spec, candidates, trials, largestDrift } = record.study;
+      const info = studyInfo(record);
+      if (view === "spec") return { ...info, spec, largestDrift };
+      if (view === "candidates") return { ...info, ...page(candidates, offset, limit) };
+      return { ...info, ...page(trials.map((v,i) => ({ ...v, index: i })).filter((v) =>
+        (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
+    }),
+  tool("derive_assembly", "Save an experiment candidate", "Materialize the confirmed winner as a new workspace version. An explicit candidate ID permits an exploratory draft. Never deploys.", true,
+    { study: studyId, candidate: z.number().int().nonnegative().optional() },
+    async ({ study, candidate }, { ctx, repositories }) => {
+      const api = studioService(repositories);
+      const result = await api.result(ctx, study);
+      if (candidate === undefined && !result.confirmed) invalid("No confirmed winner. Inspect failed cases before naming an exploratory candidate.");
+      const choice = result.study.candidates[candidate ?? result.selected] ?? invalid("No such candidate.");
+      const original = await api.version(ctx, result.release);
+      const next = materialize(assemble(original.book), choice);
+      return { ...await api.save(ctx, next, original.id), confirmed: choice.id === result.selected && result.confirmed };
+    })
+];

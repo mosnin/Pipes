@@ -1,0 +1,20 @@
+///| Combine two child reservations under one non-negative resource limit.
+///| Use the maximum for exclusive branches and the sum for overlapping ones.
+///| A negative child is absorbing. Subtraction guards addition before it runs.
+#verify
+pub fn combine(limit : Int, left : Int, right : Int, exclusive : Bool) -> Int {
+  if left < 0 || right < 0 || left > limit || right > limit {
+    return -1
+  }
+  if exclusive {
+    if left >= right { left } else { right }
+  } else if right > limit - left {
+    -1
+  } else {
+    left + right
+  }
+}
+
+pub extern "C" fn capacity(limit : Int, left : Int, right : Int, exclusive : Int) -> Int = "capacity" {
+  combine(limit, left, right, exclusive == 1)
+}

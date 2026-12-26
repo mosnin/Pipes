@@ -17,23 +17,24 @@ import { Agents } from "@/components/cloud/agents";
 import { WorkMap } from "@/components/cloud/work-map";
 import { EvaluationsView } from "@/components/cloud/evaluations";
 import { Monitor } from "@/components/cloud/monitor";
+import { Studio } from "@/components/studio/studio";
 import { WorkflowPreview } from "./workflow-preview";
 import type { Walk } from "@/domain/simulation/paths";
 import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, type Directory } from "./space-controls";
 
 type Skills = { name: string; description: string }[];
-const paths = ["/dashboard", "/projects", "/map", "/systems", "/agents", "/evaluations", "/monitor", "/settings"];
+const paths = ["/studio", "/dashboard", "/projects", "/map", "/systems", "/agents", "/evaluations", "/monitor", "/settings"];
 const groups = NAV_GROUPS.filter((g) => !g.adminOnly).map((g) => ({
   label: g.label, items: g.items.filter(({ href }) => paths.includes(href))
 }));
 const pages = groups.flatMap((g) => g.items);
-const current = () => location.hash.slice(1) || "/dashboard";
+const current = () => location.hash.slice(1) || "/studio";
 const subscribe = (changed: () => void) => {
   window.addEventListener("hashchange", changed);
   return () => window.removeEventListener("hashchange", changed);
 };
 const go = (href: string) => { window.location.hash = href; };
-const serverRoute = () => "/dashboard";
+const serverRoute = () => "/studio";
 
 type MenuProps = { directory: Directory; search: () => void; create: () => void; };
 function Menu({ directory, search, create, rail, close, mobile = false, toggle }: MenuProps & {
@@ -150,7 +151,7 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="sample-top">
           <span className="sample-navigation"><SurfaceButton surface="icon" aria-label="Open navigation" onClick={() => setDrawer(true)}><Navigation /></SurfaceButton></span>
-          <a href="#/dashboard" className="sample-brand">{space.id === "demo" ? "Sample workspace" : space.name}</a>
+          <a href="#/studio" className="sample-brand">{space.id === "demo" ? "Sample workspace" : space.name}</a>
           <ChevronRight />
           <a href={"#" + page}>{title}</a>
           <span className="grow" />
@@ -164,7 +165,8 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
           <SurfaceButton surface="icon" aria-label="Dismiss" onClick={() => setNotice("")}><Dismiss /></SurfaceButton>
         </div>}
         <main className="min-h-0 flex-1 overflow-auto" ref={screen} tabIndex={-1}>
-          {page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
+          {page === "/studio" ? <Studio session={space.studio} key={space.id + query} start={space.seed === "research" ? "research" : space.seed === "empty" ? "blank" : "drive"} /> :
+           page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
             history={path.startsWith("/runs/") || path.endsWith("/runs") || path.endsWith("/observed")}
             recorded={path.startsWith("/runs/") ? sample().simulation(path.split("/")[2]) : undefined}
             runs={() => sample().snapshot().runs.map((r) => ({ id: r.id, steps: r.stepCount, version: r.versionId,

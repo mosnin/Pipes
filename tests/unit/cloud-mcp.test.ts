@@ -190,6 +190,14 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const area = await bridge.call("get_product_map", { area: "projects" });
     expect(area.isError).toBeFalsy();
     expect(JSON.stringify(area)).toContain("launch_project");
+    const studio = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_PROFILE: "studio", FABRIC_TOKEN: "managed-fixture-token" },
+      (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
+    const nested = await studio.call("inspect_assembly", { source: "drive", path: "cooling.pack" });
+    expect(nested.isError, JSON.stringify(nested)).toBeFalsy();
+    expect(JSON.stringify(nested)).toContain("cooling.pack.coil");
+    const saved = await studio.call("save_assembly", { source: "water" });
+    expect(saved.isError, JSON.stringify(saved)).toBeFalsy();
+    expect(JSON.stringify(saved)).toContain("fs_");
     const invoke = await connect({ FABRIC_MCP_URL: origin + "/acme", FABRIC_WORKER_TOKEN: "managed-fixture-token" },
       (request) => gateway.fetch(request));
     expect(await invoke("project_queue", { role: "Analyst", readOnly: true })).toMatchObject({ ready: [], due: [] });
@@ -478,3 +486,49 @@ it("forecasts fleet demand with compact MCP results without starting a project",
   await rpc(token, "measure_system", { version, capacity: { ...capacity, projects: 129 } }, true);
   expect((await rpc(token, "list_projects", {})).items).toEqual([]);
 });
+
+it("performs a scoped studio round trip with small results and no implicit deployment", async () => {
+  const { ctx, token, services, issue } = await setup();
+  const list = async (key: string) => (await (await send(key, message("tools/list"), "?profile=studio")).json()).result.tools;
+  const studio = await list(token);
+  expect(studio.map((t: { name: string }) => t.name)).toContain("simulate_assembly");
+  const system = await services.systems.create(ctx, { name: "Private", description: "Scoped" });
+  const scoped = await issue("scoped", system);
+  expect(JSON.stringify(await list(scoped))).not.toContain("inspect_assembly");
+  await rpc(scoped, "inspect_assembly", {}, true);
+  const reader = await services.protocol.createToken(ctx, { name: "Analyst", capabilities: ["systems:read"] });
+  await rpc(reader.secret, "save_assembly", { source: "drive" }, true);
+  expect((await rpc(reader.secret, "inspect_assembly", {})).examples).toContain("company");
+  const boundary = await rpc(token, "inspect_assembly", { source: "drive", path: "cooling.pack", limit: 1 });
+  expect(boundary.children.next).toBe(1);
+  expect(JSON.stringify(boundary).length).toBeLessThan(500);
+  const trace = await rpc(token, "inspect_assembly", {
+    source: "drive", view: "impact", path: "cooling.pack.coil.capacity", target: "cooling.pack.coil.temperature"
+  });
+  expect(trace.reachable).toBe(true);
+  const result = await rpc(token, "simulate_assembly", { source: "drive", path: "shaft.rpm", samples: 6 });
+  expect(result.series.samples).toHaveLength(6);
+  expect(result.series.end).toBeCloseTo(1718.87, 2);
+  expect(result.series.maximum[1]).toBeGreaterThan(result.series.end);
+  const studySource = await rpc(token, "save_assembly", { source: "research" });
+  const config = { release: studySource.id, spec: { axes: [{ path: "data.capacity", values: [6,7,8] }],
+    validation: [{ "lab.base": 12 }], objective: { reading: 2, direction: "max" } } };
+  const record = await rpc(token, "run_experiment", config);
+  expect(record.confirmed).toBe(true);
+  expect(record.choice.settings).toEqual({ "data.capacity": 7 });
+  expect(await rpc(token, "run_experiment", config)).toMatchObject({ id: record.id, replayed: true });
+  expect((await rpc(token, "inspect_experiment", { study: record.id, phase: "validation" })).items).toHaveLength(2);
+  const next = await rpc(token, "derive_assembly", { study: record.id });
+  expect(next.parent).toBe(studySource.id);
+  expect((await rpc(token, "simulate_assembly", { source: next.id })).capacity[0].peak).toBe(14);
+  const saved = await rpc(token, "save_assembly", { source: "drive", patch: { path: "cooling.pack", extract: true } });
+  expect(saved.systems).toBe(3);
+  const combined = await rpc(token, "save_assembly", { source: saved.id, patch: { insert: { source: saved.id, id: "spare" } } });
+  expect(combined.systems).toBe(6);
+  const isolated = await rpc(token, "save_assembly", { source: combined.id, patch: { path: "spare.coil", local: true,
+    edits: [{ op: "part", value: { id: "sensor", name: "Probe", kind: "constant", value: 2 } }] } });
+  expect((await rpc(token, "inspect_assembly", { source: isolated.id, path: "spare.coil", view: "controls" })).items)
+    .toContainEqual(["spare.coil.sensor", 2, ""]);
+  expect((await rpc(token, "inspect_assembly", { source: isolated.id, path: "coil", view: "instances" })).items).toEqual(["coil", "shell", "spare.shell"]);
+  await rpc(token, "simulate_assembly", { source: isolated.id, settings: { absent: 42 } }, true);
+}, 40000);

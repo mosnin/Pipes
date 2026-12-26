@@ -175,7 +175,7 @@ async function output(value) {
 async function main([command = "help", subject, ...rest]) {
   check(!rest.length, "send_arguments_as_JSON_on_stdin");
   if (command === "help") return output({ commands: ["config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
-    "call TOOL < request.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|designer|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
+    "call TOOL < request.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|studio|designer|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
   if (command === "config") {
     const { url } = destination(process.env.FABRIC_MCP_URL);
     return output({ mcpServers: { fabric1: { type: "http", url } } });

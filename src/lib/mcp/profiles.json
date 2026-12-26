@@ -4,6 +4,15 @@
     "get_skill",
     "list_skills"
   ],
+  "studio": [
+    "inspect_assembly",
+    "save_assembly",
+    "simulate_assembly",
+    "run_experiment",
+    "inspect_experiment",
+    "derive_assembly",
+    "get_skill"
+  ],
   "worker": [
     "project_queue",
     "work_project",
