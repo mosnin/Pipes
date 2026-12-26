@@ -75,7 +75,9 @@ function previewGraph(positions: PreviewLayout[]) {
 const desktopGraph = previewGraph(DESKTOP_POSITIONS);
 const mobileGraph = previewGraph(MOBILE_POSITIONS);
 
-export function WorkflowPreview({ simulated = false }: { simulated?: boolean }) {
+export function WorkflowPreview({ simulated = false, onSimulate }: {
+  simulated?: boolean; onSimulate: () => ReturnType<typeof simulateSystem>;
+}) {
   const [view, setView] = useState<WorkflowView>("graph");
   const [panel, setPanel] = useState(simulated ? "simulation" : "step");
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -99,7 +101,7 @@ export function WorkflowPreview({ simulated = false }: { simulated?: boolean }) 
     setPanel("step");
   };
   const simulate = () => {
-    setRun(simulateSystem(sampleSystem, nodes, ports, sampleData.pipes, {}));
+    setRun(onSimulate());
     setInspectorOpen(true);
     setPanel("simulation");
   };

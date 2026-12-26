@@ -4,7 +4,7 @@ import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
 import { compose } from "@/domain/cloud/synthesis";
-import { planOf, type PlanInput } from "@/domain/cloud/plan";
+import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
 import { projectInfo, versionInfo, reportInfo, response, type Report, type Version } from "@/domain/cloud/records";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
@@ -39,7 +39,9 @@ const newest = <T>(rows: Map<string, T>) => Array.from(rows.values()).reverse();
 const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-", "");
 
 /** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
-export function createSample() {
+export type Seed = "support" | "research" | "empty";
+export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }) {
+  const created = Date.now();
   const suites = new Map<string, Benchmark>();
   const classifiers = new Map<string, (input: string) => string>();
   let example: string | undefined;
@@ -191,18 +193,31 @@ export function createSample() {
     example = info.id;
     return info.id;
   }
-  const first = draft(base);
-  const grade = test(first.id, { trials: 256, seed: 42 });
-  review(first.id, "publish", grade.id);
-  const started = launch(first.id, "A customer found duplicate invoice charges.");
-  team(started.id, 1);
+  function simulate() {
+    const at = new Date().toISOString();
+    const result = simulateSystem(sampleSystem, sampleData.nodes, sampleData.ports, sampleData.pipes, {});
+    summaries.unshift({ id: uid("sample"), systemId: sampleSystemId, systemName: sampleSystem.name,
+      status: result.status === "success" ? "completed" : "failed", stepCount: result.steps.length,
+      costMicros: 0, updatedAt: at, durationMs: 0, startedAt: at, endedAt: at, startedBy: person, projectId: undefined,
+      rev: 1, versionId: "sample-v1", trigger: "manual" });
+    return result;
+  }
+
+  if (options.seed !== "empty") {
+    const research = options.seed === "research";
+    const first = draft(research ? examples["Research review"] : base);
+    const grade = test(first.id, { trials: 256, seed: 42 });
+    review(first.id, "publish", grade.id);
+    const started = launch(first.id, research ? "Compare two approaches to verifying research citations." : "A customer found duplicate invoice charges.");
+    team(started.id, research ? 4 : 1);
+  }
   function snapshot(): Overview {
     return {
-      workspace: { id: "demo", name: "Sample workspace", role: "Owner", plan: "Builder" },
+      workspace: { id: options.id, name: options.name, role: "Owner", plan: "Builder" },
       window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
       benchmarks: newest(suites).map(({ info: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
       reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
-      workflows: [{ id: sampleSystemId, name: sampleSystem.name, updatedAt: new Date(first.createdAt).toISOString() }]
+      workflows: [{ id: sampleSystemId, name: sampleSystem.name, updatedAt: new Date(created).toISOString() }]
     };
   }
   function write(body: RequestBody): unknown {
@@ -234,7 +249,7 @@ export function createSample() {
     }
   }
   return {
-    team, snapshot, exampleBenchmark,
+    team, snapshot, exampleBenchmark, simulate,
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);

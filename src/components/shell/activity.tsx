@@ -8,7 +8,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger
 } from "@/components/ui/dropdown-menu";
 import { Bell, Checkmark, Options } from "@/components/ui/icon";
-import { useShell } from "./preferences";
+import { useShell, type Preferences } from "./preferences";
 import type { Activity } from "@/domain/cloud/overview";
 
 export function isCloudKey(key: unknown) {
@@ -75,6 +75,14 @@ export function ActivityMenu() {
   const state = useLiveWorkspace();
   const [open, setOpen] = useState(false);
   const { data, error, mutate } = useSWR<Activity[]>(settings.alerts !== "none" ? "/api/cloud?activity" : null);
+  return <ActivityList settings={settings} update={update} data={data} error={!!error} state={state} open={open} setOpen={setOpen} mutate={mutate} />;
+}
+
+export function ActivityList({ settings, update, data, error, state, open, setOpen, mutate, sample = false }: {
+  settings: Preferences; update: (patch: Partial<Preferences>) => void; data?: Activity[]; error: boolean; state: string;
+  open: boolean; setOpen: (open: boolean) => void; mutate: () => void; sample?: boolean;
+}) {
+  const ItemLink = sample ? "a" : Link;
   const rows = (data ?? []).filter(({ topic }) => settings.alerts === "all" || topic === "review" || topic === "issue");
   const unread = rows.filter((row) => row.at > settings.seen).length;
   const readTo = (at: number) => update({ seen: Math.max(settings.seen, at) });
@@ -93,17 +101,17 @@ export function ActivityMenu() {
         ? <DropdownMenuItem onSelect={(e) => { e.preventDefault(); void mutate(); }}>Could not load activity. Retry</DropdownMenuItem>
         : !rows.length ? <p className="px-2 py-3 text-xs text-muted-foreground">{data ? "No recent updates" : "Checking activity…"}</p>
         : rows.map((item) => <DropdownMenuItem asChild key={item.id} multiline>
-          <Link href={item.href} onClick={() => readTo(item.at)}>
+          <ItemLink href={(sample ? "#" : "") + item.href} onClick={() => readTo(item.at)}>
             <span className="min-w-0 flex-1">
               <span className="block truncate t-body">{item.title}</span>
               <span className="block text-xs text-muted-foreground">{item.detail}</span>
             </span>
             <time className="t-caption text-faint" title={new Date(item.at).toLocaleString()}>{new Date(item.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</time>
             {item.at > settings.seen && <small className="font-medium text-foreground">New</small>}
-          </Link>
+          </ItemLink>
         </DropdownMenuItem>)}
       <DropdownMenuSeparator />
-      <DropdownMenuItem asChild><Link href="/settings/preferences"><Options />Notification preferences</Link></DropdownMenuItem>
+      <DropdownMenuItem asChild><ItemLink href={sample ? "#/settings" : "/settings/preferences"}><Options />Notification preferences</ItemLink></DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

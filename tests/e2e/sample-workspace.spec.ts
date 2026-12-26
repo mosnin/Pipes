@@ -1,0 +1,31 @@
+import { expect, test } from "@playwright/test";
+
+test("keeps guest work in separate local workspaces and searches MCP tools offline", async ({ page }) => {
+  await page.setViewportSize({ width: 1360, height: 880 });
+  const contact: string[] = [];
+  page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) contact.push(request.url()); });
+  await page.goto("/preview");
+  const select = () => page.getByRole("button", { name: /^Switch workspace/ }).click();
+  await expect(page.locator(".react-flow__node").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Notifications, 3 unread/ })).toBeVisible();
+  await page.getByRole("button", { name: "Simulate", exact: true }).click();
+  await expect(page.getByRole("button", { name: /Notifications, 4 unread/ })).toBeVisible();
+  await select();
+  await page.getByRole("menuitem", { name: /^Research/ }).click();
+  await expect(page.getByRole("link", { name: "Research review", exact: true })).toBeVisible();
+  await select();
+  await page.getByRole("menuitem", { name: "New workspace" }).click();
+  await page.getByLabel("Workspace name", { exact: true }).fill("Product");
+  await page.getByRole("button", { name: "Create and switch" }).click();
+  await expect(page.getByRole("button", { name: "Switch workspace, Product" })).toBeVisible();
+  await expect(page.getByText("Research review", { exact: true })).toHaveCount(0);
+  await page.keyboard.press("Control+k");
+  await page.getByRole("combobox", { name: "Search work, tools and pages" }).fill("register_benchmark");
+  await page.getByRole("option", { name: /Answer tests/ }).click();
+  await expect(page.locator(".product-detail h2")).toHaveText("Answer tests");
+  await select();
+  await page.getByRole("menuitem", { name: /^Fabric1/ }).click();
+  await expect(page.getByRole("link", { name: "Escalation review", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Notifications, 4 unread/ })).toBeVisible();
+  expect(contact).toEqual([]);
+});

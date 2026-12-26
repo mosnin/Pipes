@@ -27,3 +27,23 @@ it("creates safe, portable skill archives using only public catalog entries", as
   expect(get("?name=../../etc").status).toBe(404);
   expect(Object.keys(await read(get("?name=work-a-project")))).toEqual(["work-a-project/SKILL.md"]);
 });
+
+it("keeps simulation summaries, search results and reviews inside independent sample workspaces", async () => {
+  const { searchWorkspace } = await import("@/domain/cloud/search");
+  const { activityFeed } = await import("@/domain/cloud/activity");
+  const review = createSample({ id: "research", name: "Research", seed: "research" });
+  const fresh = createSample({ id: "empty", name: "New", seed: "empty" });
+  expect(fresh.snapshot().projects).toHaveLength(0);
+  const before = review.snapshot();
+  expect(before.projects[0].reviews).toEqual(["decide"]);
+  expect(searchWorkspace(before, "research review").projects).toHaveLength(1);
+  expect(searchWorkspace(fresh.snapshot(), "research review").projects).toHaveLength(0);
+  await expect(fresh.read("/api/cloud?project=" + before.projects[0].id)).rejects.toThrow(/no longer/);
+  fresh.simulate();
+  const after = fresh.snapshot();
+  expect(after.runs[0]).toMatchObject({ status: "completed", costMicros: 0 });
+  expect(review.snapshot().runs).toHaveLength(0);
+  const updates = activityFeed(after.projects, after.runs, after.reports, after.versions);
+  expect(updates[0].href).toBe("/runs/" + after.runs[0].id);
+  expect(JSON.stringify(searchWorkspace(before, ""))).not.toMatch(/doneWhen|needs|input|instructions|approvalId/);
+});

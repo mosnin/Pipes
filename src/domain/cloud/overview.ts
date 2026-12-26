@@ -1,3 +1,4 @@
+import { activityFeed, type Activity } from "./activity";
 import { eligible } from "@/lib/convex/workOffers";
 import type { Loop } from "@/domain/loops/types";
 import { LOOP_KIND } from "@/domain/loops/service";
@@ -85,7 +86,7 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
 }
 export type Overview = Awaited<ReturnType<typeof overview>>;
 
-export type Activity = { id: string; at: number; title: string; detail: string; href: string; topic: "review" | "issue" | "completed" | "progress" };
+export type { Activity } from "./activity";
 export async function activity(repos: RepositorySet, ctx: AppContext, limit = 30): Promise<Activity[]> {
   authorize(ctx);
   authorize(ctx, "workflows.view", "runs:read");
@@ -95,25 +96,6 @@ export async function activity(repos: RepositorySet, ctx: AppContext, limit = 30
     recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, limit),
     recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, limit)
   ]);
-  const rows: Activity[] = [
-    ...projects.map(({ data: p }): Activity => ({
-      id: p.id + "." + p.rev, title: p.name, href: "/projects/" + p.id, at: p.updatedAt,
-      topic: p.state === "failed" || p.uncertain.length ? "issue" : p.state === "completed" ? "completed" : p.reviews.length && p.state === "running" ? "review" : "progress",
-      detail: p.uncertain.length ? "Check an unresolved action" : p.reviews.length && p.state === "running" ? "Review a project task" : `Project ${p.state} · ${p.completed} of ${p.total} tasks`
-    })),
-    ...runs.map(({ data: r }): Activity => ({
-      id: r.id + "." + r.rev, at: Date.parse(r.updatedAt), title: r.systemName, href: "/runs/" + r.id,
-      topic: r.status === "failed" ? "issue" : r.status === "waiting_approval" ? "review" : r.status === "completed" ? "completed" : "progress",
-      detail: r.status === "waiting_approval" ? "Approval needed" : `Run ${r.status} · ${r.stepCount} steps`
-    })),
-    ...evaluations.map(({ data: e }): Activity => ({
-      id: e.id, at: e.createdAt, title: "System evaluation", detail: `${e.passed} of ${e.trials} simulations passed`,
-      topic: e.verdict === "hold" ? "issue" : "completed", href: "/evaluations?report=" + e.id
-    })),
-    ...versions.map(({ data: v }): Activity => ({
-      id: v.id + "." + v.rev, at: v.reviewedAt ?? v.createdAt, title: v.name, detail: v.state === "draft" ? "Draft created" : "System " + v.state,
-      topic: "progress", href: "/systems?version=" + v.id
-    }))
-  ];
-  return rows.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id)).slice(0, limit);
+  return activityFeed(projects.map((r) => r.data), runs.map((r) => r.data),
+    evaluations.map((r) => r.data), versions.map((r) => r.data), limit);
 }
