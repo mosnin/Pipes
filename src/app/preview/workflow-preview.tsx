@@ -186,10 +186,10 @@ export function WorkflowPreview() {
                   <ol className="divide-y divide-border">
                     {run.steps.map((step) => (
                       <li key={step.step}>
-                        <button type="button" onClick={() => inspect(step.nodeId)} className="flex min-h-10 w-full items-center gap-3 rounded-6 text-left t-caption hover:bg-muted">
+                        <Button type="button" variant="ghost" size="sm" onClick={() => inspect(step.nodeId)} className="min-h-10 w-full justify-start gap-3 rounded-6 px-0 text-left t-caption text-foreground">
                           <span className="w-4 text-right tabular-nums text-muted-foreground">{step.step}</span>
                           {nodeById.get(step.nodeId)?.title}
-                        </button>
+                        </Button>
                       </li>
                     ))}
                   </ol>

@@ -1,9 +1,8 @@
 # DESIGN.md
 
-How Fabric1 looks, moves and feels. Fabric1 is built on the **Podium design
-system**: the same tokens, type, corners, primitives, chassis and motion as the
-Podium app (`mosnin/podium`, `apps/web`). When Podium's primitives change, port
-the change here rather than letting the two drift.
+Fabric1 uses the type, corners, primitives, chassis and motion of the
+**Podium design system** (`mosnin/podium`, `apps/web`). The default dark palette
+comes from Orbit. Port shared primitive changes from Podium as they land.
 
 Pipes is its own product on those primitives. Its decorative layer is its own:
 the "shift" block shader, block tiles and its own sweep
@@ -57,8 +56,8 @@ breadcrumb and the ⌘K palette.
 
 The editor follows Orbit’s graph-first workspace model. Graph and Table share
 the workflow and its active selection. The graph keeps a plain neutral canvas,
-with square type swatches from Orbit’s graph palette in dark mode and a single zoom dock. Minimap, node library
-and inspector each have their own control. On phones, the inspector and library
+square type swatches from Orbit’s graph palette in dark mode, and one zoom
+dock. The minimap, node library and inspector each have a control. On phones, the inspector and library
 sit below the canvas. Workflow actions live beside Run, and the library’s create
 and import actions sit beside the page heading.
 
@@ -67,7 +66,9 @@ support router. Its simulation traces the sample route in the browser.
 
 ## Colour
 
-Tokens live on `:root` and `:root.dark` in `globals.css`. The default dark appearance uses the Orbit workspace palette. Fabric1 primitives keep their existing token names through the `@theme` aliases.
+Tokens live on `:root` and `:root.dark` in `globals.css`. The default dark
+appearance uses the Orbit workspace palette. Fabric1 primitives keep their
+existing token names through the `@theme` aliases.
 
 | Podium name | Pipes token | Light | Dark |
 |---|---|---|---|

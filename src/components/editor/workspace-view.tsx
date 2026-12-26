@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { SearchInput } from "@/components/ui/input";
 import type { GraphNode, GraphPipe } from "@/components/editor/editor_state";
@@ -41,7 +42,7 @@ const STEP_SWATCHES: Record<string, string> = {
 export function StepType({ type }: { type: string }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
-      <span aria-hidden="true" className={cn("size-2 shrink-0 rounded-[2px]", STEP_SWATCHES[type] ?? "bg-muted-foreground")} />
+      <span aria-hidden="true" className={cn("size-2 shrink-0", STEP_SWATCHES[type] ?? "bg-muted-foreground")} />
       <span className="truncate">{stepTypeLabel(type)}</span>
     </span>
   );
@@ -87,9 +88,9 @@ export function WorkflowSteps({ nodes, pipes, selectedId, onSelect }: {
             {rows.map((node) => (
               <tr key={node.id} className={cn("hover:bg-state-hover", selectedId === node.id && "bg-muted")}>
                 <th scope="row" className="border-b border-border px-4 sm:px-6">
-                  <button type="button" aria-pressed={selectedId === node.id} onClick={() => onSelect(node.id)} className="block min-h-10 w-full rounded-6 py-2 text-left font-medium text-foreground focus-ring">
+                  <Button type="button" variant="ghost" size="sm" aria-pressed={selectedId === node.id} onClick={() => onSelect(node.id)} className="min-h-10 w-full justify-start rounded-6 px-0 py-2 text-left font-medium text-foreground">
                     {node.title}
-                  </button>
+                  </Button>
                 </th>
                 <td className="border-b border-border px-4 py-2"><StepType type={node.type} /></td>
                 <td className="border-b border-border px-4 py-2 text-muted-foreground">{node.next ?? "None"}</td>
