@@ -244,6 +244,11 @@
     },
     {
       "arguments": [],
+      "description": "Run bounded answer tests on published systems, compare paired results and propose a revision without touching live outcome metrics.",
+      "name": "test-system-answers"
+    },
+    {
+      "arguments": [],
       "description": "Find related systems, runs, evaluations and workflows without loading full histories or private task outputs.",
       "name": "trace-a-project"
     },
