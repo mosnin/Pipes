@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMETOS_ROUTE_BASE, appOrigin } from "@/lib/admetos/config";
 import { FLOW_COOKIE, SESSION_COOKIE, SESSION_TTL_SECONDS, cookieOptions } from "@/lib/admetos/cookies";
+import { activeLegacy } from "@/lib/admetos/legacy";
+import { LINK_REQUIRED, LINK_MISMATCH } from "@/lib/admetos/core";
 import { completeSignIn } from "@/lib/admetos/flow";
 import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
 import { ensureSubscriptionsAfterSignIn } from "@/lib/admetos/subscriptions";
@@ -23,10 +25,12 @@ export async function GET(request: Request) {
     ...runtime.value,
     query: new URL(request.url).searchParams,
     flowCookie: cookieStore.get(FLOW_COOKIE)?.value,
+    confirmLegacy: () => activeLegacy(request.headers),
     fetchImpl: fetchInTrace(trace)
   });
   const origin = appOrigin();
-  const response = NextResponse.redirect(result.ok ? `${origin}${result.returnTo}` : `${origin}/login?error=admetos`);
+  const failure = !result.ok && result.reason === LINK_REQUIRED ? "link" : !result.ok && result.reason === LINK_MISMATCH ? "legacy_session" : "admetos";
+  const response = NextResponse.redirect(result.ok ? origin + result.returnTo : origin + "/login?error=" + failure);
   // The flow cookie is single-use whatever happened.
   response.cookies.set(FLOW_COOKIE, "", cookieOptions(0, ADMETOS_ROUTE_BASE));
   if (!result.ok) {

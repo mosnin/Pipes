@@ -50,7 +50,20 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   }
   if (resolveAuthMode() === "admetos") {
     if (!error) redirect(`${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`);
-    // Admetos is the only sign-in here, and accounts are made there, so there is no sign-up link.
+    if (error === "link" || error === "legacy_session") {
+      return <AuthFrame title="Connect your existing account" subtitle="Keep the same Fabric1 identity when you move to Admetos.">
+        <div className="flex flex-col gap-4">
+          <p className="t-body">Use the browser where you signed in to Fabric1, then confirm the same verified email in Admetos. Connecting ends earlier Fabric1 sessions and revokes agent tokens you issued.</p>
+          {error === "legacy_session" && <Banner role="caution" title="Account confirmation unavailable">
+            Check that the original session is still active. If it has expired, ask your workspace owner for a verified migration.
+          </Banner>}
+          <form method="post" action={ADMETOS_LOGIN_PATH + "?intent=link"}>
+            <Button type="submit" size="lg" className="w-full">Connect through Admetos</Button>
+          </form>
+          <Button asChild variant="secondary"><a href={ADMETOS_LOGIN_PATH + "?switch=workspace"}>Use another Admetos account</a></Button>
+        </div>
+      </AuthFrame>;
+    }
     return (
       <AuthFrame title="Sign in" subtitle="Use your Admetos account to continue to Fabric1.">
         <div className="flex flex-col gap-4">

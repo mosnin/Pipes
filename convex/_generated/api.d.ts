@@ -16,6 +16,7 @@ import type * as authBridge from "../authBridge.js";
 import type * as crons from "../crons.js";
 import type * as documents from "../documents.js";
 import type * as lib from "../lib.js";
+import type * as transfer from "../transfer.js";
 
 import type {
   ApiFromModules,
@@ -32,6 +33,7 @@ declare const fullApi: ApiFromModules<{
   crons: typeof crons;
   documents: typeof documents;
   lib: typeof lib;
+  transfer: typeof transfer;
 }>;
 
 /**

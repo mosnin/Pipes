@@ -1,0 +1,30 @@
+# Admetos cutover
+
+Use this procedure only with a verified installation and a change owner. Record both the prior workspace owner's approval and the destination organization owner's approval in a protected change ticket. Retain approvals, access review, backup evidence, build SHA and test outcomes there. Keep session cookies, secrets and customer data out of tickets, analytics and public examples.
+
+## Before accepting sign-ins
+
+1. Inventory current users, plans, workspace IDs, worker grants, OAuth clients, service connections, triggers and in-flight work. Review who will gain access under the destination organization. Export a restorable backup and verify restore in an isolated environment. Drain or pause the old workers, invitations, account writes and timers. Review connections and secrets before importing into a different trust boundary.
+2. Provision [Accounts, Convex and event delivery](../admetos.md) for this installation. Configure the same canonical issuer on both the Next.js server and Convex. Use `PIPES_CONVEX_SERVER_KEY` for a dedicated server key. Set production mocks off. Require a trusted origin, HTTPS and the registered `pipes` audience. Keep the original Better Auth secret in its server-side store only if confirming still-active legacy sessions. Never enable password sign-in as fallback.
+3. Run `npx convex codegen` and the checks below using the selected project. Deploy compatible tables and functions before sending traffic. On the target run `npx convex run --prod admetos:indexIdentities '{}'` with an operator identity. Repeat while `more` is true. This touches up to 200 legacy users per call. A first sign-in refuses a partial match set above the bounded compatibility window. Returning subject lookups use the existing identity index.
+4. For a store with pre-index cloud projects run `npx convex run --prod documents:reindexWork '{}'`. While `after` is non-null pass the prior result's `after` string in the next JSON argument. Each call visits at most eight projects and rebuilds read-only eligibility from pinned task types, readiness and remaining budget. The active index continues to update atomically on writes. Re-running is safe.
+5. Verify the event bus, end-session, webhook keys, subscriptions, plan state, worker limits, published workflow pins and a canary tenant before admitting customers. Require the actual provider and workload checks in addition to simulations.
+
+## Account linking
+
+Existing subject bindings continue unchanged. A currently signed-in, email-verified user can explicitly connect through the link screen. This links the identity only. A session missing the prior account's required MFA cannot be used. A workspace with existing records must be planned separately **before** the first sign-in of its owner or first creation of the target organization mirror.
+
+## Reviewed workspace move
+
+An operator with Convex deployment access can pre-stage one existing workspace into an unused organization. These are internal functions without public HTTP or MCP routes. Before staging, independently verify the old account owner and Admetos subject, including out-of-band recovery evidence if the original session expired. The change record must include the designated owner, the exact source workspace ID and target organization ID, and authorization to make existing records available to that organization. Inspect the membership mapping. Do not derive organization or subject IDs from a user-supplied email, slug or URL.
+
+- Call `transfer:preview` with `workspaceId`, `ownerId`, `issuer`, `subject` and `orgId`. Check the plan, the workflow count (capped at 100) and that the target has no existing mirror. Already-bound identities, an ended organization or a second source owner are rejected.
+- Call `transfer:stage` with those five fields plus a non-sensitive ticket `reference` and the exact string `<workspaceId>=><orgId>` in `confirm`. Retain the returned ID and expiry. The reservation lasts one hour. No data has moved. To abort before application call `transfer:cancel` with the returned `id`. Expired reservations never admit a transfer.
+- During the reservation the designated owner signs in through Accounts. The issuer, subject, verified unique email, owner role, membership version, organization and prior ownership must still match. In one transaction Fabric1 binds the organization to the original workspace, keeps IDs and plan state, revokes workspace agent tokens, closes pending invitations, invalidates fresh old OAuth codes, records the decision and starts the new session. A failure inside the transaction rolls back the writes. Existing memberships do not grant access to another organization through Accounts. Check the resulting roster against the approved directory before reopening traffic.
+- With a different owner and workspace, confirm isolation using synthetic entries. Check the old workflow and project URLs, current plan, human decisions, access revocation, events and a known read-only task. Issue fresh role-scoped worker grants. Enable schedules deliberately after reconciliation.
+
+An applied move cannot be canceled. For recovery, fence traffic and workers, preserve the journal, reconcile external effects and restore from the verified backup in isolation. Reissue credentials and use a new reviewed cutover. Never restore revoked bearer credentials to service. A large workspace that exceeds a Convex transaction's write budget needs grants and invitations drained in controlled pages before cutover. Already-populated mirrors require a separate data reconciliation. The tool deliberately refuses to merge them.
+
+## Evidence
+
+Run `npx vitest run tests/unit/admetos-transfer.test.ts tests/unit/admetos.test.ts tests/unit/cloud-convex.test.ts tests/unit/cloud-mcp.test.ts`. Provide `ADMETOS_PLATFORM_DIR` for the sibling gateway fixture. These tests use controlled identities and Convex's test engine. They do not attest to a production issuer, customer transfer, compliance audit or signed release.

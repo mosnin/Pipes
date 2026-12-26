@@ -8,6 +8,8 @@ import { createConvexRepositories } from "@/lib/repositories/convex";
 const modules = {
   "./_generated/server.js": () => import("../../convex/_generated/server"),
   "./app.ts": () => import("../../convex/app"),
+  "./admetos.ts": () => import("../../convex/admetos"),
+  "./transfer.ts": () => import("../../convex/transfer"),
   "./documents.ts": () => import("../../convex/documents"),
   "./agentRecords.ts": () => import("../../convex/agentRecords")
 };

@@ -2,7 +2,8 @@
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
-import { QUEUE_INDEX } from "../src/domain/cloud/kinds";
+import { internalMutation } from "./_generated/server";
+import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { enqueueRecordEvent } from "./admetosOutbox";
 import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
@@ -28,6 +29,30 @@ async function syncOffers(ctx, row) {
   }
   for (const [selector, position] of next) await ctx.db.insert("workOffers", { workspaceId, projectId, selector, position });
 }
+
+/** Upgrade pre-index queues in bounded pages. Missing read eligibility must never widen a claim. */
+export const reindexWork = internalMutation({
+  args: { after: v.optional(v.string()) },
+  handler: async (ctx, { after }) => {
+    const rows = await ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+      q.eq("kind", QUEUE_INDEX).gt("docId", after ?? "")).take(9);
+    for (const row of rows.slice(0, 8)) {
+      const lookup = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+        q.eq("kind", kind).eq("docId", id)).unique();
+      if (row.refId === "ready" && !row.data.readRoles) {
+        const summary = await lookup(PROJECT_SUMMARY, row.docId);
+        const release = summary?.data.version ? await lookup(RELEASE_KIND, summary.data.version) : undefined;
+        if (summary?.workspaceId !== row.workspaceId || release?.workspaceId !== row.workspaceId) throw new Error("incomplete_queue");
+        const roles = new Set(release.data.plan.tasks.filter((task) => summary.data.ready.includes(task.id) &&
+          task.kind === "agent" && task.effect === "read" && task.costMicros <= summary.data.remaining).map((task) => task.role));
+        row.data = { ...row.data, readRoles: row.data.roles.filter((role) => roles.has(role)) };
+        await ctx.db.patch(row._id, { data: row.data });
+      }
+      await syncOffers(ctx, { ...row, id: row.docId });
+    }
+    return { processed: Math.min(8, rows.length), after: rows.length > 8 ? rows[7].docId : null };
+  }
+});
 
 export const findWork = query({
   args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), limit: v.number(), now: v.number() },

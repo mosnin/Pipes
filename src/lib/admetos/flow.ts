@@ -4,7 +4,8 @@ import { safeReturnTo } from "@/lib/auth/session";
 
 import { ADMETOS_SIGN_IN_SCOPES, type AdmetosConfig } from "./config";
 import { FLOW_TTL_SECONDS, SESSION_TTL_SECONDS, openFlow, openSessionCookie, seal } from "./cookies";
-import type { SessionRow } from "./core";
+import { LINK_MISMATCH, type SessionRow } from "./core";
+import type { LegacyProof } from "./cookies";
 import {
   AdmetosError,
   authorizationUrl,
@@ -36,8 +37,10 @@ export async function startSignIn(opts: {
   secret: string;
   returnTo: string | null;
   selectWorkspace?: boolean;
+  link?: LegacyProof;
 }): Promise<{ url: string; flowCookie: string }> {
   const flow = {
+    ...(opts.link ? { link: opts.link } : {}),
     state: randomToken(),
     nonce: randomToken(),
     verifier: randomToken(),
@@ -71,6 +74,7 @@ export async function completeSignIn(opts: {
   secret: string;
   query: URLSearchParams;
   flowCookie: string | undefined;
+  confirmLegacy?: () => Promise<LegacyProof | null>;
   fetchImpl?: typeof fetch;
   now?: () => number;
 }): Promise<CompleteResult> {
@@ -109,8 +113,15 @@ export async function completeSignIn(opts: {
     });
     if (access.subject !== identity.subject) throw new AdmetosError("subject_mismatch");
 
+    if (flow.link) {
+      const current = await opts.confirmLegacy?.();
+      if (!current || current.externalId !== flow.link.externalId || current.sessionId !== flow.link.sessionId) {
+        throw new AdmetosError(LINK_MISMATCH);
+      }
+    }
     const expiresAt = now() + SESSION_TTL_SECONDS * 1000;
     const outcome = await opts.store.signIn({
+      ...(flow.link ? { linkExternalId: flow.link.externalId } : {}),
       issuer: opts.config.issuer,
       subject: identity.subject,
       email: identity.email,

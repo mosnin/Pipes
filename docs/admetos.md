@@ -1,10 +1,8 @@
 # Sign in with Admetos
 
-Pipes can use Admetos, a standard OpenID Connect issuer, as its sign-in.
+Production Fabric1 uses Admetos Accounts through OpenID Connect. The registered app and MCP namespace remain `pipes`. Use a dedicated confidential web client with the callback `https://fabric1.si/api/auth/admetos/callback`. Register logout and event destinations for that installation.
 
-## Turning it on
-
-Set all three, and Admetos is the **only** human sign-in:
+## Deployment settings
 
 | Variable | Where | Notes |
 |---|---|---|
@@ -16,22 +14,9 @@ Set all three, and Admetos is the **only** human sign-in:
 | `ADMETOS_WEBHOOK_SECRET_KEY` | Next.js | Optional. 32 bytes, base64. With the bus settings, Pipes consumes Accounts member events (see Leaving an org); it seals the subscription signing secrets at rest. |
 | `PIPES_CONVEX_SECRET` | Next.js **and** Convex | Provider mode only. 32+ random characters. Not Admetos-specific: every Convex function requires it (see below). `ADMETOS_CONVEX_SECRET` is still read as an alias. |
 
-Leave any of the first three unset and nothing changes: Auth0 (or the mock
-user in mock mode) works exactly as before.
+Production requires a durable Convex store, `PIPES_USE_MOCKS=false`, the exact HTTPS `NEXT_PUBLIC_APP_URL` and the complete client and session configuration. Set `ADMETOS_ISSUER` in Convex too for the operator-assisted transfer. The current hosted issuer is `https://admetos.si`. The organization gateway defaults to `https://admetos.si/mcp/<slug>` and supports an explicit `ADMETOS_MCP_BASE_URL`.
 
-When on:
-
-- `/api/auth/login` forwards to `/api/auth/admetos/login`; `/api/auth/callback`
-  (Auth0) answers 404; the old `pipes_session` cookie is never read; mock
-  sign-in is off even with `PIPES_USE_MOCKS=true`.
-- `/login` shows one button.
-- If Admetos is configured but cannot work (no session secret, no `PIPES_CONVEX_SECRET`
-  in provider mode, issuer unreachable), sign-in answers 503. It never falls
-  back to Auth0 or the mock user.
-
-No Pipes backend verifies Auth0 tokens: Auth0 was only used by the Next.js
-callback, which is refused. Protocol (agent) tokens are Pipes' own and are
-unaffected; Admetos agent tokens (below) are accepted beside them.
+In production or with any client variable set, missing configuration fails closed. `/login` forwards to Accounts, with separate confirmation for linking. Mock or password login is available only for local development without Admetos. Agent credentials are governed separately.
 
 ## Flow
 
@@ -56,12 +41,11 @@ shared with Convex), `store.ts` (mock database or Convex), `cookies.ts`.
 
 ## Accounts
 
-- A subject's **first** sign-in links to an existing Pipes account whose email
-  matches the verified email, and only when exactly one account matches. Linking
-  ends that account's earlier Admetos sessions and revokes the agent tokens it
-  created. An account already linked to another subject is refused.
-- Otherwise a new account is created (`externalId` `admetos|<sub>`).
-- Later sign-ins resolve by subject alone.
+Returning users resolve by issuer and subject. Email changes never redirect the binding. A unique match to a verified legacy email requires proof of both logins. The person starts a same-origin POST from the link screen. The server seals the active legacy session ID and principal into the temporary flow cookie. It checks that same unexpired session again after validating the Admetos response. The session must have a verified address and satisfy any enabled two-step policy.
+
+The link ends prior Fabric1 Admetos sessions and revokes tokens the person created. Legacy cookies cannot authorize product requests. A different subject cannot claim a linked account. Unverified or non-unique addresses cannot link. A new identity uses `admetos|<sub>`. Connecting the account leaves any personal workspaces in place.
+
+For owner recovery and moving an existing workspace into an organization, follow the [cutover runbook](product/cutover.md).
 
 ## Org
 

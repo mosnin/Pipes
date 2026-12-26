@@ -4,9 +4,9 @@
  * run over the local mock store (`./store.ts`) and inside one Convex mutation
  * (`convex/admetos.ts`), so linking and revocation are decided in one place.
  *
- * Linking: on a subject's FIRST sign-in, and only then, it is linked to an
- * existing Pipes account whose email matches the verified email, and only when
- * exactly one account matches. Linking ends that account's earlier sessions and
+ * A first sign-in can only link a verified unique email after the same active
+ * legacy session confirmed the link before and after OIDC. Earlier access ends
+ * as the link is written. This ends prior Fabric1 sessions and
  * revokes the agent tokens it created, so nothing issued before Admetos vouched
  * for the address outlives the link. Every later sign-in resolves by subject
  * alone; an email change at Admetos neither moves nor breaks the link.
@@ -33,6 +33,8 @@ export const ROLE_FROM_ADMETOS: Record<AdmetosRole, PipesRole> = {
   member: "Editor"
 };
 
+export const LINK_REQUIRED = "account_link_required";
+export const LINK_MISMATCH = "account_link_mismatch";
 export const ACCOUNT_LINKED_ELSEWHERE = "account_linked_elsewhere";
 /** The subject deleted their Admetos account (person.erased): never signed in again. */
 export const ACCOUNT_ERASED = "account_erased";
@@ -97,6 +99,8 @@ export interface AdmetosRepo {
 }
 
 export type SignInInput = {
+  /** Server-derived from a verified, active prior session. Never accepted from an HTTP body. */
+  linkExternalId?: string;
   issuer: string;
   subject: string;
   email: string;
@@ -127,12 +131,17 @@ export async function signIn(repo: AdmetosRepo, input: SignInInput, now: number)
   // session row holds their name or email again.
   if (known?.erasedAt !== undefined) return { ok: false, reason: ACCOUNT_ERASED };
   if (known) {
+    if (input.linkExternalId && known.externalId !== input.linkExternalId) return { ok: false, reason: LINK_MISMATCH };
     externalId = known.externalId;
   } else {
     const matches = input.emailVerified ? await repo.usersByEmail(input.email) : [];
+    if (input.linkExternalId && (matches.length !== 1 || matches[0].externalId !== input.linkExternalId)) {
+      return { ok: false, reason: LINK_MISMATCH };
+    }
     if (matches.length === 1) {
       externalId = matches[0].externalId;
       if (await repo.isLinked(externalId)) return { ok: false, reason: ACCOUNT_LINKED_ELSEWHERE };
+      if (!input.linkExternalId) return { ok: false, reason: LINK_REQUIRED };
       await repo.endAccountAccess(externalId, now);
       linked = true;
     } else {

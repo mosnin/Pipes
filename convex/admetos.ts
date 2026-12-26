@@ -1,5 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
+import { internalMutation } from "./_generated/server";
+import { pendingTransfer, adopt } from "./transfer";
 import { v } from "convex/values";
 import {
   ACCOUNTS_ACTOR_ID,
@@ -50,7 +52,7 @@ function membershipAdmitter(ctx) {
   };
 }
 
-function convexRepo(ctx): AdmetosRepo {
+function convexRepo(ctx, transfer = null): AdmetosRepo {
   return {
     ...membershipAdmitter(ctx),
     async findIdentity(issuer, subject) {
@@ -62,9 +64,14 @@ function convexRepo(ctx): AdmetosRepo {
     async usersByEmail(email) {
       // Stored emails keep the case they arrived in, so compare lowercased.
       // Runs once per Admetos subject (its first sign-in), never per request.
-      const wanted = email.toLowerCase();
-      const all = await ctx.db.query("users").collect();
-      return all.filter((u) => u.email.toLowerCase() === wanted).map((u) => ({ externalId: u.externalId }));
+      const wanted = email.trim().toLowerCase();
+      if (!wanted) return [];
+      const lookup = (key) => ctx.db.query("users").withIndex("by_email_key", (q) => q.eq("emailKey", key));
+      const [indexed, older] = await Promise.all([lookup(wanted).take(2), lookup(undefined).take(101)]);
+      // Never accept a potentially incomplete set of matches during a cutover.
+      if (older.length > 100) throw new Error("identity_index_pending");
+      return [...indexed, ...older.filter((u) => u.email.trim().toLowerCase() === wanted)].slice(0, 2)
+        .map((u) => ({ externalId: u.externalId }));
     },
     async insertIdentity(row) {
       await ctx.db.insert("admetos_identities", row);
@@ -72,10 +79,11 @@ function convexRepo(ctx): AdmetosRepo {
     async ensureUser(user, now) {
       const existing = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", user.externalId)).first();
       if (existing) return String(existing._id);
-      return String(await ctx.db.insert("users", { ...user, createdAt: iso(now), updatedAt: iso(now) }));
+      return String(await ctx.db.insert("users", { ...user, emailKey: user.email.trim().toLowerCase(), createdAt: iso(now), updatedAt: iso(now) }));
     },
     async syncOrg(userId, org, now) {
       let workspace = await ctx.db.query("workspaces").withIndex("by_admetos_org", (q) => q.eq("admetosOrgId", org.id)).first();
+      if (transfer) workspace = await adopt(ctx, transfer, userId);
       if (!workspace) {
         const base = slugify(org.slug);
         let slug = base;
@@ -142,12 +150,26 @@ const org = v.object({
   membershipVersion: v.optional(v.number())
 });
 
+/** Idempotent rollout step. The index itself is the cursor, including erased rows. */
+export const indexIdentities = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("users").withIndex("by_email_key", (q) => q.eq("emailKey", undefined)).take(201);
+    const batch = rows.slice(0, 200);
+    for (const user of batch) await ctx.db.patch(user._id, { emailKey: user.email.trim().toLowerCase() });
+    return { processed: batch.length, more: rows.length > batch.length };
+  }
+});
+
 export const signInWithAdmetos = mutation({
   args: {
-    input: v.object({ issuer: v.string(), subject: v.string(), email: v.string(), emailVerified: v.boolean(), name: v.union(v.string(), v.null()), sid: v.union(v.string(), v.null()), org, expiresAt: v.number() })
+    input: v.object({ linkExternalId: v.optional(v.string()), issuer: v.string(), subject: v.string(), email: v.string(), emailVerified: v.boolean(), name: v.union(v.string(), v.null()), sid: v.union(v.string(), v.null()), org, expiresAt: v.number() })
   },
   handler: async (ctx, args) => {
-    return signIn(convexRepo(ctx), args.input, Date.now());
+    const pending = await pendingTransfer(ctx, args.input);
+    if (pending === false) return { ok: false, reason: "transfer_reserved" };
+    const data = pending ? { ...args.input, linkExternalId: pending.externalId } : args.input;
+    return signIn(convexRepo(ctx, pending?.row), data, Date.now());
   }
 });
 
@@ -374,7 +396,7 @@ function convexMemberRepo(ctx): AdmetosMemberRepo {
     },
     async eraseAccount(externalId, userId, now) {
       const u = userDoc(userId);
-      if (u) await ctx.db.patch(u, { name: FORMER_MEMBER, email: "", updatedAt: iso(now) });
+      if (u) await ctx.db.patch(u, { name: FORMER_MEMBER, email: "", emailKey: "", updatedAt: iso(now) });
       for (const s of await ctx.db.query("admetos_sessions").withIndex("by_external", (q) => q.eq("externalId", externalId)).take(1000)) {
         await ctx.db.patch(s._id, { revokedAt: s.revokedAt ?? now, email: "", name: FORMER_MEMBER });
       }

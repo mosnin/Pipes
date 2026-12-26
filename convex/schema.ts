@@ -12,11 +12,12 @@ export default defineSchema({
     .index("by_singleton", ["workspaceId", "kind", "singleton"]),
   users: defineTable({
     externalId: v.string(),
+    emailKey: v.optional(v.string()),
     email: v.string(),
     name: v.string(),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_external", ["externalId"]).index("by_email", ["email"]),
+  }).index("by_external", ["externalId"]).index("by_email", ["email"]).index("by_email_key", ["emailKey"]),
   workspaces: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
@@ -475,6 +476,12 @@ export default defineSchema({
     summary: v.string(),
     createdAt: v.string()
   }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"]),
+  // A reviewed migration is inert until the designated org owner signs in through Accounts.
+  admetos_transfers: defineTable({
+    workspaceId: v.id("workspaces"), ownerId: v.id("users"), orgId: v.string(), issuer: v.string(),
+    subject: v.string(), reference: v.string(), state: v.union(v.literal("staged"), v.literal("canceled"), v.literal("applied")),
+    expiresAt: v.number(), createdAt: v.number(), closedAt: v.optional(v.number())
+  }).index("by_destination", ["orgId", "state"]).index("by_source", ["workspaceId", "state"]),
   admetos_identities: defineTable({
     issuer: v.string(),
     subject: v.string(),

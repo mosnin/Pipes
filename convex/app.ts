@@ -25,7 +25,7 @@ export const provisionUser = mutation({
       return ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", workspaceId).eq("userId", userId)).first();
     };
     if (!user) {
-      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
+      const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, emailKey: args.email.trim().toLowerCase(), name: args.name, createdAt: now(), updatedAt: now() });
       user = await ctx.db.get(userId);
       const membership = await personalWorkspace(userId);
       return { user, membership, workspaceName: (await ctx.db.get(membership.workspaceId))?.name };
