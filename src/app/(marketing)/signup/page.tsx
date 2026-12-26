@@ -30,7 +30,7 @@ export const dynamic = "force-dynamic";
 
 export default async function SignupPage({ searchParams }: { searchParams: Promise<{ source?: string }> }) {
   // With Sign in with Admetos, accounts are made in Admetos: the first sign-in creates the workspace.
-  if (resolveAuthMode() === "admetos") redirect("/login");
+  if (["admetos", "unconfigured"].includes(resolveAuthMode())) redirect("/login");
   const params = await searchParams;
   const source = params.source ?? "direct";
   const free = getEntitlements("Free");

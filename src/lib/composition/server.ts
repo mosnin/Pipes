@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { admetosSessionDeps } from "@/lib/admetos/server";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { API_SURFACE_HEADER, HttpError } from "@/lib/api/errors";
@@ -19,7 +21,7 @@ export type PolicyBlock = "domain" | "two_step";
  * once: someone outside the allowed email domains, or without two-step
  * sign-in where it is required, is sent to /security-check instead.
  */
-export async function getServerApp(options: { skipPolicy?: boolean } = {}) {
+export const getServerApp = cache(async function getServerApp(options: { skipPolicy?: boolean } = {}) {
   const runtime = resolveRuntimeMode();
   const api = (await headers()).get(API_SURFACE_HEADER) === "api";
   const auth = getAuthService();
@@ -29,14 +31,30 @@ export async function getServerApp(options: { skipPolicy?: boolean } = {}) {
   const repositories = getRepositories();
 
   // Only the identity fields: session details are not the user record (and Convex rejects unknown fields).
-  const ctx = await repositories.users.provision({ externalId: identity.externalId, email: identity.email, name: identity.name, ...(identity.workspaceId ? { workspaceId: identity.workspaceId } : {}) });
+  const ctx = await repositories.users.provision({ externalId: identity.externalId, email: identity.email, name: identity.name, ...(identity.workspaceId ? { workspaceId: identity.workspaceId } : {}) }).catch((error: unknown) => {
+    if (!(error instanceof Error) || error.message !== "No workspace membership for this account.") throw error;
+    if (api) throw new HttpError(403, "workspace_removed", "This membership has ended. Choose another workspace.");
+    redirect("/login?error=workspace_removed");
+  });
+  const requested = (await headers()).get("x-fabric-workspace");
+  if ((requested && requested !== ctx.workspaceId) || (identity.workspaceId && identity.workspaceId !== ctx.workspaceId)) {
+    throw new HttpError(409, "workspace_changed", "Your active workspace changed. Reopen this page before continuing.");
+  }
   const mode = resolveAuthMode();
   const security = createSecurityService(repositories);
   const policy = mode === "mock" ? DEFAULT_POLICY : await security.policy(ctx.workspaceId);
 
   // The workspace's session rules: its idle limit, and 7 days at most however active.
-  const ended = mode === "mock" ? null : sessionProblem({ createdAt: identity.sessionCreatedAt, updatedAt: identity.sessionUpdatedAt }, policy);
+  const activityId = mode === "admetos" && identity.sid ? identity.sid : null;
+  const activity = activityId ? await repositories.documents.get<{ seen: string }>("session_activity", activityId) : null;
+  const updatedAt = activityId ? activity?.data.seen ?? identity.sessionCreatedAt : identity.sessionUpdatedAt;
+  const ended = mode === "mock" ? null : sessionProblem({ createdAt: identity.sessionCreatedAt, updatedAt }, policy);
   if (ended) {
+    if (activityId) {
+      const deps = admetosSessionDeps();
+      if (deps.status === "ready") await deps.value.store.endSession(activityId);
+      await repositories.documents.remove("session_activity", activityId);
+    }
     if (identity.sessionToken) await revokeSessionToken(identity.sessionToken).catch(() => undefined);
     await security.record({ type: "session.expired", externalId: identity.externalId, email: identity.email, workspaceId: ctx.workspaceId, detail: { reason: ended } });
     if (api) throw new HttpError(401, "unauthenticated", ended === "idle" ? "Your session ended after a period without use. Sign in again." : "Sessions last 7 days at most. Sign in again.");
@@ -48,6 +66,9 @@ export async function getServerApp(options: { skipPolicy?: boolean } = {}) {
     redirect(`/security-check?reason=${blocked}`);
   }
 
+  if (activityId && (!activity || Date.now() - Date.parse(activity.data.seen) >= 60_000)) {
+    await repositories.documents.put({ kind: "session_activity", id: activityId, workspaceId: ctx.workspaceId, data: { seen: new Date().toISOString() } });
+  }
   const plan = await repositories.entitlements.getPlan(ctx.workspaceId);
   const services = createBoundedServices(repositories);
 
@@ -61,4 +82,4 @@ export async function getServerApp(options: { skipPolicy?: boolean } = {}) {
     runtimeMode: runtime.mode,
     runtimeWarning: runtime.warning
   };
-}
+});

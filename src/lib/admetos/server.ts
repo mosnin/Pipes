@@ -34,6 +34,12 @@ export function admetosStore(source: EnvSource = process.env): AdmetosStore {
 export function admetosSessionDeps(source: EnvSource = process.env): Result<SessionDeps> {
   const config = admetosConfig(source);
   if (!config) return { status: "off" };
+  if (source.NODE_ENV === "production" || source.VERCEL_ENV === "production") {
+    if (!usesConvex(source)) return { status: "unavailable", reason: "durable_store_required" };
+    if (![config.issuer, config.redirectUri, source.CONVEX_URL].every((url) => url?.startsWith("https://"))) {
+      return { status: "unavailable", reason: "secure_origin_required" };
+    }
+  }
   const secret = source.ADMETOS_SESSION_SECRET?.trim() ?? "";
   if (secret.length < MIN_SECRET_LENGTH) return { status: "unavailable", reason: "session_secret_missing" };
   if (usesConvex(source)) {

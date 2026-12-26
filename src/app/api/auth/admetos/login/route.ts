@@ -14,7 +14,10 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "sign_in_unavailable" }, { status: 503 });
   }
   const { config, discovery, secret } = runtime.value;
-  const { url, flowCookie } = await startSignIn({ config, discovery, secret, returnTo: new URL(request.url).searchParams.get("returnTo") });
+  const search = new URL(request.url).searchParams;
+  const { url, flowCookie } = await startSignIn({
+    config, discovery, secret, returnTo: search.get("returnTo"), selectWorkspace: search.get("switch") === "workspace"
+  });
   const response = NextResponse.redirect(url);
   response.cookies.set(FLOW_COOKIE, flowCookie, cookieOptions(FLOW_TTL_SECONDS, ADMETOS_ROUTE_BASE));
   return response;

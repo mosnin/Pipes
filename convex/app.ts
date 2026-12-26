@@ -11,10 +11,12 @@ export const provisionUser = mutation({
   args: { externalId: v.string(), email: v.string(), name: v.string(), workspaceId: v.optional(v.id("workspaces")) },
   handler: async (ctx, args) => {
     let user = await ctx.db.query("users").withIndex("by_external", (q) => q.eq("externalId", args.externalId)).first();
-    // The workspace a sign-in names (an Admetos org) wins when the user is a member of it.
-    if (user && args.workspaceId) {
+    // Never substitute another workspace when the signed session has an explicit org.
+    if (args.workspaceId) {
+      const workspace = await ctx.db.get(args.workspaceId);
+      if (!user || !workspace || workspace.admetosEndedAt != null) return { user, membership: null };
       const preferred = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", args.workspaceId).eq("userId", user._id)).first();
-      if (preferred) return { user, membership: preferred };
+      return { user, membership: preferred, workspaceName: workspace.name };
     }
     const personalWorkspace = async (userId) => {
       const workspaceId = await ctx.db.insert("workspaces", { ownerId: userId, name: `${args.name.split(" ")[0]}'s Workspace`, slug: `${args.name.toLowerCase().replace(/\s+/g, "-")}-${Math.random().toString(36).slice(2, 6)}`, plan: "Free", createdAt: now(), updatedAt: now() });
@@ -25,7 +27,8 @@ export const provisionUser = mutation({
     if (!user) {
       const userId = await ctx.db.insert("users", { externalId: args.externalId, email: args.email, name: args.name, createdAt: now(), updatedAt: now() });
       user = await ctx.db.get(userId);
-      return { user, membership: await personalWorkspace(userId) };
+      const membership = await personalWorkspace(userId);
+      return { user, membership, workspaceName: (await ctx.db.get(membership.workspaceId))?.name };
     }
 
     // A workspace the user owns, while they are still a member of it; else any membership they
@@ -33,7 +36,7 @@ export const provisionUser = mutation({
     const owned = await ctx.db.query("workspaces").withIndex("by_owner", (q) => q.eq("ownerId", user._id)).first();
     const ownedMembership = owned ? await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) => q.eq("workspaceId", owned._id).eq("userId", user._id)).first() : null;
     const membership = ownedMembership ?? (await ctx.db.query("workspace_members").withIndex("by_user", (q) => q.eq("userId", user._id)).first()) ?? (await personalWorkspace(user._id));
-    return { user, membership };
+    return { user, membership, workspaceName: (await ctx.db.get(membership.workspaceId))?.name };
   }
 });
 

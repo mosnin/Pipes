@@ -219,7 +219,10 @@ describe("Accounts' member events", () => {
     expect((await repos.systems.list(w.workspaceId)).map((s) => s.id)).toContain(systemId);
 
     // Ada still has an account, but signing in does not put her back in the workspace she owned.
-    const ada = await repos.users.provision({ externalId: "admetos|sub_ada", email: "ada@example.com", name: "Ada", workspaceId: w.workspaceId });
+    const account = { externalId: "admetos|sub_ada", email: "ada@example.com", name: "Ada" };
+    // A stale org assertion cannot silently reopen a different workspace.
+    await expect(repos.users.provision({ ...account, workspaceId: w.workspaceId })).rejects.toThrow("No workspace membership");
+    const ada = await repos.users.provision(account);
     expect(ada.userId).toBe(w.adaId);
     expect(ada.workspaceId).not.toBe(w.workspaceId);
   });

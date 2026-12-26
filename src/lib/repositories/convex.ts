@@ -100,6 +100,7 @@ export function createConvexRepositories(): RepositorySet {
         return {
           userId: String(result.user._id),
           workspaceId: String(result.membership.workspaceId),
+          workspaceName: result.workspaceName,
           role: result.membership.role as never,
           plan: "Free",
           actorType: "user",

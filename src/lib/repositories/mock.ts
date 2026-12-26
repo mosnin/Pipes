@@ -81,6 +81,7 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
   // Only the user's own memberships; with none left (say they were removed from every workspace)
   // they get a fresh personal workspace, never someone else's.
   const preferred = identity.workspaceId ? db.memberships.find((m) => m.userId === userId && m.workspaceId === identity.workspaceId) : undefined;
+  if (identity.workspaceId && !preferred) throw new Error("No workspace membership for this account.");
   let membership = preferred ?? db.memberships.find((m) => m.userId === userId);
   if (!membership) {
     const workspaceId = store.createId("wks");
@@ -91,7 +92,9 @@ async function provision(identity: ProvisionIdentity): Promise<AppContext> {
     store.writeDb(db);
   }
   const plan = db.planState.find((p) => p.workspaceId === membership.workspaceId)?.plan ?? "Free";
-  return { userId: user.id, workspaceId: membership.workspaceId, role: membership.role, plan, actorType: "user", actorId: user.id };
+  const workspace = db.workspaces.find((entry) => entry.id === membership.workspaceId);
+  if (!workspace || workspace.admetosEndedAt != null) throw new Error("No workspace membership for this account.");
+  return { userId: user.id, workspaceId: membership.workspaceId, workspaceName: workspace.name, role: membership.role, plan, actorType: "user", actorId: user.id };
 }
 
 function getBundle(systemId: string): SystemBundle {

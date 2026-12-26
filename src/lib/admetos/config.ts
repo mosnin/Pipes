@@ -2,9 +2,8 @@
  * Sign in with Admetos: configuration.
  *
  * On only when ADMETOS_ISSUER, ADMETOS_CLIENT_ID and ADMETOS_CLIENT_SECRET are
- * all set. On means Admetos is the ONLY human sign-in: the Auth0 routes refuse,
- * the old session cookie is ignored, and mock sign-in is off. Off means nothing
- * changes.
+ * all set. Production requires the complete issuer and a durable store.
+ * Local password and mock modes are available only without an Admetos client.
  *
  * Pure: reads an env source (process.env by default), so routes and tests share
  * one answer.
@@ -18,6 +17,7 @@ export const ADMETOS_SIGN_IN_SCOPES = ["openid", "profile", "email", "org:read"]
 
 export const ADMETOS_ROUTE_BASE = "/api/auth/admetos";
 export const ADMETOS_LOGIN_PATH = `${ADMETOS_ROUTE_BASE}/login`;
+export const ADMETOS_SWITCH_PATH = `${ADMETOS_LOGIN_PATH}?switch=workspace`;
 export const ADMETOS_CALLBACK_PATH = `${ADMETOS_ROUTE_BASE}/callback`;
 export const ADMETOS_LOGOUT_PATH = `${ADMETOS_ROUTE_BASE}/logout`;
 export const ADMETOS_BACKCHANNEL_PATH = `${ADMETOS_ROUTE_BASE}/backchannel-logout`;
@@ -59,6 +59,12 @@ export function admetosConfig(source: EnvSource = process.env): AdmetosConfig | 
     redirectUri: `${origin}${ADMETOS_CALLBACK_PATH}`,
     postLogoutRedirectUri: `${origin}/`
   };
+}
+
+/** An incomplete rollout must never silently select a different identity provider. */
+export function requiresAdmetos(source: EnvSource = process.env): boolean {
+  return source.NODE_ENV === "production" || source.VERCEL_ENV === "production" ||
+    [source.ADMETOS_ISSUER, source.ADMETOS_CLIENT_ID, source.ADMETOS_CLIENT_SECRET].some((v) => Boolean(v?.trim()));
 }
 
 export function isAdmetosEnabled(source: EnvSource = process.env): boolean {

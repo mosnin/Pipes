@@ -24,6 +24,7 @@ export const metadata: Metadata = {
 
 const ERROR_MESSAGES: Record<string, string> = {
   auth_not_configured: "Sign-in isn't configured on this deployment yet.",
+  workspace_removed: "Your membership ended. Choose a workspace you can access in Admetos.",
   invalid_login_state: "That sign-in attempt expired or didn't match. Please try again.",
   token_exchange_failed: "We couldn't complete sign-in with the identity provider. Please try again.",
   profile_fetch_failed: "We couldn't load your profile from the identity provider. Please try again.",
@@ -38,6 +39,15 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, returnTo, reset } = await searchParams;
   const passwordMode = resolveAuthMode() === "password";
   const message = error ? ERROR_MESSAGES[error] ?? "Sign-in failed. Please try again." : undefined;
+  if (resolveAuthMode() === "unconfigured") {
+    return (
+      <AuthFrame title="Sign in" subtitle="Fabric1 uses your Admetos account.">
+        <Banner role="critical" title="Sign-in is unavailable">
+          Ask your workspace administrator to finish connecting Admetos Accounts.
+        </Banner>
+      </AuthFrame>
+    );
+  }
   if (resolveAuthMode() === "admetos") {
     if (!error) redirect(`${ADMETOS_LOGIN_PATH}?returnTo=${encodeURIComponent(safeReturnTo(returnTo))}`);
     // Admetos is the only sign-in here, and accounts are made there, so there is no sign-up link.

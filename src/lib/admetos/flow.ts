@@ -35,12 +35,14 @@ export async function startSignIn(opts: {
   discovery: Discovery;
   secret: string;
   returnTo: string | null;
+  selectWorkspace?: boolean;
 }): Promise<{ url: string; flowCookie: string }> {
   const flow = {
     state: randomToken(),
     nonce: randomToken(),
     verifier: randomToken(),
-    returnTo: safeRelativePath(opts.returnTo, "/dashboard")
+    // Never carry a private object link across organizations.
+    returnTo: opts.selectWorkspace ? "/dashboard" : safeRelativePath(opts.returnTo, "/dashboard")
   };
   const flowCookie = await seal("flow", flow, opts.secret, FLOW_TTL_SECONDS);
   const url = authorizationUrl({
@@ -51,6 +53,7 @@ export async function startSignIn(opts: {
     state: flow.state,
     nonce: flow.nonce,
     codeChallenge: await pkceChallenge(flow.verifier),
+    selectWorkspace: opts.selectWorkspace,
     resource: opts.config.audience
   });
   return { url, flowCookie };

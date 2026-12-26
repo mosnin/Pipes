@@ -14,6 +14,7 @@ import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnap
 export type AppContext = {
   userId: string;
   workspaceId: string;
+  workspaceName?: string;
   role: Role;
   plan: Plan;
   actorType: "user" | "agent";

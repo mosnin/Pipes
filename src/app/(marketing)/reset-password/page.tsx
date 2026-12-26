@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+import { resolveAuthMode } from "@/lib/auth";
 import { AuthFrame } from "@/components/marketing/auth-frame";
 import { ResetPasswordForm } from "@/components/marketing/password-forms";
 import { Banner } from "@/components/ui/banner";
@@ -20,6 +22,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ResetPasswordPage({ searchParams }: { searchParams: Promise<{ token?: string }> }) {
+  if (resolveAuthMode() !== "password") redirect("/login");
   const { token } = await searchParams;
   return (
     <AuthFrame
