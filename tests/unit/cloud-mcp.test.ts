@@ -398,3 +398,31 @@ it("converts Poggle via MCP, keeps a draft gated, and exports only a portable pl
   await rpc(token, "draft_system", { ...identity, source: file, bindings: { fake: "abc" } }, true);
   await rpc(token, "draft_system", { ...identity, source: { ...file, approvals: ["all"] } }, true);
 });
+
+it("imports a procedure as a draft and prepares Operate arguments only after human publication", async () => {
+  const { repos, ctx, token } = await setup();
+  const source = { sop: { title: "Intake", category: "support", status: "published",
+    body: "Private SOP details", steps: [{ text: "Check scope" }, { text: "Verify owner" }] } };
+  const draft = { name: "Intake", goal: "Review scope and owner", source };
+  const { version, state, tasks } = await rpc(token, "draft_system", draft);
+  expect({ state, tasks }).toEqual({ state: "draft", tasks: 2 });
+  const operate = { listId: "list_1", mode: "checklist" };
+  await rpc(token, "get_system", { version, operate }, true);
+  const score = await rpc(token, "evaluate_system", { version, trials: 128 });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  await rpc(token, "get_system", { version, operate, full: true }, true);
+  const args = await rpc(token, "get_system", { version, operate });
+  expect(args).toMatchObject({ sourceVersion: version, sourceUrn: "urn:admetos:pipes:blueprint:" + version, listId: "list_1" });
+  expect(args.steps).toHaveLength(2);
+  expect(args.steps[0].gate.criteria[0]).toMatchObject({ kind: "approvals", must: true, min: 1 });
+  expect(JSON.stringify(args)).not.toContain("Private SOP details");
+  const assisted = await rpc(token, "draft_system", { ...draft, assist: true });
+  expect(assisted.tasks).toBe(4);
+  const evaluation = await rpc(token, "evaluate_system", { version: assisted.version, trials: 128 });
+  await library.review(ctx, assisted.version, "publish", evaluation.id);
+  await rpc(token, "get_system", { version: assisted.version, operate }, true);
+  const minimal = await rpc(token, "get_system", { version: assisted.version, operate: { ...operate, mode: "supervision" } });
+  expect(minimal.steps).toHaveLength(3);
+  expect(JSON.stringify(minimal)).not.toMatch(/Check scope|Private SOP details|Verify owner/);
+});

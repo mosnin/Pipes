@@ -262,7 +262,7 @@
     },
     {
       "arguments": [],
-      "description": "Transfer a Fabric1 plan between authorized workspaces or convert a Poggle graph into a reviewed draft with explicit local workflow bindings.",
+      "description": "Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process.",
       "name": "transfer-a-system"
     },
     {
@@ -676,10 +676,13 @@
       "name": "design_system"
     },
     {
-      "description": "Create a draft from steps, tasks or a portable file/Poggle graph in source. No source prompts by default. See compose-a-system.",
+      "description": "Draft from steps, tasks or source (Fabric1, Poggle, Everest SOP). See compose-a-system.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "assist": {
+            "type": "boolean"
+          },
           "bindings": {
             "additionalProperties": {
               "maxLength": 160,
@@ -1278,12 +1281,33 @@
       "name": "get_skill"
     },
     {
-      "description": "Read a plan, pinned workflow versions and recent evaluations. Request full for instructions or portable for a reusable plan with local workflow slots.",
+      "description": "Read a plan, pinned workflow versions and recent evaluations. Choose full instructions, portable plan or Operate process arguments. No external write.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "full": {
             "type": "boolean"
+          },
+          "operate": {
+            "additionalProperties": false,
+            "properties": {
+              "listId": {
+                "pattern": "^[A-Za-z0-9_-]{1,128}$",
+                "type": "string"
+              },
+              "mode": {
+                "enum": [
+                  "checklist",
+                  "supervision"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "listId",
+              "mode"
+            ],
+            "type": "object"
           },
           "portable": {
             "type": "boolean"

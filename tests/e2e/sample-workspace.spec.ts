@@ -4,7 +4,7 @@ test("keeps guest work in separate local workspaces and searches MCP tools offli
   await page.setViewportSize({ width: 1360, height: 880 });
   const contact: string[] = [];
   page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) contact.push(request.url()); });
-  await page.goto("/preview");
+  await page.goto(process.env.FABRIC1_PREVIEW ?? "/preview");
   const select = () => page.getByRole("button", { name: /^Switch workspace/ }).click();
   await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole("button", { name: /Notifications, 3 unread/ })).toBeVisible();

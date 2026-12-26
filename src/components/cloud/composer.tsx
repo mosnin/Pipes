@@ -195,7 +195,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
         options={[{ value: "blank", label: "Blank system" }, ...Object.keys(examples).map((name) => ({ value: name, label: name }))]} /></label>
       </div>}
     </div>
-    {mode === "import" ? <ImportSystem replace={replace} workflows={data.workflows} cancel={() => setMode("visual")} /> :
+    {mode === "import" ? <ImportSystem showChecklist={params.get("example") === "sop"} replace={replace} workflows={data.workflows} cancel={() => setMode("visual")} /> :
     <div className="cloud-split">
       <div>
         {mode === "visual" ? actual.value

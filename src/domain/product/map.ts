@@ -58,8 +58,16 @@ export const platform: Capability[] = [
     description: "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
     boundary: "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source.",
     routes: [["Import system", "/systems?new=1&import=1"], ["Systems", "/systems?library=1"]],
-    sample: "/systems?new=1&import=1", next: ["systems", "rules", "access", "simulations"],
+    sample: "/systems?new=1&import=1", next: ["systems", "procedures", "access", "simulations"],
     tools: ["get_system", "draft_system", "list_workflows"], skills: ["transfer-a-system"]
+  },
+  {
+    group: "Design", id: "procedures", title: "Checklists and approvals", guide: "procedures",
+    description: "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+    boundary: "Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission.",
+    routes: [["Review a checklist", "/systems?new=1&import=1&example=sop"], ["Published versions", "/systems?library=1"]],
+    sample: "/systems?new=1&import=1&example=sop", next: ["exchange", "simulations", "reviews", "projects"],
+    tools: ["draft_system", "evaluate_system", "get_system"], skills: ["transfer-a-system", "evaluate-a-system"]
   },
   {
     group: "Design", id: "builder", title: "Agent design", guide: "build-from-goal",

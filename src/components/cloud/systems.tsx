@@ -10,7 +10,7 @@ import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord } from "./data";
-import { ExportSystem } from "./system-exchange";
+import { ExportSystem, OperateHandoff } from "./system-exchange";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -181,6 +181,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           </form>}
           <Notice>{error}</Notice>
           {edit && !published && !value.testing && <EvaluateForm version={id} />}
+          {published && <OperateHandoff version={value} sample={guest} />}
           {edit && (published || value.testing) && <details><summary>Evaluate again</summary><EvaluateForm version={id} /></details>}
           {edit && (published || value.testing) && (retiring ? <>
             <p>Retire this version? It will stop accepting projects. Active projects keep their current version.</p>

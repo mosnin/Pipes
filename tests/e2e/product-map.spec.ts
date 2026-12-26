@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 for (const width of [390, 1366]) test("navigate from a tool to an answer test at " + width, async ({ page }) => {
   await page.setViewportSize({ width, height: 844 });
-  await page.goto("/preview#/map");
+  await page.goto((process.env.FABRIC1_PREVIEW ?? "/preview") + "#/map");
   await page.getByRole("link", { name: "Product map" }).click();
   const choices = page.getByRole("navigation", { name: "Product areas" }).getByRole("link");
   await expect(choices.first()).toBeVisible();

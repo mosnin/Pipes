@@ -11,6 +11,7 @@ import { related } from "@/domain/cloud/connected";
 import { overview, queue, recent, evidence } from "@/domain/cloud/overview";
 import { invalid, parse, policySchema } from "@/domain/cloud/plan";
 import { bindImport, portable, prepareImport } from "@/domain/cloud/exchange";
+import { operateProcess, operateSchema } from "@/domain/cloud/operate";
 import { usageSchema } from "@/domain/cloud/runtime";
 import { projects, type ProjectInfo } from "@/domain/cloud/projects";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
@@ -82,10 +83,12 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { items: matching.slice(0, limit).map(({ data: v }) => ({ version: v.id, name: v.name, tasks: v.count, state: v.state })),
         more: matching.length > limit || rows.length === 150 };
     }),
-  tool("get_system", "Read a system", "Read a plan, pinned workflow versions and recent evaluations. Request full for instructions or portable for a reusable plan with local workflow slots.",
-    "systems:read", { version, full: z.boolean().optional(), portable: z.boolean().optional() },
-    async ({ version, full, portable: transfer }, { ctx, repos, versions }) => {
+  tool("get_system", "Read a system", "Read a plan, pinned workflow versions and recent evaluations. Choose full instructions, portable plan or Operate process arguments. No external write.",
+    "systems:read", { version, full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
+    async ({ version, full, portable: transfer, operate }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
+      if (operate && (transfer || full)) invalid("Choose one system representation.");
+      if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
       return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
@@ -98,21 +101,21 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Create a draft from steps, tasks or a portable file/Poggle graph in source. No source prompts by default. See compose-a-system.",
+  tool("draft_system", "Draft a system", "Draft from steps, tasks or source (Fabric1, Poggle, Everest SOP). See compose-a-system.",
     "systems:write", {
       name: z.string().min(1).max(100), goal: z.string().min(1).max(1200), steps: z.string().max(24000).optional(),
       tasks: z.array(z.looseObject({ id: key, title: z.string().min(1).max(120) })).max(128).optional(),
       policy: policySchema.partial().optional(), parent: version.optional(),
-      source: z.looseObject({}).optional(), includeText: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ name, goal, steps, tasks, policy, parent, source, includeText, bindings }, { ctx, versions }) => {
+      source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
+    }, async ({ name, goal, steps, tasks, policy, parent, source, includeText, assist, bindings }, { ctx, versions }) => {
       if (source) {
         if (steps !== undefined || tasks) invalid("Use source on its own.");
-        const prepared = prepareImport(source, includeText);
+        const prepared = prepareImport(source, includeText, assist);
         const plan = bindImport(prepared, bindings ?? {});
         const v = await versions.draft(ctx, { parent, plan: { ...plan, name, goal, policy: { ...plan.policy, ...policy } } });
         return { version: v.id, state: v.state, tasks: v.plan.tasks.length, pins: v.pins, source: prepared.source, notes: prepared.notes };
       }
-      if (includeText !== undefined || bindings !== undefined) invalid("Use import settings only with source.");
+      if (includeText !== undefined || assist !== undefined || bindings !== undefined) invalid("Use import settings only with source.");
       if (steps !== undefined && tasks) invalid("Provide either steps or tasks.");
       const v = await versions.draft(ctx, { parent, ...(tasks ? { plan: { name, goal, policy, tasks } } : { brief: { name, goal, policy, steps } }) });
       return { version: v.id, state: v.state, tasks: v.plan.tasks.length, pins: v.pins };

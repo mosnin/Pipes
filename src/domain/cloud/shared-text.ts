@@ -10,3 +10,13 @@ export function checkSharedText(value: unknown) {
   }
   if (new TextEncoder().encode(encoded).length > 245_760) invalid("Split this request into smaller systems.");
 }
+
+/** A file or an argument list may cross a workspace boundary. */
+export function checkTransfer(plan: unknown) {
+  checkSharedText(plan);
+  const encoded = JSON.stringify(plan);
+  if (/(?:password|client[_-]?secret|api[_-]?key|access[_-]?token|authorization)\s*[:=]\s*["']?\S+/i.test(encoded) ||
+      /\b[a-z][\w+.-]*:\/\/[^/\s"]+@/i.test(encoded)) {
+    invalid("Keep credentials out of shared files. Use a connection reference.");
+  }
+}

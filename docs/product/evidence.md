@@ -14,8 +14,9 @@ This is a record of decisions against the 26 December 2026 branch inventory. A c
 | `claude/audit-codebase-docs-ig8IN` at `b43709d` | CLI command families include capability inspection, graph, templates, comments, memory and MCP. Verify each against today's signed surface. A historical publishing workflow is insufficient evidence that a package is installed or supported. |
 | `claude/admetos-platform-exploration-rhl6pw` at `aa7d720` and `claude/sec-pipes-1797537089` at `a564eac` | Check current Accounts, protocol tests, organization checks, controls and migration route before treating a historical difference as a release gap. |
 | Earlier bootstrap, HeroUI, eager-curie and loop identification tips | Reviewed in the 14-tip comparison, including the initial workspace branch. Preserve the active design system and loop contract. |
-| Orbit `d041c43`, `e3be97c`, `43dc437`, `4969a2e` | Compare the compact rail, workspace state, review operations, consented monitoring, graph access, reusable prerequisites and recoverable batches. Preserve the distinction between authorized private work and a sample. |
+| Orbit `d041c43`, `e3be97c`, `43dc437`, `4969a2e`, `c113b9b` | Compare the compact rail, workspace state, review operations, consented monitoring, graph access, reusable prerequisites and recoverable batches. Preserve the distinction between authorized private work and a sample. |
 | Admetos platform `7b600ce` | Cross-check Accounts membership, MCP delegation, event contracts, delivery guarantees, grading, organization graph and site-kit discovery against the platform. Use conformance checks in the sibling checkout before rollout. |
+| Poggle `c26504c`, Heat Ray `9296f7d`, Everest `4453282`, Operate `e2cc437` | Preserve local workflow bindings and human decisions. Check [system files](system-files.md) and [procedure transfers](procedures.md) against the source templates and process normalizers. |
 
 ## Research translated into checks
 

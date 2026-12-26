@@ -15,7 +15,7 @@ for (const width of [1440, 390]) test("reviews Poggle data and transfers a local
   await page.goto((process.env.FABRIC1_PREVIEW ?? "/preview") + "#/systems?new=1&import=1");
   await expect(page.getByText("Import a system", { exact: true })).toBeVisible({ timeout: 30000 });
   await button("Try Poggle example").click();
-  const source = page.getByPlaceholder("Paste a Fabric1 system or Poggle graph…");
+  const source = page.getByPlaceholder("Paste a system, Poggle graph or checklist…");
   const original = await source.inputValue();
   await source.fill('{"name":"a","name":"b"}');
   await button("Review import").click();
