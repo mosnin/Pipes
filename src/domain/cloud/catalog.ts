@@ -9,7 +9,7 @@ import { drainSoon } from "@/lib/admetos/events";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
-import { evaluate, type Evaluation } from "./evaluation";
+import { evaluate, MODEL_VERSION, objectives, type Evaluation } from "./evaluation";
 import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
 import { invalid, linePlan, parse, planOf, policySchema, type Plan } from "./plan";
@@ -30,6 +30,7 @@ const briefSchema = z.strictObject({
   steps: z.string().max(24000).optional(), policy: policySchema.partial().optional()
 });
 const settingsSchema = z.strictObject({
+  objective: z.enum(objectives).optional(),
   seed: z.number().int().min(0).max(0xffffffff).optional(),
   trials: z.number().int().min(24).max(512).optional(), rounds: z.number().int().min(1).max(16).optional()
 });
@@ -121,7 +122,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     authorize(ctx, "workflows.edit", "systems:write");
     const current = await version(ctx, id);
     const settings = parse(settingsSchema, options);
-    const key = await uniqueId("ev", [ctx.workspaceId, id, "fabric-scheduler-v1", settings]);
+    const key = await uniqueId("ev", [ctx.workspaceId, id, MODEL_VERSION, settings]);
     const saved = await repos.documents.get<Report>(EVAL_KIND, key);
     if (saved?.workspaceId === ctx.workspaceId) return saved.data;
     const data: Report = { id: key, version: id, createdAt: now(), report: evaluate(current.plan, settings), rev: 0 };
@@ -144,7 +145,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     const candidate = await draft(ctx, { plan, parent: original.id });
     if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
     const confirmation = await evaluateVersion(ctx, candidate.id, {
-      seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1
+      seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1, objective: run.report.objective
     });
     return { version: versionInfo(candidate), evaluation: reportInfo(confirmation) };
   }

@@ -10,6 +10,7 @@
 
 import type * as admetos from "../admetos.js";
 import type * as admetosOutbox from "../admetosOutbox.js";
+import type * as agentRecords from "../agentRecords.js";
 import type * as app from "../app.js";
 import type * as authBridge from "../authBridge.js";
 import type * as crons from "../crons.js";
@@ -25,6 +26,7 @@ import type {
 declare const fullApi: ApiFromModules<{
   admetos: typeof admetos;
   admetosOutbox: typeof admetosOutbox;
+  agentRecords: typeof agentRecords;
   app: typeof app;
   authBridge: typeof authBridge;
   crons: typeof crons;

@@ -623,14 +623,14 @@ export const getGraphActionProposal = query({
 });
 
 export const listGraphActionProposals = query({
-  args: { runId: v.optional(v.id("agent_runs")), systemId: v.optional(v.id("systems")), status: v.optional(v.string()) },
+  args: { workspaceId: v.optional(v.id("workspaces")), runId: v.optional(v.id("agent_runs")), systemId: v.optional(v.id("systems")), status: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const rows = args.runId
       ? await ctx.db.query("graph_action_proposals").withIndex("by_run", (q) => q.eq("runId", args.runId!)).collect()
       : args.systemId
         ? await ctx.db.query("graph_action_proposals").withIndex("by_system", (q) => q.eq("targetSystemId", args.systemId!)).collect()
-        : [];
-    return rows.filter((row) => !args.status || row.status === args.status);
+        : args.workspaceId ? await ctx.db.query("graph_action_proposals").withIndex("by_workspace", (q) => q.eq("workspaceId", args.workspaceId)).order("desc").take(250) : [];
+    return rows.filter((row) => (!args.workspaceId || args.workspaceId === row.workspaceId) && (!args.status || row.status === args.status));
   }
 });
 

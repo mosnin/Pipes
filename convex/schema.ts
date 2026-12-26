@@ -2,6 +2,14 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // Closed set of versioned builder records. The guarded handlers check each payload against its domain schema.
+  agent_records: defineTable({
+    kind: v.string(), workspaceId: v.id("workspaces"), systemId: v.optional(v.id("systems")),
+    runId: v.optional(v.id("agent_runs")), singleton: v.optional(v.string()), data: v.any()
+  }).index("by_workspace", ["workspaceId", "kind"])
+    .index("by_workflow", ["workspaceId", "kind", "systemId"])
+    .index("by_run", ["runId", "kind"])
+    .index("by_singleton", ["workspaceId", "kind", "singleton"]),
   users: defineTable({
     externalId: v.string(),
     email: v.string(),
@@ -137,6 +145,7 @@ export default defineSchema({
   })
     .index("by_kind_doc", ["kind", "docId"])
     .index("by_kind_workspace", ["kind", "workspaceId"])
+    .index("by_kind_workspace_ref_updated", ["kind", "workspaceId", "refId", "updatedAt"])
     .index("by_kind_workspace_updated", ["kind", "workspaceId", "updatedAt"])
     .index("by_kind_ref", ["kind", "refId"]),
   rate_limits: defineTable({
@@ -222,7 +231,7 @@ export default defineSchema({
     appliedAt: v.optional(v.string()),
     reviewDecision: v.optional(v.string()),
     error: v.optional(v.string())
-  }).index("by_run", ["runId"]).index("by_system", ["targetSystemId"]),
+  }).index("by_run", ["runId"]).index("by_system", ["targetSystemId"]).index("by_workspace", ["workspaceId"]),
   applied_graph_actions: defineTable({
     proposalId: v.id("graph_action_proposals"),
     runId: v.id("agent_runs"),
@@ -538,6 +547,7 @@ export default defineSchema({
     redrivenAt: v.optional(v.number())
   })
     .index("by_event", ["eventId"])
+    .index("by_workspace_status_created", ["workspaceId", "status", "createdAt"])
     .index("by_status_due", ["status", "nextAttemptAt"])
     .index("by_status_sent", ["status", "sentAt"])
     .index("by_status_dead", ["status", "deadAt"])

@@ -52,15 +52,16 @@ const overlaySurface = [
 ];
 
 export function DropdownMenuContent({
+  outline = false,
   className,
   sideOffset = 6,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.Content>): ReactNode {
+}: ComponentProps<typeof DropdownMenuPrimitive.Content> & { outline?: boolean }): ReactNode {
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
-        className={cn(overlaySurface, overlayMotion, className)}
+        className={cn(overlaySurface, overlayMotion, outline && "border border-border", className)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>
@@ -93,6 +94,7 @@ const rowDestructive = [
 export type DropdownMenuItemProps = ComponentProps<
   typeof DropdownMenuPrimitive.Item
 > & {
+  multiline?: boolean;
   /** Revoke, abandon, delete: label and glyph take `--critical-text` (§4.6.12). */
   destructive?: boolean;
   /** Why this item is unavailable — right-aligned `micro`, per §9.31. */
@@ -101,6 +103,7 @@ export type DropdownMenuItemProps = ComponentProps<
 
 export function DropdownMenuItem({
   className,
+  multiline = false,
   destructive = false,
   reason,
   children,
@@ -108,7 +111,7 @@ export function DropdownMenuItem({
 }: DropdownMenuItemProps): ReactNode {
   return (
     <DropdownMenuPrimitive.Item
-      className={cn(rowBase, destructive && rowDestructive, className)}
+      className={cn(rowBase, destructive && rowDestructive, multiline && "h-auto py-2", className)}
       {...props}
     >
       {/* With `asChild` Radix needs exactly one child, so the reason slot is only added when there is one. */}

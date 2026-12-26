@@ -1,0 +1,208 @@
+"use client";
+
+import { Select } from "@/components/ui/select";
+import { SurfaceButton } from "@/components/ui/button";
+import { Input, Textarea } from "@/components/ui/input";
+import { useEffect, useState } from "react";
+import type { ProjectInfo } from "@/domain/cloud/projects";
+import type { Command } from "@/domain/cloud/runtime";
+import type { Task } from "@/domain/cloud/plan";
+import { Add } from "@/components/ui/icon";
+import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
+import { PlanGraph, TaskDetail } from "./plan-graph";
+import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, Filter, InputGroup, Jump, Loading, Measures, Modes, Notice, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
+
+export function ProjectTable({ entries }: { entries: ProjectInfo[] }) {
+  return <div className="cloud-table">
+    <table><thead><tr><th>Project</th><th>State</th><th>Progress</th><th>Next action</th><th>Spent</th><th>Updated</th></tr></thead>
+      <tbody>{entries.map((p) => <tr key={p.id}>
+        <td><CloudLink href={"/projects/" + p.id}>{p.name}</CloudLink><small className="summary">{short(p.id)}</small></td>
+        <td><State value={p.state} /></td><td><Progress value={p.completed} total={p.total} label="Tasks completed" /></td>
+        <td>{p.state !== "running" ? p.reason || "No dispatch" : p.uncertain.length ? "Reconcile action" : p.reviews.length ? p.reviews.length + " to review" :
+          p.ready.length ? p.ready.length + " ready" : p.active + " in progress"}</td>
+        <td>{cost(p.spent)}</td><td>{time(p.updatedAt)}</td>
+      </tr>)}</tbody></table>
+  </div>;
+}
+
+export function ProjectsView() {
+  const { route, go, params } = useCloud();
+  const id = route.split("/")[2];
+  const query = useRecord("overview");
+  const project = useRecord("project", id);
+  const [filter, setFilter] = useState("");
+  const [status, setStatus] = useState(params.get("review") ? "review" : "all");
+  const [newProject, setNewProject] = useState(false);
+  const data = query.data;
+  if (!data) return <Loading error={query.error} retry={query.mutate} />;
+  if (id) return project.data ? <ProjectWorkspace key={id} data={project.data} edit={canEdit(data.workspace.role)} /> : <Loading error={project.error} retry={project.mutate} />;
+  const list = data.projects.filter((p) => (p.name + " " + p.id).toLowerCase().includes(filter.toLowerCase()) &&
+    (status === "all" || (status === "review" ? (p.reviews.length || p.uncertain.length) && p.state === "running" : p.state === status)));
+  const available = data.versions.filter((v) => v.state === "published");
+  return <>
+    <CloudTitle title="Projects" subline="Track work from a published system across agents and reviewers.">
+      <Jump href="/agents">Connect agents</Jump>
+      {canEdit(data.workspace.role) && <Action primary onClick={() => available.length ? setNewProject(!newProject) : go("/systems")}><Add />{available.length ? "Start project" : "Choose a system"}</Action>}
+    </CloudTitle>
+    {newProject && <Section title="Choose a published version" actions={<Action onClick={() => setNewProject(false)}>Cancel</Action>}>
+      {available.map((v) => <div className="cloud-bar" key={v.id}>
+        <span>{v.name} <code className="quiet">{short(v.id)}</code></span>
+        <small>{v.count} tasks / {cost(v.policy.budgetMicros)} limit</small>
+        <Jump href={"/systems?version=" + v.id + "&launch=1"}>Set input</Jump>
+      </div>)}
+    </Section>}
+    <div className="cloud-bar">
+      <Filter label="Filter projects" value={filter} change={setFilter} />
+      <div className="cloud-actions"><Modes label="Project status" value={status} onSelect={setStatus}
+        choices={[[ "all", "All" ], [ "running", "Running" ], [ "review", "Needs review" ], [ "completed", "Completed" ], [ "failed", "Failed" ]]} />
+        <Refresh run={query.mutate} /></div>
+    </div>
+    {list.length ? <ProjectTable entries={list} /> : <Section title="Projects">
+      <Quiet>{data.projects.length ? "No projects match your filters." : "No projects have started. Publish a system to make it available here."}</Quiet>
+    </Section>}
+  </>;
+}
+
+function useNow() {
+  const [at, setAt] = useState(0);
+  useEffect(() => {
+    const refresh = () => setAt(Date.now());
+    refresh();
+    const timer = setInterval(refresh, 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return at;
+}
+
+type CommandHandler = (command: Command) => Promise<void>;
+function WorkPanel({ data, task, state, act, busy, edit }: {
+  data: ProjectDetail; task: Task; state: string; act: CommandHandler; busy: boolean; edit: boolean;
+}) {
+  const { actor } = useCloud();
+  const { project, info, plan } = data;
+  const item = project.work[task.id];
+  const [result, setResult] = useState("");
+  const [dollars, setDollars] = useState("0");
+  const [outcome, setOutcome] = useState<"confirmed" | "not_performed" | "failed">("confirmed");
+  const at = useNow();
+  const remaining = Math.max(0, Math.ceil(((item.until ?? at) - at) / 1000));
+  const expired = !!item.until && !remaining;
+  const open = ["running", "paused"].includes(project.state);
+  const running = project.state === "running";
+  const mine = item.holder === "user:" + actor;
+  const needsReport = mine && state === "leased" && !expired;
+  const taskId = task.id;
+  const attempt = item.attempt;
+  const costMicros = Math.round(Number(dollars) * 1e6);
+  const invalid = !result.trim() || !dollars || costMicros < 0 || costMicros > task.costMicros || !Number.isSafeInteger(costMicros);
+  const submit = (success: boolean) => {
+    if (state === "review") return act({ op: "decide", taskId, approve: success, result });
+    if (state === "uncertain") return act({ op: "reconcile", taskId, attempt, result, costMicros: outcome === "not_performed" ? 0 : costMicros, outcome });
+    return act({ op: "report", taskId, attempt, costMicros, result, success });
+  };
+  return <>
+    <TaskDetail task={task} />
+    <Facts values={[[ "State", <State key="state" value={expired ? "expired" : state} /> ], [ "Attempt", item.attempt ],
+      [ "Cost limit", cost(task.costMicros) ], [ "Charged", cost(item.charged) ]]} />
+    {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}
+    {item.phase === "leased" && item.until && <small>{remaining ? "Lease expires in " + remaining + " s" : "Lease expired. Sync to recover."}</small>}
+    {project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
+    {task.needs.length > 0 && <details open={state === "review"}>
+      <summary>Upstream results ({task.needs.length})</summary>
+      <div className="grid gap-3">{task.needs.map((key) => <div key={key}>
+        <small>{plan.tasks.find((t) => t.id === key)?.title ?? key}</small>
+        <p className="whitespace-pre-wrap">{project.work[key].result ?? "Awaiting result"}</p>
+      </div>)}</div>
+    </details>}
+    {item.result && <div><small>Last result</small><p className="whitespace-pre-wrap">{item.result}</p></div>}
+    {item.runId && <Jump href={"/runs/" + item.runId}>Open workflow run</Jump>}
+    {open && edit && <>
+      {running && state === "ready" && <>
+        {task.effect === "external" && <Notice role="status">This task can change another system. Check previous receipts before acting.</Notice>}
+        <Action primary disabled={busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
+          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300 })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
+        {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
+      </>}
+      {(needsReport || (running && state === "review") || state === "uncertain") &&
+        <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid) void submit(true); }}>
+          {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
+            <Select size="sm" aria-label="Outcome" value={outcome} onValueChange={(choice) => setOutcome(choice as typeof outcome)}
+        options={[
+          { value: "confirmed", label: "Confirmed by evidence" },
+          { value: "not_performed", label: "Never performed" },
+          { value: "failed", label: "Failed" }
+        ]} />
+          </InputGroup>}
+          <InputGroup label={state === "review" ? "Decision notes" : "Result or evidence"}><Textarea density="compact" required maxLength={2048} rows={4} value={result} onChange={(e) => setResult(e.target.value)} /></InputGroup>
+          {state !== "review" && outcome !== "not_performed" && <InputGroup label="Actual cost (USD)">
+            <Input density="compact" required type="number" min={0} max={task.costMicros / 1e6} step={0.000001} value={dollars} onChange={(e) => setDollars(e.target.value)} />
+          </InputGroup>}
+          <div className="cloud-actions">
+            <Action primary type="submit" disabled={busy || invalid}>{state === "review" ? "Approve" : state === "uncertain" ? "Reconcile" : "Complete task"}</Action>
+            {state !== "uncertain" && <Action disabled={busy || invalid} onClick={() => submit(false)}>{state === "review" ? "Reject" : "Report failure"}</Action>}
+            {needsReport && running && <Action disabled={busy} onClick={() => act({ op: "renew", taskId, attempt, leaseSeconds: 300 })}>Renew lease</Action>}
+          </div>
+        </form>}
+    </>}
+  </>;
+}
+
+function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }) {
+  const { submit, error, busy } = useAction();
+  const { info, project, plan, events } = data;
+  const { params } = useCloud();
+  const [choice, choose] = useState(params.get("task") ?? "");
+  const [cancel, setCancel] = useState(false);
+  const [message, setMessage] = useState("");
+  const running = project.state === "running";
+  const open = running || project.state === "paused";
+  const states = Object.fromEntries(plan.tasks.map((task) => [task.id, info.ready.includes(task.id) ? "ready" : info.reviews.includes(task.id) ? "review" : project.work[task.id].phase]));
+  const focus = info.uncertain[0] ?? info.reviews[0] ?? plan.tasks.find((t) => states[t.id] === "leased")?.id ?? info.ready[0] ?? plan.tasks.find((t) => states[t.id] === "waiting")?.id;
+  const task = plan.tasks.find((t) => t.id === choice) ?? plan.tasks.find((t) => t.id === focus) ?? plan.tasks.at(-1)!;
+  const act = async (command: Command) => {
+    setMessage("");
+    const value = await submit("command", { project: project.id, command });
+    if (!value) return;
+    if (["decide", "report", "reconcile"].includes(command.op)) choose("");
+    if (value.work) choose(value.work.taskId);
+    if (value.change.type === "busy" || value.change.type === "idle") setMessage("No capacity or eligible task is available.");
+    if (command.op === "sync") setMessage("Updated leases and linked runs.");
+  };
+  return <>
+    <CloudTitle title={project.name} subline={<><State value={project.state} /> / Project <code>{short(project.id)}</code> / Version <CloudLink className="ref" href={"/systems?version=" + project.version}>{short(project.version)}</CloudLink></>}>
+      <Jump href="/projects">All projects</Jump>
+      {edit && open && <>
+        <Action disabled={!!busy} onClick={() => act({ op: "sync" })}>Sync</Action>
+        <Action disabled={!!busy} onClick={() => act({ op: running ? "pause" : "resume" })}>{running ? "Pause" : "Resume"}</Action>
+        <Action disabled={!!busy} onClick={() => setCancel(!cancel)}>Cancel project</Action>
+      </>}
+    </CloudTitle>
+    {cancel && open && <div className="cloud-bar">
+      <span>This stops future dispatch. External actions already taken may still need reconciliation.</span>
+      <div className="cloud-actions"><Action onClick={() => setCancel(false)}>Keep project</Action>
+        <Action danger disabled={!!busy} onClick={() => act({ op: "cancel" })}>Confirm cancellation</Action></div>
+    </div>}
+    {(message || project.reason || error) && <div className="cloud-bar">
+      <Notice role="status">{message || project.reason}</Notice><Notice>{error}</Notice>
+    </div>}
+    <Measures values={[[ "Completed", info.completed + " / " + info.total ], [ "Active", info.active + " / " + plan.policy.parallelism ],
+      [ "Spent", cost(info.spent), cost(info.reserved) + " reserved" ], [ "Budget left", cost(info.remaining) ], [ "Reviews", info.reviews.length ]]} />
+    <div className="cloud-split">
+      <div>
+        <PlanGraph {...{ plan, states, project, choose }} selected={task.id} />
+        <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
+          <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>
+            <tbody>{events.flatMap((event) => event.changes.map((c, i) => <tr key={event.rev + "-" + i}>
+              <td>{c.type.replaceAll("_", " ")}</td>
+              <td>{c.taskId ? <SurfaceButton type="button" surface="link" onClick={() => choose(c.taskId!)}>{plan.tasks.find((t) => t.id === c.taskId)?.title ?? c.taskId}</SurfaceButton> : "Project"}</td>
+              <td title={event.actor}>{event.actorType} / {short(event.actor)}</td><td>{time(event.at)}</td>
+            </tr>))}</tbody></table></div>
+        </Section>
+      </div>
+      <div className="cloud-panel">
+        <WorkPanel key={task.id + ":" + project.work[task.id].attempt + ":" + states[task.id]} data={data} task={task}
+          state={states[task.id]} act={act} busy={!!busy} edit={edit} />
+      </div>
+    </div>
+  </>;
+}

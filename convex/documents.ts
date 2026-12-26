@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { mutation, query } from "./lib";
 import { v } from "convex/values";
+import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { enqueueRecordEvent } from "./admetosOutbox";
 import { assertDocumentWorkspace, listWorkspace } from "../src/lib/convex/documentScope";
 
@@ -47,12 +48,15 @@ export const cloudHead = query({
 });
 
 export const recent = query({
-  args: { kind: v.string(), workspaceId: v.string(), limit: v.number() },
+  args: { kind: v.string(), workspaceId: v.string(), limit: v.number(), refId: v.optional(v.string()), oldest: v.optional(v.boolean()) },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
     const count = Math.min(250, Math.max(1, Math.trunc(args.limit)));
-    const rows = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
-      q.eq("kind", args.kind).eq("workspaceId", workspaceId)).order("desc").take(count);
+    const base = ctx.db.query("documents");
+    const indexed = args.refId === undefined
+      ? base.withIndex("by_kind_workspace_updated", (q) => q.eq("kind", args.kind).eq("workspaceId", workspaceId))
+      : base.withIndex("by_kind_workspace_ref_updated", (q) => q.eq("kind", args.kind).eq("workspaceId", workspaceId).eq("refId", args.refId));
+    const rows = await indexed.order(args.oldest ? "asc" : "desc").take(count);
     return rows.map(shape);
   }
 });
@@ -108,5 +112,23 @@ export const commit = mutation({
     // The events commit with the change or not at all (convex/admetosOutbox.ts).
     for (const event of args.events ?? []) await enqueueRecordEvent(ctx, event, args.put.workspaceId);
     return { ok: true };
+  }
+});
+
+/** Coarse workspace delivery metrics. Never return event bodies, authentication data or provider failures. */
+export const deliveryStats = query({
+  args: { workspaceId: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const id = ctx.db.normalizeId("workspaces", workspaceId);
+    const workspace = id ? await ctx.db.get(id) : null;
+    const [pending, dead, sent] = await Promise.all(["pending", "dead", "sent"].map((status) =>
+      ctx.db.query("admetos_outbox").withIndex("by_workspace_status_created", (q) =>
+        q.eq("workspaceId", workspaceId).eq("status", status)).order("desc").take(101)));
+    return {
+      configured: !!admetosBusConfig(), linked: !!workspace?.admetosOrgId,
+      pending: pending.length, dead: dead.length, sent: sent.length,
+      lastSentAt: sent.reduce((last, row) => Math.max(last, row.sentAt ?? 0), 0)
+    };
   }
 });

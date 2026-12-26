@@ -77,13 +77,26 @@ function metrics(rows: Trial[]) {
 }
 
 type Score = ReturnType<typeof metrics>;
-export type EvalOptions = { seed?: number; trials?: number; rounds?: number };
+export const MODEL_VERSION = "fabric-scheduler-v2";
+export const objectives = ["balanced", "latency", "cost", "reliability"] as const;
+export type Objective = typeof objectives[number];
+export type EvalOptions = { seed?: number; trials?: number; rounds?: number; objective?: Objective };
+
+/** Equal weight to fractional changes in cost and tail time, independent of currency or clock units. */
+function objectiveLoss(score: Score, objective: Objective): number {
+  const cost = score.perSuccessMicros ?? Infinity;
+  if (objective === "latency") return score.p95Ms;
+  if (objective === "cost") return cost;
+  if (objective === "reliability") return -score.passed;
+  return Math.log1p(cost) + Math.log1p(score.p95Ms);
+}
 export type Evaluation = ReturnType<typeof evaluate>;
 
 export function evaluate(plan: Plan, options: EvalOptions = {}) {
   const seed = (options.seed ?? 20261226) >>> 0;
   const trials = Math.min(512, Math.max(24, Math.trunc(options.trials ?? 96)));
   const rounds = Math.min(16, Math.max(1, Math.trunc(options.rounds ?? 8)));
+  const objective = options.objective ?? "balanced";
   const random = seededUniform(seed);
   const samples = () => Array.from({ length: trials }, () => scenario(Math.floor(random() * 0x100000000)));
   const training = samples();
@@ -92,12 +105,13 @@ export function evaluate(plan: Plan, options: EvalOptions = {}) {
   const baseline = { parallelism: plan.policy.parallelism, attempts: plan.policy.attempts };
   const run = (settings: Settings, cases: Scenario[]) => cases.map((c) => simulate(settings, c));
   const history: { settings: Settings; score: Score; parent: number | null }[] = [];
-  const meets = (score: Score) => score.interval.lower >= plan.policy.target;
-  // Failing policies compete on reliability. Once above target prefer cheaper successful outcomes.
+  const meets = (score: Score) => score.passed > 0 && score.interval.lower >= plan.policy.target;
+  // Reliability is a constraint. Only then rank policies by the chosen objective.
   const compare = (a: typeof history[number], b: typeof history[number]) => {
     if (meets(a.score) !== meets(b.score)) return meets(a.score) ? -1 : 1;
     if (!meets(a.score) && a.score.passed !== b.score.passed) return b.score.passed - a.score.passed;
-    return (a.score.perSuccessMicros ?? Infinity) - (b.score.perSuccessMicros ?? Infinity) ||
+    return objectiveLoss(a.score, objective) - objectiveLoss(b.score, objective) ||
+      b.score.passed - a.score.passed || (a.score.perSuccessMicros ?? Infinity) - (b.score.perSuccessMicros ?? Infinity) ||
       a.score.p95Ms - b.score.p95Ms || a.settings.parallelism - b.settings.parallelism || a.settings.attempts - b.settings.attempts;
   };
   const queued = new Set<string>();
@@ -127,12 +141,14 @@ export function evaluate(plan: Plan, options: EvalOptions = {}) {
   const summary = metrics(candidate);
   const differences = candidate.map((row, i) => Number(row.reason === "passed") - Number(control[i].reason === "passed"));
   const regressions = differences.filter((d) => d < 0).length;
-  const verdict = meets(summary) && !regressions ? "review" : "hold";
+  const original = metrics(control);
+  const objectiveWorse = objectiveLoss(summary, objective) > objectiveLoss(original, objective);
+  const verdict = meets(summary) && !regressions && (!meets(original) || !objectiveWorse) ? "review" : "hold";
   const examples = candidate.flatMap((row, i) => row.reason === "passed" && !differences[i] ? [] : [{ ...row, control: control[i].reason, delta: differences[i] }])
     .sort((a, b) => a.delta - b.delta).slice(0, 8);
   return {
-    kind: "simulation" as const, model: "fabric-scheduler-v1", seed, trials, baseline, history,
-    selected: winner.settings, control: metrics(control), candidate: summary, delta: pairedDifference(differences),
+    kind: "simulation" as const, model: MODEL_VERSION, objective, objectiveWorse, seed, trials, baseline, history,
+    selected: winner.settings, control: original, candidate: summary, delta: pairedDifference(differences),
     gains: differences.filter((d) => d > 0).length, regressions, verdict, examples,
     profiles: (["normal", "slow", "outage"] as const).map((profile) => {
       const group = candidate.filter((row) => row.profile === profile);

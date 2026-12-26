@@ -118,7 +118,7 @@ function localApply(nodes: GraphNode[], pipes: GraphPipe[], action: EditorGraphA
   return { nodes, pipes };
 }
 
-function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; data: SystemPayload | null; reload: () => void }) {
+function EditorWorkspaceView({ systemId, data, reload, assistant }: { assistant?: string; systemId: string; data: SystemPayload | null; reload: () => void }) {
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedEdgeIds, setSelectedEdgeIds] = useState<string[]>([]);
   const [comment, setComment] = useState("");
@@ -153,7 +153,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
   const [routeFocusMode, setRouteFocusMode] = useState(false);
   const [reviewPreviewItems, setReviewPreviewItems] = useState<ReviewPreviewItem[]>([]);
   const [reviewRegion, setReviewRegion] = useState<ReviewRegion | null>(null);
-  const [mode, setMode] = useState<EditorMode>("design");
+  const [mode, setMode] = useState<EditorMode>(assistant ? "agent" : "design");
   const [view, setView] = useState<WorkflowView>("graph");
   const [libraryOpen, setLibraryOpen] = useState(false);
   const [inspectorOpen, setInspectorOpen] = useState(true);
@@ -662,8 +662,10 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={openRename}>Rename</DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={"/systems?workflow=" + encodeURIComponent(systemId)}>Use in a system</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem asChild><Link href={`/systems/${systemId}/runs`}>Runs</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/architecture`}>System graph</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href={`/systems/${systemId}/observed`}>Observed</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href={`/systems/${systemId}/memory`}>Memory</Link></DropdownMenuItem>
@@ -683,7 +685,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
         <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><ArrowUndo aria-hidden="true" /></ToolButton>
         <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><ArrowUndo aria-hidden="true" className="-scale-x-100" /></ToolButton>
         <ToolbarRule />
-        <Button size="sm" variant="secondary" onClick={() => openInsertPalette(contextualInsert())}>
+        <Button className="max-sm:order-first" size="sm" variant="secondary" onClick={() => openInsertPalette(contextualInsert())}>
           <Add aria-hidden="true" />
           Insert node
           <span className="ml-0.5 hidden sm:inline-flex"><Chord keys={["⌘", "K"]} /></span>
@@ -1201,6 +1203,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto md:h-0", mode !== "agent" && "hidden")}>
             <EditorErrorBoundary area="Agent chat" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
               <AgentChatPanel
+                initialSession={assistant}
                 systemId={systemId}
                 systemName={data.system.name}
                 systemDescription={data.system.description}
@@ -1292,7 +1295,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
 }
 
 
-function MockEditorWorkspace({ systemId }: { systemId: string }) {
+function MockEditorWorkspace({ systemId, assistant }: { systemId: string; assistant?: string }) {
   const [data, setData] = useState<SystemPayload | null>(null);
   const [missing, setMissing] = useState(false);
   const loadedRef = useRef(false);
@@ -1342,14 +1345,14 @@ function MockEditorWorkspace({ systemId }: { systemId: string }) {
     );
   }
 
-  return <EditorWorkspaceView systemId={systemId} data={data} reload={load} />;
+  return <EditorWorkspaceView key={assistant} assistant={assistant} systemId={systemId} data={data} reload={load} />;
 }
 
 /**
  * The editor loads through the Pipes API in every mode. The browser never
  * talks to Convex directly: Convex functions are locked to the Pipes server.
  */
-export function EditorWorkspace({ systemId }: { systemId: string }) {
+export function EditorWorkspace({ systemId, assistant }: { systemId: string; assistant?: string }) {
   useIntro("editor");
-  return <MockEditorWorkspace systemId={systemId} />;
+  return <MockEditorWorkspace assistant={assistant} systemId={systemId} />;
 }

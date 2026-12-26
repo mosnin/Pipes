@@ -1,12 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { AgentPolicySchema } from "@/domain/agent_builder/policy";
-import { AgentPolicyService } from "@/domain/services/agent_policy";
+import { AgentPolicyService, DEFAULT_AGENT_POLICY } from "@/domain/services/agent_policy";
 import { AgentRunService } from "@/domain/services/agent_builder";
 import { createMockRepositories } from "@/lib/repositories/mock";
 
 const ownerCtx = { userId: "usr_1", workspaceId: "wks_1", role: "Owner", plan: "Pro", actorType: "user" as const, actorId: "usr_1" };
 
 describe("agent policy and controls", () => {
+  it("inherits a later admin policy and denies policy changes by workers and editors", async () => {
+    const service = new AgentPolicyService(createMockRepositories());
+    const ctx = ownerCtx as never;
+    expect((await service.getPolicy(ctx, { systemId: "sys_1" })).id).toBe("default");
+    for (const actor of [{ ...ownerCtx, role: "Editor" }, { ...ownerCtx, actorType: "agent" }]) {
+      await expect(service.updatePolicy(actor as never, DEFAULT_AGENT_POLICY)).rejects.toThrow();
+    }
+    const policy = await service.updatePolicy(ctx, { ...DEFAULT_AGENT_POLICY, cost: { ...DEFAULT_AGENT_POLICY.cost, maxRunCostUsd: 0.42 } });
+    const snapshot = await service.resolveRunPolicySnapshot(ctx, { runId: "test-policy", systemId: "sys_1" });
+    expect(snapshot).toMatchObject({ policyId: policy.id, systemId: "sys_1", resolvedFromScope: "workspace", cost: { maxRunCostUsd: 0.42 } });
+  });
+
   it("validates policy schema and resolves snapshot", async () => {
     const repos = createMockRepositories();
     const service = new AgentPolicyService(repos);

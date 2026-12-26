@@ -1,5 +1,7 @@
 "use client";
 
+import { useShell } from "@/components/shell/preferences";
+import { workspaceHeaders } from "@/lib/workspace-request";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -40,7 +42,7 @@ const SORTS: Array<{ value: SortKey; label: string }> = [
 ];
 
 async function postJson<T = any>(url: string, body: unknown): Promise<T> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const res = await fetch(url, { method: "POST", headers: { ...workspaceHeaders(), "content-type": "application/json" }, body: JSON.stringify(body) });
   return res.json();
 }
 
@@ -55,7 +57,9 @@ export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPay
   const [status, setStatus] = useState<Status>("active");
   const [sort, setSort] = useState<SortKey>("recent_activity");
   const [selectedTag, setSelectedTag] = useState("");
-  const [density, setDensity] = useState<Density>("comfortable");
+  const { settings, update } = useShell();
+  const density: Density = settings.compact ? "compact" : "comfortable";
+  const setDensity = (next: Density) => update({ compact: next === "compact" });
   const [loading, setLoading] = useState(false);
   const [createMode, setCreateMode] = useState<CreateMode>(null);
   const [tagTarget, setTagTarget] = useState<LibraryRow | null>(null);

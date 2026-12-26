@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
+import "./systems.css";
 import { Providers } from "@/components/Providers";
 import { SquircleRoot } from "@/components/squircle-root";
 

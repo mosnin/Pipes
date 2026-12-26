@@ -4,15 +4,33 @@ import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { authorize, type ReportInfo, type VersionInfo } from "./catalog";
-import { PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY } from "./kinds";
-import type { ProjectInfo } from "./projects";
+import { PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
 
-export async function recent<T>(repos: RepositorySet, ctx: AppContext, kind: string, limit: number) {
+export async function recent<T>(repos: RepositorySet, ctx: AppContext, kind: string, limit: number, refId?: string, oldest = false) {
   const { documents } = repos;
   const rows = documents.recent
-    ? await documents.recent<T>(kind, ctx.workspaceId, limit)
-    : (await documents.list<T>(kind, { workspaceId: ctx.workspaceId })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-  return rows.filter((d) => d.workspaceId === ctx.workspaceId).slice(0, limit);
+    ? await documents.recent<T>(kind, ctx.workspaceId, limit, refId, oldest)
+    : (await documents.list<T>(kind, { workspaceId: ctx.workspaceId, refId })).sort((a, b) => (oldest ? -1 : 1) * b.updatedAt.localeCompare(a.updatedAt));
+  return rows.filter((d) => d.workspaceId === ctx.workspaceId && (refId === undefined || d.refId === refId)).slice(0, limit);
+}
+
+export async function reviews(repos: RepositorySet, ctx: AppContext) {
+  authorize(ctx, "workflows.view", "runs:read");
+  const rows = await recent<ReviewEntry>(repos, ctx, REVIEW_INDEX, 101, "pending", true);
+  const items = rows.slice(0, 100).flatMap(({ data }) => data.items.map((task) => ({ project: data.id, name: data.name, at: data.updatedAt, ...task })));
+  return { items, more: rows.length > 100 };
+}
+
+export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10) {
+  authorize(ctx, "workflows.view", "runs:read");
+  const [available, waiting] = await Promise.all([
+    recent<QueueEntry>(repos, ctx, QUEUE_INDEX, 250, "ready", true),
+    recent<QueueEntry>(repos, ctx, QUEUE_INDEX, 250, "waiting", true)
+  ]);
+  const ready = available.map((r) => r.data).filter((p) => !role || p.roles.includes(role));
+  const due = waiting.filter((r) => r.data.nextCheck <= now).map((r) => r.id);
+  return { ready: ready.slice(0, limit), due: due.slice(0, limit), more: ready.length > limit || due.length > limit || available.length === 250 || waiting.length === 250 };
 }
 
 /** Bounded projections for the workspace. Old run journals stay available through Runs. */

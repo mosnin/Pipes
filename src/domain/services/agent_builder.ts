@@ -654,7 +654,7 @@ export class AgentRunService {
   private ownRows<T extends { workspaceId: string }>(ctx: AppContext, rows: T[]) { return rows.filter((row) => row.workspaceId === ctx.workspaceId); }
   async listRunEvents(ctx: AppContext, input: { runId?: string; sessionId?: string }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listRunEvents(input)); }
   async listMessages(ctx: AppContext, sessionId: string) { await requireSessionInWorkspace(this.repos, ctx, sessionId); return this.ownRows(ctx, await this.repos.agentBuilder.listMessages({ sessionId })); }
-  async listProposals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: GraphActionProposal["status"] }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listProposals(input)); }
+  async listProposals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: GraphActionProposal["status"] }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listProposals({ ...input, workspaceId: ctx.workspaceId })); }
   async listAppliedActions(ctx: AppContext, input: { runId?: string; systemId?: string }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listAppliedActions(input)); }
   async listApprovals(ctx: AppContext, input: { runId?: string; systemId?: string; status?: "pending" | "approved" | "rejected" }) { await this.scope(ctx, input); return this.ownRows(ctx, await this.repos.agentBuilder.listApprovalRequests(input)); }
   async getPlan(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.getPlan(runId); }

@@ -2,6 +2,7 @@
 @import "tw-animate-css";
 @import "./marketing.css";
 @import "./squircle.css";
+@import "./fabric.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 

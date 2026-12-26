@@ -143,10 +143,10 @@ export function createMockRepositories(): RepositorySet {
           .readDb()
           .documents.filter((d) => d.kind === kind && (!workspaceId || d.workspaceId === workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
       },
-      async recent(kind, workspaceId, limit) {
+      async recent(kind, workspaceId, limit, refId, oldest) {
         listWorkspace({ workspaceId });
-        return store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind)
-          .reverse().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, Math.min(250, Math.max(1, Math.trunc(limit)))) as never;
+        return store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind && (refId === undefined || d.refId === refId))
+          .reverse().sort((a, b) => (oldest ? -1 : 1) * b.updatedAt.localeCompare(a.updatedAt)).slice(0, Math.min(250, Math.max(1, Math.trunc(limit)))) as never;
       },
       async remove(kind, id) {
         const db = store.readDb();
@@ -694,7 +694,7 @@ export function createMockRepositories(): RepositorySet {
       },
       async listProposals(input) {
         return store.readDb().graphActionProposals
-          .filter((item) => (!input.runId || item.runId === input.runId) && (!input.systemId || item.targetSystemId === input.systemId) && (!input.status || item.status === input.status))
+          .filter((item) => (!input.workspaceId || item.workspaceId === input.workspaceId) && (!input.runId || item.runId === input.runId) && (!input.systemId || item.targetSystemId === input.systemId) && (!input.status || item.status === input.status))
           .sort((a, b) => a.sequence - b.sequence);
       },
       async updateProposal(input) {
@@ -1067,7 +1067,7 @@ export function createMockRepositories(): RepositorySet {
       async listRevisionRequests(input) { return store.readDb().revisionRequests.filter((row) => row.runId === input.runId && (!input.status || row.status === input.status)); },
       async updateRevisionRequest(input) {
         const db = store.readDb();
-        const row = db.revisionRequests.find((item) => item.id === input.revisionRequestId);
+        const row = db.revisionRequests.find((item) => item.id === input.revisionRequestId && item.workspaceId === input.workspaceId);
         if (!row) return;
         row.status = input.status;
         row.resolvedAt = input.resolvedAt ?? now();

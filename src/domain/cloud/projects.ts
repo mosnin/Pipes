@@ -6,7 +6,7 @@ import { RUN_KIND, runSummaryRow } from "@/domain/runs/service";
 import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
-import { EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY } from "./kinds";
+import { EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import { projectEvent, workflowEvent } from "./events";
 import { CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, status, transition,
@@ -33,8 +33,28 @@ export function projectInfo(p: Project, plan: Plan, at: number) {
 }
 
 export type ProjectInfo = ReturnType<typeof projectInfo>;
-function summary(ctx: AppContext, p: Project, plan: Plan) {
-  return { kind: PROJECT_SUMMARY, id: p.id, workspaceId: ctx.workspaceId, refId: p.version, data: projectInfo(p, plan, p.updatedAt) };
+export type QueueEntry = { id: string; rev: number; roles: string[]; nextCheck: number; updatedAt: number };
+export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
+
+function summaries(ctx: AppContext, p: Project, plan: Plan) {
+  const info = projectInfo(p, plan, p.updatedAt);
+  const base = { id: p.id, workspaceId: ctx.workspaceId };
+  const items: ReviewEntry["items"] = plan.tasks.flatMap((t): ReviewEntry["items"] => {
+    if (info.uncertain.includes(t.id)) return [{ id: t.id, title: t.title, kind: "uncertain" }];
+    if (p.state === "running" && info.reviews.includes(t.id)) return [{ id: t.id, title: t.title, kind: "review" }];
+    return [];
+  });
+  const open = p.state === "running" || p.state === "paused";
+  const roles = p.state === "running" && info.active < plan.policy.parallelism
+    ? [...new Set(plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining).map((t) => t.role))] : [];
+  const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
+  return [
+    { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
+    { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
+      data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
+    { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : roles.length ? "ready" : "waiting",
+      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
+  ];
 }
 
 function packet(p: Project, plan: Plan, taskId: string) {
@@ -91,7 +111,7 @@ export function projects(runtime: Runtime) {
     const saved = await repos.documents.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
       guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev },
-      inserts: [transitions(ctx, p, started), summary(ctx, p, release.plan)], events: [projectEvent(p, release.plan, started)]
+      inserts: [transitions(ctx, p, started), ...summaries(ctx, p, release.plan)], events: [projectEvent(p, release.plan, started)]
     });
     if (!saved.ok) {
       const found = await existing();
@@ -150,7 +170,7 @@ export function projects(runtime: Runtime) {
         if (new TextEncoder().encode(JSON.stringify(p)).length > 850_000) invalid("Shorten the result and return a reference to the full artifact.");
         const saved = await repos.documents.commit({
           put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: p.version, expectedRev: before.rev, data: p },
-          inserts: [...inserts, summary(ctx, p, plan), transitions(ctx, p, changes), { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: id, data: ack }],
+          inserts: [...inserts, ...summaries(ctx, p, plan), transitions(ctx, p, changes), { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: id, data: ack }],
           events: [projectEvent(p, plan, changes), ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
         });
         return saved.ok;
@@ -192,7 +212,9 @@ export function projects(runtime: Runtime) {
       authorize(ctx, "workflows.view", "runs:read");
       const p = await get(ctx, id);
       const version = await getVersion(ctx, p.version);
-      const events = includeHistory ? (await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
+      const events = includeHistory ? (repos.documents.recent
+        ? await repos.documents.recent<ProjectEvent>(EVENT_KIND, ctx.workspaceId, 100, id)
+        : await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
         .filter((row) => row.workspaceId === ctx.workspaceId).map((r) => r.data).sort((a, b) => b.rev - a.rev).slice(0, 100) : [];
       return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, events };
     }

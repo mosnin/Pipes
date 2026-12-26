@@ -201,7 +201,7 @@ export interface DocumentsRepository {
   /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */
   list<T>(kind: string, filter: DocumentListScope): Promise<StoredDocument<T>[]>;
   /** Bounded, newest-first indexed lookup for activity feeds. */
-  recent?<T>(kind: string, workspaceId: string, limit: number): Promise<StoredDocument<T>[]>;
+  recent?<T>(kind: string, workspaceId: string, limit: number, refId?: string, oldest?: boolean): Promise<StoredDocument<T>[]>;
   remove(kind: string, id: string): Promise<void>;
   /**
    * Conditional write, all or nothing: `put` lands only if the stored
@@ -272,7 +272,7 @@ export type RepositorySet = {
     addEvent(input: Omit<RunEvent, "id">): Promise<RunEvent>;
     listRunEvents(input: { sessionId?: string; runId?: string }): Promise<RunEvent[]>;
     addProposal(input: Omit<GraphActionProposal, "id">): Promise<GraphActionProposal>;
-    listProposals(input: { runId?: string; systemId?: string; status?: GraphActionProposalStatus }): Promise<GraphActionProposal[]>;
+    listProposals(input: { workspaceId?: string; runId?: string; systemId?: string; status?: GraphActionProposalStatus }): Promise<GraphActionProposal[]>;
     updateProposal(input: { proposalId: string; status: GraphActionProposalStatus; appliedAt?: string; reviewDecision?: GraphActionProposal["reviewDecision"]; error?: string }): Promise<void>;
     getProposal(proposalId: string): Promise<GraphActionProposal | null>;
     addAppliedAction(input: Omit<AppliedGraphActionRecord, "id">): Promise<AppliedGraphActionRecord>;
@@ -337,7 +337,7 @@ export type RepositorySet = {
     updateHandoffStatus(input: { handoffId: string; workspaceId: string; status: HandoffRecord["status"]; respondedAt?: string }): Promise<boolean>;
     addRevisionRequest(input: Omit<RevisionRequest, "id">): Promise<RevisionRequest>;
     listRevisionRequests(input: { runId: string; status?: RevisionRequest["status"] }): Promise<RevisionRequest[]>;
-    updateRevisionRequest(input: { revisionRequestId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;
+    updateRevisionRequest(input: { revisionRequestId: string; workspaceId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;
     upsertAgentPolicy(input: Omit<AgentPolicy, "id" | "createdAt" | "updatedAt"> & { id?: string; createdAt?: string; updatedAt?: string }): Promise<AgentPolicy>;
     getAgentPolicy(input: { workspaceId: string; systemId?: string }): Promise<AgentPolicy | null>;
     addRunPolicySnapshot(input: Omit<RunPolicySnapshot, "id">): Promise<RunPolicySnapshot>;

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
-import { overview, activity } from "@/domain/cloud/overview";
+import { overview, activity, reviews, queue } from "@/domain/cloud/overview";
 import { parse } from "@/domain/cloud/plan";
 import { boundedJson } from "@/lib/api/body";
 import { HttpError } from "@/lib/api/errors";
@@ -31,6 +31,8 @@ export async function GET(request: Request) {
     if (params.has("version")) return ok(await versions.version(ctx, parse(identifier, params.get("version"))));
     if (params.has("report")) return ok(await versions.report(ctx, parse(identifier, params.get("report"))));
     if (params.has("project")) return ok(await jobs.detail(ctx, parse(identifier, params.get("project")), true));
+    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now()));
+    if (params.has("reviews")) return ok(await reviews(repositories, ctx));
     if (params.has("activity")) return ok(await activity(repositories, ctx));
     return ok(await overview(repositories, ctx));
   } catch (error) {

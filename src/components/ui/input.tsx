@@ -40,9 +40,10 @@ export const controlBase = [
   "read-only:enabled:hover:border-transparent",
 ].join(" ");
 
-export type InputProps = ComponentProps<"input"> & { invalid?: boolean };
+export type InputProps = ComponentProps<"input"> & { invalid?: boolean; density?: "standard" | "compact" };
 
 export function Input({
+  density,
   className,
   invalid = false,
   value,
@@ -51,6 +52,7 @@ export function Input({
   ref,
   ...props
 }: InputProps): ReactNode {
+  if (density === "compact") return <input data-slot="compact-input" ref={ref} className={cn("min-w-0 accent-foreground disabled:opacity-50", className)} aria-invalid={invalid || undefined} value={value} defaultValue={defaultValue} onChange={onChange} {...props} />;
   return (
     <MotionInput
       {...props}
@@ -70,9 +72,10 @@ export function Input({
   );
 }
 
-export type TextareaProps = ComponentProps<"textarea"> & { invalid?: boolean };
+export type TextareaProps = ComponentProps<"textarea"> & { invalid?: boolean; density?: "standard" | "compact" | "code" };
 
 export function Textarea({
+  density,
   className,
   invalid = false,
   ...props
@@ -81,9 +84,9 @@ export function Textarea({
     <textarea
       aria-invalid={invalid || undefined}
       className={cn(
-        controlBase,
+        density === "code" ? "cloud-code tall" : density === "compact" ? "placeholder:text-faint" : controlBase,
         // Vertical only: horizontal resize breaks the column grid it sits in.
-        "min-h-[96px] resize-y rounded-[14px] px-3 py-2",
+        (!density || density === "standard") && "min-h-[96px] resize-y rounded-[14px] px-3 py-2",
         invalid &&
           "border-critical-border pr-8 hover:border-critical-border focus-visible:border-critical-border",
         className,

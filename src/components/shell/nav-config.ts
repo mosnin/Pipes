@@ -1,4 +1,4 @@
-import { Agents, BookOpen, Bot, ClipboardBulletList, Code, CommentAdd, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
+import { BoxMultiple, Briefcase, DataBarVertical, MapIcon, Agents, BookOpen, Bot, ClipboardBulletList, Code, CommentAdd, ErrorCircle, Flowchart, Gauge, Grid, History, Key, LifeRing, Lock, Options, Payment, People, Person, PlayCircle, PlugConnected, Pulse, Route, ShieldCheckmark, Stamp, TaskList } from "@/components/ui/icon";
 import type { JiggiconComponent } from "@/components/ui/icon";
 
 export interface NavItem {
@@ -20,12 +20,28 @@ export interface NavGroup {
 export const NAV_GROUPS: NavGroup[] = [
   {
     items: [
+      { href: "/projects", label: "Projects", icon: Briefcase },
+      { href: "/map", label: "Graph of work", icon: MapIcon },
+      { href: "/onboarding", label: "Get started", icon: TaskList, exact: true }
+    ]
+  },
+  {
+    label: "Build",
+    items: [
       { href: "/dashboard", label: "Workflows", icon: Flowchart },
+      { href: "/systems", label: "Systems", icon: BoxMultiple, exact: true },
+      { href: "/agents", label: "Agents", icon: Bot },
+      { href: "/models", label: "Models", icon: Route },
+      { href: "/templates", label: "Templates", icon: Grid }
+    ]
+  },
+  {
+    label: "Operate",
+    items: [
       { href: "/runs", label: "Runs", icon: PlayCircle },
       { href: "/approvals", label: "Approvals", icon: Stamp, count: "approvals" },
-      { href: "/models", label: "Models", icon: Route },
-      { href: "/templates", label: "Templates", icon: Grid },
-      { href: "/onboarding", label: "Get started", icon: TaskList, exact: true }
+      { href: "/evaluations", label: "Evaluations", icon: DataBarVertical },
+      { href: "/monitor", label: "Monitoring", icon: Pulse }
     ]
   },
   {
@@ -49,6 +65,7 @@ export const SETTINGS_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Account",
     items: [
       { href: "/settings/account", label: "Account", icon: Person },
+      { href: "/settings/preferences", label: "Preferences", icon: Options },
       { href: "/settings/security", label: "Security", icon: Lock }
     ]
   },
@@ -93,6 +110,8 @@ export function navGroupsFor(isAdmin: boolean): NavGroup[] {
 }
 
 export function isActive(item: NavItem, pathname: string): boolean {
+  if (item.href === "/dashboard" && pathname.startsWith("/systems/")) return true;
+  if (item.href === "/agents" && pathname.startsWith("/loops/")) return true;
   return item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 

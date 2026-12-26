@@ -23,6 +23,7 @@ import {
 import "@xyflow/react/dist/style.css";
 import { cn } from "@/lib/utils";
 import { Button, IconButton } from "@/components/ui/button";
+import { wrapPath } from "./flow-wrap";
 import { StepType } from "@/components/editor/workspace-view";
 
 type EditorNodeData = {
@@ -76,7 +77,7 @@ const PipesNode = memo(function PipesNode({ data, selected }: { data: EditorNode
   return (
     <div
       className={cn(
-        "flex w-48 flex-col gap-1 rounded-10 border bg-raised px-3 py-3 text-left",
+        "fabric-flow-node flex w-48 flex-col gap-1 rounded-10 border bg-raised px-3 py-3 text-left",
         "transition-[border-color,box-shadow] duration-[var(--dur-1)] ease-[var(--ease-out)]",
         subsystem && "border-dashed",
         selected ? "border-ink shadow-[0_0_0_1px_var(--text-primary)]" : "border-border hover:border-strong"
@@ -91,7 +92,7 @@ const PipesNode = memo(function PipesNode({ data, selected }: { data: EditorNode
   );
 });
 
-function CanvasDock({ showMap, onToggleMap }: { showMap: boolean; onToggleMap: () => void }) {
+function CanvasDock({ showMap, onToggleMap, wrapped, toggle }: { showMap: boolean; onToggleMap: () => void; wrapped: boolean; toggle?: () => void }) {
   const flow = useReactFlow();
   const { zoom } = useViewport();
 
@@ -100,7 +101,8 @@ function CanvasDock({ showMap, onToggleMap }: { showMap: boolean; onToggleMap: (
       <IconButton label="Zoom out" title="Zoom out" onClick={() => void flow.zoomOut()}><span aria-hidden="true" className="text-base">−</span></IconButton>
       <output aria-label="Zoom level" className="min-w-10 text-center t-micro tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</output>
       <IconButton label="Zoom in" title="Zoom in" onClick={() => void flow.zoomIn()}><span aria-hidden="true" className="text-base">+</span></IconButton>
-      <Button size="xs" variant="ghost" aria-label="Fit graph" onClick={() => void flow.fitView({ padding: 0.16, maxZoom: 1.2 })}>Fit</Button>
+      <Button size="xs" variant="ghost" aria-label="Fit graph" onClick={() => void flow.fitView({ padding: 0.09, maxZoom: 1.2 })}>Fit</Button>
+      {toggle && <Button size="xs" variant="ghost" aria-pressed={wrapped} title="Wrap long paths for reading. Turn off to move nodes." onClick={toggle}>Wrap</Button>}
       <Button size="xs" variant="ghost" aria-pressed={showMap} onClick={onToggleMap}>Minimap</Button>
     </Panel>
   );
@@ -282,8 +284,20 @@ export function EditorCanvas({
     };
   }), [edges, highlightedEdgeSet, selection.edgeIds, regionStatus]);
 
+  const stage = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [wrap, setWrap] = useState(true);
+  useEffect(() => {
+    if (!stage.current || readOnly || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(stage.current);
+    return () => observer.disconnect();
+  }, [readOnly]);
+  const layout = useMemo(() => readOnly ? undefined : wrapPath(presentedNodes, edges, width), [readOnly, presentedNodes, edges, width]);
+  const wrapped = wrap && !!layout;
+
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" ref={stage}>
       {previewItems?.filter((item) => item.previewKind === "addition" && item.x !== undefined && item.y !== undefined).map((item) => (
         <div
           key={item.diffId}
@@ -296,20 +310,21 @@ export function EditorCanvas({
       {guide.x !== undefined ? <div className="pointer-events-none absolute inset-y-0 z-[4] w-px bg-strong" style={{ left: guide.x }} /> : null}
       {guide.y !== undefined ? <div className="pointer-events-none absolute inset-x-0 z-[4] h-px bg-strong" style={{ top: guide.y }} /> : null}
       <ReactFlow
-        nodesDraggable={!readOnly}
-        nodesConnectable={!readOnly}
-        nodes={presentedNodes}
+        key={wrapped ? "wrapped" : "authored"}
+        nodesDraggable={!readOnly && !wrapped}
+        nodesConnectable={!readOnly && !wrapped}
+        nodes={wrapped ? layout : presentedNodes}
         edges={presentedEdges}
         nodeTypes={nodeTypes}
         style={FLOW_THEME}
         fitView
-        fitViewOptions={{ padding: 0.16, maxZoom: 1.2 }}
+        fitViewOptions={{ padding: 0.09, maxZoom: 1.2 }}
         minZoom={0.18}
         maxZoom={2.6}
         snapToGrid
         snapGrid={[16, 16]}
-        selectionOnDrag={!readOnly}
-        panOnDrag={readOnly ? true : [1, 2]}
+        selectionOnDrag={!readOnly && !wrapped}
+        panOnDrag={readOnly || wrapped ? true : [1, 2]}
         panOnScroll
         zoomOnPinch
         zoomOnScroll
@@ -357,7 +372,7 @@ export function EditorCanvas({
       >
         <CanvasCommands fitRequest={fitRequest} frameRequest={frameRequest} selectedNodeIds={selection.nodeIds} onEscapeClear={() => { lastSelection.current = { nodeIds: EMPTY_IDS, edgeIds: EMPTY_IDS }; setSelection({ nodeIds: [], edgeIds: [] }); onSelectionChange([], []); onSelectNode(undefined); }} />
         {showMap ? <MiniMap position="top-right" pannable zoomable nodeColor={() => "var(--line-strong)"} nodeBorderRadius={4} /> : null}
-        <CanvasDock showMap={showMap} onToggleMap={() => setShowMap((value) => !value)} />
+        <CanvasDock wrapped={wrapped} toggle={layout ? () => setWrap((on) => !on) : undefined} showMap={showMap} onToggleMap={() => setShowMap((value) => !value)} />
       </ReactFlow>
     </div>
   );

@@ -51,6 +51,16 @@ describe("fabric system compiler", () => {
     expect(() => planOf({ ...plan, tasks: [{ id: "a", title: "Need b", needs: ["b"] }] })).toThrow("missing");
     expect(() => planOf({ ...plan, tasks: [{ id: "constructor", title: "Prototype" }] })).toThrow();
   });
+  it("balances time and cost rather than spending minutes to save a fraction of a cent", () => {
+    const system = planOf(examples["Research review"]);
+    const balanced = evaluate(system, { trials: 192 });
+    const cheapest = evaluate(system, { trials: 192, objective: "cost" });
+    expect(balanced.candidate.p95Ms).toBeLessThan(cheapest.candidate.p95Ms);
+    expect(balanced.candidate.passed).toBe(cheapest.candidate.passed);
+    expect(balanced.selected.parallelism).toBe(2);
+    expect(cheapest.selected.parallelism).toBe(1);
+    expect(evaluate({ ...system, policy: { ...system.policy, target: 0, budgetMicros: 0 } }).verdict).toBe("hold");
+  });
   it("pairs reproducible cases, retains counterexamples and never edits the control", () => {
     const system = planOf(examples["Research review"]);
     const before = JSON.stringify(system);

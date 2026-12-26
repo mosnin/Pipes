@@ -7,6 +7,9 @@ export async function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <ClientAppShell
       user={{ name: identity.name, email: identity.email }}
+      workspaceId={ctx.workspaceId}
+      actorId={ctx.actorId}
+      role={ctx.role}
       workspaceLabel={ctx.workspaceName || "Workspace"}
       plan={String(ctx.plan)}
       isAdmin={canAccessAdmin(identity.email)}

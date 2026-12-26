@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { getServerApp } from "@/lib/composition/server";
 import { AgentPolicyService } from "@/domain/services/agent_policy";
-import { failure, success } from "@/lib/api/response";
+import { boundedJson } from "@/lib/api/body";
+import { requireSystemInWorkspace } from "@/domain/services/object_access";
+import { success } from "@/lib/api/response";
 import { apiError } from "@/lib/api/errors";
 
 export async function GET(request: Request) {
@@ -9,13 +11,15 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const { ctx, repositories } = await getServerApp();
     const service = new AgentPolicyService(repositories);
-    return NextResponse.json(success(await service.getPolicy(ctx, { systemId: searchParams.get("systemId") ?? undefined })));
+    const systemId = searchParams.get("systemId") ?? undefined;
+    if (systemId) await requireSystemInWorkspace(repositories, ctx, systemId);
+    return NextResponse.json(success(await service.getPolicy(ctx, { systemId })));
   } catch (error) { return apiError(error); }
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
+    const body = await boundedJson(request, 32768) as Parameters<AgentPolicyService["updatePolicy"]>[1];
     const { ctx, repositories } = await getServerApp();
     const service = new AgentPolicyService(repositories);
     return NextResponse.json(success(await service.updatePolicy(ctx, body)));
