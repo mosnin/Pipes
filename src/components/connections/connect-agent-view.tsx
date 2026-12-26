@@ -45,6 +45,7 @@ export function ConnectAgentView({ skills = [], base, org }: { base: string; org
       <SettingsSection title="Direct MCP" description="Connect over Streamable HTTP. Choose a smaller tool list to reduce context use. Token permissions apply to every profile.">
         <div className="flex flex-col gap-3">
           <CodeSnippet label="All available tools" code={mcpUrl} />
+          <CodeSnippet label="Discovery" code={mcpUrl + "?profile=guide"} />
           <CodeSnippet label="Task workers" code={mcpUrl + "?profile=worker"} />
           <CodeSnippet label="System designers" code={mcpUrl + "?profile=designer"} />
         </div>
@@ -115,6 +116,12 @@ export function ConnectAgentView({ skills = [], base, org }: { base: string; org
         </Card>
       </SettingsSection>
 
+      <SettingsSection title="Agent kit" description="Local plugins for Codex and Claude Code, a Node client and a standard I/O bridge. Add a scoped grant in your launcher.">
+        <div className="flex flex-wrap items-center gap-4">
+          <a className="t-link text-ink" href="/api/skills?kit=agent" download>Download agent kit</a>
+          <a className="t-link text-ink" href="https://docs.admetos.si/pipes/mcp">Connection guide</a>
+        </div>
+      </SettingsSection>
       {skills.length ? (
         <SettingsSection title="Skills" action={<a className="t-link text-ink" href="/api/skills" download>Download all (.zip)</a>} description="Unzip a folder into your agent’s skills directory, or call list_skills and get_skill to load a procedure on demand. Clients with a prompt picker show each skill as a prompt.">
           <Card>

@@ -1,0 +1,24 @@
+import "server-only";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { strToU8 } from "fflate";
+import manifest from "../../../public/.well-known/admetos-app.json";
+import profiles from "@/lib/mcp/profiles.json";
+import claude from "../../../integrations/fabric1/.claude-plugin/plugin.json";
+import codex from "../../../integrations/fabric1/.codex-plugin/plugin.json";
+import connection from "../../../integrations/fabric1/.mcp.json";
+
+const json = (data: unknown) => strToU8(JSON.stringify(data, null, 2) + "\n");
+
+/** Explicit allowlist. Never zip a checkout, configuration environment or workspace. */
+export function agentKit(skills: Record<string, Uint8Array>): Record<string, Uint8Array> {
+  return {
+    "fabric1/.codex-plugin/plugin.json": json(codex),
+    "fabric1/.claude-plugin/plugin.json": json(claude),
+    "fabric1/.mcp.json": json(connection),
+    "fabric1/client.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/client.mjs")),
+    "fabric1/README.md": readFileSync(path.join(process.cwd(), "integrations/fabric1/README.md")),
+    "fabric1/catalog.json": json({ profiles, tools: manifest.mcp.tools }),
+    ...Object.fromEntries(Object.entries(skills).map(([file, data]) => ["fabric1/skills/" + file, data]))
+  };
+}

@@ -138,7 +138,8 @@ export function Agents({ skills }: { skills: Skills }) {
     {tab === "loops" && <Loops data={data} skills={skills} refresh={() => void mutate()} />}
     {tab === "skills" && <>
       <div className="cloud-bar"><Filter label="Search skills" value={search} change={setSearch} /><small>{filtered.length} skills</small></div>
-      <Section title="On-demand instructions" actions={!guest && <a className="t-link" href="/api/skills" download>Download all (.zip)</a>}>
+      <Section title="On-demand instructions" actions={<><a className="t-link" href={guest ? "https://docs.admetos.si/pipes/fabric1-agent-kit.zip" : "/api/skills?kit=agent"} download>Agent kit</a>
+        {!guest && <a className="t-link" href="/api/skills" download>All skills</a>}</>}>
         {filtered.length ? <div className="cloud-table"><table><thead><tr><th>Skill</th><th>Use when</th></tr></thead>
           <tbody>{filtered.map((s) => <tr key={s.name}><td>{guest ? <a className="t-link" href={"https://docs.admetos.si/skills/" + encodeURIComponent(s.name) + "/SKILL.md"} target="_blank" rel="noreferrer"><code>{s.name}</code></a> : <a className="t-link" href={"/api/skills?name=" + encodeURIComponent(s.name)} download title={"Download " + s.name}><code>{s.name}</code></a>}</td>
             <td><p className="max-w-[95ch] whitespace-normal">{s.description}</p></td></tr>)}</tbody>

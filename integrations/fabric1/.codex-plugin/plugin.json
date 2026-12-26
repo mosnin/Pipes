@@ -1,0 +1,23 @@
+{
+  "name": "fabric1",
+  "version": "1.0.0",
+  "description": "Design reusable systems, run scoped assignments and compare evidence with Fabric1.",
+  "author": {
+    "name": "Admetos"
+  },
+  "homepage": "https://docs.admetos.si/pipes",
+  "skills": "./skills/",
+  "mcpServers": "./.mcp.json",
+  "interface": {
+    "displayName": "Fabric1",
+    "shortDescription": "Build, operate and evaluate agent workflows.",
+    "longDescription": "Design a reusable workflow, run an approved project or compare evidence before publishing a new version. Work with the active organization and request only the tools your assignment needs.",
+    "developerName": "Admetos",
+    "category": "Productivity",
+    "defaultPrompt": [
+      "Map my available Fabric1 tools.",
+      "Propose a workflow with an independent check.",
+      "Compare two runs and flag missing evidence."
+    ]
+  }
+}

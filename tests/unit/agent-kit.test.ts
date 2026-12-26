@@ -1,0 +1,128 @@
+// @vitest-environment node
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { Readable } from "node:stream";
+import { strFromU8, unzipSync } from "fflate";
+import { expect, it } from "vitest";
+import { GET } from "@/app/api/skills/route";
+import { POST } from "@/app/api/mcp/route";
+import { createMockRepositories } from "@/lib/repositories/mock";
+import { createBoundedServices } from "@/domain/services/bounded";
+import { listSkills } from "@/lib/skills/catalog";
+import profiles from "@/lib/mcp/profiles.json";
+import manifest from "../../public/.well-known/admetos-app.json";
+
+async function download() {
+  const url = "https://fabric1.si/api/skills?kit=agent";
+  const response = GET(new Request(url));
+  expect(response.headers.get("content-disposition")).toContain("fabric1-agent-kit.zip");
+  const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+  const read = (path: string) => strFromU8(files["fabric1/" + path]);
+  const { client, destination, serve, dispatch } = await import(/* @vite-ignore */ resolve("integrations/fabric1/client.mjs"));
+  const catalog = JSON.parse(read("catalog.json"));
+  return { files, catalog, read, client, destination, serve, dispatch };
+}
+
+it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
+  const { files, catalog, read } = await download();
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "catalog.json", "README.md"];
+  for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
+  expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
+  expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools });
+  const names = new Set(manifest.mcp.tools.map((t) => t.name));
+  for (const group of Object.values(profiles)) expect(group.every((n) => names.has(n))).toBe(true);
+  expect(JSON.parse(read(".codex-plugin/plugin.json")).mcpServers).toBe("./.mcp.json");
+  expect(JSON.parse(read(".claude-plugin/plugin.json")).name).toBe("fabric1");
+  expect(JSON.parse(read(".mcp.json")).mcpServers.fabric1.url).toBe(manifest.mcp.url);
+  expect(GET(new Request("https://fabric1.si/api/skills?kit=agent&name=walk-a-run")).status).toBe(400);
+  const dir = mkdtempSync(join(tmpdir(), "kit-"));
+  try {
+    writeFileSync(join(dir, "client.mjs"), read("client.mjs"));
+    writeFileSync(join(dir, "catalog.json"), read("catalog.json"));
+    const run = (action: string, input = "") => spawnSync(process.execPath, ["client.mjs", action], { cwd: dir, encoding: "utf8", input,
+      env: { NODE_ENV: "test", FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "disposable-test-token" } });
+    const config = run("config");
+    expect(config.status).toBe(0);
+    expect(JSON.parse(config.stdout)).toEqual({ mcpServers: { fabric1: { type: "http", url: "https://admetos.si/mcp/acme" } } });
+    const bridge = run("stdio", '{"jsonrpc":"2.0","id":1,"method":"initialize"}\n{"jsonrpc":"2.0","id":2,"method":"ping"}\n');
+    expect(bridge.status).toBe(0);
+    expect(bridge.stdout.trim().split("\n").map((s) => JSON.parse(s).id)).toEqual([1, 2]);
+    expect(bridge.stdout + bridge.stderr).not.toContain("disposable-test-token");
+  } finally { rmSync(dir, { force: true, recursive: true }); }
+});
+
+it("uses a live Fabric1 MCP handler, narrows each profile and refuses calls outside it", async () => {
+  const { client, catalog, dispatch } = await download();
+  const repos = createMockRepositories();
+  const ctx = await repos.users.provision({ externalId: "mock|agent", name: "Test", email: "test@example.test" });
+  await repos.entitlements.upsertPlanState({ workspaceId: ctx.workspaceId, plan: "Builder", status: "active" });
+  const token = await createBoundedServices(repos).protocol.createToken({ ...ctx, plan: "Builder" }, {
+    name: "fixture", capabilities: ["systems:read"]
+  });
+  let dispatched = 0;
+  const transport = async (url: URL, init: RequestInit) => {
+    expect(url.origin + url.pathname).toBe(manifest.mcp.url);
+    expect(init.redirect).toBe("error");
+    dispatched++;
+    return POST(new Request(url, init));
+  };
+  const settings = { FABRIC_MCP_URL: manifest.mcp.url, FABRIC_TOKEN: token.secret };
+  const guide = client(catalog, settings, transport);
+  expect(await guide.doctor()).toMatchObject({ profile: "guide", available: 3, writes: 0 });
+  const call = { jsonrpc: "2.0", id: "8", method: "tools/call", params: { name: "get_product_map", arguments: { area: "systems" } } };
+  const response = await dispatch(call, guide);
+  expect(response.result.structuredContent.tools).toContain("list_systems");
+  expect(response.result.structuredContent.tools).not.toContain("draft_system");
+  await expect(guide.call("work_project", {})).rejects.toThrow("outside_profile");
+  expect(dispatched).toBe(2);
+  const worker = client(catalog, { ...settings, FABRIC_PROFILE: "worker" }, transport);
+  expect((await worker.doctor()).missingOrRestricted).toContain("work_project");
+  expect((await worker.call("work_project", {})).isError).toBe(true);
+  expect((await worker.call("get_skill", { name: "work-a-project" })).structuredContent.name).toBe("work-a-project");
+});
+
+it("filters other gateway applications and handles paginated discovery on the approved path", async () => {
+  const { client, catalog } = await download();
+  const prefixed = (name: string) => ({ name, inputSchema: { type: "object" } });
+  const mandate = "mnd_" + "z".repeat(26);
+  let requests = 0;
+  const handler = async (url: URL, init: RequestInit) => {
+    requests++;
+    const { id, params, method } = JSON.parse(init.body as string);
+    let result;
+    if (method === "tools/list") {
+      expect(url.href).toBe("https://admetos.si/mcp/acme/all");
+      result = params.cursor ? { tools: [prefixed("pipes_list_skills")] }
+        : { nextCursor: "next", tools: ["pipes_get_skill", "pipes_work_project", "other_get_skill", "pipes_future_tool"].map(prefixed) };
+    } else {
+      expect(url.href).toBe("https://admetos.si/mcp/acme");
+      expect(params).toEqual({ name: "admetos_call", arguments: { name: "pipes_get_skill", arguments: { name: "work-a-project" }, mandate } });
+      result = { content: [{ type: "text", text: "ok" }] };
+    }
+    return Response.json({ jsonrpc: "2.0", id, result });
+  };
+  const bridge = client(catalog, { FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "fake-token-for-test", FABRIC_MANDATE_ID: mandate }, handler);
+  expect(await bridge.doctor()).toMatchObject({ available: 2, missingOrRestricted: ["get_product_map"] });
+  await bridge.call("get_skill", { name: "work-a-project" });
+  expect(requests).toBe(3);
+});
+
+it("limits message size, recovers framing, honors retry hints and keeps credentials off both streams", async () => {
+  const { client, catalog, destination, serve } = await download();
+  for (const endpoint of ["http://fabric1.si/api/mcp", "https://fabric1.si/api/mcp?org=other", "https://example.test/api/mcp",
+    "https://user@admetos.si/mcp/acme", "https://admetos.si/mcp/a/extra"])
+    expect(() => destination(endpoint)).toThrow();
+  const token = "fake-token-for-test";
+  const session = client(catalog, { FABRIC_TOKEN: token, FABRIC_MCP_URL: manifest.mcp.url }, async () =>
+    new Response(token, { status: 429, headers: { "retry-after": "19" } }));
+  const output: Array<{ result?: unknown; id?: string; error?: { message: string; data?: { retryAfterSeconds?: number } } }> = [];
+  const input = [Buffer.alloc(530000, "X"), Buffer.from('\n{\n{"jsonrpc":"2.0","method":"notifications/initialized"}\n'),
+    Buffer.from('{"jsonrpc":"2.0","id":3,"method":"tools/'), Buffer.from('list"}\n{"jsonrpc":"2.0","id":"ok","method":"ping"}')];
+  await serve(session, Readable.from(input), (item: object) => output.push(item));
+  expect(output.map((o) => o.error?.message)).toEqual(["message_too_large", "bad_json", "rate_limited", undefined]);
+  expect(output[2].error?.data?.retryAfterSeconds).toBe(19);
+  expect(output[3].id).toBe("ok");
+  expect(JSON.stringify(output)).not.toContain(token);
+});

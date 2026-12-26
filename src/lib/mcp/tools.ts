@@ -1,3 +1,4 @@
+import toolProfiles from "./profiles.json";
 import { publicFact, type MemoryScope } from "@/domain/memory/service";
 import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
@@ -544,12 +545,7 @@ export function toolDescriptors() {
 }
 
 const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
-const profiles: Record<string, Set<string>> = {
-  guide: new Set(["get_product_map", "get_skill", "list_skills"]),
-  worker: new Set(["project_queue", "work_project", "get_project", "get_current_step", "complete_step", "get_run", "get_skill"]),
-  designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "design_system", "evaluate_system",
-    "get_evaluation", "measure_system", "register_benchmark", "get_benchmark", "launch_trials", "measure_loop", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
-};
+const profiles = Object.fromEntries(Object.entries(toolProfiles).map(([name, tools]) => [name, new Set(tools)]));
 
 /** Optional discovery hints reduce tool tokens. They never grant a capability. */
 export function availableTools(ctx: AppContext, profile?: string | null) {

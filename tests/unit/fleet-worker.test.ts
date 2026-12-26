@@ -146,3 +146,21 @@ it("requires explicit opt-in, synchronizes overdue work and shares a fixed slot 
   expect(seen).toEqual([project, second]);
   expect(JSON.stringify(output)).not.toContain(project);
 });
+
+it("binds a managed mandate to the credential source and refuses incompatible destinations", async () => {
+  const mandate = "mnd_" + "x".repeat(26);
+  const outbound: Data[] = [];
+  const send = async (request: Request) => {
+    const { id, params } = await request.json();
+    outbound.push(params.arguments);
+    return Response.json({ jsonrpc: "2.0", id, result: { structuredContent: { ready: [] } } });
+  };
+  const config = { ...env, FABRIC_MCP_URL: "https://admetos.si/mcp/fixture",
+    CREDENTIALS: { fetch: async () => Response.json({ access_token: "short-lived-managed", mandate }) } };
+  const session = await connect(config, send);
+  await session("project_queue", { readOnly: true });
+  expect(outbound).toEqual([{ name: "pipes_project_queue", mandate, arguments: { readOnly: true } }]);
+  await expect(connect({ ...env, FABRIC_MANDATE_ID: mandate }, send)).rejects.toThrow("invalid_configuration");
+  await expect(connect({ ...config, FABRIC_MANDATE_ID: "mnd_" + "a".repeat(26) }, send)).rejects.toThrow("credential_unavailable");
+  expect(outbound).toHaveLength(1);
+});

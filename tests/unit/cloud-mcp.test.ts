@@ -181,6 +181,14 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const call = await via("tools/call", { name: "admetos_call", arguments: { name: "pipes_list_systems", arguments: {} } });
     expect(call.result?.isError, JSON.stringify(call)).toBeFalsy();
     expect(JSON.stringify(call.result)).toContain("items");
+    const { client } = await import(/* @vite-ignore */ path.resolve("integrations/fabric1/client.mjs"));
+    const profiles = (await import("@/lib/mcp/profiles.json")).default;
+    const bridge = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_TOKEN: "managed-fixture-token" },
+      (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
+    expect(await bridge.doctor()).toMatchObject({ available: 3, missingOrRestricted: [] });
+    const area = await bridge.call("get_product_map", { area: "projects" });
+    expect(area.isError).toBeFalsy();
+    expect(JSON.stringify(area)).toContain("launch_project");
     const invoke = await connect({ FABRIC_MCP_URL: origin + "/acme", FABRIC_WORKER_TOKEN: "managed-fixture-token" },
       (request) => gateway.fetch(request));
     expect(await invoke("project_queue", { role: "Analyst", readOnly: true })).toMatchObject({ ready: [], due: [] });

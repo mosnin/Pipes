@@ -2,7 +2,7 @@
 export type Net = (request: Request) => Promise<Response>;
 export type Binding = { fetch: Net };
 export type Env = {
-  DISPATCH_SECRET?: string; FABRIC_MCP_URL?: string; FABRIC_WORKER_TOKEN?: string; FLEET_ROLE?: string;
+  DISPATCH_SECRET?: string; FABRIC_MCP_URL?: string; FABRIC_WORKER_TOKEN?: string; FABRIC_MANDATE_ID?: string; FLEET_ROLE?: string;
   ALLOW_AUTONOMOUS_READS?: string; MAX_PARALLEL?: string; MAX_TASK_MICROS?: string; PERFORMER?: Binding; CREDENTIALS?: Binding;
   OPENAI_API_KEY?: string; OPENAI_MODEL?: string; INPUT_MICROS_PER_MILLION?: string; OUTPUT_MICROS_PER_MILLION?: string;
   MAX_INPUT_BYTES?: string; MAX_OUTPUT_TOKENS?: string;
@@ -69,6 +69,7 @@ export type Call = (name: ToolName, args: Data) => Promise<Data>;
 export async function connect(env: Env, send: Net): Promise<Call> {
   const { url, managed } = target(env);
   let token = env.FABRIC_WORKER_TOKEN;
+  let mandate = env.FABRIC_MANDATE_ID;
   if (env.CREDENTIALS) {
     const res = await env.CREDENTIALS.fetch(new Request("https://identity.internal/token", {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(5000)
@@ -77,12 +78,17 @@ export async function connect(env: Env, send: Net): Promise<Call> {
     const value = await readJson(res, 16_384);
     if (typeof value.access_token !== "string") throw new Stop("credential_unavailable", 503);
     token = value.access_token;
+    if (value.mandate !== undefined) {
+      if (typeof value.mandate !== "string" || (mandate !== undefined && value.mandate !== mandate)) throw new Stop("credential_unavailable", 503);
+      mandate = value.mandate;
+    }
   }
   if (!token || token.length < 16 || /\s/.test(token)) throw new Stop("unconfigured", 503);
+  if (mandate !== undefined && (!managed || !/^mnd_[0-9a-z]{26}$/.test(mandate))) throw new Stop("invalid_configuration", 503);
   let seq = 0;
   return async (name, args) => {
     const id = ++seq;
-    const params = managed ? { name: "admetos_call", arguments: { name: "pipes_" + name, arguments: args } } : { name, arguments: args };
+    const params = managed ? { name: "admetos_call", arguments: { name: "pipes_" + name, arguments: args, ...(mandate ? { mandate } : {}) } } : { name, arguments: args };
     const body = JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params });
     const response = await send(new Request(url, {
       method: "POST", redirect: "error", signal: AbortSignal.timeout(12_000),
