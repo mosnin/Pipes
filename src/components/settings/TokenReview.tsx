@@ -98,7 +98,7 @@ export function TokenReview({ token, now, stale, close, refresh }: {
         {state !== "revoked" && !busy && !stale && <HoldConfirm size="sm" label="Revoke" confirmedLabel="Revoked"
           question={"Revoke " + token.name + "? Clients lose access permanently."}
           onConfirm={() => change({ action: "revoke" })} />}
-        <Button disabled={busy} variant="ghost" onClick={close}>Close</Button>
+        <Button disabled={busy} variant="ghost" onClick={close}>Done</Button>
         {open && <Button variant="primary" disabled={busy} onClick={() => void change({ action: state === "paused" ? "resume" : "pause", revision })}>
           {state === "paused" ? "Resume token" : "Pause token"}
         </Button>}

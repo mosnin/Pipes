@@ -198,9 +198,9 @@ export const platform: Capability[] = [
   },
   {
     group: "Administration", id: "governance", title: "Policies and audit", guide: "audit",
-    description: "Set trust levels, per-token limits, workflow execution rules and stop switches. Inspect the activity history and review changes.",
+    description: "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
     boundary: "Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence.",
-    routes: [["Trust", "/settings/trust"], ["Execution rails", "/settings/rails"], ["Workflow rails", "/systems/{workflow}/rails"], ["Audit", "/settings/audit"]],
+    routes: [["Trust", "/settings/trust"], ["Client reviews", "/settings/tokens"], ["Execution rails", "/settings/rails"], ["Workflow rails", "/systems/{workflow}/rails"], ["Audit", "/settings/audit"]],
     next: ["fleet", "reviews", "access"], tools: [], skills: ["stay-inside-the-rails"]
   },
   {

@@ -18,6 +18,10 @@ The command returns 0 for a match, 1 for missing or different evidence, and 2 fo
 
 These signals do not establish delivery, ownership of an external service, entitlement to a plan, recoverability or worker health. Keep the target commit and separate evidence from a canary workspace with the report. Verify that both removed and active members get the expected result after a switch.
 
+## Before enabling audit signatures
+
+Keep a separate installation key for [signed activity](audit.md). Pin its public fingerprint in a separately controlled record, export a known grant decision and verify the file from an independent machine. Retain the result, request ID and key history. Key presence in the operator review proves configuration only. Repeat the test after each rotation.
+
 ## Before accepting sign-ins
 
 1. Inventory current users, plans, workspace IDs, worker grants, OAuth clients, service connections, triggers and in-flight work. Review who will gain access under the destination organization. Export a restorable backup and verify restore in an isolated environment. Drain or pause the old workers, invitations, account writes and timers. Review connections and secrets before importing into a different trust boundary.

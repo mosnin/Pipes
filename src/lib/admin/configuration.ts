@@ -3,6 +3,7 @@ import { MIN_SECRET_LENGTH } from "../admetos/cookies";
 import { admetosBusConfig } from "../admetos/bus";
 import { admetosConsumerConfig } from "../admetos/inbound";
 import { serverSecretFrom } from "../convex/serverSecret";
+import { auditSigner } from "../audit/signing";
 import { graphConfig } from "../cloud/aura";
 
 type Source = Record<string, string | undefined>;
@@ -68,6 +69,8 @@ export function configuration(source: Source) {
     "Use a scheduler credential of at least 16 random characters.", "Check schedules, safety limits and observation cleanup.");
   check("feature", "connections", "Connection vault", ["PIPES_ENCRYPTION_KEY", "PIPES_SESSION_SECRET"], keyLength("PIPES_ENCRYPTION_KEY") >= 32,
     "Use a dedicated encryption key. Migrate existing connections before changing it.", "Test a restricted connection without exporting its credentials.");
+  check("feature", "audit-signing", "Audit signing", ["FABRIC_AUDIT_SIGNING_KEY"], Boolean(auditSigner(source.FABRIC_AUDIT_SIGNING_KEY ?? "")),
+    "Configure a separate Ed25519 signing key for audit exports.", "Confirm the public fingerprint and verify a signed sample independently.");
   check("feature", "graph", "Neo4j work graph", ["NEO4J_URI", "NEO4J_DATABASE", "NEO4J_USERNAME", "NEO4J_PASSWORD", "FABRIC_GRAPH_KEY"], Boolean(graphConfig(source)),
     "Supply the Aura service, database, credentials and separate graph key.", "Check a synthetic projection and its removal.");
   check("feature", "assistant", "Editor assistant", ["OPENAI_API_KEY"], defined("OPENAI_API_KEY"),

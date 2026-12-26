@@ -35,7 +35,7 @@ for (const width of [1440, 390]) test("reviews deployment settings and exports t
   const raw = await readFile(await file.path(), "utf8");
   const report = JSON.parse(raw);
   expect(Object.keys(report).sort()).toEqual(["checkedAt", "checks", "installation", "version"]);
-  expect(report.checks).toHaveLength(13);
+  expect(report.checks).toHaveLength(14);
   expect(raw).not.toMatch(/@|https?:|workspaceId|secret|userId|endpoint|wks_|org_/i);
   expect(await page.getByRole("heading", { name: "Workspace connection" }).count()).toBe(1);
   const refresh = page.waitForResponse((r) => r.url().includes("/api/admin/release?"));
