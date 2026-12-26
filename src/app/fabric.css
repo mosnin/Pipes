@@ -1,14 +1,16 @@
 /* Shared Orbit and Fabric1 workspace geometry. */
 .fabric-shell, .fabric-side {
-  --row-height: 30px;
-  --sizing-gap: 10px;
+  --row-height: 34px;
+  --sizing-gap: 8px;
+  --workspace-motion: 130ms;
+  font-feature-settings: "cv11", "ss03";
   --work-line: var(--line-hairline);
   font-size: 13px;
-  letter-spacing: -.009em;
+  letter-spacing: -.014em;
   color: var(--text-primary);
   background: var(--surface-canvas);
 }
-.fabric-shell[data-density=comfortable], .fabric-shell[data-density=comfortable] .fabric-side { --row-height: 36px; --sizing-gap: 14px; }
+.fabric-shell[data-density=comfortable], .fabric-shell[data-density=comfortable] .fabric-side { --row-height: 40px; --sizing-gap: 13px; }
 .fabric-shell[data-motion=reduce] *, .fabric-shell[data-motion=reduce] *::before, .fabric-shell[data-motion=reduce] *::after {
   animation-duration: .01ms !important;
   animation-iteration-count: 1 !important;

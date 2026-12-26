@@ -5,7 +5,7 @@ import { importBundled } from "./stubs/bundle-contracts";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from "jose";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { admetosConfig, ADMETOS_BACKCHANNEL_PATH, ADMETOS_CALLBACK_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
+import { admetosConfig, gatewayBase, ADMETOS_BACKCHANNEL_PATH, ADMETOS_CALLBACK_PATH, isAdmetosEnabled } from "@/lib/admetos/config";
 import { openFlow, openSessionCookie, seal } from "@/lib/admetos/cookies";
 import { ACCOUNT_LINKED_ELSEWHERE, activeSession, admetosExternalId, applyMemberEvent, consumeLogoutToken, endSession, revoke, signIn } from "@/lib/admetos/core";
 import { backchannelLogout, completeSignIn, currentSession, safeRelativePath, startSignIn } from "@/lib/admetos/flow";
@@ -317,6 +317,14 @@ describe("sessions", () => {
 });
 
 describe("delegated MCP memberships", () => {
+  it("renders the hosted gateway or an explicit service address", () => {
+    expect(gatewayBase({})).toEqual("https://admetos.si/mcp");
+    expect(gatewayBase({ ADMETOS_MCP_BASE_URL: "https://mcp.admetos.org/" })).toEqual("https://mcp.admetos.org");
+    for (const v of ["https://a:b@example.test", "http://test.local", "https://test.local/?q=1"]) {
+      expect(() => gatewayBase({ ADMETOS_MCP_BASE_URL: v })).toThrow();
+    }
+  });
+
   it("needs a live known membership, honours role changes and rejects stale tokens", async () => {
     const db = emptyDb();
     const key = { issuer: ISSUER, orgId: ORG.id, subject: "sub_ada", version: 3 };
@@ -325,6 +333,7 @@ describe("delegated MCP memberships", () => {
     expect(db.users).toHaveLength(0);
     await callback(db, async (n) => ({ id_token: await idToken(n), access_token: await accessToken({ org: { ...ORG, membershipVersion: 3 } }) }));
     const userId = db.users[0].id;
+    expect(db.admetosSessions[0].orgSlug).toBe("acme");
     expect(await store.personWorkspace(key)).toEqual({ userId, workspaceId: db.workspaces[0].id, canWrite: true });
     for (const change of [{ issuer: "other" }, { subject: "other" }, { orgId: "other" }, { version: 2 }, { version: undefined }]) {
       expect(await store.personWorkspace({ ...key, ...change })).toBeNull();

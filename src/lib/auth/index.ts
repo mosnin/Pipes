@@ -24,6 +24,7 @@ export type AppUser = {
   name: string;
   /** The workspace this sign-in is for (the Admetos org), when the provider names one. */
   workspaceId?: string;
+  orgSlug?: string;
   /** The Better Auth session id. Absent only in demo mode. */
   sid?: string;
   /** Whether this session passed a second factor. */
@@ -137,7 +138,7 @@ class AdmetosAuthService implements AuthService {
     if (deps.status !== "ready") return null;
     const session = await admetosSession({ ...deps.value, cookie: (await cookies()).get(ADMETOS_SESSION_COOKIE)?.value });
     if (!session) return null;
-    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId, sid: session.id, sessionCreatedAt: new Date(session.createdAt).toISOString() };
+    return { externalId: session.externalId, email: session.email, emailVerified: session.emailVerified, name: session.name, workspaceId: session.workspaceId, orgSlug: session.orgSlug, sid: session.id, sessionCreatedAt: new Date(session.createdAt).toISOString() };
   }
 
   async requireUser() {

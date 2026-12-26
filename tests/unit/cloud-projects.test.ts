@@ -178,3 +178,58 @@ describe("system versions and project dispatch", () => {
     expect((await jobs.detail(person, id)).info).toMatchObject({ state: "completed", spent: 9 });
   });
 });
+
+describe("goal-directed composition", () => {
+  it("composes by value, never drops review, and confirms separately", async () => {
+    const { versions, publish } = world();
+    const child = await publish(plan);
+    const prior = { name: "Release", goal: "Verify the release", systems: [child.id], depth: 2, trials: 192, seed: 91 };
+    const designed = await versions.design(worker, prior);
+    const { id } = designed.version;
+    const v = await versions.version(person, id);
+    expect(v.sources).toEqual([child.id]);
+    expect(v.study?.inputs[0]).toMatchObject({ name: plan.name, tasks: 3 });
+    expect(v.study?.candidates).toHaveLength(3);
+    expect(v.plan.tasks.filter((t) => t.kind === "approval")).toHaveLength(2);
+    const external = v.plan.tasks.find((t) => t.effect === "external")!;
+    expect(v.plan.tasks.find((t) => external.needs.includes(t.id))?.kind).toBe("approval");
+    expect(v.state).toBe("draft");
+    const assessment = await versions.report(worker, designed.evaluation.id);
+    expect(assessment.report.seed).not.toEqual(prior.seed);
+    expect(assessment.report.trials).toEqual(192);
+    expect((await versions.design(worker, prior)).version.id).toBe(id);
+    await expect(versions.review(worker, id, "publish", assessment.id)).rejects.toMatchObject({ code: "not_allowed" });
+    await versions.review(person, child.id, "retire");
+    await expect(versions.design(worker, prior)).rejects.toThrow("published");
+    expect((await versions.version(person, id)).plan).toEqual(v.plan);
+  });
+
+  it("reuses a reviewed workflow revision without repinning it to the current draft", async () => {
+    const { versions, publish, runs } = world();
+    const v = await publish({ name: "Nested", goal: "Handle a refund",
+      tasks: [{ id: "run", kind: "workflow", workflowId: "sys", title: "Refund", failureRate: 0 }] });
+    const original = await versions.version(worker, v.id);
+    runs.snapshot = async () => { throw new Error("must not read live graph"); };
+    const composed = await versions.design(worker, { name: "Before release", goal: "Refund", systems: [v.id] });
+    const expanded = await versions.version(worker, composed.version.id);
+    expect(expanded.pins).toEqual(original.pins);
+    expect((await versions.pin(worker, expanded, "sys")).versionId).toBe(original.pins.sys);
+    await expect(versions.design({ ...worker, workspaceId: "another" }, { name: "x", goal: "x", systems: [v.id] })).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("keeps independent answers out of work packets and rejects invalid scheduling dependencies", async () => {
+    const { versions, jobs } = world();
+    const spec = { name: "Check", goal: "Check", checks: ["One","Two"], depth: 0, policy: { parallelism: 1, target: 0.6 } };
+    const { version, evaluation } = await versions.design(worker, spec);
+    await versions.review(person, version.id, "publish", evaluation.id);
+    const p = await jobs.start(worker, version.id, "", "check");
+    for (const id of ["scope", "check1"]) {
+      await jobs.execute(worker, p.id, { op: "claim", taskId: id }, "claim-" + id);
+      await jobs.execute(worker, p.id, { op: "report", taskId: id, attempt: 1, result: id + "-output", costMicros: 0, success: true }, "done-" + id);
+    }
+    const next = await jobs.execute(worker, p.id, { op: "claim", taskId: "check2" }, "next");
+    expect(next.work?.inputs).toEqual([{ id: "scope", output: "scope-output" }]);
+    expect(() => planOf({ ...plan, tasks: [{ id: "a", title: "A", waitOnly: ["b"] }] })).toThrow("barriers");
+    await expect(versions.design(worker, { ...spec, depth: 4 })).rejects.toThrow();
+  });
+});

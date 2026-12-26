@@ -83,13 +83,21 @@ export type Objective = typeof objectives[number];
 export type EvalOptions = { seed?: number; trials?: number; rounds?: number; objective?: Objective };
 
 /** Equal weight to fractional changes in cost and tail time, independent of currency or clock units. */
-function objectiveLoss(score: Score, objective: Objective): number {
+export function objectiveLoss(score: Score, objective: Objective): number {
   const cost = score.perSuccessMicros ?? Infinity;
   if (objective === "latency") return score.p95Ms;
   if (objective === "cost") return cost;
   if (objective === "reliability") return -score.passed;
   return Math.log1p(cost) + Math.log1p(score.p95Ms);
 }
+/** One fixed policy, for choosing graph structure. Never consumes the release test split. */
+export function screen(plan: Plan, seed: number, trials: number) {
+  const simulate = simulator(plan);
+  const random = seededUniform(seed);
+  const cases = Array.from({ length: trials }, () => scenario(Math.floor(random() * 0x100000000)));
+  return metrics(cases.map((input) => simulate(plan.policy, input)));
+}
+
 export type Evaluation = ReturnType<typeof evaluate>;
 
 export function evaluate(plan: Plan, options: EvalOptions = {}) {

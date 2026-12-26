@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
+import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
 import { overview, queue, recent } from "@/domain/cloud/overview";
@@ -65,9 +66,15 @@ export const CLOUD_TOOLS: McpTool[] = [
     "systems:read", { version, full: z.boolean().optional() }, async ({ version, full }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role }) => ({ id, title, kind, needs, role })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
+    }),
+  tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
+    "systems:write", challenge.shape, async (spec, { ctx, versions }) => {
+      const { version, evaluation, study } = await versions.design(ctx, spec);
+      return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
+        lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
   tool("draft_system", "Draft a system", "Create a version. Separate stages with -> and parallel tasks with +. Use @Role, workflow: ID, approve: or external:. For a DAG use tasks instead of steps. See compose-a-system.",
     "systems:write", {

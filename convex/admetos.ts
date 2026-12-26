@@ -29,7 +29,7 @@ function slugify(input: string) {
 }
 
 function toRow(doc) {
-  return doc ? { id: String(doc._id), issuer: doc.issuer, subject: doc.subject, sid: doc.sid, externalId: doc.externalId, email: doc.email, emailVerified: doc.emailVerified === true, name: doc.name, workspaceId: doc.workspaceId, expiresAt: doc.expiresAt, revokedAt: doc.revokedAt, createdAt: doc.createdAt } : null;
+  return doc ? { id: String(doc._id), issuer: doc.issuer, subject: doc.subject, sid: doc.sid, externalId: doc.externalId, email: doc.email, emailVerified: doc.emailVerified === true, name: doc.name, workspaceId: doc.workspaceId, ...(doc.orgSlug ? { orgSlug: doc.orgSlug } : {}), expiresAt: doc.expiresAt, revokedAt: doc.revokedAt, createdAt: doc.createdAt } : null;
 }
 
 function identityOf(row) {

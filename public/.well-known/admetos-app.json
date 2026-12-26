@@ -380,6 +380,10 @@
         "effect": "read"
       },
       {
+        "name": "design_system",
+        "effect": "write"
+      },
+      {
         "name": "draft_system",
         "effect": "write"
       },

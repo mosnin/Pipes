@@ -17,23 +17,23 @@ const LOOP: { title: string; mono: boolean; body: string }[] = [
   { title: "Repeat", mono: false, body: "Keep doing and completing steps until the run is completed. get_current_step picks a run back up after a break." }
 ];
 
-export function ConnectAgentView({ skills = [] }: { skills?: Array<{ name: string; description: string }> }): ReactNode {
+export function ConnectAgentView({ skills = [], base, org }: { base: string; org?: string; skills?: Array<{ name: string; description: string }> }): ReactNode {
   useIntro("agents");
   const origin = useOrigin();
   const mcpUrl = `${origin || "https://fabric1.si"}/api/mcp`;
-  const [slug, setSlug] = useState("");
+  const [slug, setSlug] = useState(org ?? "");
   const valid = /^[a-z][a-z0-9-]*[a-z0-9]$/.test(slug);
-  const gateway = "https://mcp.admetos.org/" + (valid ? slug : "{organization}");
+  const gateway = base + "/" + (valid ? encodeURIComponent(slug) : "{organization}");
 
   return (
     <SettingsShell
       title="Connect an agent"
       description="Give an agent access to design systems, run evaluations or claim individual tasks. Start with the narrowest scope it needs."
     >
-      <SettingsSection title="Admetos MCP" description="Install Fabric1 in your Admetos organization, then sign in to Fabric1 once to establish membership. Enter the slug from your organization URL.">
+      <SettingsSection title="Admetos MCP" description={org ? "This address follows the organization you selected in Accounts. Switch workspaces to change it." : "Install Fabric1 in your Admetos organization, then sign in to Fabric1 once to establish membership. Enter the slug from your organization URL."}>
         <div className="flex flex-col gap-3">
-          <Input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().trim())} maxLength={80}
-            aria-label="Organization slug" placeholder="Organization slug" autoComplete="off" aria-invalid={Boolean(slug) && !valid} />
+          {!org && <Input value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().trim())} maxLength={80}
+            aria-label="Organization slug" placeholder="Organization slug" autoComplete="off" aria-invalid={Boolean(slug) && !valid} />}
           {slug && !valid && <p className="t-caption text-ink-2">Use the slug only, with lowercase letters, numbers and internal hyphens.</p>}
           <CodeSnippet label="Organization gateway" code={gateway} />
           <p className="t-caption text-ink-2">

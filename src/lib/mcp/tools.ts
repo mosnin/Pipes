@@ -529,7 +529,7 @@ export function toolDescriptors() {
 const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
 const profiles: Record<string, Set<string>> = {
   worker: new Set(["project_queue", "work_project", "get_project", "get_current_step", "complete_step", "get_run", "get_skill"]),
-  designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "evaluate_system",
+  designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "design_system", "evaluate_system",
     "get_evaluation", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
 };
 

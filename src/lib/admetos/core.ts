@@ -53,6 +53,8 @@ export type SessionRow = {
   emailVerified: boolean;
   name: string;
   workspaceId: string;
+  /** Verified Accounts slug for displaying the organization gateway. Never an authorization key. */
+  orgSlug?: string;
   expiresAt: number;
   revokedAt: number | null;
   createdAt: number;
@@ -151,6 +153,7 @@ export async function signIn(repo: AdmetosRepo, input: SignInInput, now: number)
     emailVerified: input.emailVerified === true,
     name,
     workspaceId,
+    orgSlug: input.org.slug,
     expiresAt: input.expiresAt,
     revokedAt: null,
     createdAt: now

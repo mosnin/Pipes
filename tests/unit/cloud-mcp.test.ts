@@ -43,6 +43,9 @@ async function setup() {
 
 it("supports a bounded fleet cycle without granting delegated human decisions", async () => {
   const { repos, ctx, token, issue } = await setup();
+  const designed = await rpc(token, "design_system", { name: "Study", goal: "Evaluate release quality" });
+  expect(designed).toMatchObject({ structures: 3, state: "draft" });
+  expect((await rpc(token, "get_system", { version: designed.version, full: true })).study.candidates).toHaveLength(3);
   const draft = await rpc(token, "draft_system", { name: "Summarize", goal: "Compare sources", steps: "@Analyst Compare -> approve: Review" });
   const { version } = draft;
   const score = await rpc(token, "evaluate_system", { version, trials: 192, seed: 13 });

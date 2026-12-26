@@ -1,5 +1,7 @@
 "use client";
 
+import { inputsFor } from "@/domain/cloud/plan";
+
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
@@ -107,9 +109,9 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
     {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}
     {item.phase === "leased" && item.until && <small>{remaining ? "Lease expires in " + remaining + " s" : "Lease expired. Sync to recover."}</small>}
     {project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
-    {task.needs.length > 0 && <details open={state === "review"}>
-      <summary>Upstream results ({task.needs.length})</summary>
-      <div className="grid gap-3">{task.needs.map((key) => <div key={key}>
+    {inputsFor(task).length > 0 && <details open={state === "review"}>
+      <summary>Upstream results ({inputsFor(task).length})</summary>
+      <div className="grid gap-3">{inputsFor(task).map((key) => <div key={key}>
         <small>{plan.tasks.find((t) => t.id === key)?.title ?? key}</small>
         <p className="whitespace-pre-wrap">{project.work[key].result ?? "Awaiting result"}</p>
       </div>)}</div>

@@ -1,6 +1,7 @@
 import type { RequestBody } from "@/components/cloud/data";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
+import { compose } from "@/domain/cloud/synthesis";
 import { planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
 import { projectInfo, versionInfo, reportInfo, response, type Report, type Version } from "@/domain/cloud/records";
@@ -150,6 +151,14 @@ export function createSample() {
   }
   function write(body: RequestBody): unknown {
     switch (body.action) {
+      case "design": {
+        const proposal = compose(body.intent, (body.intent.systems ?? []).map(version));
+        const next = draft(proposal.plan);
+        next.sources = body.intent.systems;
+        next.study = proposal.study;
+        const grade = test(next.id, proposal.confirmation);
+        return { version: versionInfo(next), evaluation: reportInfo(grade), study: next.study };
+      }
       case "draft": return draft(body.plan, body.parent);
       case "evaluate": return test(body.version, body.options);
       case "review": return review(body.version, body.decision, body.report);

@@ -18,6 +18,7 @@ export function workGraph(data: Overview): WorkGraph {
   for (const v of data.versions) {
     const from = add("system", v.id, v.name, "/systems?version=" + v.id, v.state);
     if (v.parent) links.push({ from, to: "system:" + v.parent, relation: "derived from" });
+    for (const source of v.sources ?? []) links.push({ from, to: "system:" + source, relation: "uses" });
     for (const id of Object.keys(v.pins)) links.push({ from, to: "workflow:" + id, relation: "uses" });
   }
   for (const p of data.projects) {

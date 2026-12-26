@@ -14,6 +14,7 @@ import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
+import { challenge, compose, type Study } from "./synthesis";
 import { reportInfo, versionInfo, type Version, type Report } from "./records";
 export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
 export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
@@ -67,7 +68,15 @@ export function catalog({ repos, runs, now }: Runtime) {
   const version = (ctx: AppContext, id: string) => read<Version>(repos, ctx, RELEASE_KIND, id);
   const report = (ctx: AppContext, id: string) => read<Report>(repos, ctx, EVAL_KIND, id);
 
-  async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string }) {
+  async function pin(ctx: AppContext, workflowId: string, expected?: string) {
+    if (!expected) throw absent();
+    const stored = await read<Pin>(repos, ctx, PIN_KIND, await pinId(ctx.workspaceId, workflowId, expected));
+    if (stored.workflowId !== workflowId || stored.versionId !== expected || await snapshotVersionId(stored.snapshot) !== expected) throw absent();
+    return stored;
+  }
+
+  async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
+    origin?: { pins: Record<string, string>; sources?: string[]; study?: Study }) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -80,6 +89,13 @@ export function catalog({ repos, runs, now }: Runtime) {
     let totalBytes = 0;
     for (const workflowId of workflows) {
       if (!/^[A-Za-z0-9_-]{1,128}$/.test(workflowId) || Object.hasOwn(Object.prototype, workflowId)) throw absent();
+      if (origin && Object.hasOwn(origin.pins, workflowId)) {
+        const frozen = await pin(ctx, workflowId, origin.pins[workflowId]);
+        totalBytes += new TextEncoder().encode(JSON.stringify(frozen)).length;
+        if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
+        pins[workflowId] = frozen.versionId;
+        continue;
+      }
       const frozen = await runs.snapshot(workflowId).catch(() => null);
       if (!frozen || frozen.workspaceId !== ctx.workspaceId) throw absent();
       findStartNode(frozen.snapshot);
@@ -90,8 +106,10 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const id = await uniqueId("bp", [ctx.workspaceId, plan, pins]);
-    const value: Version = { id, plan, pins, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
+    const provenance = { ...(origin?.study ? { study: origin.study } : {}),
+      ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
+    const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
+    const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
       createdAt: now(), createdBy: ctx.actorId, rev: 0, state: "draft" };
     const committed = await repos.documents.commit({
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data: value, expectedRev: -1 },
@@ -120,13 +138,24 @@ export function catalog({ repos, runs, now }: Runtime) {
     return data;
   }
 
+  async function design(ctx: AppContext, intent: unknown) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const spec = parse(challenge, intent);
+    checkSharedText(spec);
+    const modules = await Promise.all((spec.systems ?? []).map((id) => version(ctx, id)));
+    const proposal = compose(spec, modules);
+    const next = await draft(ctx, { plan: proposal.plan }, { sources: spec.systems, pins: proposal.pins, study: proposal.study });
+    const assessment = await evaluateVersion(ctx, next.id, proposal.confirmation);
+    return { version: versionInfo(next), evaluation: reportInfo(assessment), study: proposal.study };
+  }
+
   async function refine(ctx: AppContext, evaluationId: string) {
     authorize(ctx, "workflows.edit", "systems:write");
     const run = await report(ctx, evaluationId);
     const original = await version(ctx, run.version);
     if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
     const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
-    const candidate = await draft(ctx, { plan, parent: original.id });
+    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources });
     if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
     const confirmation = await evaluateVersion(ctx, candidate.id, {
       seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1, objective: run.report.objective
@@ -162,15 +191,11 @@ export function catalog({ repos, runs, now }: Runtime) {
     return versionInfo(data);
   }
 
-  return { draft, evaluateVersion, refine, review,
+  return { draft, design, evaluateVersion, refine, review,
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
     async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },
     async pin(ctx: AppContext, release: Version, workflowId: string) {
-      const expected = release.pins[workflowId];
-      if (!expected) throw absent();
-      const pin = await read<Pin>(repos, ctx, PIN_KIND, await pinId(ctx.workspaceId, workflowId, expected));
-      if (pin.workflowId !== workflowId || pin.versionId !== expected || await snapshotVersionId(pin.snapshot) !== expected) throw absent();
-      return pin;
+      return pin(ctx, workflowId, release.pins[workflowId]);
     }
   };
 }

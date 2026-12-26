@@ -486,6 +486,7 @@ export default defineSchema({
     emailVerified: v.optional(v.boolean()),
     name: v.string(),
     workspaceId: v.string(),
+    orgSlug: v.optional(v.string()),
     expiresAt: v.number(),
     revokedAt: v.union(v.number(), v.null()),
     createdAt: v.number()

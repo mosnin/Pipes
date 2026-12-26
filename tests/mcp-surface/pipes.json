@@ -15,6 +15,7 @@
     "delete_model": {
       "destructiveHint": true
     },
+    "design_system": null,
     "draft_system": null,
     "edit_workflow_graph": {
       "destructiveHint": true
@@ -524,6 +525,121 @@
         "type": "object"
       },
       "name": "delete_model"
+    },
+    {
+      "description": "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "checks": {
+            "items": {
+              "maxLength": 240,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 12,
+            "minItems": 1,
+            "type": "array"
+          },
+          "depth": {
+            "default": 1,
+            "maximum": 3,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "goal": {
+            "maxLength": 1200,
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 100,
+            "minLength": 1,
+            "type": "string"
+          },
+          "objective": {
+            "default": "balanced",
+            "enum": [
+              "balanced",
+              "cost",
+              "latency",
+              "reliability"
+            ],
+            "type": "string"
+          },
+          "policy": {
+            "additionalProperties": false,
+            "properties": {
+              "attempts": {
+                "default": 2,
+                "maximum": 4,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "budgetMicros": {
+                "default": 1000000,
+                "maximum": 1000000000000,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "deadlineMs": {
+                "default": 3600000,
+                "maximum": 2592000000,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "parallelism": {
+                "default": 4,
+                "maximum": 32,
+                "minimum": 1,
+                "type": "integer"
+              },
+              "target": {
+                "default": 0.9,
+                "maximum": 1,
+                "minimum": 0,
+                "type": "number"
+              }
+            },
+            "type": "object"
+          },
+          "seed": {
+            "default": 20261226,
+            "maximum": 4294967295,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "systems": {
+            "items": {
+              "pattern": "^bp_[a-f0-9]{20,32}$",
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array"
+          },
+          "trials": {
+            "default": 192,
+            "maximum": 384,
+            "minimum": 48,
+            "type": "integer"
+          },
+          "workflows": {
+            "items": {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 6,
+            "type": "array"
+          }
+        },
+        "required": [
+          "goal",
+          "name"
+        ],
+        "type": "object"
+      },
+      "name": "design_system"
     },
     {
       "description": "Create a version. Separate stages with -> and parallel tasks with +. Use @Role, workflow: ID, approve: or external:. For a DAG use tasks instead of steps. See compose-a-system.",

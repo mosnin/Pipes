@@ -12,6 +12,8 @@ const taskSchema = z.strictObject({
   title: text(120),
   kind: z.enum(["agent", "workflow", "approval"]).default("agent"),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
+  /** A scheduling edge can delay a task without transferring a prior worker's answer. */
+  waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
   role: text(48).default("General"),
   instructions: text(2_000).optional(),
   doneWhen: text(500).optional(),
@@ -70,6 +72,9 @@ export function planOf(raw: unknown): Plan {
     if ((task.kind === "workflow") !== Boolean(task.workflowId)) invalid("Only workflow tasks must name a workflowId.");
     if (task.kind === "approval" && task.effect !== "read") invalid("Approval tasks record a decision only.");
     if (new Set(task.needs).size !== task.needs.length) invalid(`Duplicate dependency at ${task.id}.`);
+    if (task.waitOnly?.some((id) => !task.needs.includes(id)) || new Set(task.waitOnly).size !== (task.waitOnly?.length ?? 0)) {
+      invalid("Scheduling barriers must be distinct dependencies.");
+    }
     active.add(task.id);
     for (const id of task.needs) {
       const source = byId.get(id);
@@ -86,6 +91,10 @@ export function planOf(raw: unknown): Plan {
   }
   if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
   return { ...plan, tasks: ordered };
+}
+
+export function inputsFor(task: Task) {
+  return task.needs.filter((id) => !task.waitOnly?.includes(id));
 }
 
 export function dependents(plan: Plan) {

@@ -10,6 +10,7 @@ import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord } from "./data";
 import { Composer } from "./composer";
+import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
@@ -24,6 +25,7 @@ export function SystemsView() {
   if (!data) return <Loading error={overview.error} retry={overview.mutate} />;
   if (id && !version.data) return <Loading error={version.error} retry={version.mutate} />;
   const edit = canEdit(data.workspace.role);
+  if (edit && params.has("design")) return <Designer data={data} />;
   if (edit && (params.has("from") || params.has("new") || params.has("workflow") || (!data.versions.length && !id && !params.has("library")))) {
     return <Composer key={params.toString()} from={version.data} data={data} workflow={params.get("workflow") ?? undefined} />;
   }
@@ -33,6 +35,7 @@ export function SystemsView() {
   return <>
     <CloudTitle title="Systems" subline="Versioned plans for people, agents and workflows.">
       <Jump href="/map">Graph of work</Jump>
+      {edit && <Jump href="/systems?design=1">Build from goal</Jump>}
       {edit && <Jump primary href="/systems?new=1"><Add />New system</Jump>}
     </CloudTitle>
     <div className="cloud-bar">
@@ -130,6 +133,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
                 <td>{r.passed}/{r.trials}</td><td>{percent(r.lower)}</td><td><State value={r.lower >= plan.policy.target && r.passed ? "review" : "hold"} /></td></tr>)}</tbody>
             </table></div>}
         </Section>
+        {value.study && <StructureStudy study={value.study} />}
         {Object.keys(value.pins).length > 0 && <Section title="Pinned workflows">
           {Object.entries(value.pins).map(([key, hash]) => <div className="cloud-bar" key={key}>
             <CloudLink className="ref" href={"/systems/" + key}>{data.workflows.find((w) => w.id === key)?.name ?? key}</CloudLink>

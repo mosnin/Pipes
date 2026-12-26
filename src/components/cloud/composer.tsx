@@ -29,7 +29,7 @@ function NumberField({ label, value, change, min = 0, max, step = 1 }: {
     }} /></InputGroup>;
 }
 
-function Limits({ policy, change }: { policy: Policy; change: (patch: Partial<Policy>) => void }) {
+export function Limits({ policy, change }: { policy: Policy; change: (patch: Partial<Policy>) => void }) {
   return <>
     <h3>Execution limits</h3>
     <div className="cloud-duo">
@@ -88,8 +88,9 @@ function TaskEditor({ plan, task, workflows, patch, remove, close }: {
       <legend className="cloud-legend mb-2">Depends on</legend>
       {choices.map((t) => <label key={t.id}>
         <Input density="compact" type="checkbox" checked={task.needs.includes(t.id)}
-          onChange={(event) => patch({ needs: event.target.checked ? [...task.needs, t.id] : task.needs.filter((v) => v !== t.id) })} />
-        <span>{t.title}</span>
+          onChange={(event) => patch({ needs: event.target.checked ? [...task.needs, t.id] : task.needs.filter((v) => v !== t.id),
+            waitOnly: task.waitOnly?.filter((v) => v !== t.id) })} />
+        <span>{t.title}{task.waitOnly?.includes(t.id) && <small> / Wait only</small>}</span>
       </label>)}
     </fieldset>}
     <details>
@@ -142,7 +143,11 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
   };
   const remove = () => {
     if (!task) return;
-    const tasks = plan.tasks.filter((t) => t.id !== choice).map((t) => ({ ...t, needs: [...new Set(t.needs.flatMap((id) => id === choice ? task.needs : [id]))] }));
+    const tasks = plan.tasks.filter((t) => t.id !== choice).map((t) => {
+      const needs = [...new Set(t.needs.flatMap((id) => id === choice ? task.needs : [id]))];
+      const barriers = new Set([...(t.waitOnly ?? []), ...(t.waitOnly?.includes(choice) ? task.needs : [])]);
+      return { ...t, needs, ...(barriers.size ? { waitOnly: needs.filter((id) => barriers.has(id)) } : {}) };
+    });
     setPlan({ ...plan, tasks });
     setChoice("");
   };
@@ -161,6 +166,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
   return <>
     <CloudTitle title={from ? "New version" : "New system"} subline={from ? "Based on " + from.plan.name + " / " + short(from.id) : "Combine tasks, approvals and saved workflows into a reusable plan."}>
       <Jump href={from ? "/systems?version=" + from.id : "/systems?library=1"}>Cancel</Jump>
+      <Jump href="/systems?design=1">Build from goal</Jump>
       <Action primary disabled={mode !== "visual" || !!busy || !actual.value} onClick={save}>{busy ? "Saving…" : "Save version"}</Action>
     </CloudTitle>
     <div className="cloud-bar">

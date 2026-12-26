@@ -55,7 +55,7 @@ function Fleet({ data }: { data: Overview }) {
     <div className="cloud-panel">
       <h2>Assign work</h2>
       <p>Set a role and instructions for each task. Workers claim one lease at a time and return a result before the lease expires.</p>
-      <Jump href="/systems?new=1">Design a system</Jump>
+      <Jump href="/systems?design=1">Build from goal</Jump>
       {!guest && <Jump href="/settings/agents">Connect through Admetos MCP</Jump>}
       <h2>Approval boundaries</h2>
       <p>People publish versions and resolve uncertain actions. Leaving an approval pending holds its dependent tasks.</p>

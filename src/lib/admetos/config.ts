@@ -70,3 +70,14 @@ export function requiresAdmetos(source: EnvSource = process.env): boolean {
 export function isAdmetosEnabled(source: EnvSource = process.env): boolean {
   return admetosConfig(source) !== null;
 }
+
+/** Public client endpoint. Accounts and standalone gateway deployments can have different origins. */
+export function gatewayBase(source: EnvSource = process.env): string {
+  const explicit = source.ADMETOS_MCP_BASE_URL?.trim();
+  if (!explicit) return "https://admetos.si/mcp";
+  const url = new URL(explicit);
+  if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash) {
+    throw new Error("ADMETOS_MCP_BASE_URL must be an HTTPS endpoint without credentials, query or fragment.");
+  }
+  return url.href.replace(/\/+$/, "");
+}

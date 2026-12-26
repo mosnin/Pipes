@@ -80,7 +80,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           const now = new Date().toISOString();
           const writes = await auth.repositories.rateLimits.consume({ bucket: `mcp:w:${auth.ctx.actorId}`, windowSeconds: 60, limit: limits.writesPerMinute, now });
           if (!writes.allowed) throw new ProtocolError("RATE_LIMITED", `This token reached its limit of ${limits.writesPerMinute} run changes a minute. Try again in ${writes.retryAfterSeconds}s.`, 429);
-          if (tool.name === "evaluate_system" || tool.name === "refine_system") {
+          if (tool.name === "design_system" || tool.name === "evaluate_system" || tool.name === "refine_system") {
             const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now });
             if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429);
           }

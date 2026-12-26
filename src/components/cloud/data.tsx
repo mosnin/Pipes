@@ -7,6 +7,7 @@ import useSWR, { useSWRConfig } from "swr";
 import type { Version, Report, VersionInfo, ReportInfo } from "@/domain/cloud/catalog";
 import type { ProjectInfo, projects } from "@/domain/cloud/projects";
 import type { PlanInput } from "@/domain/cloud/plan";
+import type { Goal, Study } from "@/domain/cloud/synthesis";
 import type { EvalOptions } from "@/domain/cloud/evaluation";
 import type { Command } from "@/domain/cloud/runtime";
 import type { Overview } from "@/domain/cloud/overview";
@@ -19,6 +20,7 @@ import { callApi } from "@/components/runs/run-format";
 
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
+  design: [ { intent: Goal }, { version: VersionInfo; evaluation: ReportInfo; study: Study } ];
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
   review: [ { version: string; decision: "publish" | "retire"; report?: string }, VersionInfo ];
