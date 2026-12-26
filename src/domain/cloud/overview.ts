@@ -1,0 +1,78 @@
+import type { Loop } from "@/domain/loops/types";
+import { LOOP_KIND } from "@/domain/loops/service";
+import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
+import type { WorkflowRun } from "@/domain/runs/types";
+import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { authorize, type ReportInfo, type VersionInfo } from "./catalog";
+import { PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY } from "./kinds";
+import type { ProjectInfo } from "./projects";
+
+export async function recent<T>(repos: RepositorySet, ctx: AppContext, kind: string, limit: number) {
+  const { documents } = repos;
+  const rows = documents.recent
+    ? await documents.recent<T>(kind, ctx.workspaceId, limit)
+    : (await documents.list<T>(kind, { workspaceId: ctx.workspaceId })).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+  return rows.filter((d) => d.workspaceId === ctx.workspaceId).slice(0, limit);
+}
+
+/** Bounded projections for the workspace. Old run journals stay available through Runs. */
+export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80) {
+  authorize(ctx);
+  authorize(ctx, "workflows.view", "runs:read");
+  const size = Math.min(150, Math.max(1, limit));
+  const [versions, projects, reports, summaries, systems, loops] = await Promise.all([
+    recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, size),
+    recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, size),
+    recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, size),
+    recent<LiveRun>(repos, ctx, RUN_SUMMARY, size),
+    repos.systems.list(ctx.workspaceId),
+    recent<Loop>(repos, ctx, LOOP_KIND, size)
+  ]);
+  // A bounded bridge for stores that predate run projections.
+  const runs = summaries.length ? summaries.map((s) => s.data)
+    : (await recent<WorkflowRun>(repos, ctx, RUN_KIND, Math.min(size, 10))).map((r) => runSummaryRow(r.data, r.updatedAt).data);
+  return {
+    workspace: { id: ctx.workspaceId, name: ctx.workspaceName ?? "Workspace", role: ctx.role, plan: ctx.plan },
+    window: size,
+    versions: versions.map((r) => r.data),
+    reports: reports.map((r) => r.data),
+    projects: projects.map((r) => r.data),
+    runs,
+    workflows: systems.filter((s) => s.workspaceId === ctx.workspaceId && !s.archivedAt).map(({ id, name, updatedAt }) => ({ id, name, updatedAt })),
+    loops: loops.map(({ data: { id, name, systemId, objective, state, versionCount, updatedAt } }) => ({ id, name, systemId, objective, state, versionCount, updatedAt }))
+  };
+}
+export type Overview = Awaited<ReturnType<typeof overview>>;
+
+export type Activity = { id: string; at: number; title: string; detail: string; href: string; topic: "review" | "issue" | "completed" | "progress" };
+export async function activity(repos: RepositorySet, ctx: AppContext, limit = 30): Promise<Activity[]> {
+  authorize(ctx);
+  authorize(ctx, "workflows.view", "runs:read");
+  const [projects, runs, evaluations, versions] = await Promise.all([
+    recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, limit),
+    recent<LiveRun>(repos, ctx, RUN_SUMMARY, limit),
+    recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, limit),
+    recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, limit)
+  ]);
+  const rows: Activity[] = [
+    ...projects.map(({ data: p }): Activity => ({
+      id: p.id + "." + p.rev, title: p.name, href: "/projects/" + p.id, at: p.updatedAt,
+      topic: p.state === "failed" || p.uncertain.length ? "issue" : p.state === "completed" ? "completed" : p.reviews.length && p.state === "running" ? "review" : "progress",
+      detail: p.uncertain.length ? "Check an unresolved action" : p.reviews.length && p.state === "running" ? "Review a project task" : `Project ${p.state} · ${p.completed} of ${p.total} tasks`
+    })),
+    ...runs.map(({ data: r }): Activity => ({
+      id: r.id + "." + r.rev, at: Date.parse(r.updatedAt), title: r.systemName, href: "/runs/" + r.id,
+      topic: r.status === "failed" ? "issue" : r.status === "waiting_approval" ? "review" : r.status === "completed" ? "completed" : "progress",
+      detail: r.status === "waiting_approval" ? "Approval needed" : `Run ${r.status} · ${r.stepCount} steps`
+    })),
+    ...evaluations.map(({ data: e }): Activity => ({
+      id: e.id, at: e.createdAt, title: "System evaluation", detail: `${e.passed} of ${e.trials} simulations passed`,
+      topic: e.verdict === "hold" ? "issue" : "completed", href: "/evaluations?report=" + e.id
+    })),
+    ...versions.map(({ data: v }): Activity => ({
+      id: v.id + "." + v.rev, at: v.reviewedAt ?? v.createdAt, title: v.name, detail: v.state === "draft" ? "Draft created" : "System " + v.state,
+      topic: "progress", href: "/systems?version=" + v.id
+    }))
+  ];
+  return rows.sort((a, b) => b.at - a.at || a.id.localeCompare(b.id)).slice(0, limit);
+}

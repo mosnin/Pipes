@@ -1,0 +1,142 @@
+import { pairedDifference, seededUniform, wilson } from "@/domain/evals/estimators";
+import { attemptsFor, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
+
+type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
+type Trial = Scenario & { elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
+type Settings = Pick<Policy, "parallelism" | "attempts">;
+
+/** A task and attempt see identical environment draws in both policies, irrespective of queue order. */
+function scenario(seed: number): Scenario {
+  const u = seededUniform(seed)();
+  return { seed, profile: u < 0.1 ? "outage" : u < 0.3 ? "slow" : "normal" };
+}
+
+function simulator(plan: Plan) {
+  const children = dependents(plan);
+  const priorities = rankTasks(plan);
+  const index = new Map(plan.tasks.map((task, i) => [task.id, i]));
+  const order = (a: Task, b: Task) => priorities.get(b.id)! - priorities.get(a.id)! || index.get(a.id)! - index.get(b.id)!;
+  type Active = { task: Task; end: number; failed: boolean };
+
+  return (settings: Settings, input: Scenario): Trial => {
+    const policy = { ...plan.policy, ...settings };
+    const pending = plan.tasks.map((t) => t.needs.length);
+    const tries = plan.tasks.map(() => 0);
+    const ready = plan.tasks.filter((t) => !t.needs.length).sort(order);
+    const active: Active[] = [];
+    let elapsedMs = 0;
+    let costMicros = 0;
+    let attempts = 0;
+    const result = (reason: Trial["reason"], task?: string): Trial => ({ ...input, reason, elapsedMs, costMicros, attempts, ...(task ? { task } : {}) });
+    while (ready.length || active.length) {
+      while (ready.length && active.length < policy.parallelism) {
+        const task = ready.shift()!;
+        const i = index.get(task.id)!;
+        const attempt = ++tries[i];
+        if (costMicros + task.costMicros > policy.budgetMicros) return result("budget", task.id);
+        costMicros += task.costMicros;
+        attempts++;
+        const draw = seededUniform(input.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(attempt, 0x85ebca6b));
+        const failure = task.failureRate * (input.profile === "outage" ? 2.5 : 1);
+        const duration = Math.ceil(task.durationMs * (0.75 + draw() * 0.5) * (input.profile === "slow" ? 2 : 1));
+        active.push({ task, end: elapsedMs + duration, failed: draw() < failure });
+      }
+      active.sort((a, b) => b.end - a.end);
+      const next = active.pop()!;
+      elapsedMs = Math.min(next.end, policy.deadlineMs);
+      if (next.end > policy.deadlineMs) return result("deadline", next.task.id);
+      if (next.failed) {
+        if (tries[index.get(next.task.id)!] >= attemptsFor(next.task, policy)) return result("failure", next.task.id);
+        ready.push(next.task);
+      } else {
+        for (const child of children.get(next.task.id)!) if (--pending[index.get(child.id)!] === 0) ready.push(child);
+      }
+      ready.sort(order);
+    }
+    return result("passed");
+  };
+}
+
+function metrics(rows: Trial[]) {
+  const n = rows.length;
+  const passed = rows.filter((t) => t.reason === "passed").length;
+  const p95 = [...rows].sort((a, b) => a.elapsedMs - b.elapsedMs)[Math.ceil(n * 0.95) - 1];
+  const sum = (field: "costMicros" | "attempts") => rows.reduce((a, r) => a + r[field], 0);
+  const cost = sum("costMicros");
+  const failures: Record<string, number> = {};
+  for (const row of rows) if (row.reason !== "passed") {
+    const reason = row.reason + "/" + row.task;
+    failures[reason] = (failures[reason] ?? 0) + 1;
+  }
+  return {
+    samples: n, passed, interval: wilson(passed, n), p95Ms: p95.elapsedMs, meanCostMicros: Math.round(cost / n),
+    perSuccessMicros: passed ? Math.round(cost / passed) : null, attempts: sum("attempts"), failures,
+    // All three draws must pass. Non-overlapping triplets, no mixing with historical user outcomes.
+    passThree: rows.filter((_, i) => i % 3 === 0 && i + 2 < n && rows.slice(i, i + 3).every((r) => r.reason === "passed")).length / Math.floor(n / 3)
+  };
+}
+
+type Score = ReturnType<typeof metrics>;
+export type EvalOptions = { seed?: number; trials?: number; rounds?: number };
+export type Evaluation = ReturnType<typeof evaluate>;
+
+export function evaluate(plan: Plan, options: EvalOptions = {}) {
+  const seed = (options.seed ?? 20261226) >>> 0;
+  const trials = Math.min(512, Math.max(24, Math.trunc(options.trials ?? 96)));
+  const rounds = Math.min(16, Math.max(1, Math.trunc(options.rounds ?? 8)));
+  const random = seededUniform(seed);
+  const samples = () => Array.from({ length: trials }, () => scenario(Math.floor(random() * 0x100000000)));
+  const training = samples();
+  const holdout = samples();
+  const simulate = simulator(plan);
+  const baseline = { parallelism: plan.policy.parallelism, attempts: plan.policy.attempts };
+  const run = (settings: Settings, cases: Scenario[]) => cases.map((c) => simulate(settings, c));
+  const history: { settings: Settings; score: Score; parent: number | null }[] = [];
+  const meets = (score: Score) => score.interval.lower >= plan.policy.target;
+  // Failing policies compete on reliability. Once above target prefer cheaper successful outcomes.
+  const compare = (a: typeof history[number], b: typeof history[number]) => {
+    if (meets(a.score) !== meets(b.score)) return meets(a.score) ? -1 : 1;
+    if (!meets(a.score) && a.score.passed !== b.score.passed) return b.score.passed - a.score.passed;
+    return (a.score.perSuccessMicros ?? Infinity) - (b.score.perSuccessMicros ?? Infinity) ||
+      a.score.p95Ms - b.score.p95Ms || a.settings.parallelism - b.settings.parallelism || a.settings.attempts - b.settings.attempts;
+  };
+  const queued = new Set<string>();
+  const queue: { settings: Settings; parent: number | null }[] = [];
+  function propose(parallelism: number, attempts: number, parent: number | null) {
+    const key = parallelism + "/" + attempts;
+    if (queued.has(key) || parallelism < 1 || parallelism > baseline.parallelism || attempts < 1 || attempts > baseline.attempts) return;
+    queued.add(key);
+    queue.push({ settings: { parallelism, attempts }, parent });
+  }
+  propose(baseline.parallelism, baseline.attempts, null);
+  for (let i = 0; i < rounds && queue.length; i++) {
+    const next = queue.shift()!;
+    history.push({ ...next, score: metrics(run(next.settings, training)) });
+    const best = [...history].sort(compare)[0];
+    const parent = history.indexOf(best);
+    const { parallelism: width, attempts } = best.settings;
+    propose(Math.ceil(width / 2), attempts, parent);
+    propose(width, attempts - 1, parent);
+    propose(width - 1, attempts, parent);
+    propose(width + 1, attempts, parent);
+    propose(1, 1, parent);
+  }
+  const winner = [...history].sort(compare)[0];
+  const control = run(baseline, holdout);
+  const candidate = run(winner.settings, holdout);
+  const summary = metrics(candidate);
+  const differences = candidate.map((row, i) => Number(row.reason === "passed") - Number(control[i].reason === "passed"));
+  const regressions = differences.filter((d) => d < 0).length;
+  const verdict = meets(summary) && !regressions ? "review" : "hold";
+  const examples = candidate.flatMap((row, i) => row.reason === "passed" && !differences[i] ? [] : [{ ...row, control: control[i].reason, delta: differences[i] }])
+    .sort((a, b) => a.delta - b.delta).slice(0, 8);
+  return {
+    kind: "simulation" as const, model: "fabric-scheduler-v1", seed, trials, baseline, history,
+    selected: winner.settings, control: metrics(control), candidate: summary, delta: pairedDifference(differences),
+    gains: differences.filter((d) => d > 0).length, regressions, verdict, examples,
+    profiles: (["normal", "slow", "outage"] as const).map((profile) => {
+      const group = candidate.filter((row) => row.profile === profile);
+      return { profile, samples: group.length, passed: group.filter((row) => row.reason === "passed").length };
+    })
+  };
+}

@@ -200,6 +200,8 @@ export interface DocumentsRepository {
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;
   /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */
   list<T>(kind: string, filter: DocumentListScope): Promise<StoredDocument<T>[]>;
+  /** Bounded, newest-first indexed lookup for activity feeds. */
+  recent?<T>(kind: string, workspaceId: string, limit: number): Promise<StoredDocument<T>[]>;
   remove(kind: string, id: string): Promise<void>;
   /**
    * Conditional write, all or nothing: `put` lands only if the stored
@@ -215,6 +217,8 @@ export interface DocumentsRepository {
      * when the bus is configured and the put's workspace mirrors an Admetos org).
      */
     events?: RecordChange[];
+    /** The parent must still be at the observed revision when this child commits. */
+    guard?: { kind: string; id: string; expectedRev: number };
   }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
 }
 

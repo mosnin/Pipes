@@ -33,7 +33,30 @@ export const put = mutation({
   }
 });
 
-/** One workspace's documents of a kind, or every workspace's when the caller says `allWorkspaces` (system jobs). */
+/** Subscription fingerprint only. The app server reauthorizes each subsequent data read. */
+export const cloudHead = query({
+  args: { workspaceId: v.string() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary"].map(async (kind) => {
+      const row = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
+        q.eq("kind", kind).eq("workspaceId", workspaceId)).order("desc").first();
+      return row ? [row.docId, row.data.rev ?? 0, row.updatedAt] : null;
+    }));
+  }
+});
+
+export const recent = query({
+  args: { kind: v.string(), workspaceId: v.string(), limit: v.number() },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const count = Math.min(250, Math.max(1, Math.trunc(args.limit)));
+    const rows = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
+      q.eq("kind", args.kind).eq("workspaceId", workspaceId)).order("desc").take(count);
+    return rows.map(shape);
+  }
+});
+
 export const list = query({
   args: { kind: v.string(), workspaceId: v.optional(v.string()), allWorkspaces: v.optional(v.literal(true)), refId: v.optional(v.string()) },
   handler: async (ctx, args) => {
@@ -62,12 +85,16 @@ export const remove = mutation({
  */
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
 export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())) },
+  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())), guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number() })) },
   handler: async (ctx, args) => {
     const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
     const existing = await find(args.put.kind, args.put.id);
     const currentRev = existing ? Number(existing.data?.rev ?? 0) : -1;
     if (currentRev !== args.put.expectedRev) return { ok: false, currentRev };
+    if (args.guard) {
+      const parent = await find(args.guard.kind, args.guard.id);
+      if (!parent || parent.workspaceId !== args.put.workspaceId || parent.data?.rev !== args.guard.expectedRev) return { ok: false, currentRev };
+    }
     const ts = now();
     const { expectedRev, ...put } = args.put;
     const docs = [put, ...(args.inserts ?? [])];

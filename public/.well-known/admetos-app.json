@@ -39,6 +39,26 @@
   "events": {
     "publishes": [
       {
+        "type": "com.admetos.pipes.blueprint.published",
+        "description": "An operator approved a reusable system version"
+      },
+      {
+        "type": "com.admetos.pipes.blueprint.retired",
+        "description": "An operator retired a reusable system version"
+      },
+      {
+        "type": "com.admetos.pipes.project.changed",
+        "description": "Project state, capacity and aggregate cost changed"
+      },
+      {
+        "type": "com.admetos.pipes.evaluation.recorded",
+        "description": "A simulation recorded a paired comparison on reserved cases"
+      },
+      {
+        "type": "com.admetos.pipes.run.changed",
+        "description": "Workflow run progress, duration and reported costs changed"
+      },
+      {
         "type": "com.admetos.pipes.system.created",
         "description": "A system was created"
       },
@@ -107,6 +127,24 @@
     ]
   },
   "objects": [
+    {
+      "kind": "blueprint",
+      "is": "document",
+      "url": "https://fabric1.si/systems?version={id}",
+      "description": "An immutable reusable system plan"
+    },
+    {
+      "kind": "project",
+      "is": "run",
+      "url": "https://fabric1.si/projects/{id}",
+      "description": "A project running a reviewed system version"
+    },
+    {
+      "kind": "evaluation",
+      "is": "run",
+      "url": "https://fabric1.si/evaluations?report={id}",
+      "description": "A bounded, simulated system evaluation"
+    },
     {
       "kind": "system",
       "is": "document",

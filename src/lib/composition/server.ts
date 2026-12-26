@@ -21,7 +21,7 @@ export type PolicyBlock = "domain" | "two_step";
  * once: someone outside the allowed email domains, or without two-step
  * sign-in where it is required, is sent to /security-check instead.
  */
-export const getServerApp = cache(async function getServerApp(options: { skipPolicy?: boolean } = {}) {
+export const getServerApp = cache(async function getServerApp(options: { skipPolicy?: boolean; passive?: boolean } = {}) {
   const runtime = resolveRuntimeMode();
   const api = (await headers()).get(API_SURFACE_HEADER) === "api";
   const auth = getAuthService();
@@ -66,7 +66,8 @@ export const getServerApp = cache(async function getServerApp(options: { skipPol
     redirect(`/security-check?reason=${blocked}`);
   }
 
-  if (activityId && (!activity || Date.now() - Date.parse(activity.data.seen) >= 60_000)) {
+  const passive = options.passive || (api && (await headers()).get("x-fabric-passive") === "1");
+  if (!passive && activityId && (!activity || Date.now() - Date.parse(activity.data.seen) >= 60_000)) {
     await repositories.documents.put({ kind: "session_activity", id: activityId, workspaceId: ctx.workspaceId, data: { seen: new Date().toISOString() } });
   }
   const plan = await repositories.entitlements.getPlan(ctx.workspaceId);

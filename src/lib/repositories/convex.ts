@@ -84,6 +84,9 @@ export function createConvexRepositories(): RepositorySet {
       async list(kind, filter) {
         return (await getConvexHttpClient().query(api.documents.list, { kind, ...filter })) as any;
       },
+      async recent(kind, workspaceId, limit) {
+        return await getConvexHttpClient().query(api.documents.recent, { kind, workspaceId, limit }) as never;
+      },
       async remove(kind, id) {
         await getConvexHttpClient().mutation(api.documents.remove, { kind, id });
       },

@@ -54,6 +54,9 @@ export function gateComplete(run: WorkflowRun, input: CompleteInput, switches: K
   }
 
   const cost = input.costMicros && input.costMicros > 0 ? Math.round(input.costMicros) : 0;
+  if (run.project && (run.costMicros ?? 0) + cost > run.project.maxCostMicros) {
+    return { allow: false, code: "budget_cost", message: "This step would exceed its project reservation." };
+  }
   if (spec?.maxCostMicros !== undefined && cost > spec.maxCostMicros) {
     return { allow: false, code: "budget_cost", message: `This step reported ${cost} micro-dollars, over its limit of ${spec.maxCostMicros}.` };
   }

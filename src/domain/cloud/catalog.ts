@@ -1,0 +1,191 @@
+import { z } from "zod";
+import { looksSecret } from "@/domain/memory/service";
+import { assertCan, type Permission } from "@/domain/permissions";
+import { findStartNode, RunError } from "@/domain/runs/engine";
+import type { RunService } from "@/domain/runs/service";
+import type { WorkflowSnapshot } from "@/domain/runs/types";
+import { canonicalJson, sha256Hex, snapshotVersionId } from "@/domain/runs/version";
+import { drainSoon } from "@/lib/admetos/events";
+import { objectUrn } from "@/lib/admetos/events-contract";
+import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
+import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { evaluate, type Evaluation } from "./evaluation";
+import { evaluationEvent } from "./events";
+import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
+import { invalid, linePlan, parse, planOf, policySchema, type Plan } from "./plan";
+
+export type Version = {
+  id: string; plan: Plan; pins: Record<string, string>; parent?: string;
+  state: "draft" | "published" | "retired"; rev: number;
+  createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
+};
+export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
+export type VersionInfo = Omit<Version, "plan"> & { name: string; goal: string; count: number; policy: Plan["policy"] };
+export type ReportInfo = Omit<Report, "report"> & { trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
+export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
+export type Pin = { workflowId: string; versionId: string; snapshot: WorkflowSnapshot };
+
+const briefSchema = z.strictObject({
+  name: z.string().trim().min(1).max(100), goal: z.string().trim().min(1).max(1200),
+  steps: z.string().max(24000).optional(), policy: policySchema.partial().optional()
+});
+const settingsSchema = z.strictObject({
+  seed: z.number().int().min(0).max(0xffffffff).optional(),
+  trials: z.number().int().min(24).max(512).optional(), rounds: z.number().int().min(1).max(16).optional()
+});
+
+/** Shared work packets and summaries must never become a credential store. */
+export function checkSharedText(value: unknown) {
+  const encoded = JSON.stringify(value);
+  if (looksSecret(encoded) || /(?:^|[^\w])(?:NEO4J_PASSWORD|ADMETOS_CLIENT_SECRET|PIPES_CONVEX_SERVER_KEY|CLOUDFLARE_API_TOKEN|OPENAI_API_KEY)\s*[=:]\s*\S+/i.test(encoded)) {
+    throw new RunError("looks_secret", "Use a connection for credentials. Keep only its reference in shared work.");
+  }
+  if (new TextEncoder().encode(encoded).length > 245_760) invalid("Split this request into smaller systems.");
+}
+
+export const absent = () => new RunError("not_found", "This record is unavailable in the current workspace.");
+export const conflict = (message: string) => new RunError("conflict", message);
+export const uniqueId = async (prefix: string, parts: unknown) => prefix + "_" + (await sha256Hex(canonicalJson(parts))).slice(0, 32);
+export const pinId = (workspace: string, workflow: string, version: string) => uniqueId("pin", [workspace, workflow, version]);
+export function authorize(ctx: AppContext, permission: Permission = "workflows.view", capability: AgentCapability = "systems:read") {
+  assertCan(ctx, permission);
+  if (ctx.systemScope || (ctx.actorType === "agent" && !hasCapability(ctx.capabilities, capability))) {
+    throw new RunError("not_allowed", "This operation needs a workspace grant with " + capability + ".");
+  }
+}
+
+export async function record(repos: RepositorySet, ctx: AppContext, targetType: string, targetId: string, action: string) {
+  void drainSoon();
+  // The transition journal and bus change already committed. An unavailable secondary index cannot replay a command.
+  await repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId,
+    action, targetType, targetId, outcome: "success" }).catch(() => undefined);
+}
+
+export async function read<T>(repo: RepositorySet, ctx: AppContext, kind: string, id: string): Promise<T> {
+  const item = await repo.documents.get<T>(kind, id);
+  if (!item || item.workspaceId !== ctx.workspaceId) throw absent();
+  return item.data;
+}
+
+export function versionInfo(v: Version): VersionInfo {
+  const { plan, ...fields } = v;
+  return { ...fields, name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
+}
+export function reportInfo(r: Report): ReportInfo {
+  const { report, ...fields } = r;
+  return { ...fields, trials: report.trials, passed: report.control.passed, lower: report.control.interval.lower,
+    regressions: report.regressions, verdict: report.verdict, costMicros: report.control.meanCostMicros };
+}
+
+/** Immutable content, mutable release status. A decision is scoped to exactly one version. */
+export function catalog({ repos, runs, now }: Runtime) {
+  const version = (ctx: AppContext, id: string) => read<Version>(repos, ctx, RELEASE_KIND, id);
+  const report = (ctx: AppContext, id: string) => read<Report>(repos, ctx, EVAL_KIND, id);
+
+  async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string }) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
+    const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
+    checkSharedText(plan);
+    const previous = input.parent ? await version(ctx, input.parent) : null;
+    const pins: Record<string, string> = {};
+    const workflows = [...new Set(plan.tasks.flatMap((task) => task.workflowId ? [task.workflowId] : []))];
+    if (workflows.length > 16) invalid("A system can reference at most 16 distinct workflows.");
+    const inserts = [];
+    let totalBytes = 0;
+    for (const workflowId of workflows) {
+      if (!/^[A-Za-z0-9_-]{1,128}$/.test(workflowId) || Object.hasOwn(Object.prototype, workflowId)) throw absent();
+      const frozen = await runs.snapshot(workflowId).catch(() => null);
+      if (!frozen || frozen.workspaceId !== ctx.workspaceId) throw absent();
+      findStartNode(frozen.snapshot);
+      pins[workflowId] = frozen.versionId;
+      const id = await pinId(ctx.workspaceId, workflowId, frozen.versionId);
+      const data: Pin = { workflowId, versionId: frozen.versionId, snapshot: frozen.snapshot };
+      totalBytes += new TextEncoder().encode(JSON.stringify(data)).length;
+      if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
+      inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
+    }
+    const id = await uniqueId("bp", [ctx.workspaceId, plan, pins]);
+    const value: Version = { id, plan, pins, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
+      createdAt: now(), createdBy: ctx.actorId, rev: 0, state: "draft" };
+    const committed = await repos.documents.commit({
+      put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data: value, expectedRev: -1 },
+      inserts: [...inserts, { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(value) }]
+    });
+    if (!committed.ok) return version(ctx, id);
+    await record(repos, ctx, "blueprint", id, "blueprint.created");
+    return value;
+  }
+
+  async function evaluateVersion(ctx: AppContext, id: string, options: unknown = {}) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const current = await version(ctx, id);
+    const settings = parse(settingsSchema, options);
+    const key = await uniqueId("ev", [ctx.workspaceId, id, "fabric-scheduler-v1", settings]);
+    const saved = await repos.documents.get<Report>(EVAL_KIND, key);
+    if (saved?.workspaceId === ctx.workspaceId) return saved.data;
+    const data: Report = { id: key, version: id, createdAt: now(), report: evaluate(current.plan, settings), rev: 0 };
+    const committed = await repos.documents.commit({
+      put: { kind: EVAL_KIND, id: key, workspaceId: ctx.workspaceId, refId: id, data, expectedRev: -1 },
+      inserts: [{ kind: REPORT_SUMMARY, id: key, workspaceId: ctx.workspaceId, refId: id, data: reportInfo(data) }],
+      events: [evaluationEvent(key, id, data.report, data.createdAt)]
+    });
+    if (!committed.ok) return report(ctx, key);
+    await record(repos, ctx, "evaluation", key, "evaluation.recorded");
+    return data;
+  }
+
+  async function refine(ctx: AppContext, evaluationId: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const run = await report(ctx, evaluationId);
+    const original = await version(ctx, run.version);
+    if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
+    const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
+    const candidate = await draft(ctx, { plan, parent: original.id });
+    if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
+    const confirmation = await evaluateVersion(ctx, candidate.id, {
+      seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1
+    });
+    return { version: versionInfo(candidate), evaluation: reportInfo(confirmation) };
+  }
+
+  async function review(ctx: AppContext, id: string, action: "publish" | "retire", evaluationId?: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    if (ctx.actorType !== "user") throw new RunError("not_allowed", "An authorized person reviews each system version.");
+    const previous = await version(ctx, id);
+    const state = action === "publish" ? "published" : "retired";
+    if (previous.state === state) return versionInfo(previous);
+    if (state === "published") {
+      if (!evaluationId) invalid("Choose an evaluation for this version.");
+      const run = await report(ctx, evaluationId);
+      // Control measures this exact version. A better proposed policy needs its own version and fresh check.
+      if (run.version !== id || run.report.control.interval.lower < previous.plan.policy.target || !run.report.control.passed) {
+        throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
+      }
+    }
+    const data: Version = { ...previous, rev: previous.rev + 1, state, reviewedAt: now(), reviewedBy: ctx.actorId,
+      ...(state === "published" ? { evaluationId } : {}) };
+    const change = state === "published" ? "blueprint.published" : "blueprint.retired";
+    const committed = await repos.documents.commit({
+      put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data, expectedRev: previous.rev },
+      inserts: [{ kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
+      events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
+        links: Object.keys(data.pins).map((workflowId) => ({ rel: "from", urn: objectUrn("workflow", workflowId) })) }]
+    });
+    if (!committed.ok) throw conflict("Another reviewer changed this version. Refresh before deciding.");
+    await record(repos, ctx, "blueprint", id, change);
+    return versionInfo(data);
+  }
+
+  return { draft, evaluateVersion, refine, review,
+    async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
+    async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },
+    async pin(ctx: AppContext, release: Version, workflowId: string) {
+      const expected = release.pins[workflowId];
+      if (!expected) throw absent();
+      const pin = await read<Pin>(repos, ctx, PIN_KIND, await pinId(ctx.workspaceId, workflowId, expected));
+      if (pin.workflowId !== workflowId || pin.versionId !== expected || await snapshotVersionId(pin.snapshot) !== expected) throw absent();
+      return pin;
+    }
+  };
+}

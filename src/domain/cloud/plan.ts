@@ -1,0 +1,164 @@
+import { z } from "zod";
+import { RunError } from "@/domain/runs/engine";
+
+/** The only executable input is this closed vocabulary. A brief is data, never code. */
+export const CLOUD_LIMITS = { tasks: 128, dependencies: 32, concurrency: 32, attempts: 4, inputs: 16_384, result: 2_048, leaseSeconds: 900 } as const;
+const key = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/).refine((s) => !Object.hasOwn(Object.prototype, s));
+const text = (max: number) => z.string().trim().min(1).max(max);
+const count = (max: number) => z.number().int().min(1).max(max);
+const money = z.number().int().min(0).max(1_000_000_000_000);
+const taskSchema = z.strictObject({
+  id: key,
+  title: text(120),
+  kind: z.enum(["agent", "workflow", "approval"]).default("agent"),
+  needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
+  role: text(48).default("General"),
+  instructions: text(2_000).optional(),
+  doneWhen: text(500).optional(),
+  workflowId: text(128).optional(),
+  /** External effects are held after any ambiguous result. Only read work can retry automatically. */
+  effect: z.enum(["read", "external"]).default("read"),
+  costMicros: money.default(10_000),
+  durationMs: count(86_400_000).default(30_000),
+  failureRate: z.number().min(0).max(1).default(0.05),
+  skills: z.array(text(96)).max(8).default([])
+});
+export const policySchema = z.strictObject({
+  parallelism: count(CLOUD_LIMITS.concurrency).default(4),
+  attempts: count(CLOUD_LIMITS.attempts).default(2),
+  budgetMicros: money.default(1_000_000),
+  deadlineMs: count(30 * 86_400_000).default(3_600_000),
+  target: z.number().min(0).max(1).default(0.9)
+});
+const planSchema = z.strictObject({
+  name: text(100),
+  goal: text(1_200),
+  tasks: z.array(taskSchema).min(1).max(CLOUD_LIMITS.tasks),
+  policy: policySchema.prefault({})
+});
+
+export type Plan = z.infer<typeof planSchema>;
+export type Task = Plan["tasks"][number];
+export type Policy = Plan["policy"];
+export type TaskInput = z.input<typeof taskSchema>;
+export type PlanInput = z.input<typeof planSchema>;
+
+export function invalid(message: string): never {
+  throw new RunError("bad_request", message);
+}
+
+export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+  const result = schema.safeParse(value);
+  if (!result.success) {
+    const issue = result.error.issues[0];
+    invalid(`${issue.path.join(".") || "Request"}: ${issue.message}`);
+  }
+  return result.data;
+}
+
+/** Stable topological order, independent of object key enumeration. */
+export function planOf(raw: unknown): Plan {
+  const plan = parse(planSchema, raw);
+  const byId = new Map(plan.tasks.map((t) => [t.id, t]));
+  if (byId.size !== plan.tasks.length) invalid("Give every task a different id.");
+  const ordered: Task[] = [];
+  const active = new Set<string>();
+  const seen = new Set<string>();
+  const visit = (task: Task) => {
+    if (seen.has(task.id)) return;
+    if (active.has(task.id)) invalid(`Dependency cycle at ${task.title}. Use a bounded workflow loop inside a task.`);
+    if ((task.kind === "workflow") !== Boolean(task.workflowId)) invalid("Only workflow tasks must name a workflowId.");
+    if (task.kind === "approval" && task.effect !== "read") invalid("Approval tasks record a decision only.");
+    if (new Set(task.needs).size !== task.needs.length) invalid(`Duplicate dependency at ${task.id}.`);
+    active.add(task.id);
+    for (const id of task.needs) {
+      const source = byId.get(id);
+      if (!source) invalid(`Task ${task.id} needs the missing task ${id}.`);
+      visit(source);
+    }
+    active.delete(task.id);
+    seen.add(task.id);
+    ordered.push(task);
+  };
+  for (const task of plan.tasks) visit(task);
+  if (ordered.some((t) => t.effect === "external" && !t.needs.some((id) => byId.get(id)?.kind === "approval"))) {
+    invalid("Place an approval directly before each external action.");
+  }
+  if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
+  return { ...plan, tasks: ordered };
+}
+
+export function dependents(plan: Plan) {
+  const children = new Map<string, Task[]>(plan.tasks.map((t) => [t.id, []]));
+  for (const task of plan.tasks) for (const dep of task.needs) children.get(dep)!.push(task);
+  return children;
+}
+
+/** Prioritize tasks on the longest remaining path when capacity is scarce. */
+export function rankTasks(plan: Plan) {
+  const children = dependents(plan);
+  const depth = new Map<string, number>();
+  for (const task of [...plan.tasks].reverse()) {
+    depth.set(task.id, task.durationMs + Math.max(0, ...children.get(task.id)!.map((child) => depth.get(child.id)!)));
+  }
+  return depth;
+}
+
+export function linePlan(input: { name: string; goal: string; steps?: string; policy?: Partial<Policy> }): Plan {
+  if (input.steps && input.steps.length > 24_000) invalid("Use a shorter procedure.");
+  const lines = (input.steps?.trim() || input.goal).split(/\r?\n|\s+->\s+/).map((line) => line.trim()).filter(Boolean);
+  const tasks: TaskInput[] = [];
+  let previous: string[] = [];
+  for (const line of lines) {
+    const stage: string[] = [];
+    for (const clause of line.split(/\s+\+\s+/)) {
+      const id = `t${tasks.length + 1}`;
+      const value = clause.replace(/^(?:[-*]|\d+[.)])\s+/, "").trim();
+      const [tag, ...rest] = value.split(":");
+      const prefix = rest.length ? tag.toLowerCase().trim() : "";
+      const title = ["approve", "approval", "workflow", "external", "agent"].includes(prefix) ? rest.join(":").trim() : value;
+      const base = { id, needs: previous, title: title.slice(0, 120), instructions: title };
+      if (["approve", "approval"].includes(prefix)) {
+        tasks.push({ ...base, kind: "approval", role: "Reviewer", costMicros: 0, failureRate: 0, durationMs: 120_000 });
+      } else if (prefix === "workflow") {
+        tasks.push({ ...base, kind: "workflow", workflowId: title, role: "Runner" });
+      } else {
+        const role = /^@([a-z][\w-]{0,46})\s+(.+)/i.exec(title);
+        const instructions = role?.[2] ?? title;
+        tasks.push({ ...base, title: instructions.slice(0, 120), role: role?.[1] ?? "General", instructions,
+          effect: prefix === "external" ? "external" : "read", doneWhen: "Return a concise result and its supporting reference." });
+      }
+      stage.push(id);
+    }
+    previous = stage;
+  }
+  return planOf({ name: input.name, goal: input.goal, policy: input.policy, tasks });
+}
+
+export function attemptsFor(task: Task, policy: Policy) {
+  return task.kind === "agent" && task.effect === "read" ? policy.attempts : 1;
+}
+
+export const examples: Record<string, PlanInput> = {
+  "Research review": {
+    name: "Research review", goal: "Decide whether to reproduce a published result.",
+    tasks: [
+      { id: "scope", title: "Define the decision", role: "Planner", doneWhen: "Record a measurable threshold and a stop condition.", costMicros: 2_000 },
+      { id: "evidence", title: "Collect primary sources", role: "Researcher", needs: ["scope"], durationMs: 85_000, failureRate: 0.12 },
+      { id: "challenge", title: "Look for contrary results", role: "Reviewer", needs: ["scope"], durationMs: 70_000, failureRate: 0.08 },
+      { id: "compare", title: "Compare methods", role: "Analyst", needs: ["evidence", "challenge"], doneWhen: "Identify common assumptions, unresolved evidence and costs." },
+      { id: "decide", title: "Review the recommendation", kind: "approval", role: "Reviewer", needs: ["compare"], durationMs: 120_000, failureRate: 0, costMicros: 0 }
+    ]
+  },
+  "Release review": {
+    name: "Release review", goal: "Check a release against its accepted change, test evidence and rollback plan.",
+    tasks: [
+      { id: "scope", title: "Pin the proposed revision", role: "Planner" },
+      { id: "tests", title: "Check test receipts", role: "Engineer", needs: ["scope"] },
+      { id: "impact", title: "Trace affected services", role: "Analyst", needs: ["scope"] },
+      { id: "rollback", title: "Verify recovery steps", role: "Reviewer", needs: ["impact"] },
+      { id: "approve", title: "Approve the release report", kind: "approval", role: "Reviewer", needs: ["tests", "rollback"], costMicros: 0, failureRate: 0 },
+      { id: "report", title: "Prepare the approved report", needs: ["approve"], role: "Writer" }
+    ]
+  }
+};

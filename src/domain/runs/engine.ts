@@ -88,11 +88,13 @@ export function startRun(input: {
   versionName?: string;
   loopId?: string;
   loopVersionId?: string;
+  project?: WorkflowRun["project"];
   startNodeId?: string;
 }): WorkflowRun {
   const at = input.at ?? nowIso();
   const startNodeId = findStartNode(input.snapshot, input.startNodeId);
   const maxDurationMs = input.snapshot.rails?.budgets?.maxDurationMs;
+  const deadline = Math.min(maxDurationMs ? Date.parse(at) + maxDurationMs : Infinity, input.project?.deadline ?? Infinity);
   const base: WorkflowRun = {
     id: input.id,
     systemId: input.systemId,
@@ -110,7 +112,8 @@ export function startRun(input: {
     startedAt: at,
     snapshot: input.snapshot,
     rev: 0,
-    deadlineAt: maxDurationMs ? new Date(new Date(at).getTime() + maxDurationMs).toISOString() : undefined
+    ...(input.project ? { project: input.project } : {}),
+    deadlineAt: Number.isFinite(deadline) ? new Date(deadline).toISOString() : undefined
   };
   return enterNode(base, startNodeId, at);
 }

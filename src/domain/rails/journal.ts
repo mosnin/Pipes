@@ -29,6 +29,7 @@ export type StartData = {
   versionName?: string;
   loopId?: string;
   loopVersionId?: string;
+  project?: WorkflowRun["project"];
   startNodeId: string;
 };
 

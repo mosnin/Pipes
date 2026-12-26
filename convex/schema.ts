@@ -137,6 +137,7 @@ export default defineSchema({
   })
     .index("by_kind_doc", ["kind", "docId"])
     .index("by_kind_workspace", ["kind", "workspaceId"])
+    .index("by_kind_workspace_updated", ["kind", "workspaceId", "updatedAt"])
     .index("by_kind_ref", ["kind", "refId"]),
   rate_limits: defineTable({
     bucket: v.string(),

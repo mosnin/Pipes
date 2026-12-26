@@ -33,6 +33,9 @@ export type ObjectCard =
  * looks up. Every page checks workspace access itself.
  */
 export const ADMETOS_OBJECTS = [
+  { kind: "blueprint", is: "document", path: "/systems?version={id}", description: "An immutable reusable system plan" },
+  { kind: "project", is: "run", path: "/projects/{id}", description: "A project running a reviewed system version" },
+  { kind: "evaluation", is: "run", path: "/evaluations?report={id}", description: "A bounded, simulated system evaluation" },
   { kind: "system", is: "document", path: "/systems/{id}", description: "A system: the workflow and loops agents follow" },
   { kind: "workflow", is: "document", path: "/systems/{id}", description: "A workflow agents walk, step by step" },
   { kind: "run", is: "run", path: "/runs/{id}", description: "One walk of a workflow, with its journal" },
@@ -75,6 +78,11 @@ export function locateObject(kind: string, id: string): string | null {
 
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [
+  { type: "blueprint.published", description: "An operator approved a reusable system version" },
+  { type: "blueprint.retired", description: "An operator retired a reusable system version" },
+  { type: "project.changed", description: "Project state, capacity and aggregate cost changed" },
+  { type: "evaluation.recorded", description: "A simulation recorded a paired comparison on reserved cases" },
+  { type: "run.changed", description: "Workflow run progress, duration and reported costs changed" },
   { type: "system.created", description: "A system was created" },
   { type: "system.archived", description: "A system was archived" },
   { type: "loop.created", description: "A loop was created, as a draft" },

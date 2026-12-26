@@ -1,0 +1,63 @@
+import { z } from "zod";
+import { catalog } from "@/domain/cloud/catalog";
+import { projects } from "@/domain/cloud/projects";
+import { overview, activity } from "@/domain/cloud/overview";
+import { parse } from "@/domain/cloud/plan";
+import { boundedJson } from "@/lib/api/body";
+import { HttpError } from "@/lib/api/errors";
+import { getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
+
+const identifier = z.string().regex(/^[a-z]+_[0-9a-f]{32}$/);
+const key = z.string().trim().min(1).max(160);
+const write = z.discriminatedUnion("action", [
+  z.strictObject({ action: z.literal("draft"), plan: z.unknown().optional(), brief: z.unknown().optional(), parent: identifier.optional() }),
+  z.strictObject({ action: z.literal("evaluate"), version: identifier, options: z.unknown().optional() }),
+  z.strictObject({ action: z.literal("refine"), report: identifier }),
+  z.strictObject({ action: z.literal("review"), version: identifier, decision: z.enum(["publish", "retire"]), report: identifier.optional() }),
+  z.strictObject({ action: z.literal("launch"), version: identifier, input: z.string().default(""), key }),
+  z.strictObject({ action: z.literal("command"), project: identifier, command: z.unknown(), key })
+]);
+
+async function cloud() {
+  const { ctx, workflow, repositories } = await getWorkflowApp();
+  const runtime = { repos: repositories, runs: workflow.runs, now: Date.now };
+  return { ctx, repositories, versions: catalog(runtime), jobs: projects(runtime) };
+}
+
+export async function GET(request: Request) {
+  try {
+    const { ctx, repositories, versions, jobs } = await cloud();
+    const params = new URL(request.url).searchParams;
+    if (params.has("version")) return ok(await versions.version(ctx, parse(identifier, params.get("version"))));
+    if (params.has("report")) return ok(await versions.report(ctx, parse(identifier, params.get("report"))));
+    if (params.has("project")) return ok(await jobs.detail(ctx, parse(identifier, params.get("project")), true));
+    if (params.has("activity")) return ok(await activity(repositories, ctx));
+    return ok(await overview(repositories, ctx));
+  } catch (error) {
+    return workflowError(error);
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    if (request.headers.get("content-type")?.split(";")[0].trim() !== "application/json") {
+      throw new HttpError(415, "json_required", "Use a JSON request.");
+    }
+    const { ctx, repositories, versions, jobs } = await cloud();
+    const body = parse(write, await boundedJson(request));
+    const heavy = body.action === "evaluate" || body.action === "refine";
+    const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
+      limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
+    if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
+    switch (body.action) {
+      case "draft": return ok(await versions.draft(ctx, body));
+      case "evaluate": return ok(await versions.evaluateVersion(ctx, body.version, body.options));
+      case "refine": return ok(await versions.refine(ctx, body.report));
+      case "review": return ok(await versions.review(ctx, body.version, body.decision, body.report));
+      case "launch": return ok(await jobs.start(ctx, body.version, body.input, body.key));
+      case "command": return ok(await jobs.execute(ctx, body.project, body.command, body.key));
+    }
+  } catch (error) {
+    return workflowError(error);
+  }
+}

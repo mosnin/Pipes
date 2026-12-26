@@ -1,3 +1,4 @@
+import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
 import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
 import { secondsToWindowEnd } from "@/lib/rate-window";
@@ -142,6 +143,11 @@ export function createMockRepositories(): RepositorySet {
           .readDb()
           .documents.filter((d) => d.kind === kind && (!workspaceId || d.workspaceId === workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
       },
+      async recent(kind, workspaceId, limit) {
+        listWorkspace({ workspaceId });
+        return store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind)
+          .reverse().sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)).slice(0, Math.min(250, Math.max(1, Math.trunc(limit)))) as never;
+      },
       async remove(kind, id) {
         const db = store.readDb();
         db.documents = db.documents.filter((d) => !(d.kind === kind && d.id === id));
@@ -155,6 +161,13 @@ export function createMockRepositories(): RepositorySet {
         const existing = db.documents.find((d) => d.kind === input.put.kind && d.id === input.put.id);
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
+        if (input.guard) {
+          const guard = input.guard;
+          const parent = db.documents.find((d) => d.kind === guard.kind && d.id === guard.id);
+          if (!parent || parent.workspaceId !== input.put.workspaceId || (parent.data as { rev?: number }).rev !== guard.expectedRev) {
+            return { ok: false as const, currentRev };
+          }
+        }
         const { expectedRev: _expectedRev, ...put } = input.put;
         for (const doc of [put, ...(input.inserts ?? [])]) assertDocumentWorkspace(db.documents.find((d) => d.kind === doc.kind && d.id === doc.id), doc.workspaceId);
         for (const doc of [put, ...(input.inserts ?? [])]) {
@@ -164,6 +177,7 @@ export function createMockRepositories(): RepositorySet {
         }
         for (const row of events) enqueue(db, row);
         store.writeDb(db);
+        if (input.inserts?.some((d) => d.kind.startsWith("cloud_") && d.kind.endsWith("_summary"))) invalidateLocal(put.workspaceId);
         return { ok: true as const };
       }
     },
