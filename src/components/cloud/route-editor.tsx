@@ -52,6 +52,13 @@ export function RouteEditor({ task, plan, patch, apply }: {
           "Enter 2–8 names separated by commas. Start with a letter. Use letters, digits, hyphens or underscores."}>
           <Input density="compact" maxLength={400} placeholder="standard, exception" value={labels} onChange={(e) => setLabels(e.target.value)} />
         </InputGroup>
+        {task.routes && <InputGroup label="Decision rule" description={task.voteLimit ?
+          "Each vote gets a fresh lease. A strict majority selects a route early. Unresolved splits stop the project." :
+          "One successful report selects the route."}>
+          <Select size="sm" aria-label="Decision rule" value={String(task.voteLimit ?? 1)}
+            onValueChange={(value) => patch({ voteLimit: value === "5" ? 5 : value === "3" ? 3 : undefined })}
+            options={[{ value: "1", label: "One call" }, { value: "3", label: "2 of 3 votes" }, { value: "5", label: "3 of 5 votes" }]} />
+        </InputGroup>}
         {!task.routes && <small>Creates one task per route and a merge. Existing dependents receive the merged result.</small>}
         <Notice>{error}</Notice>
         <div className="cloud-actions">

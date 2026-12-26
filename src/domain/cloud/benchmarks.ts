@@ -2,12 +2,14 @@ import { z } from "zod";
 import { canonicalJson } from "@/domain/runs/version";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import type { AppContext } from "@/lib/repositories/contracts";
-import { authorize, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
+import { RunError } from "@/domain/runs/engine";
+import { panelPlan } from "./vote-study";
+import { authorize, catalog, reportInfo, versionInfo, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { BENCHMARK_KIND, BENCHMARK_SUMMARY, RELEASE_KIND, TRIAL_KIND } from "./kinds";
 import { recent } from "./overview";
 import { invalid, parse } from "./plan";
 import { projects } from "./projects";
-import { assignment, benchmarkResult, prepareBenchmark, validateBenchmark,
+import { assignment, benchmarkResult, prepareBenchmark, retestSource, validateBenchmark,
   type Benchmark, type BenchmarkInfo, type Observation } from "./benchmark";
 
 const keySchema = z.string().trim().min(1).max(160);
@@ -28,14 +30,17 @@ export function benchmarks(runtime: Runtime) {
     checkSharedText(spec);
     const id = await uniqueId("bench", [ctx.workspaceId, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
     async function replay(suite: Benchmark) {
-      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, ...design } = suite.info;
+      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, normalizedDuplicates: _duplicates, ...design } = suite.info;
       if (canonicalJson(spec) !== canonicalJson({ ...design, cases: suite.cases })) throw conflict("This registration key belongs to a different test.");
       return suite.info;
     }
     const prior = await repos.documents.get<Benchmark>(BENCHMARK_KIND, id);
     if (prior?.workspaceId === ctx.workspaceId) return replay(prior.data);
+    const candidate = await version(ctx, spec.version);
+    const source = retestSource(spec, candidate);
     const suite = prepareBenchmark(spec, { id, createdAt: now(), source: ctx.actorType },
-      await version(ctx, spec.version), spec.baseline ? await version(ctx, spec.baseline) : undefined);
+      candidate, spec.baseline ? await version(ctx, spec.baseline) : undefined,
+      source ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, source) : undefined);
     const { info } = suite;
     const base = { id, workspaceId: ctx.workspaceId, refId: spec.version };
     const saved = await repos.documents.commit({
@@ -72,13 +77,34 @@ export function benchmarks(runtime: Runtime) {
     authorize(ctx, "workflows.view", "runs:read");
     authorize(ctx);
     const info = await read<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, id);
-    const rows = await recent<Observation>(repos, ctx, TRIAL_KIND, info.trials, id);
-    return benchmarkResult(info, rows.map((r) => r.data));
+    const [rows, suite] = await Promise.all([
+      recent<Observation>(repos, ctx, TRIAL_KIND, info.trials, id),
+      info.grader === "route" && info.baseline ? read<Benchmark>(repos, ctx, BENCHMARK_KIND, id) : undefined
+    ]);
+    return benchmarkResult(info, rows.map((r) => r.data), suite?.retest);
   }
   async function list(ctx: AppContext, limit = 60) {
     authorize(ctx);
     authorize(ctx, "workflows.view", "runs:read");
     return (await recent<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, limit)).map((r) => r.data);
   }
-  return { register, launch, result, list };
+  /** The server rederives the recommendation from completed observations.
+   * The caller supplies no weights, labels, role changes or approval. */
+  async function proposePanel(ctx: AppContext, id: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
+      throw new RunError("not_allowed", "Route replay needs explicit runs:read and systems:read grants.");
+    }
+    const report = await result(ctx, id);
+    const origin = report.voting?.origin;
+    if (!origin) throw conflict("This test does not support a voting draft.");
+    const source = await version(ctx, report.info.version);
+    if (source.state !== "published") throw conflict("The source version is no longer published.");
+    const library = catalog(runtime);
+    const next = await library.draft(ctx, { plan: panelPlan(source.plan, origin), parent: source.id },
+      { pins: source.pins, sources: source.sources, voting: origin });
+    const check = await library.evaluateVersion(ctx, next.id, { trials: 256, seed: parseInt(id.slice(-8), 16), rounds: 1 });
+    return { version: versionInfo(next), evaluation: reportInfo(check) };
+  }
+  return { register, launch, result, list, proposePanel };
 }

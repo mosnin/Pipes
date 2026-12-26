@@ -119,7 +119,9 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
               const pos = positions.get(task.id)!;
               const state = stateFor(task);
               const route = project?.work[task.id]?.route ?? decisions.get(task.id);
-              const detail = task.routes ? (route ? "Chose " + route : task.routes.length + " routes") :
+              const rule = task.voteLimit ? (project ? (project.work[task.id]?.votes?.length ?? 0) + "/" + task.voteLimit + " votes"
+                : Math.ceil(task.voteLimit / 2) + " of " + task.voteLimit + " votes") : "";
+              const detail = task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
                 task.when ? "If " + task.when.route : task.merge ? "Merge 1 of " + task.merge.length : "";
               return <SurfaceButton type="button" key={task.id} onClick={() => pick(task.id)} title={task.title + " / " + (task.needs.join(", ") || "Starts immediately")}
                 data-compact={compact} data-inactive={skipped.has(task.id)} aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
@@ -139,7 +141,8 @@ export function PlanGraph({ plan, selected, choose, project, states, onAdd }: Pr
             <td>{taskType(t)}</td><td>{t.needs.join(", ") || "None"}
               {t.when && <small className="block">If {t.when.route}</small>}
               {t.merge && <small className="block">Merge one of {t.merge.length}</small>}
-              {t.routes && <small className="block">{t.routes.join(" / ")}</small>}</td>
+              {t.routes && <small className="block">{t.routes.join(" / ")}</small>}
+              {t.voteLimit && <small className="block">{Math.ceil(t.voteLimit / 2)} of {t.voteLimit} votes</small>}</td>
             <td>{project ? <State value={stateFor(t)!} /> : skipped.has(t.id) ? "Skipped" : cost(t.costMicros)}</td></tr>)}</tbody></table>
       </div>}
     <div className="cloud-bar"><small>{plan.tasks.length} tasks / {rows.length} stages{skipped.size ? " / " + skipped.size + " skipped" : ""}</small>
@@ -153,6 +156,9 @@ export function TaskDetail({ task }: { task: Task }) {
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
     {task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
     {task.routes && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
+    {task.voteLimit && <p><small className="block">Decision rule</small>
+      {Math.ceil(task.voteLimit / 2)} matching votes out of {task.voteLimit}. Stop if a majority becomes impossible.
+      Each call can cost up to {cost(task.costMicros)}.</p>}
     {task.when && <p><small className="block">Run when</small>{task.when.task} chooses {task.when.route}</p>}
     {task.merge && <p><small className="block">Use one active input</small>{task.merge.join(" / ")}</p>}
     {task.doneWhen && <p><small className="block">Acceptance criteria</small>{task.doneWhen}</p>}

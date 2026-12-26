@@ -2,7 +2,7 @@ import { bounded, bytes, integer, object, readJson, Stop, type Data, type Env, t
 
 export type Packet = Data & {
   taskId: string; attempt: number; effect: "read"; until: number; costLimitMicros: number;
-  role: string; instructions: string; skills: string[]; routes?: string[];
+  role: string; instructions: string; skills: string[]; routes?: string[]; voteLimit?: 3 | 5;
 };
 type Tokens = { inputTokens: number; outputTokens: number; cachedTokens?: number };
 export type Receipt = { route?: string; success: boolean; result: string; costMicros: number; usage?: Tokens };

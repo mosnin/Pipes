@@ -112,6 +112,8 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
     <TaskDetail task={task} />
     <Facts values={[[ "State", <State key="state" value={expired ? "expired" : state} /> ], [ "Attempt", item.attempt ],
       [ "Cost limit", cost(task.costMicros) ], [ "Charged", cost(item.charged) ]]} />
+    {task.voteLimit && <div><small>Decision rule</small><p>{Math.ceil(task.voteLimit / 2)} of {task.voteLimit} votes · {item.votes?.length ?? 0} received</p>
+      {item.votes && (item.route || item.phase === "failed") && <small>{item.votes.join(" / ")}</small>}</div>}
     {item.route && <div><small>Selected route</small><p>{item.route}</p></div>}
     {item.phase === "skipped" && <small>Outside the selected path. No work or charge was recorded.</small>}
     {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}

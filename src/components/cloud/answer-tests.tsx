@@ -35,6 +35,12 @@ export function AnswerTests({ data }: { data: Overview }) {
       </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published version with read-only agent tasks to grade its answers.
         {exampleBenchmark && " Run the sample to compare two support routers in this tab."}</Quiet>}
     </Section>
+    <Section title="Route voting" actions={exampleBenchmark && (
+      <Action onClick={() => void exampleBenchmark("votes").then((id) => go(page(id))).catch((e) => setError(e.message))}>Try 60 simulated decisions</Action>
+    )}>
+      <Quiet>Test an entry decision with at least 12 cases and 3 or 5 repetitions. Replay stops at a strict majority.
+        Compare the added calls with corrected mistakes before drafting a change.</Quiet>
+    </Section>
     <Section title="How grading works">
       <Quiet>Fix the inputs, expected answers, versions and spending limit before dispatch. Each input runs on both versions when you select a baseline.
         The report counts how often a version gets every repetition right. Failed and canceled projects count as misses.</Quiet>
@@ -52,17 +58,19 @@ function defaultTask(v: Version | undefined, grader: BenchmarkSpec["grader"]) {
   return v ? eligibleOutputs(v.plan, grader).at(-1)?.id ?? "" : "";
 }
 
-export function NewAnswerTest({ data }: { data: Overview }) {
+export function NewAnswerTest({ data, target }: { data: Overview; target?: string }) {
   const { go, guest } = useCloud();
   const { submit, busy, error, clear } = useAction();
   const options = data.versions.filter((v) => v.state === "published" && v.testable !== false)
     .map((v) => ({ value: v.id, label: label(v.id, data) }));
-  const [version, setVersion] = useState(options[0]?.value ?? "");
-  const [baseline, setBaseline] = useState("");
-  const [task, setTask] = useState("");
-  const [otherTask, setOtherTask] = useState("");
-  const [name, setName] = useState("");
-  const [grader, setGrader] = useState<BenchmarkSpec["grader"]>("label");
+  const initial = data.versions.find((v) => v.id === target && options.some((o) => o.value === target));
+  const paired = initial?.voting && options.some((o) => o.value === initial.parent);
+  const [version, setVersion] = useState(initial?.id ?? options[0]?.value ?? "");
+  const [baseline, setBaseline] = useState(paired ? initial!.parent! : "");
+  const [task, setTask] = useState(initial?.voting?.task ?? "");
+  const [otherTask, setOtherTask] = useState(paired ? initial!.voting!.task : "");
+  const [name, setName] = useState(paired ? "Route comparison / " + short(initial!.id) : "");
+  const [grader, setGrader] = useState<BenchmarkSpec["grader"]>(initial?.voting ? "route" : "label");
   const [tolerance, setTolerance] = useState("0");
   const [repetitions, setRepetitions] = useState(1);
   const [cases, setCases] = useState<BenchmarkSpec["cases"]>([{ input: "", expected: "" }]);
@@ -74,9 +82,13 @@ export function NewAnswerTest({ data }: { data: Overview }) {
   const routes = grader === "route" ? candidate.data?.plan.tasks.find((t) => t.id === output)?.routes : undefined;
   const count = cases.length * repetitions;
   const total = count * (baseline ? 2 : 1);
-  const cap = count * ((candidate.data ? maximumCost(candidate.data.plan) : 0) + (control.data ? maximumCost(control.data.plan) : 0));
+  const candidateCap = count * (candidate.data ? maximumCost(candidate.data.plan) : 0);
+  const baselineCap = count * (control.data ? maximumCost(control.data.plan) : 0);
+  const cap = candidateCap + baselineCap;
+  const followUp = grader === "route" && !!baseline && candidate.data?.parent === baseline &&
+    candidate.data.voting?.task === output && output === baselineOutput;
   const unavailable = candidate.data && !testable(candidate.data.plan) || control.data && !testable(control.data.plan);
-  const incomplete = !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
+  const incomplete = !candidate.data || !!baseline && !control.data || !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
   const checks = new Set(cases.map((c) => c.input.trim()));
   const problem = grader === "route" && candidate.data && (!routes || (baseline && control.data && !baselineOutput))
     ? "Choose a version with a decision on every path." :
@@ -103,6 +115,10 @@ export function NewAnswerTest({ data }: { data: Overview }) {
     const info = await submit("register", { spec });
     if (info) go(page(info.id));
   }
+  if (target && (!initial || (initial.voting && !paired))) return <Quiet>
+    The requested version or its parent is unavailable for testing. Check that both are published in this workspace.{" "}
+    <CloudLink className="ref" href={home}>All tests</CloudLink>
+  </Quiet>;
   if (!options.length || !canEdit(data.workspace.role)) return <Quiet>An editor needs to publish a read-only system first. <CloudLink className="ref" href="/systems">Systems</CloudLink></Quiet>;
   return <form onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && !incomplete) void register(); }}>
     <CloudTitle title="New answer test" subline="Fix the test conditions now. Launch projects separately.">
@@ -121,6 +137,8 @@ export function NewAnswerTest({ data }: { data: Overview }) {
               options={[{ value: "", label: "No comparison" }, ...options.filter((v) => v.value !== version)]} /></InputGroup>
             <PickOutput grader={grader} label="Baseline answer task" version={control.data} value={baselineOutput} change={setOtherTask} />
           </div>
+          {followUp && <p className="quiet">Use new cases from the traffic you expect. Both versions will see the same inputs.
+            Reusing selection or confirmation cases can inflate the measured improvement.</p>}
           {routes && <small>Grade the selected route. Enter the exact label for each case. Available routes are {routes.join(", ")}.</small>}
           <Notice>{candidate.error?.message ?? control.error?.message}</Notice>
         </div>
@@ -154,7 +172,10 @@ export function NewAnswerTest({ data }: { data: Overview }) {
         {grader === "number" && <InputGroup label="Absolute tolerance"><Input density="compact" type="number" min={0} step="any" value={tolerance} required onChange={(e) => setTolerance(e.target.value)} /></InputGroup>}
         <InputGroup label="Repetitions per case"><Select size="sm" aria-label="Repetitions per case" value={String(repetitions)}
           onValueChange={(v) => setRepetitions(Number(v))} options={[1, 2, 3, 4, 5].map((v) => ({ value: String(v), label: String(v) }))} /></InputGroup>
-        <Facts values={[[ "Projects", total ], [ "Max cost", cost(cap) ]]} />
+        <Facts values={baseline ? [
+          ["Projects", total], ["Candidate cap", candidate.data ? cost(candidateCap) : "…"],
+          ["Baseline cap", control.data ? cost(baselineCap) : "…"], ["Max cost", candidate.data && control.data ? cost(cap) : "…"]
+        ] : [["Projects", total], ["Max cost", candidate.data ? cost(cap) : "…"]]} />
         <p className="quiet">{guest ? "This sample runs in the current tab. Use fictional data." : "Workers see case inputs. Reference answers stay on the server. Use synthetic or approved examples."}</p>
         <p className="quiet">Only published versions with read-only agents and optional human approvals can run. The cost ceiling includes retries.</p>
         <Notice>{problem || error}</Notice>

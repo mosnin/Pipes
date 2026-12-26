@@ -38,11 +38,11 @@ export const platform: Capability[] = [
   },
   {
     group: "Design", id: "routing", title: "Decisions and routes", guide: "routing",
-    description: "Choose one path, run the appropriate team and join the active results. Check each branch before release and measure route precision on private examples.",
+    description: "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
     boundary: "Up to 32 reachable paths per version. A route can only be chosen by a read-only agent task. External actions require direct human approval on every active path.",
     routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"]],
     sample: "/systems?new=1&example=routing", next: ["systems", "simulations", "answers", "outcomes"],
-    tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system"],
+    tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system", "refine_system"],
     skills: ["compose-a-system", "work-a-project", "evaluate-a-system", "test-system-answers"]
   },
   {
@@ -116,7 +116,7 @@ export const platform: Capability[] = [
     description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
     boundary: "Only published, read-only systems qualify. The answer key stays out of work packets. Use fresh cases after revising a design.",
     routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "fleet", "outcomes"],
-    tools: ["register_benchmark", "launch_trials", "get_benchmark"], skills: ["test-system-answers"]
+    tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
   },
   {
     group: "Evidence", id: "replay", title: "Observed paths and replay", guide: "replay",

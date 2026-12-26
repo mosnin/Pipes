@@ -15,6 +15,8 @@ The [client kit](../integrations/fabric1/README.md) supports direct MCP and the 
 
 For [schedule replay](product/schedule-replay.md), pass `version` and `replay: true` to `measure_system`. Use the returned `origin.snapshot` with `version` in `refine_system` for a fresh draft and simulation. For a policy comparison continue to send only the original `report`. Both procedures leave publication to a person.
 
+For [route voting](product/voting.md), run a repeated route benchmark. Read `voting.origin` in `get_benchmark` and pass only `benchmark` to `refine_system` to create a draft and scheduling report. After human publication, compare that version and its parent on fresh inputs. Use the same decision as both outputs and the route grader. Read `review.signal`, `review.extraCostMicros`, votes and splits alongside the paired evidence.
+
 ## Workflow connection
 
 Pipes runs a Model Context Protocol server at:

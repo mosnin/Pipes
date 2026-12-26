@@ -127,6 +127,13 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
+        {value.voting && <div className="cloud-bar">
+          <span>Route voting · {Math.ceil(value.voting.limit / 2)} of {value.voting.limit} votes on <code>{value.voting.task}</code></span>
+          <div className="cloud-actions">
+            <CloudLink className="ref" href={"/evaluations?benchmark=" + value.voting.benchmark}>Source answer test</CloudLink>
+            {edit && value.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + id}>Compare fresh cases</Jump>}
+          </div>
+        </div>}
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}

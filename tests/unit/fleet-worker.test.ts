@@ -180,3 +180,21 @@ it("constrains routing to declared labels and accounts for rejected decisions", 
     expect(receipt.route).toBe(route === "billing" ? route : undefined);
   }
 });
+
+it("acknowledges a route vote beyond the old attempt cap and distinguishes a split from a lost receipt", async () => {
+  for (const type of ["vote_recorded", "no_majority", "completed"]) {
+    const send = vi.fn(async (request: Request) => {
+      const json = await request.json();
+      if (!json.params) return Response.json({ status: "completed", usage: { input_tokens: 101, output_tokens: 23 },
+        output: [{ type: "message", content: [{ type: "output_text", text: JSON.stringify({ route: "billing", result: "Evidence", success: true }) }] }] });
+      const args = json.params.arguments;
+      const result = (structuredContent: Data) => Response.json({ id: json.id, jsonrpc: "2.0", result: { structuredContent } });
+      if (args.op === "claim") return result({ projectId: project, state: "running", replayed: false,
+        work: packet({ voteLimit: 5, attempt: 6, routes: ["billing", "technical", "request"] }) });
+      expect(args).toMatchObject({ op: "report", project, taskId: "Test", attempt: 6, route: "billing" });
+      return result({ projectId: project, change: { taskId: "Test", attempt: 6, type } });
+    });
+    const response = await handle(req("/v1/dispatch", wave), env, send);
+    expect(await response.json()).toMatchObject({ items: [{ status: type === "completed" ? "reported" : type }] });
+  }
+});

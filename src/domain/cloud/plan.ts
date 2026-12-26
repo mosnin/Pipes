@@ -17,6 +17,8 @@ const taskSchema = z.strictObject({
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
   /** A successful read-only agent chooses exactly one named route. */
   routes: z.array(key).min(2).max(8).optional(),
+  /** Upper bound on successful route samples. Every sample has a fresh lease. */
+  voteLimit: z.union([z.literal(3), z.literal(5)]).optional(),
   when: z.strictObject({ task: key, route: key }).optional(),
   /** Exactly one of these alternatives must complete. Other prerequisites remain mandatory. */
   merge: z.array(key).min(2).max(CLOUD_LIMITS.dependencies).optional(),
@@ -78,6 +80,7 @@ export function planOf(raw: unknown): Plan {
     if (seen.has(task.id)) return;
     if (active.has(task.id)) invalid(`Dependency cycle at ${task.title}. Use a bounded workflow loop inside a task.`);
     if ((task.kind === "workflow") !== Boolean(task.workflowId)) invalid("Only workflow tasks must name a workflowId.");
+    if (task.voteLimit && !task.routes) invalid("Use voting only on a read-only decision.");
     if (task.kind === "approval" && task.effect !== "read") invalid("Approval tasks record a decision only.");
     if (new Set(task.needs).size !== task.needs.length) invalid(`Duplicate dependency at ${task.id}.`);
     if (task.waitOnly?.some((id) => !task.needs.includes(id)) || new Set(task.waitOnly).size !== (task.waitOnly?.length ?? 0)) {
@@ -154,8 +157,13 @@ export function linePlan(input: { name: string; goal: string; steps?: string; po
   return planOf({ name: input.name, goal: input.goal, policy: input.policy, tasks });
 }
 
-export function attemptsFor(task: Task, policy: Policy) {
+/** A panel shares one retry allowance. Valid samples are never retries. */
+export function failureLimit(task: Task, policy: Policy) {
   return task.kind === "agent" && task.effect === "read" ? policy.attempts : 1;
+}
+
+export function attemptsFor(task: Task, policy: Policy) {
+  return failureLimit(task, policy) + (task.voteLimit ?? 1) - 1;
 }
 
 export const examples: Record<string, PlanInput> = {

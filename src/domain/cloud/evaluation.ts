@@ -1,6 +1,6 @@
 import { gate, pathsOf } from "./paths";
 import { pairedDifference, seededUniform, wilson } from "@/domain/evals/estimators";
-import { attemptsFor, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
+import { failureLimit, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
 
 type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
 type Trial = Scenario & { path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
@@ -28,6 +28,7 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
     const policy = { ...plan.policy, ...settings };
     const pending = plan.tasks.map((t) => t.needs.length);
     const tries = plan.tasks.map(() => 0);
+    const samples = plan.tasks.map(() => 0);
     const ready = plan.tasks.filter((t) => !t.needs.length).sort(order);
     const active: Active[] = [];
     let elapsedMs = 0;
@@ -51,8 +52,13 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
       const next = active.pop()!;
       elapsedMs = Math.min(next.end, policy.deadlineMs);
       if (next.end > policy.deadlineMs) return result("deadline", next.task.id);
+      const pos = index.get(next.task.id)!;
       if (next.failed) {
-        if (tries[index.get(next.task.id)!] >= attemptsFor(next.task, policy)) return result("failure", next.task.id);
+        if (tries[pos] - samples[pos] >= failureLimit(next.task, policy)) return result("failure", next.task.id);
+        ready.push(next.task);
+      } else if (next.task.voteLimit && ++samples[pos] < next.task.voteLimit) {
+        // Charge the full panel on every path. This tests execution headroom,
+        // not the likelihood that the answers agree or that the choice is correct.
         ready.push(next.task);
       } else if (routed) {
         work[next.task.id] = { phase: "done", route: choices[path].get(next.task.id) };

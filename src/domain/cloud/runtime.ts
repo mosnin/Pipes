@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
-import { attemptsFor, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
+import { tally } from "./majority";
+import { failureLimit, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
 
 export type TaskPhase = "pending" | "leased" | "waiting" | "uncertain" | "done" | "failed" | "rejected" | "skipped";
 const tokenCount = z.number().int().min(0).max(10000000);
@@ -22,6 +23,7 @@ export function combineMeters(...meters: (Meter | undefined)[]): Meter {
 }
 
 export type WorkState = {
+  votes?: string[];
   route?: string;
   usage?: Meter;
   phase: TaskPhase;
@@ -137,7 +139,7 @@ function settle(p: Project, task: Task, plan: Plan, at: number, success: boolean
   if (success) {
     item.phase = "done";
     item.finishedAt = at;
-  } else if (item.attempt < attemptsFor(task, plan.policy)) {
+  } else if (item.attempt - (item.votes?.length ?? 0) < failureLimit(task, plan.policy)) {
     item.phase = "pending";
     delete item.holder;
   } else {
@@ -283,14 +285,32 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     return { type: "renewed", taskId: task.id, attempt: item.attempt };
   }
   if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
+  if (cmd.costMicros > task.costMicros) conflict("The reported cost exceeds the reserved task budget.");
   if (task.routes && cmd.success) {
     if (!cmd.route || !task.routes.includes(cmd.route)) conflict("Choose one of this task’s declared routes.");
-    item.route = cmd.route;
   } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
   const metering = cmd.usage ? { usage: cmd.usage } : {};
   if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
+  if (cmd.success && cmd.route) {
+    if (task.voteLimit) {
+      (item.votes ??= []).push(cmd.route);
+      const decision = tally(item.votes, task.voteLimit);
+      if (decision.state !== "chosen") {
+        item.charged += cmd.costMicros;
+        delete item.until;
+        delete item.holder;
+        delete item.result;
+        const split = decision.state === "split";
+        item.phase = split ? "failed" : "pending";
+        if (split) stop(p, "failed", "No majority on " + task.title + ". Review the decision before starting again.");
+        return { type: split ? "no_majority" : "vote_recorded", taskId: task.id,
+          attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
+      }
+      // The decisive receipt supplies the supporting evidence passed downstream.
+      item.route = decision.route;
+    } else item.route = cmd.route;
+  }
   if (!cmd.success && task.effect === "external") {
-    if (cmd.costMicros > task.costMicros) conflict("The task budget was exceeded.");
     item.phase = "uncertain";
     item.result = cmd.result;
     delete item.until;

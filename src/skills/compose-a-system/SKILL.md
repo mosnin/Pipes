@@ -1,6 +1,6 @@
 ---
 name: compose-a-system
-version: 1.1.0
+version: 1.2.0
 description: Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.
 triggers:
   - coordinate workflows
@@ -40,6 +40,8 @@ For an arbitrary DAG replace steps with tasks. Each needs a unique id and title.
 To branch, put `"routes":["standard","exception"]` on a read-only agent task with ID `pick`. Use `"needs":["pick"],"when":{"task":"pick","route":"standard"}` on one branch and the matching condition for exception on the other. Join with `"needs":["a","b"],"merge":["a","b"]` using the actual branch exit IDs. Other needs remain mandatory. Every route must lead to a task. Limit each decision to 2–8 routes and the plan to 32 reachable paths. Merge all exits before reusing the system.
 
 5. Inspect `get_system`. Check joins, pins, costs per attempt and a direct approval dependency for every external effect. Evaluate before handing off.
+
+On read-only decisions with routes, voteLimit 3 or 5 requires a strict majority. Budget for all votes plus shared retries. Each vote can repeat the same error. Inspect independent tests before publication.
 
 ## Done when
 

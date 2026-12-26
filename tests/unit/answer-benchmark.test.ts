@@ -165,3 +165,73 @@ it("scores the chosen route, keeps the key private and separates execution failu
     routes: [{ route: "billing", selected: 2, correct: 1, precision: 0.5, meanCostMicros: 3 }] });
   expect(JSON.stringify(result)).not.toMatch(/technical|unclear|expected|Two|Three/);
 }, 30000);
+
+it("replays frozen route answers on Convex and saves the same new draft on every retry", async () => {
+  const { owner, other, library, tests, jobs } = await setup();
+  const original = await library.draft(owner, { plan: { name: "Intake", goal: "Classify", tasks: [
+    { id: "route", title: "Choose", routes: ["billing", "support"], costMicros: 12, failureRate: 0 },
+    { id: "a", title: "A", needs: ["route"], when: { task: "route", route: "billing" }, failureRate: 0 },
+    { id: "b", title: "B", needs: ["route"], when: { task: "route", route: "support" }, failureRate: 0 }
+  ] } });
+  const simulation = await library.evaluateVersion(owner, original.id);
+  await library.review(owner, original.id, "publish", simulation.id);
+  const cases = Array.from({ length: 12 }, (_, i) => ({ input: "confidential-case-" + i, expected: i % 2 ? "support" : "billing" }));
+  const info = await tests.register(owner, {
+    name: "Decisions", version: original.id, grader: "route", output: "route", repetitions: 3, cases
+  }, "vote-3");
+  await expect(tests.proposePanel(owner, info.id)).rejects.toThrow(/does not support/);
+  const batch = { benchmark: info.id, count: 4, maxCostMicros: info.maxCostMicros };
+  for (let start = 0; start < info.trials; start += 4) {
+    const { items } = await tests.launch(owner, { ...batch, start });
+    for (const { project, slot } of items) {
+      const { index, repetition } = assignment(info, slot);
+      const correct = repetition > 1 || index >= 6;
+      const route = (index % 2 === 0) === correct ? "billing" : "support";
+      for (let i = 0; i < 2; i++) {
+        const { work } = await jobs.execute(owner, project, { op: "claim", readOnly: true }, "claim:" + i);
+        expect(work).not.toHaveProperty("expected");
+        await jobs.execute(owner, project, {
+          op: "report", success: true, taskId: work!.taskId, attempt: 1, result: "Record", costMicros: i ? 2 : 7,
+          ...(i === 0 ? { route, usage: { inputTokens: 15, outputTokens: 5 } } : {})
+        }, "report:" + i);
+      }
+    }
+  }
+  const result = await tests.result(owner, info.id);
+  expect(result.voting?.origin).toEqual({ method: "route-votes.v1", task: "route", benchmark: info.id, limit: 3 });
+  expect(result.voting?.confirmation?.[1]).toMatchObject({ correct: 6, gains: 3, losses: 0, calls: 15, saved: 3, spend: 105, tokens: 300 });
+  expect(JSON.stringify(result)).not.toContain("confidential-case");
+  await expect(tests.proposePanel(other, info.id)).rejects.toThrow();
+  await expect(tests.proposePanel({ ...owner, actorType: "agent", capabilities: ["systems:write"] }, info.id)).rejects.toThrow(/explicit/);
+  const agent = { ...owner, actorType: "agent" as const, capabilities: ["systems:write", "systems:read", "runs:read"] as const };
+  const next = await tests.proposePanel({ ...agent, capabilities: [...agent.capabilities] }, info.id);
+  expect(next.version).toMatchObject({ state: "draft", parent: original.id, voting: result.voting?.origin });
+  expect((await tests.proposePanel(owner, info.id)).version.id).toBe(next.version.id);
+  expect(next.evaluation.trials).toBe(256);
+  expect((await library.version(owner, original.id)).plan.tasks[0].voteLimit).toBeUndefined();
+  await expect(jobs.start(owner, next.version.id, "new request", "blocked")).rejects.toThrow(/publish/);
+  await library.review(owner, next.version.id, "publish", next.evaluation.id);
+  const check = { name: "Compare routes", output: "route", grader: "route", version: next.version.id, baseline: original.id,
+    baselineOutput: "route", repetitions: 1, cases: [{ input: "  CONFIDENTIAL-case-２", expected: "billing" }] };
+  const reused = await tests.register(owner, check, "repeated");
+  expect(reused).not.toHaveProperty("retest");
+  expect(await tests.register(owner, check, "repeated")).toEqual(reused);
+  const followUp = await tests.result(owner, reused.id);
+  expect(followUp.review).toMatchObject({ source: info.id, repeated: 1, duplicates: 0, signal: "overlap" });
+  expect(JSON.stringify(followUp)).not.toMatch(/confidential/i);
+  await expect(tests.result(other, reused.id)).rejects.toThrow();
+  const fresh = await tests.register(owner, { ...check, cases: [{ input: "Different", expected: "billing" }] }, "fresh");
+  expect((await tests.result(owner, fresh.id)).review).toMatchObject({ source: info.id, repeated: 0, signal: "pending" });
+  const live = await jobs.start(owner, next.version.id, "new request", "approved");
+  for (const attempt of [1, 2]) {
+    const { work } = await jobs.execute(owner, live.id, { op: "claim", readOnly: true }, "claim" + attempt);
+    expect(work).toMatchObject({ taskId: "route", attempt, voteLimit: 3 });
+    expect(work).not.toHaveProperty("votes");
+    const cmd = { op: "report", taskId: "route", attempt, success: true, result: "All good", costMicros: 9, route: "billing" };
+    const ack = await jobs.execute(owner, live.id, cmd, "ack" + attempt);
+    expect(ack.change.type).toBe(attempt === 1 ? "vote_recorded" : "completed");
+    expect((await jobs.execute(owner, live.id, cmd, "ack" + attempt)).replayed).toBe(true);
+  }
+  const chosen = await jobs.execute(owner, live.id, { op: "claim" }, "branch");
+  expect(chosen.work?.taskId).toBe("a");
+}, 60000);

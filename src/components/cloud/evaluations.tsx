@@ -30,7 +30,7 @@ export function EvaluationsView() {
   const data = workspace.data;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
   if (benchmark) return <AnswerReport key={benchmark} id={benchmark} edit={canEdit(data.workspace.role)} />;
-  if (params.get("new") === "test") return <NewAnswerTest data={data} />;
+  if (params.get("new") === "test") return <NewAnswerTest key={params.toString()} data={data} target={params.get("candidate") ?? undefined} />;
   if (id) {
     if (!result.data || !version.data) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
     return <EvaluationDetails key={id} result={result.data} version={version.data} data={data} />;
@@ -192,7 +192,12 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
         <h2>Release decision</h2>
         <State value={currentPasses ? "passed" : "hold"} label={currentPasses ? "Eligible for review" : "Below target"} />
         {!!held.length && <Notice>{held.length} of {r.byPath?.length} paths missed the target. Check individual costs, deadlines and failures.</Notice>}
-        <p>Version <code>{short(version.id)}</code> allows {r.baseline.parallelism} parallel tasks and {r.baseline.attempts} attempts per read.</p>
+        <p>Version <code>{short(version.id)}</code> allows {r.baseline.parallelism} parallel tasks and {r.baseline.attempts - 1} retries per read task.</p>
+        {version.voting && <p>Decision <code>{version.voting.task}</code> uses up to {version.voting.limit} votes.
+          {" "}<CloudLink className="ref" href={"/evaluations?benchmark=" + version.voting.benchmark}>Source answer test</CloudLink></p>}
+        {version.plan.tasks.some((t) => t.voteLimit) && <p className="quiet">
+          The simulation charges for every allowed vote. It assumes agreement on each path. Measure splits on new cases before rollout.
+        </p>}
         <p className="quiet">This simulation estimates scheduling reliability. It does not measure answer quality, tool correctness or deployed performance.</p>
         {canEdit(data.workspace.role) && <>
           {version.state === "published" ? <Jump primary href={"/systems?version=" + version.id + "&launch=1"}>Start a project</Jump>
@@ -200,7 +205,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
               <p>Publishing permits authorized people and agents to start projects using this version and its pinned workflows.</p>
               <div className="cloud-actions"><Action onClick={() => setConfirm(false)}>Cancel</Action><Action primary disabled={!!busy} onClick={publish}>Confirm publication</Action></div>
             </> : <Action primary onClick={() => setConfirm(true)}>Publish this version</Action>)}
-          {version.state === "published" && <Jump href="/evaluations?view=answers">Test answers</Jump>}
+          {version.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + version.id}>{version.voting ? "Compare fresh cases" : "Test answers"}</Jump>}
           <Jump href={"/systems?from=" + version.id}>Edit as new version</Jump>
         </>}
         <Notice>{error}</Notice>

@@ -1623,10 +1623,14 @@
       "name": "propose_loop_version"
     },
     {
-      "description": "Draft and retest. Supply a report for policy changes or version and snapshot from measure_system replay for task priorities (also needs runs:read and systems:read). Human release.",
+      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin. Replay needs runs:read and systems:read. Human release.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "benchmark": {
+            "pattern": "^[a-z]+_[0-9a-f]{32}$",
+            "type": "string"
+          },
           "report": {
             "pattern": "^[a-z]+_[0-9a-f]{32}$",
             "type": "string"

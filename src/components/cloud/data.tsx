@@ -29,6 +29,7 @@ export type Operations = {
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
   review: [ { version: string; decision: "publish" | "retire"; report?: string }, VersionInfo ];
+  voteDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   reprioritize: [ { version: string; snapshot: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   refine: [ { report: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   launch: [ { version: string; input: string }, ProjectInfo ];
@@ -41,7 +42,7 @@ export type Transport = {
   guest: boolean;
   sampleReplay?: string;
   exampleReplay?: () => Promise<string>;
-  exampleBenchmark?: () => Promise<string>;
+  exampleBenchmark?: (mode?: "votes") => Promise<string>;
   route: string;
   params: URLSearchParams;
   go: (href: string) => void;

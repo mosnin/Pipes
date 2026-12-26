@@ -255,3 +255,11 @@
   .cloud-table :is(.schedule-chart,.schedule-comparison) :is(td,th) { white-space:normal; }
   .cloud-table .schedule-chart td:nth-child(2) { width:43%; min-width:110px; }
 }
+
+.vote-costs .vote-mobile { display: none; }
+@media (max-width: 640px) {
+  .vote-costs :is(th,td):nth-child(5), .vote-costs :is(th,td):last-child { display: none; }
+  .vote-costs .vote-mobile { display: block; color: var(--text-tertiary); margin-top: 2px; }
+  .vote-costs :is(th,td):not(:first-child) { padding-inline: 6px; }
+  .vote-costs :is(th,td):nth-child(6) { padding-right: var(--gutter); }
+}

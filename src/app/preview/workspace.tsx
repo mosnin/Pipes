@@ -99,8 +99,8 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       return id;
     },
-    exampleBenchmark: async () => {
-      const id = sample().exampleBenchmark();
+    exampleBenchmark: async (mode) => {
+      const id = mode === "votes" ? sample().exampleVotes() : sample().exampleBenchmark();
       chime(PlayCircle);
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       return id;
@@ -119,7 +119,7 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       const n = sample().team(id);
       if (n) chime(PlayCircle);
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
-      setNotice(n ? "Simulated " + n + (n === 1 ? " task." : " tasks.") : "No pending read tasks are available to simulate.");
+      setNotice(n ? "Simulated " + n + (n === 1 ? " task attempt." : " task attempts.") : "No pending read tasks are available to simulate.");
     } catch (e) { setNotice(e instanceof Error ? e.message : "Could not simulate work."); }
   }
   const close = () => setDrawer(false);

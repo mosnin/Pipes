@@ -7,6 +7,68 @@ import { Action, CloudLink, CloudTitle, cost, duration, Facts, Jump, Loading, Me
 
 type Arm = NonNullable<BenchmarkResult["candidate"]>;
 
+function VoteReplay({ study, edit }: { study: NonNullable<BenchmarkResult["voting"]>; edit: boolean }) {
+  const { go, guest } = useCloud();
+  const { busy, submit, error } = useAction();
+  const [view, setView] = useState<"fit" | "confirmation">(study.confirmation ? "confirmation" : "fit");
+  const selected = study[view];
+  const origin = study.origin;
+  async function draft() {
+    if (!origin) return;
+    const next = await submit("voteDraft", { benchmark: origin.benchmark });
+    if (next) go("/evaluations?report=" + next.evaluation.id);
+  }
+  return <Section title="Route voting" actions={edit && origin && <Action primary disabled={!!busy} onClick={draft}>
+    {busy ? "Testing…" : "Draft and test " + origin.limit + " votes"}
+  </Action>}>
+    <Quiet>{study.reason}</Quiet>
+    {study.confirmation && <div className="cloud-pad">
+      <Modes label="Replay cases" value={view} onSelect={setView}
+        choices={[["fit", "Selection"], ["confirmation", "Held out"]]} />
+    </div>}
+    {selected && <>
+      <div className="cloud-table vote-costs"><table aria-label="Decision cost and accuracy">
+        <thead><tr><th>Rule</th><th>Correct</th><th>Splits</th><th>Calls</th><th>Saved</th><th>Cost</th><th>Tokens</th></tr></thead>
+        <tbody>{selected.map((row) => <tr key={row.limit}>
+          <td>{row.limit === 1 ? "One call" : Math.ceil(row.limit / 2) + " of " + row.limit}</td>
+          <td>{row.correct} / {row.cases}</td><td>{row.splits}</td><td>{row.calls}<small className="vote-mobile">{row.saved} saved</small></td>
+          <td>{row.saved}</td><td>{cost(row.spend)}<small className="vote-mobile">{row.tokens === null ? "Unmetered" : row.tokens + " tokens"}</small></td><td>{row.tokens ?? "Unmetered"}</td>
+        </tr>)}</tbody>
+      </table></div>
+      <Quiet>Odd cases select the size. Even cases check it against the first answer. Saved calls compare early stopping with a full vote.
+        Only the entry decision is priced. Repeated answers can share the same mistake.</Quiet>
+      {guest && <Quiet>Sample workers use local rules. The costs are illustrative.</Quiet>}
+    </>}
+    {error && <Notice>{error}</Notice>}
+  </Section>;
+}
+
+function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }) {
+  const { review, info, comparison } = result;
+  if (!review) return null;
+  const descriptions = {
+    overlap: "Some inputs match the original test or each other. Use this run for debugging and choose new cases before judging improvement.",
+    pending: "No matching inputs found. Check that cases reflect current traffic before launching.",
+    hold: "Review lost cases and execution failures before using this version.",
+    improved: "The voting rule improved these cases without any losses. Check extra cost and latency against your targets.",
+    inconclusive: "These cases do not show a clear improvement. Check the cost before expanding the test."
+  };
+  const delta = review.extraCostMicros;
+  return <Section title="Comparison with parent" actions={edit && review.signal === "overlap" &&
+    <Jump href={"/evaluations?new=test&candidate=" + info.version}>Compare fresh cases</Jump>}>
+    <Quiet>{descriptions[review.signal]}</Quiet>
+    <div className="cloud-pad">
+      <Facts values={[
+        ["Reused inputs", review.repeated + " / " + info.cases], ["Duplicates in this test", review.duplicates],
+        ["Gains / losses", comparison ? comparison.gains + " / " + comparison.losses : "Pending"],
+        ["Change in spend", delta === null ? "Pending" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + cost(Math.abs(delta))]
+      ]} />
+    </div>
+    <Quiet>We check normalized text against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.
+      Paraphrases may pass. Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs. Repeated testing can inflate the result.</Quiet>
+  </Section>;
+}
+
 function Comparison({ result }: { result: BenchmarkResult }) {
   if (!result.candidate) return null;
   const { candidate, baseline, comparison, info } = result;
@@ -23,11 +85,14 @@ function Comparison({ result }: { result: BenchmarkResult }) {
     ["Input / cached / output tokens", (a) => a.usage.receipts
       ? [a.usage.inputTokens, a.usage.cachedTokens ?? 0, a.usage.outputTokens].map((n) => n.toLocaleString("en-US")).join(" / ") : "Unmetered"]
   ];
+  if (candidate.votes || baseline?.votes) rows.push(
+    ["Votes received", (a) => a.votes ?? 0], ["Decisions without a majority", (a) => a.splits ?? 0]
+  );
   return <Section title="Answer quality">
     <div className="cloud-table test-results"><table><thead><tr><th>Measure</th><th>Candidate</th>{baseline && <th>Baseline</th>}</tr></thead>
       <tbody>{rows.map(([title, fn]) => <tr key={title}><td>{title}</td><td>{fn(candidate)}</td>{baseline && <td>{fn(baseline)}</td>}</tr>)}</tbody>
     </table></div>
-    {comparison && <Quiet>Across {info.cases} cases, {comparison.gains} improved, {comparison.losses} regressed and {comparison.ties} were unchanged.
+    {comparison && <Quiet>Across {info.cases} {info.cases === 1 ? "case" : "cases"}, {comparison.gains} improved, {comparison.losses} regressed and {comparison.ties} stayed the same.
       {" "}The paired change was {comparison.change > 0 ? "+" : ""}{percent(comparison.change)} (two-sided exact p = {Number(comparison.p.toPrecision(3))}).
       {" "}Small tests can miss meaningful differences.</Quiet>}
   </Section>;
@@ -75,7 +140,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
   }
   const version = (id: string) => <CloudLink href={"/systems?version=" + id} className="ref">{short(id)}</CloudLink>;
   return <>
-    <CloudTitle title={info.name} subline={"Answer test / " + short(info.id) + " / " + info.cases + " cases / " + time(info.createdAt)}>
+    <CloudTitle title={info.name} subline={"Answer test / " + short(info.id) + " / " + info.cases + (info.cases === 1 ? " case / " : " cases / ") + time(info.createdAt)}>
       <Jump href="/evaluations?view=answers">All tests</Jump>
       <Refresh run={() => void request.mutate()} />
       {complete && <a className="cloud-action" download={"fabric1-answers-" + short(id) + ".json"}
@@ -92,6 +157,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
     ]} />
     <div className="cloud-split">
       <div>
+        {data.review && <FreshCases result={data} edit={edit} />}
         {!complete && <Section title="Dispatch" actions={<Progress label="Completed trials" value={closed} total={info.trials} />}>
           <div className="cloud-form cloud-pad">
             <p>{count ? "Launch up to four projects at a time. All projects in this test share the registered spending ceiling."
@@ -107,6 +173,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
             <Notice>{error}</Notice>
           </div>
         </Section>}
+        {data.voting && <VoteReplay key={id} study={data.voting} edit={edit} />}
         {candidate?.routes && <Section title="Route precision">
           <div className="cloud-table"><table aria-label="Route precision">
             <thead><tr><th>Selected route</th><th>Chosen</th><th>Correct</th><th>Precision</th><th>Mean cost</th></tr></thead>

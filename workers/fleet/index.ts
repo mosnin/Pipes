@@ -24,7 +24,8 @@ function authorized(request: Request, env: Env) {
 
 function validate(work: unknown, role: string): work is Packet {
   return object(work) && work.effect === "read" && !("runId" in work) && work.role === role &&
-    typeof work.taskId === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(work.taskId) && integer(work.attempt, 1, 4) &&
+    typeof work.taskId === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(work.taskId) && (work.voteLimit === undefined || ((work.voteLimit === 3 || work.voteLimit === 5) && Array.isArray(work.routes))) &&
+    integer(work.attempt, 1, 3 + (typeof work.voteLimit === "number" ? work.voteLimit : 1)) &&
     integer(work.until, Date.now() + 5000, Date.now() + 190000) && integer(work.costLimitMicros, 0, 1e12) &&
     (work.routes === undefined || (Array.isArray(work.routes) && work.routes.length >= 2 && work.routes.length <= 8 &&
       new Set(work.routes).size === work.routes.length && work.routes.every((r) => typeof r === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(r)))) &&
@@ -79,7 +80,11 @@ async function dispatch(env: Env, send: Net, call: Call, project: string, key: s
       try {
         const ack = await report(call, { project, key: id + ":report", op: "report", taskId, attempt, ...receipt });
         if (ack.projectId !== project || !object(ack.change) || ack.change.taskId !== taskId || ack.change.attempt !== attempt ||
-          ack.change.type !== (receipt.success ? "completed" : "failed")) throw new Stop("unverified_receipt");
+          !(receipt.success ? ack.change.type === "completed" || (work.voteLimit &&
+            (ack.change.type === "vote_recorded" || ack.change.type === "no_majority")) : ack.change.type === "failed")) {
+          throw new Stop("unverified_receipt");
+        }
+        if (ack.change.type === "vote_recorded" || ack.change.type === "no_majority") return { ...info, status: ack.change.type };
         return { ...info, status: receipt.success ? "reported" : "unsuccessful" };
       } catch (e) { return { ...info, status: "receipt_pending", ...problem(error(e)) }; }
     } catch (e) { return { status: "deferred", ...problem(error(e)) }; }
@@ -161,6 +166,7 @@ export async function tick(timestamp: number, env: Env, send: Net = (req) => fet
   const results = waves.flatMap((w) => w.items);
   const count = (state: string) => results.filter((r) => r.status === state).length;
   return { synced: due.length, projects: ready.length, slots: results.length, reported: count("reported"),
+    votes: count("vote_recorded"), splits: count("no_majority"),
     unsuccessful: count("unsuccessful"), deferred: count("deferred"), pending: count("receipt_pending"),
     retryAfter: Math.max(0, ...waves.map((w) => w.delay)) };
 }

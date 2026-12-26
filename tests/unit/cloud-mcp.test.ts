@@ -315,3 +315,58 @@ it("builds a routed project through MCP and dispatches only the selected branch 
   expect(await rpc(token, "measure_system", { version })).toMatchObject({ unresolvedPaths: 0, pathCount: 3, pathsSeen: 1,
     paths: [{ decisions: [{ task: "triage", route: "technical" }], seen: 1, completed: 1, meanCostMicros: 600 }] });
 }, 30000);
+
+it("confirms a panel through a scoped agent and stops asking workers once a majority is certain", async () => {
+  const { repos, ctx, services, token } = await setup();
+  const { examples } = await import("@/domain/cloud/plan");
+  const { TRIAL_KIND } = await import("@/domain/cloud/kinds");
+  const { assignment } = await import("@/domain/cloud/benchmark");
+  const { version } = await rpc(token, "draft_system", examples["Support routing"]);
+  const score = await rpc(token, "evaluate_system", { version });
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  await library.review(ctx, version, "publish", score.id);
+  const info = await rpc(token, "register_benchmark", {
+    key: "panel-input", name: "Decisions", version, output: "triage", grader: "route", repetitions: 3,
+    cases: Array.from({ length: 12 }, (_, i) => ({ input: "private-request-" + i, expected: "billing" }))
+  });
+  const actions = { benchmark: info.id };
+  await rpc(token, "refine_system", actions, true);
+  // Immutable observation fixtures. The Convex test exercises the dispatch and receipt path in full.
+  for (let slot = 0; slot < info.trials; slot++) {
+    const id = "prj_" + String(slot).padStart(32, "0");
+    const { repetition } = assignment(info, slot);
+    const pass = repetition > 1;
+    await repos.documents.commit({ put: { kind: TRIAL_KIND, workspaceId: ctx.workspaceId, refId: info.id, id, expectedRev: -1,
+      data: { slot, project: id, closed: true, state: "completed", route: pass ? "billing" : "technical", pass,
+        decision: { spent: 200, tokens: 100 }, costMicros: 600, reserved: 0, elapsedMs: 3000 }
+    } });
+  }
+  const report = await rpc(token, "get_benchmark", actions);
+  expect(report.voting).toMatchObject({ origin: { benchmark: info.id, task: "triage", limit: 3 } });
+  expect(JSON.stringify(report)).not.toContain("private-request-");
+  const writer = await services.protocol.createToken(ctx, { name: "Writer", capabilities: ["systems:write"] });
+  await rpc(writer.secret, "refine_system", actions, true);
+  await rpc(token, "refine_system", { ...actions, report: score.id }, true);
+  const draft = await rpc(token, "refine_system", actions);
+  expect(draft.state).toBe("draft");
+  const detail = await rpc(token, "get_system", { version: draft.version });
+  expect(detail.tasks[0].voteLimit).toBe(3);
+  expect(detail.voting.benchmark).toBe(info.id);
+  await library.review(ctx, draft.version, "publish", draft.evaluation.id);
+  const { id: project } = await rpc(token, "launch_project", { version: draft.version, input: "Invoice", key: "fresh-input" });
+  const worker = await services.protocol.createToken(ctx, { name: "Operator", capabilities: ["runs:write", "runs:read", "systems:read"] });
+  const env = { DISPATCH_SECRET: "f".repeat(40), FABRIC_MCP_URL: url, FABRIC_WORKER_TOKEN: worker.secret, FLEET_ROLE: "Triage",
+    PERFORMER: { fetch: async (req: Request) => {
+      const { task } = await req.json();
+      expect(task).not.toHaveProperty("votes");
+      return Response.json({ result: "Invoice", success: true, costMicros: 200, route: "billing" });
+    } } };
+  for (const [i, expected] of ["vote_recorded", "reported", "idle"].entries()) {
+    const dispatch = new Request("https://worker.test/v1/dispatch", { method: "POST", headers: headers(env.DISPATCH_SECRET),
+      body: JSON.stringify({ project, key: "decision-wave-" + i, count: 1 }) });
+    expect((await (await handle(dispatch, env, POST)).json()).items[0].status).toBe(expected);
+  }
+  expect(await rpc(token, "get_project", { project, taskId: "triage" })).toMatchObject({
+    phase: "done", attempt: 2, charged: 400, votesReceived: 2, route: "billing"
+  });
+}, 30000);

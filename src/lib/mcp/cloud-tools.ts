@@ -85,8 +85,8 @@ export const CLOUD_TOOLS: McpTool[] = [
     "systems:read", { version, full: z.boolean().optional() }, async ({ version, full }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
-        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, when, merge, waitOnly })),
+      return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
+        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
   tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
@@ -139,11 +139,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       const { trials, ...summary } = result;
       return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
     }),
-  tool("refine_system", "Confirm a candidate", "Draft and retest. Supply a report for policy changes or version and snapshot from measure_system replay for task priorities (also needs runs:read and systems:read). Human release.",
-    "systems:write", { report: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
-    async ({ report, version, snapshot }, { ctx, versions }) => {
-      if (report ? version || snapshot : !version || !snapshot) invalid("Send one report or a version and snapshot together.");
-      const result = report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
+  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin. Replay needs runs:read and systems:read. Human release.",
+    "systems:write", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
+    async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
+      if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {
+        invalid("Send a benchmark, a report or a version and snapshot together.");
+      }
+      const result = benchmark ? await tests.proposePanel(ctx, benchmark) :
+        report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
       return { version: result.version.id, state: result.version.state, evaluation: result.evaluation };
     }),
   tool("list_projects", "List projects", "Recent projects with counts. Use project_queue to dispatch work.",
@@ -160,7 +163,8 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (taskId) {
         if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
         const { phase, attempt, until, runId, result, charged, route } = detail.project.work[taskId];
-        return { project, taskId, phase, attempt, until, runId, result, charged, route };
+        const votes = detail.project.work[taskId].votes;
+        return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(votes ? { votesReceived: votes.length } : {}) };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
       return { ...progress(detail.info), children };

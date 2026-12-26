@@ -1,4 +1,6 @@
-import { assignment, benchmarkResult, observeTrial, prepareBenchmark, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
+import { panelPlan } from "@/domain/cloud/vote-study";
+import { ticketChoice, tickets } from "./vote-fixture";
+import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
 import type { RequestBody } from "@/components/cloud/data";
 import { examplePlan, incidentSeries } from "./replay-example";
 import { learn, replayCheck } from "@/domain/cloud/learning";
@@ -49,6 +51,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   const classifiers = new Map<string, (input: string) => string>();
   let example: string | undefined;
   let incidentVersion: string | undefined;
+  let voteExample: string | undefined;
+  const ticketVersions = new Set<string>();
   const replayed = new Map<string, { version: string; report: string }>();
   const versions = new Map<string, Version>();
   const reports = new Map<string, Report>();
@@ -150,7 +154,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (!job.work) continue;
       // Demonstration only. Never infer an outcome from the held-back answer.
       const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
-      const route = task.routes?.find((r) => words.has(r.toLowerCase())) ??
+      const sample = p.trial && !task.voteLimit ? assignment(lookup(suites, p.trial.benchmark).info, p.trial.slot).repetition : job.work.attempt;
+      const route = task.routes && ticketVersions.has(p.version) ? ticketChoice(p.input, sample) :
+        task.routes?.find((r) => words.has(r.toLowerCase())) ??
         task.routes?.find((r) => r === "unclear") ?? task.routes?.[0];
       const result = route ? "Sample decision / " + route : classifiers.get(p.version)?.(p.input) || (plan.name === base.name && sampleOutputs.get(task.id)) || "Simulation completed for “" + task.title + "”. No external action taken.";
       execute(id, { op: "report", taskId: task.id, attempt: job.work.attempt, result, ...(route ? { route } : {}),
@@ -160,8 +166,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   }
   function register(input: unknown) {
     const spec = validateBenchmark(input);
+    const source = retestSource(spec, version(spec.version));
     const suite = prepareBenchmark(spec, { id: uid("bench"), source: "user", createdAt: Date.now() },
-      version(spec.version), spec.baseline ? version(spec.baseline) : undefined);
+      version(spec.version), spec.baseline ? version(spec.baseline) : undefined, source ? lookup(suites, source) : undefined);
     suites.set(suite.info.id, suite);
     return suite.info;
   }
@@ -202,6 +209,23 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const v = version(id);
     const rows = outcomes(v);
     return learn(v, rows.outcomes, rows.more);
+  }
+  function score(id: string) {
+    const suite = lookup(suites, id);
+    return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === id)
+      .map((p) => observeTrial(p, version(p.version).plan, suite)), suite.retest);
+  }
+  function exampleVotes() {
+    if (voteExample) return voteExample;
+    const v = draft({ ...examples["Support routing"], name: "Support intake" });
+    const check = test(v.id, { trials: 256, seed: 734 });
+    review(v.id, "publish", check.id);
+    ticketVersions.add(v.id);
+    const info = register({ name: "Support ticket decisions", version: v.id, output: "triage",
+      grader: "route", repetitions: 5, cases: tickets });
+    for (let i = 0; i < info.trials; i += 4) trials(info.id, i, Math.min(4, info.trials - i), info.maxCostMicros);
+    voteExample = info.id;
+    return info.id;
   }
   function exampleBenchmark() {
     if (example) return example;
@@ -280,6 +304,21 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         }
         return review(body.version, body.decision, body.report);
       }
+      case "voteDraft": {
+        const result = score(body.benchmark);
+        const current = version(result.info.version);
+        const origin = result.voting?.origin;
+        if (current.state !== "published" || !origin) throw new Error("Choose a qualifying test on a published version.");
+        const existing = replayed.get(body.benchmark);
+        if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
+        const next = draft(panelPlan(current.plan, origin), current.id);
+        next.voting = origin;
+        next.sources = current.sources;
+        if (ticketVersions.has(current.id)) ticketVersions.add(next.id);
+        const grade = test(next.id, { trials: 256, rounds: 1, seed: parseInt(body.benchmark.slice(-8), 16) });
+        replayed.set(body.benchmark, { version: next.id, report: grade.id });
+        return { version: versionInfo(next), evaluation: reportInfo(grade) };
+      }
       case "reprioritize": {
         const { study, proposal } = await replay(body.version);
         if (!study.origin || study.origin.snapshot !== body.snapshot || !proposal) throw new Error("Refresh the schedule replay.");
@@ -306,15 +345,11 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   }
   return {
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleReplay, exampleBenchmark, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleReplay, exampleBenchmark, exampleVotes, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
-      if (q.has("benchmark")) {
-        const suite = lookup(suites, q.get("benchmark")!);
-        return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === suite.info.id)
-          .map((p) => observeTrial(p, version(p.version).plan, suite)));
-      }
+      if (q.has("benchmark")) return score(q.get("benchmark")!);
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
       if (q.has("learning")) return (await replay(q.get("learning")!)).study;

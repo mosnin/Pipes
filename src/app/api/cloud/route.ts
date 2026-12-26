@@ -18,6 +18,7 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("draft"), plan: z.unknown().optional(), brief: z.unknown().optional(), parent: identifier.optional() }),
   z.strictObject({ action: z.literal("evaluate"), version: identifier, options: z.unknown().optional() }),
   z.strictObject({ action: z.literal("reprioritize"), version: identifier, snapshot: z.string().regex(/^[0-9a-f]{64}$/) }),
+  z.strictObject({ action: z.literal("voteDraft"), benchmark: identifier }),
   z.strictObject({ action: z.literal("refine"), report: identifier }),
   z.strictObject({ action: z.literal("review"), version: identifier, decision: z.enum(["publish", "retire"]), report: identifier.optional() }),
   z.strictObject({ action: z.literal("launch"), version: identifier, input: z.string().default(""), key }),
@@ -67,7 +68,7 @@ async function writeOperation(request: Request) {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     finish = timeOperation(repositories.documents, ctx.workspaceId, "workspace");
     const body = parse(write, await boundedJson(request));
-    const heavy = body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
+    const heavy = body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
     const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
@@ -82,6 +83,7 @@ async function writeOperation(request: Request) {
       case "draft": return done(await versions.draft(ctx, body));
       case "evaluate": return done(await versions.evaluateVersion(ctx, body.version, body.options));
       case "reprioritize": return done(await versions.reprioritize(ctx, body.version, body.snapshot));
+      case "voteDraft": return done(await tests.proposePanel(ctx, body.benchmark));
       case "refine": return done(await versions.refine(ctx, body.report));
       case "review": return done(await versions.review(ctx, body.version, body.decision, body.report));
       case "launch": return done(await jobs.start(ctx, body.version, body.input, body.key));

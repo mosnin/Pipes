@@ -102,12 +102,12 @@ Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 41,480 | 9,695 | 9,535 |
+| All 60 tools | 41,519 | 9,715 | 9,554 |
 | Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 12,384 | 2,972 | 2,904 |
+| Designer | 12,423 | 2,992 | 2,923 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.4% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
@@ -115,6 +115,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
+- [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.
 - [Service monitoring](monitoring.md) describes consent, alert thresholds, sampled coverage, delivery and local Accounts integration tests.
 - [Branch and paper notes](evidence.md) explain why the platform separates simulation, measured correctness and operational health. [Agent worker deployment](../../workers/fleet/README.md) describes the hosted dispatch boundary.
 

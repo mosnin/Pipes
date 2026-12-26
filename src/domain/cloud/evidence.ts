@@ -18,7 +18,7 @@ export function outcomeOf(project: Project, plan: Plan) {
     tasks: plan.tasks.flatMap(({ id }) => {
       const { attempt, phase, finishedAt, firstClaimedAt, charged } = work[id];
       if (phase === "skipped" || (!attempt && phase === "pending")) return [];
-      return [{ id, phase, attempt, charged, ...(work[id].usage ? { usage: work[id].usage } : {}), elapsedMs: firstClaimedAt === undefined || finishedAt === undefined
+      return [{ id, phase, attempt, charged, ...(work[id].votes ? { votes: work[id].votes.length } : {}), ...(work[id].usage ? { usage: work[id].usage } : {}), elapsedMs: firstClaimedAt === undefined || finishedAt === undefined
         ? undefined : Math.max(0, finishedAt - firstClaimedAt) }];
     })
   };
@@ -51,7 +51,7 @@ export function measure(v: Version, rows: Outcome[], forecast?: Report, more = f
     if (!samples?.length) return [];
     const elapsed = samples.flatMap((s) => s.elapsedMs === undefined ? [] : [s.elapsedMs]);
     const failed = samples.filter((s) => s.phase === "failed" || s.phase === "rejected").length;
-    const retried = samples.filter((s) => s.attempt > 1).length;
+    const retried = samples.filter((s) => s.attempt > Math.max(1, s.votes ?? 0)).length;
     const unfinished = samples.filter((s) => !["failed", "rejected", "done"].includes(s.phase)).length;
     const usage = combineMeters(...samples.map((s) => s.usage));
     return [{ id: task.id, ...(usage.receipts ? { usage } : {}), seen: samples.length, failed, retried, unfinished, measured: elapsed.length,
