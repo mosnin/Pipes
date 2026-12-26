@@ -9,8 +9,9 @@ import type { ProjectEvent } from "@/domain/cloud/projects";
 import { projectInfo, versionInfo, reportInfo, response, type Report, type Version } from "@/domain/cloud/records";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
   type Change, type Project, type Identity } from "@/domain/cloud/runtime";
-import { sampleData, sampleSystem, sampleSystemId } from "@/lib/convex/mockData";
-import { simulateSystem } from "@/domain/simulation";
+import { sampleSystemId } from "@/lib/convex/mockData";
+import type { Walk } from "@/domain/simulation/paths";
+import { createWorkflow, type Simulation } from "./workflow";
 
 const person: Identity = { id: "guest", type: "user" };
 const base: PlanInput = {
@@ -40,8 +41,8 @@ const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-
 
 /** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
 export type Seed = "support" | "research" | "empty";
-export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }) {
-  const created = Date.now();
+export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow()) {
+  const runs = new Map<string, Simulation>();
   const suites = new Map<string, Benchmark>();
   const classifiers = new Map<string, (input: string) => string>();
   let example: string | undefined;
@@ -58,8 +59,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const plan = planOf(input);
     const pins: Record<string, string> = {};
     for (const task of plan.tasks) {
-      if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Only Support triage router is available in this sample.");
-      if (task.workflowId) pins[task.workflowId] = "sample-v1";
+      if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
+      if (task.workflowId) pins[task.workflowId] = workflow.pin();
     }
     const v: Version = { plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
     versions.set(v.id, v);
@@ -113,14 +114,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const task = change.type === "claimed" && plan.tasks.find((t) => t.id === change.taskId);
     if (task && task.kind === "workflow") {
       const runId = uid("sample");
-      const sim = simulateSystem(sampleSystem, sampleData.nodes, sampleData.ports, sampleData.pipes, {});
+      const pinned = version(p.version).pins[sampleSystemId];
+      if (!pinned) throw new Error("This task needs a pinned workflow version.");
+      const execution = workflow.simulate(undefined, pinned);
+      runs.set(runId, execution);
+      const { trace: sim, snapshot } = execution;
       const status = sim.status === "success" ? "completed" : "failed";
       attachedRun(p, task, runId);
       finishChild(p, task, plan, at, { id: runId, status });
       changes.push({ type: "child_" + status, taskId: task.id });
-      summaries.unshift({ id: runId, systemId: sampleSystemId, systemName: sampleSystem.name, status, stepCount: sim.steps.length,
+      summaries.unshift({ id: runId, systemId: sampleSystemId, systemName: snapshot.name, status, stepCount: sim.steps.length,
         costMicros: 0, updatedAt: new Date(at).toISOString(), durationMs: 0, startedAt: new Date(at).toISOString(),
-        endedAt: new Date(at).toISOString(), startedBy: actor, rev: 1, projectId: p.id, versionId: "sample-v1", trigger: "manual" });
+        endedAt: new Date(at).toISOString(), startedBy: actor, rev: 1, projectId: p.id, versionId: snapshot.id, trigger: "manual" });
     }
     if (changes.length) {
       finalize(p, plan);
@@ -193,13 +198,16 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     example = info.id;
     return info.id;
   }
-  function simulate() {
+  function simulate(walk?: Walk) {
     const at = new Date().toISOString();
-    const result = simulateSystem(sampleSystem, sampleData.nodes, sampleData.ports, sampleData.pipes, {});
-    summaries.unshift({ id: uid("sample"), systemId: sampleSystemId, systemName: sampleSystem.name,
+    const execution = workflow.simulate(walk);
+    const { trace: result, snapshot } = execution;
+    const id = uid("sample");
+    runs.set(id, execution);
+    summaries.unshift({ id, systemId: sampleSystemId, systemName: snapshot.name,
       status: result.status === "success" ? "completed" : "failed", stepCount: result.steps.length,
       costMicros: 0, updatedAt: at, durationMs: 0, startedAt: at, endedAt: at, startedBy: person, projectId: undefined,
-      rev: 1, versionId: "sample-v1", trigger: "manual" });
+      rev: 1, versionId: snapshot.id, trigger: "manual" });
     return result;
   }
 
@@ -217,7 +225,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
       benchmarks: newest(suites).map(({ info: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
       reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
-      workflows: [{ id: sampleSystemId, name: sampleSystem.name, updatedAt: new Date(created).toISOString() }]
+      workflows: [{ id: sampleSystemId, name: workflow.read().name, updatedAt: workflow.read().updatedAt }]
     };
   }
   function write(body: RequestBody): unknown {
@@ -249,7 +257,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     }
   }
   return {
-    team, snapshot, exampleBenchmark, simulate,
+    team, snapshot, exampleBenchmark, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);

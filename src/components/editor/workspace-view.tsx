@@ -25,6 +25,7 @@ export function WorkflowViewTabs({ value, onChange }: { value: WorkflowView; onC
 }
 
 export function stepTypeLabel(type: string) {
+  if (type === "ExternalApi") return "External API";
   return type.replace(/([a-z])([A-Z])/g, (_, first, second) => `${first} ${second.toLowerCase()}`);
 }
 

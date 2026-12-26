@@ -14,9 +14,22 @@ export function PathInspector({ review, nodes, pipes, trace, choose, show, selec
   const names = new Map(nodes.map((n) => [n.id, n.title]));
   const positions = new Map(pipes.map((p, i) => [p.id, i + 1]));
   const name = (id: string) => names.get(id) || id;
+  // The first pipe used to construct an example can be shared by every
+  // route. Name each choice by the first distinct branch people can follow.
+  const branches = new Map<string, Set<string>>();
+  const counts = new Map<string, number>();
+  for (const route of review.examples) {
+    for (const id of new Set(route.pipes)) counts.set(id, (counts.get(id) ?? 0) + 1);
+    route.pipes.forEach((id, i) => {
+      const step = route.nodes[i];
+      if (!branches.has(step)) branches.set(step, new Set());
+      branches.get(step)!.add(id);
+    });
+  }
   const desc = (walk: Walk) => {
-    const n = walk.pipes.indexOf(walk.through);
-    return positions.get(walk.through) + ". " + name(walk.nodes[n]) + " → " + name(walk.nodes[n + 1]);
+    const split = walk.pipes.findIndex((id, i) => counts.get(id) === 1 && branches.get(walk.nodes[i])!.size > 1);
+    const n = split < 0 ? walk.pipes.indexOf(walk.through) : split;
+    return positions.get(walk.pipes[n]) + ". " + name(walk.nodes[n]) + " → " + name(walk.nodes[n + 1]);
   };
   function findings(label: string, ids: string[]) {
     return ids.length > 0 && <div className="grid gap-1">
@@ -43,7 +56,7 @@ export function PathInspector({ review, nodes, pipes, trace, choose, show, selec
       <SectionLabel>Steps on this route</SectionLabel>
       <ol>{trace.steps.map((step) => <li key={step.step}>
         <SurfaceButton surface="row" type="button" onClick={() => show(step.nodeId)} title={name(step.nodeId)}>
-          <span className="min-w-4 shrink-0 text-right tabular-nums text-ink-3">{step.step}</span>
+          <small className="min-w-4 shrink-0 text-right tabular-nums">{step.step}</small>
           <span className="truncate">{name(step.nodeId)}</span>
         </SurfaceButton>
       </li>)}</ol>

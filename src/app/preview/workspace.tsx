@@ -18,6 +18,7 @@ import { WorkMap } from "@/components/cloud/work-map";
 import { EvaluationsView } from "@/components/cloud/evaluations";
 import { Monitor } from "@/components/cloud/monitor";
 import { WorkflowPreview } from "./workflow-preview";
+import type { Walk } from "@/domain/simulation/paths";
 import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, type Directory } from "./space-controls";
 
 type Skills = { name: string; description: string }[];
@@ -117,8 +118,8 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
   const close = () => setDrawer(false);
   const toggle = () => update({ rail: !rail });
   const menu = { directory, toggle, close, create, search: search.open };
-  const simulate = () => {
-    const result = sample().simulate();
+  const simulate = (walk?: Walk) => {
+    const result = sample().simulate(walk);
     chime(PlayCircle);
     void mutate("guest:/api/cloud");
     return result;
@@ -150,7 +151,12 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
           <SurfaceButton surface="icon" aria-label="Dismiss" onClick={() => setNotice("")}><Dismiss /></SurfaceButton>
         </div>}
         <main className="min-h-0 flex-1 overflow-auto" ref={screen} tabIndex={-1}>
-          {page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} simulated={path.startsWith("/runs/") || path.endsWith("/runs") || path.endsWith("/observed")} /> :
+          {page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
+            history={path.startsWith("/runs/") || path.endsWith("/runs") || path.endsWith("/observed")}
+            recorded={path.startsWith("/runs/") ? sample().simulation(path.split("/")[2]) : undefined}
+            runs={() => sample().snapshot().runs.map((r) => ({ id: r.id, steps: r.stepCount, version: r.versionId,
+              label: r.systemName + " · " + new Date(r.startedAt).toLocaleTimeString() }))}
+            change={() => { void mutate("guest:/api/cloud"); }} /> :
             <div className="cloud" key={hash}>
               {page === "/projects" && <ProjectsView />}
               {page === "/map" && <WorkMap />}

@@ -14,7 +14,7 @@
 .sample-editor-heading { padding-block: 15px 9px; flex-wrap: wrap; justify-content: space-between; border: 0; }
 .sample-editor-heading h1 { font-size: 14px; font-weight: 550; letter-spacing: -.022em; }
 .sample-editor-heading p { font-size: 12px; color: var(--text-tertiary); margin-top: 2px; }
-.sample-tools { height: 37px; gap: 16px; color: var(--text-tertiary); font-size: 12px; }
+.sample-tools { min-height: 44px; gap: 3px; flex-wrap: wrap; padding-block: 5px; color: var(--text-tertiary); font-size: 12px; }
 .sample-tools a { color: var(--text-secondary); margin-left: auto; }
 .sample-tools a:hover, .sample-top a:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 3px; }
 .sample-editor #preview-inspector { background: var(--surface-rail); }
@@ -29,6 +29,8 @@
   .sample-editor { height: auto; min-height: 100%; }
   .sample-editor-heading, .sample-tools { padding-inline: 14px; }
   .sample-editor-heading { gap: 4px 10px; }
+  .sample-tools { padding-inline: 10px; gap: 0; }
+  .sample-tools a { font-size: 11px; }
   .sample-editor-heading p { margin-bottom: 6px; }
   .sample-brand, .sample-top > svg { display: none; }
   .sample-shell .sample-top { padding-inline: 8px; }

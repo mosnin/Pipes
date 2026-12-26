@@ -3,6 +3,9 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   addEdge,
+  BaseEdge,
+  getSmoothStepPath,
+  type EdgeProps,
   ConnectionLineType,
   Handle,
   MarkerType,
@@ -24,6 +27,7 @@ import "@xyflow/react/dist/style.css";
 import { cn } from "@/lib/utils";
 import { Button, IconButton } from "@/components/ui/button";
 import { wrapPath } from "./flow-wrap";
+import { drawPath, obstacles, route, type Box } from "./routing";
 import { StepType } from "@/components/editor/workspace-view";
 
 type EditorNodeData = {
@@ -71,6 +75,16 @@ function edgeStroke(tone: EdgeTone | undefined): { stroke: string; strokeWidth: 
 function sameIds(a: string[], b: string[]) {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
+
+const RoutedPipe = memo(function RoutedPipe(props: EdgeProps) {
+  const data = props.data as { boxes?: Box[]; lane?: number } | undefined;
+  const points = data?.boxes && route(props, data.boxes, data.lane);
+  const [path, labelX, labelY] = points ? drawPath(points) : getSmoothStepPath(props);
+  const { id, style, markerStart, markerEnd, label, labelStyle, labelBgStyle, labelBgPadding, labelBgBorderRadius, interactionWidth } = props;
+  return <BaseEdge {...{ id, path, labelX, labelY, style, markerStart, markerEnd, label,
+    labelStyle, labelBgStyle, labelBgPadding, labelBgBorderRadius, interactionWidth }} />;
+});
+const edgeTypes = { routed: RoutedPipe };
 
 const PipesNode = memo(function PipesNode({ data, selected }: { data: EditorNodeData; selected?: boolean }) {
   const subsystem = data.type === "Subsystem";
@@ -295,6 +309,21 @@ export function EditorCanvas({
   }, [readOnly]);
   const layout = useMemo(() => readOnly ? undefined : wrapPath(presentedNodes, edges, width), [readOnly, presentedNodes, edges, width]);
   const wrapped = wrap && !!layout;
+  const visibleNodes = wrapped ? layout : presentedNodes;
+  const boxes = useMemo(() => obstacles(visibleNodes), [visibleNodes]);
+  const routed = useMemo(() => {
+    const groups = new Map<string, Edge[]>();
+    for (const edge of presentedEdges) {
+      const key = JSON.stringify([edge.source, edge.target]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(edge);
+    }
+    const offsets = new Map<string, number>();
+    for (const group of groups.values()) {
+      group.forEach((e, i) => offsets.set(e.id, (i - (group.length - 1) / 2) * Math.min(24, 100 / group.length)));
+    }
+    return presentedEdges.map((edge) => ({ ...edge, type: "routed", data: { ...edge.data, boxes, lane: offsets.get(edge.id) } }));
+  }, [boxes, presentedEdges]);
 
   return (
     <div className="relative h-full w-full" ref={stage}>
@@ -313,8 +342,9 @@ export function EditorCanvas({
         key={wrapped ? "wrapped" : "authored"}
         nodesDraggable={!readOnly && !wrapped}
         nodesConnectable={!readOnly && !wrapped}
-        nodes={wrapped ? layout : presentedNodes}
-        edges={presentedEdges}
+        nodes={visibleNodes}
+        edges={routed}
+        edgeTypes={edgeTypes}
         nodeTypes={nodeTypes}
         style={FLOW_THEME}
         fitView

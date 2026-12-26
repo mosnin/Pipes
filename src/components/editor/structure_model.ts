@@ -64,8 +64,9 @@ export function collapseAwareGraph(params: { nodes: GraphNode[]; pipes: GraphPip
     const toSubsystem = subsystemByNode.get(pipe.toNodeId);
     const source = fromSubsystem?.id ?? pipe.fromNodeId;
     const target = toSubsystem?.id ?? pipe.toNodeId;
-    if (source === target) continue;
-    const key = `${source}->${target}`;
+    const collapsed = Boolean(fromSubsystem || toSubsystem);
+    if (source === target && collapsed) continue;
+    const key = collapsed ? JSON.stringify([source, target]) : pipe.id;
     if (!edgeMap.has(key)) {
       edgeMap.set(key, { id: pipe.id, source, target, animated: Boolean(fromSubsystem || toSubsystem), style: { stroke: fromSubsystem || toSubsystem ? "#2f67f5" : "#4a85ff", strokeWidth: fromSubsystem || toSubsystem ? 3 : 2 } });
     }

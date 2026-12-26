@@ -17,12 +17,14 @@ import { defaults, type Preferences } from "@/components/shell/preferences";
 import type { NavItem } from "@/components/shell/nav-config";
 import { chime, useSoundsEnabled, setSoundsEnabled } from "@/lib/sounds";
 import { createSample, type Seed } from "./sample";
+import { createWorkflow } from "./workflow";
 
 const maxWorkspaces = 8;
 const seeds = { support: "Support team", research: "Research team", empty: "Blank workspace" } as const;
 export function makeSpace(id: string, name: string, seed: Seed) {
   let data: ReturnType<typeof createSample> | undefined;
-  return { id, name, seed, settings: defaults, sample: () => data ??= createSample({ id, name, seed }) };
+  const workflow = createWorkflow();
+  return { id, name, seed, settings: defaults, workflow, sample: () => data ??= createSample({ id, name, seed }, workflow) };
 }
 export type Space = ReturnType<typeof makeSpace>;
 type Options = { space: Space; update: (patch: Partial<Preferences>) => void };

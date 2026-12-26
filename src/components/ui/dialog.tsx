@@ -1,6 +1,7 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { InDialog } from "./overlay-layer";
 import { Dismiss, Warning } from "@/components/ui/icon";
 import {
   useEffect,
@@ -129,7 +130,7 @@ export function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <InDialog.Provider value={true}>{children}</InDialog.Provider>
         {showClose ? (
           <DialogPrimitive.Close asChild>
             <IconButton
