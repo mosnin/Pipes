@@ -371,3 +371,30 @@ it("confirms a panel through a scoped agent and stops asking workers once a majo
     phase: "done", attempt: 2, charged: 400, votesReceived: 2, route: "billing"
   });
 }, 30000);
+
+it("converts Poggle via MCP, keeps a draft gated, and exports only a portable plan", async () => {
+  const { token } = await setup();
+  const source = { graph: {
+    nodes: [
+      { node_key: "start", node_type: "start" },
+      { node_key: "extract", node_type: "transform", config: { system_prompt: "private", user_prompt_template: "{{topic}}" } },
+      { node_key: "end", node_type: "end" }
+    ],
+    edges: [{ source_node_key: "start", target_node_key: "extract" }, { source_node_key: "extract", target_node_key: "end" }]
+  }, user_id: "not-for-export", trigger_id: "not-for-export" };
+  const identity = { name: "Extract", goal: "Explore research results" };
+  await rpc(token, "draft_system", { ...identity, includeText: true }, true);
+  await rpc(token, "draft_system", { ...identity, steps: "unsafe mix", source }, true);
+  const draft = await rpc(token, "draft_system", { ...identity, source });
+  expect(draft).toMatchObject({ state: "draft", tasks: 2, source: "Poggle" });
+  await rpc(token, "launch_project", { version: draft.version, input: "placeholder", key: "premature" }, true);
+  const file = await rpc(token, "get_system", { version: draft.version, portable: true });
+  expect(Object.keys(file).sort()).toEqual(["format", "plan"]);
+  expect(JSON.stringify(file)).not.toMatch(/private|not-for-export|trigger_id|user_id|source_node/);
+  const copied = await rpc(token, "draft_system", { ...identity, name: "Copy", source: file });
+  expect(copied).toMatchObject({ state: "draft", tasks: 2, source: "Fabric1" });
+  expect(copied.version).not.toEqual(draft.version);
+  expect((await rpc(token, "get_system", { version: copied.version, full: true })).tasks).toEqual(file.plan.tasks);
+  await rpc(token, "draft_system", { ...identity, source: file, bindings: { fake: "abc" } }, true);
+  await rpc(token, "draft_system", { ...identity, source: { ...file, approvals: ["all"] } }, true);
+});

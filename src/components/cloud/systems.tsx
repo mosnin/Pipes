@@ -10,6 +10,7 @@ import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord } from "./data";
+import { ExportSystem } from "./system-exchange";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -39,6 +40,7 @@ export function SystemsView() {
   return <>
     <CloudTitle title="Systems" subline="Versioned plans for people, agents and workflows.">
       <Jump href="/map">Graph of work</Jump>
+      {edit && <Jump href="/systems?new=1&import=1">Import</Jump>}
       {edit && <Jump href="/systems?design=1">Build from goal</Jump>}
       {edit && <Jump primary href="/systems?new=1"><Add />New system</Jump>}
     </CloudTitle>
@@ -116,6 +118,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
   return <>
     <CloudTitle title={plan.name} subline={plan.goal}>
       <Jump href="/systems?library=1">All systems</Jump>
+      <ExportSystem plan={plan} version={id} />
       {edit && <Jump href={"/systems?from=" + id}>New version</Jump>}
       {edit && !published && <Action primary onClick={() => {
         choose("");

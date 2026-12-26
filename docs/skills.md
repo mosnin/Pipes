@@ -25,7 +25,8 @@ and then the procedure). The skills themselves are written for Pipes.
 | `review-a-run` | Checking a finished run against each finish line. |
 | `design-a-workflow` | Drafting a workflow from a template. |
 | `write-step-instructions` | Instructions and finish lines a newcomer can follow and a reviewer can check. |
-| `compose-a-system` | Compare graph structures from a goal and reuse published components. |
+| `compose-a-system` | Compare graph structures from a goal, add typed decisions and reuse published components. |
+| `transfer-a-system` | Move a portable plan or import a Poggle graph with explicit destination bindings. |
 | `evaluate-a-system` | Compare scheduler policies and check reliability and cost. |
 | `replay-a-schedule` | Test a read-only queue against recent projects and propose revised priorities. |
 | `test-system-answers` | Run a bounded, paired comparison of outputs. |

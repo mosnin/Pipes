@@ -152,6 +152,7 @@
 .system-builder .cloud-panel { gap:13px; }
 .system-builder .cloud-form { gap:11px; }
 .system-builder .cloud-duo { gap:9px; }
+.system-builder .cloud-duo [data-slot="select-trigger"] { min-width:0; }
 @container (min-width: 781px) {
   .system-builder { display:grid; grid-template-rows:auto auto minmax(0,1fr); height:100%; min-height:530px; }
   .system-builder > .cloud-split { min-height:0; grid-template-rows:minmax(0,1fr); }

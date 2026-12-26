@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { looksSecret } from "@/domain/memory/service";
+import { checkSharedText } from "./shared-text";
 import { assertCan, type Permission } from "@/domain/permissions";
 import { findStartNode, RunError } from "@/domain/runs/engine";
 import type { RunService } from "@/domain/runs/service";
@@ -19,6 +19,7 @@ import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
 import { challenge, compose, type Study } from "./synthesis";
 import { reportInfo, versionInfo, type Version, type Report } from "./records";
+export { checkSharedText };
 export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
 export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
 export type Pin = { workflowId: string; versionId: string; snapshot: WorkflowSnapshot };
@@ -32,15 +33,6 @@ const settingsSchema = z.strictObject({
   seed: z.number().int().min(0).max(0xffffffff).optional(),
   trials: z.number().int().min(24).max(512).optional(), rounds: z.number().int().min(1).max(16).optional()
 });
-
-/** Shared work packets and summaries must never become a credential store. */
-export function checkSharedText(value: unknown) {
-  const encoded = JSON.stringify(value);
-  if (looksSecret(encoded) || /(?:^|[^\w])(?:NEO4J_PASSWORD|ADMETOS_CLIENT_SECRET|PIPES_CONVEX_SERVER_KEY|CLOUDFLARE_API_TOKEN|OPENAI_API_KEY)\s*[=:]\s*\S+/i.test(encoded)) {
-    throw new RunError("looks_secret", "Use a connection for credentials. Keep only its reference in shared work.");
-  }
-  if (new TextEncoder().encode(encoded).length > 245_760) invalid("Split this request into smaller systems.");
-}
 
 export const absent = () => new RunError("not_found", "This record is unavailable in the current workspace.");
 export const conflict = (message: string) => new RunError("conflict", message);

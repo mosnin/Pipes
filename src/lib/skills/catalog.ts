@@ -89,7 +89,15 @@ const ORDER = [
   "debug-a-failed-run",
   "review-a-run",
   "design-a-workflow",
-  "write-step-instructions"
+  "write-step-instructions",
+  "compose-a-system",
+  "transfer-a-system",
+  "evaluate-a-system",
+  "test-system-answers",
+  "work-a-project",
+  "trace-a-project",
+  "replay-a-schedule",
+  "operate-a-loop"
 ];
 
 /** The skill as one markdown document, frontmatter summarised, for prompts and get_skill. */

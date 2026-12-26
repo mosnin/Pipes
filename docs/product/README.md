@@ -59,7 +59,9 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Workflow editor](https://docs.admetos.si/pipes/editor) | `/dashboard` | Validate ports and branches. Save an explicit version before handing work to a team. |
 | Design | [Templates and exchange](https://docs.admetos.si/pipes/templates) | `/templates` | Check the imported graph and restore its connections in the receiving workspace. |
 | Design | [Reusable systems](https://docs.admetos.si/pipes/compose) | `/systems` | A person must publish the exact evaluated version. A revision starts as a new draft. |
-| Design | [Decisions and routes](https://docs.admetos.si/pipes/routing) | `/systems?new=1&example=routing` | Up to 32 reachable paths per version. A route can only be chosen by a read-only agent task. External actions require direct human approval on every active path. |
+| Design | [Decisions and routes](https://docs.admetos.si/pipes/routing) | `/systems?new=1&example=routing` | Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path. |
+| Design | [Field rules](https://docs.admetos.si/pipes/field-rules) | `/systems?new=1&example=rule` | Exactly two branches. Missing or mistyped input stops the project. Rules never grant access. |
+| Design | [System import and export](https://docs.admetos.si/pipes/system-files) | `/systems?new=1&import=1` | Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
@@ -84,7 +86,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Operating rules
 
-[Branching and path evidence](routing.md) describes the release checks and the evidence available for each path. [Task sharing and withdrawal](directory.md) covers the separate administrator grant, delivery receipts and the two-hop graph lookup.
+[System files](system-files.md) covers the Poggle importer and explicit local workflow bindings. [Field rules](field-rules.md) covers typed decisions without a worker. [Branching and path evidence](routing.md) describes the release checks and the evidence available for each path. [Task sharing and withdrawal](directory.md) covers the separate administrator grant, delivery receipts and the two-hop graph lookup.
 
 1. Resolve the signed organization and membership on the server. Reject stale workspace state after a switch. Require a current grant when work is claimed or completed. Never derive authority from a role in a prompt.
 2. Save drafts separately. Pin dependencies by version. Reevaluate any changed candidate before publication. An external agent may design, evaluate and refine. Person-only decisions stay in the authenticated control surface.
@@ -102,9 +104,9 @@ Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 41,539 | 9,718 | 9,557 |
+| All 60 tools | 41,805 | 9,776 | 9,611 |
 | Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 12,443 | 2,995 | 2,926 |
+| Designer | 12,709 | 3,053 | 2,980 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.

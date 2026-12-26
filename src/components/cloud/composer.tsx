@@ -9,6 +9,7 @@ import type { Overview } from "@/domain/cloud/overview";
 import { Action, CloudTitle, InputGroup, Jump, Modes, Notice, Quiet, short } from "./ui";
 import { useAction, useCloud } from "./data";
 import { sampleRoute, type SampleInput } from "./field-rule";
+import { ImportSystem } from "./system-exchange";
 import { RouteEditor } from "./route-editor";
 import { PlanGraph } from "./plan-graph";
 
@@ -136,7 +137,7 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
   const [choice, selectTask] = useState("");
   const [input, setInput] = useState<string>();
   const setChoice = (id: string) => { selectTask(id); setInput(undefined); };
-  const [mode, setMode] = useState<"visual" | "procedure" | "json">("visual");
+  const [mode, setMode] = useState<"visual" | "procedure" | "json" | "import">(params.has("import") ? "import" : "visual");
   const [procedure, setProcedure] = useState(starter);
   const [json, setJson] = useState("");
   const [feedback, setFeedback] = useState("");
@@ -185,15 +186,16 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
       <Action primary disabled={mode !== "visual" || !!busy || !actual.value} onClick={save}>{busy ? "Saving…" : "Save version"}</Action>
     </CloudTitle>
     <div className="cloud-bar">
-      <Modes label="Builder" choices={[[ "visual", "Visual" ], [ "procedure", "Procedure" ], [ "json", "JSON" ]]} value={mode} onSelect={(next) => {
+      <Modes label="Builder" choices={[[ "visual", "Visual" ], [ "procedure", "Procedure" ], [ "json", "JSON" ], [ "import", "Import" ]]} value={mode} onSelect={(next) => {
         if (next === "json") setJson(JSON.stringify(plan, null, 2));
         setMode(next); setChoice(""); setFeedback("");
       }} />
-      <div className="cloud-actions">
+      {mode !== "import" && <div className="cloud-actions">
         <label className="cloud-field"><Select size="sm" aria-label="Start from" value="" onValueChange={(choice) => replace(choice === "blank" ? blank() : planOf(examples[choice]))} placeholder="Start from…"
         options={[{ value: "blank", label: "Blank system" }, ...Object.keys(examples).map((name) => ({ value: name, label: name }))]} /></label>
-      </div>
+      </div>}
     </div>
+    {mode === "import" ? <ImportSystem replace={replace} workflows={data.workflows} cancel={() => setMode("visual")} /> :
     <div className="cloud-split">
       <div>
         {mode === "visual" ? actual.value
@@ -226,6 +228,6 @@ export function Composer({ data, from, workflow }: { data: Overview; from?: Vers
             <small>Publication requires an evaluation of this exact version and a person’s approval. Put credentials in Connections.</small>
           </>}
       </div>
-    </div>
+    </div>}
   </div>;
 }

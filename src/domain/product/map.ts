@@ -33,17 +33,33 @@ export const platform: Capability[] = [
     description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
     boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
     routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
-    sample: "/systems", next: ["routing", "simulations", "projects", "graph"],
+    sample: "/systems", next: ["routing", "exchange", "simulations", "projects", "graph"],
     tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
   },
   {
     group: "Design", id: "routing", title: "Decisions and routes", guide: "routing",
     description: "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
-    boundary: "Up to 32 reachable paths per version. A route can only be chosen by a read-only agent task. External actions require direct human approval on every active path.",
+    boundary: "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path.",
     routes: [["Build a routing system", "/systems?new=1&example=routing"], ["Test decisions", "/evaluations?new=test"]],
-    sample: "/systems?new=1&example=routing", next: ["systems", "simulations", "answers", "outcomes"],
+    sample: "/systems?new=1&example=routing", next: ["rules", "systems", "simulations", "answers", "outcomes"],
     tools: ["draft_system", "evaluate_system", "get_evaluation", "work_project", "register_benchmark", "measure_system", "refine_system"],
     skills: ["compose-a-system", "work-a-project", "evaluate-a-system", "test-system-answers"]
+  },
+  {
+    group: "Design", id: "rules", title: "Field rules", guide: "field-rules",
+    description: "Route a task using a typed field from project input or an upstream result. Test a threshold and see the matching paths without a worker call.",
+    boundary: "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access.",
+    routes: [["Invoice policy", "/systems?new=1&example=rule"], ["Test decisions", "/evaluations?new=test"]],
+    sample: "/systems?new=1&example=rule", next: ["routing", "answers", "exchange"],
+    tools: ["draft_system", "get_system", "evaluate_system", "register_benchmark"], skills: ["compose-a-system", "test-system-answers"]
+  },
+  {
+    group: "Design", id: "exchange", title: "System import and export", guide: "system-files",
+    description: "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+    boundary: "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source.",
+    routes: [["Import system", "/systems?new=1&import=1"], ["Systems", "/systems?library=1"]],
+    sample: "/systems?new=1&import=1", next: ["systems", "rules", "access", "simulations"],
+    tools: ["get_system", "draft_system", "list_workflows"], skills: ["transfer-a-system"]
   },
   {
     group: "Design", id: "builder", title: "Agent design", guide: "build-from-goal",
