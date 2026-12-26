@@ -1,0 +1,1979 @@
+{
+  "schema": "product.blueprint.v1",
+  "product": "fabric1",
+  "history": [
+    {
+      "map": {
+        "parent": null,
+        "question": "Can a team or a fleet take a procedure from draft to a measured result, recover from interruptions and reuse the exact work safely?",
+        "control": "Open one workflow, start a run, perform the steps, request approval and review its history.",
+        "risk": "A team could treat a simulation as permission to execute, replay stale evidence, repeat an external effect or cross an organization boundary.",
+        "nodes": {
+          "account": {
+            "name": "Sign in and choose a workspace",
+            "owner": "Admetos Accounts",
+            "job": "Establish the actor and organization",
+            "acceptance": "The session maps to the verified org and role",
+            "failure": "Expired session, removal or wrong issuer",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "account",
+              "account_switch",
+              "request"
+            ],
+            "needs": []
+          },
+          "library": {
+            "name": "Workflows and templates",
+            "owner": "Fabric1",
+            "job": "Choose a starting point or resume work",
+            "acceptance": "Only accessible designs are listed",
+            "failure": "Archive or quota blocks creation",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "library",
+              "controls"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "editor": {
+            "name": "Workflow editor",
+            "owner": "Fabric1",
+            "job": "Define steps, tools, human gates and routes",
+            "acceptance": "The graph and table agree after save",
+            "failure": "Invalid route or stale design",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "editor"
+            ],
+            "needs": [
+              "library"
+            ]
+          },
+          "agents": {
+            "name": "Agent builder",
+            "owner": "Fabric1",
+            "job": "Plan edits and review proposals",
+            "acceptance": "The change is inspectable before application",
+            "failure": "A policy blocks an unsafe change",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "builder"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "system": {
+            "name": "Reusable system",
+            "owner": "Fabric1",
+            "job": "Compose typed components and immutable references",
+            "acceptance": "The graph validates and a published version resolves",
+            "failure": "Cycles, invalid ports or missing references",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "models"
+            ],
+            "needs": [
+              "library"
+            ]
+          },
+          "run": {
+            "name": "Run journal",
+            "owner": "Fabric1",
+            "job": "Preserve input, version, outcomes and costs",
+            "acceptance": "One winning completion per step",
+            "failure": "A stale task or a rail prevents progress",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "runtime",
+              "participation"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "approval": {
+            "name": "Approval inbox",
+            "owner": "Fabric1",
+            "job": "Let an authorized person decide",
+            "acceptance": "The decision appears on the same run",
+            "failure": "Role or session changed",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "policy",
+              "participation"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "replay": {
+            "name": "Replay and compare",
+            "owner": "Fabric1",
+            "job": "Compare historical behavior on fixed cases",
+            "acceptance": "Report both improvements and missing evidence",
+            "failure": "An unseen step has no answer",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "replay",
+              "eval"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "settings": {
+            "name": "Workspace and personal settings",
+            "owner": "Fabric1",
+            "job": "Configure presentation, access, limits, connections and members",
+            "acceptance": "A saved value survives navigation under the right scope",
+            "failure": "Restricted actions remain unavailable",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "controls",
+              "policy"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "models": {
+            "name": "Models and simulations",
+            "owner": "Fabric1",
+            "job": "Test dynamics separately from production",
+            "acceptance": "A model has explicit assumptions and reproducible outputs",
+            "failure": "A unit mismatch prevents an inference",
+            "placement": "specialist",
+            "basis": "source",
+            "facts": [
+              "models",
+              "other"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "controls": {
+            "name": "Memory, decisions, rails, loops and triggers",
+            "owner": "Fabric1",
+            "job": "Set bounded context, release and schedule rules",
+            "acceptance": "A run follows a pinned version and current stop controls",
+            "failure": "Revocation or limits interrupt work",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "other",
+              "policy"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "handoff": {
+            "name": "Reviewed handoff",
+            "owner": "Fabric1",
+            "job": "Transfer a design for implementation",
+            "acceptance": "The export identifies the reviewed artifact",
+            "failure": "The export becomes stale",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "portability"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "gateway": {
+            "name": "MCP gateway",
+            "owner": "Admetos",
+            "job": "Delegate a scoped operation to an installed product",
+            "acceptance": "The tool and effect agree with its manifest",
+            "failure": "Missing installation or scope",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "gateway",
+              "guide"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "skills": {
+            "name": "Agent procedures",
+            "owner": "Fabric1",
+            "job": "Fetch a specific guide and minimal facts",
+            "acceptance": "The tool accepts the documented input",
+            "failure": "Unknown skill or capability",
+            "placement": "agent",
+            "basis": "source",
+            "facts": [
+              "guide"
+            ],
+            "needs": [
+              "gateway"
+            ]
+          },
+          "telemetry": {
+            "name": "Trace and delivery history",
+            "owner": "Fabric1",
+            "job": "Connect outcomes to source runs and workspace activity",
+            "acceptance": "A trace has source, time, retention and actor context",
+            "failure": "Missing events remain visible as missing",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "ops",
+              "events"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "plan": {
+            "name": "System planner",
+            "owner": "Fabric1",
+            "job": "Translate a brief into reusable dependent tasks",
+            "acceptance": "A bounded graph has owners and acceptance criteria",
+            "failure": "An unknown dependency or cycle prevents launch",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "request",
+              "planner"
+            ],
+            "needs": [
+              "system"
+            ]
+          },
+          "evals": {
+            "name": "Evaluations",
+            "owner": "Fabric1",
+            "job": "Compare variants without external actions",
+            "acceptance": "Control and candidate use the same cases and units",
+            "failure": "Missing holdout or a regression holds release",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "eval",
+              "request"
+            ],
+            "needs": [
+              "plan"
+            ]
+          },
+          "fleet": {
+            "name": "Project dispatch",
+            "owner": "Fabric1",
+            "job": "Make eligible tasks available to performers",
+            "acceptance": "Work is leased once, with revocation, budgets and recovery",
+            "failure": "A lost reply or expired lease requires reconciliation",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "request",
+              "participation",
+              "runtime"
+            ],
+            "needs": [
+              "plan"
+            ]
+          },
+          "map": {
+            "name": "Graph of work",
+            "owner": "Fabric1",
+            "job": "Follow dependencies from plan through evidence",
+            "acceptance": "A link resolves to the right scoped record",
+            "failure": "An optional projection is stale or disabled",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "history",
+              "events"
+            ],
+            "needs": [
+              "run"
+            ]
+          }
+        },
+        "flows": {
+          "first_run": {
+            "steps": [
+              "account",
+              "library",
+              "editor",
+              "controls",
+              "run",
+              "approval",
+              "replay"
+            ],
+            "role": "Workflow owner",
+            "trigger": "A procedure needs a repeatable result.",
+            "goal": "Record and replay a reviewed run.",
+            "proof": "The run retains its input, version and decision.",
+            "interruption": "A reviewer goes offline.",
+            "stop": "Wait at the approval.",
+            "resume": "Return to the same run from the inbox.",
+            "choice": "Did the reviewer approve?",
+            "branches": {
+              "Yes": {
+                "evidence": "An approved event names the run",
+                "action": "Continue the selected branch"
+              },
+              "No": {
+                "evidence": "A rejection or no decision",
+                "action": "Stop or return for changes"
+              }
+            },
+            "transfers": [
+              {
+                "step": "account",
+                "owner": "Admetos Accounts",
+                "carry": "PKCE, state and a local return path",
+                "return_to": "Workflows",
+                "fallback": "Sign in again through Accounts."
+              }
+            ]
+          },
+          "compose": {
+            "steps": [
+              "library",
+              "agents",
+              "editor",
+              "system",
+              "plan",
+              "evals"
+            ],
+            "role": "Builder",
+            "trigger": "A team wants to turn an existing procedure into a system.",
+            "goal": "Reuse a working graph across jobs.",
+            "proof": "A tested candidate references the right sources.",
+            "interruption": "A referenced version changes.",
+            "stop": "Keep the original version.",
+            "resume": "Review the change and run the suite again.",
+            "choice": "Do all required tests have evidence?",
+            "branches": {
+              "Yes": {
+                "evidence": "Held-out checks and budgets pass",
+                "action": "Offer the candidate for review"
+              },
+              "No": {
+                "evidence": "A regression, unknown answer or overspend",
+                "action": "Inspect failing cases and keep the baseline"
+              }
+            },
+            "transfers": []
+          },
+          "delegate": {
+            "steps": [
+              "gateway",
+              "skills",
+              "plan",
+              "fleet",
+              "run",
+              "approval"
+            ],
+            "role": "External agent",
+            "trigger": "An authenticated client asks for the next task.",
+            "goal": "Complete work within a scoped grant.",
+            "proof": "A receipt records the task and its effects.",
+            "interruption": "A request times out.",
+            "stop": "Do not repeat the external action.",
+            "resume": "Read the committed task and reconcile its receipt.",
+            "choice": "Is this performer still authorized?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current lease and valid workspace grant",
+                "action": "Complete the task once"
+              },
+              "No": {
+                "evidence": "Revocation or a stale attempt",
+                "action": "Return control to the operator"
+              }
+            },
+            "transfers": [
+              {
+                "step": "gateway",
+                "owner": "Admetos",
+                "carry": "Organization, agent token and tool name",
+                "return_to": "Project status",
+                "fallback": "Check the installed manifest and scopes."
+              }
+            ]
+          },
+          "observe": {
+            "steps": [
+              "models",
+              "telemetry",
+              "map",
+              "replay",
+              "evals"
+            ],
+            "role": "Operator",
+            "trigger": "A team sees a changed success rate.",
+            "goal": "Distinguish measured outcomes from predictions.",
+            "proof": "Comparable versions, coverage and unknowns are visible.",
+            "interruption": "A trace arrives late.",
+            "stop": "Hold conclusions on incomplete data.",
+            "resume": "Reopen the run from its recorded id.",
+            "choice": "Are the cohorts comparable?",
+            "branches": {
+              "Yes": {
+                "evidence": "Matching versions and case definitions",
+                "action": "Inspect the outcome change"
+              },
+              "No": {
+                "evidence": "Different inputs or missing data",
+                "action": "Gather matching evidence first"
+              }
+            },
+            "transfers": []
+          },
+          "govern": {
+            "steps": [
+              "settings",
+              "controls",
+              "agents",
+              "handoff"
+            ],
+            "role": "Workspace administrator",
+            "trigger": "A new team needs a safe operating envelope.",
+            "goal": "Set the limits and share a reviewed design.",
+            "proof": "The chosen role and policy restrict changes.",
+            "interruption": "A package changes after review.",
+            "stop": "Invalidate the decision.",
+            "resume": "Compare and export the current reviewed package.",
+            "choice": "Does this role permit the action?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current role and a matching review",
+                "action": "Export the handoff"
+              },
+              "No": {
+                "evidence": "An expired grant or superseded version",
+                "action": "Request a new review"
+              }
+            },
+            "transfers": []
+          }
+        },
+        "support": {
+          "access": {
+            "role": "Administrator",
+            "owner": "Accounts and Fabric1",
+            "start": "Account or workspace change",
+            "finish": "The selected org opens with current permissions",
+            "failure": "A callback fails or membership ends",
+            "resume": "Reauthenticate through the issuer",
+            "reason": "Prevent session and workspace confusion",
+            "flows": [
+              "first_run",
+              "govern"
+            ],
+            "nodes": [
+              "account",
+              "settings"
+            ],
+            "operations": [
+              "login",
+              "membership",
+              "preferences"
+            ]
+          },
+          "recovery": {
+            "role": "Reviewer",
+            "owner": "Fabric1",
+            "start": "Interrupted work",
+            "finish": "Resume a specific revision or stop safely",
+            "failure": "A completion may already have landed",
+            "resume": "Read the run and journal before retry",
+            "reason": "Avoid repeating external work",
+            "flows": [
+              "first_run",
+              "delegate"
+            ],
+            "nodes": [
+              "run",
+              "approval",
+              "fleet"
+            ],
+            "operations": [
+              "step",
+              "review",
+              "guard"
+            ]
+          },
+          "lifecycle": {
+            "role": "Builder",
+            "owner": "Fabric1",
+            "start": "New or changing procedure",
+            "finish": "The validated version can be reviewed or exported",
+            "failure": "A draft no longer matches its source",
+            "resume": "Return to its editor and compare the new version",
+            "reason": "Preserve the editable direct path",
+            "flows": [
+              "compose",
+              "govern"
+            ],
+            "nodes": [
+              "library",
+              "editor",
+              "system",
+              "handoff"
+            ],
+            "operations": [
+              "template",
+              "review_edit",
+              "export"
+            ]
+          },
+          "ops": {
+            "role": "Operator",
+            "owner": "Fabric1",
+            "start": "Unexpected run or provider behavior",
+            "finish": "An incident has an attributable source",
+            "failure": "Events or provider records are delayed",
+            "resume": "Inspect authoritative run and retry delivery",
+            "reason": "Avoid reporting a false success",
+            "flows": [
+              "observe",
+              "delegate"
+            ],
+            "nodes": [
+              "map",
+              "telemetry",
+              "gateway"
+            ],
+            "operations": [
+              "traces",
+              "outbox",
+              "skills"
+            ]
+          }
+        },
+        "alternatives": {
+          "direct": {
+            "flow": "compose",
+            "mechanism": "Instantiate a template, edit the graph and inspect a run directly.",
+            "tradeoff": "Fewest steps for one procedure, manual coordination across many.",
+            "reject": "Repeated handoffs lose ownership or version context."
+          },
+          "composed": {
+            "flow": "compose",
+            "mechanism": "Compile a dependency graph with reusable tasks, evaluate and dispatch under limits.",
+            "tradeoff": "Extra planning and review are justified by independent tasks and re-use.",
+            "reject": "A single workflow would accomplish the same result with fewer decisions."
+          }
+        },
+        "deferred": {},
+        "open": [],
+        "response": {}
+      },
+      "research": "092ed255e590106df016cd5a9797725cdfb2abcb8fe89942c5d62870fa9d87bc",
+      "operations": [
+        "export",
+        "guard",
+        "login",
+        "membership",
+        "outbox",
+        "preferences",
+        "review",
+        "review_edit",
+        "skills",
+        "step",
+        "template",
+        "traces"
+      ],
+      "facts": [
+        "account",
+        "account_switch",
+        "builder",
+        "controls",
+        "editor",
+        "eval",
+        "events",
+        "gateway",
+        "guide",
+        "history",
+        "library",
+        "models",
+        "ops",
+        "other",
+        "participation",
+        "planner",
+        "policy",
+        "portability",
+        "replay",
+        "request",
+        "runtime"
+      ]
+    },
+    {
+      "map": {
+        "parent": "6384559fe5d95d265caeadbfb75eb74bb5ef8f94513cc16d638374c01959651c",
+        "question": "Can a team or a fleet take a procedure from draft to a measured result, recover from interruptions and reuse the exact work safely?",
+        "control": "Open one workflow, start a run, perform the steps, request approval and review its history.",
+        "risk": "A team could treat a simulation as permission to execute, replay stale evidence, repeat an external effect or cross an organization boundary.",
+        "nodes": {
+          "account": {
+            "name": "Sign in and choose a workspace",
+            "owner": "Admetos Accounts",
+            "job": "Establish the actor and organization",
+            "acceptance": "The session maps to the verified org and role",
+            "failure": "Expired session, removal or wrong issuer",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "account",
+              "account_switch",
+              "request"
+            ],
+            "needs": []
+          },
+          "library": {
+            "name": "Workflows and templates",
+            "owner": "Fabric1",
+            "job": "Choose a starting point or resume work",
+            "acceptance": "Only accessible designs are listed",
+            "failure": "Archive or quota blocks creation",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "library",
+              "controls"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "editor": {
+            "name": "Workflow editor",
+            "owner": "Fabric1",
+            "job": "Define steps, tools, human gates and routes",
+            "acceptance": "The graph and table agree after save",
+            "failure": "Invalid route or stale design",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "editor"
+            ],
+            "needs": [
+              "library"
+            ]
+          },
+          "agents": {
+            "name": "Agent builder",
+            "owner": "Fabric1",
+            "job": "Plan edits and review proposals",
+            "acceptance": "The change is inspectable before application",
+            "failure": "A policy blocks an unsafe change",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "builder"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "system": {
+            "name": "Reusable system",
+            "owner": "Fabric1",
+            "job": "Compose typed components and immutable references",
+            "acceptance": "The graph validates and a published version resolves",
+            "failure": "Cycles, invalid ports or missing references",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "models"
+            ],
+            "needs": [
+              "library"
+            ]
+          },
+          "run": {
+            "name": "Run journal",
+            "owner": "Fabric1",
+            "job": "Preserve input, version, outcomes and costs",
+            "acceptance": "One winning completion per step",
+            "failure": "A stale task or a rail prevents progress",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "runtime",
+              "participation"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "approval": {
+            "name": "Approval inbox",
+            "owner": "Fabric1",
+            "job": "Let an authorized person decide",
+            "acceptance": "The decision appears on the same run",
+            "failure": "Role or session changed",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "policy",
+              "participation"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "replay": {
+            "name": "Replay and compare",
+            "owner": "Fabric1",
+            "job": "Compare historical behavior on fixed cases",
+            "acceptance": "Report both improvements and missing evidence",
+            "failure": "An unseen step has no answer",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "replay",
+              "eval"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "settings": {
+            "name": "Workspace and personal settings",
+            "owner": "Fabric1",
+            "job": "Configure presentation, access, limits, connections and members",
+            "acceptance": "A saved value survives navigation under the right scope",
+            "failure": "Restricted actions remain unavailable",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "controls",
+              "policy"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "models": {
+            "name": "Models and simulations",
+            "owner": "Fabric1",
+            "job": "Test dynamics separately from production",
+            "acceptance": "A model has explicit assumptions and reproducible outputs",
+            "failure": "A unit mismatch prevents an inference",
+            "placement": "specialist",
+            "basis": "source",
+            "facts": [
+              "models",
+              "other"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "controls": {
+            "name": "Memory, decisions, rails, loops and triggers",
+            "owner": "Fabric1",
+            "job": "Set bounded context, release and schedule rules",
+            "acceptance": "A run follows a pinned version and current stop controls",
+            "failure": "Revocation or limits interrupt work",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "other",
+              "policy"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "handoff": {
+            "name": "Reviewed handoff",
+            "owner": "Fabric1",
+            "job": "Transfer a design for implementation",
+            "acceptance": "The export identifies the reviewed artifact",
+            "failure": "The export becomes stale",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "portability"
+            ],
+            "needs": [
+              "editor"
+            ]
+          },
+          "gateway": {
+            "name": "MCP gateway",
+            "owner": "Admetos",
+            "job": "Delegate a scoped operation to an installed product",
+            "acceptance": "The tool and effect agree with its manifest",
+            "failure": "Missing installation or scope",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "gateway",
+              "guide"
+            ],
+            "needs": [
+              "account"
+            ]
+          },
+          "skills": {
+            "name": "Agent procedures",
+            "owner": "Fabric1",
+            "job": "Fetch a specific guide and minimal facts",
+            "acceptance": "The tool accepts the documented input",
+            "failure": "Unknown skill or capability",
+            "placement": "agent",
+            "basis": "source",
+            "facts": [
+              "guide"
+            ],
+            "needs": [
+              "gateway"
+            ]
+          },
+          "telemetry": {
+            "name": "Trace and delivery history",
+            "owner": "Fabric1",
+            "job": "Connect outcomes to source runs and workspace activity",
+            "acceptance": "A trace has source, time, retention and actor context",
+            "failure": "Missing events remain visible as missing",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "ops",
+              "events"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "plan": {
+            "name": "System planner",
+            "owner": "Fabric1",
+            "job": "Translate a brief into reusable dependent tasks",
+            "acceptance": "A bounded graph has owners and acceptance criteria",
+            "failure": "An unknown dependency or cycle prevents launch",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "request",
+              "planner"
+            ],
+            "needs": [
+              "system"
+            ]
+          },
+          "evals": {
+            "name": "Evaluations",
+            "owner": "Fabric1",
+            "job": "Compare variants without external actions",
+            "acceptance": "Control and candidate use the same cases and units",
+            "failure": "Missing holdout or a regression holds release",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "eval",
+              "request"
+            ],
+            "needs": [
+              "plan"
+            ]
+          },
+          "fleet": {
+            "name": "Project dispatch",
+            "owner": "Fabric1",
+            "job": "Make eligible tasks available to performers",
+            "acceptance": "Work is leased once, with revocation, budgets and recovery",
+            "failure": "A lost reply or expired lease requires reconciliation",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "request",
+              "participation",
+              "runtime"
+            ],
+            "needs": [
+              "plan"
+            ]
+          },
+          "map": {
+            "name": "Graph of work",
+            "owner": "Fabric1",
+            "job": "Follow dependencies from plan through evidence",
+            "acceptance": "A link resolves to the right scoped record",
+            "failure": "An optional projection is stale or disabled",
+            "placement": "direct",
+            "basis": "proposed",
+            "facts": [
+              "history",
+              "events"
+            ],
+            "needs": [
+              "run"
+            ]
+          },
+          "reconcile": {
+            "name": "Recovery and evidence",
+            "owner": "Fabric1",
+            "job": "Resolve an interrupted task without repeating an external effect",
+            "acceptance": "A known receipt is returned and ambiguous work stays held",
+            "failure": "An operator lacks the external receipt",
+            "placement": "context",
+            "basis": "proposed",
+            "facts": [
+              "runtime",
+              "participation"
+            ],
+            "needs": [
+              "fleet"
+            ]
+          }
+        },
+        "flows": {
+          "first_run": {
+            "steps": [
+              "account",
+              "library",
+              "editor",
+              "controls",
+              "run",
+              "approval",
+              "replay"
+            ],
+            "role": "Workflow owner",
+            "trigger": "A procedure needs a repeatable result.",
+            "goal": "Record and replay a reviewed run.",
+            "proof": "The run retains its input, version and decision.",
+            "interruption": "A reviewer goes offline.",
+            "stop": "Wait at the approval.",
+            "resume": "Return to the same run from the inbox.",
+            "choice": "Did the reviewer approve?",
+            "branches": {
+              "Yes": {
+                "evidence": "An approved event names the run",
+                "action": "Continue the selected branch"
+              },
+              "No": {
+                "evidence": "A rejection or no decision",
+                "action": "Stop or return for changes"
+              }
+            },
+            "transfers": [
+              {
+                "step": "account",
+                "owner": "Admetos Accounts",
+                "carry": "PKCE, state and a local return path",
+                "return_to": "Workflows",
+                "fallback": "Sign in again through Accounts."
+              }
+            ]
+          },
+          "compose": {
+            "steps": [
+              "library",
+              "agents",
+              "editor",
+              "system",
+              "plan",
+              "evals"
+            ],
+            "role": "Builder",
+            "trigger": "A team wants to turn an existing procedure into a system.",
+            "goal": "Reuse a working graph across jobs.",
+            "proof": "A tested candidate references the right sources.",
+            "interruption": "A referenced version changes.",
+            "stop": "Keep the original version.",
+            "resume": "Review the change and run the suite again.",
+            "choice": "Do all required tests have evidence?",
+            "branches": {
+              "Yes": {
+                "evidence": "Held-out checks and budgets pass",
+                "action": "Offer the candidate for review"
+              },
+              "No": {
+                "evidence": "A regression, unknown answer or overspend",
+                "action": "Inspect failing cases and keep the baseline"
+              }
+            },
+            "transfers": []
+          },
+          "delegate": {
+            "steps": [
+              "gateway",
+              "skills",
+              "plan",
+              "fleet",
+              "run",
+              "approval"
+            ],
+            "role": "External agent",
+            "trigger": "An authenticated client asks for the next task.",
+            "goal": "Complete work within a scoped grant.",
+            "proof": "A receipt records the task and its effects.",
+            "interruption": "A request times out.",
+            "stop": "Do not repeat the external action.",
+            "resume": "Read the committed task and reconcile its receipt.",
+            "choice": "Is this performer still authorized?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current lease and valid workspace grant",
+                "action": "Complete the task once"
+              },
+              "No": {
+                "evidence": "Revocation or a stale attempt",
+                "action": "Return control to the operator"
+              }
+            },
+            "transfers": [
+              {
+                "step": "gateway",
+                "owner": "Admetos",
+                "carry": "Organization, agent token and tool name",
+                "return_to": "Project status",
+                "fallback": "Check the installed manifest and scopes."
+              }
+            ]
+          },
+          "observe": {
+            "steps": [
+              "models",
+              "telemetry",
+              "map",
+              "replay",
+              "evals"
+            ],
+            "role": "Operator",
+            "trigger": "A team sees a changed success rate.",
+            "goal": "Distinguish measured outcomes from predictions.",
+            "proof": "Comparable versions, coverage and unknowns are visible.",
+            "interruption": "A trace arrives late.",
+            "stop": "Hold conclusions on incomplete data.",
+            "resume": "Reopen the run from its recorded id.",
+            "choice": "Are the cohorts comparable?",
+            "branches": {
+              "Yes": {
+                "evidence": "Matching versions and case definitions",
+                "action": "Inspect the outcome change"
+              },
+              "No": {
+                "evidence": "Different inputs or missing data",
+                "action": "Gather matching evidence first"
+              }
+            },
+            "transfers": []
+          },
+          "govern": {
+            "steps": [
+              "settings",
+              "controls",
+              "agents",
+              "handoff"
+            ],
+            "role": "Workspace administrator",
+            "trigger": "A new team needs a safe operating envelope.",
+            "goal": "Set the limits and share a reviewed design.",
+            "proof": "The chosen role and policy restrict changes.",
+            "interruption": "A package changes after review.",
+            "stop": "Invalidate the decision.",
+            "resume": "Compare and export the current reviewed package.",
+            "choice": "Does this role permit the action?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current role and a matching review",
+                "action": "Export the handoff"
+              },
+              "No": {
+                "evidence": "An expired grant or superseded version",
+                "action": "Request a new review"
+              }
+            },
+            "transfers": []
+          },
+          "recover": {
+            "steps": [
+              "fleet",
+              "reconcile",
+              "telemetry",
+              "approval"
+            ],
+            "role": "Operator",
+            "trigger": "A worker stopped returning updates.",
+            "goal": "Recover a task without repeating an action.",
+            "proof": "One committed result per attempt and an attributed review.",
+            "interruption": "The lease expires.",
+            "stop": "Hold uncertain work.",
+            "resume": "Confirm whether an external effect occurred.",
+            "choice": "Is there a receipt?",
+            "branches": {
+              "Yes": {
+                "evidence": "The provider confirms the effect",
+                "action": "Record its reference and continue"
+              },
+              "No": {
+                "evidence": "No reliable outcome",
+                "action": "Hold until a person verifies"
+              }
+            },
+            "transfers": []
+          }
+        },
+        "support": {
+          "access": {
+            "role": "Administrator",
+            "owner": "Accounts and Fabric1",
+            "start": "Account or workspace change",
+            "finish": "The selected org opens with current permissions",
+            "failure": "A callback fails or membership ends",
+            "resume": "Reauthenticate through the issuer",
+            "reason": "Prevent session and workspace confusion",
+            "flows": [
+              "first_run",
+              "govern"
+            ],
+            "nodes": [
+              "account",
+              "settings"
+            ],
+            "operations": [
+              "login",
+              "membership",
+              "preferences"
+            ]
+          },
+          "recovery": {
+            "role": "Reviewer",
+            "owner": "Fabric1",
+            "start": "Interrupted work",
+            "finish": "Resume a specific revision or stop safely",
+            "failure": "A completion may already have landed",
+            "resume": "Read the run and journal before retry",
+            "reason": "Avoid repeating external work",
+            "flows": [
+              "first_run",
+              "delegate"
+            ],
+            "nodes": [
+              "run",
+              "approval",
+              "fleet"
+            ],
+            "operations": [
+              "step",
+              "review",
+              "guard"
+            ]
+          },
+          "lifecycle": {
+            "role": "Builder",
+            "owner": "Fabric1",
+            "start": "New or changing procedure",
+            "finish": "The validated version can be reviewed or exported",
+            "failure": "A draft no longer matches its source",
+            "resume": "Return to its editor and compare the new version",
+            "reason": "Preserve the editable direct path",
+            "flows": [
+              "compose",
+              "govern"
+            ],
+            "nodes": [
+              "library",
+              "editor",
+              "system",
+              "handoff"
+            ],
+            "operations": [
+              "template",
+              "review_edit",
+              "export"
+            ]
+          },
+          "ops": {
+            "role": "Operator",
+            "owner": "Fabric1",
+            "start": "Unexpected run or provider behavior",
+            "finish": "An incident has an attributable source",
+            "failure": "Events or provider records are delayed",
+            "resume": "Inspect authoritative run and retry delivery",
+            "reason": "Avoid reporting a false success",
+            "flows": [
+              "observe",
+              "delegate"
+            ],
+            "nodes": [
+              "map",
+              "telemetry",
+              "gateway"
+            ],
+            "operations": [
+              "traces",
+              "outbox",
+              "skills"
+            ]
+          }
+        },
+        "alternatives": {
+          "direct": {
+            "flow": "compose",
+            "mechanism": "Instantiate a template, edit the graph and inspect a run directly.",
+            "tradeoff": "Fewest steps for one procedure, manual coordination across many.",
+            "reject": "Repeated handoffs lose ownership or version context."
+          },
+          "composed": {
+            "flow": "compose",
+            "mechanism": "Compile a dependency graph with reusable tasks, evaluate and dispatch under limits.",
+            "tradeoff": "Extra planning and review are justified by independent tasks and re-use.",
+            "reject": "A single workflow would accomplish the same result with fewer decisions."
+          }
+        },
+        "deferred": {},
+        "open": [],
+        "response": {
+          "critique": "The first map treated every completion as trustworthy. A task can lose its lease or produce no evidence.",
+          "reference": "2026-12-26 review of src/domain/runs/service.ts, src/domain/observed/replay.ts and the gateway effect contract",
+          "change": "Add reconciliation and a separate decision before reuse.",
+          "recheck": "Exercise a lost response, two competing claims and a stale actor."
+        }
+      },
+      "research": "b206aa7d7622e673037a83828d61a5507b526770fd22b8371bed0fd5f9ac34d8",
+      "operations": [
+        "export",
+        "guard",
+        "login",
+        "membership",
+        "outbox",
+        "preferences",
+        "review",
+        "review_edit",
+        "skills",
+        "step",
+        "template",
+        "traces"
+      ],
+      "facts": [
+        "account",
+        "account_switch",
+        "builder",
+        "controls",
+        "editor",
+        "eval",
+        "events",
+        "gateway",
+        "guide",
+        "history",
+        "library",
+        "models",
+        "ops",
+        "other",
+        "participation",
+        "planner",
+        "policy",
+        "portability",
+        "replay",
+        "request",
+        "runtime"
+      ]
+    }
+  ],
+  "current": {
+    "parent": "7204af8df4c03294921a7066e530489b92f04be1bc0affc1fb1b9f2318c09a29",
+    "question": "Can a team or a fleet take a procedure from draft to a measured result, recover from interruptions and reuse the exact work safely?",
+    "control": "Open one workflow, start a run, perform the steps, request approval and review its history.",
+    "risk": "A team could treat a simulation as permission to execute, replay stale evidence, repeat an external effect or cross an organization boundary.",
+    "nodes": {
+      "account": {
+        "name": "Sign in and choose a workspace",
+        "owner": "Admetos Accounts",
+        "job": "Establish the actor and organization",
+        "acceptance": "The session maps to the verified org and role",
+        "failure": "Expired session, removal or wrong issuer",
+        "placement": "elsewhere",
+        "basis": "source",
+        "facts": [
+          "account",
+          "account_switch",
+          "request"
+        ],
+        "needs": []
+      },
+      "library": {
+        "name": "Workflows and templates",
+        "owner": "Fabric1",
+        "job": "Choose a starting point or resume work",
+        "acceptance": "Only accessible designs are listed",
+        "failure": "Archive or quota blocks creation",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "library",
+          "controls"
+        ],
+        "needs": [
+          "account"
+        ]
+      },
+      "editor": {
+        "name": "Workflow editor",
+        "owner": "Fabric1",
+        "job": "Define steps, tools, human gates and routes",
+        "acceptance": "The graph and table agree after save",
+        "failure": "Invalid route or stale design",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "editor"
+        ],
+        "needs": [
+          "library"
+        ]
+      },
+      "agents": {
+        "name": "Agent builder",
+        "owner": "Fabric1",
+        "job": "Plan edits and review proposals",
+        "acceptance": "The change is inspectable before application",
+        "failure": "A policy blocks an unsafe change",
+        "placement": "context",
+        "basis": "source",
+        "facts": [
+          "builder"
+        ],
+        "needs": [
+          "editor"
+        ]
+      },
+      "system": {
+        "name": "Reusable system",
+        "owner": "Fabric1",
+        "job": "Compose typed components and immutable references",
+        "acceptance": "The graph validates and a published version resolves",
+        "failure": "Cycles, invalid ports or missing references",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "models"
+        ],
+        "needs": [
+          "library"
+        ]
+      },
+      "run": {
+        "name": "Run journal",
+        "owner": "Fabric1",
+        "job": "Preserve input, version, outcomes and costs",
+        "acceptance": "One winning completion per step",
+        "failure": "A stale task or a rail prevents progress",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "runtime",
+          "participation"
+        ],
+        "needs": [
+          "editor"
+        ]
+      },
+      "approval": {
+        "name": "Approval inbox",
+        "owner": "Fabric1",
+        "job": "Let an authorized person decide",
+        "acceptance": "The decision appears on the same run",
+        "failure": "Role or session changed",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "policy",
+          "participation"
+        ],
+        "needs": [
+          "run"
+        ]
+      },
+      "replay": {
+        "name": "Replay and compare",
+        "owner": "Fabric1",
+        "job": "Compare historical behavior on fixed cases",
+        "acceptance": "Report both improvements and missing evidence",
+        "failure": "An unseen step has no answer",
+        "placement": "context",
+        "basis": "source",
+        "facts": [
+          "replay",
+          "eval"
+        ],
+        "needs": [
+          "run"
+        ]
+      },
+      "settings": {
+        "name": "Workspace and personal settings",
+        "owner": "Fabric1",
+        "job": "Configure presentation, access, limits, connections and members",
+        "acceptance": "A saved value survives navigation under the right scope",
+        "failure": "Restricted actions remain unavailable",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "controls",
+          "policy"
+        ],
+        "needs": [
+          "account"
+        ]
+      },
+      "models": {
+        "name": "Models and simulations",
+        "owner": "Fabric1",
+        "job": "Test dynamics separately from production",
+        "acceptance": "A model has explicit assumptions and reproducible outputs",
+        "failure": "A unit mismatch prevents an inference",
+        "placement": "specialist",
+        "basis": "source",
+        "facts": [
+          "models",
+          "other"
+        ],
+        "needs": [
+          "account"
+        ]
+      },
+      "controls": {
+        "name": "Memory, decisions, rails, loops and triggers",
+        "owner": "Fabric1",
+        "job": "Set bounded context, release and schedule rules",
+        "acceptance": "A run follows a pinned version and current stop controls",
+        "failure": "Revocation or limits interrupt work",
+        "placement": "context",
+        "basis": "source",
+        "facts": [
+          "other",
+          "policy"
+        ],
+        "needs": [
+          "editor"
+        ]
+      },
+      "handoff": {
+        "name": "Reviewed handoff",
+        "owner": "Fabric1",
+        "job": "Transfer a design for implementation",
+        "acceptance": "The export identifies the reviewed artifact",
+        "failure": "The export becomes stale",
+        "placement": "context",
+        "basis": "source",
+        "facts": [
+          "portability"
+        ],
+        "needs": [
+          "editor"
+        ]
+      },
+      "gateway": {
+        "name": "MCP gateway",
+        "owner": "Admetos",
+        "job": "Delegate a scoped operation to an installed product",
+        "acceptance": "The tool and effect agree with its manifest",
+        "failure": "Missing installation or scope",
+        "placement": "elsewhere",
+        "basis": "source",
+        "facts": [
+          "gateway",
+          "guide"
+        ],
+        "needs": [
+          "account"
+        ]
+      },
+      "skills": {
+        "name": "Agent procedures",
+        "owner": "Fabric1",
+        "job": "Fetch a specific guide and minimal facts",
+        "acceptance": "The tool accepts the documented input",
+        "failure": "Unknown skill or capability",
+        "placement": "agent",
+        "basis": "source",
+        "facts": [
+          "guide"
+        ],
+        "needs": [
+          "gateway"
+        ]
+      },
+      "telemetry": {
+        "name": "Trace and delivery history",
+        "owner": "Fabric1",
+        "job": "Connect outcomes to source runs and workspace activity",
+        "acceptance": "A trace has source, time, retention and actor context",
+        "failure": "Missing events remain visible as missing",
+        "placement": "direct",
+        "basis": "source",
+        "facts": [
+          "ops",
+          "events"
+        ],
+        "needs": [
+          "run"
+        ]
+      },
+      "plan": {
+        "name": "System planner",
+        "owner": "Fabric1",
+        "job": "Translate a brief into reusable dependent tasks",
+        "acceptance": "A bounded graph has owners and acceptance criteria",
+        "failure": "An unknown dependency or cycle prevents launch",
+        "placement": "direct",
+        "basis": "proposed",
+        "facts": [
+          "request",
+          "planner"
+        ],
+        "needs": [
+          "system"
+        ]
+      },
+      "evals": {
+        "name": "Evaluations",
+        "owner": "Fabric1",
+        "job": "Compare variants without external actions",
+        "acceptance": "Control and candidate use the same cases and units",
+        "failure": "Missing holdout or a regression holds release",
+        "placement": "direct",
+        "basis": "proposed",
+        "facts": [
+          "eval",
+          "request"
+        ],
+        "needs": [
+          "plan"
+        ]
+      },
+      "fleet": {
+        "name": "Project dispatch",
+        "owner": "Fabric1",
+        "job": "Make eligible tasks available to performers",
+        "acceptance": "Work is leased once, with revocation, budgets and recovery",
+        "failure": "A lost reply or expired lease requires reconciliation",
+        "placement": "direct",
+        "basis": "proposed",
+        "facts": [
+          "request",
+          "participation",
+          "runtime"
+        ],
+        "needs": [
+          "plan"
+        ]
+      },
+      "map": {
+        "name": "Graph of work",
+        "owner": "Fabric1",
+        "job": "Follow dependencies from plan through evidence",
+        "acceptance": "A link resolves to the right scoped record",
+        "failure": "An optional projection is stale or disabled",
+        "placement": "direct",
+        "basis": "proposed",
+        "facts": [
+          "history",
+          "events"
+        ],
+        "needs": [
+          "run"
+        ]
+      },
+      "reconcile": {
+        "name": "Recovery and evidence",
+        "owner": "Fabric1",
+        "job": "Resolve an interrupted task without repeating an external effect",
+        "acceptance": "A known receipt is returned and ambiguous work stays held",
+        "failure": "An operator lacks the external receipt",
+        "placement": "context",
+        "basis": "proposed",
+        "facts": [
+          "runtime",
+          "participation"
+        ],
+        "needs": [
+          "fleet"
+        ]
+      },
+      "projection": {
+        "name": "Optional graph projection",
+        "owner": "Fabric1",
+        "job": "Index scoped dependencies for traversal",
+        "acceptance": "Only pseudonymous topology and states reach the projection",
+        "failure": "An offline index cannot confirm current status",
+        "placement": "specialist",
+        "basis": "proposed",
+        "facts": [
+          "history",
+          "ops"
+        ],
+        "needs": [
+          "map"
+        ]
+      },
+      "updates": {
+        "name": "Activity and notification preferences",
+        "owner": "Fabric1",
+        "job": "Focus attention on changes that require a decision",
+        "acceptance": "Only the selected workspace is visible and mute is honored",
+        "failure": "A stale connection needs a refresh",
+        "placement": "direct",
+        "basis": "proposed",
+        "facts": [
+          "controls",
+          "request"
+        ],
+        "needs": [
+          "settings"
+        ]
+      }
+    },
+    "flows": {
+      "first_run": {
+        "steps": [
+          "account",
+          "library",
+          "editor",
+          "controls",
+          "run",
+          "approval",
+          "replay"
+        ],
+        "role": "Workflow owner",
+        "trigger": "A procedure needs a repeatable result.",
+        "goal": "Record and replay a reviewed run.",
+        "proof": "The run retains its input, version and decision.",
+        "interruption": "A reviewer goes offline.",
+        "stop": "Wait at the approval.",
+        "resume": "Return to the same run from the inbox.",
+        "choice": "Did the reviewer approve?",
+        "branches": {
+          "Yes": {
+            "evidence": "An approved event names the run",
+            "action": "Continue the selected branch"
+          },
+          "No": {
+            "evidence": "A rejection or no decision",
+            "action": "Stop or return for changes"
+          }
+        },
+        "transfers": [
+          {
+            "step": "account",
+            "owner": "Admetos Accounts",
+            "carry": "PKCE, state and a local return path",
+            "return_to": "Workflows",
+            "fallback": "Sign in again through Accounts."
+          }
+        ]
+      },
+      "compose": {
+        "steps": [
+          "library",
+          "agents",
+          "editor",
+          "system",
+          "plan",
+          "evals"
+        ],
+        "role": "Builder",
+        "trigger": "A team wants to turn an existing procedure into a system.",
+        "goal": "Reuse a working graph across jobs.",
+        "proof": "A tested candidate references the right sources.",
+        "interruption": "A referenced version changes.",
+        "stop": "Keep the original version.",
+        "resume": "Review the change and run the suite again.",
+        "choice": "Do all required tests have evidence?",
+        "branches": {
+          "Yes": {
+            "evidence": "Held-out checks and budgets pass",
+            "action": "Offer the candidate for review"
+          },
+          "No": {
+            "evidence": "A regression, unknown answer or overspend",
+            "action": "Inspect failing cases and keep the baseline"
+          }
+        },
+        "transfers": []
+      },
+      "delegate": {
+        "steps": [
+          "gateway",
+          "skills",
+          "plan",
+          "fleet",
+          "run",
+          "approval"
+        ],
+        "role": "External agent",
+        "trigger": "An authenticated client asks for the next task.",
+        "goal": "Complete work within a scoped grant.",
+        "proof": "A receipt records the task and its effects.",
+        "interruption": "A request times out.",
+        "stop": "Do not repeat the external action.",
+        "resume": "Read the committed task and reconcile its receipt.",
+        "choice": "Is this performer still authorized?",
+        "branches": {
+          "Yes": {
+            "evidence": "Current lease and valid workspace grant",
+            "action": "Complete the task once"
+          },
+          "No": {
+            "evidence": "Revocation or a stale attempt",
+            "action": "Return control to the operator"
+          }
+        },
+        "transfers": [
+          {
+            "step": "gateway",
+            "owner": "Admetos",
+            "carry": "Organization, agent token and tool name",
+            "return_to": "Project status",
+            "fallback": "Check the installed manifest and scopes."
+          }
+        ]
+      },
+      "observe": {
+        "steps": [
+          "models",
+          "telemetry",
+          "map",
+          "replay",
+          "evals"
+        ],
+        "role": "Operator",
+        "trigger": "A team sees a changed success rate.",
+        "goal": "Distinguish measured outcomes from predictions.",
+        "proof": "Comparable versions, coverage and unknowns are visible.",
+        "interruption": "A trace arrives late.",
+        "stop": "Hold conclusions on incomplete data.",
+        "resume": "Reopen the run from its recorded id.",
+        "choice": "Are the cohorts comparable?",
+        "branches": {
+          "Yes": {
+            "evidence": "Matching versions and case definitions",
+            "action": "Inspect the outcome change"
+          },
+          "No": {
+            "evidence": "Different inputs or missing data",
+            "action": "Gather matching evidence first"
+          }
+        },
+        "transfers": []
+      },
+      "govern": {
+        "steps": [
+          "settings",
+          "controls",
+          "agents",
+          "handoff"
+        ],
+        "role": "Workspace administrator",
+        "trigger": "A new team needs a safe operating envelope.",
+        "goal": "Set the limits and share a reviewed design.",
+        "proof": "The chosen role and policy restrict changes.",
+        "interruption": "A package changes after review.",
+        "stop": "Invalidate the decision.",
+        "resume": "Compare and export the current reviewed package.",
+        "choice": "Does this role permit the action?",
+        "branches": {
+          "Yes": {
+            "evidence": "Current role and a matching review",
+            "action": "Export the handoff"
+          },
+          "No": {
+            "evidence": "An expired grant or superseded version",
+            "action": "Request a new review"
+          }
+        },
+        "transfers": []
+      },
+      "recover": {
+        "steps": [
+          "fleet",
+          "reconcile",
+          "telemetry",
+          "approval"
+        ],
+        "role": "Operator",
+        "trigger": "A worker stopped returning updates.",
+        "goal": "Recover a task without repeating an action.",
+        "proof": "One committed result per attempt and an attributed review.",
+        "interruption": "The lease expires.",
+        "stop": "Hold uncertain work.",
+        "resume": "Confirm whether an external effect occurred.",
+        "choice": "Is there a receipt?",
+        "branches": {
+          "Yes": {
+            "evidence": "The provider confirms the effect",
+            "action": "Record its reference and continue"
+          },
+          "No": {
+            "evidence": "No reliable outcome",
+            "action": "Hold until a person verifies"
+          }
+        },
+        "transfers": []
+      },
+      "respond": {
+        "steps": [
+          "updates",
+          "telemetry",
+          "map",
+          "projection",
+          "run"
+        ],
+        "role": "On-call operator",
+        "trigger": "A new interruption needs attention.",
+        "goal": "Recover the source run even if the projection is unavailable.",
+        "proof": "State and version are confirmed from the authoritative store.",
+        "interruption": "The projection lags.",
+        "stop": "Ignore stale derived state.",
+        "resume": "Reopen from the native record.",
+        "choice": "Is the displayed information current?",
+        "branches": {
+          "Yes": {
+            "evidence": "Source record and revision match",
+            "action": "Inspect the run and respond"
+          },
+          "No": {
+            "evidence": "A stale or absent projection",
+            "action": "Refresh from the workspace"
+          }
+        },
+        "transfers": []
+      }
+    },
+    "support": {
+      "access": {
+        "role": "Administrator",
+        "owner": "Accounts and Fabric1",
+        "start": "Account or workspace change",
+        "finish": "The selected org opens with current permissions",
+        "failure": "A callback fails or membership ends",
+        "resume": "Reauthenticate through the issuer",
+        "reason": "Prevent session and workspace confusion",
+        "flows": [
+          "first_run",
+          "govern"
+        ],
+        "nodes": [
+          "account",
+          "settings"
+        ],
+        "operations": [
+          "login",
+          "membership",
+          "preferences"
+        ]
+      },
+      "recovery": {
+        "role": "Reviewer",
+        "owner": "Fabric1",
+        "start": "Interrupted work",
+        "finish": "Resume a specific revision or stop safely",
+        "failure": "A completion may already have landed",
+        "resume": "Read the run and journal before retry",
+        "reason": "Avoid repeating external work",
+        "flows": [
+          "first_run",
+          "delegate"
+        ],
+        "nodes": [
+          "run",
+          "approval",
+          "fleet"
+        ],
+        "operations": [
+          "step",
+          "review",
+          "guard"
+        ]
+      },
+      "lifecycle": {
+        "role": "Builder",
+        "owner": "Fabric1",
+        "start": "New or changing procedure",
+        "finish": "The validated version can be reviewed or exported",
+        "failure": "A draft no longer matches its source",
+        "resume": "Return to its editor and compare the new version",
+        "reason": "Preserve the editable direct path",
+        "flows": [
+          "compose",
+          "govern"
+        ],
+        "nodes": [
+          "library",
+          "editor",
+          "system",
+          "handoff"
+        ],
+        "operations": [
+          "template",
+          "review_edit",
+          "export"
+        ]
+      },
+      "ops": {
+        "role": "Operator",
+        "owner": "Fabric1",
+        "start": "Unexpected run or provider behavior",
+        "finish": "An incident has an attributable source",
+        "failure": "Events or provider records are delayed",
+        "resume": "Inspect authoritative run and retry delivery",
+        "reason": "Avoid reporting a false success",
+        "flows": [
+          "observe",
+          "delegate"
+        ],
+        "nodes": [
+          "map",
+          "telemetry",
+          "gateway"
+        ],
+        "operations": [
+          "traces",
+          "outbox",
+          "skills"
+        ]
+      }
+    },
+    "alternatives": {
+      "direct": {
+        "flow": "compose",
+        "mechanism": "Instantiate a template, edit the graph and inspect a run directly.",
+        "tradeoff": "Fewest steps for one procedure, manual coordination across many.",
+        "reject": "Repeated handoffs lose ownership or version context."
+      },
+      "composed": {
+        "flow": "compose",
+        "mechanism": "Compile a dependency graph with reusable tasks, evaluate and dispatch under limits.",
+        "tradeoff": "Extra planning and review are justified by independent tasks and re-use.",
+        "reject": "A single workflow would accomplish the same result with fewer decisions."
+      }
+    },
+    "deferred": {},
+    "open": [],
+    "response": {
+      "critique": "A graph index and the live dashboard can show different moments. Data egress and recovery must be explicit.",
+      "reference": "2026-12-26 review of src/lib/admetos/graph.ts, src/lib/admetos/inbound.ts, deployment manifest and the map redirect",
+      "change": "Separate the optional derived view, the source journal, operator signals and release checks.",
+      "recheck": "Disable the graph service, change organizations and ensure that a stale index never authorizes an action."
+    }
+  }
+}

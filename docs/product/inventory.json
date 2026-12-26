@@ -1,0 +1,275 @@
+{
+  "schema": "product.research.v1",
+  "product": "fabric1",
+  "facts": {
+    "request": {
+      "reference": "Product brief, 26 December 2026",
+      "revision": "2026-12-26",
+      "kind": "customer",
+      "finding": "A builder wants to compose, delegate, test and refine procedures without changing workspaces or giving agents more authority than necessary.",
+      "pass": "first"
+    },
+    "account": {
+      "reference": "src/lib/admetos/flow.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Accounts supplies one verified organization with a session. A login request carries PKCE, state and nonce.",
+      "pass": "first"
+    },
+    "account_switch": {
+      "reference": "Admetos platform/apps/accounts/src/app.ts chooseOrg",
+      "revision": "7b600ce",
+      "kind": "source",
+      "finding": "The issuer owns workspace choice. A local workspace id cannot stand in for a new org claim.",
+      "pass": "deep",
+      "challenges": "account",
+      "test": "Trace prompt handling from authorize to chooseOrg.",
+      "consequence": "Use the issuer picker and restart from a neutral workspace page."
+    },
+    "editor": {
+      "reference": "src/components/editor/EditorCanvas.tsx",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The graph and table edit the same nodes, pipes and step design.",
+      "pass": "first"
+    },
+    "planner": {
+      "reference": "src/app/api/build and src/app/api/compile on the Looper branch",
+      "revision": "713a5ab",
+      "kind": "source",
+      "finding": "Earlier code planned DAGs and compiled source documents. The current entry points and data contract differ.",
+      "pass": "deep",
+      "challenges": "editor",
+      "test": "Compare the old API paths and imports to the current tree.",
+      "consequence": "Use a validated plan on top of current workflows. Do not delegate arbitrary code execution."
+    },
+    "runtime": {
+      "reference": "src/domain/runs/service.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Run starts freeze a snapshot. Completions commit the new revision and ordered events together.",
+      "pass": "first"
+    },
+    "participation": {
+      "reference": "src/domain/runs/types.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "A performer executes instructions. Merely opening a run cannot finish the task.",
+      "pass": "deep",
+      "challenges": "runtime",
+      "test": "Follow currentStepWithConnections to completeStep and the approval transition.",
+      "consequence": "Workers must claim, execute and return results. Preserve the person-only approval boundary."
+    },
+    "replay": {
+      "reference": "src/domain/observed/replay.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Historical replay is capped and can stop without an answer. A different route may have no evidence.",
+      "pass": "first"
+    },
+    "eval": {
+      "reference": "src/domain/evals/definition.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The metric library understands splits and uncertainty. It alone does not provide held-out outcomes.",
+      "pass": "deep",
+      "challenges": "replay",
+      "test": "Trace how a new node gets an answer in historical replay.",
+      "consequence": "Represent missing data explicitly and keep generated tests separate from observed evidence."
+    },
+    "policy": {
+      "reference": "src/domain/permissions/index.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Role, scope, policy and ownership control access at the service boundary.",
+      "pass": "first"
+    },
+    "gateway": {
+      "reference": "public/.well-known/admetos-app.json",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The external app id is pipes. The manifest names the gateway tools, event contract, human callback and scope.",
+      "pass": "first"
+    },
+    "events": {
+      "reference": "src/lib/admetos/outbox.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Workspace changes can be delivered to the shared bus through a transactional outbox.",
+      "pass": "first"
+    },
+    "models": {
+      "reference": "src/domain/services/system_graph.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Validated hierarchical graphs have heads, drafts, history and published versions.",
+      "pass": "first"
+    },
+    "history": {
+      "reference": "src/app/(app)/map/page.tsx",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The map route redirects. It cannot answer which runs used a design.",
+      "pass": "deep",
+      "challenges": "models",
+      "test": "Compare the route to the version and run stores.",
+      "consequence": "Provide a scoped dependency map with source links."
+    },
+    "ops": {
+      "reference": "src/domain/services/observability.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Trace ingest, rollups and retention are independent from the agent builder evaluation store.",
+      "pass": "first"
+    },
+    "library": {
+      "reference": "src/domain/templates/catalog.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Templates can be instantiated. An instance is then independently editable.",
+      "pass": "first"
+    },
+    "controls": {
+      "reference": "src/components/shell/nav-config.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The entry points for account, security, rails, billing, collaboration, connections and assistant policies are grouped under Settings.",
+      "pass": "first"
+    },
+    "other": {
+      "reference": "src/domain/workflow/index.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Native services also cover triggers, decisions, memory, loops, models, usage, connections and observed behavior.",
+      "pass": "first"
+    },
+    "builder": {
+      "reference": "src/domain/services/agent_builder.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The assistant creates proposals and supports plans, revisions and review.",
+      "pass": "first"
+    },
+    "portability": {
+      "reference": "src/domain/services/handoff_export.ts",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "Implementation handoffs have their own package and export path.",
+      "pass": "first"
+    },
+    "guide": {
+      "reference": "src/skills",
+      "revision": "a7f62b6",
+      "kind": "source",
+      "finding": "The protocol exposes a catalog of task-specific procedures.",
+      "pass": "first"
+    }
+  },
+  "operations": {
+    "login": {
+      "reference": "src/app/api/auth/admetos/login",
+      "revision": "a7f62b6",
+      "operation": "Authenticate",
+      "state": "configured provider"
+    },
+    "membership": {
+      "reference": "src/lib/admetos/inbound.ts",
+      "revision": "a7f62b6",
+      "operation": "Apply identity and membership changes",
+      "state": "configured subscription"
+    },
+    "preferences": {
+      "reference": "src/app/(app)/settings",
+      "revision": "a7f62b6",
+      "operation": "Manage account and workspace",
+      "state": "source"
+    },
+    "step": {
+      "reference": "src/domain/runs/service.ts",
+      "revision": "a7f62b6",
+      "operation": "Complete a step",
+      "state": "source"
+    },
+    "review": {
+      "reference": "src/app/(app)/approvals",
+      "revision": "a7f62b6",
+      "operation": "Review a request",
+      "state": "source"
+    },
+    "guard": {
+      "reference": "src/app/api/cron/rails",
+      "revision": "a7f62b6",
+      "operation": "Check timeouts",
+      "state": "scheduled when configured"
+    },
+    "template": {
+      "reference": "src/app/api/templates",
+      "revision": "a7f62b6",
+      "operation": "Create from template",
+      "state": "source"
+    },
+    "review_edit": {
+      "reference": "src/app/api/agent",
+      "revision": "a7f62b6",
+      "operation": "Review proposals",
+      "state": "source"
+    },
+    "export": {
+      "reference": "src/app/api/handoff",
+      "revision": "a7f62b6",
+      "operation": "Generate or export a package",
+      "state": "source"
+    },
+    "traces": {
+      "reference": "src/app/api/observations",
+      "revision": "a7f62b6",
+      "operation": "Ingest observations",
+      "state": "source"
+    },
+    "outbox": {
+      "reference": "src/lib/admetos/outbox.ts",
+      "revision": "a7f62b6",
+      "operation": "Retry acknowledged delivery",
+      "state": "requires bus"
+    },
+    "skills": {
+      "reference": "src/lib/skills/catalog.ts",
+      "revision": "a7f62b6",
+      "operation": "Find a guide",
+      "state": "source"
+    }
+  },
+  "required_flows": [
+    "first_run",
+    "compose",
+    "delegate",
+    "observe",
+    "govern",
+    "recover",
+    "respond"
+  ],
+  "required_nodes": [
+    "account",
+    "library",
+    "editor",
+    "agents",
+    "system",
+    "run",
+    "approval",
+    "replay",
+    "settings",
+    "models",
+    "controls",
+    "handoff",
+    "gateway",
+    "skills",
+    "telemetry",
+    "plan",
+    "evals",
+    "fleet",
+    "map",
+    "reconcile",
+    "updates",
+    "projection"
+  ]
+}
