@@ -204,7 +204,10 @@ export class BatchReviewService {
   ) {}
 
   async decide(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) {
-    const [batch] = (await this.repos.agentBuilder.listProposalBatches({ runId: input.runId })).filter((item) => item.id === input.batchId);
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
+    if (!["approve_all", "approve_selected", "reject_all"].includes(input.decision)) throw new Error("invalid_decision");
+    const [batch] = (await this.repos.agentBuilder.listProposalBatches({ runId: input.runId })).filter((item) =>
+      item.id === input.batchId && item.workspaceId === ctx.workspaceId);
     if (!batch) throw new Error("batch_not_found");
     const selection = await this.reviewSelectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds ?? []);
     if (input.decision === "approve_selected" && !selection.valid) return { appliedProposalIds: [], rejectedProposalIds: [], blockedReason: selection.blockedReason, status: "blocked" as const };
@@ -213,12 +216,16 @@ export class BatchReviewService {
     const selectedProposalIds = input.decision === "approve_all" ? proposalIds : input.decision === "reject_all" ? [] : selection.selectedProposalIds;
     const rejectedProposalIds = proposalIds.filter((id) => !selectedProposalIds.includes(id));
 
+    const rows = await this.repos.agentBuilder.listProposals({ runId: input.runId });
+    const eligible = new Set(rows.filter((p) => p.workspaceId === ctx.workspaceId && p.status === "pending_review").map((p) => p.id));
+    if (selectedProposalIds.some((id) => !proposalIds.includes(id)) || proposalIds.some((id) => !eligible.has(id))) {
+      throw new Error("agent_state_changed");
+    }
     for (const proposalId of selectedProposalIds) {
-      await this.repos.agentBuilder.updateProposal({ proposalId, status: "approved", reviewDecision: { by: ctx.userId, at: now(), decision: "approved", note: input.note } });
-      await this.runService.applyProposal(ctx, proposalId);
+      await this.runService.reviewProposal(ctx, { proposalId, decision: "approved", note: input.note });
     }
     for (const proposalId of rejectedProposalIds) {
-      await this.repos.agentBuilder.updateProposal({ proposalId, status: "rejected", reviewDecision: { by: ctx.userId, at: now(), decision: "rejected", note: input.note } });
+      await this.runService.reviewProposal(ctx, { proposalId, decision: "rejected", note: input.note });
     }
 
     await this.repos.agentBuilder.updateProposalBatch({

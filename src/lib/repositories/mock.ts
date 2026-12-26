@@ -656,6 +656,7 @@ export function createMockRepositories(): RepositorySet {
       async updateRun(input) {
         const db = store.readDb();
         const run = db.agentRuns.find((item) => item.id === input.runId);
+        if (input.expectedStatus !== undefined && run?.status !== input.expectedStatus) throw new Error("agent_state_changed");
         if (!run) return;
         run.status = input.status;
         run.startedAt = input.startedAt ?? run.startedAt;
@@ -702,6 +703,7 @@ export function createMockRepositories(): RepositorySet {
       async updateProposal(input) {
         const db = store.readDb();
         const row = db.graphActionProposals.find((item) => item.id === input.proposalId);
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new Error("agent_state_changed");
         if (!row) return;
         row.status = input.status;
         row.appliedAt = input.appliedAt ?? row.appliedAt;
@@ -769,6 +771,7 @@ export function createMockRepositories(): RepositorySet {
       async updateApprovalRequest(input) {
         const db = store.readDb();
         const row = db.approvalRequests.find((item) => item.id === input.requestId);
+        if (input.expectedStatus !== undefined && row?.status !== input.expectedStatus) throw new Error("agent_state_changed");
         if (!row) return;
         row.status = input.status;
         row.decidedAt = input.decidedAt ?? row.decidedAt;
@@ -1075,9 +1078,12 @@ export function createMockRepositories(): RepositorySet {
         row.resolvedAt = input.resolvedAt ?? now();
         store.writeDb(db);
       },
-      async upsertAgentPolicy(input) {
+      async upsertAgentPolicy({ expectedUpdatedAt, ...input }) {
         const db = store.readDb();
         const existing = db.agentPolicies.find((row) => row.workspaceId === input.workspaceId && row.systemId === input.systemId);
+        if (expectedUpdatedAt !== undefined && (existing?.updatedAt ?? new Date(0).toISOString()) !== expectedUpdatedAt) {
+          throw new Error("agent_policy_changed");
+        }
         if (existing) {
           Object.assign(existing, input, { updatedAt: input.updatedAt ?? now() });
           store.writeDb(db);

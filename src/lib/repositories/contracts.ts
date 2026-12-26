@@ -268,7 +268,7 @@ export type RepositorySet = {
     createSession(input: { workspaceId: string; systemId?: string; title: string; createdBy: string }): Promise<AgentSession>;
     listSessions(input: { workspaceId: string; systemId?: string }): Promise<AgentSession[]>;
     createRun(input: { sessionId: string; workspaceId: string; systemId?: string; userMessageId: string }): Promise<AgentRun>;
-    updateRun(input: { runId: string; status: RunStatus; startedAt?: string; endedAt?: string; error?: string }): Promise<void>;
+    updateRun(input: { runId: string; status: RunStatus; expectedStatus?: RunStatus; startedAt?: string; endedAt?: string; error?: string }): Promise<void>;
     getRun(runId: string): Promise<AgentRun | null>;
     addMessage(input: { sessionId: string; runId?: string; workspaceId: string; systemId?: string; role: "user" | "assistant" | "system"; body: string }): Promise<RunMessage>;
     listMessages(input: { sessionId: string }): Promise<RunMessage[]>;
@@ -276,7 +276,7 @@ export type RepositorySet = {
     listRunEvents(input: { sessionId?: string; runId?: string }): Promise<RunEvent[]>;
     addProposal(input: Omit<GraphActionProposal, "id">): Promise<GraphActionProposal>;
     listProposals(input: { workspaceId?: string; runId?: string; systemId?: string; status?: GraphActionProposalStatus }): Promise<GraphActionProposal[]>;
-    updateProposal(input: { proposalId: string; status: GraphActionProposalStatus; appliedAt?: string; reviewDecision?: GraphActionProposal["reviewDecision"]; error?: string }): Promise<void>;
+    updateProposal(input: { proposalId: string; status: GraphActionProposalStatus; expectedStatus?: GraphActionProposalStatus; appliedAt?: string; reviewDecision?: GraphActionProposal["reviewDecision"]; error?: string }): Promise<void>;
     getProposal(proposalId: string): Promise<GraphActionProposal | null>;
     addAppliedAction(input: Omit<AppliedGraphActionRecord, "id">): Promise<AppliedGraphActionRecord>;
     listAppliedActions(input: { runId?: string; systemId?: string }): Promise<AppliedGraphActionRecord[]>;
@@ -287,7 +287,7 @@ export type RepositorySet = {
     addApprovalRequest(input: Omit<ApprovalRequest, "id">): Promise<ApprovalRequest>;
     listApprovalRequests(input: { runId?: string; systemId?: string; status?: ApprovalRequest["status"] }): Promise<ApprovalRequest[]>;
     getApprovalRequest(id: string): Promise<ApprovalRequest | null>;
-    updateApprovalRequest(input: { requestId: string; status: ApprovalRequest["status"]; decidedAt?: string; decidedBy?: string; decisionNote?: string }): Promise<void>;
+    updateApprovalRequest(input: { requestId: string; status: ApprovalRequest["status"]; expectedStatus?: ApprovalRequest["status"]; decidedAt?: string; decidedBy?: string; decisionNote?: string }): Promise<void>;
     addStageRecord(input: Omit<StageRecord, "id">): Promise<StageRecord>;
     listStageRecords(input: { runId: string }): Promise<StageRecord[]>;
     addPlanRevision(input: Omit<PlanRevision, "id">): Promise<PlanRevision>;
@@ -341,7 +341,7 @@ export type RepositorySet = {
     addRevisionRequest(input: Omit<RevisionRequest, "id">): Promise<RevisionRequest>;
     listRevisionRequests(input: { runId: string; status?: RevisionRequest["status"] }): Promise<RevisionRequest[]>;
     updateRevisionRequest(input: { revisionRequestId: string; workspaceId: string; status: RevisionRequest["status"]; resolvedAt?: string }): Promise<void>;
-    upsertAgentPolicy(input: Omit<AgentPolicy, "id" | "createdAt" | "updatedAt"> & { id?: string; createdAt?: string; updatedAt?: string }): Promise<AgentPolicy>;
+    upsertAgentPolicy(input: Omit<AgentPolicy, "id" | "createdAt" | "updatedAt"> & { expectedUpdatedAt?: string; id?: string; createdAt?: string; updatedAt?: string }): Promise<AgentPolicy>;
     getAgentPolicy(input: { workspaceId: string; systemId?: string }): Promise<AgentPolicy | null>;
     addRunPolicySnapshot(input: Omit<RunPolicySnapshot, "id">): Promise<RunPolicySnapshot>;
     getRunPolicySnapshot(input: { runId: string }): Promise<RunPolicySnapshot | null>;

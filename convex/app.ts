@@ -547,9 +547,10 @@ export const createAgentRun = mutation({
 });
 
 export const patchAgentRun = mutation({
-  args: { runId: v.id("agent_runs"), status: v.string(), startedAt: v.optional(v.string()), endedAt: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { runId: v.id("agent_runs"), status: v.string(), expectedStatus: v.optional(v.string()), startedAt: v.optional(v.string()), endedAt: v.optional(v.string()), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const run = await ctx.db.get(args.runId);
+    if (args.expectedStatus !== undefined && run?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!run) return;
     await ctx.db.patch(args.runId, { status: args.status, startedAt: args.startedAt ?? run.startedAt, endedAt: args.endedAt ?? run.endedAt, error: args.error ?? run.error, updatedAt: now() });
   }
@@ -606,9 +607,10 @@ export const addGraphActionProposal = mutation({
 });
 
 export const patchGraphActionProposal = mutation({
-  args: { proposalId: v.id("graph_action_proposals"), status: v.string(), appliedAt: v.optional(v.string()), reviewDecision: v.optional(v.string()), error: v.optional(v.string()) },
+  args: { proposalId: v.id("graph_action_proposals"), status: v.string(), expectedStatus: v.optional(v.string()), appliedAt: v.optional(v.string()), reviewDecision: v.optional(v.string()), error: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.proposalId);
+    if (args.expectedStatus !== undefined && row?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!row) return;
     await ctx.db.patch(args.proposalId, {
       status: args.status,
@@ -719,9 +721,10 @@ export const getApprovalRequest = query({
 });
 
 export const patchApprovalRequest = mutation({
-  args: { requestId: v.id("approval_requests"), status: v.string(), decidedAt: v.optional(v.string()), decidedBy: v.optional(v.id("users")), decisionNote: v.optional(v.string()) },
+  args: { requestId: v.id("approval_requests"), status: v.string(), expectedStatus: v.optional(v.string()), decidedAt: v.optional(v.string()), decidedBy: v.optional(v.id("users")), decisionNote: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const row = await ctx.db.get(args.requestId);
+    if (args.expectedStatus !== undefined && row?.status !== args.expectedStatus) throw new Error("agent_state_changed");
     if (!row) return;
     await ctx.db.patch(args.requestId, { status: args.status, decidedAt: args.decidedAt ?? row.decidedAt, decidedBy: args.decidedBy ?? row.decidedBy, decisionNote: args.decisionNote ?? row.decisionNote });
   }

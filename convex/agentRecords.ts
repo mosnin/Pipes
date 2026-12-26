@@ -75,7 +75,10 @@ export const write = mutation({
       : kind === "visibility" || kind === "reviewer" ? JSON.stringify([runId, who]) : undefined;
     const previous = singleton ? await byKey(ctx, workspaceId, kind, singleton) : null;
     if (previous && kind === "snapshot") return unpack(previous);
-    const at = new Date().toISOString();
+    if (kind === "policy" && args.input.expectedUpdatedAt !== undefined &&
+      (previous?.data.updatedAt ?? new Date(0).toISOString()) !== args.input.expectedUpdatedAt) throw new Error("agent_policy_changed");
+    const at = kind === "policy" && previous
+      ? new Date(Math.max(Date.now(), Date.parse(String(previous.data.updatedAt)) + 1)).toISOString() : new Date().toISOString();
     const stamps = kind === "policy" || kind === "usage" ? { createdAt: previous?.data.createdAt ?? at, updatedAt: at }
       : kind === "visibility" ? { viewedAt: at, updatedAt: at } : kind === "reviewer" ? { updatedAt: at } : {};
     const data = safeRecord(kind, { ...args.input, workspaceId, runId, systemId, ...stamps });

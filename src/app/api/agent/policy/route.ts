@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerApp } from "@/lib/composition/server";
 import { AgentPolicyService } from "@/domain/services/agent_policy";
+import { can } from "@/domain/permissions";
 import { boundedJson } from "@/lib/api/body";
 import { requireSystemInWorkspace } from "@/domain/services/object_access";
 import { success } from "@/lib/api/response";
@@ -13,7 +14,8 @@ export async function GET(request: Request) {
     const service = new AgentPolicyService(repositories);
     const systemId = searchParams.get("systemId") ?? undefined;
     if (systemId) await requireSystemInWorkspace(repositories, ctx, systemId);
-    return NextResponse.json(success(await service.getPolicy(ctx, { systemId })));
+    const policy = await service.getPolicy(ctx, { systemId });
+    return NextResponse.json({ ...success(policy), canManage: ctx.actorType === "user" && can(ctx.role, "rails.manage") });
   } catch (error) { return apiError(error); }
 }
 

@@ -23,7 +23,10 @@ describe("Convex builder records", () => {
     const { repos, owner, run, key, agent, other } = await convexWorld();
     const service = new AgentPolicyService(repos);
     const custom = { ...DEFAULT_AGENT_POLICY, cost: { ...DEFAULT_AGENT_POLICY.cost, maxRunCostUsd: 0.20 } };
-    await service.updatePolicy(owner, custom);
+    const original = await service.getPolicy(owner, {});
+    const current = await service.updatePolicy(owner, { ...custom, expectedUpdatedAt: original.updatedAt });
+    await expect(service.updatePolicy(owner, { ...DEFAULT_AGENT_POLICY, expectedUpdatedAt: original.updatedAt })).rejects.toMatchObject({ status: 409 });
+    expect((await service.getPolicy(owner, {})).updatedAt).toBe(current.updatedAt);
     const snapshot = await service.resolveRunPolicySnapshot(owner, key);
     expect(snapshot.cost.maxRunCostUsd).toBe(0.20);
     await service.updatePolicy(owner, DEFAULT_AGENT_POLICY);

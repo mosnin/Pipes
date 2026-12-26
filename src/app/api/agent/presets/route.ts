@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getServerApp } from "@/lib/composition/server";
-import { failure, success } from "@/lib/api/response";
+import { boundedJson } from "@/lib/api/body";
+import { success } from "@/lib/api/response";
 import { AgentOperationsService } from "@/domain/services/agent_operations";
 import { apiError } from "@/lib/api/errors";
 
@@ -10,6 +11,6 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  try { const body = await request.json(); const { ctx, repositories } = await getServerApp(); return NextResponse.json(success(await new AgentOperationsService(repositories).setActivePreset(ctx, body.presetId))); }
+  try { const body = await boundedJson(request, 1024) as { presetId: string }; const { ctx, repositories } = await getServerApp(); return NextResponse.json(success(await new AgentOperationsService(repositories).setActivePreset(ctx, body?.presetId))); }
   catch (error) { return apiError(error); }
 }

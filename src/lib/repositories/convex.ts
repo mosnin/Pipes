@@ -483,7 +483,7 @@ export function createConvexRepositories(): RepositorySet {
       },
       async updateRun(input) {
         const client = getConvexHttpClient();
-        await client.mutation((api as any).app.patchAgentRun, { runId: input.runId as never, status: input.status, startedAt: input.startedAt, endedAt: input.endedAt, error: input.error });
+        await client.mutation((api as any).app.patchAgentRun, { runId: input.runId as never, status: input.status, expectedStatus: input.expectedStatus, startedAt: input.startedAt, endedAt: input.endedAt, error: input.error });
       },
       async getRun(runId) {
         const client = getConvexHttpClient();
@@ -555,7 +555,7 @@ export function createConvexRepositories(): RepositorySet {
       },
       async updateProposal(input) {
         const client = getConvexHttpClient();
-        await client.mutation((api as any).app.patchGraphActionProposal, { proposalId: input.proposalId as never, status: input.status, appliedAt: input.appliedAt, reviewDecision: input.reviewDecision ? JSON.stringify(input.reviewDecision) : undefined, error: input.error });
+        await client.mutation((api as any).app.patchGraphActionProposal, { proposalId: input.proposalId as never, status: input.status, expectedStatus: input.expectedStatus, appliedAt: input.appliedAt, reviewDecision: input.reviewDecision ? JSON.stringify(input.reviewDecision) : undefined, error: input.error });
       },
       async getProposal(proposalId) {
         const client = getConvexHttpClient();
@@ -646,7 +646,7 @@ export function createConvexRepositories(): RepositorySet {
       },
       async updateApprovalRequest(input) {
         const client = getConvexHttpClient();
-        await client.mutation((api as any).app.patchApprovalRequest, { requestId: input.requestId as never, status: input.status, decidedAt: input.decidedAt, decidedBy: input.decidedBy as never, decisionNote: input.decisionNote });
+        await client.mutation((api as any).app.patchApprovalRequest, { requestId: input.requestId as never, status: input.status, expectedStatus: input.expectedStatus, decidedAt: input.decidedAt, decidedBy: input.decidedBy as never, decisionNote: input.decisionNote });
       },
       async addStageRecord(input) {
         const client = getConvexHttpClient();

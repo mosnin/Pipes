@@ -1,6 +1,8 @@
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { ApprovalRequestSchema, RunEventSchema, RunPlanSchema, type RunEvent, type RunStatus } from "@/domain/agent_builder/model";
 import { classifyRisk, GraphActionPayloadSchema, GraphActionProposalSchema, riskToApplyMode, type GraphActionPayload, type GraphActionProposal } from "@/domain/agent_builder/actions";
+import { presetFor } from "@/domain/agent_builder/presets";
+import { assertCan } from "@/domain/permissions";
 import { getAgentStreamingProvider } from "@/lib/ai/agent_stream";
 import { AccessService, EntitlementService, GraphService, SchemaExportService, VersionService } from "@/domain/services/bounded";
 import { validateSystem } from "@/domain/validation";
@@ -16,7 +18,7 @@ import { AgentEvaluationService } from "@/domain/services/agent_evaluation";
 import { AgentPolicyService } from "@/domain/services/agent_policy";
 import { AgentRuntimeService } from "@/domain/services/agent_runtime";
 import type { RunPolicySnapshot } from "@/domain/agent_builder/policy";
-import { requireApprovalInWorkspace, requireNodeInWorkspace, requireProposalInWorkspace, requireRunInWorkspace, requireSessionInWorkspace, requireSystemInWorkspace } from "@/domain/services/object_access";
+import { requireApprovalInWorkspace, requireNodeInWorkspace, requirePipeInWorkspace, requireProposalInWorkspace, requireRunInWorkspace, requireSessionInWorkspace, requireSystemInWorkspace } from "@/domain/services/object_access";
 
 const now = () => new Date().toISOString();
 
@@ -102,8 +104,13 @@ export class AgentRunService {
   async executeRunInline(ctx: AppContext, input: { runId: string; message: string; systemName?: string; systemDescription?: string; onEvent?: (event: RunEvent) => Promise<void> }) {
     const run = await requireRunInWorkspace(this.repos, ctx, input.runId);
     if (!run.systemId) throw new Error("run_missing_system");
+    assertCan(ctx, "workflows.edit");
+    await this.repos.agentBuilder.updateRun({ runId: run.id, status: "planning", startedAt: now(), expectedStatus: "created" });
     const bundle = await this.repos.systems.getBundle(run.systemId);
     const policy = await this.policyService.resolveRunPolicySnapshot(ctx, { runId: run.id, systemId: run.systemId });
+    const preset = presetFor(policy.presetId);
+    const limit = Math.min(preset.limit, policy.risk.maxProposalBatchSize);
+    const allowEdits = this.policyService.isToolAllowed(policy, "propose_graph_actions");
     const continuation = await this.memoryService.buildRunContinuation(ctx, { systemId: run.systemId, runId: run.id, sessionId: run.sessionId, message: input.message });
 
     let seq = (await this.repos.agentBuilder.listRunEvents({ runId: run.id })).length;
@@ -124,7 +131,6 @@ export class AgentRunService {
       await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: run.systemId as never, action: "agent_role_invoked", targetType: "agent_role", targetId: role, outcome: "success", metadata: JSON.stringify({ stage }) });
     };
 
-    await this.repos.agentBuilder.updateRun({ runId: run.id, status: "planning", startedAt: now() });
     await enterStage("intake", "User request accepted.", "planning");
     await enterStage("inspect_context", "Collecting concise context pack.", "planning");
     await publish({ sessionId: run.sessionId, runId: run.id, workspaceId: run.workspaceId, systemId: run.systemId, type: "run_started", at: now(), status: "planning" });
@@ -135,7 +141,7 @@ export class AgentRunService {
       runId: run.id,
       workspaceId: run.workspaceId,
       systemId: run.systemId,
-      summary: `Inspect system state, validate constraints, propose typed graph actions, and request approval for risky changes. Strategy=${continuation.strategy.name}. Policy=${policy.risk.posture}/${policy.approval.strictness}. Memory=${continuation.retrieved.summary.join(" | ") || "none"}.`,
+      summary: `Inspect system state, validate constraints, propose typed graph actions, and request approval for risky changes. Preset=${preset.name}. ${preset.direction} Strategy=${continuation.strategy.name}. Policy=${policy.risk.posture}/${policy.approval.strictness}. Memory=${continuation.retrieved.summary.join(" | ") || "none"}.`,
       status: "created",
       confidence: 0.77,
       requiresApproval: true,
@@ -168,7 +174,7 @@ export class AgentRunService {
       summary: (systemSummary ?? {}) as Record<string, unknown>,
       validationReport: (validationReport ?? {}) as Record<string, unknown>,
       memorySummary: continuation.retrieved.summary.slice(0, 4),
-      strategyName: continuation.strategy.name
+      strategyName: preset.name + ". " + preset.direction + " " + continuation.strategy.name
     });
     const reconciliation = await this.reconcileSubAgentOutputs({
       ctx,
@@ -187,7 +193,7 @@ export class AgentRunService {
       status: reconciliation.record.decision === "blocked" ? "blocked" : "tooling"
     });
 
-    for (const item of reconciliation.proposalInputs) {
+    for (const item of allowEdits ? reconciliation.proposalInputs.slice(0, limit) : []) {
       const proposal = await this.createProposal(ctx, run, policy, ++seq, item.payload, item.rationale);
       await publish({ sessionId: run.sessionId, runId: run.id, workspaceId: run.workspaceId, systemId: run.systemId, type: "graph_action_proposed", at: now(), graphActionProposal: proposal });
       const batchStatus = proposal.status === "pending_review" ? "review_required" : proposal.status === "proposed" ? "created" : "rejected";
@@ -219,12 +225,13 @@ export class AgentRunService {
     let fullText = "";
     const provider = getAgentStreamingProvider();
 
-    for await (const chunk of provider.streamBuilderResponse({ systemId: run.systemId, systemName: input.systemName, systemDescription: input.systemDescription, message: input.message, nodeIds: bundle.nodes.map((n) => n.id), pipeIds: bundle.pipes.map((p) => p.id) })) {
+    for await (const chunk of provider.streamBuilderResponse({ direction: preset.direction, maxActions: allowEdits ? limit : 0, systemId: run.systemId, systemName: input.systemName, systemDescription: input.systemDescription, message: input.message, nodeIds: bundle.nodes.map((n) => n.id), pipeIds: bundle.pipes.map((p) => p.id) })) {
       if (chunk.type === "text_delta") {
         fullText += chunk.text;
         await publish({ sessionId: run.sessionId, runId: run.id, workspaceId: run.workspaceId, systemId: run.systemId, type: "assistant_text_delta", at: now(), text: chunk.text });
         continue;
       }
+      if (!allowEdits) continue;
       const proposal = await this.createProposal(ctx, run, policy, ++seq, chunk.action, chunk.rationale);
       await publish({ sessionId: run.sessionId, runId: run.id, workspaceId: run.workspaceId, systemId: run.systemId, type: "graph_action_proposed", at: now(), graphActionProposal: proposal });
       await invokeRole("propose_actions", "builder", `Generated ${proposal.actionType} proposal.`);
@@ -338,18 +345,36 @@ export class AgentRunService {
 
   private async createProposal(ctx: AppContext, run: { id: string; sessionId: string; workspaceId: string; systemId?: string }, policy: RunPolicySnapshot, sequence: number, payloadInput: unknown, rationale: string) {
     const payload = GraphActionPayloadSchema.parse(payloadInput);
+    if (payload.actionType === "delete_node") await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, run.systemId);
+    if (payload.actionType === "delete_pipe" && (await requirePipeInWorkspace(this.repos, ctx, payload.pipeId)).pipe.systemId !== run.systemId) {
+      throw new Error("pipe_not_in_workflow");
+    }
     const riskClass = classifyRisk(payload);
-    const applyMode = riskToApplyMode(riskClass);
     const validationStatus = payload.actionType === "update_annotation" || payload.actionType === "create_group" || payload.actionType === "update_group" ? "unsupported" : "valid";
-    const autoApplyAllowed = policy.risk.safeAutoApplyEnabled && policy.risk.maxAutoAppliedActionsPerRun > 0;
+    const usage = await this.repos.agentBuilder.getRuntimeUsageRecord({ runId: run.id });
+    const autoApplyAllowed = policy.risk.safeAutoApplyEnabled && policy.risk.posture !== "conservative" &&
+      policy.approval.strictness !== "strict" && presetFor(policy.presetId).reviewHint !== "strict" &&
+      (usage?.autoAppliedActions ?? 0) < policy.risk.maxAutoAppliedActionsPerRun;
     const forceReview = (policy.approval.requireApprovalForDelete && (payload.actionType === "delete_node" || payload.actionType === "delete_pipe")) || (policy.approval.requireApprovalForStructural && ["add_node", "delete_node", "add_pipe", "delete_pipe"].includes(payload.actionType));
-    const status = forceReview ? "pending_review" : riskClass === "safe_auto_apply" && validationStatus === "valid" && autoApplyAllowed ? "proposed" : riskClass === "review_required" ? "pending_review" : "forbidden";
+    const status = riskClass === "forbidden" || validationStatus !== "valid" ? "forbidden"
+      : forceReview || riskClass === "review_required" || !autoApplyAllowed ? "pending_review" : "proposed";
+    const applyMode = status === "pending_review" ? "hold_for_review" : status === "forbidden" ? "never_apply" : riskToApplyMode(riskClass);
     await this.repos.agentBuilder.addPolicyDecisionRecord({ runId: run.id, workspaceId: run.workspaceId, systemId: run.systemId, policySnapshotId: policy.id, decisionType: status === "proposed" ? "auto_apply_allowed" : "auto_apply_blocked", subject: payload.actionType, explanation: `status=${status}, posture=${policy.risk.posture}`, createdAt: now() });
     return this.repos.agentBuilder.addProposal(GraphActionProposalSchema.omit({ id: true }).parse({ runId: run.id, sessionId: run.sessionId, workspaceId: run.workspaceId, targetSystemId: run.systemId, actionId: `action_${Math.random().toString(36).slice(2, 10)}`, actionType: payload.actionType, actor: { actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId }, payload, rationale, riskClass, applyMode, sequence, validationStatus, status, proposedAt: now() } as never));
   }
 
   async applyProposal(ctx: AppContext, proposalId: string, publish?: (event: Omit<RunEvent, "id" | "sequence">) => Promise<RunEvent>, policy?: RunPolicySnapshot) {
     const proposal = await requireProposalInWorkspace(this.repos, ctx, proposalId);
+    if (proposal.validationStatus !== "valid" || proposal.riskClass === "forbidden") throw new Error("proposal_not_applicable");
+    if (policy) {
+      const usage = await this.repos.agentBuilder.getRuntimeUsageRecord({ runId: proposal.runId });
+      const applied = usage?.autoAppliedActions ?? 0;
+      if (proposal.status !== "proposed" || proposal.applyMode !== "auto_apply" || policy.runId !== proposal.runId ||
+        !policy.risk.safeAutoApplyEnabled || applied >= policy.risk.maxAutoAppliedActionsPerRun) throw new Error("auto_apply_blocked_by_policy");
+      await this.policyService.recordRuntimeUsage(ctx, { runId: proposal.runId, autoAppliedActions: applied + 1 });
+    } else if (proposal.status !== "approved" || ctx.actorType !== "user" || !["Admin", "Owner"].includes(ctx.role)) {
+      throw new Error("final_approval_requires_owner_or_admin");
+    }
     const requiresCheckpoint = proposal.riskClass === "review_required" || proposal.actionType === "delete_node" || proposal.actionType === "delete_pipe";
     let versionCheckpointId: string | undefined;
 
@@ -366,10 +391,6 @@ export class AgentRunService {
       }
     }
 
-    if (policy && policy.risk.maxAutoAppliedActionsPerRun <= 0 && proposal.status === "approved") {
-      await this.repos.agentBuilder.addPolicyDecisionRecord({ runId: proposal.runId, workspaceId: proposal.workspaceId, systemId: proposal.targetSystemId, policySnapshotId: policy.id, decisionType: "auto_apply_blocked", subject: proposal.actionType, explanation: "Policy forbids auto apply.", createdAt: now() });
-      throw new Error("auto_apply_blocked_by_policy");
-    }
     await this.applyPayloadThroughTrustedPath(ctx, proposal.payload, proposal.targetSystemId);
     const bundle = await this.repos.systems.getBundle(proposal.targetSystemId);
     const report = validateSystem(bundle.system as never, bundle.nodes as never, buildPorts(bundle) as never, bundle.pipes as never);
@@ -379,38 +400,54 @@ export class AgentRunService {
   }
 
   async reviewApproval(ctx: AppContext, input: { requestId: string; decision: "approved" | "rejected"; note?: string }) {
-    if (ctx.role !== "Owner" && ctx.role !== "Admin") throw new Error("final_approval_requires_owner_or_admin");
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
     const request = await requireApprovalInWorkspace(this.repos, ctx, input.requestId);
-    await this.repos.agentBuilder.updateApprovalRequest({ requestId: request.id, status: input.decision, decidedAt: now(), decidedBy: ctx.userId, decisionNote: input.note });
-    if (input.decision === "rejected") {
-      await this.repos.agentBuilder.updateProposal({ proposalId: request.proposalId, status: "rejected" });
-      await this.repos.agentBuilder.updateRun({ runId: request.runId, status: "blocked" });
-      await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: request.systemId as never, action: "agent_approval_rejected", targetType: "approval_request", targetId: request.id, outcome: "success" });
-      return { resumed: false };
-    }
-
-    await this.repos.agentBuilder.updateProposal({ proposalId: request.proposalId, status: "approved" });
-    await this.repos.agentBuilder.updateRun({ runId: request.runId, status: "applying" });
-    await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: request.systemId as never, action: "agent_approval_approved", targetType: "approval_request", targetId: request.id, outcome: "success" });
-    await this.applyProposal(ctx, request.proposalId);
-    await this.repos.agentBuilder.updateRun({ runId: request.runId, status: "completed", endedAt: now() });
-    await this.evaluationService.evaluateRun(ctx, { runId: request.runId, systemId: request.systemId });
-    await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: request.systemId as never, action: "agent_run_resumed", targetType: "agent_run", targetId: request.runId, outcome: "success" });
-    return { resumed: true };
+    if (request.status !== "pending") throw new Error("agent_state_changed");
+    return this.reviewProposal(ctx, { proposalId: request.proposalId, decision: input.decision, note: input.note });
   }
 
   async reviewProposal(ctx: AppContext, input: { proposalId: string; decision: "approved" | "rejected"; note?: string }) {
-    if (ctx.role !== "Owner" && ctx.role !== "Admin") throw new Error("final_approval_requires_owner_or_admin");
+    if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin");
+    if (!["approved", "rejected"].includes(input.decision)) throw new Error("invalid_decision");
     const proposal = await requireProposalInWorkspace(this.repos, ctx, input.proposalId);
-    if (input.decision === "rejected") {
-      await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, status: "rejected", reviewDecision: { by: ctx.userId, at: now(), decision: "rejected", note: input.note } });
-      await this.repos.agentBuilder.updateRun({ runId: proposal.runId, status: "blocked" });
+    const runId = proposal.runId;
+    const run = await requireRunInWorkspace(this.repos, ctx, runId);
+    const snapshot = await this.repos.agentBuilder.getRunPolicySnapshot({ runId });
+    if (snapshot && !snapshot.approval.finalApproverRoles.includes(ctx.role)) throw new Error("approver_role_not_permitted");
+    if (["failed", "canceled"].includes(run.status) || proposal.status !== "pending_review") throw new Error("agent_state_changed");
+    const decidedAt = now();
+    // All decision paths, including batch review, compete on the same proposal row.
+    await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, expectedStatus: "pending_review", status: input.decision,
+      reviewDecision: { by: ctx.userId, at: decidedAt, decision: input.decision, note: input.note } });
+    const requests = await this.repos.agentBuilder.listApprovalRequests({ runId, status: "pending" });
+    for (const request of requests) if (request.proposalId === proposal.id) {
+      await this.repos.agentBuilder.updateApprovalRequest({ requestId: request.id, expectedStatus: "pending", status: input.decision,
+        decidedAt, decidedBy: ctx.userId, decisionNote: input.note });
+    }
+    await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId,
+      systemId: proposal.targetSystemId as never, action: "agent_approval_" + input.decision,
+      targetType: "graph_action_proposal", targetId: proposal.id, outcome: "success" });
+    if (input.decision === "approved") {
+      try { await this.applyProposal(ctx, proposal.id); }
+      catch (error) {
+        await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, expectedStatus: "approved", status: "apply_failed" });
+        await this.repos.agentBuilder.updateRun({ runId, status: "blocked" });
+        throw error;
+      }
+    }
+    const all = await this.repos.agentBuilder.listProposals({ runId });
+    if (all.some((p) => p.status === "pending_review" || p.status === "approved")) {
+      await this.repos.agentBuilder.updateRun({ runId, status: "waiting_for_approval" });
       return { resumed: false };
     }
-    await this.repos.agentBuilder.updateProposal({ proposalId: proposal.id, status: "approved", reviewDecision: { by: ctx.userId, at: now(), decision: "approved", note: input.note } });
-    await this.applyProposal(ctx, proposal.id);
-    await this.repos.agentBuilder.updateRun({ runId: proposal.runId, status: "completed", endedAt: now() });
-    if (proposal.targetSystemId) await this.evaluationService.evaluateRun(ctx, { runId: proposal.runId, systemId: proposal.targetSystemId });
+    if (all.some((p) => ["rejected", "apply_failed", "forbidden"].includes(p.status))) {
+      await this.repos.agentBuilder.updateRun({ runId, status: "blocked" });
+      return { resumed: false };
+    }
+    await this.repos.agentBuilder.updateRun({ runId, status: "completed", endedAt: now() });
+    if (proposal.targetSystemId) await this.evaluationService.evaluateRun(ctx, { runId, systemId: proposal.targetSystemId });
+    await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId,
+      systemId: run.systemId as never, action: "agent_run_resumed", targetType: "agent_run", targetId: runId, outcome: "success" });
     return { resumed: true };
   }
 
@@ -573,7 +610,8 @@ export class AgentRunService {
     taskArtifacts: Array<{ task: SubAgentTask; result: SubAgentResult }>;
   }): Promise<{ record: ReconciliationRecord; proposalInputs: Array<{ payload: GraphActionPayload; rationale: string; summary: string }> }> {
     if (!input.run.systemId) throw new Error("run_missing_system");
-    const hasConflict = input.taskArtifacts.some((item) => item.result.conflictSignals.length > 0);
+    const hasConflict = input.taskArtifacts.some((item) => item.result.conflictSignals.length > 0 ||
+      item.result.proposedActionTypes.includes("delete_node"));
     const decision: ReconciliationRecord["decision"] = hasConflict ? "review_required" : "merged";
     const summary = hasConflict ? "Conflicting specialist outputs detected; risky changes flagged for human review." : "Merged specialist outputs into staged proposal inputs.";
     const record = await this.repos.agentBuilder.addReconciliationRecord({
@@ -585,14 +623,10 @@ export class AgentRunService {
       summary,
       createdAt: now()
     });
-    const proposalInputs = input.taskArtifacts.flatMap((item) => item.result.proposedActionTypes.map((actionType) => {
-      if (actionType === "delete_node") {
-        return {
-          payload: { actionType: "delete_node", nodeId: item.task.contextPack.selectedNodeIds[0] ?? "unknown_node" } as GraphActionPayload,
-          rationale: `${item.task.contextPack.subsystemId}: requested by specialist result`,
-          summary: describeActionType("delete_node")
-        };
-      }
+    // A specialist returns action types, never a deletion target. Preserve its signal in
+    // the reconciliation journal. Only a concrete typed proposal can name a target.
+    const proposalInputs = input.taskArtifacts.flatMap((item) => item.result.proposedActionTypes.filter((actionType) =>
+      actionType === "add_annotation").map(() => {
       return {
         payload: { actionType: "add_annotation", body: `Subsystem ${item.task.contextPack.subsystemId}: ${item.result.planSummary ?? "refinement"}`, nodeId: item.task.contextPack.selectedNodeIds[0] } as GraphActionPayload,
         rationale: `${item.task.contextPack.subsystemId}: safe refinement`,
@@ -628,6 +662,10 @@ export class AgentRunService {
   }
 
   private async applyPayloadThroughTrustedPath(ctx: AppContext, payload: GraphActionPayload, systemId: string) {
+    if ("nodeId" in payload && payload.nodeId) await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, systemId);
+    if (payload.actionType === "delete_pipe" && (await requirePipeInWorkspace(this.repos, ctx, payload.pipeId)).pipe.systemId !== systemId) {
+      throw new Error("pipe_not_in_workflow");
+    }
     if (payload.actionType === "add_node") return this.graph.mutate(ctx, { action: "addNode", systemId, type: payload.nodeType, title: payload.title, description: payload.description, x: payload.position.x, y: payload.position.y });
     if (payload.actionType === "update_node") return this.graph.mutate(ctx, { action: "updateNode", nodeId: payload.nodeId, title: payload.title, description: payload.description });
     if (payload.actionType === "move_node") return this.graph.mutate(ctx, { action: "updateNode", nodeId: payload.nodeId, position: payload.position });
@@ -636,7 +674,6 @@ export class AgentRunService {
     if (payload.actionType === "delete_pipe") return this.graph.mutate(ctx, { action: "deletePipe", pipeId: payload.pipeId });
     if (payload.actionType === "add_annotation") {
       await requireSystemInWorkspace(this.repos, ctx, systemId);
-      if (payload.nodeId) await requireNodeInWorkspace(this.repos, ctx, payload.nodeId, systemId);
       return this.repos.comments.add({ systemId, authorId: ctx.userId, body: payload.body, nodeId: payload.nodeId });
     }
     if (payload.actionType === "create_version_checkpoint") return this.versions.create(ctx, systemId, payload.name);
@@ -667,7 +704,7 @@ export class AgentRunService {
   async validateBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.selectionService.validateSelection(input.runId, input.batchId, input.selectedDiffIds); }
   async getBatchPreview(ctx: AppContext, input: { runId: string; batchId: string; selectedDiffIds?: string[]; previewEnabled?: boolean }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.previewService.listBatchPreview(input.runId, input.batchId, input.selectedDiffIds, input.previewEnabled); }
   async getAffectedRegion(ctx: AppContext, input: { runId: string; batchId: string; selectedProposalIds?: string[] }) { await requireRunInWorkspace(this.repos, ctx, input.runId); return this.regionService.deriveForBatch(input.runId, input.batchId, input.selectedProposalIds); }
-  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { if (ctx.role !== "Owner" && ctx.role !== "Admin") throw new Error("final_approval_requires_owner_or_admin"); await requireRunInWorkspace(this.repos, ctx, input.runId); return this.batchReviewService.decide(ctx, input); }
+  async reviewBatchSelection(ctx: AppContext, input: { runId: string; batchId: string; decision: "approve_all" | "reject_all" | "approve_selected"; selectedDiffIds?: string[]; note?: string }) { if (ctx.actorType !== "user" || !["Owner", "Admin"].includes(ctx.role)) throw new Error("final_approval_requires_owner_or_admin"); await requireRunInWorkspace(this.repos, ctx, input.runId); return this.batchReviewService.decide(ctx, input); }
   async getRunPolicy(ctx: AppContext, runId: string) { await requireRunInWorkspace(this.repos, ctx, runId); return this.repos.agentBuilder.getRunPolicySnapshot({ runId }); }
   async getRunPolicyEvents(ctx: AppContext, runId: string) {
     await requireRunInWorkspace(this.repos, ctx, runId);

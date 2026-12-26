@@ -51,20 +51,6 @@ export default function TrustSettingsPage() {
     })();
   }, []);
 
-  const cycleRisk = async () => {
-    const next = policy?.risk?.posture === "conservative" ? "balanced" : policy?.risk?.posture === "balanced" ? "aggressive" : "conservative";
-    const payload = {
-      ...policy,
-      scope: "workspace",
-      risk: { ...policy.risk, posture: next, safeAutoApplyEnabled: next !== "conservative", maxProposalBatchSize: next === "conservative" ? 2 : next === "aggressive" ? 8 : 5 },
-      approval: { ...policy.approval, strictness: next === "conservative" ? "strict" : next === "aggressive" ? "relaxed" : "standard" }
-    };
-    const failed = await mutate("/api/agent/policy", "POST", payload, "The risk posture did not change.");
-    if (failed) toast(failed);
-    const refreshed = await fetch("/api/agent/policy").then((r) => r.json());
-    if (refreshed.ok) setPolicy(refreshed.data);
-  };
-
   const workspaceState = data?.workspaceState?.state ?? "active";
   const retention = data?.retention;
 
@@ -101,9 +87,7 @@ export default function TrustSettingsPage() {
       <SettingsSection
         title="Agent policy"
         action={
-          <Button variant="secondary" size="sm" onClick={() => void cycleRisk()} disabled={!policy}>
-            Cycle risk posture
-          </Button>
+          <Button asChild variant="secondary" size="sm"><Link href="/settings/operations">Edit policy</Link></Button>
         }
       >
         <Card>
