@@ -199,3 +199,37 @@ export function platformIndex() {
   return { product: "Fabric1", id: "pipes", schema: 1, capabilities: platform,
     tools: new Set(platform.flatMap((a) => a.tools)).size, skills: new Set(platform.flatMap((a) => a.skills)).size };
 }
+
+// Several surfaces use the same tools. Keep one default destination for direct
+// lookups and list the other relevant areas as alternatives.
+const primary = new Map(Object.entries({
+  get_system: "systems", draft_system: "systems", evaluate_system: "simulations", get_evaluation: "simulations",
+  work_project: "fleet", register_benchmark: "answers", measure_system: "outcomes", refine_system: "simulations",
+  get_project: "projects", get_skill: "protocol", get_current_step: "runs", get_run: "runs", get_run_events: "runs",
+  list_runs: "runs", measure_loop: "loops", "design-a-workflow": "workflows", "choose-a-route": "workflows",
+  "compose-a-system": "systems", "work-a-project": "fleet", "evaluate-a-system": "simulations",
+  "test-system-answers": "answers", "trace-a-project": "graph", "resume-after-a-disconnect": "runs",
+  "walk-a-run": "runs", "debug-a-failed-run": "runs", "review-a-run": "reviews", "stay-inside-the-rails": "governance"
+}));
+
+function term(text: string) {
+  const key = text.trim().toLowerCase().slice(0, 160);
+  return key.startsWith("pipes_") && key.length > 6 ? key.slice(6) : key;
+}
+
+export function areaFor(text: string) {
+  const key = term(text);
+  const canonical = primary.get(key) ?? key;
+  return platform.find((a) => a.id === canonical) ??
+    platform.find((a) => a.tools.includes(key) || a.skills.includes(key) || a.title.toLowerCase() === key);
+}
+
+export function findAreas(text: string, includeDescription = false) {
+  const key = term(text);
+  if (!key) return platform;
+  const first = areaFor(text);
+  const matches = platform.filter((a) => a !== first &&
+    [a.id, a.title, ...a.tools, ...a.skills, ...(includeDescription ? [a.description] : [])]
+      .some((part) => part.toLowerCase().includes(key)));
+  return first ? [first, ...matches] : matches;
+}

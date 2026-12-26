@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR from "swr";
 import type { Overview } from "@/domain/cloud/overview";
-import { groups, platform, platformIndex, type Capability } from "@/domain/product/map";
+import { findAreas, groups, platform, platformIndex, type Capability } from "@/domain/product/map";
 import { useShell } from "@/components/shell/preferences";
 import { SurfaceButton } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -96,10 +96,10 @@ export function ProductMap({ data }: { data: Overview }) {
   const [group, choose] = useState("");
   const [sample, sampleOnly] = useState(false);
   const { data: health, error } = useSWR<Deployment>(guest ? null : "/api/cloud/health", { shouldRetryOnError: false });
-  const visible = platform.filter((item) => (!group || item.group === group) && (!sample || item.sample) &&
-    [item.title, item.description, item.id, ...item.tools, ...item.skills].join(" ").toLowerCase().includes(text.toLowerCase().trim()));
+  const visible = findAreas(text, true).filter((item) => (!group || item.group === group) && (!sample || item.sample));
+  const sections = [...new Set(visible.map((item) => item.group))];
   const requested = params.get("area");
-  const selected = visible.find((item) => item.id === requested) ?? visible[0];
+  const selected = text.trim() ? visible[0] : visible.find((item) => item.id === requested) ?? visible[0];
   const reset = () => { choose(""); filter(""); sampleOnly(false); };
   const deployment = health ? [health.auth, health.storage, health.graph ? "Neo4j configured" : "Local graph",
     health.appEvents && health.delivery.linked && health.delivery.configured ? "Event delivery configured" : "Event delivery not connected"].join(" / ")
@@ -121,7 +121,7 @@ export function ProductMap({ data }: { data: Overview }) {
       {!guest && <CloudLink className="ref" href="/monitor?tab=delivery">Check delivery</CloudLink>}</div>
     {visible.length ? <div className="product-map" data-focused={!!requested && requested === selected.id}>
       <nav aria-label="Product areas">
-        {groups.map((name) => {
+        {sections.map((name) => {
           const entries = visible.filter((item) => item.group === name);
           return entries.length ? <section key={name}>
             <h2>{name}<small>{entries.length}</small></h2>

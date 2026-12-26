@@ -6,6 +6,8 @@ for (const width of [390, 1366]) test("navigate from a tool to an answer test at
   await page.getByRole("link", { name: "Product map" }).click();
   const choices = page.getByRole("navigation", { name: "Product areas" }).getByRole("link");
   await expect(choices.first()).toBeVisible();
+  await page.getByPlaceholder("Find an area, tool or skill").fill("pipes_register_benchmark");
+  await expect(choices.first()).toContainText("Answer tests");
   await page.getByPlaceholder("Find an area, tool or skill").fill("get_benchmark");
   await expect(choices).toHaveCount(1);
   await choices.first().click();

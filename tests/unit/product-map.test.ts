@@ -2,7 +2,7 @@
 import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
-import { groups, platform, platformIndex } from "@/domain/product/map";
+import { areaFor, findAreas, groups, platform, platformIndex } from "@/domain/product/map";
 import { listSkills } from "@/lib/skills/catalog";
 import manifest from "../../public/.well-known/admetos-app.json";
 
@@ -36,4 +36,21 @@ it("accounts for every signed-in page except generic object redirects", () => {
   // Templates has a public route and also appears inside the app sidebar.
   routes.delete("/templates");
   expect(routes).toEqual(actual);
+});
+
+it("finds the primary surface for every tool, gateway alias and skill without hiding secondary uses", () => {
+  for (const t of manifest.mcp.tools) {
+    const expected = areaFor(t.name)!;
+    expect(expected.tools).toContain(t.name);
+    expect(areaFor(" pipes_" + t.name.toUpperCase() + " ")).toBe(expected);
+    expect(findAreas("pipes_" + t.name)[0]).toBe(expected);
+  }
+  for (const area of platform) {
+    expect(areaFor(area.id)).toBe(area);
+    for (const s of area.skills) expect(findAreas(s)[0]?.skills).toContain(s);
+  }
+  expect(findAreas("register_benchmark").map((a) => a.id)).toEqual(["answers", "routing"]);
+  expect(findAreas("work_project")[0].id).toBe("fleet");
+  expect(findAreas("test-system-answers")[0].id).toBe("answers");
+  expect(areaFor("constructor")).toBeUndefined();
 });

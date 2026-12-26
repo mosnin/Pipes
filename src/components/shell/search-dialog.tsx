@@ -9,7 +9,7 @@ import { SearchInput } from "@/components/ui/input";
 import { FOOTER_ITEMS, SETTINGS_ITEMS, navGroupsFor, type NavItem } from "@/components/shell/nav-config";
 import { STATUS_LABEL } from "@/components/runs/run-format";
 import type { Overview } from "@/domain/cloud/overview";
-import { platform } from "@/domain/product/map";
+import { areaFor, findAreas } from "@/domain/product/map";
 import { searchWorkspace } from "@/domain/cloud/search";
 import { cn } from "@/lib/utils";
 
@@ -109,8 +109,7 @@ export function SearchDialog({ controller, isAdmin, sample }: {
     const answers: Entry[] = (results?.benchmarks ?? []).map((b) => ({
       key: "benchmark:" + b.id, href: "/evaluations?benchmark=" + b.id, label: b.name, icon: DataBarVertical, group: "Answer tests"
     }));
-    const areas: Entry[] = needle ? platform.filter((area) =>
-      [area.title, ...area.tools, ...area.skills].some((item) => item.toLowerCase().includes(needle))).map((area) => ({
+    const areas: Entry[] = needle ? findAreas(needle).map((area) => ({
       key: "area:" + area.id, href: "/map?view=product&area=" + area.id, label: area.title, meta: area.group,
       icon: MapIcon, group: "Product map"
     })) : [];
@@ -129,7 +128,9 @@ export function SearchDialog({ controller, isAdmin, sample }: {
       icon: PlayCircle,
       group: "Runs"
     }));
-    return [...workflowEntries, ...projects, ...systems, ...answers, ...runEntries, ...pageEntries, ...areas];
+    const work = [...workflowEntries, ...projects, ...systems, ...answers, ...runEntries, ...pageEntries];
+    const direct = (needle.includes("_") || needle.includes("-")) && areaFor(needle);
+    return direct ? [...areas, ...work] : [...work, ...areas];
   }, [isAdmin, query, results, sample]);
 
   const activeIndex = Math.min(cursor, Math.max(entries.length - 1, 0));

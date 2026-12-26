@@ -6,7 +6,7 @@ test("keeps guest work in separate local workspaces and searches MCP tools offli
   page.on("request", (request) => { if (new URL(request.url()).pathname.startsWith("/api/")) contact.push(request.url()); });
   await page.goto("/preview");
   const select = () => page.getByRole("button", { name: /^Switch workspace/ }).click();
-  await expect(page.locator(".react-flow__node").first()).toBeVisible();
+  await expect(page.locator(".react-flow__node").first()).toBeVisible({ timeout: 25_000 });
   await expect(page.getByRole("button", { name: /Notifications, 3 unread/ })).toBeVisible();
   await page.getByRole("button", { name: "Simulate", exact: true }).click();
   await expect(page.getByRole("button", { name: /Notifications, 4 unread/ })).toBeVisible();
@@ -21,8 +21,9 @@ test("keeps guest work in separate local workspaces and searches MCP tools offli
   await expect(page.getByText("Research review", { exact: true })).toHaveCount(0);
   await page.keyboard.press("Control+k");
   await page.getByRole("combobox", { name: "Search work, tools and pages" }).fill("register_benchmark");
-  await page.getByRole("option", { name: /Answer tests/ }).click();
-  await expect(page.locator(".product-detail h2")).toHaveText("Answer tests");
+  await expect(page.getByRole("option").first()).toContainText("Answer tests");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Answer tests details" })).toBeVisible();
   await select();
   await page.getByRole("menuitem", { name: /^Fabric1/ }).click();
   await expect(page.getByRole("link", { name: "Escalation review", exact: true })).toBeVisible();

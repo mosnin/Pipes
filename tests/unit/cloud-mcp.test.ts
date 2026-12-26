@@ -119,6 +119,7 @@ it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized b
   expect(guide).toHaveLength(3);
   expect(guide.map((t: { name: string }) => t.name)).toContain("get_product_map");
   expect((await rpc(token, "get_product_map", { area: "answers" })).tools).toContain("launch_trials");
+  expect((await rpc(token, "get_product_map", { area: "pipes_register_benchmark" })).area).toBe("answers");
   const reader = await services.protocol.createToken(ctx, { name: "Research", capabilities: ["systems:read"] });
   expect((await rpc(reader.secret, "get_product_map", { area: "answers" })).tools).toEqual([]);
   const worker = await list(token, "?profile=worker");
