@@ -5,7 +5,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { api } from "../../../convex/_generated/api";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input, Textarea, Field, SearchInput } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/segmented";
@@ -16,12 +16,13 @@ import { Banner } from "@/components/ui/banner";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, PlayCircle, Route, Target } from "@/components/ui/icon";
+import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, More, Options, PanelLeft, PlayCircle, Route, Target } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Chord, CheckRow, Fact, ObjectRow, Quiet, SectionLabel, StatusPill, ToolButton, ToolbarRule, severityTone, type Tone } from "@/components/editor/editor-ui";
 import { validateSystem } from "@/domain/validation";
 import { simulateSystem } from "@/domain/simulation";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
+import { WorkflowSteps, WorkflowViewTabs, type WorkflowView } from "@/components/editor/workspace-view";
 import { clientRuntimeFlags } from "@/lib/env/client";
 import { deriveSaveState, type EditorGraphAction, type GraphNode, type GraphPipe, popRedo, popUndo, pushHistory, type HistoryState } from "@/components/editor/editor_state";
 import { EditorErrorBoundary } from "@/components/editor/EditorErrorBoundary";
@@ -153,6 +154,10 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
   const [reviewPreviewItems, setReviewPreviewItems] = useState<ReviewPreviewItem[]>([]);
   const [reviewRegion, setReviewRegion] = useState<ReviewRegion | null>(null);
   const [mode, setMode] = useState<EditorMode>("design");
+  const [view, setView] = useState<WorkflowView>("graph");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [tableSelection, setTableSelection] = useState<string | null | undefined>(undefined);
   const hydratedRef = useRef(false);
   const router = useRouter();
   // Node definitions, route specs, subsystems and step specs are the system's design document, saved on the server.
@@ -619,19 +624,18 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
     if (insertRequest.mode === "targetPort") return `Connects upstream of ${nodeTitle(insertRequest.nodeId)}.`;
     return "Places the node on the canvas.";
   })();
-  const modeLabel: Record<EditorMode, string> = { design: "Inspector", validation: "Validation", simulation: "Simulation", versions: "Versions", agent: "Assistant" };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-4 pt-2 md:px-5 lg:px-6 [--editor-h:max(480px,calc(100dvh-228px))]">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex min-w-0 items-center gap-1">
-            <h1 className="truncate t-title-3 text-ink">{data.system.name}</h1>
-            <Button size="xs" variant="ghost" onClick={openRename}>Rename</Button>
-          </div>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="grid items-center gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-6">
+        <div className="col-start-1 row-start-2 md:col-start-2 md:row-start-1">
+          <WorkflowViewTabs value={view} onChange={setView} />
+        </div>
+        <div className="col-span-2 col-start-1 row-start-1 flex min-w-0 flex-col gap-0.5 md:col-span-1">
+          <h1 className="truncate t-title-3 text-ink">{data.system.name}</h1>
           {data.system.description ? <p className="line-clamp-1 t-caption text-ink-3">{data.system.description}</p> : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-2 md:col-start-3 md:row-start-1">
           {data.presence.length > 0 ? (
             <ul aria-label="People in this workflow" className="flex items-center">
               {data.presence.map((p) => {
@@ -651,21 +655,31 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           ) : null}
           <span aria-live="polite"><StatusPill tone={saveTone}>{saveLabel}</StatusPill></span>
           {saveState === "error" ? <Button size="xs" variant="ghost" onClick={() => { setFailed(0); design.retry(); }}>Retry save</Button> : null}
-          <nav aria-label="Workflow" className="flex items-center gap-1">
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/runs`}>Runs</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/observed`}>Observed</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/memory`}>Memory</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/rails`}>Rails</Link></Button>
-            <Button size="sm" variant="primary" loading={starting} onClick={startRun}>Run</Button>
-          </nav>
+          <Button size="sm" variant="primary" loading={starting} onClick={startRun}>Run</Button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <IconButton label="Workflow actions" title="Workflow actions"><More aria-hidden="true" /></IconButton>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={openRename}>Rename</DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/runs`}>Runs</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/observed`}>Observed</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/memory`}>Memory</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/rails`}>Rails</Link></DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
       {runError ? (
         <Banner role="critical" title="The run did not start" action={<Button size="xs" variant="ghost" onClick={() => setRunError(null)}>Dismiss</Button>}>{runError}</Banner>
       ) : null}
 
-      <div role="toolbar" aria-label="Editor actions" className="flex flex-wrap items-center gap-1 rounded-12 border border-border bg-raised px-1.5 py-1">
+      <div className="flex min-w-0 items-center gap-2 border-b border-border px-4 py-2 md:px-6">
+        <div role="toolbar" aria-label="Editor actions" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:thin]">
+        <ToolButton label="Node library" pressed={libraryOpen} onClick={() => setLibraryOpen((value) => !value)}><PanelLeft aria-hidden="true" /></ToolButton>
+        <ToolbarRule />
         <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><ArrowUndo aria-hidden="true" /></ToolButton>
         <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><ArrowUndo aria-hidden="true" className="-scale-x-100" /></ToolButton>
         <ToolbarRule />
@@ -699,15 +713,14 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
         </DropdownMenu>
         <ToolbarRule />
         <ToolButton label={routeFocusMode ? "Route focus on" : "Route focus off"} pressed={routeFocusMode} onClick={() => setRouteFocusMode((value) => !value)}><Route aria-hidden="true" /></ToolButton>
-        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => setFitRequest((n) => n + 1)}><DocumentSearch aria-hidden="true" /></ToolButton>
-        <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => setFrameRequest((n) => n + 1)} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
-        <span className="ml-auto hidden items-center gap-1 t-micro text-ink-3 lg:inline-flex">
-          {nodes.length} nodes · {pipes.length} pipes
-        </span>
+        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => { setView("graph"); setFitRequest((n) => n + 1); }}><DocumentSearch aria-hidden="true" /></ToolButton>
+        <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => { setView("graph"); setFrameRequest((n) => n + 1); }} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
+        </div>
+        <IconButton label="Inspector" title="Inspector" aria-pressed={inspectorOpen} aria-controls="workflow-inspector" onClick={() => setInspectorOpen((value) => !value)}><Options aria-hidden="true" /></IconButton>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-[256px_minmax(0,1fr)_400px] 2xl:grid-cols-[288px_minmax(0,1fr)_420px]">
-        <section aria-label="Node library" className="order-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-12 border border-border bg-raised md:h-[520px] xl:order-1 xl:h-[var(--editor-h)]">
+      <div className="flex min-w-0 flex-1 flex-col md:min-h-[520px] md:flex-row">
+        <section aria-label="Node library" className={cn("order-3 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-1 md:w-60 md:shrink-0 md:border-r md:border-t-0", !libraryOpen && "hidden")}>
           <div className="flex flex-col gap-1.5 border-b border-hairline px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="t-label-caps text-ink">Node library</h2>
@@ -723,7 +736,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               <Kbd>/</Kbd>
             </button>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-2">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-2 max-md:max-h-96 md:h-0">
             {groupedLibrary.length === 0 ? <Quiet className="px-1">No node matches “{libraryQuery}”.</Quiet> : null}
             {groupedLibrary.map((group) => (
               <div key={group.category} className="flex flex-col gap-0.5">
@@ -785,24 +798,29 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           </div>
         </section>
 
-        <section aria-label="Canvas" className="order-1 h-[62dvh] min-h-[360px] min-w-0 overflow-hidden rounded-12 border border-border bg-raised md:col-span-2 md:h-[var(--editor-h)] xl:order-2 xl:col-span-1">
+        <section aria-label={view === "graph" ? "Canvas" : "Steps"} className="order-1 flex min-w-0 flex-1 flex-col md:order-2">
+          <div className="relative h-[52dvh] min-h-80 md:h-auto md:flex-1">
+            <div className={cn("absolute inset-0", view !== "graph" && "invisible")} inert={view !== "graph"}>
           <EditorErrorBoundary area="Canvas" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
             <EditorCanvas
               initialNodes={flowView.flowNodes}
               initialEdges={presentedEdges}
               fitRequest={fitRequest}
               frameRequest={frameRequest}
+              focusNodeId={tableSelection}
               previewItems={reviewPreviewItems}
               highlightedNodeIds={reviewRegion?.nodeIds ?? []}
               highlightedEdgeIds={reviewRegion?.pipeIds ?? []}
               regionStatus={reviewRegion?.status}
               onSelectNode={(id) => {
+                setTableSelection(undefined);
                 if (!id) { setSelectedNodeIds([]); return; }
+                setInspectorOpen(true);
                 const subsystem = subsystems.find((item) => item.id === id);
                 if (subsystem) { setSelectedNodeIds(subsystem.nodeIds); setFrameRequest((n) => n + 1); return; }
                 setSelectedNodeIds([id]);
               }}
-              onSelectionChange={(nodeIds, edgeIds) => { setSelectedNodeIds(nodeIds); setSelectedEdgeIds(edgeIds); }}
+              onSelectionChange={(nodeIds, edgeIds) => { setSelectedNodeIds(nodeIds); setSelectedEdgeIds(edgeIds); if (edgeIds.length) setInspectorOpen(true); }}
               onConnect={(source, target) => { const clientPipeId = `tmp_pipe_${Math.random().toString(36).slice(2, 9)}`; recordAction({ action: "addPipe", systemId, fromNodeId: source, toNodeId: target, clientPipeId }, { action: "deletePipe", pipeId: clientPipeId }); }}
               onMove={(nodeId, x, y) => {
                 const node = nodes.find((n) => n.id === nodeId);
@@ -828,14 +846,30 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               }}
             />
           </EditorErrorBoundary>
+            </div>
+            {view === "table" ? (
+              <div className="absolute inset-0">
+                <WorkflowSteps nodes={nodes} pipes={pipes} selectedId={selectedNodeId} onSelect={(id) => {
+                  setTableSelection(id);
+                  setSelectedNodeIds([id]);
+                  setSelectedEdgeIds([]);
+                  setInspectorOpen(true);
+                  setMode("design");
+                }} />
+              </div>
+            ) : null}
+          </div>
+          <p className="border-t border-border bg-background px-4 py-2 t-micro tabular-nums text-muted-foreground md:px-6">
+            {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {pipes.length} {pipes.length === 1 ? "pipe" : "pipes"}
+          </p>
         </section>
 
-        <section aria-label={modeLabel[mode]} className="order-2 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-12 border border-border bg-raised md:h-[520px] xl:order-3 xl:h-[var(--editor-h)]">
+        <aside id="workflow-inspector" aria-label="Workflow inspector" className={cn("order-2 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-3 md:w-80 md:shrink-0 md:border-l md:border-t-0 xl:w-88", !inspectorOpen && "hidden")}>
           <Tabs
             value={mode}
             onValueChange={(value) => setMode(value as EditorMode)}
             label="Editor mode"
-            className="shrink-0 border-hairline px-2"
+            className="shrink-0 border-hairline px-4"
             items={[
               { value: "design", label: "Design" },
               { value: "validation", label: "Validation", count: errorCount + warningCount },
@@ -844,7 +878,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               { value: "agent", label: "Assistant" }
             ]}
           />
-          <div className={cn("flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-3", mode === "agent" && "hidden")}>
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 md:h-0", mode === "agent" && "hidden")}>
             {mode === "design" ? (
               <EditorErrorBoundary area="Inspector" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
                 <div className="flex flex-col gap-4">
@@ -1163,7 +1197,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           </div>
 
           {/* The agent stays mounted while hidden so a streaming run survives a mode switch. */}
-          <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", mode !== "agent" && "hidden")}>
+          <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto md:h-0", mode !== "agent" && "hidden")}>
             <EditorErrorBoundary area="Agent chat" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
               <AgentChatPanel
                 systemId={systemId}
@@ -1180,7 +1214,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               />
             </EditorErrorBoundary>
           </div>
-        </section>
+        </aside>
       </div>
 
       <Dialog open={renameOpen} onOpenChange={(open) => { if (!renameBusy) setRenameOpen(open); }}>

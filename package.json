@@ -6,6 +6,7 @@
     "dev": "node scripts/sync-jiggicons.mjs && next dev",
     "build": "node scripts/sync-jiggicons.mjs && next build",
     "start": "next start",
+    "build:preview": "npm run build && node scripts/export-preview.mjs",
     "lint": "eslint src tests convex ./*.ts ./*.mjs && npm run -s lint:ds",
     "lint:ds": "oxlint",
     "lint:ds:baseline": "OUTTRUE_BASELINE=off oxlint -f json | outtrue-baseline lint/design-system-baseline.json",

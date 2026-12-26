@@ -10,14 +10,13 @@ import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, Dia
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
-import { Add, Agents, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
+import { Add, Archive, ArrowCounterclockwise, Bot, Checkmark, Clock, DocumentArrowRight, Edit, Flowchart, More, NumberSymbol, Star, Tag } from "@/components/ui/icon";
 import { Field, Input, SearchInput, Textarea } from "@/components/ui/input";
 import { Segmented } from "@/components/ui/segmented";
 import { Select } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
-import { GreetingBand, StartCard } from "@/components/ui/greeting-band";
-import { SectionTitle } from "@/components/ui/panel";
+import { PageHeader } from "@/components/ui/page-header";
 import { useIntro } from "@/lib/onboarding";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { PlanNote } from "@/components/shell/plan-note";
@@ -47,7 +46,7 @@ async function postJson<T = any>(url: string, body: unknown): Promise<T> {
 
 const ts = (value?: string) => (value ? new Date(value).getTime() : undefined);
 
-export function DashboardClient({ initialLibrary, firstName }: { initialLibrary: LibraryPayload; firstName?: string }): ReactNode {
+export function DashboardClient({ initialLibrary }: { initialLibrary: LibraryPayload }): ReactNode {
   const router = useRouter();
   // Opening a workflow you just made is a scene change, so it gets the sweep.
   const sweepTo = useSweepTo();
@@ -151,18 +150,17 @@ export function DashboardClient({ initialLibrary, firstName }: { initialLibrary:
   return (
     <div className="flex flex-col">
       <div className="max-w-[1100px] px-6 pt-5 max-[980px]:px-4">
-        <GreetingBand name={firstName}>Every workflow your team and agents follow, versioned and ready to open.</GreetingBand>
-
-        <section aria-labelledby="start-heading" className="mb-8">
-          <SectionTitle>
-            <span id="start-heading">Start something</span>
-          </SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <StartCard palette="sky" icons={[Flowchart, Add, Bot]} title="New workflow" body="An empty canvas. Add steps, tools and approvals." onClick={() => setCreateMode("blank")} />
-            <StartCard palette="bloom" icons={[Agents, Flowchart, Bot]} title="Draft with AI" body="Describe the work and Pipes drafts the steps." hint={aiAllowed ? undefined : "Builder"} onClick={() => setCreateMode("ai")} />
-            <StartCard palette="lagoon" icons={[DocumentArrowRight, Flowchart, Checkmark]} title="Import a schema" body="Bring a pipes_schema_v1 document from anywhere." onClick={() => setCreateMode("import")} />
-          </div>
-        </section>
+        <PageHeader
+          title="Workflows"
+          description="Design and version the workflows your team and agents follow."
+          actions={
+            <>
+              <Button variant="ghost" size="sm" onClick={() => setCreateMode("import")}><DocumentArrowRight />Import a schema</Button>
+              <Button variant="ghost" size="sm" onClick={() => setCreateMode("ai")}><Bot />Draft with AI</Button>
+              <Button variant="primary" size="sm" onClick={() => setCreateMode("blank")}><Add />New workflow</Button>
+            </>
+          }
+        />
 
         {/* The list's band: every control on one line over a hairline, scrolling sideways on a phone rather than stacking. */}
         <div role="toolbar" aria-label="Workflow list" className="flex flex-wrap items-center gap-2 border-b border-border pb-3">

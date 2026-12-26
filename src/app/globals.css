@@ -24,6 +24,8 @@
    ========================================================================== */
 
 :root {
+  --workflow-canvas: #fafafa;
+  --workflow-pipe: #8f8f8f;
   /* Podium's names for the same surfaces (see docs/DESIGN.md). */
   --sky: #2fb4f5;
   --ease-podium-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -233,6 +235,8 @@
 }
 
 :root.dark {
+  --workflow-canvas: #111;
+  --workflow-pipe: #737373;
   --sky: #4cc3f7;
   --shadow-panel-v: 0 0 0 0.5px rgb(255 255 255 / 0.04);
   --shadow-lit-v: inset 0 1px 0 rgb(255 255 255 / 0.04);

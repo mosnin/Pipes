@@ -1,6 +1,6 @@
 # DESIGN.md
 
-How Pipes looks, moves and feels. Pipes is built on the **Podium design
+How Fabric1 looks, moves and feels. Fabric1 is built on the **Podium design
 system**: the same tokens, type, corners, primitives, chassis and motion as the
 Podium app (`mosnin/podium`, `apps/web`). When Podium's primitives change, port
 the change here rather than letting the two drift.
@@ -52,6 +52,18 @@ moments and places where work begins; that restraint is what makes them land.
 `nav-sidebar.tsx` the sidebar and rail, `topbar.tsx` the page bar and
 `nav-config.ts` the one map of the product shared by the sidebar, the
 breadcrumb and the ⌘K palette.
+
+## Workflow workspace
+
+The editor follows Orbit’s graph-first workspace model. Graph and Table share
+the workflow and its active selection. The graph keeps a plain neutral canvas,
+with square type swatches on nodes and a single zoom dock. Minimap, node library
+and inspector each have their own control. On phones, the inspector and library
+sit below the canvas. Workflow actions live beside Run, and the library’s create
+and import actions sit beside the page heading.
+
+The guest workflow at `/preview` uses the same graph and table with the sample
+support router. Its simulation traces the sample route in the browser.
 
 ## Colour
 
@@ -211,11 +223,6 @@ in turn.
 
 Where shaders go, and nowhere else:
 
-- **Greeting band** on Workflows (`GreetingBand`): palette by the viewer's
-  time of day (`sunrise` before noon, `sky` afternoon, `dusk` evening, `ember`
-  after midnight), dark text on a light scrim. No sticker.
-- **Start cards** on Workflows (`StartCard`): New workflow (`sky`), Draft with
-  AI (`bloom`), Import a schema (`lagoon`), with block tiles.
 - **Intro cards** (`shell/intro.tsx`): the first time someone opens a section.
 - **The Get started popover**: the next step on its own shader.
 - **The celebration card** when Get started is done.
