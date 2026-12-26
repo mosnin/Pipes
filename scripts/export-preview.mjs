@@ -1,5 +1,5 @@
 import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 
 const render = resolve(".next/server/app/preview.html");
 const html = await readFile(render, "utf8");
@@ -9,8 +9,23 @@ if (!html.includes("Support triage router")) {
 
 const staging = await mkdtemp(resolve(".preview-export-"));
 try {
-  await mkdir(resolve(staging, "_next"));
-  await cp(resolve(".next/static"), resolve(staging, "_next/static"), { recursive: true });
+  // Only ship the chunks referenced by this prerender and their dependencies.
+  // Other routes (including operator screens) have no place in this standalone site.
+  const assets = new Set();
+  const discover = (body) => {
+    for (const match of body.matchAll(/\bstatic\/(?:chunks|media)\/[a-zA-Z0-9_.~-]+\.(?:m?js|css|woff2?|svg|png|webp)\b/g)) {
+      assets.add(match[0]);
+    }
+  };
+  discover(html);
+  if (!assets.size) throw new Error("The preview has no static dependencies.");
+  for (const asset of assets) {
+    const source = resolve(".next", asset);
+    const target = resolve(staging, "_next", asset);
+    await mkdir(dirname(target), { recursive: true });
+    await cp(source, target);
+    if (/\.(?:js|css)$/.test(asset)) discover(await readFile(source, "utf8"));
+  }
   await writeFile(resolve(staging, "index.html"), html);
   await cp(resolve("src/app/icon.svg"), resolve(staging, "icon.svg"));
   await rm(resolve("out"), { recursive: true, force: true });

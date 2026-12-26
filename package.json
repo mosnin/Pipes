@@ -35,6 +35,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "convex": "^1.52.0",
+    "fflate": "^0.8.2",
     "figma-squircle": "^1.1.0",
     "geist": "^1.9.2",
     "glimm": "^0.4.1",

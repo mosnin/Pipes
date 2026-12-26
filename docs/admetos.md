@@ -110,8 +110,9 @@ with the role `agent`.
   and an agent Accounts revoked or Govern stopped there (403; see Leaving an
   org).
 - **What it may do.** `context:read` grants the read capabilities (systems,
-  schema, templates, versions, validation); `context:write` grants every
-  capability a Pipes protocol token can hold. Without `context:write` the agent
+  schema, templates, versions, validation). `context:write` grants design, execution
+  and shared memory capabilities. Private memory and connection secrets require an
+  explicit, separately issued grant. Without `context:write` the agent
   is a Viewer.
 - **Who it is.** It acts as the workspace owner, and only while that person is
   still an Owner member of the workspace (see Ownerless workspaces). Every

@@ -12,7 +12,7 @@ import {
 } from "./ui";
 
 export function EvaluationsView() {
-  const { params, go } = useCloud();
+  const { params, go, guest } = useCloud();
   const id = params.get("report") ?? "";
   const selected = params.get("version") ?? "";
   const workspace = useRecord("overview");
@@ -61,7 +61,9 @@ export function EvaluationsView() {
       <Quiet>Replay recorded decisions through a proposed workflow. Review route coverage and changes in approvals without repeating external actions.</Quiet>
       {list.map((w) => <div className="cloud-bar" key={w.id}>
         <CloudLink href={"/systems/" + w.id}>{w.name}</CloudLink>
-        <div className="cloud-actions"><Jump href={"/systems/" + w.id + "/runs"}>Run history</Jump><Jump href={"/systems/" + w.id + "/observed"}>Observed and replay</Jump></div>
+        <div className="cloud-actions">{guest ? <Jump href={"/systems/" + w.id + "/runs"}>Simulate route</Jump> : <>
+          <Jump href={"/systems/" + w.id + "/runs"}>Run history</Jump><Jump href={"/systems/" + w.id + "/observed"}>Observed and replay</Jump>
+        </>}</div>
       </div>)}
       {!list.length && <Quiet>No matching workflows.</Quiet>}
     </Section>}

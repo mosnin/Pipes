@@ -148,9 +148,9 @@ export function Agents({ skills }: { skills: Skills }) {
     {tab === "loops" && <Loops data={data} skills={skills} refresh={() => void mutate()} />}
     {tab === "skills" && <>
       <div className="cloud-bar"><Filter label="Search skills" value={search} change={setSearch} /><small>{filtered.length} skills</small></div>
-      <Section title="On-demand instructions" actions={!guest && <Jump href="/settings/agents">Install skills</Jump>}>
+      <Section title="On-demand instructions" actions={!guest && <a className="t-link" href="/api/skills" download>Download all (.zip)</a>}>
         {filtered.length ? <div className="cloud-table"><table><thead><tr><th>Skill</th><th>Use when</th></tr></thead>
-          <tbody>{filtered.map((s) => <tr key={s.name}><td><code>{s.name}</code></td>
+          <tbody>{filtered.map((s) => <tr key={s.name}><td>{guest ? <code>{s.name}</code> : <a className="t-link" href={"/api/skills?name=" + encodeURIComponent(s.name)} download title={"Download " + s.name}><code>{s.name}</code></a>}</td>
             <td><p className="max-w-[95ch] whitespace-normal">{s.description}</p></td></tr>)}</tbody>
         </table></div> : <Quiet>No skills match that search.</Quiet>}
       </Section>

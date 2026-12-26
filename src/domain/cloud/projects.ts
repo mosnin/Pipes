@@ -9,9 +9,11 @@ import { absent, authorize, catalog, checkSharedText, conflict, read, record, un
 import { EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import { projectEvent, workflowEvent } from "./events";
 import { CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
-import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, status, transition,
+import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
   type Change, type Context, type Project } from "./runtime";
 
+import { packet, projectInfo, response } from "./records";
+export { projectInfo, type ProjectInfo } from "./records";
 type Inserts = NonNullable<Parameters<DocumentsRepository["commit"]>[0]["inserts"]>;
 export type ProjectEvent = {
   projectId: string; rev: number; at: number; actor: string; actorType: AppContext["actorType"];
@@ -27,12 +29,6 @@ const transitions = (ctx: AppContext, p: Project, changes: Change[]) => ({
   data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
 });
 
-export function projectInfo(p: Project, plan: Plan, at: number) {
-  const { id, name, version, rev, state, createdAt, updatedAt, reason } = p;
-  return { id, name, version, rev, state, createdAt, updatedAt, reason, ...status(p, plan, at) };
-}
-
-export type ProjectInfo = ReturnType<typeof projectInfo>;
 export type QueueEntry = { id: string; rev: number; roles: string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
@@ -55,23 +51,6 @@ function summaries(ctx: AppContext, p: Project, plan: Plan) {
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : roles.length ? "ready" : "waiting",
       data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
   ];
-}
-
-function packet(p: Project, plan: Plan, taskId: string) {
-  const task = plan.tasks.find((t) => t.id === taskId)!;
-  const item = p.work[taskId];
-  const inputs = task.needs.map((id) => ({ id, output: p.work[id].result }));
-  return { taskId, attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
-    title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
-    role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
-    goal: plan.goal, input: p.input, inputs };
-}
-
-function response(p: Project, plan: Plan, change: Change, at: number, replayed = false) {
-  const item = change.taskId ? p.work[change.taskId] : undefined;
-  const work = change.type === "claimed" && change.taskId && item && item.attempt === change.attempt && p.state === "running" &&
-    (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at)) ? packet(p, plan, change.taskId) : undefined;
-  return { projectId: p.id, state: p.state, rev: p.rev, change, replayed, ...(work ? { work } : {}) };
 }
 
 export function projects(runtime: Runtime) {

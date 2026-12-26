@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { WorkflowPreview } from "./workflow-preview";
+import { listSkills } from "@/lib/skills/catalog";
+import { PublicWorkspace } from "./workspace";
+import "./sample.css";
 
 export const metadata: Metadata = {
-  title: "Workflow preview",
-  description: "Explore a sample Fabric1 workflow as a graph, a table, or a simulated run."
+  title: "Systems workspace preview",
+  description: "Explore a workflow, build a reusable system, compare simulations and run a sample team."
 };
 
 export default function PreviewPage() {
-  return <WorkflowPreview />;
+  return <PublicWorkspace skills={listSkills().map(({ name, description }) => ({ name, description }))} />;
 }

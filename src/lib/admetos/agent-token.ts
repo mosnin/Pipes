@@ -22,7 +22,8 @@ const ORG_SLUG = /^[a-z][a-z0-9-]*[a-z0-9]$/;
 const READ: AgentCapability[] = ["systems:read", "schema:read", "templates:read", "versions:read", "validation:read"];
 const SCOPE_CAPABILITIES: Record<string, readonly AgentCapability[]> = {
   "context:read": READ,
-  "context:write": AGENT_CAPABILITIES
+  // Explicit secret and personal memory grants are never implied by an organization scope.
+  "context:write": AGENT_CAPABILITIES.filter((c) => c !== "connections:secrets" && c !== "memory:private")
 };
 
 /** Why a bearer was refused: a stable reason, never the token. */

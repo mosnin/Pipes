@@ -9,19 +9,13 @@ import { drainSoon } from "@/lib/admetos/events";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
-import { evaluate, MODEL_VERSION, objectives, type Evaluation } from "./evaluation";
+import { evaluate, MODEL_VERSION, objectives } from "./evaluation";
 import { evaluationEvent } from "./events";
 import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
-import { invalid, linePlan, parse, planOf, policySchema, type Plan } from "./plan";
+import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
-export type Version = {
-  id: string; plan: Plan; pins: Record<string, string>; parent?: string;
-  state: "draft" | "published" | "retired"; rev: number;
-  createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
-};
-export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan"> & { name: string; goal: string; count: number; policy: Plan["policy"] };
-export type ReportInfo = Omit<Report, "report"> & { trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
+import { reportInfo, versionInfo, type Version, type Report } from "./records";
+export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
 export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
 export type Pin = { workflowId: string; versionId: string; snapshot: WorkflowSnapshot };
 
@@ -66,16 +60,6 @@ export async function read<T>(repo: RepositorySet, ctx: AppContext, kind: string
   const item = await repo.documents.get<T>(kind, id);
   if (!item || item.workspaceId !== ctx.workspaceId) throw absent();
   return item.data;
-}
-
-export function versionInfo(v: Version): VersionInfo {
-  const { plan, ...fields } = v;
-  return { ...fields, name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
-}
-export function reportInfo(r: Report): ReportInfo {
-  const { report, ...fields } = r;
-  return { ...fields, trials: report.trials, passed: report.control.passed, lower: report.control.interval.lower,
-    regressions: report.regressions, verdict: report.verdict, costMicros: report.control.meanCostMicros };
 }
 
 /** Immutable content, mutable release status. A decision is scoped to exactly one version. */

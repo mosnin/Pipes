@@ -2,8 +2,6 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { Position } from "@xyflow/react";
-import { useTheme } from "next-themes";
-import { Mark } from "@/components/brand/logo";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
 import { StatusPill } from "@/components/editor/editor-ui";
 import { traceEdgesFromSteps } from "@/components/editor/pipe_semantics";
@@ -12,7 +10,7 @@ import { StepType, WorkflowSteps, WorkflowViewTabs, type WorkflowView } from "@/
 import { Button } from "@/components/ui/button";
 import { Tabs } from "@/components/ui/tabs";
 import { simulateSystem } from "@/domain/simulation";
-import { sampleData, sampleSystem } from "@/lib/convex/mockData";
+import { sampleData, sampleSystem, sampleSystemId } from "@/lib/convex/mockData";
 import { cn } from "@/lib/utils";
 
 const { nodes, ports } = sampleData;
@@ -77,14 +75,14 @@ function previewGraph(positions: PreviewLayout[]) {
 const desktopGraph = previewGraph(DESKTOP_POSITIONS);
 const mobileGraph = previewGraph(MOBILE_POSITIONS);
 
-export function WorkflowPreview() {
+export function WorkflowPreview({ simulated = false }: { simulated?: boolean }) {
   const [view, setView] = useState<WorkflowView>("graph");
-  const [panel, setPanel] = useState("step");
+  const [panel, setPanel] = useState(simulated ? "simulation" : "step");
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [selectedId, setSelectedId] = useState<string | undefined>("n_classifier");
   const [selectedPipeId, setSelectedPipeId] = useState<string>();
-  const [run, setRun] = useState<ReturnType<typeof simulateSystem>>();
-  const { resolvedTheme, setTheme } = useTheme();
+  const [run, setRun] = useState<ReturnType<typeof simulateSystem> | undefined>(() => simulated ? simulateSystem(sampleSystem, nodes, ports, sampleData.pipes, {}) : undefined);
+
   const mobile = useSyncExternalStore(subscribeToSize, () => mobileQuery().matches, () => false);
   const graph = mobile ? mobileGraph : desktopGraph;
   const selectedNode = selectedId ? nodeById.get(selectedId) : undefined;
@@ -107,32 +105,26 @@ export function WorkflowPreview() {
   };
 
   return (
-    <main className="flex min-h-dvh flex-col bg-background text-foreground md:h-dvh md:overflow-hidden">
-      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 border-b border-border px-4 sm:px-6 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-        <div className="flex min-h-14 items-center gap-3">
-          <Mark size={24} />
-          <span className="t-body-strong">Fabric1</span>
+    <div className="sample-editor">
+      <header className="sample-editor-heading">
+        <div className="min-w-0">
+          <h1>Support triage router</h1>
+          <p>Routes customer intake across a model, guardrails and human approval.</p>
         </div>
-        <div className="col-span-2 row-start-2 justify-self-center md:col-span-1 md:col-start-2 md:row-start-1">
-          <WorkflowViewTabs value={view} onChange={setView} />
-        </div>
-        <div className="col-start-2 row-start-1 flex items-center justify-end gap-2 md:col-start-3">
-          <Button variant="ghost" size="sm" aria-label="Toggle appearance" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}>Theme</Button>
+        <WorkflowViewTabs value={view} onChange={setView} />
+        <div className="flex items-center gap-1">
           <Button variant="ghost" size="sm" aria-pressed={inspectorOpen} aria-controls="preview-inspector" onClick={() => setInspectorOpen((value) => !value)}>Inspector</Button>
+          <Button variant="primary" size="sm" onClick={simulate}>Simulate</Button>
         </div>
       </header>
-
+      <div className="sample-tools">
+        <span>{nodes.length} nodes</span>
+        <span>{pipes.length} pipes</span>
+        <a href={"#/systems?workflow=" + sampleSystemId}>Use in system</a>
+      </div>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <section aria-label={view === "graph" ? "Workflow graph" : "Workflow table"} className="flex min-w-0 flex-1 flex-col">
-          <div className="flex flex-wrap items-start justify-between gap-3 px-4 pb-3 pt-5 sm:px-6 lg:px-8">
-            <div>
-              <p className="mb-2 t-caption text-muted-foreground">Workflows <span aria-hidden="true">/</span> Sample</p>
-              <h1 className="t-title-1">Support triage router</h1>
-              <p className="mt-1 t-caption text-muted-foreground">Follow a support request from intake to a reviewed reply.</p>
-            </div>
-            <Button variant="primary" size="sm" onClick={simulate}>Simulate</Button>
-          </div>
-          <div className="relative h-[48dvh] min-h-88 flex-1 md:h-auto md:min-h-0">
+          <div className="relative h-[53dvh] min-h-105 flex-1 md:h-auto md:min-h-0">
             <div className={cn("absolute inset-0", view !== "graph" && "invisible")} inert={view !== "graph"}>
               <EditorCanvas
                 key={mobile ? "mobile" : "desktop"}
@@ -158,15 +150,11 @@ export function WorkflowPreview() {
               </div>
             ) : null}
           </div>
-          <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3 t-caption text-muted-foreground sm:px-6 lg:px-8">
-            <span className="tabular-nums">{nodes.length} nodes · {pipes.length} pipes</span>
-            <span>Sample workspace</span>
-          </div>
-        </section>
+         </section>
 
-        <aside id="preview-inspector" aria-label="Workflow inspector" className={cn("min-w-0 overflow-auto border-t border-border bg-background md:w-78 md:shrink-0 md:border-l md:border-t-0 xl:w-88", !inspectorOpen && "hidden")}>
+        <aside id="preview-inspector" aria-label="Workflow inspector" className={cn("min-w-0 overflow-auto border-t border-border bg-background md:w-72 md:shrink-0 md:border-l md:border-t-0 xl:w-80", !inspectorOpen && "hidden")}>
           <div className="px-4 pt-4 sm:px-6">
-            <h2 className="t-title-3">Inspector</h2>
+            <h2 className="t-body-strong">Inspector</h2>
             <Tabs
               label="Inspector view"
               className="mt-2"
@@ -232,6 +220,6 @@ export function WorkflowPreview() {
           </div>
         </aside>
       </div>
-    </main>
+    </div>
   );
 }

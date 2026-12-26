@@ -60,10 +60,10 @@ describe("Admetos agent tokens", () => {
     expect(looksLikeJwt("ptk_abcdef0123456789")).toBe(false);
   });
 
-  it("maps scopes to capabilities: read only reads, write gets everything an agent may do", () => {
+  it("maps scopes to capabilities: read only reads, write excludes explicit personal and secret grants", () => {
     expect(capabilitiesFor(["context:read"])).toEqual(["systems:read", "schema:read", "templates:read", "versions:read", "validation:read"].filter((c) => (AGENT_CAPABILITIES as readonly string[]).includes(c)));
     expect(capabilitiesFor(["context:read"]).some((c) => c.endsWith(":write"))).toBe(false);
-    expect(capabilitiesFor(["context:write"])).toEqual([...AGENT_CAPABILITIES]);
+    expect(capabilitiesFor(["context:write"])).toEqual(AGENT_CAPABILITIES.filter((c) => c !== "memory:private" && c !== "connections:secrets"));
     expect(capabilitiesFor(["openid", "events:publish"])).toEqual([]);
   });
 

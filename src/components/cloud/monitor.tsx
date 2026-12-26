@@ -170,8 +170,9 @@ export function Monitor() {
   const terminal = data.projects.filter((p) => ["completed", "failed", "canceled"].includes(p.state));
   const tasks = active.reduce((sum, p) => sum + p.active, 0);
   return <>
-    <CloudTitle title="Monitoring" subline={"Latest " + data.window + " records per category. Usage and latency reflect recorded work."}>
-      <Jump href="/approvals">Approvals</Jump><Jump href="/runs">All runs</Jump><Refresh run={mutate} />
+    <CloudTitle title="Monitoring" subline={guest ? "Simulated work from this tab. No external calls or charges." : "Latest " + data.window + " records per category. Usage and latency reflect recorded work."}>
+      {guest ? <Jump href="/projects?review=1">Needs review</Jump> : <><Jump href="/approvals">Approvals</Jump><Jump href="/runs">All runs</Jump></>}
+      <Refresh run={mutate} />
     </CloudTitle>
     {!guest && <div className="cloud-bar"><Modes label="Monitoring view" value={tab} onSelect={setTab}
       choices={[[ "activity", "Execution" ], [ "traces", "Traces" ], [ "delivery", "Admetos and usage" ]]} /></div>}
