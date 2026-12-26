@@ -7,8 +7,10 @@ import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { busy, schedule, stagger } from "./dispatch";
-import type { Benchmark, Trial } from "./benchmark";
-import { BENCHMARK_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND } from "./kinds";
+import { assignment, type Benchmark, type Trial } from "./benchmark";
+import { authorizeStart } from "./testing";
+import { versionInfo } from "./records";
+import { BENCHMARK_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, VERSION_SUMMARY } from "./kinds";
 import { applyCommand, context, summaries, transitions, writes, type ProjectEvent, type Receipt } from "./transaction";
 export type { ProjectEvent, QueueEntry, ReviewEntry } from "./transaction";
 import { projectEvent, workflowEvent } from "./events";
@@ -57,7 +59,14 @@ export function projects(runtime: Runtime) {
     const seen = await existing();
     if (seen) return seen;
     await enabled(ctx);
-    if (release.state !== "published") throw new RunError("release_gate", "A person must publish this exact version before dispatch.");
+    if (trial?.window !== undefined) {
+      const suite = await read<Benchmark>(repos, ctx, BENCHMARK_KIND, trial.benchmark);
+      const item = assignment(suite.info, trial.slot);
+      if (item.baseline || item.version !== version || suite.info.testing?.revision !== trial.window ||
+          suite.cases[item.index]?.input !== initial || !Number.isInteger(trial.slot) || trial.slot < 0 || trial.slot >= suite.info.trials)
+        throw conflict("This project does not match the registered trial.");
+    }
+    const charged = authorizeStart(release, trial, now());
     const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
     if (!quota.allowed) throw new RunError("quota_exceeded", quota.reason ?? "Run quota reached.");
     const p = startProject({ id, version, input: initial }, context(ctx, release.plan, now()));
@@ -68,9 +77,12 @@ export function projects(runtime: Runtime) {
     const started = [{ type: "started" }];
     const saved = await repos.documents.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
-      guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev },
+      guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev, ...(charged?.testing ? { notAfter: charged.testing.expiresAt } : {}) },
       dispatch: dispatchGuard(ctx, true),
-      inserts: [transitions(ctx, p, started), ...summaries(ctx, p, release.plan)], events: [projectEvent(p, release.plan, started)]
+      inserts: [transitions(ctx, p, started), ...summaries(ctx, p, release.plan), ...(charged ? [
+        { kind: RELEASE_KIND, id: version, workspaceId: ctx.workspaceId, data: charged },
+        { kind: VERSION_SUMMARY, id: version, workspaceId: ctx.workspaceId, data: versionInfo(charged) }
+      ] : [])], events: [projectEvent(p, release.plan, started)]
     });
     if (!saved.ok) {
       const found = await existing();

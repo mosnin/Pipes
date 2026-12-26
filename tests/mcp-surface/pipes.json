@@ -1501,7 +1501,8 @@
             "enum": [
               "draft",
               "published",
-              "retired"
+              "retired",
+              "testing"
             ],
             "type": "string"
           }
@@ -1650,7 +1651,7 @@
       "name": "refine_system"
     },
     {
-      "description": "Freeze distinct inputs and private answers for published read-only versions. Select an agent task per version. No dispatch. Reuse key on retries. Up to 120 total trials.",
+      "description": "Freeze distinct inputs and private answers. Read-only published or testing candidate, published baseline. Select an agent task per version. Reuse key. No dispatch. 120 trials max.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

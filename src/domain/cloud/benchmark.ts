@@ -28,6 +28,7 @@ export type BenchmarkSpec = z.infer<typeof benchmarkSchema>;
 export type BenchmarkInfo = Omit<BenchmarkSpec, "cases"> & {
   id: string; createdAt: number; source: "user" | "agent"; cases: number;
   trials: number; maxCostMicros: number; method: typeof GRADER; normalizedDuplicates?: number;
+  testing?: { revision: number; expiresAt: number };
 };
 export type Benchmark = { info: BenchmarkInfo; cases: BenchmarkSpec["cases"]; rev: 0; retest?: ReturnType<typeof inputOverlap> };
 
@@ -119,8 +120,11 @@ export function eligibleOutputs(plan: Plan, grader: BenchmarkSpec["grader"]) {
 export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; createdAt: number; source: BenchmarkInfo["source"] }, candidate: Version, baseline?: Version, source?: Benchmark): Benchmark {
   const { cases, ...design } = spec;
   function check(v: Version | undefined, id: string, output?: string) {
-    if (!v || v.id !== id || v.state !== "published" || !testable(v.plan))
-      invalid("Choose a published system with read-only agent tasks and optional human approvals.");
+    const testing = id === spec.version && v?.state === "testing" ? v.testing : undefined;
+    if (testing && (context.createdAt >= testing.expiresAt || testing.limit - testing.started < cases.length * spec.repetitions))
+      invalid("This test exceeds the remaining authorization. Check the time and project allowance.");
+    if (!v || v.id !== id || (!testing && v.state !== "published") || !testable(v.plan))
+      invalid("Choose a published or test-only candidate and a published baseline. Only read-only agents and optional human approvals qualify.");
     if (!v.plan.tasks.some((t) => t.id === output && t.kind === "agent")) invalid("Select the agent task that produces the answer.");
     const selected = eligibleOutputs(v.plan, spec.grader).find((t) => t.id === output);
     if (!selected) invalid(spec.grader === "route" ? "Choose a decision that runs on every path." : "Choose an output that runs on every path.");
@@ -131,10 +135,12 @@ export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; cre
   }
   const cost = check(candidate, spec.version, spec.output) + (spec.baseline ? check(baseline, spec.baseline, spec.baselineOutput) : 0);
   const count = cases.length * spec.repetitions;
+  const grant = candidate.state === "testing" ? candidate.testing : undefined;
   const duplicates = spec.grader === "route" ? cases.length - new Set(inputKeys(cases)).size : 0;
   const retest = source && source.info.id === retestSource(spec, candidate) && source.info.version === spec.baseline &&
     source.info.output === spec.output ? inputOverlap(cases, source) : undefined;
-  return { ...(retest ? { retest } : {}), info: { ...design, ...context, ...(duplicates ? { normalizedDuplicates: duplicates } : {}), method: GRADER, cases: cases.length, trials: count * (spec.baseline ? 2 : 1),
+  return { ...(retest ? { retest } : {}), info: { ...design, ...context,
+    ...(grant ? { testing: { revision: grant.revision, expiresAt: grant.expiresAt } } : {}), ...(duplicates ? { normalizedDuplicates: duplicates } : {}), method: GRADER, cases: cases.length, trials: count * (spec.baseline ? 2 : 1),
     maxCostMicros: count * cost }, cases, rev: 0 };
 }
 
@@ -147,7 +153,10 @@ export function assignment(info: BenchmarkInfo, slot: number) {
     version: baseline ? info.baseline! : info.version, output: baseline ? info.baselineOutput! : info.output };
 }
 
-export type Trial = { benchmark: string; slot: number };
+export type Trial = { benchmark: string; slot: number; window?: number };
+export function trialOf(info: BenchmarkInfo, slot: number): Trial {
+  return { benchmark: info.id, slot, ...(!assignment(info, slot).baseline && info.testing ? { window: info.testing.revision } : {}) };
+}
 export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
   const { slot } = p.trial!;
   const completed = p.state === "completed", closed = completed || p.state === "failed" || p.state === "canceled";

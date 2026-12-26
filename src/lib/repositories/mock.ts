@@ -231,6 +231,7 @@ export function createMockRepositories(): RepositorySet {
         if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId);
         if (input.guard) {
           const guard = input.guard;
+          if (guard.notAfter !== undefined && Date.now() >= guard.notAfter) return { ok: false as const, currentRev };
           const grant = guard.authority;
           if (grant && !matchesAuthority(authority(db, input.put.workspaceId, grant.level, grant.userId), grant)) return { ok: false as const, currentRev };
           const parent = db.documents.find((d) => d.kind === guard.kind && d.id === guard.id);

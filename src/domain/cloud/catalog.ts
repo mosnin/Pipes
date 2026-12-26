@@ -9,6 +9,7 @@ import { drainSoon } from "@/lib/admetos/events";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
+import { testWindow, type TestRequest } from "./testing";
 import { outcomes } from "./window";
 import { learn, replayCheck, type ReplayOrigin } from "./learning";
 import { evaluate, routeModel, objectives } from "./evaluation";
@@ -190,13 +191,18 @@ export function catalog({ repos, runs, now }: Runtime) {
     return { version: versionInfo(candidate), evaluation: reportInfo(confirmation) };
   }
 
-  async function review(ctx: AppContext, id: string, action: "publish" | "retire", evaluationId?: string) {
+  async function review(ctx: AppContext, id: string, action: "publish" | "retire" | "test", evaluationId?: string, request?: TestRequest) {
     authorize(ctx, "workflows.edit", "systems:write");
     if (ctx.actorType !== "user") throw new RunError("not_allowed", "An authorized person reviews each system version.");
     const previous = await version(ctx, id);
-    const state = action === "publish" ? "published" : "retired";
-    if (previous.state === state) return versionInfo(previous);
-    if (state === "published") {
+    const state = action === "publish" ? "published" : action === "test" ? "testing" : "retired";
+    if (previous.state === state) {
+      if (state === "testing" && (!request || !previous.testing || request.revision + 1 !== previous.testing.revision ||
+          request.projects !== previous.testing.limit || evaluationId !== previous.evaluationId))
+        throw conflict("A test authorization already exists. Refresh to see the remaining allowance.");
+      return versionInfo(previous);
+    }
+    if (state !== "retired") {
       if (!evaluationId) invalid("Choose an evaluation for this version.");
       if (previous.replay) {
         const { study, proposal } = await replay(ctx, previous.replay.source);
@@ -211,13 +217,19 @@ export function catalog({ repos, runs, now }: Runtime) {
         throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
       }
     }
-    const data: Version = { ...previous, rev: previous.rev + 1, state, reviewedAt: now(), reviewedBy: ctx.actorId,
-      ...(state === "published" ? { evaluationId } : {}) };
-    const change = state === "published" ? "blueprint.published" : "blueprint.retired";
+    const { testing: _priorWindow, ...rest } = previous;
+    const at = now();
+    const testing = state === "testing" ? testWindow(previous, request, at) : undefined;
+    const data: Version = { ...rest, rev: previous.rev + 1, state, reviewedAt: at, reviewedBy: ctx.actorId,
+      ...(testing ? { testing } : {}), ...(state !== "retired" ? { evaluationId } : {}) };
+    const change = state === "published" ? "blueprint.published" : state === "testing" ? "blueprint.testing" : "blueprint.retired";
     const committed = await repos.documents.commit({
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data, expectedRev: previous.rev },
+      ...(testing ? { dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId,
+        actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen: true } } : {}),
       inserts: [{ kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
       events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
+        ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
         links: Object.keys(data.pins).map((workflowId) => ({ rel: "from", urn: objectUrn("workflow", workflowId) })) }]
     });
     if (!committed.ok) throw conflict("Another reviewer changed this version. Refresh before deciding.");

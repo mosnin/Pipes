@@ -6,6 +6,8 @@ import { Select } from "@/components/ui/select";
 import type { Overview } from "@/domain/cloud/overview";
 import type { Version } from "@/domain/cloud/records";
 import { CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { remainingTests } from "@/domain/cloud/testing";
+import { useTestTime } from "./test-access";
 import { useAction, useCloud, useRecord } from "./data";
 import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, InputGroup, Jump, Loading, Notice, Quiet, Section, short, time } from "./ui";
 
@@ -17,9 +19,10 @@ const label = (version: string, data: Overview) => (data.versions.find((v) => v.
 export function AnswerTests({ data }: { data: Overview }) {
   const { go, exampleBenchmark } = useCloud();
   const tests = useRecord("benchmarks");
+  const at = useTestTime();
   const [error, setError] = useState("");
   if (!tests.data) return <Loading error={tests.error} retry={tests.mutate} />;
-  const available = data.versions.some((v) => v.state === "published" && v.testable !== false);
+  const available = data.versions.some((v) => (v.state === "published" || remainingTests(v, at) > 0) && v.testable !== false);
   return <>
     <Section title="Registered tests" actions={<>
       {exampleBenchmark && <Action onClick={() => void exampleBenchmark().then((id) => go(page(id))).catch((e) => setError(e.message))}>Run sample comparison</Action>}
@@ -32,7 +35,7 @@ export function AnswerTests({ data }: { data: Overview }) {
         <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{names[t.grader]} / {t.repetitions}×</small></td>
         <td>{label(t.version, data)}{t.baseline && <small className="summary">vs. {short(t.baseline)}</small>}</td>
         <td>{t.cases}</td><td>{t.trials}</td><td>{cost(t.maxCostMicros)}</td><td>{time(t.createdAt)}</td>
-      </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published version with read-only agent tasks to grade its answers.
+      </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published or test-only version with read-only agent tasks to grade its answers.
         {exampleBenchmark && " Run the sample to compare two support routers in this tab."}</Quiet>}
     </Section>
     <Section title="Route voting" actions={exampleBenchmark && (
@@ -61,10 +64,11 @@ function defaultTask(v: Version | undefined, grader: BenchmarkSpec["grader"]) {
 export function NewAnswerTest({ data, target }: { data: Overview; target?: string }) {
   const { go, guest } = useCloud();
   const { submit, busy, error, clear } = useAction();
-  const options = data.versions.filter((v) => v.state === "published" && v.testable !== false)
-    .map((v) => ({ value: v.id, label: label(v.id, data) }));
+  const at = useTestTime();
+  const options = data.versions.filter((v) => (v.state === "published" || remainingTests(v, at) > 0) && v.testable !== false)
+    .map((v) => ({ value: v.id, label: label(v.id, data) + (v.testing ? " · Test only" : ""), temporary: !!v.testing }));
   const initial = data.versions.find((v) => v.id === target && options.some((o) => o.value === target));
-  const paired = initial?.voting && options.some((o) => o.value === initial.parent);
+  const paired = initial?.voting && options.some((o) => !o.temporary && o.value === initial.parent);
   const [version, setVersion] = useState(initial?.id ?? options[0]?.value ?? "");
   const [baseline, setBaseline] = useState(paired ? initial!.parent! : "");
   const [task, setTask] = useState(initial?.voting?.task ?? "");
@@ -90,7 +94,10 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const unavailable = candidate.data && !testable(candidate.data.plan) || control.data && !testable(control.data.plan);
   const incomplete = !candidate.data || !!baseline && !control.data || !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
   const checks = new Set(cases.map((c) => c.input.trim()));
-  const problem = grader === "route" && candidate.data && (!routes || (baseline && control.data && !baselineOutput))
+  const window = candidate.data?.testing;
+  const left = candidate.data ? remainingTests(candidate.data, at) : 0;
+  const problem = window && count > left ? "Reduce cases or repetitions to fit the remaining project allowance." :
+    grader === "route" && candidate.data && (!routes || (baseline && control.data && !baselineOutput))
     ? "Choose a version with a decision on every path." :
     routes && cases.some((c) => c.expected.trim() && !routes.includes(c.expected.trim()))
       ? "Choose a declared route name for each case." : unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
@@ -115,11 +122,11 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
     const info = await submit("register", { spec });
     if (info) go(page(info.id));
   }
-  if (target && (!initial || (initial.voting && !paired))) return <Quiet>
-    The requested version or its parent is unavailable for testing. Check that both are published in this workspace.{" "}
+  if (target && !initial) return <Quiet>
+    The requested version is unavailable for testing. Check its publication or test authorization in this workspace.{" "}
     <CloudLink className="ref" href={home}>All tests</CloudLink>
   </Quiet>;
-  if (!options.length || !canEdit(data.workspace.role)) return <Quiet>An editor needs to publish a read-only system first. <CloudLink className="ref" href="/systems">Systems</CloudLink></Quiet>;
+  if (!options.length || !canEdit(data.workspace.role)) return <Quiet>An editor needs to authorize tests or publish a read-only system first. <CloudLink className="ref" href="/systems">Systems</CloudLink></Quiet>;
   return <form onSubmit={(e) => { e.preventDefault(); if (!busy && !problem && !incomplete) void register(); }}>
     <CloudTitle title="New answer test" subline="Fix the test conditions now. Launch projects separately.">
       <Jump href={home}>Cancel</Jump>
@@ -134,9 +141,12 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
               onValueChange={(v) => { setVersion(v); setTask(""); if (v === baseline) { setBaseline(""); setOtherTask(""); } }} /></InputGroup>
             <PickOutput grader={grader} label="Answer task" version={candidate.data} value={output} change={setTask} />
             <InputGroup label="Baseline"><Select size="sm" aria-label="Baseline" value={baseline} onValueChange={(v) => { setBaseline(v); setOtherTask(""); }}
-              options={[{ value: "", label: "No comparison" }, ...options.filter((v) => v.value !== version)]} /></InputGroup>
+              options={[{ value: "", label: "No comparison" }, ...options.filter((v) => !v.temporary && v.value !== version)]} /></InputGroup>
             <PickOutput grader={grader} label="Baseline answer task" version={control.data} value={baselineOutput} change={setOtherTask} />
           </div>
+          {window && <p className="quiet">Test only · {left} candidate {left === 1 ? "project" : "projects"} left until {time(window.expiresAt)}.
+            Registration does not reserve slots.</p>}
+          {initial?.voting && version === initial.id && !paired && <p className="quiet">The parent needs to be published to compare fresh cases.</p>}
           {followUp && <p className="quiet">Use new cases from the traffic you expect. Both versions will see the same inputs.
             Reusing selection or confirmation cases can inflate the measured improvement.</p>}
           {routes && <small>Grade the selected route. Enter the exact label for each case. Available routes are {routes.join(", ")}.</small>}
@@ -177,7 +187,7 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
           ["Baseline cap", control.data ? cost(baselineCap) : "…"], ["Max cost", candidate.data && control.data ? cost(cap) : "…"]
         ] : [["Projects", total], ["Max cost", candidate.data ? cost(cap) : "…"]]} />
         <p className="quiet">{guest ? "This sample runs in the current tab. Use fictional data." : "Workers see case inputs. Reference answers stay on the server. Use synthetic or approved examples."}</p>
-        <p className="quiet">Only published versions with read-only agents and optional human approvals can run. The cost ceiling includes retries.</p>
+        <p className="quiet">Use read-only agents and optional human approvals. The baseline must be published. The cost ceiling includes retries and votes.</p>
         <Notice>{problem || error}</Notice>
       </aside>
     </div>

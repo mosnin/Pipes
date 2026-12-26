@@ -9,7 +9,8 @@ import { status, type Project, type Change } from "./runtime";
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
   id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
-  state: "draft" | "published" | "retired"; rev: number;
+  state: "draft" | "testing" | "published" | "retired"; rev: number;
+  testing?: import("./testing").TestWindow;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
 };
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };

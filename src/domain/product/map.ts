@@ -114,7 +114,7 @@ export const platform: Capability[] = [
   {
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",
     description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
-    boundary: "Only published, read-only systems qualify. The answer key stays out of work packets. Use fresh cases after revising a design.",
+    boundary: "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
     routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "fleet", "outcomes"],
     tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
   },

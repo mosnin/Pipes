@@ -43,6 +43,10 @@
         "description": "Consented service counts and response times for an active workspace"
       },
       {
+        "type": "com.admetos.pipes.blueprint.testing",
+        "description": "An operator authorized bounded tests of a read-only system"
+      },
+      {
         "type": "com.admetos.pipes.blueprint.published",
         "description": "An operator approved a reusable system version"
       },

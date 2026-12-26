@@ -1,5 +1,7 @@
 "use client";
 
+import { testable } from "@/domain/cloud/benchmark";
+import { TestAccess, TestApproval } from "./test-access";
 import { AnswerReport } from "./answer-report";
 import { AnswerTests, NewAnswerTest } from "./answer-tests";
 import { ReplaySource, ScheduleReplay } from "./schedule-replay";
@@ -30,7 +32,11 @@ export function EvaluationsView() {
   const data = workspace.data;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
   if (benchmark) return <AnswerReport key={benchmark} id={benchmark} edit={canEdit(data.workspace.role)} />;
-  if (params.get("new") === "test") return <NewAnswerTest key={params.toString()} data={data} target={params.get("candidate") ?? undefined} />;
+  if (params.get("new") === "test") {
+    const target = params.get("candidate") ?? undefined;
+    const state = data.versions.find((v) => v.id === target)?.state;
+    return <NewAnswerTest key={params.toString() + state} data={data} target={target} />;
+  }
   if (id) {
     if (!result.data || !version.data) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
     return <EvaluationDetails key={id} result={result.data} version={version.data} data={data} />;
@@ -102,6 +108,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   const { submit, busy, error } = useAction();
   const { go } = useCloud();
   const [confirm, setConfirm] = useState(false);
+  const [testing, setTesting] = useState(false);
   const [view, setView] = useState<"comparison" | "search" | "failures">("comparison");
   const { plan } = version;
   const target = plan.policy.target;
@@ -159,7 +166,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
             <div className="cloud-table"><table><thead><tr><th>Measure</th><th>This version</th><th>Candidate</th></tr></thead>
               <tbody>{comparison.map(([name, measure]) => <tr key={name}><td>{name}</td><td>{measure(r.control)}</td><td>{measure(r.candidate)}</td></tr>)}</tbody></table></div>
           </Section>
-          {version.state !== "draft" && <Outcomes version={version} />}
+          {version.state === "published" && <Outcomes version={version} />}
           <Section title="Paired outcomes"><Quiet>Pass rate change {difference(r.delta.estimate)}. The paired 95% interval spans {difference(r.delta.lower)} to {difference(r.delta.upper)}.
             {" "}{r.gains} gains and {r.regressions} regressions across the same inputs.</Quiet></Section>
           <Section title="Candidate under stress"><div className="cloud-table"><table><thead><tr><th>Conditions</th><th>Cases</th><th>Passes</th><th>Pass rate</th></tr></thead>
@@ -192,17 +199,22 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
         <h2>Release decision</h2>
         <State value={currentPasses ? "passed" : "hold"} label={currentPasses ? "Eligible for review" : "Below target"} />
         {!!held.length && <Notice>{held.length} of {r.byPath?.length} paths missed the target. Check individual costs, deadlines and failures.</Notice>}
-        <p>Version <code>{short(version.id)}</code> allows {r.baseline.parallelism} parallel tasks and {r.baseline.attempts - 1} retries per read task.</p>
+        <p>Version <code>{short(version.id)}</code> allows up to {r.baseline.parallelism} {r.baseline.parallelism === 1 ? "task" : "parallel tasks"} and {r.baseline.attempts - 1} {r.baseline.attempts === 2 ? "retry" : "retries"} per read task.</p>
         {version.voting && <p>Decision <code>{version.voting.task}</code> uses up to {version.voting.limit} votes.
           {" "}<CloudLink className="ref" href={"/evaluations?benchmark=" + version.voting.benchmark}>Source answer test</CloudLink></p>}
         {version.plan.tasks.some((t) => t.voteLimit) && <p className="quiet">
           The simulation charges for every allowed vote. It assumes agreement on each path. Measure splits on new cases before rollout.
         </p>}
         <p className="quiet">This simulation estimates scheduling reliability. It does not measure answer quality, tool correctness or deployed performance.</p>
+        {version.state === "testing" && <TestAccess data={data} version={version} edit={canEdit(data.workspace.role)} />}
         {canEdit(data.workspace.role) && <>
+          {currentPasses && !confirm && version.state !== "published" && version.state !== "testing" && testable(plan) &&
+            (testing ? <TestApproval version={version} report={result.id} cancel={() => setTesting(false)} />
+              : <Action onClick={() => setTesting(true)}>Allow tests only</Action>)}
           {version.state === "published" ? <Jump primary href={"/systems?version=" + version.id + "&launch=1"}>Start a project</Jump>
-            : currentPasses && (confirm ? <>
-              <p>Publishing permits authorized people and agents to start projects using this version and its pinned workflows.</p>
+            : currentPasses && !testing && (confirm ? <>
+              <p>Publishing permits authorized people and agents to start projects using this version and its pinned workflows.
+                {version.testing && " This ends test-only access. Finish registered tests first."}</p>
               <div className="cloud-actions"><Action onClick={() => setConfirm(false)}>Cancel</Action><Action primary disabled={!!busy} onClick={publish}>Confirm publication</Action></div>
             </> : <Action primary onClick={() => setConfirm(true)}>Publish this version</Action>)}
           {version.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + version.id}>{version.voting ? "Compare fresh cases" : "Test answers"}</Jump>}

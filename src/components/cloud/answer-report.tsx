@@ -196,6 +196,8 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
           ["Registered by", guest ? "Sample workspace" : info.source === "user" ? "Person" : "Agent"],
           ["Match", info.grader], ["Repetitions", info.repetitions], ["Max cost", cost(info.maxCostMicros)], ["Method", info.method]
         ]} />
+        {info.testing && <p className="quiet">Registered for test-only access through {time(info.testing.expiresAt)}.
+          {" "}<CloudLink className="ref" href={"/systems?version=" + info.version}>Review test access</CloudLink></p>}
         {info.grader === "number" && <p>Absolute tolerance {info.tolerance ?? 0}.</p>}
         {guest && <p className="quiet">Sample workers use local rules. Costs and timings are illustrative.</p>}
         <p className="quiet">Each case counts once. Every repetition must pass. Intervals assume independent cases. Use fresh cases to verify a revision.</p>

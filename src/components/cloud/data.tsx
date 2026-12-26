@@ -28,7 +28,7 @@ export type Operations = {
   design: [ { intent: Goal }, { version: VersionInfo; evaluation: ReportInfo; study: Study } ];
   draft: [ { plan: PlanInput; parent?: string }, Version ];
   evaluate: [ { version: string; options: EvalOptions }, Report ];
-  review: [ { version: string; decision: "publish" | "retire"; report?: string }, VersionInfo ];
+  review: [ { version: string; decision: "publish" | "retire" | "test"; testing?: import("@/domain/cloud/testing").TestRequest; report?: string }, VersionInfo ];
   voteDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   reprioritize: [ { version: string; snapshot: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   refine: [ { report: string }, { version: VersionInfo; evaluation: ReportInfo } ];

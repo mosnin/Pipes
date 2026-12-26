@@ -74,7 +74,7 @@ export const CLOUD_TOOLS: McpTool[] = [
         guide: "https://docs.admetos.si/pipes/" + entry.guide };
     }),
   tool("list_systems", "List systems", "Recent reusable system versions and release states. Use get_system for a plan.",
-    "systems:read", { limit, state: z.enum(["draft", "published", "retired"]).optional() },
+    "systems:read", { limit, state: z.enum(["draft", "testing", "published", "retired"]).optional() },
     async ({ limit = 10, state }, { ctx, repos }) => {
       const rows = await recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, state ? 150 : limit + 1);
       const matching = rows.filter((r) => !state || r.data.state === state);
@@ -85,7 +85,7 @@ export const CLOUD_TOOLS: McpTool[] = [
     "systems:read", { version, full: z.boolean().optional() }, async ({ version, full }, { ctx, repos, versions }) => {
       const v = await versions.version(ctx, version);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, ...(full ? { study: v.study } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -127,7 +127,7 @@ export const CLOUD_TOOLS: McpTool[] = [
         (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
       return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
-  tool("register_benchmark", "Register an answer test", "Freeze distinct inputs and private answers for published read-only versions. Select an agent task per version. No dispatch. Reuse key on retries. Up to 120 total trials.",
+  tool("register_benchmark", "Register an answer test", "Freeze distinct inputs and private answers. Read-only published or testing candidate, published baseline. Select an agent task per version. Reuse key. No dispatch. 120 trials max.",
     "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
   tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
     "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),

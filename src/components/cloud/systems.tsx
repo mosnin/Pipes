@@ -12,6 +12,7 @@ import { useAction, useCloud, useRecord } from "./data";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
+import { TestAccess } from "./test-access";
 import { ReplaySource } from "./schedule-replay";
 import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
@@ -43,7 +44,7 @@ export function SystemsView() {
     <div className="cloud-bar">
       <Filter label="Filter systems" value={filter} change={setFilter} />
       <div className="cloud-actions"><Modes label="Release state" value={state} onSelect={setState}
-        choices={[[ "all", "All" ], [ "draft", "Drafts" ], [ "published", "Published" ], [ "retired", "Retired" ]]} /><Refresh run={overview.mutate} /></div>
+        choices={[[ "all", "All" ], [ "draft", "Drafts" ], [ "testing", "Testing" ], [ "published", "Published" ], [ "retired", "Retired" ]]} /><Refresh run={overview.mutate} /></div>
     </div>
     <div className="cloud-table"><table>
       <thead><tr><th>System</th><th>Version</th><th>State</th><th>Tasks</th><th>Latest simulation</th><th>Edited</th></tr></thead>
@@ -118,7 +119,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
       {edit && !published && <Action primary onClick={() => {
         choose("");
         requestAnimationFrame(() => document.getElementById("system-action")?.scrollIntoView({ block: "nearest" }));
-      }}>Evaluate</Action>}
+      }}>{value.testing ? "Review access" : "Evaluate"}</Action>}
     </CloudTitle>
     <div className="cloud-bar">
       <div className="cloud-actions"><State value={value.state} /><code className="ml-2" title={id}>{short(id)}</code>
@@ -145,7 +146,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
                 <td>{r.passed}/{r.trials}</td><td>{percent(r.lower)}</td><td><State value={!r.heldPaths && r.lower >= plan.policy.target && r.passed ? "review" : "hold"} /></td></tr>)}</tbody>
             </table></div>}
         </Section>
-        {value.state !== "draft" && !params.has("outcomes") && <Outcomes version={value} />}
+        {value.state !== "draft" && value.state !== "testing" && !params.has("outcomes") && <Outcomes version={value} />}
         {!params.has("study") && value.study && <StructureStudy study={value.study} />}
         {Object.keys(value.pins).length > 0 && <Section title="Pinned workflows">
           {Object.entries(value.pins).map(([key, hash]) => <div className="cloud-bar" key={key}>
@@ -163,7 +164,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           <h2>Execution policy</h2>
           <Facts values={[[ "Parallel tasks", plan.policy.parallelism ], [ "Read attempts", plan.policy.attempts ], [ "Budget", cost(plan.policy.budgetMicros) ],
             [ "Deadline", duration(plan.policy.deadlineMs) ], [ "Reliability target", percent(plan.policy.target) ]]} />
-          {published && value.evaluationId && <CloudLink className="ref" href={"/evaluations?report=" + value.evaluationId}>View release evidence</CloudLink>}
+          {value.state === "testing" && <TestAccess version={value} data={data} edit={edit} />}
+          {(published || value.state === "testing") && value.evaluationId && <CloudLink className="ref" href={"/evaluations?report=" + value.evaluationId}>View release evidence</CloudLink>}
           {edit && published && <form id="start-project" className="cloud-form" onSubmit={(e) => { e.preventDefault(); void launch(); }}>
             <InputGroup label="Project input" description="Shared with workers on this project. Include only the context they need.">
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
@@ -172,11 +174,11 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>
-          {edit && !published && <EvaluateForm version={id} />}
-          {edit && published && <details><summary>Evaluate again</summary><EvaluateForm version={id} /></details>}
-          {edit && published && (retiring ? <>
+          {edit && !published && !value.testing && <EvaluateForm version={id} />}
+          {edit && (published || value.testing) && <details><summary>Evaluate again</summary><EvaluateForm version={id} /></details>}
+          {edit && (published || value.testing) && (retiring ? <>
             <p>Retire this version? It will stop accepting projects. Active projects keep their current version.</p>
-            <div className="cloud-actions"><Action onClick={() => setRetiring(false)}>Keep published</Action>
+            <div className="cloud-actions"><Action onClick={() => setRetiring(false)}>{value.testing ? "Keep test access" : "Keep published"}</Action>
               <Action danger disabled={!!busy} onClick={() => void submit("review", { version: id, decision: "retire" })}>Confirm retirement</Action></div>
           </> : <SurfaceButton type="button" surface="link" onClick={() => setRetiring(true)}>Retire version</SurfaceButton>)}
         </>}

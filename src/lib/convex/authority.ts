@@ -3,7 +3,7 @@
 export type Authority = {
   userId: string; member: string; organization: string; level: "Admin" | "Editor";
 };
-export type DocumentGuard = { kind: string; id: string; expectedRev: number; authority?: Authority };
+export type DocumentGuard = { kind: string; id: string; expectedRev: number; notAfter?: number; authority?: Authority };
 
 export function authorityFor(
   workspace: { ownerId: string; admetosOrgId?: string; admetosEndedAt?: number } | null | undefined,

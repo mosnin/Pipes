@@ -59,7 +59,7 @@ async function setup() {
   const version = await publish("Revised");
   const spec: BenchmarkSpec = { name: "Case review", version, output: "decide", grader: "label",
     cases: [{ input: "x", expected: "Sensitive reference" }, { input: "y", expected: "No" }], repetitions: 2 };
-  return { repos, owner, other, library, jobs, tests, publish, spec };
+  return { repos, owner, other, library, jobs, tests, publish, spec, advance: (ms: number) => { clock += ms; } };
 }
 
 it("grades immutable paired trials on the actual Convex write path, excludes trials from live metrics and keeps references private", async () => {
@@ -235,3 +235,65 @@ it("replays frozen route answers on Convex and saves the same new draft on every
   const chosen = await jobs.execute(owner, live.id, { op: "claim" }, "branch");
   expect(chosen.work?.taskId).toBe("a");
 }, 60000);
+
+it("lets a person bound test traffic without opening normal work and fences a withdrawn permission", async () => {
+  const { owner, other, library, jobs, tests, publish, spec, advance } = await setup();
+  const version = await publish("Laboratory", "read", false);
+  const report = await library.evaluateVersion(owner, version);
+  const grant = { revision: 0, projects: 4 };
+  const allow = () => library.review(owner, version, "test", report.id, grant);
+  const agent = { ...owner, actorType: "agent" as const, capabilities: ["systems:write", "runs:write", "systems:read", "runs:read"] };
+  await expect(library.review(agent, version, "test", report.id, grant)).rejects.toThrow(/person/);
+  await expect(library.review(other, version, "test", report.id, grant)).rejects.toThrow();
+  await expect(library.review(owner, version, "test", report.id, { ...grant, projects: 121 })).rejects.toThrow(/120/);
+  await expect(library.review(owner, version, "test", undefined, grant)).rejects.toThrow(/evaluation/);
+  const external = await publish("Effect", "external", false);
+  const bad = await library.evaluateVersion(owner, external);
+  await expect(library.review(owner, external, "test", bad.id, grant)).rejects.toThrow(/read-only/);
+  const v = await allow();
+  expect(v).toMatchObject({ state: "testing", testing: { revision: 1, started: 0, limit: 4 } });
+  await expect(jobs.start(owner, version, "do work", "outside")).rejects.toThrow(/publish/);
+  await expect(tests.register(owner, { ...spec, baseline: version, baselineOutput: "decide" }, "wrong-arm")).rejects.toThrow(/baseline/);
+  await expect(tests.register(owner, { ...spec, version, repetitions: 3 }, "too-many")).rejects.toThrow(/allowance/);
+  const info = await tests.register(owner, { ...spec, version }, "try");
+  expect(info.testing?.revision).toBe(1);
+  expect(await tests.register(owner, { ...spec, version }, "try")).toEqual(info);
+  expect(info.maxCostMicros).toBe(v.testing!.maxCostMicros);
+  await expect(jobs.start(owner, version, "other input", "invalid", { benchmark: info.id, slot: 0, window: 1 })).rejects.toThrow(/registered/);
+  const first = { benchmark: info.id, start: 0, count: 1, maxCostMicros: info.maxCostMicros };
+  const deliveries = await Promise.all([tests.launch(owner, first), tests.launch(owner, first)]);
+  expect(deliveries[0]).toEqual(deliveries[1]);
+  expect((await allow()).testing?.started).toBe(1);
+  await library.review(owner, version, "retire");
+  await expect(tests.launch(owner, { ...first, start: 1 })).rejects.toThrow(/publish/);
+  await expect(allow()).rejects.toThrow(/changed/);
+  const current = await library.version(owner, version);
+  const again = await library.review(owner, version, "test", report.id, { revision: current.rev, projects: 4 });
+  expect(again.testing!.revision).toBeGreaterThan(1);
+  await expect(tests.launch(owner, { ...first, start: 1 })).rejects.toThrow(/publish/);
+  const fresh = await tests.register(owner, { ...spec, version }, "new");
+  advance(86_400_000);
+  await expect(tests.launch(owner, { ...first, benchmark: fresh.id })).rejects.toThrow(/expired/);
+  await expect(tests.register(owner, { ...spec, version }, "late")).rejects.toThrow(/time/);
+  expect((await library.version(owner, version)).testing?.started).toBe(0);
+  await library.review(owner, version, "publish", report.id);
+  await expect(tests.launch(owner, { ...first, benchmark: fresh.id })).rejects.toThrow(/publish/);
+  expect((await jobs.start(owner, version, "normal", "normal")).state).toBe("running");
+});
+
+it("bounds concurrent trials across tests on the same approval and charges each new slot once", async () => {
+  const { owner, library, tests, publish, spec } = await setup();
+  const version = await publish("Racing tests", "read", false);
+  const evaluation = await library.evaluateVersion(owner, version);
+  await library.review(owner, version, "test", evaluation.id, { revision: 0, projects: 2 });
+  const suites = await Promise.all(["one", "two"].map((key) => tests.register(owner, { ...spec, version, repetitions: 1 }, key)));
+  const launch = (b: typeof suites[0], start: number) => tests.launch(owner, { benchmark: b.id, start, count: 1, maxCostMicros: b.maxCostMicros });
+  const calls = suites.flatMap((b) => [0, 1].map((slot) => () => launch(b, slot)));
+  await Promise.allSettled(calls.map((run) => run()));
+  const second = await Promise.allSettled(calls.map((run) => run()));
+  const finished = await Promise.allSettled(calls.map((run) => run()));
+  expect(second.filter((r) => r.status === "fulfilled").length).toBeLessThanOrEqual(2);
+  expect(finished.filter((r) => r.status === "fulfilled")).toHaveLength(2);
+  expect((await library.version(owner, version)).testing?.started).toBe(2);
+  expect((await tests.result(owner, suites[0].id)).started + (await tests.result(owner, suites[1].id)).started).toBe(2);
+});

@@ -1,6 +1,7 @@
 import { panelPlan } from "@/domain/cloud/vote-study";
 import { ticketChoice, tickets } from "./vote-fixture";
-import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
+import { authorizeStart, testWindow, type TestRequest } from "@/domain/cloud/testing";
+import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, trialOf, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
 import type { RequestBody } from "@/components/cloud/data";
 import { examplePlan, incidentSeries } from "./replay-example";
 import { learn, replayCheck } from "@/domain/cloud/learning";
@@ -79,16 +80,19 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     reports.set(entry.id, entry);
     return entry;
   }
-  function review(id: string, decision: "publish" | "retire", evaluationId?: string) {
+  function review(id: string, decision: "test" | "publish" | "retire", evaluationId?: string, request?: TestRequest) {
     const v = version(id);
-    if (decision === "publish") {
+    if (decision !== "retire") {
       const score = evaluationId && report(evaluationId);
       if (!score || score.version !== id || !score.report.control.passed || score.report.byPath?.some((p) => !p.control.meets) || score.report.control.interval.lower < v.plan.policy.target) {
         throw new Error("Evaluate this exact version and meet the reliability target before publishing.");
       }
     }
-    const next: Version = { ...v, evaluationId, rev: v.rev + 1, state: decision === "publish" ? "published" : "retired",
-      reviewedBy: person.id, reviewedAt: Date.now() };
+    const at = Date.now();
+    const { testing: _priorWindow, ...original } = v;
+    const next: Version = { ...original, evaluationId: evaluationId ?? v.evaluationId, rev: v.rev + 1,
+      state: decision === "publish" ? "published" : decision === "test" ? "testing" : "retired",
+      ...(decision === "test" ? { testing: testWindow(v, request, at) } : {}), reviewedBy: person.id, reviewedAt: at };
     versions.set(id, next);
     return versionInfo(next);
   }
@@ -99,9 +103,10 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   }
   function launch(id: string, input: string, trial?: Trial, at = Date.now()) {
     const v = version(id);
-    if (v.state !== "published") throw new Error("Publish the version first.");
+    const charged = authorizeStart(v, trial, at);
     const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan });
     if (trial) {
+      if (charged) versions.set(id, charged);
       p.trial = trial;
       p.name = v.plan.name + " / Test " + (trial.slot + 1);
     }
@@ -181,7 +186,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     for (let slot = start; slot < start + count; slot++) {
       const previous = newest(projects).find((p) => p.trial?.benchmark === benchmark && p.trial.slot === slot);
       const a = assignment(info, slot);
-      const p = previous ?? launch(a.version, cases[a.index].input, { benchmark, slot });
+      const p = previous ?? launch(a.version, cases[a.index].input, trialOf(info, slot));
       if (!previous) team(p.id);
       items.push({ slot, project: p.id, state: project(p.id).state });
     }
@@ -297,18 +302,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       case "evaluate": return test(body.version, body.options);
       case "review": {
         const v = version(body.version);
-        if (body.decision === "publish" && v.replay) {
+        if (body.decision !== "retire" && v.replay) {
           const result = await replay(v.replay.source);
           if (JSON.stringify(result.proposal?.tasks.map((t) => t.priorityMs)) !== JSON.stringify(v.plan.tasks.map((t) => t.priorityMs)))
             throw new Error("The latest projects no longer support this schedule.");
         }
-        return review(body.version, body.decision, body.report);
+        return review(body.version, body.decision, body.report, body.testing);
       }
       case "voteDraft": {
         const result = score(body.benchmark);
         const current = version(result.info.version);
         const origin = result.voting?.origin;
-        if (current.state !== "published" || !origin) throw new Error("Choose a qualifying test on a published version.");
+        if ((current.state !== "published" && current.state !== "testing") || !origin) throw new Error("Choose a qualifying test on a published version.");
         const existing = replayed.get(body.benchmark);
         if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
         const next = draft(panelPlan(current.plan, origin), current.id);

@@ -20,7 +20,8 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("reprioritize"), version: identifier, snapshot: z.string().regex(/^[0-9a-f]{64}$/) }),
   z.strictObject({ action: z.literal("voteDraft"), benchmark: identifier }),
   z.strictObject({ action: z.literal("refine"), report: identifier }),
-  z.strictObject({ action: z.literal("review"), version: identifier, decision: z.enum(["publish", "retire"]), report: identifier.optional() }),
+  z.strictObject({ action: z.literal("review"), version: identifier, decision: z.enum(["publish", "retire", "test"]), report: identifier.optional(),
+    testing: z.strictObject({ revision: z.number().int().nonnegative(), projects: z.number().int().min(1).max(120) }).optional() }),
   z.strictObject({ action: z.literal("launch"), version: identifier, input: z.string().default(""), key }),
   z.strictObject({ action: z.literal("command"), project: identifier, command: z.unknown(), key })
 ]);
@@ -85,7 +86,7 @@ async function writeOperation(request: Request) {
       case "reprioritize": return done(await versions.reprioritize(ctx, body.version, body.snapshot));
       case "voteDraft": return done(await tests.proposePanel(ctx, body.benchmark));
       case "refine": return done(await versions.refine(ctx, body.report));
-      case "review": return done(await versions.review(ctx, body.version, body.decision, body.report));
+      case "review": return done(await versions.review(ctx, body.version, body.decision, body.report, body.testing));
       case "launch": return done(await jobs.start(ctx, body.version, body.input, body.key));
       case "command": return done(await jobs.execute(ctx, body.project, body.command, body.key));
     }

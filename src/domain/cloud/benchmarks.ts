@@ -9,7 +9,7 @@ import { BENCHMARK_KIND, BENCHMARK_SUMMARY, RELEASE_KIND, TRIAL_KIND } from "./k
 import { recent } from "./overview";
 import { invalid, parse } from "./plan";
 import { projects } from "./projects";
-import { assignment, benchmarkResult, prepareBenchmark, retestSource, validateBenchmark,
+import { assignment, benchmarkResult, prepareBenchmark, retestSource, trialOf, validateBenchmark,
   type Benchmark, type BenchmarkInfo, type Observation } from "./benchmark";
 
 const keySchema = z.string().trim().min(1).max(160);
@@ -30,7 +30,7 @@ export function benchmarks(runtime: Runtime) {
     checkSharedText(spec);
     const id = await uniqueId("bench", [ctx.workspaceId, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
     async function replay(suite: Benchmark) {
-      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, normalizedDuplicates: _duplicates, ...design } = suite.info;
+      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, normalizedDuplicates: _duplicates, testing: _approval, ...design } = suite.info;
       if (canonicalJson(spec) !== canonicalJson({ ...design, cases: suite.cases })) throw conflict("This registration key belongs to a different test.");
       return suite.info;
     }
@@ -67,7 +67,7 @@ export function benchmarks(runtime: Runtime) {
     const items = [];
     for (let slot = start; slot < start + count; slot++) {
       const { index, version } = assignment(suite.info, slot);
-      const p = await jobs.start(ctx, version, suite.cases[index].input, benchmark + "." + slot, { benchmark, slot });
+      const p = await jobs.start(ctx, version, suite.cases[index].input, benchmark + "." + slot, trialOf(suite.info, slot));
       items.push({ slot, project: p.id, state: p.state });
     }
     return { benchmark, items };
@@ -99,7 +99,7 @@ export function benchmarks(runtime: Runtime) {
     const origin = report.voting?.origin;
     if (!origin) throw conflict("This test does not support a voting draft.");
     const source = await version(ctx, report.info.version);
-    if (source.state !== "published") throw conflict("The source version is no longer published.");
+    if (source.state !== "published" && source.state !== "testing") throw conflict("The source version has no active release.");
     const library = catalog(runtime);
     const next = await library.draft(ctx, { plan: panelPlan(source.plan, origin), parent: source.id },
       { pins: source.pins, sources: source.sources, voting: origin });

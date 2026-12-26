@@ -69,7 +69,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Approvals and recovery](https://docs.admetos.si/pipes/approvals) | `/approvals` | Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent. |
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
-| Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | Only published, read-only systems qualify. The answer key stays out of work packets. Use fresh cases after revising a design. |
+| Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
 | Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
 | Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
@@ -89,7 +89,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 1. Resolve the signed organization and membership on the server. Reject stale workspace state after a switch. Require a current grant when work is claimed or completed. Never derive authority from a role in a prompt.
 2. Save drafts separately. Pin dependencies by version. Reevaluate any changed candidate before publication. An external agent may design, evaluate and refine. Person-only decisions stay in the authenticated control surface.
 3. Choose the least powerful worker that can finish the task. Give each attempt a stable retry key. Reserve uncertain spend until it has been reconciled. An accepted receipt can deduplicate a report. It cannot guarantee that an external API applied its action exactly once.
-4. Keep the test oracle out of worker instructions. Run fixed cases on published read-only versions. Compare the same cases across candidates. Report missing observations, retries, coverage and regressions. Collect fresh cases before making a new claim after tuning.
+4. Keep the test oracle out of worker instructions. Run fixed cases on read-only versions with bounded test authorization or publication. Compare the same cases across candidates. Report missing observations, retries, coverage and regressions. Collect fresh cases before making a new claim after tuning.
 5. Treat traces and graphs as sensitive. Use the authoritative record before taking action. Stop automation on grant loss and examine undelivered events. Rotate secrets and revoke any temporary access after testing.
 
 ## Improving a system from its history
@@ -102,9 +102,9 @@ Request `/api/mcp?profile=worker` or `?profile=designer` or `?profile=guide` for
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 60 tools | 41,519 | 9,715 | 9,554 |
+| All 60 tools | 41,539 | 9,718 | 9,557 |
 | Worker | 5,061 | 1,218 | 1,184 |
-| Designer | 12,423 | 2,992 | 2,923 |
+| Designer | 12,443 | 2,995 | 2,926 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Worker discovery saved 87.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
@@ -115,6 +115,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
+- [Test-only access](test-access.md) lets a reviewer authorize bounded answer tests while keeping ordinary launches closed.
 - [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.
 - [Service monitoring](monitoring.md) describes consent, alert thresholds, sampled coverage, delivery and local Accounts integration tests.
 - [Branch and paper notes](evidence.md) explain why the platform separates simulation, measured correctness and operational health. [Agent worker deployment](../../workers/fleet/README.md) describes the hosted dispatch boundary.

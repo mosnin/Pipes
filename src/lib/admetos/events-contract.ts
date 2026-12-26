@@ -93,6 +93,7 @@ export function locateObject(kind: string, id: string): string | null {
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [
   { type: "monitor.window_closed", description: "Consented service counts and response times for an active workspace" },
+  { type: "blueprint.testing", description: "An operator authorized bounded tests of a read-only system" },
   { type: "blueprint.published", description: "An operator approved a reusable system version" },
   { type: "blueprint.retired", description: "An operator retired a reusable system version" },
   { type: "project.changed", description: "Project state, capacity and aggregate cost changed" },

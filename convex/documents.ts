@@ -179,6 +179,7 @@ async function commitBatch(ctx, args) {
     await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen);
   }
   if (args.guard) {
+    if (args.guard.notAfter !== undefined && Date.now() >= args.guard.notAfter) return { ok: false, currentRev };
     const a = args.guard.authority;
     if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
     const parent = await find(args.guard.kind, args.guard.id);
@@ -207,7 +208,7 @@ async function commitBatch(ctx, args) {
 export const commit = mutation({
   args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
     dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
-    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), authority: v.optional(authority) })) },
+    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority) })) },
   handler: commitBatch
 });
 
