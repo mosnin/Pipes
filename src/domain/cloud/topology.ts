@@ -1,8 +1,8 @@
 import type { Overview } from "./overview";
 
-export type WorkKind = "workflow" | "system" | "project" | "run" | "evaluation" | "loop";
+export type WorkKind = "workflow" | "system" | "project" | "run" | "evaluation" | "benchmark" | "loop";
 export type WorkObject = { key: string; kind: WorkKind; ref: string; title: string; href: string; state?: string };
-export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" };
+export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" | "compares" | "tests" };
 export type WorkGraph = { nodes: WorkObject[]; links: WorkLink[] };
 
 /** A projection of records the caller can already see. References outside this window are omitted. */
@@ -24,6 +24,7 @@ export function workGraph(data: Overview): WorkGraph {
   for (const p of data.projects) {
     const to = add("project", p.id, p.name, "/projects/" + p.id, p.state);
     links.push({ from: "system:" + p.version, to, relation: "launches" });
+    if (p.trial) links.push({ from: "benchmark:" + p.trial.benchmark, to, relation: "tests" });
   }
   for (const w of data.workflows.slice(0, data.window)) add("workflow", w.id, w.name, "/systems/" + encodeURIComponent(w.id));
   for (const r of data.runs) {
@@ -34,6 +35,11 @@ export function workGraph(data: Overview): WorkGraph {
   for (const e of data.reports) {
     const from = add("evaluation", e.id, names.get(e.version) ?? "Simulation", "/evaluations?report=" + e.id, e.verdict);
     links.push({ from, to: "system:" + e.version, relation: "evaluates" });
+  }
+  for (const suite of data.benchmarks ?? []) {
+    const from = add("benchmark", suite.id, suite.name, "/evaluations?benchmark=" + suite.id);
+    links.push({ from, to: "system:" + suite.version, relation: "evaluates" });
+    if (suite.baseline) links.push({ from, to: "system:" + suite.baseline, relation: "compares" });
   }
   for (const l of data.loops) {
     const from = add("loop", l.id, l.name, "/loops/" + encodeURIComponent(l.id), l.state);

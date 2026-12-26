@@ -115,6 +115,12 @@ it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized b
   const scoped = await issue("scoped", system);
   const list = async (key: string, suffix = "") => (await (await send(key, message("tools/list"), suffix)).json()).result.tools;
   const all = await list(token);
+  const guide = await list(token, "?profile=guide");
+  expect(guide).toHaveLength(3);
+  expect(guide.map((t: { name: string }) => t.name)).toContain("get_product_map");
+  expect((await rpc(token, "get_product_map", { area: "answers" })).tools).toContain("launch_trials");
+  const reader = await services.protocol.createToken(ctx, { name: "Research", capabilities: ["systems:read"] });
+  expect((await rpc(reader.secret, "get_product_map", { area: "answers" })).tools).toEqual([]);
   const worker = await list(token, "?profile=worker");
   const design = await list(token, "?profile=designer");
   expect(worker).toHaveLength(7);
@@ -125,7 +131,7 @@ it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized b
   expect((await send(token, Array(13).fill(message("ping")))).status).toBe(400);
   expect((await send(token, message("ping", { data: "x".repeat(524288) }))).status).toBe(413);
   expect((await (await send(token, Array(12).fill(message("ping")))).json()).length).toBe(12);
-  if (process.env.ADMETOS_PLATFORM_DIR) console.log("MCP descriptor bytes", [all, worker, design].map((x) => Buffer.byteLength(JSON.stringify(x))));
+  if (process.env.ADMETOS_PLATFORM_DIR) console.log("MCP descriptor bytes", [all, worker, design, guide].map((x) => Buffer.byteLength(JSON.stringify(x))));
 });
 
 // Use the actual sibling Admetos checkout when present. Accounts and DNS are isolated fixtures.

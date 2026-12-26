@@ -1,0 +1,20 @@
+import { test, expect } from "@playwright/test";
+
+for (const width of [390, 1366]) test("navigate from a tool to an answer test at " + width, async ({ page }) => {
+  await page.setViewportSize({ width, height: 844 });
+  await page.goto("/preview#/map");
+  await page.getByRole("link", { name: "Product map" }).click();
+  const choices = page.getByRole("navigation", { name: "Product areas" }).getByRole("link");
+  await expect(choices.first()).toBeVisible();
+  await page.getByPlaceholder("Find an area, tool or skill").fill("get_benchmark");
+  await expect(choices).toHaveCount(1);
+  await choices.first().click();
+  const details = page.getByRole("region", { name: "Answer tests details" });
+  await expect(details).toBeVisible();
+  await details.getByRole("button", { name: "Admetos", exact: true }).click();
+  await expect(details.getByText("pipes_register_benchmark", { exact: true })).toBeVisible();
+  await expect(details.getByRole("link", { name: "Read guide" })).toHaveAttribute("href", "https://docs.admetos.si/pipes/answers");
+  await details.getByRole("link", { name: "Open sample" }).click();
+  await expect(page.getByRole("button", { name: "Run sample comparison" })).toBeVisible();
+  expect(await page.locator("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+});

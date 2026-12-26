@@ -386,6 +386,10 @@
         "effect": "destructive"
       },
       {
+        "name": "get_product_map",
+        "effect": "read"
+      },
+      {
         "name": "list_systems",
         "effect": "read"
       },

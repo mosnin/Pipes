@@ -55,6 +55,9 @@
     "get_observed_map": {
       "readOnlyHint": true
     },
+    "get_product_map": {
+      "readOnlyHint": true
+    },
     "get_project": {
       "readOnlyHint": true
     },
@@ -172,8 +175,8 @@
     "transport": "streamable-http"
   },
   "instructions": {
-    "length": 475,
-    "sha256": "18881201179293a02a995ebc7405d9e2cfd3399d310832527761d9728cb2e0e8"
+    "length": 531,
+    "sha256": "3c565f76e59799afe7a0d2fad0e2f7b62e876a9a5efbfdbb0bcca543f34d873d"
   },
   "kind": "server-snapshot",
   "prompts": [
@@ -1133,6 +1136,22 @@
         "type": "object"
       },
       "name": "get_observed_map"
+    },
+    {
+      "description": "List capability IDs, or give area for permitted direct tool names, skills, next steps and required decisions. The Admetos gateway adds pipes_ to tool names.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "area": {
+            "maxLength": 60,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [],
+        "type": "object"
+      },
+      "name": "get_product_map"
     },
     {
       "description": "See budget in micro-USD and ready, waiting or blocked work. Give taskId to retrieve a single result.",

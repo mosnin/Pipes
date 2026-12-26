@@ -6,7 +6,8 @@ import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { measure, type Outcome } from "./evidence";
 import { authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
-import { TRIAL_SUMMARY, RELEASE_KIND, OUTCOME_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import type { BenchmarkInfo } from "./benchmark";
+import { BENCHMARK_SUMMARY, TRIAL_SUMMARY, RELEASE_KIND, OUTCOME_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
 
 export async function evidence(repos: RepositorySet, ctx: AppContext, id: string) {
@@ -56,14 +57,15 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
   authorize(ctx);
   authorize(ctx, "workflows.view", "runs:read");
   const size = Math.min(150, Math.max(1, limit));
-  const [versions, projects, reports, summaries, systems, loops, runningTests] = await Promise.all([
+  const [versions, projects, reports, summaries, systems, loops, runningTests, tests] = await Promise.all([
     recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, size),
     recent<ProjectInfo>(repos, ctx, PROJECT_SUMMARY, size),
     recent<ReportInfo>(repos, ctx, REPORT_SUMMARY, size),
     recent<LiveRun>(repos, ctx, RUN_SUMMARY, size),
     repos.systems.list(ctx.workspaceId),
     recent<Loop>(repos, ctx, LOOP_KIND, size),
-    recent<ProjectInfo>(repos, ctx, TRIAL_SUMMARY, size, "open")
+    recent<ProjectInfo>(repos, ctx, TRIAL_SUMMARY, size, "open"),
+    recent<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, size)
   ]);
   // A bounded bridge for stores that predate run projections.
   const runs = summaries.length ? summaries.map((s) => s.data)
@@ -73,6 +75,7 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
     window: size,
     versions: versions.map((r) => r.data),
     reports: reports.map((r) => r.data),
+    benchmarks: tests.map(({ data: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
     // Large test campaigns must never evict live projects. Closed trials stay in their report.
     projects: [...projects, ...runningTests].map((r) => r.data).sort((a, b) => b.updatedAt - a.updatedAt),
     runs,

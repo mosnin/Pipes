@@ -1,0 +1,39 @@
+// @vitest-environment node
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { groups, platform, platformIndex } from "@/domain/product/map";
+import { listSkills } from "@/lib/skills/catalog";
+import manifest from "../../public/.well-known/admetos-app.json";
+
+it("maps every shipped MCP tool and skill and resolves related areas", () => {
+  const map = platformIndex();
+  const names = new Set(platform.map((area) => area.id));
+  expect(names.size).toBe(platform.length);
+  expect(new Set(platform.map((area) => area.group))).toEqual(new Set(groups));
+  expect(new Set(platform.flatMap((area) => area.tools))).toEqual(new Set(manifest.mcp.tools.map((t) => t.name)));
+  expect(new Set(platform.flatMap((area) => area.skills))).toEqual(new Set(listSkills().map((s) => s.name)));
+  expect(map.tools).toBe(manifest.mcp.tools.length);
+  expect(map.skills).toBe(listSkills().length);
+  for (const item of platform) {
+    for (const id of item.next) expect(names.has(id), id).toBe(true);
+    expect(item.guide).toMatch(/^[a-z-]+$/);
+    expect(item.routes.length).toBeGreaterThan(0);
+    if (item.sample) expect(item.sample).toMatch(/^\/(projects|agents|monitor|map|evaluations|settings|systems|dashboard)\b/);
+  }
+});
+
+it("accounts for every signed-in page except generic object redirects", () => {
+  function pages(dir: string, route = ""): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((entry): string[] => {
+      if (entry.isDirectory()) return pages(join(dir, entry.name), route + "/" + entry.name.replace(/^\[.*\]$/, "*"));
+      return entry.name === "page.tsx" ? [route] : [];
+    });
+  }
+  const actual = new Set(pages("src/app/(app)"));
+  actual.delete("/o/*/*");
+  const routes = new Set(platform.flatMap((a) => a.routes.map(([, p]) => p.split("?")[0].replace(/\{[a-z]+\}/g, "*"))));
+  // Templates has a public route and also appears inside the app sidebar.
+  routes.delete("/templates");
+  expect(routes).toEqual(actual);
+});

@@ -195,3 +195,30 @@
   .test-results:has(.trial-link) th:first-child { width:54px; }
   .test-results .trial-link { max-width:100%; white-space:normal; }
 }
+
+.product-map { display:grid; grid-template-columns:minmax(245px,30%) minmax(0,1fr); align-items:start; border-top:1px solid var(--line-hairline); }
+.product-map nav { min-width:0; padding:4px 9px 22px; border-right:1px solid var(--line-hairline); }
+.product-map nav h2, .product-map nav a, .product-next { display:flex; justify-content:space-between; align-items:center; gap:9px; }
+.product-map nav h2 { font-size:11.5px; color:var(--text-tertiary); font-weight:500; padding:14px 10px 5px; }
+.product-map nav a { border-radius:6px; padding:7px 10px; color:var(--text-secondary); }
+.product-map nav a:hover, .product-next:hover { background:var(--state-hover); }
+.product-map nav a[aria-current] { background:var(--surface-selected); color:var(--text-primary); font-weight:510; }
+.product-map nav small { font-size:11px; white-space:nowrap; }
+.product-next { padding:10px var(--gutter); border-bottom:1px solid var(--line-hairline); }
+.product-next svg { width:13px; height:13px; color:var(--text-tertiary); }
+.product-detail { min-width:0; position:sticky; top:0; }
+.product-detail > .cloud-form h2 { font-size:18px; font-weight:540; letter-spacing:-.025em; }
+.product-detail p, .product-detail .cloud-quiet { max-width:82ch; line-height:1.65; }
+.product-detail .cloud-field { max-width:340px; }
+.product-tools, .product-links, .product-kicker { display:flex; flex-wrap:wrap; gap:8px 15px; align-items:center; }
+.product-tools { gap:5px 16px; }
+.product-tools code { color:var(--text-secondary); }
+.product-find .cloud-search { flex:1; min-width:min(220px,100%); }
+.product-back { display:none; }
+@container (max-width: 720px) {
+  .product-map { display:block; }
+  .product-detail { position:static; }
+  .product-map[data-focused=false] .product-detail, .product-map[data-focused=true] nav { display:none; }
+  .product-map nav { border:0; }
+  .product-back { display:inline; }
+}

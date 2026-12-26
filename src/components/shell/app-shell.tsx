@@ -27,7 +27,7 @@ export function ClientAppShell({ user, workspaceLabel, plan, isAdmin, children, 
   return (
     <ToastProvider>
       <OnboardingProvider>
-        <ShellPreferences {...profile}>
+        <ShellPreferences {...profile} operator={isAdmin}>
           <a href="#main" className="sr-only rounded-lg bg-card px-4 text-sm font-medium shadow-float focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[60] focus:inline-flex focus:h-9 focus:items-center">
             Skip to content
           </a>

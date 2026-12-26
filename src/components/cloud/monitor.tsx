@@ -161,7 +161,9 @@ export function Monitor() {
   const { data, error, mutate } = useRecord("overview");
   const { params, guest } = useCloud();
   const requested = params.get("workflow");
-  const [tab, setTab] = useState<"activity" | "traces" | "delivery">(requested && !guest ? "traces" : "activity");
+  const target = params.get("tab");
+  const [tab, setTab] = useState<"activity" | "traces" | "delivery">(guest ? "activity"
+    : requested || target === "traces" ? "traces" : target === "delivery" ? "delivery" : "activity");
   if (!data) return <Loading error={error} retry={mutate} />;
   const done = data.runs.filter((r) => r.endedAt);
   const times = done.flatMap((r) => r.durationMs == null ? [] : [r.durationMs]).sort((a, b) => a - b);

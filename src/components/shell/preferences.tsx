@@ -17,7 +17,7 @@ const layout = z.object({
 });
 export type Preferences = z.infer<typeof layout>;
 export const defaults = layout.parse({});
-export type Profile = { workspaceId: string; actorId: string; role: string };
+export type Profile = { operator?: boolean; workspaceId: string; actorId: string; role: string };
 type State = Profile & { settings: Preferences; update: (change: Partial<Preferences>) => void };
 const ShellContext = createContext<State>({ workspaceId: "", actorId: "", role: "", settings: defaults, update: () => {} });
 

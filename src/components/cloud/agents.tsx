@@ -127,7 +127,9 @@ export function Agents({ skills }: { skills: Skills }) {
       {canEdit(data.workspace.role) && <Jump primary href="/systems?new=1">New system</Jump>}
       <Refresh run={mutate} />
     </CloudTitle>
-    <div className="cloud-bar"><Modes label="Agent views" choices={choices} value={tab} onSelect={setTab} /></div>
+    <div className="cloud-bar"><Modes label="Agent views" choices={choices} value={tab} onSelect={setTab} />
+      <CloudLink className="ref" href="/map?view=product&area=protocol">Product map</CloudLink>
+    </div>
     {tab === "work" && <Fleet data={data} />}
     {tab === "builder" && <div className="cloud-split">
       <div><BuilderRecords overview={data} /></div>
@@ -138,7 +140,7 @@ export function Agents({ skills }: { skills: Skills }) {
       <div className="cloud-bar"><Filter label="Search skills" value={search} change={setSearch} /><small>{filtered.length} skills</small></div>
       <Section title="On-demand instructions" actions={!guest && <a className="t-link" href="/api/skills" download>Download all (.zip)</a>}>
         {filtered.length ? <div className="cloud-table"><table><thead><tr><th>Skill</th><th>Use when</th></tr></thead>
-          <tbody>{filtered.map((s) => <tr key={s.name}><td>{guest ? <code>{s.name}</code> : <a className="t-link" href={"/api/skills?name=" + encodeURIComponent(s.name)} download title={"Download " + s.name}><code>{s.name}</code></a>}</td>
+          <tbody>{filtered.map((s) => <tr key={s.name}><td>{guest ? <a className="t-link" href={"https://docs.admetos.si/skills/" + encodeURIComponent(s.name) + "/SKILL.md"} target="_blank" rel="noreferrer"><code>{s.name}</code></a> : <a className="t-link" href={"/api/skills?name=" + encodeURIComponent(s.name)} download title={"Download " + s.name}><code>{s.name}</code></a>}</td>
             <td><p className="max-w-[95ch] whitespace-normal">{s.description}</p></td></tr>)}</tbody>
         </table></div> : <Quiet>No skills match that search.</Quiet>}
       </Section>

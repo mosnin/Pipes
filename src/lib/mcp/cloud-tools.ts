@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
+import { platform } from "@/domain/product/map";
 import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
 import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
@@ -57,6 +58,17 @@ function progress(p: ProjectInfo) {
 }
 
 export const CLOUD_TOOLS: McpTool[] = [
+  tool("get_product_map", "Discover Fabric1 capabilities", "List capability IDs, or give area for permitted direct tool names, skills, next steps and required decisions. The Admetos gateway adds pipes_ to tool names.",
+    "systems:read", { area: z.string().trim().min(1).max(60).optional() }, async ({ area }, { ctx }) => {
+      if (!area) return { areas: Object.fromEntries(platform.map((item) => [item.id, item.title])) };
+      const entry = platform.find((item) => item.id === area);
+      if (!entry) invalid("Use an area ID from get_product_map.");
+      const { availableTools } = await import("./tools");
+      const allowed = new Set(availableTools(ctx).map((t) => t.name));
+      return { area, purpose: entry.description, boundary: entry.boundary,
+        tools: entry.tools.filter((name) => allowed.has(name)), skills: entry.skills, next: entry.next,
+        guide: "https://docs.admetos.si/pipes/" + entry.guide };
+    }),
   tool("list_systems", "List systems", "Recent reusable system versions and release states. Use get_system for a plan.",
     "systems:read", { limit, state: z.enum(["draft", "published", "retired"]).optional() },
     async ({ limit = 10, state }, { ctx, repos }) => {

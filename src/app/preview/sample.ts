@@ -200,6 +200,7 @@ export function createSample() {
     return {
       workspace: { id: "demo", name: "Sample workspace", role: "Owner", plan: "Builder" },
       window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
+      benchmarks: newest(suites).map(({ info: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
       reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
       workflows: [{ id: sampleSystemId, name: sampleSystem.name, updatedAt: new Date(first.createdAt).toISOString() }]
     };

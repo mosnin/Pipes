@@ -1,5 +1,6 @@
 "use client";
 
+import { ProductMap } from "./product-map";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { useMemo, useState } from "react";
@@ -105,6 +106,7 @@ export function WorkMap() {
   const [trail, setTrail] = useState<string[]>([]);
   const graph = useMemo(() => data ? workGraph(data) : { nodes: [], links: [] }, [data]);
   if (!data) return <Loading error={error} retry={mutate} />;
+  if (params.get("view") === "product") return <ProductMap data={data} />;
   const visible = graph.nodes.filter((n) => (!kind || n.kind === kind) && (n.title + " " + n.key).toLowerCase().includes(query.toLowerCase()));
   const selected = visible.find((n) => n.key === selection) ?? visible[0];
   const choose = (key: string) => {
@@ -113,14 +115,14 @@ export function WorkMap() {
   };
   return <>
     <CloudTitle title="Graph of work" subline={graph.nodes.length + " objects / " + graph.links.length + " links in the current workspace window"}>
-      <Jump href="/systems">Systems</Jump><Jump href="/monitor">Monitoring</Jump>
+      <Jump href="/map?view=product">Product map</Jump><Jump href="/systems">Systems</Jump><Jump href="/monitor">Monitoring</Jump>
     </CloudTitle>
     <div className="cloud-bar">
       <Filter label="Find by name or ID" value={query} change={setQuery} />
       <div className="cloud-actions">
         {trail.length > 0 && <Action onClick={() => { setQuery(""); setKind(""); setSelection(trail.at(-1)!); setTrail(trail.slice(0, -1)); }}>Back one link</Action>}
         <label className="cloud-field"><Select size="sm" aria-label="Object type" value={kind} onValueChange={(choice) => setKind(choice)}
-        options={[{ value: "", label: "All objects" }, ...["workflow", "system", "project", "run", "evaluation", "loop"].map((value) => ({ value, label: value + " (" + graph.nodes.filter((n) => n.kind === value).length + ")" }))]} /></label>
+        options={[{ value: "", label: "All objects" }, ...["workflow", "system", "project", "run", "evaluation", "benchmark", "loop"].map((value) => ({ value, label: value + " (" + graph.nodes.filter((n) => n.kind === value).length + ")" }))]} /></label>
       </div>
     </div>
     {selected ? <div className="work-map">
