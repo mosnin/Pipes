@@ -435,6 +435,21 @@ export const MCP_TOOLS: McpTool[] = [
     }
   },
   {
+    name: "measure_loop",
+    title: "Measure a loop",
+    description: "Read the latest 150 run summaries for one loop version as aggregate cost, time, completion and target measurements. Returns no step content. Requires runs:read and systems:read.",
+    capability: "runs:read",
+    effect: "read",
+    inputSchema: obj({ loopId: str("The loop id."), versionId: str("Optional exact loop version. Defaults to active or latest.") }, ["loopId"]),
+    annotations: { readOnlyHint: true },
+    handler: async (args, tc) => {
+      if (tc.ctx.actorType !== "user" && !hasCapability(tc.ctx.capabilities, "systems:read")) throw new RunError("not_allowed", "This measure requires systems:read.");
+      const loop = await ownedLoop(tc, args.loopId);
+      const { runs: _records, ...summary } = await tc.workflow.loops.measure(tc.ctx, loop.id, args.versionId ? String(args.versionId) : undefined);
+      return summary;
+    }
+  },
+  {
     name: "create_loop",
     title: "Create a loop",
     description: `Create a loop for a workflow, as a draft. ${LOOP_VERSION_HELP} A person with the Admin role activates it in Pipes; until then it never runs.`,
@@ -530,7 +545,7 @@ const workspaceOnly = new Set(CLOUD_TOOLS.map((t) => t.name));
 const profiles: Record<string, Set<string>> = {
   worker: new Set(["project_queue", "work_project", "get_project", "get_current_step", "complete_step", "get_run", "get_skill"]),
   designer: new Set(["list_workflows", "get_workflow", "list_systems", "get_system", "draft_system", "design_system", "evaluate_system",
-    "get_evaluation", "measure_system", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
+    "get_evaluation", "measure_system", "measure_loop", "refine_system", "get_skill", "validate_workflow", "edit_workflow_graph", "import_workflow", "create_workflow_version"])
 };
 
 /** Optional discovery hints reduce tool tokens. They never grant a capability. */
@@ -539,5 +554,5 @@ export function availableTools(ctx: AppContext, profile?: string | null) {
   return toolDescriptors().filter(({ name }, index) =>
     (!selected || selected.has(name)) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
     (ctx.actorType === "user" || (hasCapability(ctx.capabilities, MCP_TOOLS[index].capability) &&
-      (!["get_work_graph", "measure_system"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
+      (!["get_work_graph", "measure_system", "measure_loop"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
 }

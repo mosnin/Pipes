@@ -94,6 +94,7 @@ export type WorkflowRun = {
   /** Set when a loop started the run: the loop and the loop version whose workflow it froze. */
   loopId?: string;
   loopVersionId?: string;
+  loopRails?: WorkflowRails;
   /** Additional live constraints from an enclosing project. Never accepted as a client run input. */
   project?: { id: string; taskId: string; deadline: number; maxCostMicros: number };
   status: RunStatus;

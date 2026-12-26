@@ -105,6 +105,9 @@
     "list_workflows": {
       "readOnlyHint": true
     },
+    "measure_loop": {
+      "readOnlyHint": true
+    },
     "measure_system": {
       "readOnlyHint": true
     },
@@ -198,6 +201,11 @@
       "arguments": [],
       "description": "Stop partway through a run and leave it so a person or another agent can carry on without asking you anything.",
       "name": "hand-off-a-run"
+    },
+    {
+      "arguments": [],
+      "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
+      "name": "operate-a-loop"
     },
     {
       "arguments": [],
@@ -1427,6 +1435,27 @@
         "type": "object"
       },
       "name": "list_workflows"
+    },
+    {
+      "description": "Read the latest 150 run summaries for one loop version as aggregate cost, time, completion and target measurements. Returns no step content. Requires runs:read and systems:read.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "loopId": {
+            "description": "The loop id.",
+            "type": "string"
+          },
+          "versionId": {
+            "description": "Optional exact loop version. Defaults to active or latest.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "type": "object"
+      },
+      "name": "measure_loop"
     },
     {
       "description": "Completion, timing, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",

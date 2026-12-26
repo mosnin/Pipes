@@ -2,6 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { createWorkflowServices } from "@/domain/workflow";
+import { loopResults } from "@/domain/loops/measure";
+import { dispatchLoops, dueMinute } from "@/domain/loops/timers";
+import { LOOP_RUN_KIND } from "@/domain/loops/kinds";
+import { effectiveRails } from "@/domain/rails/effective";
+import { gateComplete } from "@/domain/rails/gate";
 import { normalizeLoopVersion } from "@/domain/loops/normalize";
 import { LOOP_VERSION_KIND } from "@/domain/loops/service";
 import { snapshotVersionId } from "@/domain/runs/version";
@@ -202,4 +207,89 @@ describe("loops", () => {
     expect(text).not.toContain(VERSION.objective);
     expect(text).not.toContain("list_tickets");
   });
+});
+
+describe("operating a loop", () => {
+  it("deduplicates the repeated local hour and skips nonexistent and pre-activation minutes", () => {
+    const tick = (iso: string, when = "30 1 * * *", start = "2026-01-01Z") => dueMinute(
+      [{ type: "schedule", cron: when, tz: "America/New_York" }], start, new Date(iso));
+    expect(tick("2026-11-01T05:30:00Z")).toBe("America/New_York:2026-11-01T01:30");
+    expect(tick("2026-11-01T06:30:00Z")).toBe(tick("2026-11-01T05:30:00Z"));
+    expect(tick("2026-03-08T07:30:00Z", "30 2 * * *")).toBeUndefined();
+    expect(tick("2026-11-01T05:32:00Z", "30 1 * * *", "2026-11-01T05:30:40Z")).toBeUndefined();
+    expect(tick("2026-11-01T05:36:00Z")).toBeUndefined();
+  });
+
+  it("requires a manager to opt in, starts one run per minute, and stops on pause", async () => {
+    const { loops, repos, owner, agent, systemId } = await world();
+    const version = { ...VERSION, triggers: [{ type: "schedule", cron: "* * * * *", tz: "UTC" }] };
+    const { loop } = await loops.create(owner, { name: "Dispatch", systemId, version });
+    await loops.activate(owner, loop.id);
+    const tick = new Date(Date.now() + 70_000);
+    expect(await dispatchLoops(repos, loops, tick)).toEqual([]);
+    await expect(loops.activate(agent, loop.id, loop.latestVersionId, { schedules: true })).rejects.toMatchObject({ code: "not_allowed" });
+    await loops.activate(owner, loop.id, loop.latestVersionId, { schedules: true });
+    const results = (await Promise.all([dispatchLoops(repos, loops, tick), dispatchLoops(repos, loops, tick)])).flat();
+    expect(results[0]?.error).toBeUndefined();
+    expect(results[0]?.runId).toBeTruthy();
+    expect(new Set(results.map((item) => item.runId)).size).toBe(1);
+    expect(await dispatchLoops(repos, loops, tick)).toEqual([]);
+    expect(await repos.documents.list(LOOP_RUN_KIND, { workspaceId: owner.workspaceId, refId: loop.latestVersionId })).toHaveLength(1);
+    await loops.pause(owner, loop.id);
+    expect(await dispatchLoops(repos, loops, new Date(tick.getTime() + 60_000))).toEqual([]);
+  });
+
+  it("refuses a run if the activation changed during dispatch, with or without a retry key", async () => {
+    const { loops, runs, owner, systemId } = await world();
+    const { loop } = await loops.create(owner, { name: "Concurrent", systemId, version: VERSION });
+    const start = runs.start.bind(runs);
+    const dispatch = vi.spyOn(runs, "start");
+    for (const idempotencyKey of ["job-one", undefined]) {
+      await loops.activate(owner, loop.id);
+      dispatch.mockImplementationOnce(async (ctx, input) => {
+        await loops.pause(owner, loop.id);
+        return start(ctx, input);
+      });
+      await expect(loops.startRun(owner, loop.id, { trigger: "manual", idempotencyKey })).rejects.toMatchObject({ code: "conflict" });
+    }
+    dispatch.mockRestore();
+  });
+
+  it("can only tighten a frozen workflow budget", async () => {
+    const { loops, owner, systemId } = await world();
+    const version = { ...VERSION, rails: { budgets: { maxCostMicros: 5, maxDurationMs: 120_000 } } };
+    const { loop } = await loops.create(owner, { name: "Budget", systemId, version });
+    await loops.activate(owner, loop.id);
+    const run = await loops.startRun(owner, loop.id, { trigger: "manual" });
+    expect(gateComplete(run, { costMicros: 6, outcome: "success" }, [])).toMatchObject({ allow: false, code: "budget_cost" });
+    expect(effectiveRails({ budgets: { maxCostMicros: 1, maxSteps: 2 } }, version.rails)?.budgets).toMatchObject({
+      maxCostMicros: 1, maxDurationMs: 120_000, maxSteps: 2
+    });
+    expect(await snapshotVersionId(run.snapshot)).toBe(run.versionId);
+  });
+});
+
+it("measures the exact loop version and does not execute arbitrary sources or accept clipped windows", async () => {
+  const { loops, owner, systemId, runs } = await world();
+  const rate = { id: "completion", label: "Completion", source: { tool: "measure_loop", path: "$.metrics.completionRate", args: {} },
+    direction: "at_least", horizon: "P7D", target: 0.9 };
+  const { loop, version } = await loops.create(owner, { name: "Measured", systemId, version: { ...VERSION, measures: [rate, ...VERSION.measures] } });
+  await loops.activate(owner, loop.id);
+  const start = { trigger: "manual" as const, idempotencyKey: "measure-1", input: "Private question" };
+  const run = await loops.startRun(owner, loop.id, start);
+  expect((await loops.startRun(owner, loop.id, start)).id).toBe(run.id);
+  await expect(loops.startRun(owner, loop.id, { ...start, input: "Another topic" })).rejects.toMatchObject({ code: "idempotency_conflict" });
+  const initial = await loops.measure(owner, loop.id);
+  expect(initial.metrics.open).toBe(1);
+  expect(initial.observations.map((o) => o.state)).toEqual(["pending", "external"]);
+  expect(JSON.stringify(initial)).not.toContain("Private question");
+  await runs.cancel(owner, run.id);
+  const done = await loops.measure(owner, loop.id);
+  expect(done.metrics.canceled).toBe(1);
+  const closed = { ...done.runs[0], status: "completed" as const, costMicros: 773 };
+  const inputs = [closed, { ...closed, version: "foreign" }];
+  const okay = loopResults(version, inputs, Date.now());
+  expect(okay.count).toBe(1);
+  expect(okay.observations[0]).toMatchObject({ state: "met", benchmark: 0.9, observed: 1 });
+  expect(loopResults(version, inputs, Date.now(), true).observations[0].state).toBe("partial");
 });

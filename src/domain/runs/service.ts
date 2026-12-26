@@ -1,5 +1,7 @@
+import { effectiveRails } from "@/domain/rails/effective";
 import crypto from "node:crypto";
 import type { Project } from "@/domain/cloud/runtime";
+import { LOOP_KIND, LOOP_RUN_KIND } from "@/domain/loops/kinds";
 import { PROJECT_KIND, RUN_SUMMARY, TRACE_QUEUE } from "@/domain/cloud/kinds";
 import { workflowEvent } from "@/domain/cloud/events";
 import { admetosBusConfig } from "@/lib/admetos/bus";
@@ -17,7 +19,7 @@ import { runAgent, runCorrection } from "./correction";
 import type { Actor, CurrentStep, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 import { createUsageService, type UsageReporter } from "@/domain/usage/service";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
-import { namedVersionFor, snapshotVersionId } from "./version";
+import { canonicalJson, namedVersionFor, snapshotVersionId } from "./version";
 
 export const RUN_KIND = "workflow_run";
 export const RUN_START_KEY_KIND = "run_start_key";
@@ -64,6 +66,13 @@ export function runSummaryRow(run: WorkflowRun, at: string) {
     data: { ...safe, startedBy: { type: run.startedBy.type, id: run.startedBy.id },
       rev: run.rev ?? 0, costMicros: run.costMicros ?? 0, updatedAt: at, projectId: run.project?.id } };
 }
+function loopSummary(run: WorkflowRun) {
+  if (!run.loopId || !run.loopVersionId) return [];
+  return [{ kind: LOOP_RUN_KIND, id: run.id, workspaceId: run.workspaceId, refId: run.loopVersionId,
+    data: { id: run.id, loop: run.loopId, version: run.loopVersionId, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
+      steps: run.steps.filter((s) => s.completedAt).length, costMicros: run.costMicros ?? 0, trigger: run.trigger } }];
+}
+export type LoopExecution = ReturnType<typeof loopSummary>[number]["data"];
 export type LiveRun = ReturnType<typeof runSummaryRow>["data"];
 
 function actorFor(ctx: AppContext, label?: string): Actor {
@@ -99,12 +108,12 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
    * only if the run's rev is still `before.rev`; returns false when another
    * write got there first, so the caller re-reads and decides again.
    */
-  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = [], admetos: RecordChange[] = []) {
+  async function commitRun(before: WorkflowRun | null, after: WorkflowRun, events: Array<Omit<RunEvent, "seq" | "runId">>, extra: Parameters<typeof repos.documents.commit>[0]["inserts"] = [], admetos: RecordChange[] = [], initialGuard?: { kind: string; id: string; expectedRev: number }) {
     const baseRev = before ? (before.rev ?? 0) : -1;
     const startSeq = Math.max(baseRev, 0);
     const journal = events.map((e, i) => ({ ...e, runId: after.id, seq: startSeq + i + 1 }) as RunEvent);
     const saved: WorkflowRun = { ...after, rev: startSeq + journal.length };
-    let guard;
+    let guard = initialGuard;
     if (before?.project && events.some((e) => e.type === "step.completed" || e.type === "approval.decided")) {
       const parent = await repos.documents.get<Project>(PROJECT_KIND, before.project.id);
       if (!parent || parent.workspaceId !== before.workspaceId || parent.data.state !== "running" ||
@@ -122,7 +131,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
     const res = await repos.documents.commit<WorkflowRun>({
       ...(guard ? { guard } : {}),
       put: { kind: RUN_KIND, id: saved.id, workspaceId: saved.workspaceId, refId: saved.systemId, data: saved, expectedRev: baseRev },
-      inserts: [...trace, runSummaryRow(saved, journal.at(-1)?.at ?? saved.startedAt), ...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])],
+      inserts: [...trace, ...loopSummary(saved), runSummaryRow(saved, journal.at(-1)?.at ?? saved.startedAt), ...journal.map((e) => ({ kind: RUN_EVENT_KIND, id: eventId(saved.id, e.seq), workspaceId: saved.workspaceId, refId: saved.id, data: e })), ...(extra ?? [])],
       ...(outbound.length ? { events: outbound } : {})
     });
     if (res.ok && outbound.length) void drainSoon();
@@ -246,7 +255,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       ctx: AppContext,
       input: {
         systemId: string; trigger: WorkflowRun["trigger"]; input?: unknown; startNodeId?: string; actorLabel?: string; idempotencyKey?: string;
-        pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string };
+        pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string; headRev: number; rails?: WorkflowRun["loopRails"] };
         /** Only a project coordinator can create a child. Its single commit owns both journals. */
         linked?: {
           snapshot: WorkflowSnapshot; versionId: string; project: NonNullable<WorkflowRun["project"]>;
@@ -255,12 +264,23 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       }
     ): Promise<WorkflowRun> {
       const key = input.idempotencyKey?.trim().slice(0, 200);
+      const loopGuard = input.pinned ? { kind: LOOP_KIND, id: input.pinned.loopId, expectedRev: input.pinned.headRev } : undefined;
       const keyId = key ? `${ctx.workspaceId}:${key}` : undefined;
+      const replay = async (runId: string) => {
+        const previous = await load(ctx, runId);
+        if (previous.loopId !== input.pinned?.loopId || previous.loopVersionId !== input.pinned?.loopVersionId) {
+          throw new RunError("idempotency_conflict", "The start key is bound to a different loop or version.");
+        }
+        if (input.pinned && canonicalJson(previous.input ?? null) !== canonicalJson(input.input ?? null)) {
+          throw new RunError("idempotency_conflict", "This loop start key was used with different input.");
+        }
+        return previous;
+      };
       if (keyId) {
         const seen = await repos.documents.get<{ runId: string }>(RUN_START_KEY_KIND, keyId);
         if (seen && seen.workspaceId === ctx.workspaceId) {
           if (seen.refId !== input.systemId) throw new RunError("idempotency_conflict", "This key belongs to another workflow.");
-          return load(ctx, seen.data.runId);
+          return replay(seen.data.runId);
         }
       }
       const current = await this.snapshot(input.systemId);
@@ -269,7 +289,8 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       if (frozen.workspaceId !== ctx.workspaceId) throw new RunError("system_not_found", "System not found.");
       const live = await switches.forWorkflow(ctx.workspaceId, input.systemId);
       const active = (await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: input.systemId })).filter((d) => d.workspaceId === ctx.workspaceId && !isTerminal(d.data)).length;
-      const gate = gateStart({ systemId: input.systemId, snapshot: frozen.snapshot, switches: live, activeRuns: active });
+      const limits = effectiveRails(frozen.snapshot.rails, input.pinned?.rails);
+      const gate = gateStart({ systemId: input.systemId, snapshot: { ...frozen.snapshot, rails: limits }, switches: live, activeRuns: active });
       if (!gate.allow) throw new RunError(gate.code, gate.message);
       const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
       if (!quota.allowed) throw new RunError("quota_exceeded", quota.reason ?? "Run quota reached.");
@@ -283,6 +304,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         input: input.input,
         versionId: frozen.versionId,
         versionName: frozen.versionName,
+        ...(input.pinned?.rails ? { loopRails: input.pinned.rails } : {}),
         ...(input.pinned ? { loopId: input.pinned.loopId, loopVersionId: input.pinned.loopVersionId } : {}),
         ...(input.linked ? { project: input.linked.project } : {}),
         startNodeId: findStartNode(frozen.snapshot, input.startNodeId)
@@ -299,23 +321,24 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         // The key document is the commit target: if another start with this key landed first, ours writes nothing.
         const journal: RunEvent = { ...startedEvent, runId: run.id, seq: 1 };
         const res = await repos.documents.commit({
+          ...(loopGuard ? { guard: loopGuard } : {}),
           ...(admetosBusConfig() ? { events: [workflowEvent({ ...run, rev: 1 }, Date.parse(at))] } : {}),
           put: { kind: RUN_START_KEY_KIND, id: keyId, workspaceId: ctx.workspaceId, refId: input.systemId, data: { runId: run.id }, expectedRev: -1 },
           inserts: [
-            runSummaryRow({ ...run, rev: 1 }, at),
+            ...loopSummary(run), runSummaryRow({ ...run, rev: 1 }, at),
             { kind: RUN_KIND, id: run.id, workspaceId: ctx.workspaceId, refId: run.systemId, data: { ...run, rev: 1 } },
             { kind: RUN_EVENT_KIND, id: eventId(run.id, 1), workspaceId: ctx.workspaceId, refId: run.id, data: journal }
           ]
         });
         if (!res.ok) {
           const seen = await repos.documents.get<{ runId: string }>(RUN_START_KEY_KIND, keyId);
-          if (seen && seen.workspaceId === ctx.workspaceId && seen.refId === input.systemId) return load(ctx, seen.data.runId);
+          if (seen && seen.workspaceId === ctx.workspaceId && seen.refId === input.systemId) return replay(seen.data.runId);
           throw new RunError("conflict", "Another start with this key is in progress. Try again.");
         }
         saved = { ...run, rev: 1 };
       } else {
-        saved = await commitRun(null, run, [startedEvent]);
-        if (!saved) throw new RunError("conflict", "That run id is already taken. Try again.");
+        saved = await commitRun(null, run, [startedEvent], [], [], loopGuard);
+        if (!saved) throw new RunError("conflict", loopGuard ? "The loop changed before dispatch. Refresh and retry." : "That run id is already taken. Try again.");
       }
       if (keyId || input.linked) void drainSoon();
       await usage.record(ctx.workspaceId, "run_started", { systemId: saved.systemId, runId: saved.id, actorType: ctx.actorType, id: `start_${saved.id}` });

@@ -1,5 +1,7 @@
 "use client";
 
+import { useVersionFields } from "@/components/loops/version-fields";
+
 import { Select } from "@/components/ui/select";
 import { Input, Textarea } from "@/components/ui/input";
 import { useState } from "react";
@@ -71,9 +73,7 @@ function Loops({ data, skills, refresh }: { data: Overview; skills: Skills; refr
   const [workflow, setWorkflow] = useState(data.workflows[0]?.id ?? "");
   const [name, setName] = useState("");
   const [objective, setObjective] = useState("");
-  const [autonomy, setAutonomy] = useState("propose");
-  const [skill, setSkill] = useState("");
-  const [extra, setExtra] = useState("");
+  const versionFields = useVersionFields(skills);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -81,14 +81,13 @@ function Loops({ data, skills, refresh }: { data: Overview; skills: Skills; refr
     if (busy) return;
     setBusy(true); setError("");
     try {
-      const measures = extra.trim() ? JSON.parse(extra) : [];
-      const version = { objective, autonomy, triggers: [{ type: "manual" }], measures, skills: skill ? [skill] : [] };
+      const version = versionFields.read(objective);
       const result = await callApi<{ loop: { id: string } }>("/api/loops", { method: "POST", body: { version, name, systemId: workflow } });
       if (!result.ok) return setError(result.message);
       refresh();
       go("/loops/" + result.data.loop.id);
-    } catch {
-      setError("Provide measures as a JSON list.");
+    } catch (e) {
+      setError(e instanceof SyntaxError ? "Check the JSON in measures and limits." : e instanceof Error ? e.message : "Check the version details.");
     } finally { setBusy(false); }
   }
 
@@ -106,21 +105,10 @@ function Loops({ data, skills, refresh }: { data: Overview; skills: Skills; refr
         options={data.workflows.map((w) => ({ value: w.id, label: w.name }))} /></InputGroup>
       <InputGroup label="Loop name"><Input density="compact" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} /></InputGroup>
       <InputGroup label="Objective"><Textarea density="compact" value={objective} rows={3} maxLength={500} onChange={(e) => setObjective(e.target.value)} /></InputGroup>
-      <InputGroup label="Autonomy"><Select size="sm" aria-label="Autonomy" value={autonomy} onValueChange={(choice) => setAutonomy(choice)}
-        options={[
-          { value: "propose", label: "Propose changes" },
-          { value: "act_with_approval", label: "Act with approval" }
-        ]} /></InputGroup>
-      <InputGroup label="Skill"><Select size="sm" aria-label="Skill" value={skill} onValueChange={(choice) => setSkill(choice)}
-        options={[{ value: "", label: "No specific skill" }, ...skills.map((s) => ({ value: s.name, label: s.name }))]} /></InputGroup>
-      <details><summary className="cursor-pointer">Measures</summary>
-        <InputGroup label="Measure definitions (JSON)" description="Optional. Save up to five targets for later grading.">
-          <Textarea density="compact" rows={6} value={extra} onChange={(e) => setExtra(e.target.value)} placeholder={'[{"id":"quality","label":"Quality","source":{"tool":"get_score","path":"score","args":{}},"direction":"up","horizon":"P7D"}]'} />
-        </InputGroup>
-      </details>
+      {versionFields.fields}
       <Notice>{error}</Notice>
       <Action primary disabled={!workflow || !name.trim() || !objective.trim() || busy} onClick={create}>Save draft loop</Action>
-      <small>Runs start manually after an owner or admin activates the pinned version.</small>
+      <small>A person must activate this version before it can run.</small>
     </div>}
   </div>;
 }

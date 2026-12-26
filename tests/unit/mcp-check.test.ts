@@ -93,6 +93,7 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
         validate_workflow: { systemId: w.systemId },
         get_skill: { name: "walk-a-run" },
         get_loop: { loopId },
+        measure_loop: { loopId },
         get_observed_map: { systemId: w.systemId },
         get_replay: { replayId },
         get_model: { modelId },

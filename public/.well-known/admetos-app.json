@@ -294,6 +294,10 @@
         "effect": "read"
       },
       {
+        "name": "measure_loop",
+        "effect": "read"
+      },
+      {
         "name": "create_loop",
         "effect": "write"
       },

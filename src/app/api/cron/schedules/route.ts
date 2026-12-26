@@ -1,3 +1,4 @@
+import { dispatchLoops } from "@/domain/loops/timers";
 import { NextResponse } from "next/server";
 import { createWorkflowServices } from "@/domain/workflow";
 import { triggerContext } from "@/lib/api/trigger-context";
@@ -29,7 +30,8 @@ async function handle(request: Request) {
       results.push({ systemId: item.systemId, scheduleId: item.schedule.id, error: (error as Error).message });
     }
   }
-  return NextResponse.json({ ok: true, data: { fired: results.length, results } });
+  const loops = await dispatchLoops(repositories, workflow.loops);
+  return NextResponse.json({ ok: true, data: { fired: results.length, results, loops } });
 }
 
 export const GET = handle;

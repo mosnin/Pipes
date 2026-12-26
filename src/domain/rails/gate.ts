@@ -1,3 +1,4 @@
+import { effectiveRails } from "@/domain/rails/effective";
 /**
  * The gate: one pure function per action that decides, from the run, its
  * frozen rails and live facts, whether the action may happen. Nothing here
@@ -43,7 +44,7 @@ export function gateComplete(run: WorkflowRun, input: CompleteInput, switches: K
   if (off) return { allow: false, code: "kill_switch", message: switchMessage(off) };
   if (isTerminal(run) || !run.currentNodeId) return { allow: true, value: input }; // the engine explains it
   const spec = run.snapshot.steps[run.currentNodeId]?.rails;
-  const budgets = run.snapshot.rails?.budgets;
+  const budgets = effectiveRails(run.snapshot.rails, run.loopRails)?.budgets;
   const outcome = input.outcome?.trim() || "success";
 
   if (spec?.allowedOutcomes?.length) {
@@ -79,7 +80,7 @@ export function gateComplete(run: WorkflowRun, input: CompleteInput, switches: K
 
 /** After a completion: did the run go over its step budget? Then it fails instead. */
 export function enforceStepBudget(run: WorkflowRun, at: string): WorkflowRun {
-  const max = run.snapshot.rails?.budgets?.maxSteps;
+  const max = effectiveRails(run.snapshot.rails, run.loopRails)?.budgets?.maxSteps;
   if (max === undefined || isTerminal(run)) return run;
   const done = run.steps.filter((s) => s.completedAt).length;
   if (done < max) return run;

@@ -27,7 +27,7 @@ export type LoopMeasure = {
   id: string;
   label: string;
   unit?: string;
-  /** A gateway tool with effect `read`; `path` picks one number from its result. Not read yet. */
+  /** A read source. Only built-in loop metrics resolve automatically. */
   source: { tool: string; args: Record<string, unknown>; path: string };
   direction: MeasureDirection;
   target?: number;
@@ -66,6 +66,8 @@ export type Loop = {
   updatedAt: string;
   activatedBy?: Actor;
   activatedAt?: string;
+  /** Explicitly enabled by a manager for this activation. Older proposals are inert. */
+  schedulesEnabled?: boolean;
   /** Compare and set: a head write lands only if this has not moved. */
   rev: number;
 };
