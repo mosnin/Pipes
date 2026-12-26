@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
+import { evidence } from "@/domain/cloud/overview";
+import { OUTCOME_KIND } from "@/domain/cloud/kinds";
 import { evaluate } from "@/domain/cloud/evaluation";
 import { examples, linePlan, planOf, type PlanInput } from "@/domain/cloud/plan";
 import { createRunService } from "@/domain/runs/service";
@@ -231,5 +233,52 @@ describe("goal-directed composition", () => {
     expect(next.work?.inputs).toEqual([{ id: "scope", output: "scope-output" }]);
     expect(() => planOf({ ...plan, tasks: [{ id: "a", title: "A", waitOnly: ["b"] }] })).toThrow("barriers");
     await expect(versions.design(worker, { ...spec, depth: 4 })).rejects.toThrow();
+  });
+});
+
+describe("version outcomes", () => {
+  it("records one private human grade, excludes cancellations, freezes run time and limits analytics to this workspace", async () => {
+    const { jobs, publish, repos, tick, events } = world();
+    const v = await publish({ ...plan, tasks: [plan.tasks[0]], policy: { ...plan.policy, attempts: 2 } });
+    const read = () => evidence(repos, person, v.id);
+    const { id } = await jobs.start(worker, v.id, "Private subject", "one");
+    const grade = { op: "assess", outcome: "accepted", notes: "Private rationale" };
+    await expect(jobs.execute(person, id, grade, "before")).rejects.toMatchObject({ code: "conflict" });
+    expect((await read()).reliability).toBeNull();
+    await jobs.execute(worker, id, { op: "claim" }, "claim");
+    tick(101);
+    const report = { op: "report", taskId: "check", success: false, result: "Private output", costMicros: 15, attempt: 1 };
+    await jobs.execute(worker, id, report, "retry");
+    await jobs.execute(worker, id, { op: "claim" }, "again");
+    tick(83);
+    await jobs.execute(worker, id, { ...report, success: true, attempt: 2 }, "finish");
+    tick(999999);
+    await expect(jobs.execute(worker, id, grade, "bot")).rejects.toMatchObject({ code: "not_allowed" });
+    const race = await Promise.allSettled([jobs.execute(person, id, grade, "first"), jobs.execute(person, id, grade, "second")]);
+    expect(race.filter((r) => r.status === "fulfilled")).toHaveLength(1);
+    const canceled = await jobs.start(worker, v.id, "", "canceled");
+    await jobs.execute(person, canceled.id, { op: "cancel" }, "stop");
+    const summary = await read();
+    expect(summary).toMatchObject({ projects: 2, canceled: 1, completed: 1, failed: 0, reliability: { estimate: 1 }, meanCostMicros: 30,
+      p95Ms: 184, reviews: { graded: 1, accepted: 1, independent: 1, independentAcceptance: { estimate: 1 } },
+      tasks: [{ seen: 1, retried: 1, p50Ms: 184 }] });
+    expect(summary.forecast?.report).toBeTruthy();
+    expect(JSON.stringify([summary, events, await repos.documents.list(OUTCOME_KIND, { workspaceId: person.workspaceId })])).not.toMatch(/Private/);
+    expect(events.find((e) => e.data?.transition === "assessed")?.data).toMatchObject({ elapsedMs: 184, independent: true, outcome: "accepted" });
+    await expect(evidence(repos, { ...person, workspaceId: "different" }, v.id)).rejects.toMatchObject({ code: "not_found" });
+    await expect(evidence(repos, { ...worker, capabilities: ["systems:read"] }, v.id)).rejects.toMatchObject({ code: "not_allowed" });
+  });
+
+  it("does not represent team grades as independent or omit failed projects", async () => {
+    const { jobs, publish, repos } = world();
+    const v = await publish({ ...plan, tasks: [plan.tasks[0]], policy: { ...plan.policy, attempts: 1 } });
+    for (const success of [false, true]) {
+      const { id } = await jobs.start(person, v.id, "", String(success));
+      await jobs.execute(worker, id, { op: "claim" }, "claim");
+      await jobs.execute(worker, id, { op: "report", taskId: "check", attempt: 1, result: "Receipt", success, costMicros: 10 }, "done");
+      if (success) await jobs.execute(person, id, { op: "assess", outcome: "unsafe", notes: "Incorrect record." }, "review");
+    }
+    expect(await evidence(repos, worker, v.id)).toMatchObject({ projects: 2, failed: 1, reliability: { estimate: 0.5 }, costPerCompletionMicros: 20,
+      tasks: [{ seen: 2, failed: 1 }], reviews: { graded: 1, unsafe: 1, independent: 0, independentAcceptance: null } });
   });
 });

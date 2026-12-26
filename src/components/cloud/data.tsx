@@ -10,6 +10,7 @@ import type { PlanInput } from "@/domain/cloud/plan";
 import type { Goal, Study } from "@/domain/cloud/synthesis";
 import type { EvalOptions } from "@/domain/cloud/evaluation";
 import type { Command } from "@/domain/cloud/runtime";
+import type { Evidence } from "@/domain/cloud/evidence";
 import type { Overview } from "@/domain/cloud/overview";
 import { isCloudKey } from "@/components/shell/activity";
 import { useShell } from "@/components/shell/preferences";
@@ -66,7 +67,7 @@ export function CloudLink({ href, children, ...props }: ComponentProps<"a"> & { 
   return guest ? <a href={"#" + href} {...props}>{children}</a> : <Link href={href} prefetch={false} {...props}>{children}</Link>;
 }
 
-type Answers = { version: Version; report: Report; project: ProjectDetail; overview: Overview };
+type Answers = { evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
 export function useRecord<K extends keyof Answers>(kind: K, id = "") {
   const { guest, read } = useCloud();
   const url = kind === "overview" ? "/api/cloud" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;

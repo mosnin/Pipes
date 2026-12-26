@@ -1,6 +1,6 @@
 ---
 name: evaluate-a-system
-version: 1.0.0
+version: 1.1.0
 description: Compare scheduling policies on paired simulated cases, inspect regressions and verify a candidate with fresh samples.
 triggers:
   - evaluate reliability
@@ -9,6 +9,7 @@ tools:
   - get_system
   - evaluate_system
   - get_evaluation
+  - measure_system
   - refine_system
   - draft_system
   - get_observed_map
@@ -16,6 +17,7 @@ tools:
 capabilities:
   - systems:read
   - systems:write
+  - runs:read
 ---
 
 # Evaluate a system
@@ -31,6 +33,9 @@ You have a version and a measurable decision. Record the target, spend and deadl
 3. Compare control and candidate on paired held-out cases. Check lower95 against the target, pass3, regressions, cost per success and P95. Inspect examples first. Request full on `get_evaluation` for search history.
 4. If verdict is review and settings improved, use `refine_system` once. It drafts the policy and checks a fresh seed. Inspect the new control. Stop if it fails. Never repeat until a lucky seed passes.
 5. For structural changes use `draft_system` with parent. Fix the smallest cause and compare within budget. Use `get_observed_map` and `replay_workflow_version` for observed workflows and check actual outcomes separately.
+
+6. For a published version call `measure_system` once. Compare completion, percentiles and costs against that release’s forecast. The sample is at most 150 recently updated closed projects. Exclude cancellations, disclose unresolved reservations and check grade coverage. Flag unsafe outcomes immediately. Separate independent grades from team grades. Never infer acceptance from completion or from an ungraded project.
+7. Use the busiest failure and retry points to request small, targeted changes. Re-run held-out simulations, get human approval, then compare the new version on matched workloads. Avoid causal claims from unpaired production samples.
 
 ## Done when
 

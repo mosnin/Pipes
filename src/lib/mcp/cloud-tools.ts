@@ -4,7 +4,7 @@ import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@
 import { challenge } from "@/domain/cloud/synthesis";
 import { objectives } from "@/domain/cloud/evaluation";
 import { VERSION_SUMMARY, PROJECT_SUMMARY, REPORT_SUMMARY } from "@/domain/cloud/kinds";
-import { overview, queue, recent } from "@/domain/cloud/overview";
+import { overview, queue, recent, evidence } from "@/domain/cloud/overview";
 import { invalid, parse, policySchema } from "@/domain/cloud/plan";
 import { projects, type ProjectInfo } from "@/domain/cloud/projects";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
@@ -94,6 +94,11 @@ export const CLOUD_TOOLS: McpTool[] = [
     "systems:read", { report: id, full: z.boolean().optional() }, async ({ report, full }, { ctx, versions }) => {
       const result = await versions.report(ctx, report);
       return full ? result : scorecard(result);
+    }),
+  tool("measure_system", "Measure observed outcomes", "Completion, timing, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
+    "runs:read", { version, limit }, async ({ version, limit }, { ctx, repos }) => {
+      const { tasks, ...summary } = await evidence(repos, ctx, version);
+      return { ...summary, taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
   tool("refine_system", "Confirm a candidate", "Use a qualifying evaluation to draft the selected policy and test again on a fresh seed. A person publishes.",
     "systems:write", { report: id }, async ({ report }, { ctx, versions }) => {

@@ -6,7 +6,8 @@ import { RUN_KIND, runSummaryRow } from "@/domain/runs/service";
 import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
-import { EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { outcomeOf } from "./evidence";
+import { OUTCOME_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import { projectEvent, workflowEvent } from "./events";
 import { CLOUD_LIMITS, invalid, parse, type Plan } from "./plan";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
@@ -45,6 +46,7 @@ function summaries(ctx: AppContext, p: Project, plan: Plan) {
     ? [...new Set(plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining).map((t) => t.role))] : [];
   const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
   return [
+    ...(open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
     { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },

@@ -31,7 +31,8 @@ export function projectEvent(p: Project, plan: Plan, changes: Change[]): RecordC
     card: { is: "run", title: "System project", state: state(p.state) },
     links: [{ rel: "from", urn: objectUrn("blueprint", p.version) }],
     data: { status: p.state, revision: p.rev, transition: changes.at(-1)?.type ?? "started",
-      elapsedMs: p.updatedAt - p.createdAt, ...capacity(p, plan) }
+      elapsedMs: (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt, ...capacity(p, plan),
+      ...(p.assessment ? { outcome: p.assessment.outcome, independent: p.assessment.independent } : {}) }
   };
 }
 

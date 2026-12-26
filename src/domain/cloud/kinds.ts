@@ -11,3 +11,4 @@ export const EVENT_KIND = "cloud_transition";
 export const RECEIPT_KIND = "cloud_receipt";
 export const REVIEW_INDEX = "cloud_review_index";
 export const QUEUE_INDEX = "cloud_task_queue";
+export const OUTCOME_KIND = "cloud_project_outcome";

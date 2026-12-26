@@ -396,6 +396,10 @@
         "effect": "read"
       },
       {
+        "name": "measure_system",
+        "effect": "read"
+      },
+      {
         "name": "refine_system",
         "effect": "write"
       },

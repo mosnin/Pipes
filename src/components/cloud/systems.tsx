@@ -12,6 +12,7 @@ import { useAction, useCloud, useRecord } from "./data";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
+import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
 export function SystemsView() {
@@ -125,6 +126,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
+        {params.has("outcomes") && <Outcomes version={value} />}
+        {params.has("study") && value.study && <StructureStudy study={value.study} />}
         <PlanGraph plan={plan} selected={task} choose={choose} />
         <Section title="Evaluation history" actions={<CloudLink className="ref" href={"/evaluations?version=" + id}>Compare</CloudLink>}>
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :
@@ -133,7 +136,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
                 <td>{r.passed}/{r.trials}</td><td>{percent(r.lower)}</td><td><State value={r.lower >= plan.policy.target && r.passed ? "review" : "hold"} /></td></tr>)}</tbody>
             </table></div>}
         </Section>
-        {value.study && <StructureStudy study={value.study} />}
+        {value.state !== "draft" && !params.has("outcomes") && <Outcomes version={value} />}
+        {!params.has("study") && value.study && <StructureStudy study={value.study} />}
         {Object.keys(value.pins).length > 0 && <Section title="Pinned workflows">
           {Object.entries(value.pins).map(([key, hash]) => <div className="cloud-bar" key={key}>
             <CloudLink className="ref" href={"/systems/" + key}>{data.workflows.find((w) => w.id === key)?.name ?? key}</CloudLink>

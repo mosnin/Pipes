@@ -11,6 +11,7 @@ import type { Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
 import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
+import { Assessment } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, Filter, InputGroup, Jump, Loading, Measures, Modes, Notice, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
 
@@ -202,6 +203,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
         </Section>
       </div>
       <div className="cloud-panel">
+        <Assessment project={project} edit={edit} busy={!!busy} act={act} />
         <WorkPanel key={task.id + ":" + project.work[task.id].attempt + ":" + states[task.id]} data={data} task={task}
           state={states[task.id]} act={act} busy={!!busy} edit={edit} />
       </div>

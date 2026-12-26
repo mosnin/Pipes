@@ -1,4 +1,5 @@
 import type { RequestBody } from "@/components/cloud/data";
+import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
 import { compose } from "@/domain/cloud/synthesis";
@@ -181,6 +182,12 @@ export function createSample() {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
+      if (q.has("evidence")) {
+        const v = version(q.get("evidence")!);
+        const rows = newest(projects).filter((p) => p.version === v.id && !["running", "paused"].includes(p.state))
+          .sort((a, b) => b.updatedAt - a.updatedAt);
+        return measure(v, rows.slice(0, 150).map((p) => outcomeOf(p, v.plan)), v.evaluationId ? report(v.evaluationId) : undefined, rows.length > 150);
+      }
       if (q.has("project")) {
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;

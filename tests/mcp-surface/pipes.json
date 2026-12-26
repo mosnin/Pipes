@@ -105,6 +105,9 @@
     "list_workflows": {
       "readOnlyHint": true
     },
+    "measure_system": {
+      "readOnlyHint": true
+    },
     "project_queue": {
       "readOnlyHint": true
     },
@@ -1424,6 +1427,28 @@
         "type": "object"
       },
       "name": "list_workflows"
+    },
+    {
+      "description": "Completion, timing, cost, grade coverage and retry hotspots for the latest 150 closed projects of one version. Requires runs:read and systems:read. No prompts or outputs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 30,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "version": {
+            "pattern": "^bp_[0-9a-f]{32}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "type": "object"
+      },
+      "name": "measure_system"
     },
     {
       "description": "Oldest ready projects for an optional role and projects due for sync. Availability is rechecked on claim.",

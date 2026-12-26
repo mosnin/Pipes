@@ -12,6 +12,7 @@ export type WorkState = {
   result?: string;
   runId?: string;
   finishedAt?: number;
+  firstClaimedAt?: number;
 };
 
 export type Project = {
@@ -26,6 +27,11 @@ export type Project = {
   state: "running" | "paused" | "completed" | "failed" | "canceled";
   reason?: string;
   work: Record<string, WorkState>;
+  participants?: string[];
+  assessment?: {
+    outcome: "accepted" | "needs_changes" | "unsafe"; notes: string;
+    reviewer: string; independent: boolean; at: number; endedAt: number;
+  };
 };
 
 export type Identity = { id: string; type: "user" | "agent" };
@@ -43,6 +49,7 @@ export const commandSchema = z.discriminatedUnion("op", [
   z.strictObject({ op: z.literal("pause") }),
   z.strictObject({ op: z.literal("resume") }),
   z.strictObject({ op: z.literal("cancel"), reason: z.string().max(300).optional() }),
+  z.strictObject({ op: z.literal("assess"), outcome: z.enum(["accepted", "needs_changes", "unsafe"]), notes: z.string().trim().min(1).max(500) }),
   z.strictObject({ op: z.literal("sync") })
 ]);
 
@@ -52,7 +59,7 @@ export type Context = { actor: Identity; at: number; plan: Plan };
 
 export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context): Project {
   return {
-    ...input, name: plan.name, createdBy: actor.id, createdAt: at, updatedAt: at, rev: 0, state: "running",
+    ...input, name: plan.name, createdBy: actor.id, participants: actor.type === "user" ? [actor.id] : [], createdAt: at, updatedAt: at, rev: 0, state: "running",
     work: Object.fromEntries(plan.tasks.map((task) => [task.id, { phase: "pending", attempt: 0, charged: 0 }]))
   };
 }
@@ -165,7 +172,17 @@ export function finishChild(p: Project, task: Task, plan: Plan, at: number, run:
 
 /** Mutates only the caller's private copy. Publication requires the project revision to match. */
 export function transition(p: Project, cmd: Command, { actor, at, plan }: Context): Change {
+  if (cmd.op === "assess") {
+    human(actor);
+    if (p.state !== "completed" || p.assessment) conflict("Only a completed, ungraded project can receive an outcome.");
+    // Legacy projects lack complete participation history. Never attest to independence for them.
+    const independent = !!p.participants && !p.participants.includes(actor.id);
+    p.assessment = { outcome: cmd.outcome, notes: cmd.notes, reviewer: actor.id, independent, at, endedAt: p.updatedAt };
+    return { type: "assessed" };
+  }
   if (terminal(p)) conflict("This project has ended.");
+  if (actor.type === "user" && p.participants && !p.participants.includes(actor.id) &&
+    ["claim", "decide", "reconcile", "pause", "resume"].includes(cmd.op)) p.participants.push(actor.id);
   if (cmd.op === "sync") return { type: "sync" };
   if (cmd.op === "cancel") {
     human(actor);
@@ -191,6 +208,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     const item = p.work[task.id];
     item.phase = "leased";
     item.attempt++;
+    item.firstClaimedAt ??= at;
     item.holder = actor.type + ":" + actor.id;
     item.until = Math.min(at + cmd.leaseSeconds * 1000, p.createdAt + plan.policy.deadlineMs);
     delete item.result;

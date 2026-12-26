@@ -3,9 +3,22 @@ import { LOOP_KIND } from "@/domain/loops/service";
 import { RUN_KIND, runSummaryRow, type LiveRun } from "@/domain/runs/service";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
-import { authorize, type ReportInfo, type VersionInfo } from "./catalog";
-import { PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { measure, type Outcome } from "./evidence";
+import { authorize, read, type Version, type Report, type ReportInfo, type VersionInfo } from "./catalog";
+import { RELEASE_KIND, OUTCOME_KIND, EVAL_KIND, PROJECT_SUMMARY, REPORT_SUMMARY, RUN_SUMMARY, VERSION_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
 import type { ProjectInfo, QueueEntry, ReviewEntry } from "./projects";
+
+export async function evidence(repos: RepositorySet, ctx: AppContext, id: string) {
+  authorize(ctx);
+  authorize(ctx, "workflows.view", "runs:read");
+  const v = await read<Version>(repos, ctx, RELEASE_KIND, id);
+  const count = 150;
+  const [rows, forecast] = await Promise.all([
+    recent<Outcome>(repos, ctx, OUTCOME_KIND, count + 1, id),
+    v.evaluationId ? read<Report>(repos, ctx, EVAL_KIND, v.evaluationId) : undefined
+  ]);
+  return measure(v, rows.slice(0, count).map((r) => r.data), forecast, rows.length > count);
+}
 
 export async function recent<T>(repos: RepositorySet, ctx: AppContext, kind: string, limit: number, refId?: string, oldest = false) {
   const { documents } = repos;

@@ -83,6 +83,7 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
         get_system: { version: draft.id },
         get_project: { project: project.id },
         get_evaluation: { report: score.id },
+        measure_system: { version: draft.id },
         get_work_graph: { focus: "project:" + project.id },
         get_workflow: { systemId: w.systemId },
         get_current_step: { runId },

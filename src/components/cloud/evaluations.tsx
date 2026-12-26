@@ -1,5 +1,7 @@
 "use client";
 
+import { Outcomes } from "./outcomes";
+
 import { Select } from "@/components/ui/select";
 import { useState } from "react";
 import type { Report, Version } from "@/domain/cloud/catalog";
@@ -131,6 +133,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
             <div className="cloud-table"><table><thead><tr><th>Measure</th><th>This version</th><th>Candidate</th></tr></thead>
               <tbody>{comparison.map(([name, measure]) => <tr key={name}><td>{name}</td><td>{measure(r.control)}</td><td>{measure(r.candidate)}</td></tr>)}</tbody></table></div>
           </Section>
+          {version.state !== "draft" && <Outcomes version={version} />}
           <Section title="Paired outcomes"><Quiet>Pass rate change {difference(r.delta.estimate)}. The paired 95% interval spans {difference(r.delta.lower)} to {difference(r.delta.upper)}.
             {" "}{r.gains} gains and {r.regressions} regressions across the same inputs.</Quiet></Section>
           <Section title="Candidate under stress"><div className="cloud-table"><table><thead><tr><th>Conditions</th><th>Cases</th><th>Passes</th><th>Pass rate</th></tr></thead>
