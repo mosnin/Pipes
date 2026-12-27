@@ -1,6 +1,6 @@
 # Fabric1 · Systems cloud
 
-[Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [18 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
+[Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [19 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
@@ -159,7 +159,7 @@ Measured from serialized descriptors on the release branch including task decisi
 
 ## Evidence and release decisions
 
-- [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 60 components, 18 journeys and 25 operations. All 147 deliberate changes to the blueprint triggered a review. The [engineering record](ACTIVE.md) links the 41 product areas to their implementations and [test evidence](review/verification.json). Organization rollout is pending.
+- [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 63 components, 19 journeys and 27 operations. All 155 deliberate changes to the blueprint triggered a review. The [engineering record](ACTIVE.md) links the 43 product areas to their implementations and [test evidence](review/verification.json). Organization rollout is pending.
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Route limits](route-limits.md) compare initial and full exposure per path. The [Systems Pro cross-check](review/obligations.json) matched all 512 independently verified cases, including shared prerequisites and commitments that only exceed the limit together.

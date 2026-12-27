@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 6
+# Fabric1 · blueprint 7
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -560,6 +560,36 @@ flowchart TD
 
 **Admetos** · Installed application, exact tool and mandate when required → claim response in the assigned project. Return an authorization or capacity hold.
 
+## Find the smallest acceptable change among the ranked designs. · Reliability engineer
+
+**challenge** · One disturbance changes many internal states.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shock response"]
+  n0 --> n1
+  n2["Fabric1 · Resilience search"]
+  n1 --> n2
+  n3["Fabric1 · Regression proof"]
+  n2 --> n3
+  n4["Fabric1 · Experiment history"]
+  n3 --> n4
+  n5["Fabric1 · Independent experiment reviews"]
+  n4 --> n5
+  n5 --> q{"Does the final choice survive confirmation?"}
+  q -->|"Yes"| b0["Submit the evidence for separate review."]
+  q -->|"No"| b1["Hold the design and preserve the failed case."]
+~~~
+
+**Interruption** · The choice fails on a new case or the check is incomplete. Keep newly discovered failures. Reopen the pinned study, run every candidate on the same cases and reserve a fresh combination.
+
+**Proof** · Version, targets, test signs, rejected set, confirmation results and the exact finite proof.
+
+**Yes** · Independent combinations and numerical step checks agree. → Submit the evidence for separate review.
+
+**No** · The choice fails on a new case or the check is incomplete. → Hold the design and preserve the failed case.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -662,5 +692,20 @@ flowchart TD
   b -->|"Confirmed"| c["Access and delivery are independently verified."]
   b -->|"Interrupted"| d["A valid manifest coexists with an unconfigured service."]
   d --> e["Review identity, deployment flags, storage, grants and event receipts separately."]
+  e --> b
+~~~
+
+## A second operator reproduces a claim · Reviewer
+
+**repeat** · challenge, dispatch, rollout · 2 entries
+
+Reviewers need the exact inputs and the right instructions.
+
+~~~mermaid
+flowchart TD
+  a["A second operator reproduces a claim"] --> b{"Fabric1"}
+  b -->|"Confirmed"| c["The recorded cases, release and skill package can be identified."]
+  b -->|"Interrupted"| d["An omitted test or asset changes the review."]
+  d --> e["Rebuild from the named version and compare before repeating the test."]
   e --> b
 ~~~

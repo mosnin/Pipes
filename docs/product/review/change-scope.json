@@ -1,14 +1,15 @@
 {
   "base": "88f079db8059844064a5842f092f9744f1389d0e",
-  "head": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+  "head": "64f8257a7c27d0f9d93a00a50c7803e46668a987",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 659,
-  "direct": 63,
-  "supplemental": 596,
+  "files": 708,
+  "direct": 70,
+  "supplemental": 638,
   "withoutOutcome": [],
   "retest": [
+    "challenge",
     "compose",
     "delegate",
     "design_trade",
@@ -44,7 +45,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 58
+      "files": 60
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -53,7 +54,7 @@
         "compose",
         "govern"
       ],
-      "files": 85
+      "files": 86
     },
     "standing": {
       "review": "repeat work under triggers and stop authority",
@@ -71,7 +72,7 @@
         "respond",
         "share"
       ],
-      "files": 185
+      "files": 186
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -94,17 +95,19 @@
       "review": "reproduce alternative designs, state interlocks and resource limits",
       "journeys": [
         "modeling",
-        "design_trade"
+        "design_trade",
+        "challenge"
       ],
-      "files": 177
+      "files": 198
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
       "journeys": [
         "measure",
-        "tracking"
+        "tracking",
+        "challenge"
       ],
-      "files": 80
+      "files": 111
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -121,7 +124,7 @@
         "dispatch",
         "rollout"
       ],
-      "files": 63
+      "files": 136
     }
   },
   "directCitations": {
@@ -130,6 +133,9 @@
     ],
     "docs/product/review/measurement-projects.json": [
       "after/source/model_limit"
+    ],
+    "docs/product/review/resilience.json": [
+      "after/source/adverse_case"
     ],
     "kernels/resource/README.md": [
       "after/source/impl_resource_proof"
@@ -140,6 +146,9 @@
     "scripts/check-deployment.mjs": [
       "after/source/public_check",
       "after/support/trust"
+    ],
+    "scripts/server-package.ts": [
+      "after/support/repeat"
     ],
     "src/app/api/admin/release/route.ts": [
       "after/source/impl_operator"
@@ -283,6 +292,18 @@
     "src/domain/studio/release.ts": [
       "after/support/assurance"
     ],
+    "src/domain/studio/resilience/proof.ts": [
+      "after/source/impl_regression"
+    ],
+    "src/domain/studio/resilience/run.ts": [
+      "after/source/impl_resilience"
+    ],
+    "src/domain/studio/resilience/screen.ts": [
+      "after/support/repeat"
+    ],
+    "src/domain/studio/response/run.ts": [
+      "after/source/impl_transients"
+    ],
     "src/domain/studio/scenario.ts": [
       "after/source/impl_scenarios"
     ],
@@ -317,6 +338,9 @@
     ],
     "tests/unit/measurement-project.test.ts": [
       "after/source/nested_check"
+    ],
+    "tests/unit/server-package.test.ts": [
+      "after/source/trace_scope"
     ],
     "workers/fleet/index.ts": [
       "after/source/impl_edge"
@@ -421,76 +445,136 @@
       "M",
       "client"
     ],
+    "docs/product/ACTIVE.md": [
+      "A",
+      "delivery"
+    ],
     "docs/product/README.md": [
       "A",
       "delivery"
     ],
     "docs/product/architectures.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/audit.md": [
       "A",
       "operations",
-      "settings"
+      "settings",
+      "delivery"
+    ],
+    "docs/product/blueprint-audit.json": [
+      "M",
+      "operations",
+      "delivery"
+    ],
+    "docs/product/blueprint.json": [
+      "M",
+      "delivery"
     ],
     "docs/product/calibration.md": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/capacity.md": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/current.json": [
+      "A",
+      "delivery"
     ],
     "docs/product/cutover.md": [
       "A",
-      "settings"
+      "settings",
+      "delivery"
     ],
     "docs/product/decisions.md": [
       "A",
       "editor",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/design-validation.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/directory.md": [
       "A",
-      "operations"
+      "operations",
+      "delivery"
     ],
     "docs/product/dispatch.md": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
     ],
     "docs/product/evidence.md": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/field-rules.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
+    ],
+    "docs/product/inventory.json": [
+      "M",
+      "delivery"
+    ],
+    "docs/product/journeys.md": [
+      "M",
+      "delivery"
     ],
     "docs/product/measurement-projects.md": [
       "A",
       "dispatch",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/monitoring.md": [
       "A",
-      "operations"
+      "operations",
+      "delivery"
     ],
     "docs/product/nested-execution.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/procedures.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
+    ],
+    "docs/product/product.json": [
+      "A",
+      "delivery"
     ],
     "docs/product/reliability.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
+    ],
+    "docs/product/resilience.md": [
+      "A",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/review/2026-12-27/decisions.md": [
+      "A",
+      "editor",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/review/2026-12-27/release.json": [
+      "A",
+      "delivery"
     ],
     "docs/product/review/agent-result.json": [
       "A",
@@ -504,41 +588,54 @@
     ],
     "docs/product/review/architectures.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/calibration.json": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/capacity-calendar.json": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
     ],
     "docs/product/review/capacity-result.json": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
     ],
     "docs/product/review/capacity.json": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/review/change-scope.json": [
+      "A",
+      "delivery"
     ],
     "docs/product/review/decisions.json": [
       "A",
       "editor",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/diagnostic.json": [
       "A",
       "model",
-      "settings"
+      "settings",
+      "delivery"
     ],
     "docs/product/review/dynamics.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/failure-sets.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/framework.json": [
       "A",
@@ -546,119 +643,165 @@
     ],
     "docs/product/review/hierarchy.json": [
       "A",
-      "dispatch"
+      "dispatch",
+      "delivery"
     ],
     "docs/product/review/measurement-projects.json": [
       "A",
       "dispatch",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/obligations.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/observation-worker.json": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/regenerative.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/reserve-1.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/reserve-2.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/reserve-result-1.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/reserve-result-2.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
+    ],
+    "docs/product/review/resilience.json": [
+      "A",
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/resolution.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
+    ],
+    "docs/product/review/response.json": [
+      "A",
+      "evidence",
+      "delivery"
     ],
     "docs/product/review/scenarios.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/simulation-times.json": [
       "A",
       "editor",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/standby.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/state-machines.json": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/review/thresholds.json": [
       "A",
-      "change"
+      "change",
+      "delivery"
+    ],
+    "docs/product/review/verification.json": [
+      "A",
+      "delivery"
     ],
     "docs/product/review/vote-study.json": [
       "A",
       "change",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/route-limits.md": [
       "A",
       "change",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/routing.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
     ],
     "docs/product/scenarios.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/schedule-replay.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
     ],
     "docs/product/state-machines.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/studio.md": [
       "A",
-      "model"
+      "model",
+      "delivery"
     ],
     "docs/product/study-history.md": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/study-review.md": [
       "A",
-      "evidence"
+      "evidence",
+      "delivery"
     ],
     "docs/product/system-files.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
     ],
     "docs/product/test-access.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
     ],
     "docs/product/thresholds.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
+    ],
+    "docs/product/transients.md": [
+      "A",
+      "delivery"
     ],
     "docs/product/voting.md": [
       "A",
-      "change"
+      "change",
+      "delivery"
     ],
     "docs/rbac.md": [
       "M",
@@ -770,6 +913,10 @@
       "A",
       "evidence"
     ],
+    "scripts/check-package.mjs": [
+      "A",
+      "delivery"
+    ],
     "scripts/diagnose-regenerative.mjs": [
       "A",
       "model"
@@ -782,6 +929,10 @@
       "A",
       "delivery"
     ],
+    "scripts/record-product.py": [
+      "A",
+      "delivery"
+    ],
     "scripts/replay-thresholds.mjs": [
       "A",
       "change"
@@ -789,6 +940,18 @@
     "scripts/replay-votes.mjs": [
       "A",
       "change"
+    ],
+    "scripts/resilience-oracle.py": [
+      "A",
+      "evidence"
+    ],
+    "scripts/response-oracle.py": [
+      "A",
+      "evidence"
+    ],
+    "scripts/server-package.ts": [
+      "A",
+      "delivery"
     ],
     "scripts/study-capacity.mjs": [
       "A",
@@ -836,9 +999,17 @@
       "A",
       "model"
     ],
+    "scripts/verify-resilience.mjs": [
+      "A",
+      "evidence"
+    ],
     "scripts/verify-resolution.mjs": [
       "A",
       "model"
+    ],
+    "scripts/verify-response.mjs": [
+      "A",
+      "evidence"
     ],
     "scripts/verify-scenarios.mjs": [
       "A",
@@ -1716,6 +1887,46 @@
       "A",
       "model"
     ],
+    "src/components/studio/resilience-chart.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/resilience-setup.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/resilience.css": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/resilience.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/response-charts.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/response-setup.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/response.css": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/response.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
     "src/components/studio/scenario-chart.tsx": [
       "A",
       "model"
@@ -2319,6 +2530,10 @@
       "A",
       "model"
     ],
+    "src/domain/studio/examples/supply.ts": [
+      "A",
+      "model"
+    ],
     "src/domain/studio/examples/water.ts": [
       "A",
       "model"
@@ -2386,9 +2601,59 @@
       "A",
       "model"
     ],
+    "src/domain/studio/resilience/proof.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/resilience/run.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/resilience/screen.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/resilience/seed.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/resilience/spec.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
     "src/domain/studio/resolution.ts": [
       "A",
       "model"
+    ],
+    "src/domain/studio/response/agent.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/response/linear.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/response/record.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/response/run.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/response/spec.ts": [
+      "A",
+      "model",
+      "evidence"
     ],
     "src/domain/studio/routing.ts": [
       "A",
@@ -2702,6 +2967,10 @@
       "client",
       "model"
     ],
+    "src/skills/challenge-designs/SKILL.md": [
+      "A",
+      "client"
+    ],
     "src/skills/check-project-limits/SKILL.md": [
       "A",
       "client",
@@ -2736,6 +3005,11 @@
       "change"
     ],
     "src/skills/fit-a-model/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/measure-transients/SKILL.md": [
       "A",
       "client",
       "evidence"
@@ -2878,6 +3152,14 @@
     "tests/e2e/reliability.spec.ts": [
       "A",
       "model"
+    ],
+    "tests/e2e/resilience.spec.ts": [
+      "A",
+      "evidence"
+    ],
+    "tests/e2e/response.spec.ts": [
+      "A",
+      "evidence"
     ],
     "tests/e2e/route-votes.spec.ts": [
       "A",
@@ -3140,6 +3422,10 @@
       "operations",
       "dispatch"
     ],
+    "tests/unit/release-map.test.ts": [
+      "A",
+      "delivery"
+    ],
     "tests/unit/route-votes.test.ts": [
       "A",
       "change"
@@ -3151,6 +3437,10 @@
     "tests/unit/schedule-replay.test.ts": [
       "A",
       "change"
+    ],
+    "tests/unit/server-package.test.ts": [
+      "A",
+      "delivery"
     ],
     "tests/unit/study-review.test.ts": [
       "A",
@@ -3184,6 +3474,16 @@
     "tests/unit/system-studio-reliability.test.ts": [
       "A",
       "model"
+    ],
+    "tests/unit/system-studio-resilience.test.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "tests/unit/system-studio-response.test.ts": [
+      "A",
+      "model",
+      "evidence"
     ],
     "tests/unit/system-studio-service.test.ts": [
       "A",

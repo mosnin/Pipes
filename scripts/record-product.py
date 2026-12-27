@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
 BASE = "88f079db8059844064a5842f092f9744f1389d0e"
-REV = "8ade1e9000719fb7e0971b7857d8b927fa850053"
+REV = "64f8257a7c27d0f9d93a00a50c7803e46668a987"
 DATE = "2026-12-27"
 OWNER = "mosnin/Pipes"
 
@@ -395,6 +395,42 @@ def connected():
              ("sign_history", "Audit", "src/lib/audit/signing.ts", "Sign redacted activity", "key required")])
 
 
+def challenges():
+    revise("A design that clears named cases can still amplify an unexpected combination of changes.",
+           "Nested response studies and the production package review at " + REV,
+           "Trace a new failure through design selection, a separate confirmation and an exact regression check.",
+           "Reproduce the failing shock, verify minimality and compare isolated skill files to the source package.")
+    area("transients", "src/domain/studio/response/run.ts", "studio",
+         "Test both signs of a disturbance in physical units.", "A small observed response can conceal a large internal excursion.")
+    area("resilience", "src/domain/studio/resilience/run.ts", "transients experiments",
+         "Repeat selection on the same expanded cases for every design.", "Keep a failure on a reserved case separate from tuning.")
+    part("regression", "Regression proof", "Evidence", "specialist",
+         "Reproduce all known rejections with the fewest tested cases.", "The kernel checks the selected cover and all smaller subsets.",
+         "A screen cannot replace independent tests or prove a physical model.", "src/domain/studio/resilience/proof.ts", "resilience")
+    fact("adverse_case", "docs/product/review/resilience.json",
+         "A joint shock takes the chosen design past its distance limit. A new choice passes the reported reserved cases.",
+         challenged="impl_resilience", test="Verify the rejected set, fresh cases and physical trajectories independently.",
+         consequence="Return an inconclusive result if a disturbance was already used to select a design.")
+    board["nodes"]["resilience"]["facts"].append("adverse_case")
+    fact("trace_scope", "tests/unit/server-package.test.ts",
+         "A development server can serve local files missing from a production trace.",
+         challenged="impl_skills", test="Compare the traced package against the complete skill catalog and permitted asset list.",
+         consequence="Hold distribution on an omitted skill, a private file or an unexpected bulk asset.")
+    board["nodes"]["skills"]["facts"].append("trace_scope")
+    journey("challenge", "Reliability engineer", "One disturbance changes many internal states.",
+            "Find the smallest acceptable change among the ranked designs.", "studio transients resilience regression study_history study_review",
+            "Version, targets, test signs, rejected set, confirmation results and the exact finite proof.", "Keep newly discovered failures.",
+            "Reopen the pinned study, run every candidate on the same cases and reserve a fresh combination.", "Does the final choice survive confirmation?",
+            "Independent combinations and numerical step checks agree.", "Submit the evidence for separate review.",
+            "The choice fails on a new case or the check is incomplete.", "Hold the design and preserve the failed case.")
+    support("repeat", "Reviewer", "Fabric1", "A second operator reproduces a claim",
+            "The recorded cases, release and skill package can be identified.", "An omitted test or asset changes the review.",
+            "Rebuild from the named version and compare before repeating the test.",
+            "Reviewers need the exact inputs and the right instructions.", "challenge dispatch rollout", "resilience regression skills",
+            [("cover_case", "Studies", "src/domain/studio/resilience/screen.ts", "Select the smallest rejection screen", "finite cases"),
+             ("trace_package", "Release", "scripts/server-package.ts", "Check every server file trace and bundled skill", "local build")])
+
+
 def product(name, rec, *, baseline=False):
     """Create a comparison view, marked retrospective for the older record."""
     c = rec["current"]
@@ -472,6 +508,7 @@ def records():
     platform()
     models()
     connected()
+    challenges()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -507,14 +544,14 @@ CHECKS = {
                  r"(^convex/|workers/fleet|/lib/(convex|repositories)|/projects/|/agents/|capacity|fleet-|/dispatch|/work-|project|cloud-(load|convex|hierarchy|envelope)|/convex-world|/limits|hierarchy|/answer|/combine|/system-levels|/composition|/envelope|/agency)"),
     "change": ("routing_review interchange", "verify routes, approvals, score and fresh cases on a reviewed change",
                r"((rule|replay|route|routing|vote|score|voting|benchmark|evaluat|test-access|threshold|answer|exchange|procedur|/tests|/testing|/handoff|poggle|/system-files|schedule-replay|system-limits|/shadow|/priorit|/learning|/import|/paired-study))"),
-    "model": ("modeling design_trade", "reproduce alternative designs, state interlocks and resource limits",
+    "model": ("modeling design_trade challenge", "reproduce alternative designs, state interlocks and resource limits",
               r"(^kernels/|studio|state(s|-)|dynamics|regenerative|standby|architectur|scenario|reliability|reserve-|resolution|obligation|simulation|nested-|failure-|/model|/route-limits|/diagnostic|design-validation|system-hierarchy)"),
-    "evidence": ("measure tracking", "replay studies and inspect withheld or rejected evidence",
-                 r"(measurement|observation|experiment|study|calibration|evidence|/decision|verify-decisions|mlflow|/review-origin|/trial|/paired-|/commission|/fit-a-model|/verify-a-design)"),
+    "evidence": ("measure tracking challenge", "replay studies and inspect withheld or rejected evidence",
+                 r"(resilience|response|measure-transients|measurement|observation|experiment|study|calibration|evidence|/decision|verify-decisions|mlflow|/review-origin|/trial|/paired-|/commission|/fit-a-model|/verify-a-design)"),
     "settings": ("govern rollout", "preferences, account policy, usage and administrative readiness",
                  r"(/settings|/billing|/usage|rbac|/operator|/configuration|/cutover|/local_development|/audit|install|\.env\.example|app/api/admin|diagnostic|/feedback|/person-|/swr|/admin/|/governance|trust)"),
     "delivery": ("first_run dispatch rollout", "isolated sample, client packaging, shell, build data and publication",
-                 r"(^\.|^README|^package|^next\.config|^jiggicons|^lint/|^public/|/interface-paths|/preview|/sample-workspace|/guest-cloud|/sync-jiggicons|/export-preview|/fabric\.css|/globals\.css|/systems\.css|/layout\.|/components/(AppShell|Providers|ui/)|/sounds\.|/framework|/agent-|/README|/docs/)")
+                 r"(^\.|^README|^package|server-package|check-package|release-map|record-product|docs/product/|^next\.config|^jiggicons|^lint/|^public/|/interface-paths|/preview|/sample-workspace|/guest-cloud|/sync-jiggicons|/export-preview|/fabric\.css|/globals\.css|/systems\.css|/layout\.|/components/(AppShell|Providers|ui/)|/sounds\.|/framework|/agent-|/README|/docs/)")
 }
 
 
@@ -554,6 +591,7 @@ TESTS = {
     "routing": "routing route-votes", "rules": "field-rule threshold-study",
     "exchange": "system-exchange", "procedures": "procedures",
     "builder": "agent-builder cloud-projects", "studio": "system-studio",
+    "transients": "system-studio-response", "resilience": "system-studio-resilience",
     "states": "system-studio-states", "scenarios": "system-studio-hybrid",
     "reliability": "system-studio-reliability", "architecture": "system-studio-architecture",
     "decisions": "system-studio-decision", "measurement-projects": "measurement-project observation-worker cloud-load cloud-mcp",
@@ -567,7 +605,7 @@ TESTS = {
     "priorities": "schedule-replay", "outcomes": "cloud-projects answer-benchmark",
     "graph": "project-directory cloud-mcp", "study-history": "system-studio-service",
     "study-review": "study-review", "monitoring": "monitoring observability-trace",
-    "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit",
+    "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit server-package",
     "access": "connected-accounts admetos-members workspace-identity",
     "governance": "agent-grants audit-evidence governance-rules",
     "workspace": "workspace-identity governance-auth-settings",
@@ -634,8 +672,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "339c11331862db22d9d93f25ac1274617ee39326",
-            "docs": "81c2d89e0c0eb553cc62aaaf79c01ce0a3909186",
+    return {"source": REV, "review": DATE, "preview": "391889c495c27d6e3d1e8830178fbecc5f9660b1",
+            "docs": "b681e53d1cbfe084d8d41e74edf4ef0134e3f5bd",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "organization": {"status": "hold", "decision": "Owner decision pending",

@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 18 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 19 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
 
-**27 December 2026 · Revision 6.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/8ade1e9000719fb7e0971b7857d8b927fa850053), a released [sample build](https://github.com/mosnin/Pipes/tree/339c11331862db22d9d93f25ac1274617ee39326) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/81c2d89e0c0eb553cc62aaaf79c01ce0a3909186). Organization rollout remains on hold.
+**27 December 2026 · Revision 7.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/64f8257a7c27d0f9d93a00a50c7803e46668a987), a released [sample build](https://github.com/mosnin/Pipes/tree/391889c495c27d6e3d1e8830178fbecc5f9660b1) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/b681e53d1cbfe084d8d41e74edf4ef0134e3f5bd). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -51,15 +51,21 @@ The same component can appear at multiple levels. Definitions supply common beha
 3. In the sample, record 301.5 K for T1 and 4.2 for T2 in the displayed units. Inspect A4 and the returned finding. Repeat in a fresh project with 303 K at T1. The ledger must preserve the unexplained reading and stop.
 4. Change one assumption and make a new version. Return through the project to its pinned source and compare both versions. Keep model predictions, test observations and human decisions separate.
 
+## Challenge the replenishment network
+
+1. Open [Shock response](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=response). Follow a change across four sites. Inspect a signed replay before interpreting the local approximation.
+2. Compare the five candidates in [Resilience](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience). The first winner crosses the 2× distance limit under a new mix of disturbances. Check both signs for every candidate again.
+3. Freeze the new choice. Compare the original and selected systems under the reserved mix. The exact [regression check](resilience.md) concerns which known designs failed on this finite set. It cannot certify future behavior.
+
 ## Find evidence
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 41 areas, 68 tool names, 34 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 60 components along 18 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 85 facts and 25 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 659 paths from the prior review, including 63 with direct citations. The remainder have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,079 checks across 159 files with a disposable local provider. 44 browser cases each on the staged and public sample. Product Pro detected 147 deliberate map defects. Shared suites count once in the total. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 43 areas, 68 tool names, 36 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 63 components along 19 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 90 facts and 27 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 708 paths from the prior review, including 70 with direct citations. The remainder have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,119 checks across 163 files with a disposable local provider. 53 browser cases each on the staged and public sample. Product Pro detected 155 deliberate map defects. Shared suites count once in the total. |
 | Is the organization ready? | [Release manifest](review/2026-12-27/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic
