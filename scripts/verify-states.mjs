@@ -102,7 +102,20 @@ const goals=keys.flatMap(id=>["east."+id,"west."+id]);
 const multi=trackCycle(fleet,goals);
 const coordinated=progress(multi.a,explore(multi.a),multi.id);
 assert.equal(coordinated.status,"ready");
+const {proposeProgress}=load("@/domain/studio/progress-review");
+const grouped=trackCycle(fleet,["east","west"].flatMap(site=>keys.map(k=>site+"."+k)));
+function requested({a,id},required,source=fleet) {
+  const {review,contract}=proposeProgress(a,explore(a),id,"direct",source,required);
+  assert.equal(review.status,"ready");
+  assert.equal(contract.ok,true);
+  return review.next;
+}
+const both=["handover","west"];
+const gauge=proposeProgress(press,raw,"pair","direct",undefined,["two_pairs"]);
+assert.equal(gauge.contract.ok,true);
 const models=[
+  verify("fleet-grouped-shifts",requested(grouped,both)),verify("fleet-alternating-shifts",requested(multi,both)),
+  verify("fleet-reserved",requested(grouped,["reserve"])),verify("line-gauged",gauge.review.next),
   verify("lab",explore(lab)),verify("lab-tracked",tracked),verify("lab-rotating",balanced.next),
   verify("fleet",explore(fleet)),verify("fleet-coordinated",coordinated.next),
   verify("lab-terminal",finite(false)),verify("lab-missing",finite(true)),

@@ -98,7 +98,7 @@ export const platform: Capability[] = [
     description: "Guarantee repeated visits across nested state machines. Inspect return bounds, see where an external event can force a loop and test proposed controls under load.",
     boundary: "Finite states and fully observed events only. A bound counts events. Replay the scenario before saving. A model check does not certify equipment.",
     routes: [["Check returns", "/studio?view=states&panel=progress"], ["Paired press line", "/studio?example=line&view=states&panel=progress"], ["Review loop", "/studio?example=research&view=states&panel=progress"]],
-    sample: "/studio?example=line&view=states&panel=progress", next: ["states", "cycles", "scenarios", "timing", "studio", "experiments"],
+    sample: "/studio?example=line&view=states&panel=progress", next: ["states", "cycles", "requirements", "scenarios", "timing", "studio", "experiments"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["ensure-progress"]
   },
   {
@@ -106,15 +106,23 @@ export const platform: Capability[] = [
     description: "Coordinate teams, machines and nested systems that share resources. Track who is due. Trace each longest wait and compare orders under load.",
     boundary: "Each cycle tracks 2 to 16 positive conditions. Bounds count events. Local progress can fail in the parent. Check the composed model and replay planned commands.",
     routes: [["Two sites", "/studio?example=fleet&view=states&panel=progress"], ["Shared evaluation lab", "/studio?example=lab&view=states&panel=progress"], ["Grouped order", "/studio?example=fleet&view=states&panel=progress&cycle=all"]],
-    sample: "/studio?example=fleet&view=states&panel=progress", next: ["progress", "states", "scenarios", "timing", "fleet"],
+    sample: "/studio?example=fleet&view=states&panel=progress", next: ["requirements", "progress", "states", "scenarios", "timing", "fleet"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["coordinate-service"]
+  },
+  {
+    group: "Evidence", id: "requirements", title: "Required scenarios", guide: "requirements",
+    description: "Design controls from scheduled commands and sensor responses. Compare both shifts, identify conflicting requests and inspect the cost in events.",
+    boundary: "One to eight scenarios. A decision is fixed for a state and event. Check the actual draft separately. A missed or untriggered requirement blocks reuse.",
+    routes: [["Two shifts", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west"], ["Opposite decisions", "/studio?example=fleet&view=states&panel=progress&required=handover,reserve"], ["Repeated shift", "/studio?example=fleet&view=states&panel=progress&required=solo"], ["Gauge checks", "/studio?example=line&view=states&panel=progress&preference=direct&required=two_pairs"]],
+    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west", next: ["cycles", "progress", "scenarios", "states", "timing", "placement"],
+    tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["design-from-scenarios"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",
     description: "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
     boundary: "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks.",
     routes: [["Current limiter", "/studio?example=regulated&view=scenarios"], ["Standby drivetrain", "/studio?example=standby&view=scenarios"], ["Water reserve", "/studio?example=water&view=scenarios"], ["Unsafe restart", "/studio?example=drive&view=scenarios"]],
-    sample: "/studio?example=regulated&view=scenarios", next: ["states", "progress", "studio", "experiments", "study-history"],
+    sample: "/studio?example=regulated&view=scenarios", next: ["states", "progress", "requirements", "studio", "experiments", "study-history"],
     tools: ["simulate_assembly", "inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment"], skills: ["simulate-events"]
   },
   {

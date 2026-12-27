@@ -1,0 +1,128 @@
+{
+  "scope": "Synthetic fleet. All nonempty subsets of four command schedules for two orders and two preferences. Each reservation is checked separately.",
+  "status": {
+    "ready": 20,
+    "impossible": 16,
+    "inconsistent": 24
+  },
+  "requiredChecks": 28,
+  "unselectedChecks": 52,
+  "unselectedMisses": 44,
+  "summaries": [
+    {
+      "order": "grouped",
+      "preference": "direct",
+      "ids": [
+        "handover"
+      ],
+      "first": 26,
+      "round": 28,
+      "guards": 8,
+      "reachable": 107,
+      "external": 136,
+      "longestGap": 35
+    },
+    {
+      "order": "grouped",
+      "preference": "direct",
+      "ids": [
+        "handover",
+        "west"
+      ],
+      "first": 26,
+      "round": 28,
+      "guards": 8,
+      "reachable": 107,
+      "external": 136,
+      "longestGap": 35
+    },
+    {
+      "order": "grouped",
+      "preference": "preserve",
+      "ids": [
+        "handover"
+      ],
+      "first": 32,
+      "round": 40,
+      "guards": 8,
+      "reachable": 238,
+      "external": 307,
+      "longestGap": 35
+    },
+    {
+      "order": "grouped",
+      "preference": "preserve",
+      "ids": [
+        "handover",
+        "west"
+      ],
+      "first": 32,
+      "round": 40,
+      "guards": 8,
+      "reachable": 238,
+      "external": 307,
+      "longestGap": 35
+    },
+    {
+      "order": "alternate",
+      "preference": "direct",
+      "ids": [
+        "handover"
+      ],
+      "first": 17,
+      "round": 19,
+      "guards": 10,
+      "reachable": 37,
+      "external": 43,
+      "longestGap": 19
+    },
+    {
+      "order": "alternate",
+      "preference": "direct",
+      "ids": [
+        "handover",
+        "west"
+      ],
+      "first": 35,
+      "round": 37,
+      "guards": 13,
+      "reachable": 131,
+      "external": 165,
+      "longestGap": 33
+    },
+    {
+      "order": "alternate",
+      "preference": "preserve",
+      "ids": [
+        "handover"
+      ],
+      "first": 23,
+      "round": 31,
+      "guards": 8,
+      "reachable": 72,
+      "external": 90,
+      "longestGap": 30
+    },
+    {
+      "order": "alternate",
+      "preference": "preserve",
+      "ids": [
+        "handover",
+        "west"
+      ],
+      "first": 41,
+      "round": 49,
+      "guards": 13,
+      "reachable": 196,
+      "external": 250,
+      "longestGap": 33
+    }
+  ],
+  "records": "d7d52495b0c41a1f0f5d144d70fbb7fddf9b3cd8cb5dfc8980566755f798b816",
+  "capacity": {
+    "kernel": "23a581cf532a7eb4582ccac58490c5bf2d30c004f4e6aa625b64bfdd478094c1",
+    "systemsPro": "2a43ecd143eb8410d6435496d3a6e59139937e8f",
+    "checks": 135,
+    "expectedHolds": 63
+  }
+}

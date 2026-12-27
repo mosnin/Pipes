@@ -6,6 +6,8 @@ A controller can block every dangerous command and still let operators repeat an
 
 For several independently recurring goals, [track a service cycle](cycles.md). This preserves the separate conditions and adds the memory needed to coordinate them.
 
+To keep both gauge checks in the proposed policy, choose [required scenarios](requirements.md). A separate replay tests the result after design.
+
 ## Two cells, one transfer
 
 [The example](../../src/domain/studio/examples/line.ts) mounts the same forming cell twice. Each owns a fixture and a ram. A limit switch and the arrival of a new blank are external events. A local handoff synchronizes ejection and reset, then the parent synchronizes both handoffs. One transfer moves four machines atomically. The cells have different motor ratings. The two holding requirements come from their shared definition.

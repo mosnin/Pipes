@@ -2,7 +2,7 @@ import { assemble, type Assembly } from "./assemble";
 import { editDefinition } from "./editing";
 import { cycleGoals, fail } from "./format";
 import { advance, enabled, matches, type Rule } from "./protocol";
-import { progress, retains, type Preference, type Progress, type ProgressPath } from "./progress";
+import { progress, retains, type Obligations, type Preference, type Progress, type ProgressPath } from "./progress";
 import type { Exploration, Step } from "./states";
 import type { Rotation } from "./rotation";
 
@@ -74,9 +74,9 @@ export function preservesSource(source:Assembly,g:Exploration,rule:string) {
 /** Use the same interpretation for Studio, the agent surface and
  * version creation. A pending cycle gets a new read-only monitor.
  * A saved one is an ordinary recurring rule and is never staged twice. */
-export function assess(a:Assembly,g:Exploration,rule:string,preference?:Preference,source?:Assembly) {
+export function assess(a:Assembly,g:Exploration,rule:string,preference?:Preference,source?:Assembly,obligations?:Obligations) {
   if(source && g.complete && !preservesSource(source,g,rule)) fail("The service monitor changed source behavior.");
-  const p=progress(a,g,rule,preference);
+  const p=progress(a,g,rule,preference,obligations);
   return source ? stagedCycle(a,p) : p;
 }
 

@@ -271,6 +271,11 @@
     },
     {
       "arguments": [],
+      "description": "Design controls from required scenarios, compare event bounds and trace contradictions or starvation.",
+      "name": "design-from-scenarios"
+    },
+    {
+      "arguments": [],
       "description": "Derive safe recurring checkpoints across nested machines, inspect failure cycles and test controls against a timed scenario.",
       "name": "ensure-progress"
     },
@@ -488,7 +493,7 @@
       "name": "check_model"
     },
     {
-      "description": "Check states, trace failures or propose interlocks. For recurring service use view progress with rule or cycle. See ensure-progress or coordinate-service.",
+      "description": "Check states or interlocks. Use progress with rule or cycle. Supply required scenario IDs to constrain the search. See design-from-scenarios.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -547,6 +552,15 @@
             "maxLength": 2145,
             "type": "string"
           },
+          "required": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 8,
+            "minItems": 1,
+            "type": "array"
+          },
           "rule": {
             "maxLength": 2145,
             "type": "string"
@@ -581,6 +595,7 @@
               "progress_controls",
               "progress_events",
               "progress_goals",
+              "progress_requirements",
               "progress_states",
               "progress_trace",
               "progress",

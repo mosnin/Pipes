@@ -1,0 +1,15 @@
+{
+  "radix": 5,
+  "graphs": 2000376,
+  "cases": 128024064,
+  "policies": 653972032,
+  "checks": 256048128,
+  "visits": 768144384,
+  "maxPasses": 3,
+  "most": {
+    "index": 5,
+    "term": 6,
+    "goal": 5,
+    "bad": 0
+  }
+}

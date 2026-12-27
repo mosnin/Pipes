@@ -234,6 +234,14 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const proposal=await states.call("check_states",{source:"line",view:"progress",rule:"pair",exercise:"two_pairs"});
     expect(proposal.isError,JSON.stringify(proposal)).toBeFalsy();
     expect(JSON.stringify(proposal)).toContain("returnWithin");
+    const schedule={rule:"pair",preference:"direct",required:["two_pairs"]};
+    const plan=await states.call("check_states",{source:"line",...schedule,view:"progress_requirements",limit:2});
+    expect(plan.isError,JSON.stringify(plan)).toBeFalsy();
+    expect(JSON.stringify(plan)).toContain("missedBefore");
+    expect(JSON.stringify(await states.call("get_skill",{name:"design-from-scenarios"}))).toContain("Design from scenarios");
+    const constrained=await states.call("save_assembly",{source:"line",patch:{progress:schedule}});
+    expect(constrained.isError,JSON.stringify(constrained)).toBeFalsy();
+    expect(JSON.stringify(constrained)).toContain("fs_");
     const applied=await states.call("save_assembly",{source:"line",patch:{progress:{rule:"pair",exercise:"two_pairs"}}});
     expect(applied.isError,JSON.stringify(applied)).toBeFalsy();
     expect(JSON.stringify(applied)).toContain("fs_");
@@ -1382,4 +1390,38 @@ it("scopes service traces to the same order, checks commands and versions only a
   });
   expect(await rpc(reader,"check_states",{source})).toMatchObject({ok:false,states:7});
   await rpc(token,"save_assembly",{...args,source:saved.id},true);
+});
+
+it("keeps the same required shifts on read and write, including independent misses and held decisions",async()=>{
+  const {token,ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Shift review",capabilities:["systems:read"]})).secret;
+  const original=await rpc(token,"save_assembly",{source:"fleet"});
+  const source=original.id;
+  const cycle=["east","west"].flatMap(s=>["language","vision","planning"].map(t=>s+"."+t+".served"));
+  const policy={cycle,required:["handover","west"],preference:"direct"};
+  const read=(view:string,extra:object={},bad=false)=>rpc(reader,"check_states",{source,view,...policy,...extra},bad);
+  const save=(extra:object={},bad=false,key=token)=>rpc(key,"save_assembly",{source,patch:{progress:{...policy,...extra}}},bad);
+  expect(await read("progress")).toMatchObject({met:true,canApply:true,passed:15,bounds:{returnWithin:28},
+    contract:{attempts:36,keep:12,cut:0,ok:true,checks:[{id:"handover",ok:true},{id:"west",ok:true}]}});
+  expect(await read("progress_requirements",{offset:2,limit:1})).toMatchObject({
+    total:36,next:3,items:[["handover",2,expect.any(Number),3,"west.grant_language","keep",expect.any(Number),"fire",true]],
+    before:{tests:[["handover",false,9],["west",false,9]]}
+  });
+  expect(await read("progress_events",{state:0})).toMatchObject({items:[{decision:"required"},{decision:"required"}]});
+  expect(await read("progress",{exercise:"reserve"})).toMatchObject({met:true,canApply:false,scenario:{after:{ok:false}}});
+  expect(await read("progress",{required:["solo"]})).toMatchObject({status:"impossible",met:false,canApply:false});
+  expect(await read("progress",{required:["handover","reserve"]})).toMatchObject({status:"inconsistent",canApply:false,
+    current:{scenario:"reserve",command:0,state:0},prior:{scenario:"handover",command:0,state:0}});
+  await read("summary",{},true);
+  for(const required of [[],["missing"],["west","west"],["handover","west","solo","reserve","a","b","c","d","e"]])
+    await read("progress",{required},true);
+  await save({},true,reader);
+  for(const extra of [{exercise:"reserve"},{required:["solo"]},{required:["handover","reserve"]},{required:[]}])
+    await save(extra,true);
+  const saved=await save();
+  expect(saved.parent).toBe(source);
+  expect((await save()).id).toBe(saved.id);
+  expect(await rpc(reader,"check_states",{source:saved.id,view:"progress",required:policy.required,rule:"service_cycle"}))
+    .toMatchObject({status:"satisfied",met:true,canApply:false});
+  expect(await rpc(reader,"check_states",{source})).toMatchObject({ok:false,states:81});
 });

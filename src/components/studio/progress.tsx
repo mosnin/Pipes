@@ -6,11 +6,13 @@ import { Action } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, Download } from "@/components/ui/icon";
 import { prettyUnit } from "@/domain/studio/evaluate";
-import { assess, eligible, serviceTrace, trackCycle, tracker } from "@/domain/studio/service-cycle";
+import { ScheduleConflict } from "@/domain/studio/requirements";
+import { ChooseScenarios, RequirementComparison, type ReviewRequests } from "./required-scenarios";
+import { eligible, serviceTrace, trackCycle, tracker } from "@/domain/studio/service-cycle";
 import { explore } from "@/domain/studio/states";
 import { CycleEditor, interleave, ServiceTimeline } from "./service-order";
 import { progressTrace, targets, type Progress, type ProgressPath, type Preference } from "@/domain/studio/progress";
-import { certificate, decision, progressBounds, progressTrial, type SolvedProgress } from "@/domain/studio/progress-review";
+import { certificate, decision, progressBounds, progressTrial, proposeProgress, type Proposal as PolicyProposal, type SolvedProgress } from "@/domain/studio/progress-review";
 import type { Exploration, Finding } from "@/domain/studio/states";
 import type { Rule } from "@/domain/studio/protocol";
 import { useStudio, message } from "./context";
@@ -27,7 +29,7 @@ const status={
   impossible:"No guarantee",limited:"Recheck incomplete",unknown:"Search incomplete"
 };
 const labels={
-  allow:"Allowed",external:"External",exclude:"Leaves safe return",nondecreasing:"Delays return",
+  allow:"Allowed",required:"Required by scenario",blocked:"Blocked by scenario",external:"External",exclude:"Leaves safe return",nondecreasing:"Delays return",
   violation:"Unsafe state",obstruction:"Can force failure",other:"Other choice"
 };
 function condition(g:Exploration,r:Rule) {
@@ -57,8 +59,12 @@ export function ProgressPanel({graph,go}:Panel) {
     return wanted==="alternate" || (!wanted && base.book.root==="fleet") ? interleave(first) : first;
   });
   const staging=stage && canStage;
-  const [preference,prefer]=useState<Preference>("preserve");
-  const [test,pick]=useState(exercise || base.book.scenarios?.[0]?.id || "");
+  const [preference,prefer]=useState<Preference>(()=>params.get("preference")==="direct" ? "direct" : "preserve");
+  const [required,setRequired]=useState<string[]>(()=>{
+    const ids=params.get("required");
+    return ids ? ids.split(",",9) : [];
+  });
+  const [test,pick]=useState(exercise || required[0] || base.book.scenarios?.[0]?.id || "");
   const scenarios=base.book.scenarios ?? [];
   const selected=scenarios.find(s=>s.id===test);
   const modeRule=choices.find(r=>r.id===target) ?? choices.find(r=>r.id===tracked) ?? choices.find(r=>r.kind==="recur") ?? choices[0];
@@ -71,11 +77,27 @@ export function ProgressPanel({graph,go}:Panel) {
     }
     return {a:base,g:graph,id:modeRule?.id};
   },[base,graph,order,staging,modeRule]);
-  const {review,error}=useMemo(()=>{
+  const {review,error,requests,contract}=useMemo<Partial<PolicyProposal> & {error?:string}>(()=>{
     if(!id) return {};
-    try { return {review:assess(a,g,id,preference,staging ? base : undefined)}; }
-    catch(e) { return {error:message(e)}; }
-  },[a,g,id,preference,staging,base]);
+    try {
+      if(required.length>8 || new Set(required).size!==required.length ||
+        required.some(key=>!a.book.scenarios?.some(s=>s.id===key)))
+        return {error:"Choose up to eight different scenarios from this model."};
+      return proposeProgress(a,g,id,preference,staging ? base : undefined,required.length ? required : undefined);
+    }
+    catch(e) {
+      if(e instanceof ScheduleConflict && e.prior) {
+        const {current,prior}=e;
+        const name=(id:string)=>a.book.scenarios?.find(s=>s.id===id)?.name ?? id;
+        const keep=prior.decision==="keep" ? prior : current;
+        const cut=prior.decision==="keep" ? current : prior;
+        return {error:name(keep.scenario)+" (#"+(keep.command+1)+") must allow "+current.event+
+          " at S"+current.state+". "+name(cut.scenario)+" (#"+(cut.command+1)+") must block it in the same state. "+
+          "Remove a requirement or model what distinguishes the two requests."};
+      }
+      return {error:message(e)};
+    }
+  },[a,g,id,preference,staging,base,required]);
   const exerciseId=selected?.id;
   const trial=useMemo<Trial>(()=>{
     if(!exerciseId || !review || !("next" in review)) return {};
@@ -103,7 +125,7 @@ export function ProgressPanel({graph,go}:Panel) {
       {canStage && (staging ? <Action aria-expanded={editing} onClick={()=>edit(!editing)}>{editing?"Done":"Edit order"}</Action> :
         <Action onClick={()=>select(option)}>Service cycle</Action>)}
       {review && review.status!=="unknown" && <Action disabled={!!trial.error} onClick={()=>saveFile(a.book.root+"-progress.json",
-        JSON.stringify(certificate(a,g,review,trial.result?.before.id,staging ? base : undefined)))}><Download/>Proof JSON</Action>}
+        JSON.stringify(certificate(a,g,review,trial.result?.before.id,staging ? base : undefined,contract)))}><Download/>Proof JSON</Action>}
     </Head>
     <div className="st-block pr-controls">
       <Menu label="Checkpoint" value={staging ? option : modeRule.id} choose={select} options={[
@@ -113,12 +135,17 @@ export function ProgressPanel({graph,go}:Panel) {
       <Menu label="Control policy" value={preference} choose={s=>prefer(s as Preference)}
         options={[{value:"preserve",label:"Keep optional steps"},{value:"direct",label:"Prioritize short returns"}]}/>
       {scenarios.length>0 && <Menu label="Scenario check" value={selected?.id ?? "off:"}
-        options={[...scenarios.map(s=>({value:s.id,label:s.name})),{value:"off:",label:"State rules only"}]} choose={pick}/>}
+        options={[...scenarios.map(s=>({value:s.id,label:s.name})),{value:"off:",label:required.length?"Required scenarios only":"State rules only"}]} choose={pick}/>}
+      {!!scenarios.length && !required.length && <Action className="pr-start"
+        onClick={()=>setRequired([exerciseId || scenarios[0].id])}>Require commands</Action>}
     </div>
+    {!!required.length && <ChooseScenarios options={scenarios} required={required} set={setRequired}/>}
     {staging && (editing || setup) && <CycleEditor order={order} change={change} choices={goals}/>}
     {(!review || review.status==="unknown") ?
       <div className="st-block"><p role="alert">{setup ?? error ?? review?.reason}</p></div> :
-      <Review key={id+":"+preference+":"+(staging ? order.join(",") : "")} g={g} p={review} go={go} trial={trial}/>}
+      <Review key={id+":"+preference+":"+(staging ? order.join(",") : "")+":"+required.join(",")}
+        g={g} p={review} go={go} trial={trial}
+        evidence={contract && requests ? {a,source:staging ? base : undefined,requests,contract} : undefined}/>}
   </div>;
 }
 
@@ -141,7 +168,7 @@ function Metrics({p,g}:Props) {
   </dl>;
 }
 
-function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
+function Review({p,g,go,trial,evidence}:Props & {go:Panel["go"];trial:Trial;evidence?:ReviewRequests}) {
   const [point,setPoint]=useState(0);
   const [cursor,seek]=useState(0);
   const [recipient,choose]=useState<string>();
@@ -153,17 +180,26 @@ function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
   function select(key?:string) { choose(key); setPoint(0); seek(0); }
   function visit(i:number) { choose(undefined); setPoint(i); seek(0); }
   const result=checked?.projection;
+  const tests=evidence?.contract.checks;
+  const selected=trial.result?.before.id;
+  const summary=evidence?.contract.ok && tests && (!selected || evidence.contract.ids.includes(selected))
+    ? tests.length+" required scenario"+(tests.length===1?"":"s")+" passed · "+
+      tests.reduce((sum,row)=>sum+row.fired,0)+" fired, "+tests.reduce((sum,row)=>sum+row.blocked,0)+" blocked" : undefined;
   const won=p.game.rank[point]>=0;
   return <>
     <Metrics p={p} g={g}/>
     {checked && <div className="st-block pr-gate">
-      <span>{trial.error ?? (trial.result?.after ? trial.result.after.ok ?
+      <span>{trial.error ?? summary ?? (trial.result?.after ? trial.result.after.ok ?
         "Scenario passed · "+trial.result.after.fired+" fired, "+trial.result.after.blocked+" blocked" :
         "Scenario on hold · "+(trial.result.after.firstMiss ? "Missed "+trial.result.after.firstMiss : trial.result.after.issue ?? "Violated "+trial.result.after.firstViolation) :
         "Any enabled event may be chosen. Bounds are measured in events.")}</span>
       <Action onClick={()=>document.querySelector<HTMLElement>(".pr-check")?.focus()}>Review checks</Action>
     </div>}
     {p.reason && <div className="st-block pr-warning" role="status">{p.reason}</div>}
+    {evidence && <RequirementComparison {...evidence} p={p} g={g} visit={i=>{
+      visit(i);
+      requestAnimationFrame(()=>document.querySelector<HTMLElement>(".pr-inspect")?.focus());
+    }}/>}
     {cycle && <ServiceTimeline g={g} cycle={cycle} p={checked} path={path} cursor={cursor} seek={seek}
       recipient={recipient} select={select}/>}
     <div className="pr-body">
@@ -178,7 +214,7 @@ function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
           </div>
           {checked && result?.reachable.has(point) && <ProgressMap p={checked} g={g} path={path} focus={focus} visit={visit}/>}
           {result && !result.reachable.has(point) && <p>This state is outside the proposed system. Showing the original search.</p>}
-          {!won && <p>The scheduler can choose any enabled external event. This trace shows one response to an operator’s choices. The proof covers all of them.</p>}
+          {!won && <p>The scheduler can choose any external event or required action. This trace shows one path. The proof covers every choice.</p>}
           <Route key={recipient ?? point} g={g} path={path} cursor={cursor} seek={seek}/>
         </div>
         <State key={focus} p={p} g={g} focus={focus} visit={visit}/>
@@ -263,7 +299,7 @@ function State({g,p,focus,visit}:Props & {focus:number;visit:(id:number)=>void})
   const [wanted,enter]=useState(String(focus));
   const rank=p.game.rank[focus], hazard=p.game.hazard[focus];
   const info=hazard ? "Safety violation" : rank<0 ? "Losing layer "+p.game.removed[focus] : !rank ? "Checkpoint" : rank+" events remaining";
-  return <div className="st-block pr-inspect">
+  return <div className="st-block pr-inspect" tabIndex={-1}>
     <div className="st-strip">
       <h3>S{focus} · {info}</h3>
       <form onSubmit={e=>{e.preventDefault(); if(g.nodes[Number(wanted)]) visit(Number(wanted));}}>

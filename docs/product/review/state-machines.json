@@ -3,6 +3,62 @@
   "digest": "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1",
   "models": [
     {
+      "id": "fleet-grouped-shifts",
+      "spec": "91a8b26d369691b4965dab9614c5f2ff772c7f977e47d089c5fb1c9409428750",
+      "reachable": 107,
+      "transitions": 191,
+      "safety": {
+        "result": "pass",
+        "distinct": 107
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 107
+      }
+    },
+    {
+      "id": "fleet-alternating-shifts",
+      "spec": "c3d415d39ce3ac32d10663fa7420089ae4643c4d787196b7544dd0bf5a30269b",
+      "reachable": 131,
+      "transitions": 231,
+      "safety": {
+        "result": "pass",
+        "distinct": 131
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 131
+      }
+    },
+    {
+      "id": "fleet-reserved",
+      "spec": "fb79c33e446822546e5f9f7a5b5a9e74e4fd4b1c46be80ccbede228ed147b3a5",
+      "reachable": 109,
+      "transitions": 194,
+      "safety": {
+        "result": "pass",
+        "distinct": 109
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 109
+      }
+    },
+    {
+      "id": "line-gauged",
+      "spec": "fce16bdd02feb6287e09a9e1aaca8f6ce8ff4f4ec0662a0038de5f4ca96608d3",
+      "reachable": 48,
+      "transitions": 87,
+      "safety": {
+        "result": "pass",
+        "distinct": 48
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 48
+      }
+    },
+    {
       "id": "lab",
       "spec": "8309359f190a70c03ae00dfa8d763a943dbbe9365d06b4ee44b14e65d59a5b0f",
       "reachable": 7,

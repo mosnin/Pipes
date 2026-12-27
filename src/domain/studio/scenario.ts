@@ -1,7 +1,7 @@
 import { parseUnit, sameUnit } from "@/domain/dynamics/units";
-import type { Sampler } from "@/domain/dynamics/simulate";
+import { simulate, type Sampler } from "@/domain/dynamics/simulate";
 import type { Assembly } from "./assemble";
-import { fail, join, scenarioSchema, type Book, type Command, type Scenario } from "./format";
+import { BOUNDS, fail, join, scenarioSchema, type Book, type Command, type Scenario } from "./format";
 import { advance, availability, matches, type Network } from "./protocol";
 
 export const EVENT_LIMIT = 2048;
@@ -108,7 +108,25 @@ export function validateScenarios(a:Assembly) {
  * mode outputs are held through every integrator stage. Even a forbidden
  * intermediate mode that disappears in the same sample is recorded.
  */
+/** Generate requests for a supervisory design. This private mode can
+ * withhold a controllable event, never enable a missing transition. It
+ * supplies only the requested trace. Evaluation always uses the ordinary
+ * controller with the actual interlocks of the proposed model. */
+export function requestedTrace(a:Assembly,spec:Scenario) {
+  if(a.work>BOUNDS.samples) fail("Reduce the model before synthesizing scenario requirements.");
+  const graph=a.root.graph, dt=graph.time.dt;
+  const active=makeController(a,spec,dt,{},true);
+  const run=simulate(graph,{dt,overrides:active.initial,sampledForcing:a.book.sampledForcing,
+    sample:active.sample,sensors:active.sensors});
+  if(!run.ok) fail("Could not reconstruct the requests for "+spec.id+". Check the simulation.");
+  return active.finish();
+}
+
 export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record<string,number> = {}) {
+  return makeController(a,spec,dt,settings,false);
+}
+
+function makeController(a:Assembly,spec:Scenario,dt:number,settings:Record<string,number>,request:boolean) {
   const n=a.network ?? fail("A scenario needs a state machine.");
   const {start} = a.book.time;
   const stride=controlStride(a,spec,dt);
@@ -191,7 +209,8 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
         if (w.latched) continue;
       }
       charge(w.cost);
-      const result = availability(state,w.action);
+      const enabled = availability(state,w.action);
+      const result=request && cmd.expect==="block" && !w.action.external && enabled==="enabled" ? "blocked" : enabled;
       // A monitor waits for the right source mode. A timed command always
       // records an attempt, including an invalid source or unmet guard.
       if (result==="unavailable" && "when" in cmd) continue;

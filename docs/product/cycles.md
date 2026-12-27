@@ -4,6 +4,8 @@
 
 A lease broker can always give a device to one team and leave the other two waiting forever. Inspecting a single successful simulation cannot reveal that possibility. In **System studio → States → Progress policy**, choose **Service cycle** to ask whether the system can guarantee every selected condition repeatedly, even if the environment picks any allowed event.
 
+To design a policy around commands on more than one shift, add [required scenarios](requirements.md). Compare the round bound and each team's gap separately.
+
 ## Two levels of service
 
 The [lab and fleet](../../src/domain/studio/examples/lab.ts) reuse the same definitions across 21 system occurrences. Each team has a runner and a result log. A lease starts the runner. Its external score changes the runner and log together. A handback clears the log, releases the device and restores the same idle configuration.

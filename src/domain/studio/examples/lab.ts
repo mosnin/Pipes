@@ -88,15 +88,33 @@ export function evaluationFleet() {
   fleet.reservations=[{pool:"accelerator",mode:"concurrent",own:0}];
   const data=book(12,.05,"s",fleet,...local.definitions);
   data.pools=[{id:"accelerator",name:"Fleet accelerators",unit:"GPU",limit:2}];
-  data.scenarios=[scenarioSchema.parse({
-    id:"handover",name:"Overlapping leases",period:.1,
-    note:"After each east score the west lab starts its corresponding batch. The lease windows overlap across sites. No second east round should begin before the final west grant.",
-    couplings:sites.flatMap(site=>local.scenarios![0].couplings.map(c=>({...c,machine:site+"."+c.machine,parameter:site+"."+c.parameter}))),
-    commands:ids.flatMap((id,i)=>[
-      {event:"east.grant_"+id,at:i*4+.2},{event:"east."+id+".score",at:i*4+1.2},
-      {event:"west.grant_"+id,at:i*4+1.4},{event:"east.return_"+id,at:i*4+1.6},
-      {event:"west."+id+".score",at:i*4+2.4},{event:"west.return_"+id,at:i*4+2.8}
-    ])
-  })];
+  const couplings=sites.flatMap(site=>local.scenarios![0].couplings.map(c=>({
+    ...c,machine:site+"."+c.machine,parameter:site+"."+c.parameter
+  })));
+  function exchange(first:string,second:string) {
+    return ids.flatMap((id,i)=>[
+      {event:first+".grant_"+id,at:i*4+.2},{event:first+"."+id+".score",at:i*4+1.2},
+      {event:second+".grant_"+id,at:i*4+1.4},{event:first+".return_"+id,at:i*4+1.6},
+      {event:second+"."+id+".score",at:i*4+2.4},{event:second+".return_"+id,at:i*4+2.8}
+    ]);
+  }
+  data.scenarios=[
+    scenarioSchema.parse({id:"handover",name:"Overlapping leases",period:.1,
+      note:"After each east score the west lab starts its corresponding batch. The lease windows overlap across sites. No second east round should begin before the final west grant.",
+      couplings,commands:exchange("east","west")}),
+    scenarioSchema.parse({id:"west",name:"West starts first",period:.1,
+      note:"West leads each batch. Require both this shift and Overlapping leases to check whether the same controls can support either direction.",
+      couplings,commands:exchange("west","east")}),
+    scenarioSchema.parse({id:"reserve",name:"Reserve the first turn",period:.1,
+      note:"Block an initial east request and then let west lead each batch. Compare the first decision to Overlapping leases.",
+      couplings,commands:[{event:"east.grant_language",at:0,expect:"block"},...exchange("west","east")]}),
+    scenarioSchema.parse({id:"solo",name:"Nine east batches",period:.1,
+      note:"West receives no work in this burst. Look for repeated states. An operator sees machine states and the service register, without a clock or batch counter.",
+      couplings,commands:Array.from({length:9},(_,i)=>{
+        const id=ids[i%3], tick=i*12;
+        return [{event:"east.grant_"+id,at:(tick+1)/10},{event:"east."+id+".score",at:(tick+9)/10},
+          {event:"east.return_"+id,at:(tick+11)/10}];
+      }).flat()})
+  ];
   return data;
 }

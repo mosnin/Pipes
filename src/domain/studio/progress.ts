@@ -5,13 +5,17 @@ import { matches, type Rule } from "./protocol";
 import { compileControls, explore, type Exploration, type Step } from "./states";
 
 export const PROGRESS_WORK = 24_000_000;
+/** A decision applies to a particular event in a complete system state.
+ * Keep it distinct from the event's intrinsic external/controlled status. */
+export type Obligations = { keep:ReadonlySet<Step>; cut:ReadonlySet<Step> };
 export type ProgressGame = {
   rule: Rule;
   rank: Int32Array;
   removed: Int32Array;
   target: Uint8Array;
   hazard: Uint8Array;
-  external: Int32Array;
+  mandatory: Int32Array;
+  obligations?: Obligations;
   passes: number;
   work: number;
   winning: number;
@@ -20,6 +24,14 @@ export type ProgressGame = {
 };
 type Unknown = { status:"unknown"; rule: Rule; reason:string; work:number; passes:number };
 const isExternal = (g: Exploration, e: Step) => g.network.actions[e.action].external;
+function validObligations(g:Exploration,b?:Obligations) {
+  if(!b) return true;
+  const all=new Set(g.edges);
+  for(const e of b.keep) if(!all.has(e) || b.cut.has(e)) return false;
+  for(const e of b.cut) if(!all.has(e) || isExternal(g,e)) return false;
+  return true;
+}
+export const required = (g:Exploration,e:Step,b?:Obligations)=>isExternal(g,e) || !!b?.keep.has(e);
 export const targets = (g: Exploration) => g.network.rules.filter(r=>r.kind!=="forbid");
 
 /** Preserve detours where possible. Edges to or from a checkpoint already
@@ -32,15 +44,15 @@ export const targets = (g: Exploration) => g.network.rules.filter(r=>r.kind!=="f
 const WIDEN_WORK = 4_000_000;
 export type Preference = "preserve" | "direct";
 
-function widen(g:Exploration,rank:Int32Array,budget:number) {
+function widen(g:Exploration,rank:Int32Array,budget:number,b?:Obligations) {
   const n=rank.length;
   const additions=new Set<Step>();
   const visited=new Int32Array(n);
   const stack:number[]=[];
-  const ordered=(e:Step)=>rank[e.to]>=0 && (rank[e.to]<rank[e.from] || additions.has(e));
+  const ordered=(e:Step)=>!b?.cut.has(e) && rank[e.to]>=0 && (rank[e.to]<rank[e.from] || additions.has(e));
   let work=0,run=0,complete=true;
   scan: for(const e of g.edges) {
-    if(rank[e.from]<=0 || rank[e.to]<rank[e.from] || e.to===e.from) continue;
+    if(b?.cut.has(e) || rank[e.from]<=0 || rank[e.to]<rank[e.from] || e.to===e.from) continue;
     // An existing path back to this state would let the scheduler loop.
     run++;
     stack.length=0;
@@ -81,9 +93,9 @@ function widen(g:Exploration,rank:Int32Array,budget:number) {
 
 /**
  * Büchi game with a supervisor choosing a nonempty set of permitted events.
- * The scheduler may take any of them. If an external event is available the
- * supervisor can disable every controlled event but must leave ALL external
- * ones available. Otherwise it can select a single controlled successor.
+ * The scheduler may take any of them. It may choose every external event
+ * and every mandated control. Other controls can all be disabled if a
+ * mandatory move exists. A forced block is unavailable even as a detour.
  * Marked terminal states end a play. Only a terminal at the target wins.
  *
  * Repeatedly attract to the target states that can stay in the current
@@ -91,14 +103,16 @@ function widen(g:Exploration,rank:Int32Array,budget:number) {
  * where they exist. After convergence, ranks measure worst remaining steps
  * under the descending policy. Removed layers certify the dual obstruction.
  */
-export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK, preference:Preference="preserve"): ProgressGame | Unknown {
+export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK, preference:Preference="preserve",
+  obligations?:Obligations): ProgressGame | Unknown {
   const rule=targets(g).find(r=>r.id===id) ?? fail("Choose a positive state rule for the checkpoint.");
   let passes=0, work=0;
   const unknown=(reason:string):Unknown=>({status:"unknown",rule,reason,work,passes});
+  if(!validObligations(g,obligations)) fail("Inconsistent requirements or attempted block of an external event.");
   if(!g.complete) return unknown("A complete state search is required. Check the state and property limits.");
   const n=g.nodes.length, forbidden=g.network.rules.filter(r=>r.kind==="forbid");
   const removed=new Int32Array(n).fill(-1), rank=new Int32Array(n);
-  const target=new Uint8Array(n), hazard=new Uint8Array(n), external=new Int32Array(n);
+  const target=new Uint8Array(n), hazard=new Uint8Array(n), mandatory=new Int32Array(n);
   let left=n;
   for(let i=0;i<n;i++) {
     const s=g.nodes[i];
@@ -108,7 +122,7 @@ export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK,
       removed[i]=0;
       left--;
     }
-    for(const e of s.out) if(isExternal(g,e)) external[i]++;
+    for(const e of s.out) if(required(g,e,obligations)) mandatory[i]++;
   }
   const passCost=3*n+2*g.edges.length;
   for(;;) {
@@ -116,13 +130,13 @@ export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK,
     work+=passCost;
     passes++;
     const queue:number[]=[];
-    const pending=external.slice();
+    const pending=mandatory.slice();
     rank.fill(-1);
     for(let i=0;i<n;i++){
       if(removed[i]!==-1 || !target[i]) continue;
       const s=g.nodes[i];
-      const stays=external[i] ? !s.out.some(e=>isExternal(g,e) && removed[e.to]!==-1)
-        : s.terminal || s.out.some(e=>removed[e.to]===-1);
+      const stays=mandatory[i] ? !s.out.some(e=>required(g,e,obligations) && removed[e.to]!==-1)
+        : s.terminal || s.out.some(e=>!obligations?.cut.has(e) && removed[e.to]===-1);
       if(stays) {
         rank[i]=0;
         queue.push(i);
@@ -131,7 +145,8 @@ export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK,
     for(const v of queue) for(const e of g.nodes[v].incoming) {
       const u=e.from;
       if(rank[u]!==-1 || removed[u]!==-1) continue;
-      if(external[u] && (!isExternal(g,e) || --pending[u]!==0)) continue;
+      if(obligations?.cut.has(e)) continue;
+      if(mandatory[u] && (!required(g,e,obligations) || --pending[u]!==0)) continue;
       // A target unable to stay in the prior region cannot be admitted here.
       rank[u]=rank[v]+1;
       queue.push(u);
@@ -141,44 +156,46 @@ export function solveProgress(g: Exploration, id: string, limit = PROGRESS_WORK,
     left=queue.length;
     if(!left) break;
   }
-  const detours=preference==="preserve" ? widen(g,rank,WIDEN_WORK) : undefined;
-  return {rule,rank,removed,target,hazard,external,passes,work,winning:left,preference,detours};
+  const detours=preference==="preserve" ? widen(g,rank,WIDEN_WORK,obligations) : undefined;
+  return {rule,rank,removed,target,hazard,mandatory,obligations,passes,work,winning:left,preference,detours};
 }
 
 /** All controlled events with a strictly lower rank are retained off
  * target. At a checkpoint the next round may start anywhere still winning. */
 export function retains(p:ProgressGame, e:Step) {
   const r=p.rank[e.from], s=p.rank[e.to];
-  return r>=0 && s>=0 && (r===0 || s<r);
+  return !p.obligations?.cut.has(e) && r>=0 && s>=0 && (r===0 || s<r);
 }
 export function obstructs(p:ProgressGame,e:Step) {
   const before=p.removed[e.from], after=p.removed[e.to];
-  return before>0 && after>=0 && (p.target[e.from] ? after<before : after<=before);
+  return !p.obligations?.cut.has(e) && before>0 && after>=0 && (p.target[e.from] ? after<before : after<=before);
 }
 
 /** A local, linear certificate check, independent of the fixed point.
  * Winning paths cannot avoid a checkpoint forever. Outside the winning
  * region the scheduler can stay outside, decreasing a finite layer number
  * whenever it leaves a checkpoint. Layer zero is a safety violation. */
-export function validPartition(g:Exploration,rule:Rule,rank:Int32Array,removed:Int32Array) {
+export function validPartition(g:Exploration,rule:Rule,rank:Int32Array,removed:Int32Array,obligations?:Obligations) {
+  if(!validObligations(g,obligations)) return false;
   const n=g.nodes.length;
   if(!g.complete || rank.length!==n || removed.length!==n || rule.kind==="forbid") return false;
   const danger=g.network.rules.filter(r=>r.kind==="forbid");
   for(let i=0;i<n;i++) {
     const s=g.nodes[i], goal=matches(s.state,rule.when), level=rank[i], loss=removed[i];
     const bad=danger.some(r=>matches(s.state,r.when));
-    const ext=s.out.filter(e=>isExternal(g,e));
+    const available=obligations ? s.out.filter(e=>!obligations.cut.has(e)) : s.out;
+    const ext=available.filter(e=>required(g,e,obligations));
     if(level>=0) {
       if(bad || loss!==-1 || (level===0)!==goal || level>=n) return false;
       const lower=(e:Step)=>rank[e.to]>=0 && (goal || rank[e.to]<level);
-      if(level>0 && !s.out.some(e=>rank[e.to]===level-1)) return false;
-      if(!ext.every(lower) || (!s.terminal && !s.out.some(lower)) || (s.terminal && !goal)) return false;
+      if(level>0 && !available.some(e=>rank[e.to]===level-1)) return false;
+      if(!ext.every(lower) || (!s.terminal && !available.some(lower)) || (s.terminal && !goal)) return false;
     } else {
       if(level!==-1 || loss<0 || loss>n || (loss===0)!==bad) return false;
       if(bad) continue;
       if(s.terminal && goal) return false;
       const worse=(e:Step)=>removed[e.to]>=0 && removed[e.to]<=loss-(goal?1:0);
-      if(ext.length ? !ext.some(worse) : !s.out.every(worse)) return false;
+      if(ext.length ? !ext.some(worse) : !available.every(worse)) return false;
     }
   }
   return true;
@@ -199,13 +216,13 @@ export function progressTrace(g:Exploration,p:ProgressGame,start=0): ProgressPat
     if(seen.has(end)) return {start,moves,end,stop:"cycle",repeats:seen.get(end)};
     const s=g.nodes[end];
     if(p.hazard[end]) return {start,moves,end,stop:"violation"};
-    if(!s.out.length) return {start,moves,end,stop:s.terminal?"terminal":"deadlock"};
+    if(!s.out.length || p.obligations && s.out.every(e=>p.obligations!.cut.has(e))) return {start,moves,end,stop:s.terminal?"terminal":"deadlock"};
     seen.set(end,moves.length);
     let pick:Step|undefined;
     for(const e of s.out) {
       if(winning) {
         if(retains(p,e) && (!pick || p.rank[e.to]>p.rank[pick.to])) pick=e;
-      } else if((!p.external[end] || isExternal(g,e)) && obstructs(p,e) &&
+      } else if((!p.mandatory[end] || required(g,e,p.obligations)) && obstructs(p,e) &&
         (!pick || p.removed[e.to]<p.removed[pick.to])) pick=e;
     }
     if(!pick) fail("The progress certificate has no valid continuation.");
@@ -283,11 +300,11 @@ type Review = Solved & { projection:ReturnType<typeof projection>; checkpoint:st
   next:Exploration; book?:Book; status:"ready"|"satisfied"|"conflict"; reason?:string };
 export type Progress = Unknown | (Solved & { status:"impossible"|"limited"; reason:string }) | Review;
 
-export function progress(a:Assembly,g:Exploration,id:string,preference:Preference="preserve"):Progress {
+export function progress(a:Assembly,g:Exploration,id:string,preference:Preference="preserve",obligations?:Obligations):Progress {
   if(g.network!==a.network) fail("Check the current system before proposing changes.");
-  const game=solveProgress(g,id,PROGRESS_WORK,preference);
+  const game=solveProgress(g,id,PROGRESS_WORK,preference,obligations);
   if("status" in game) return game;
-  if(!validPartition(g,game.rule,game.rank,game.removed)) fail("The progress partition could not be verified.");
+  if(!validPartition(g,game.rule,game.rank,game.removed,obligations)) fail("The progress partition could not be verified.");
   return fromCertificate(a,g,game);
 }
 
@@ -295,7 +312,8 @@ export function progress(a:Assembly,g:Exploration,id:string,preference:Preferenc
 function fromCertificate(a:Assembly,g:Exploration,game:ProgressGame):Progress {
   const path=progressTrace(g,game);
   if(game.rank[0]===-1) return {status:"impossible",game,path,
-    reason:"No controller can ensure safe returns from the initial state under these event assumptions."};
+    reason:game.obligations ? "No controller can keep these state-specific decisions and guarantee safe returns. Inspect the failure path." :
+      "No controller can ensure safe returns from the initial state under these event assumptions."};
   const plan=compileControls(g,game.winning,e=>retains(game,e));
   if(!plan.feasible) return {status:"limited",game,path,reason:plan.reason!};
   try {
@@ -316,16 +334,16 @@ function fromCertificate(a:Assembly,g:Exploration,game:ProgressGame):Progress {
  * The preference is descriptive. Soundness depends on the two witnesses
  * themselves, even if they came from a different search algorithm. */
 export function replayPartition(a:Assembly,g:Exploration,id:string,preference:Preference,
-  rank:Int32Array,removed:Int32Array) {
+  rank:Int32Array,removed:Int32Array,obligations?:Obligations) {
   const rule=targets(g).find(r=>r.id===id) ?? fail("Unknown checkpoint.");
-  if(g.network!==a.network || !validPartition(g,rule,rank,removed)) fail("Invalid recurrence certificate.");
-  const n=g.nodes.length, target=new Uint8Array(n), hazard=new Uint8Array(n), external=new Int32Array(n);
+  if(g.network!==a.network || !validPartition(g,rule,rank,removed,obligations)) fail("Invalid recurrence certificate.");
+  const n=g.nodes.length, target=new Uint8Array(n), hazard=new Uint8Array(n), mandatory=new Int32Array(n);
   let winning=0;
   for(let i=0;i<n;i++) {
     target[i]=Number(matches(g.nodes[i].state,rule.when));
     hazard[i]=Number(removed[i]===0);
     if(rank[i]>=0) winning++;
-    for(const e of g.nodes[i].out) if(isExternal(g,e)) external[i]++;
+    for(const e of g.nodes[i].out) if(required(g,e,obligations)) mandatory[i]++;
   }
-  return fromCertificate(a,g,{rule,rank,removed,target,hazard,external,winning,preference,passes:0,work:0});
+  return fromCertificate(a,g,{rule,rank,removed,target,hazard,mandatory,obligations,winning,preference,passes:0,work:0});
 }
