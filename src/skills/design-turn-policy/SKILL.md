@@ -18,7 +18,11 @@ capabilities:
 
 # Design a turn policy
 
+## When to use
+
 Use the studio profile. Start with a saved schedule study from test-schedules. In Admetos, use the surfaced pipes_ tool names. Read access is enough to inspect. Do not include credentials in arguments.
+
+## Steps
 
 1. Call `inspect_experiment` with `study`, `view:"dispatch"`, `limit:2`. The default target is the nominated design. Use `candidate:0` for the original comparison design or `dispatch:{both:true}` for a common response. Compare passing, kept, minimum, overlap, paired, verified and unknown. With unknown results, optimistic assumes every unresolved order will pass.
 2. In `dispatch`, reserve one-based turns with `outside:[2]`, or supply a complete `control:[2,3]`. Omit control to search again. All other turns accept every stream. The fixed start is already known. A path lists zero-based stream choices after that start. Ask for one prefix at a time. If unreachable, its local response is hypothetical. Use `show:"witnesses"` on a failed prefix, then inspect one order with `view:"schedules"` and that zero-based index. Fetch `show:"proof"` only for a local Lean 4 check.
@@ -34,3 +38,7 @@ For candidate 1 of the press study, use this dispatch object.
 ```
 
 Expect six orders at two resolutions, two values on transfer, five added guards and an event bound of 56. The four existing scripts retain their unmet checks. Review any deviation before reusing this design.
+
+## Done when
+
+The reviewer can reproduce the table and assignment, name any unresolved conditions and locate the separate verified draft or the precise hold. Keep the source unchanged.
