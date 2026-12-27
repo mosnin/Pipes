@@ -4,8 +4,7 @@ import type { Session } from "@/components/studio/library";
 import { canonicalJson } from "@/domain/runs/version";
 import { shadow } from "@/domain/cloud/shadow";
 import { invoiceCases, invoiceChoice, invoicePlan, invoiceThresholds } from "./invoice-fixture";
-import { thresholdPlan } from "@/domain/cloud/threshold-study";
-import { panelPlan } from "@/domain/cloud/vote-study";
+import { decisionChange } from "@/domain/cloud/decision-change";
 import { ticketChoice, tickets } from "./vote-fixture";
 import { authorizeStart, testWindow, type TestRequest } from "@/domain/cloud/testing";
 import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, trialOf, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
@@ -342,10 +341,19 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const prior=dispatchTests.get(id);
     if(prior) return prior;
     const v=version(id);
-    if (v.state!=="published") throw new Error("Publish the sample version first.");
-    const suite=register({name:"Delivery promise / 12 shipments", version:id,
-      output:v.hierarchy!.feedback!.rounds===1?"finalCheck":"accepted",
-      baseline:dispatch.build,baselineOutput:"part2_t1",grader:"label",repetitions:1,cases:shipmentCases()});
+    if (v.state!=="published" && v.state!=="testing") throw new Error("Allow tests on this version first.");
+    const f=v.hierarchy!.feedback!;
+    const alternative=v.cutoff;
+    const suite=register(alternative ? {
+      name:"Delivery promise / 12 new shipments", version:id, output:alternative.output,
+      baseline:alternative.parent, baselineOutput:alternative.output, grader:"label",
+      repetitions:1, cases:shipmentCases(true)
+    } : {
+      name:"Delivery promise / 12 shipments", version:id,
+      output:f.rounds===1?"finalCheck":"accepted",
+      baseline:dispatch.build,baselineOutput:"part2_t1",grader:"label",repetitions:1,cases:shipmentCases(),
+      ...(f.accept.field==="margin" && f.accept.op==="gte" ?
+        {cutoffs:[-10,-5,-3,-2,-1,0,1,2,4,6].filter(t=>t!==f.accept.value)}:{})});
     for (let first=0;first<suite.trials;first+=4) trials(suite.id,first,Math.min(4,suite.trials-first),suite.maxCostMicros);
     dispatchTests.set(id,suite.id);
     return suite.id;
@@ -390,7 +398,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     return {
       workspace: { id: options.id, name: options.name, role: "Owner", plan: "Builder" },
       window: 80, versions: newest(versions).map(versionInfo), projects: newest(projects).filter((p) => !p.trial || p.state === "running" || p.state === "paused").map((p) => projectInfo(p, version(p.version).plan, Date.now())),
-      benchmarks: newest(suites).map(({ info: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
+      benchmarks: newest(suites).map(({ info: { id, name, version, baseline, retestOf } }) => ({ id, name, version, baseline, ...(retestOf ? {retestOf} : {}) })),
       reports: newest(reports).map(reportInfo), loops: [], runs: summaries.slice(),
       workflows: [{ id: sampleSystemId, name: workflow.read().name, updatedAt: workflow.read().updatedAt }]
     };
@@ -496,16 +504,12 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       case "voteDraft": {
         const result = score(body.benchmark);
         const current = version(result.info.version);
-        const origin = result.voting?.origin ?? result.threshold?.origin;
+        const origin = result.voting?.origin ?? result.threshold?.origin ?? result.cutoffs?.origin;
         if ((current.state !== "published" && current.state !== "testing") || !origin) throw new Error("Choose a qualifying test on a published version.");
         const existing = replayed.get(body.benchmark);
         if (existing) return { version: versionInfo(version(existing.version)), evaluation: reportInfo(report(existing.report)) };
-        const next = draft(origin.method === "field-threshold.v1"
-          ? thresholdPlan(current.plan, origin) : panelPlan(current.plan, origin), current.id,current.pins);
-        next.hierarchy=revisedHierarchy(current,next.plan);
-        if (origin.method === "field-threshold.v1") next.threshold = origin;
-        else next.voting = origin;
-        next.sources = current.sources;
+        const { plan, provenance } = decisionChange(current, origin);
+        const next = Object.assign(draft(plan,current.id,current.pins), provenance, {sources:current.sources});
         if (ticketVersions.has(current.id)) ticketVersions.add(next.id);
         const grade = test(next.id, { trials: 256, rounds: 1, seed: parseInt(body.benchmark.slice(-8), 16) });
         replayed.set(body.benchmark, { version: next.id, report: grade.id });

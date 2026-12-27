@@ -106,7 +106,7 @@ export async function overview(repos: RepositorySet, ctx: AppContext, limit = 80
       experiments.slice(0,size).map(m=>m.data),models.length>size || experiments.length>size) as Catalog}),
     versions: versions.map((r) => r.data),
     reports: reports.map((r) => r.data),
-    benchmarks: tests.map(({ data: { id, name, version, baseline } }) => ({ id, name, version, baseline })),
+    benchmarks: tests.map(({ data: { id, name, version, baseline, retestOf } }) => ({ id, name, version, baseline, ...(retestOf ? {retestOf} : {}) })),
     // Large test campaigns must never evict live projects. Closed trials stay in their report.
     projects: [...projects, ...runningTests].map((r) => r.data).sort((a, b) => b.updatedAt - a.updatedAt),
     runs,

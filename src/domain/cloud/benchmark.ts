@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { Hierarchy } from "./hierarchy";
+import { cutoffStudy, freezeCutoffs, type CutoffContract } from "./cutoff-study";
 import { feedbackExit } from "./feedback";
 import { roundResults, scoreFeedback, type FeedbackGrades } from "./feedback-log";
 import { checkedJson } from "./rule";
@@ -19,10 +20,12 @@ export const GRADER = "answer.v1";
 export const graders = ["text", "label", "number", "json", "route"] as const;
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
 const task = z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/);
+export const cutoffSchema = z.array(z.number().int()).min(1).max(12).describe("Other integer review cutoffs to compare on recorded rounds.");
 export const benchmarkSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   version, output: task, baseline: version.optional(), baselineOutput: task.optional(),
   thresholds: thresholdSchema.optional(),
+  cutoffs: cutoffSchema.optional(),
   grader: z.enum(graders), tolerance: z.number().finite().min(0).optional(),
   repetitions: z.number().int().min(1).max(5),
   cases: z.array(z.strictObject({
@@ -33,10 +36,10 @@ export const benchmarkSchema = z.strictObject({
 export type BenchmarkSpec = z.infer<typeof benchmarkSchema>;
 export type BenchmarkInfo = Omit<BenchmarkSpec, "cases"> & {
   id: string; createdAt: number; source: "user" | "agent"; cases: number;
-  trials: number; maxCostMicros: number; method: typeof GRADER; normalizedDuplicates?: number;
+  trials: number; maxCostMicros: number; method: typeof GRADER; normalizedDuplicates?: number; retestOf?: string;
   testing?: { revision: number; expiresAt: number };
 };
-export type Benchmark = { info: BenchmarkInfo; cases: BenchmarkSpec["cases"]; rev: 0; thresholdRoutes?: [string, string]; retest?: ReturnType<typeof inputOverlap> };
+export type Benchmark = { info: BenchmarkInfo; cases: BenchmarkSpec["cases"]; rev: 0; reviewRule?: CutoffContract; thresholdRoutes?: [string, string]; retest?: ReturnType<typeof inputOverlap> };
 
 function inputKeys(rows: BenchmarkSpec["cases"]) {
   return rows.map(({ input }) => {
@@ -57,6 +60,10 @@ function inputOverlap(cases: BenchmarkSpec["cases"], prior: Benchmark) {
 }
 
 export function retestSource(spec: BenchmarkSpec, candidate: Version) {
+  const cut = candidate.cutoff;
+  if (cut && candidate.parent === cut.parent && spec.baseline === cut.parent &&
+      spec.grader === cut.grader && (spec.tolerance ?? 0) === (cut.tolerance ?? 0) &&
+      spec.output === cut.output && spec.baselineOutput === cut.output) return cut.benchmark;
   const origin = candidate.voting ?? candidate.threshold;
   if (origin && spec.grader === "route" && spec.baseline && candidate.parent === spec.baseline &&
     spec.output === origin.task && spec.baselineOutput === origin.task) return origin.benchmark;
@@ -133,14 +140,18 @@ export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; cre
     }
     return maximumCost(v.plan);
   }
-  const cost = check(candidate, spec.version, spec.output) + (spec.baseline ? check(baseline, spec.baseline, spec.baselineOutput) : 0);
+  const bound = check(candidate, spec.version, spec.output);
+  const reviewRule = freezeCutoffs(spec, candidate, bound);
+  const cost = bound + (spec.baseline ? check(baseline, spec.baseline, spec.baselineOutput) : 0);
   const routes = thresholdRoutes(spec, candidate.plan);
   const count = cases.length * spec.repetitions;
   const grant = candidate.state === "testing" ? candidate.testing : undefined;
-  const duplicates = spec.grader === "route" ? cases.length - new Set(inputKeys(cases)).size : 0;
+  const duplicates = spec.grader === "route" || reviewRule ? cases.length - new Set(inputKeys(cases)).size : 0;
   const retest = source && source.info.id === retestSource(spec, candidate) && source.info.version === spec.baseline &&
     source.info.output === spec.output ? inputOverlap(cases, source) : undefined;
-  return { ...(routes ? { thresholdRoutes: routes } : {}), ...(retest ? { retest } : {}), info: { ...design, ...context,
+  if (retest && (reviewRule || spec.thresholds)) invalid("Keep the fresh comparison separate from a rule search.");
+  return { ...(reviewRule ? { reviewRule } : {}), ...(routes ? { thresholdRoutes: routes } : {}), ...(retest ? { retest } : {}), info: { ...design, ...context,
+    ...(retest ? { retestOf: retest.source } : {}),
     ...(grant ? { testing: { revision: grant.revision, expiresAt: grant.expiresAt } } : {}), ...(duplicates ? { normalizedDuplicates: duplicates } : {}), method: GRADER, cases: cases.length, trials: count * (spec.baseline ? 2 : 1),
     maxCostMicros: count * cost }, cases, rev: 0 };
 }
@@ -212,7 +223,8 @@ export function pairedTail(gains: number, losses: number) {
 export function benchmarkResult(info: BenchmarkInfo, observations: Observation[], retest?: Benchmark["retest"], suite?: Benchmark) {
   const seen = new Map(observations.map((o) => [o.slot, o]));
   const closed = observations.filter((o) => o.closed).length;
-  const complete = closed === info.trials && seen.size === closed;
+  const complete = closed === info.trials && seen.size === closed && observations.length === closed &&
+    observations.every(o => Number.isInteger(o.slot) && o.slot >= 0 && o.slot < info.trials);
   const trials = Array.from({ length: info.trials }, (_, slot) => {
     const o = seen.get(slot);
     const { index, baseline, repetition } = assignment(info, slot);
@@ -254,7 +266,9 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
     const losses = differences.filter((d) => d < 0).length;
     comparison = { gains, losses, ties: info.cases - gains - losses, change: (gains - losses) / info.cases, p: pairedTail(gains, losses) };
   }
-  const voting = complete && !retest && !info.thresholds ? voteStudy(info, trials, seen) : undefined;
+  const cutoffs = complete && info.cutoffs && !retest ? cutoffStudy(info,suite?.reviewRule,
+    trials.filter(t => !t.baseline).map(t => ({index:t.index,observation:seen.get(t.slot)}))) : undefined;
+  const voting = complete && !retest && !info.thresholds && !cutoffs ? voteStudy(info, trials, seen) : undefined;
   const threshold = complete && info.thresholds ? thresholdStudy(info, suite, seen) : undefined;
   const review = retest ? {
     ...retest,
@@ -264,7 +278,7 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
       comparison.gains && comparison.p < 0.05 ? "improved" as const : "inconclusive" as const,
     extraCostMicros: candidate && baseline ? candidate.costMicros - baseline.costMicros : null
   } : undefined;
-  return { info, trials, candidate, baseline, comparison, complete, ...(review ? { review } : {}), ...(voting ? { voting } : {}), ...(threshold ? { threshold } : {}), started: seen.size, closed,
+  return { info, trials, candidate, baseline, comparison, complete, ...(cutoffs ? { cutoffs } : {}), ...(review ? { review } : {}), ...(voting ? { voting } : {}), ...(threshold ? { threshold } : {}), started: seen.size, closed,
     costMicros: observations.reduce((n, o) => n + o.costMicros, 0), reserved: observations.reduce((n, o) => n + o.reserved, 0) };
 }
 export type BenchmarkResult = ReturnType<typeof benchmarkResult>;

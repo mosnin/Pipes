@@ -32,6 +32,8 @@
 
 [Component change impact](upgrades.md) follows a replacement through every enclosing system. Check result sharing and budgets before publishing one level at a time. [Review an instance](https://docs.admetos.si/pipes/lab#/systems?network=research&impact=1).
 
+[Review cutoffs](review-cutoffs.md) compare the release rules on a recorded run and show where the next round is unknown. [Try a rule that looks better until you test it](https://docs.admetos.si/pipes/lab#/systems?network=dispatch&view=cutoffs).
+
 [Feedback systems](feedback.md) give the reviewer its own team. [Trace twelve shipments](https://docs.admetos.si/pipes/lab#/systems?network=dispatch), find which correct answers were lost and compare the cost of another review.
 
 [Nested execution](nested-execution.md) shows how to place multiple copies of the same published team in a project, inspect dependencies, limit which answers each team can see and measure each instance. [Open the three-level research example](https://docs.admetos.si/pipes/lab#/systems?network=research).
@@ -132,6 +134,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
+| Evidence | [Review cutoffs](https://docs.admetos.si/pipes/review-cutoffs) | `/evaluations?new=test` | Only whole-number comparisons on the final, reviewed answer qualify. Unobserved rounds have bounds. A replay can suggest a draft. A person controls publication. |
 | Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests. |
 | Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
@@ -166,14 +169,14 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 54,055 | 12,813 | 12,562 |
+| All 68 tools | 54,427 | 12,920 | 12,668 |
 | Worker | 5,469 | 1,314 | 1,276 |
-| Feedback | 8,899 | 2,238 | 2,175 |
-| Designer | 16,234 | 3,959 | 3,864 |
+| Feedback | 9,846 | 2,499 | 2,432 |
+| Designer | 16,606 | 4,066 | 3,970 |
 | Studio | 9,559 | 2,342 | 2,276 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Feedback discovery saved 82.5%, studio discovery saved 81.7% and worker discovery saved 89.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Feedback discovery saved 80.7%, studio discovery saved 81.9% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

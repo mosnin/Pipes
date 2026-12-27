@@ -48,7 +48,7 @@ A second replay with two rounds and a minus two minute cutoff got 7 correct. Thr
 
 ## Agent access
 
-The [procedure](../../src/skills/run-feedback/SKILL.md) covers Admetos and direct MCP. The feedback profile exposes ten tools. Workers can use a separate seven-tool profile. Profile selection limits discovery. Authorization, role and tenant checks still apply. For direct calls, choose a published entry with `get_system` and `feedback: ""`, then send `draft_system` the name, goal and feedback object. Pass the returned output to `register_benchmark`.
+The [procedure](../../src/skills/run-feedback/SKILL.md) covers Admetos and direct MCP. The feedback profile exposes eleven tools, including draft refinement for [review cutoffs](review-cutoffs.md). Workers can use a separate seven-tool profile. Profile selection limits discovery. Authorization, role and tenant checks still apply. For direct calls, choose a published entry with `get_system` and `feedback: ""`, then send `draft_system` the name, goal and feedback object. Pass the returned output to `register_benchmark`.
 
 - `project_queue` filters before offering reserved work. With the same filters pass its optional continuation cursor to skip a long run of reserved jobs. The current lease decision checks eligibility again.
 - Each task can have multiple enclosing duties. By default an identity that took an author lease cannot take a reviewer lease for the same feedback scope. Failed attempts count. Setting separate to false allows shared credentials. Different grants alone cannot demonstrate human or model independence.

@@ -24,6 +24,8 @@ export function workGraph(data: Overview): WorkGraph {
     if (v.measuring) links.push({from,to:"assembly:"+v.measuring.source,relation:"uses"});
     if (v.measuring?.study) links.push({from,to:"experiment:"+v.measuring.study,relation:"uses"});
     if (v.reviewing) links.push({ from, to: "experiment:" + v.reviewing.id, relation: "reviews" });
+    const decision = v.cutoff ?? v.threshold ?? v.voting;
+    if (decision) links.push({ from: "benchmark:" + decision.benchmark, to: from, relation: "selects" });
     if (v.parent) links.push({ from, to: "system:" + v.parent, relation: "derived from" });
     for (const source of v.sources ?? []) links.push({ from, to: "system:" + source, relation: "uses" });
     for (const id of Object.keys(v.pins)) links.push({ from, to: "workflow:" + id, relation: "uses" });
@@ -45,6 +47,7 @@ export function workGraph(data: Overview): WorkGraph {
   }
   for (const suite of data.benchmarks ?? []) {
     const from = add("benchmark", suite.id, suite.name, "/evaluations?benchmark=" + suite.id);
+    if (suite.retestOf) links.push({ from, to:"benchmark:" + suite.retestOf, relation:"reviews" });
     links.push({ from, to: "system:" + suite.version, relation: "evaluates" });
     if (suite.baseline) links.push({ from, to: "system:" + suite.baseline, relation: "compares" });
   }

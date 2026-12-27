@@ -286,3 +286,74 @@ it("executes a reviewer with its own review team, forwarding each output format 
   expect(map.edges.has("review2.accepted>accepted")).toBe(false);
   expect(map.edges.has("review2.build1.assessor>accepted")).toBe(false);
 });
+
+for (const backend of ["fixture","convex"]) it.skipIf(backend==="convex" && process.env.FABRIC1_LOAD!=="local")(
+  "freezes an integer review experiment and rechecks on new, authorized trials in "+backend,async()=>{
+    const {repos,owner,other}=await (backend==="convex"?localProvider():convexWorld());
+    const runtime={repos,runs:createRunService(repos),now:Date.now};
+    const versions=catalog(runtime),jobs=projects(runtime),tests=benchmarks(runtime);
+    async function publish(v:Version) {
+      const report=await versions.evaluateVersion(owner,v.id,{seed:23,trials:64,rounds:1});
+      await versions.review(owner,v.id,"publish",report.id);
+      return versions.version(owner,v.id);
+    }
+    const team=async(id:string)=>publish(await versions.draft(owner,{plan:{name:id,goal,policy,tasks:[task(id)]}}));
+    const a=await team("extract"),b=await team("review");
+    const f=input(2,false);
+    f.feedback.build={version:a.id,input:"extract",output:"extract"};
+    f.feedback.review={version:b.id,input:"review",output:"review"};
+    const parent=await publish(await versions.feedback(owner,f));
+    const spec={name,version:parent.id,output:"accepted",grader:"text",repetitions:1,cutoffs:[77,79,85],
+      cases:Array.from({length:8},(_,i)=>({input:"sample "+i,expected:"private "+i}))};
+    const suite=await tests.register(owner,spec,"first");
+    expect((await tests.register(owner,spec,"first")).id).toBe(suite.id);
+    await expect(tests.register(owner,{...spec,cutoffs:[1]},"first")).rejects.toMatchObject({code:"conflict"});
+    await expect(tests.proposeDecision(owner,suite.id)).rejects.toMatchObject({code:"conflict"});
+    async function finish(key:string,values:string[]){
+      for(const [i,result] of values.entries()) {
+        const {work}=await jobs.execute(owner,key,{op:"claim",readOnly:true},"claim-"+i);
+        expect(JSON.stringify(work)).not.toMatch(/cutoffs|"expected"|reviewRule/);
+        const cmd={op:"report",taskId:work!.taskId,attempt:work!.attempt,result,success:true,costMicros:50};
+        await jobs.execute(owner,key,cmd,"report-"+i);
+      }
+    }
+    for(const start of [0,4]) {
+      const batch=await tests.launch(owner,{benchmark:suite.id,start,count:4,maxCostMicros:suite.maxCostMicros});
+      for(const item of batch.items) {
+        const answer=spec.cases[item.slot].expected;
+        await finish(item.project,[answer,redo,item.slot<3?"miss":answer,pass]);
+        if(item.slot===6) {
+          const pending=await tests.result(owner,suite.id);
+          expect(pending.cutoffs).toBeUndefined();
+          expect(JSON.stringify(pending)).not.toMatch(/"pass"|"correct"|private/);
+        }
+      }
+    }
+    await expect(tests.proposeDecision(other,suite.id)).rejects.toMatchObject({code:"not_found"});
+    const result=await tests.result(owner,suite.id);
+    expect(result.cutoffs?.origin).toMatchObject({from:80,value:79,gains:3,losses:0,savedMicros:800});
+    expect(JSON.stringify(result)).not.toMatch(/private|note|"score":/);
+    const next=await tests.proposeDecision(owner,suite.id);
+    expect(next.version).toMatchObject({parent:parent.id,state:"draft",cutoff:result.cutoffs?.origin});
+    expect((await tests.proposeDecision(owner,suite.id)).version.id).toBe(next.version.id);
+    const v=await versions.version(owner,next.version.id);
+    expect(v.hierarchy!.feedback!.accept.value).toBe(79);
+    expect(v.hierarchy!.frames).toEqual(parent.hierarchy!.frames);
+    await versions.review(owner,v.id,"test",next.evaluation.id,{revision:v.rev,projects:1});
+    await expect(jobs.start(owner,v.id,"standard","launch")).rejects.toMatchObject({code:"release_gate"});
+    const retry={version:v.id,baseline:parent.id,name:"Validation",output:"accepted",baselineOutput:"accepted",
+      repetitions:1,grader:"text",cases:[{input:"new",expected:"fresh"}]};
+    const confirm=await tests.register(owner,retry,"second");
+    expect(confirm.retestOf).toBe(suite.id);
+    expect((await tests.register(owner,retry,"second")).id).toBe(confirm.id);
+    const launch={benchmark:confirm.id,start:0,count:2,maxCostMicros:confirm.maxCostMicros};
+    const first=await tests.launch(owner,launch);
+    expect((await tests.launch(owner,launch)).items).toEqual(first.items);
+    await finish(first.items[0].project,["miss",redo]);
+    await finish(first.items[1].project,["miss",redo,"fresh",pass]);
+    const check=await tests.result(owner,confirm.id);
+    expect(check.review).toMatchObject({repeated:0,duplicates:0,signal:"hold",extraCostMicros:-100});
+    expect(check.comparison).toMatchObject({gains:0,losses:1});
+    expect((await versions.version(owner,v.id)).testing?.started).toEqual(1);
+    expect((await versions.version(owner,parent.id)).hierarchy!.feedback!.accept.value).toBe(80);
+  },90_000);

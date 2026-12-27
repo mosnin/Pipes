@@ -35,6 +35,7 @@
     "register_benchmark",
     "launch_trials",
     "get_benchmark",
+    "refine_system",
     "get_project"
   ],
   "designer": [

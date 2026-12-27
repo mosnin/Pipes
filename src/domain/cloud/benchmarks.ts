@@ -1,11 +1,9 @@
 import { z } from "zod";
-import { revisedHierarchy } from "./hierarchy";
 import { canonicalJson } from "@/domain/runs/version";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import type { AppContext } from "@/lib/repositories/contracts";
 import { RunError } from "@/domain/runs/engine";
-import { thresholdPlan } from "./threshold-study";
-import { panelPlan } from "./vote-study";
+import { decisionChange } from "./decision-change";
 import { authorize, catalog, reportInfo, versionInfo, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { BENCHMARK_KIND, BENCHMARK_SUMMARY, RELEASE_KIND, TRIAL_KIND } from "./kinds";
 import { recent } from "./overview";
@@ -32,7 +30,7 @@ export function benchmarks(runtime: Runtime) {
     checkSharedText(spec);
     const id = await uniqueId("bench", [ctx.workspaceId, ctx.actorType, ctx.actorId, parse(keySchema, key)]);
     async function replay(suite: Benchmark) {
-      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, normalizedDuplicates: _duplicates, testing: _approval, ...design } = suite.info;
+      const { id: _id, createdAt: _at, source: _source, cases: _count, trials: _trials, method: _method, maxCostMicros: _cost, normalizedDuplicates: _duplicates, retestOf: _retest, testing: _approval, ...design } = suite.info;
       if (canonicalJson(spec) !== canonicalJson({ ...design, cases: suite.cases })) throw conflict("This registration key belongs to a different test.");
       return suite.info;
     }
@@ -81,7 +79,7 @@ export function benchmarks(runtime: Runtime) {
     const info = await read<BenchmarkInfo>(repos, ctx, BENCHMARK_SUMMARY, id);
     const [rows, suite] = await Promise.all([
       recent<Observation>(repos, ctx, TRIAL_KIND, info.trials, id),
-      info.grader === "route" && (info.baseline || info.thresholds) ? read<Benchmark>(repos, ctx, BENCHMARK_KIND, id) : undefined
+      (info.cutoffs || info.baseline || info.thresholds) ? read<Benchmark>(repos, ctx, BENCHMARK_KIND, id) : undefined
     ]);
     return benchmarkResult(info, rows.map((r) => r.data), suite?.retest, suite);
   }
@@ -95,19 +93,17 @@ export function benchmarks(runtime: Runtime) {
   async function proposeDecision(ctx: AppContext, id: string) {
     authorize(ctx, "workflows.edit", "systems:write");
     if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
-      throw new RunError("not_allowed", "Route replay needs explicit runs:read and systems:read grants.");
+      throw new RunError("not_allowed", "Decision replay needs explicit runs:read and systems:read grants.");
     }
     const report = await result(ctx, id);
-    const origin = report.voting?.origin ?? report.threshold?.origin;
+    const origin = report.voting?.origin ?? report.threshold?.origin ?? report.cutoffs?.origin;
     if (!origin) throw conflict("This test does not support a decision draft.");
     const source = await version(ctx, report.info.version);
     if (source.state !== "published" && source.state !== "testing") throw conflict("The source version has no active release.");
     const library = catalog(runtime);
-    const change = origin.method === "field-threshold.v1"
-      ? { plan: thresholdPlan(source.plan, origin), provenance: { threshold: origin } }
-      : { plan: panelPlan(source.plan, origin), provenance: { voting: origin } };
-    const next = await library.draft(ctx, { plan: change.plan, parent: source.id },
-      { pins: source.pins, sources: source.sources, hierarchy:revisedHierarchy(source,change.plan), ...change.provenance });
+    const { plan, provenance } = decisionChange(source, origin);
+    const next = await library.draft(ctx, { plan, parent: source.id },
+      { pins: source.pins, sources: source.sources, ...provenance });
     const check = await library.evaluateVersion(ctx, next.id, { trials: 256, seed: parseInt(id.slice(-8), 16), rounds: 1 });
     return { version: versionInfo(next), evaluation: reportInfo(check) };
   }

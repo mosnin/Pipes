@@ -1,5 +1,7 @@
 "use client";
 
+import { CutoffSource } from "./cutoff-source";
+
 import { testable } from "@/domain/cloud/benchmark";
 import { TestAccess, TestApproval } from "./test-access";
 import { ShadowReview } from "./shadow";
@@ -205,7 +207,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
       <div className="cloud-panel">
         <h2>Release decision</h2>
         <State value={!currentPasses || mismatch ? "hold" : "passed"}
-          label={!currentPasses ? "Below target" : mismatch ? "Review changed decisions" : version.threshold ? "Simulation passed" : "Eligible for review"} />
+          label={!currentPasses ? "Below target" : mismatch ? "Review changed decisions" : version.threshold || version.cutoff ? "Simulation passed" : "Eligible for review"} />
         {version.threshold && <Notice role="status">{decisions.error ? "The comparison with the parent is unavailable. Refresh it before release."
           : !decisions.data ? "Reading the parent decisions…"
           : !decisions.data.compared ? "No parent decisions to compare yet. Run a test with fresh cases before release."
@@ -213,6 +215,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
             " parent projects. Inspect them in Comparison before publishing." : ""}</Notice>}
         {!!held.length && <Notice>{held.length} of {r.byPath?.length} paths missed the target. Check individual costs, deadlines and failures.</Notice>}
         <p>Version <code>{short(version.id)}</code> allows up to {r.baseline.parallelism} {r.baseline.parallelism === 1 ? "task" : "parallel tasks"} and {r.baseline.attempts - 1} {r.baseline.attempts === 2 ? "retry" : "retries"} per read task.</p>
+        {version.cutoff && <CutoffSource data={data} version={version} />}
         {version.threshold && <p>Decision <code>{version.threshold.task}</code> now checks <code>{shortRule(version.threshold)}</code>.
           {" "}<CloudLink className="ref" href={"/evaluations?benchmark=" + version.threshold.benchmark}>Source answer test</CloudLink>
           {" "}Verify the input type and units. Missing or invalid values stop the project.</p>}
@@ -233,7 +236,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
                 {version.testing && " This ends test-only access. Finish registered tests first."}</p>
               <div className="cloud-actions"><Action onClick={() => setConfirm(false)}>Cancel</Action><Action primary disabled={!!busy} onClick={publish}>Confirm publication</Action></div>
             </> : <Action primary onClick={() => setConfirm(true)}>Publish this version</Action>)}
-          {version.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + version.id}>{version.voting || version.threshold ? "Compare fresh cases" : "Test answers"}</Jump>}
+          {version.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + version.id}>{version.voting || version.threshold || version.cutoff ? "Compare fresh cases" : "Test answers"}</Jump>}
           <Jump href={"/systems?from=" + version.id}>Edit as new version</Jump>
         </>}
         <Notice>{error}</Notice>

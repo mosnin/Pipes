@@ -240,6 +240,7 @@ const surfaces = {
   systemCell: "sys-cell focus-ring",
   systemCurrent: "sys-current focus-ring",
   systemEntry: "sys-entry focus-ring",
+  cutoffRow: "cut-grid cut-option focus-ring",
   studioCell: "st-cell focus-ring",
   studioTile: "st-tile focus-ring",
   primary: "cloud-action primary", secondary: "cloud-action", danger: "cloud-action danger"

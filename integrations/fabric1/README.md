@@ -14,7 +14,7 @@ For plugins, load the extracted directory containing `.codex-plugin` and `.claud
 
 ## Command line
 
-Set the same three environment variables as the scoped bridge. The CLI and bridge use short tool names for both destinations. They translate gateway calls and hide tools from other apps. The default profile, `guide`, exposes three read tools. Use `studio` for modeling and `feedback` for team selection, drafting and answer tests. Read `run-feedback` before interpreting a review. The other profiles are `designer`, `worker` and `full`. The profile is an additional local filter. Server permissions remain authoritative.
+Set the same three environment variables as the scoped bridge. The CLI and bridge use short tool names for both destinations. They translate gateway calls and hide tools from other apps. The default profile, `guide`, exposes three read tools. Use `studio` for modeling and `feedback` for team selection, drafting and answer tests. Read `run-feedback` before interpreting a review. Use `compare-review-cutoffs` before registering a numeric rule comparison. The 11-tool feedback profile includes `refine_system` for drafts and omits workforce leases. The other profiles are `designer`, `worker` and `full`. The profile is an additional local filter. Server permissions remain authoritative.
 
 ```sh
 node client.mjs doctor

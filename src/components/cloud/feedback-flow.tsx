@@ -3,6 +3,8 @@
 import { SurfaceButton } from "@/components/ui/button";
 import { useState } from "react";
 import type { BenchmarkResult } from "@/domain/cloud/benchmark";
+import { useCloud } from "./data";
+import { CutoffComparison } from "./cutoff-comparison";
 import { Action, CloudLink, Jump, cost } from "./ui";
 import "./feedback.css";
 
@@ -79,6 +81,8 @@ function Ribbons({trials,focus}:{trials:Trial[];focus:number}) {
 }
 
 export function FeedbackFlow({value,embedded=false}:{value:BenchmarkResult;embedded?:boolean}) {
+  const { params }=useCloud();
+  const [view,setView]=useState(params.get("view")==="cutoffs" ? "cutoffs" : "flow");
   const evidence = value.candidate?.feedback;
   const [active,setActive] = useState(-1);
   const [filter,setFilter] = useState("all");
@@ -100,9 +104,13 @@ export function FeedbackFlow({value,embedded=false}:{value:BenchmarkResult;embed
   const total=value.candidate!.attempts;
   const visible=(t:Trial)=>filter==="all" || (filter==="held"?t.state!=="completed":change(t)===filter);
   return <section className="iteration-flow" aria-label="Feedback outcomes">
-    <div className="iteration-title"><h2>Answer flow</h2>{embedded ?
-      <CloudLink className="ref" href={"/evaluations?benchmark="+value.info.id}>Full test</CloudLink> :
-      <small>{value.info.cases} cases · {value.info.repetitions}× each</small>}</div>
+    <div className="iteration-title">{value.cutoffs ? <div className="cut-tabs" role="group" aria-label="Test analysis">
+      <SurfaceButton aria-pressed={view==="flow"} onClick={()=>setView("flow")}>Answer flow</SurfaceButton>
+      <SurfaceButton aria-pressed={view==="cutoffs"} onClick={()=>setView("cutoffs")}>Review cutoffs</SurfaceButton>
+    </div> : <h2>Answer flow</h2>}{embedded ?
+      <CloudLink className="ref" href={"/evaluations?benchmark="+value.info.id+(view==="cutoffs"?"&view=cutoffs":"")}>Full test</CloudLink> :
+      view!=="cutoffs" && <small>{value.info.cases} cases · {value.info.repetitions}× each</small>}</div>
+    {view==="cutoffs" && value.cutoffs ? <CutoffComparison value={value}/> : <>
     <div className="iteration-stats">
       <div><small>Correct answers</small><strong>{evidence.firstCorrect} → {evidence.finalCorrect}<small> / {evidence.paired}</small></strong></div>
       <div><small>Gains / losses</small><strong>{evidence.gains} / {evidence.losses}</strong></div>
@@ -143,5 +151,6 @@ export function FeedbackFlow({value,embedded=false}:{value:BenchmarkResult;embed
           Later rounds contain only cases that reached them.</p>
       </details>
     </div>
+    </>}
   </section>;
 }

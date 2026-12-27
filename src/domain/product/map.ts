@@ -215,7 +215,7 @@ export const platform: Capability[] = [
     description: "Pair an author with a reviewer. Revise an answer across nested teams and trace how each review changes quality and cost.",
     boundary: "Up to eight reviews under one execution policy. A final miss withholds the answer. Separate credentials do not prove independent judgment.",
     routes: [["Add feedback", "/systems?feedback=1"], ["Choose teams", "/systems?library=1&state=published"]],
-    sample: "/systems?network=dispatch", next: ["composition", "limits", "simulations", "answers", "fleet"],
+    sample: "/systems?network=dispatch", next: ["cutoffs", "composition", "limits", "simulations", "answers", "fleet"],
     tools: ["get_system", "draft_system", "evaluate_system", "get_project", "get_benchmark"], skills: ["run-feedback"]
   },
   {
@@ -282,8 +282,16 @@ export const platform: Capability[] = [
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",
     description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
     boundary: "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
-    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "feedback", "fleet", "outcomes"],
+    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "feedback", "cutoffs", "fleet", "outcomes"],
     tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
+  },
+  {
+    group: "Evidence", id: "cutoffs", title: "Review cutoffs", guide: "review-cutoffs",
+    description: "Compare release rules on recorded reviews, inspect every changed trial and retest a draft against its parent on new inputs.",
+    boundary: "Only whole-number comparisons on the final, reviewed answer qualify. Unobserved rounds have bounds. A replay can suggest a draft. A person controls publication.",
+    routes: [["Register a test", "/evaluations?new=test"], ["Answer tests", "/evaluations?view=answers"]],
+    sample: "/systems?network=dispatch&view=cutoffs", next: ["feedback", "answers", "simulations", "graph"],
+    tools: ["get_system", "register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["compare-review-cutoffs"]
   },
   {
     group: "Evidence", id: "replay", title: "Observed paths and replay", guide: "replay",

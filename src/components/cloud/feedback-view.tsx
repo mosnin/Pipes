@@ -53,7 +53,7 @@ function Records({version,output}:{version:string;output:string}) {
   };
   if(tests.error||result.error||release.error) return <div className="cloud-pad"><Notice>Could not read test evidence. Check access and refresh.</Notice></div>;
   if(!list || !release.data || id&&!result.data) return <div className="cloud-pad"><small>Reading test results…</small></div>;
-  const supported=guest && release.data.state==="published" && dispatchInput?.(version);
+  const supported=guest && (release.data.state==="published" || release.data.state==="testing") && dispatchInput?.(version);
   if(!list.length && release.data.state!=="published" && release.data.state!=="testing")
     return <p className="iteration-note">{release.data.state==="retired" ? "This version is retired." :
       "Simulate this draft, then grant test access or publish it to measure answer quality."}</p>;
@@ -63,7 +63,7 @@ function Records({version,output}:{version:string;output:string}) {
     {result.data?.candidate?.feedback ? <FeedbackFlow key={id} embedded value={result.data}/> :
       <div className="iteration-title"><span>{id?"Complete the registered trials to review each round.":"Test the selected answer against a private grading key."}</span>
         {id?<Jump href={"/evaluations?benchmark="+id}>Review trials</Jump>:
-          supported?<Action onClick={replay} disabled={busy}>Run 12 shipments</Action>:
+          supported?<Action onClick={replay} disabled={busy}>{release.data.cutoff?"Compare 12 new shipments":"Run 12 shipments"}</Action>:
           <Jump href={"/evaluations?new=test&candidate="+version}>New answer test</Jump>}</div>}
     {supported && <p className="iteration-note">Sample · Reviewers use predicted arrival times. The grader uses a separate set of simulated arrival records. Reusing these cases is a replay.</p>}
     <Notice>{incident}</Notice>

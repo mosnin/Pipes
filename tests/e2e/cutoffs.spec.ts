@@ -1,0 +1,81 @@
+import {expect,test,type Page} from "@playwright/test";
+
+async function setup(page:Page,width:number) {
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/")) errors.push(r.url());});
+  test.setTimeout(115000);
+  page.setDefaultTimeout(20000);
+  await page.setViewportSize({width,height:width>600?950:844});
+  await page.addInitScript(()=>localStorage.setItem("theme","dark"));
+  await page.goto((process.env.FABRIC1_PREVIEW??"/preview")+"#/systems?network=dispatch&view=cutoffs",{timeout:65000});
+  const button=(name:string)=>page.getByRole("button",{name,exact:true});
+  const link=(name:string)=>page.getByRole("link",{name,exact:true});
+  const detail=page.locator(".cut-detail");
+  const shot=async(label:string)=>{
+    await page.evaluate(()=>document.fonts.ready);
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toEqual(width);
+    expect(await page.locator(".cut-review,.cut-grid,.cut-detail,.cut-numbers,.cut-case,.iteration-flow,.cloud-panel")
+      .evaluateAll(rows=>rows.filter(x=>x.scrollWidth>x.clientWidth+1).length)).toBe(0);
+    if(process.env.FABRIC1_SCREENSHOTS) await page.screenshot({path:process.env.FABRIC1_SCREENSHOTS+"/cutoffs-"+width+"-"+label+".png"});
+  };
+  await expect(detail).toContainText("9 / 12 correct",{timeout:60000});
+  return {button,link,shot,detail};
+}
+
+for(const width of [1440,390,320]) test("replays the known prefix and catches a new loss under a twelve-project test grant at "+width,async({page})=>{
+  const {button,link,shot,detail}=await setup(page,width);
+  await expect(page.locator(".cut-option")).toHaveCount(10);
+  await expect(detail).toContainText("2 / 1");
+  await expect(detail).toContainText("$0.07434");
+  await expect(page.locator(".cut-case")).toHaveCount(3);
+  await expect(page.locator(".cut-case").nth(1)).toContainText("Case 6Correct · R3→Wrong · R2");
+  await shot("selection");
+  await page.getByRole("button",{name:/^Cutoff 4,/}).press("Enter");
+  await expect(detail).toContainText("5–10 / 12 correct");
+  await expect(detail).toContainText("$0.08142–$0.1416");
+  await expect(detail).toContainText("5 of 12 trials");
+  await expect(page.locator(".cut-case")).toHaveCount(5);
+  await expect(button("Draft and simulate")).toHaveCount(0);
+  await detail.scrollIntoViewIfNeeded();
+  await shot("unknown");
+  await page.getByRole("button",{name:/^Cutoff -2,/}).press("Enter");
+  await button("Draft and simulate").click();
+  const evidence=page.getByLabel("Review rule evidence");
+  await expect(evidence).toContainText("margin ≥ 0 → -2");
+  await expect(evidence).toContainText("2 gained, 1 lost");
+  await expect(button("Allow tests only")).toBeEnabled();
+  await button("Allow tests only").click();
+  await expect(page.getByLabel("Test project limit",{exact:true})).toHaveValue("12");
+  await button("Confirm test access").click();
+  await expect(button("Compare 12 new shipments")).toBeEnabled();
+  await expect(page.getByLabel("Answer task",{exact:true})).toContainText("Accepted answer");
+  await expect(page.getByLabel("Baseline answer task",{exact:true})).toContainText("Accepted answer");
+  await expect(page.getByText("Compare review cutoffs",{exact:true})).toHaveCount(0);
+  await shot("new");
+  await button("Compare 12 new shipments").click();
+  await expect(page.getByText(/Hold for review/).first()).toContainText("parent got 8 right and the candidate got 7 right");
+  await expect(page.getByText("2 / 3",{exact:true}).first()).toBeVisible();
+  await expect(page.getByText("−$0.0177",{exact:true})).toBeVisible();
+  await expect(button("Review cutoffs")).toHaveCount(0);
+  await shot("hold");
+  await button("Regressions").click();
+  await expect(page.getByRole("link",{name:/Case [0-9]+, candidate, repetition 1, Miss/})).toHaveCount(3);
+  await link("View candidate").click();
+  await expect(evidence).toContainText("Hold for review");
+  await expect(evidence).toContainText("Latest comparison · 2 gained, 3 lost");
+  await expect(page.getByText("12 / 12",{exact:true}).first()).toBeVisible();
+  await expect(button("Start project")).toHaveCount(0);
+  await evidence.scrollIntoViewIfNeeded();
+  await shot("access");
+  await link("Source answer test").click();
+  await expect(link("Open version")).toBeVisible();
+  await expect(button("Draft and simulate")).toHaveCount(0);
+  await button("Answer flow").click();
+  await expect(page.locator(".iteration-stats")).toContainText("5 → 8");
+  await button("Review cutoffs").click();
+  await page.locator(".cut-case").nth(1).click();
+  await expect(page.locator(".iteration-live")).toContainText("margin = -2");
+  await shot("source");
+});

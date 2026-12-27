@@ -5,10 +5,12 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { Overview } from "@/domain/cloud/overview";
 import type { Version } from "@/domain/cloud/records";
-import { CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { reviewSignal } from "@/domain/cloud/cutoff-study";
+import { feedbackExit } from "@/domain/cloud/feedback";
+import { cutoffSchema, CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
 import { remainingTests } from "@/domain/cloud/testing";
 import { thresholdSchema, thresholdTarget, type Thresholds } from "@/domain/cloud/threshold-study";
-import { thresholdOps } from "./field-rule";
+import { shortRule, thresholdOps } from "./field-rule";
 import { useTestTime } from "./test-access";
 import { useAction, useCloud, useRecord } from "./data";
 import { Action, canEdit, CloudLink, CloudTitle, cost, Facts, InputGroup, Jump, Loading, Notice, Quiet, Section, short, time } from "./ui";
@@ -34,7 +36,7 @@ export function AnswerTests({ data }: { data: Overview }) {
       {tests.data.length ? <div className="cloud-table"><table><thead><tr>
         <th>Test</th><th>Version</th><th>Cases</th><th>Projects</th><th>Max cost</th><th>Registered</th>
       </tr></thead><tbody>{tests.data.map((t) => <tr key={t.id}>
-        <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{t.thresholds ? "Field rule" : names[t.grader]} / {t.repetitions}×</small></td>
+        <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{t.retestOf ? "Parent comparison" : t.cutoffs ? "Review cutoffs" : t.thresholds ? "Field rule" : names[t.grader]} / {t.repetitions}×</small></td>
         <td>{label(t.version, data)}{t.baseline && <small className="summary">vs. {short(t.baseline)}</small>}</td>
         <td>{t.cases}</td><td>{t.trials}</td><td>{cost(t.maxCostMicros)}</td><td>{time(t.createdAt)}</td>
       </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published or test-only version with read-only agent tasks to grade its answers.
@@ -66,7 +68,29 @@ function PickOutput({ version, value, change, label, grader }: { grader: Benchma
 }
 
 function defaultTask(v: Version | undefined, grader: BenchmarkSpec["grader"]) {
+  if (grader !== "route" && v?.hierarchy?.feedback) return feedbackExit(v.hierarchy.feedback);
   return v ? eligibleOutputs(v.plan, grader).at(-1)?.id ?? "" : "";
+}
+
+function FreshShipments({version,left}:{version:Version; left:number}) {
+  const { compareDispatch, dispatchInput, go }=useCloud();
+  const [error,setError]=useState("");
+  const [busy,setBusy]=useState(false);
+  if (!compareDispatch || !dispatchInput?.(version.id)) return null;
+  const run=async()=>{
+    setError(""); setBusy(true);
+    try { go(page(await compareDispatch(version.id))); }
+    catch(err){ setError(err instanceof Error?err.message:"Could not run the shipment comparison."); }
+    finally { setBusy(false); }
+  };
+  const short=version.state==="testing" && left<12;
+  return <div className="cloud-form">
+    <strong>Second shipment sample</strong>
+    <small>Run a separate test of 12 new simulated shipments on each version. This uses 12 candidate projects. The form below is for your own cases.</small>
+    <div><Action primary type="button" onClick={run} disabled={busy || short}>{busy?"Comparing…":"Compare 12 new shipments"}</Action></div>
+    {short && <small>This sample needs 12 test projects. You can register fewer cases below.</small>}
+    <Notice>{error}</Notice>
+  </div>;
 }
 
 export function NewAnswerTest({ data, target }: { data: Overview; target?: string }) {
@@ -76,15 +100,17 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const options = data.versions.filter((v) => (v.state === "published" || remainingTests(v, at) > 0) && v.testable !== false)
     .map((v) => ({ value: v.id, label: label(v.id, data) + (v.testing ? " · Test only" : ""), temporary: !!v.testing }));
   const initial = data.versions.find((v) => v.id === target && options.some((o) => o.value === target));
-  const origin = initial?.voting ?? initial?.threshold;
+  const cut = initial?.cutoff;
+  const origin = initial?.voting ?? initial?.threshold ?? (cut && { task:cut.output });
   const paired = origin && options.some((o) => !o.temporary && o.value === initial?.parent);
   const [version, setVersion] = useState(initial?.id ?? options[0]?.value ?? "");
   const [baseline, setBaseline] = useState(paired ? initial!.parent! : "");
   const [task, setTask] = useState(origin?.task ?? "");
   const [otherTask, setOtherTask] = useState(paired ? origin.task : "");
-  const [name, setName] = useState(paired ? "Route comparison / " + short(initial!.id) : "");
-  const [grader, setGrader] = useState<BenchmarkSpec["grader"]>(origin ? "route" : "label");
-  const [tolerance, setTolerance] = useState("0");
+  const [name, setName] = useState(paired ? (cut ? "Review comparison / " : "Route comparison / ") + short(initial!.id) : "");
+  const [grader, setGrader] = useState<BenchmarkSpec["grader"]>(cut?.grader ?? (origin ? "route" : "label"));
+  const [tolerance, setTolerance] = useState(String(cut?.tolerance ?? 0));
+  const [alternatives, setAlternatives] = useState("");
   const [study, setStudy] = useState("");
   const [field, setField] = useState("");
   const [op, setOp] = useState<Thresholds["op"]>("gte");
@@ -102,7 +128,10 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const candidateCap = count * (candidate.data ? maximumCost(candidate.data.plan) : 0);
   const baselineCap = count * (control.data ? maximumCost(control.data.plan) : 0);
   const cap = candidateCap + baselineCap;
-  const followUp = grader === "route" && !!baseline && candidate.data?.parent === baseline &&
+  const review = candidate.data?.cutoff;
+  const compareReview = !!review && review.parent === baseline && review.output === output && output === baselineOutput &&
+    review.grader === grader && (review.tolerance ?? 0) === (grader === "number" ? Number(tolerance) : 0);
+  const followUp = compareReview || grader === "route" && !!baseline && candidate.data?.parent === baseline &&
     (candidate.data.voting ?? candidate.data.threshold)?.task === output && output === baselineOutput;
   const unavailable = candidate.data && !testable(candidate.data.plan) || control.data && !testable(control.data.plan);
   const incomplete = !candidate.data || !!baseline && !control.data || !name.trim() || !output || !!baseline && !baselineOutput || cases.some((c) => !c.expected.trim() || !c.input.trim());
@@ -110,6 +139,13 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const window = candidate.data?.testing;
   const left = candidate.data ? remainingTests(candidate.data, at) : 0;
   const key = version + "/" + output;
+  const f = candidate.data?.hierarchy?.feedback;
+  const signal = !compareReview && grader !== "route" && f && output === feedbackExit(f) ? reviewSignal(f) : undefined;
+  const studying = signal && study === key;
+  const cutoffs = studying ? cutoffSchema.safeParse(alternatives.split(",").map(s =>
+    /^-?\d+$/.test(s.trim()) ? Number(s) : NaN)).data : undefined;
+  const cutoffIssue = studying && (!cutoffs || cutoffs.includes(signal.value) || new Set(cutoffs).size !== cutoffs.length)
+    ? "Choose 1 to 12 different whole numbers. Leave out the current cutoff." : "";
   const eligible = routes && !baseline && candidate.data && thresholdTarget(candidate.data.plan, output);
   const testingRule = eligible && study === key;
   const numbers = values.split(",").map((s) => /^-?\d+$/.test(s.trim()) ? Number(s) : NaN);
@@ -121,7 +157,7 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
     ? "Choose a version with a decision on every path." :
     routes && cases.some((c) => c.expected.trim() && !routes.includes(c.expected.trim()))
       ? "Choose a declared route name for each case." : unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
-    ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : ruleIssue;
+    ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : ruleIssue || cutoffIssue;
   const update = (i: number, change: Partial<BenchmarkSpec["cases"][number]>) => {
     clear();
     setCases(cases.map((c, j) => i === j ? { ...c, ...change } : c));
@@ -137,7 +173,7 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
     } catch { setImportError("Choose a JSON array with 1 to 64 pairs of input and expected strings, up to 220 KB."); }
   };
   async function register() {
-    const spec = { name, version, output, grader, repetitions, cases, ...(thresholds ? { thresholds } : {}),
+    const spec = { name, version, output, grader, repetitions, cases, ...(thresholds ? { thresholds } : {}), ...(cutoffs ? { cutoffs } : {}),
       ...(baseline ? { baseline, baselineOutput } : {}), ...(grader === "number" ? { tolerance: Number(tolerance) } : {}) };
     const info = await submit("register", { spec });
     if (info) go(page(info.id));
@@ -169,6 +205,15 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
           {origin && version === initial?.id && !paired && <p className="quiet">The parent needs to be published to compare fresh cases.</p>}
           {followUp && <p className="quiet">Use new cases from the traffic you expect. Both versions will see the same inputs.
             Reusing selection or confirmation cases can inflate the measured improvement.</p>}
+          {compareReview && guest && candidate.data && <FreshShipments version={candidate.data} left={left}/>}
+          {signal && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={!!studying}
+            onChange={(e) => { setStudy(e.target.checked ? key : ""); clear(); }} /> Compare review cutoffs</label>}
+          {studying && <InputGroup label="Alternative cutoffs"
+            description={"Current rule · "+shortRule(signal)+". Enter up to 12 other whole numbers, separated by commas."}>
+            <Input density="compact" aria-label="Alternative cutoffs" required maxLength={260} value={alternatives}
+              placeholder="−2, 1, 4" onChange={(e)=>{ setAlternatives(e.target.value.replaceAll("−","-")); clear(); }}/>
+          </InputGroup>}
+          {studying && <small>Only rounds the team actually runs can be scored. At least eight distinct inputs are needed to suggest a draft.</small>}
           {routes && <small>Grade the selected route. Enter the exact label for each case. Available routes are {routes.join(", ")}.</small>}
           {eligible && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={study === key}
             onChange={(e) => { setStudy(e.target.checked ? key : ""); clear(); }} /> Test a field rule</label>}

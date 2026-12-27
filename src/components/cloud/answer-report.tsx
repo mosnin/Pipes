@@ -95,14 +95,16 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
   const descriptions = {
     overlap: "Some inputs match the original test or each other. Use this run for debugging and choose new cases before judging improvement.",
     pending: "No matching inputs found. Check that cases reflect current traffic before launching.",
-    hold: "Review lost cases and execution failures before using this version.",
+    hold: "Hold for review. Inspect lost cases and execution failures before using this version.",
     improved: "The decision improved these cases without any losses. Check extra cost and latency against your targets.",
     inconclusive: "These cases do not show a clear improvement. Check the cost before expanding the test."
   };
   const delta = review.extraCostMicros;
-  return <Section title="Comparison with parent" actions={edit && review.signal === "overlap" &&
-    <Jump href={"/evaluations?new=test&candidate=" + info.version}>Compare fresh cases</Jump>}>
-    <Quiet>{descriptions[review.signal]}</Quiet>
+  return <Section title="Comparison with parent" actions={edit && review.signal === "overlap" ?
+    <Jump href={"/evaluations?new=test&candidate=" + info.version}>Compare fresh cases</Jump> :
+    <CloudLink className="ref" href={"/systems?version="+info.version}>View candidate</CloudLink>}>
+    <Quiet>{descriptions[review.signal]}
+      {result.baseline && result.candidate && <> On {info.cases} cases, the parent got {result.baseline.consistent} right and the candidate got {result.candidate.consistent} right across every repetition.</>}</Quiet>
     <div className="cloud-pad">
       <Facts values={[
         ["Reused inputs", review.repeated + " / " + info.cases], ["Duplicates in this test", review.duplicates],
@@ -110,7 +112,7 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
         ["Change in spend", delta === null ? "Pending" : (delta > 0 ? "+" : delta < 0 ? "−" : "") + cost(Math.abs(delta))]
       ]} />
     </div>
-    <Quiet>We check {review.field ? <><code>{review.field}</code> values</> : "normalized text"} against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.
+    <Quiet>We check {review.field ? <><code>{review.field}</code> values</> : "normalized text"} against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.{" "}
       {!review.field && "Paraphrases may pass. "}Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs. Repeated testing can inflate the result.</Quiet>
   </Section>;
 }
@@ -193,7 +195,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
         href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2))}>Export JSON</a>}
     </CloudTitle>
     <Measures values={candidate ? [
-      ["Consistent cases", percent(candidate.passAll.estimate), info.repetitions === 1 ? "First answer correct" : "All " + info.repetitions + " repetitions correct"],
+      ["Consistent cases", percent(candidate.passAll.estimate), info.repetitions === 1 ? "Released answer correct" : "All " + info.repetitions + " repetitions correct"],
       ["Correct answers", candidate.passed + "/" + candidate.attempts, "Candidate projects"],
       ["Cost per correct answer", cost(candidate.costPerPassMicros), "Includes failed trials"],
       ["Total spend", cost(data.costMicros), "Across all versions"]
@@ -244,12 +246,13 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
           ["Registered by", guest ? "Sample workspace" : info.source === "user" ? "Person" : "Agent"],
           ["Match", info.grader], ["Repetitions", info.repetitions], ["Max cost", cost(info.maxCostMicros)], ["Method", info.method]
         ]} />
+        {info.cutoffs && <p className="quiet">Registered review cutoffs · <code>{info.cutoffs.join(", ")}</code></p>}
         {info.testing && <p className="quiet">Registered for test-only access through {time(info.testing.expiresAt)}.
           {" "}<CloudLink className="ref" href={"/systems?version=" + info.version}>Review test access</CloudLink></p>}
         {info.grader === "number" && <p>Absolute tolerance {info.tolerance ?? 0}.</p>}
         {guest && <p className="quiet">Sample workers use local rules. Costs and timings are illustrative.</p>}
         <p className="quiet">Each case counts once. Every repetition must pass. Intervals assume independent cases. Use fresh cases to verify a revision.</p>
-        {complete && edit && <Jump href={"/systems?from=" + info.version}>Draft a revision</Jump>}
+        {complete && edit && <Jump href={(info.cutoffs || data.review && candidate?.feedback ? "/systems?feedback=1&version=" : "/systems?from=") + info.version}>Draft a revision</Jump>}
       </aside>
     </div>
   </>;

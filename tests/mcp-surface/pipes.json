@@ -246,6 +246,11 @@
     },
     {
       "arguments": [],
+      "description": "Test whole-number review limits, identify lost answers and unrun rounds, and compare a draft against its parent with fresh inputs.",
+      "name": "compare-review-cutoffs"
+    },
+    {
+      "arguments": [],
       "description": "Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.",
       "name": "compose-a-system"
     },
@@ -1299,7 +1304,7 @@
       "name": "get_agent_observation"
     },
     {
-      "description": "List recent tests or give benchmark for progress, all-repetition accuracy and paired changes after completion. Full includes project slots. No answers. Needs systems:read and runs:read.",
+      "description": "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. cutoff pages differences as [slot,round,result]. No answers. Needs systems:read and runs:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1307,12 +1312,22 @@
             "pattern": "^[a-z]+_[0-9a-f]{32}$",
             "type": "string"
           },
+          "cutoff": {
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991,
+            "type": "integer"
+          },
           "full": {
             "type": "boolean"
           },
           "limit": {
             "maximum": 30,
             "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 12800,
+            "minimum": 0,
             "type": "integer"
           }
         },
@@ -2361,7 +2376,7 @@
       "name": "propose_loop_version"
     },
     {
-      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin or threshold.origin. Replay needs runs:read and systems:read. Human release.",
+      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2388,7 +2403,7 @@
       "name": "refine_system"
     },
     {
-      "description": "Freeze inputs and private answers. Read-only published or testing candidate. Optional published baseline or thresholds for a two-route entry decision. Reuse key. No dispatch. 120 trials max.",
+      "description": "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds for entry routes or cutoffs for reviewed answers. Reuse key. No dispatch. 120 trials max.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2422,6 +2437,17 @@
               "type": "object"
             },
             "maxItems": 64,
+            "minItems": 1,
+            "type": "array"
+          },
+          "cutoffs": {
+            "description": "Other integer review cutoffs to compare on recorded rounds.",
+            "items": {
+              "maximum": 9007199254740991,
+              "minimum": -9007199254740991,
+              "type": "integer"
+            },
+            "maxItems": 12,
             "minItems": 1,
             "type": "array"
           },

@@ -9,10 +9,11 @@ for (const width of [390, 1366]) test("navigate from a tool to an answer test at
   await page.getByPlaceholder("Find an area, tool or skill").fill("pipes_register_benchmark");
   await expect(choices.first()).toContainText("Answer tests");
   await page.getByPlaceholder("Find an area, tool or skill").fill("get_benchmark");
-  await expect(choices).toHaveCount(3);
+  await expect(choices).toHaveCount(4);
   await expect(choices.first()).toContainText("Answer tests");
   await expect(choices.nth(1)).toContainText("Field rules");
-  await expect(choices.last()).toContainText("Feedback systems");
+  await expect(choices.nth(2)).toContainText("Feedback systems");
+  await expect(choices.last()).toContainText("Review cutoffs");
   await choices.first().click();
   const details = page.getByRole("region", { name: "Answer tests details" });
   await expect(details).toBeVisible();

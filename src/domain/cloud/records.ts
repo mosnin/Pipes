@@ -2,6 +2,7 @@ import { canonicalJson } from "@/domain/runs/version";
 import { feedbackContext } from "./feedback-log";
 import { instanceOf,shape,type Hierarchy } from "./hierarchy";
 import { testable } from "./benchmark";
+import type { CutoffOrigin } from "./cutoff-study";
 import type { ThresholdOrigin } from "./threshold-study";
 import type { VoteOrigin } from "./vote-study";
 import type { ReplayOrigin } from "./learning";
@@ -19,7 +20,7 @@ export type Version = {
   measuring?:import("./measurement-plan").MeasurementOrigin;
   measurementSpec?:import("@/domain/studio/decision/simulate").Decision;
   reviewing?: import("./study-review").ReviewOrigin;
-  id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
+  id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; cutoff?: CutoffOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "testing" | "published" | "retired"; rev: number;
   testing?: import("./testing").TestWindow;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;

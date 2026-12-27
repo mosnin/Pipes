@@ -1,5 +1,7 @@
 "use client";
 
+import { CutoffSource } from "./cutoff-source";
+
 import useSWR from "swr";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
@@ -202,6 +204,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           <h2>Execution policy</h2>
           <Facts values={[[ "Parallel tasks", plan.policy.parallelism ], [ "Read attempts", plan.policy.attempts ], [ "Budget", cost(plan.policy.budgetMicros) ],
             [ "Deadline", duration(plan.policy.deadlineMs) ], [ "Reliability target", percent(plan.policy.target) ]]} />
+          {value.cutoff && <CutoffSource data={data} version={value} />}
           {value.state === "testing" && <TestAccess version={value} data={data} edit={edit} />}
           {(published || value.state === "testing") && value.evaluationId && <CloudLink className="ref" href={"/evaluations?report=" + value.evaluationId}>View release evidence</CloudLink>}
           {edit && published && <form id="start-project" className="cloud-form" onSubmit={(e) => { e.preventDefault(); void launch(); }}>

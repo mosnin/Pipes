@@ -1,6 +1,6 @@
 ---
 name: test-system-answers
-version: 1.4.0
+version: 1.5.0
 description: Run bounded answer tests on authorized systems, compare paired results and propose a revision without touching live outcome metrics.
 triggers:
   - compare two system versions
@@ -42,7 +42,8 @@ Compare an output against fixed reference answers. Use the evaluate-a-system ski
 7. To test a field rule instead, register one version with route grading and `"thresholds":{"field":"amount","op":"gte","values":[800,1000,1200]}`. Set 1 to 12 distinct integer thresholds before seeing results. Choose a two-route entry agent without votes or skills. Dependents must withhold its answer with waitOnly. Match selects the first route. Use at least 16 distinct integer inputs at that field. Sorted odd and even positions each need three cases per route. Odd positions select one perfect rule. Even positions check it once.
 8. With threshold.origin, use `refine_system` with benchmark alone. Inspect `measure_system` with the new version and shadow true. It replays up to ten closed parent decisions without effects. Review changed and stopped cases, including accepted work. Agreement cannot establish accuracy. Confirm units, exceptions and missing fields with a person.
 9. After test approval or publication, pair the candidate against its published parent. Set both outputs to origin.task and grader to route. Supply new independently labeled inputs. Inspect get_benchmark review.signal, extraCostMicros, votes and splits. Hold on overlap, losses, failed runs or inconclusive evidence. Report spend and P95 even when accuracy improves.
-10. For a manual change, draft a revision against the failing cases and simulate it. Ask a reviewer for fresh cases and test access before comparing it.
+10. For numeric feedback gates follow the compare-review-cutoffs skill before registration. Grade the returned output and declare alternative cutoffs up front. Never fill unknown rounds with guesses.
+11. For a manual change, draft a revision against the failing cases and simulate it. Ask a reviewer for fresh cases and test access before comparing it.
 
 ## Done when
 

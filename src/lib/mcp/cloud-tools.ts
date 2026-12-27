@@ -156,7 +156,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
       return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.placement ? { placement: { source: v.placement.source, expected: v.placement.expected, status: v.placement.status,
-          price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(v.hierarchy?.feedback ? {feedback:v.hierarchy.feedback, output:feedbackExit(v.hierarchy.feedback)} : {}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
+          price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, cutoff: v.cutoff, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(v.hierarchy?.feedback ? {feedback:v.hierarchy.feedback, output:feedbackExit(v.hierarchy.feedback)} : {}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -265,19 +265,32 @@ export const CLOUD_TOOLS: McpTool[] = [
         (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
       return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
-  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers. Read-only published or testing candidate. Optional published baseline or thresholds for a two-route entry decision. Reuse key. No dispatch. 120 trials max.",
+  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds for entry routes or cutoffs for reviewed answers. Reuse key. No dispatch. 120 trials max.",
     "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
   tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
     "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),
-  tool("get_benchmark", "Read answer tests", "List recent tests or give benchmark for progress, all-repetition accuracy and paired changes after completion. Full includes project slots. No answers. Needs systems:read and runs:read.",
-    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), limit }, async ({ benchmark, full, limit }, { ctx, tests }) => {
+  tool("get_benchmark", "Read answer tests", "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. cutoff pages differences as [slot,round,result]. No answers. Needs systems:read and runs:read.",
+    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), cutoff: z.number().int().optional(), offset, limit },
+    async ({ benchmark, full, cutoff, offset, limit }, { ctx, tests }) => {
+      if ((cutoff !== undefined && (!benchmark || full)) || (offset !== undefined && cutoff === undefined))
+        invalid("Use cutoff with a benchmark, optional offset and limit. Omit full.");
       if (!benchmark) return { items: (await tests.list(ctx, limit ?? 5)).map(({ id, name, version, cases, trials }) => ({ id, name, version, cases, trials })) };
       const result = await tests.result(ctx, benchmark);
       if (full) return result;
-      const { trials, ...summary } = result;
-      return { ...summary, next: trials.find((t) => !t.project)?.slot ?? null };
+      const { trials, cutoffs, ...summary } = result;
+      if (cutoff !== undefined) {
+        const row = cutoffs?.points.find(p => p.value === cutoff);
+        if (!row) invalid("Choose a cutoff from a completed comparison.");
+        const { differences, ...point } = row;
+        const start = offset ?? 0, end = start + (limit ?? 10);
+        return { benchmark, ...point, differences: differences.slice(start,end), next: end < differences.length ? end : null };
+      }
+      const compact = cutoffs ? { ...cutoffs, points: cutoffs.points.map(p =>
+        [p.value,p.correct,p.possible,p.unknown,p.costMicros,p.upperMicros]),
+        columns: ["value","correct","possible","unknown","costMicros","upperMicros"] } : undefined;
+      return { ...summary, ...(compact ? { cutoffs: compact } : {}), next: trials.find((t) => !t.project)?.slot ?? null };
     }),
-  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin or threshold.origin. Replay needs runs:read and systems:read. Human release.",
+  tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
     "systems:write", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
     async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
       if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {

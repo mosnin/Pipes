@@ -192,7 +192,7 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     expect(JSON.stringify(area)).toContain("launch_project");
     const feedback = client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"feedback",FABRIC_TOKEN:"managed-fixture-token"},
       (input:URL,init:RequestInit)=>gateway.fetch(new Request(input,init)));
-    expect(await feedback.doctor()).toMatchObject({available:10,missingOrRestricted:[]});
+    expect(await feedback.doctor()).toMatchObject({available:11,missingOrRestricted:[]});
     expect(JSON.stringify(await feedback.call("get_skill",{name:"run-feedback"}))).toContain("Run feedback");
     const repos=createMockRepositories();
     const user=await repos.users.provision({externalId:login.externalId,workspaceId:login.workspaceId,name:"Ada",email:"ada@example.test"});
@@ -1219,3 +1219,66 @@ it("sends one revision at a time through the MCP gateway, enforces separate cred
   expect(await rpc(token,"get_project",{project,taskId:trace.output})).toMatchObject({phase:"done",result:"next"});
   await rpc(token,"get_project",{project,feedback:"",taskId:"accepted"},true);
 },30_000);
+
+it("lets agents inspect one cutoff without the key, propose an exact revision and stop at human authorization",async()=>{
+  const {repos,services,ctx,token,issue}=await setup();
+  const reviewer=await issue("assessment");
+  const library=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const publish=async (spec:object)=>{
+    const {version}=await rpc(token,"draft_system",spec);
+    const report=await rpc(token,"evaluate_system",{version,trials:128,seed:841});
+    await library.review(ctx,version,"publish",report.id);
+    return version;
+  };
+  const name="Inspection",goal="Review an observation";
+  const team=async (id:string)=>({
+    version:await publish({name:id,goal,tasks:[{id,title:id,role:id,failureRate:0}]}),input:id,output:id
+  });
+  const build=await team("draft"),review=await team("review");
+  const version=await publish({name,goal,feedback:{build,review,rounds:1,accept:{field:"delta",op:"lte",value:0}}});
+  const spec={name,version,output:"finalCheck",grader:"label",repetitions:1,cutoffs:[1,4],
+    cases:Array.from({length:8},(_,i)=>({input:"Question "+i,expected:"restricted-answer-"+i})),key:"compare-001"};
+  const suite=await rpc(token,"register_benchmark",spec);
+  const args={benchmark:suite.id};
+  await rpc(token,"register_benchmark",{...spec,cutoffs:[0],key:"compare-002"},true);
+  await rpc(token,"get_benchmark",{...args,cutoff:1},true);
+  await rpc(token,"refine_system",args,true);
+  for(const start of [0,4]) {
+    const {items}=await rpc(token,"launch_trials",{...args,start,count:4,maxCostMicros:suite.maxCostMicros});
+    for(const {slot,project} of items) {
+      const results=[spec.cases[slot].expected,JSON.stringify({delta:slot<3?1:0,reason:"private-review"})];
+      for(const [i,result] of results.entries()) {
+        const worker=i?reviewer:token;
+        const {work}=await rpc(worker,"work_project",{project,op:"claim",readOnly:true,key:"claim"+i});
+        expect(JSON.stringify(work)).not.toMatch(/cutoffs|"expected"|reviewRule/);
+        await rpc(worker,"work_project",{project,op:"report",taskId:work.taskId,attempt:work.attempt,
+          success:true,result,costMicros:40,key:"report"+i});
+      }
+      if(slot===6) {
+        const seen=await rpc(token,"get_benchmark",args);
+        expect(seen.complete).toBe(false);
+        expect(seen.cutoffs).toBeUndefined();
+        expect(JSON.stringify(seen)).not.toMatch(/restricted-answer|private-review/);
+      }
+    }
+  }
+  const compact=await rpc(token,"get_benchmark",args);
+  expect(compact.cutoffs).toMatchObject({state:"trial",origin:{method:"review-cutoff.v1",value:1,gains:3,losses:0}});
+  expect(compact.cutoffs.points).toEqual([[0,5,5,0,640,640],[1,8,8,0,640,640],[4,8,8,0,640,640]]);
+  expect(compact.trials).toBeUndefined();
+  expect(JSON.stringify(compact)).not.toMatch(/differences|restricted-answer|private-review/);
+  const page={...args,cutoff:1,limit:2};
+  expect(await rpc(token,"get_benchmark",page)).toMatchObject({differences:[[0,1,"right"],[1,1,"right"]],next:2});
+  expect(await rpc(token,"get_benchmark",{...page,offset:2})).toMatchObject({differences:[[2,1,"right"]],next:null});
+  await rpc(token,"get_benchmark",{...page,cutoff:2},true);
+  await rpc(token,"get_benchmark",{...page,full:true},true);
+  await rpc(token,"get_benchmark",{...args,offset:2},true);
+  const writer=await services.protocol.createToken(ctx,{name:"Author",capabilities:["systems:read","systems:write"]});
+  await rpc(writer.secret,"refine_system",args,true);
+  const draft=await rpc(token,"refine_system",args);
+  expect(draft.state).toBe("draft");
+  const detail=await rpc(token,"get_system",{version:draft.version});
+  expect(detail).toMatchObject({parent:version,cutoff:compact.cutoffs.origin,feedback:{accept:{value:1},separate:true}});
+  await rpc(token,"launch_project",{version:draft.version,key:"launch"},true);
+  await rpc(token,"register_benchmark",{...spec,version:draft.version,key:"confirm-001"},true);
+},60_000);
