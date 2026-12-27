@@ -1,0 +1,60 @@
+import { assemble, type Assembly } from "./assemble";
+import { evaluate } from "./evaluate";
+import { fail } from "./format";
+import { compareSteps } from "./pairs";
+import { materialize, trial, type Study, type Trial } from "./study";
+
+/** Coarse validation ordinals are local, fine ordinals include all design
+ * cases first. Keep the lookup shared between Studio and the agent tools. */
+export function lookupPair(data: Study, row: Trial) {
+  const split=data.spec.design.length;
+  const fineIndex=row.scenario+(row.phase==="validation" ? split : 0);
+  const phase=fineIndex<split ? "design" : "validation";
+  const index=fineIndex-(phase==="validation" ? split : 0);
+  const base=data.trials.find(t=>t.candidate===row.candidate && t.phase===phase && t.scenario===index);
+  const fine=data.trials.find(t=>t.candidate===row.candidate && t.phase==="finer" && t.scenario===fineIndex);
+  return {base,fine,phase,index} as const;
+}
+
+/** One additional independent integration on the frozen version. This can
+ * explain a disagreement, but never replaces evidence or affects ranking. */
+export function diagnose(a: Assembly, data: Study, caseIndex:number) {
+  const row=data.trials[caseIndex] ?? fail("Choose a recorded case index.");
+  const {base,fine,index,phase}=lookupPair(data,row);
+  if (!base || !fine || base.error || fine.error) fail("Choose a case with two completed simulations.");
+  const settings=data.spec[phase][index];
+  if (!settings) fail("Missing recorded operating condition.");
+  const candidate=data.candidates[row.candidate] ?? fail("Unknown design.");
+  const book=materialize(a,candidate);
+  const dt=a.book.time.dt;
+  const model=assemble({...book,time:{...book.time,dt:dt/3}});
+  const extra=trial(evaluate(model,settings,false,false,data.spec.exercise));
+  const period=book.scenarios?.find(s=>s.id===data.spec.exercise)?.period;
+  const tolerance=data.spec.maxEventShift ?? dt;
+  function describe(x:Trial,y:Trial) {
+    const delta=compareSteps(x,y,data.spec,tolerance);
+    const k=delta.reading;
+    const left=x.events?.steps, right=y.events?.steps;
+    let difference;
+    if (left && right) {
+      for(let i=0;i<Math.max(left.length,right.length);i++) {
+        const u=left[i], v=right[i];
+        if(!u || !v || u[0]!==v[0] || u[1]!==v[1] || Math.abs(u[2]-v[2])>1e-10) {
+          difference={index:i,from:u ?? null,to:v ?? null};
+          break;
+        }
+      }
+    }
+    return {...delta,...(k!==undefined ? {values:[x.observations[k],y.observations[k]]} : {}),
+      ...(difference ? {firstEvent:difference} : {})};
+  }
+  return {
+    candidate:row.candidate, phase, condition:index, steps:[dt,dt/2,dt/3], samples:extra.samples,
+    ...(data.spec.exercise ? {fixedSampling:period!==undefined, ...(period!==undefined ? {period} : {})} : {}),
+    original:describe(base,fine), refined:describe(fine,extra), breaches:extra.breaches.slice(0,8),
+    totalBreaches:extra.breaches.length, negativeStocks:extra.unsafe, overBudget:extra.budgets,
+    eventMisses:extra.events?.misses.length ?? 0, violations:extra.events?.violations ?? 0,
+    recordedConfirmation:data.confirmed
+  };
+}
+export type Resolution = ReturnType<typeof diagnose>;

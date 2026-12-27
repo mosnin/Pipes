@@ -4,6 +4,7 @@ import { extract } from "../composition";
 import { book, component, constant, flow, outside, stock, measure, carry, output } from "./helpers";
 import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
+import { regenerativeDrive } from "./regen";
 import { standbyDrive } from "./standby";
 import { waterNetwork } from "./water";
 import { researchProgram } from "./research";
@@ -16,7 +17,8 @@ export const EXAMPLES = [
   { id: "regulated", label:"Current-limited drivetrain", domain:"Control", build:regulatedDrive },
   { id: "standby", label:"Standby drivetrain", domain:"Resilience", build:standbyDrive },
   { id: "support", label: "Customer support", domain: "Operations", build: () => extract(assemble(serviceCompany()), "support") },
-  { id: "sales", label: "Sales pipeline", domain: "Sales", build: () => extract(assemble(serviceCompany()), "sales") }
+  { id: "sales", label: "Sales pipeline", domain: "Sales", build: () => extract(assemble(serviceCompany()), "sales") },
+  { id: "regen", label: "Regenerative drivetrain", domain: "Power", build: regenerativeDrive }
 ];
 export function example(id?: string | null): Book {
   return (EXAMPLES.find((x) => x.id === id) ?? EXAMPLES[0]).build();

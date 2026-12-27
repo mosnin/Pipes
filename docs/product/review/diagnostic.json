@@ -1,0 +1,212 @@
+{
+  "version": "fs_757505aefdce3e60970835c2fdd84dfe05fa3e77a76f8752d7ab8749211ac1fa",
+  "controllerPeriod": 0.025,
+  "cases": [
+    {
+      "r": 0.651207,
+      "l": 3.728448,
+      "pairs": [
+        {
+          "from": 0.025,
+          "to": 0.0125,
+          "ok": false,
+          "reasons": [
+            "drift"
+          ],
+          "drift": 0.01010842339676743,
+          "reading": 21,
+          "shift": 0,
+          "largest": {
+            "name": "Standby reverse current",
+            "path": "reserve.motor.armature.current",
+            "from": -28.270625257023994,
+            "to": -28.559314903995187
+          },
+          "events": []
+        },
+        {
+          "from": 0.0125,
+          "to": 0.008333333333333333,
+          "ok": true,
+          "reasons": [],
+          "drift": 0.001092783028117772,
+          "reading": 0,
+          "shift": 3.552713678800501e-15,
+          "largest": {
+            "name": "Mean error",
+            "path": "control.error_abs",
+            "from": 10.977443970510524,
+            "to": 10.965448006047437
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "r": 0.670862,
+      "l": 3.969828,
+      "pairs": [
+        {
+          "from": 0.025,
+          "to": 0.0125,
+          "ok": false,
+          "reasons": [
+            "timing"
+          ],
+          "drift": 0.00343208270110984,
+          "reading": 0,
+          "shift": 0.05000000000000071,
+          "largest": {
+            "name": "Mean error",
+            "path": "control.error_abs",
+            "from": 11.347530931907489,
+            "to": 11.308585267295781
+          },
+          "events": [
+            {
+              "index": 22,
+              "command": "trip",
+              "from": 25.200000000000003,
+              "to": 25.225
+            },
+            {
+              "index": 23,
+              "command": "charge",
+              "from": 26.025000000000002,
+              "to": 26.05
+            },
+            {
+              "index": 24,
+              "command": "start",
+              "from": 26.275000000000002,
+              "to": 26.3
+            },
+            {
+              "index": 25,
+              "command": "primary.cooling.pack.recover",
+              "from": 27.1,
+              "to": 27.150000000000002
+            },
+            {
+              "index": 26,
+              "command": "start",
+              "from": 27.700000000000003,
+              "to": 27.75
+            },
+            {
+              "index": 27,
+              "command": "trip",
+              "from": 29.125,
+              "to": 29.175
+            },
+            {
+              "index": 28,
+              "command": "charge",
+              "from": 29.950000000000003,
+              "to": 30
+            }
+          ]
+        },
+        {
+          "from": 0.0125,
+          "to": 0.008333333333333333,
+          "ok": true,
+          "reasons": [],
+          "drift": 0.0010726483604477366,
+          "reading": 0,
+          "shift": 3.552713678800501e-15,
+          "largest": {
+            "name": "Mean error",
+            "path": "control.error_abs",
+            "from": 11.308585267295781,
+            "to": 11.296455131849832
+          },
+          "events": []
+        }
+      ]
+    },
+    {
+      "r": 0.710172,
+      "l": 2.702586,
+      "pairs": [
+        {
+          "from": 0.025,
+          "to": 0.0125,
+          "ok": false,
+          "reasons": [
+            "timing"
+          ],
+          "drift": 0.0031651317204071105,
+          "reading": 0,
+          "shift": 0.05000000000000071,
+          "largest": {
+            "name": "Mean error",
+            "path": "control.error_abs",
+            "from": 11.549847130845972,
+            "to": 11.513290343326279
+          },
+          "events": [
+            {
+              "index": 15,
+              "command": "primary.cooling.pack.recover",
+              "from": 22.325000000000003,
+              "to": 22.3
+            },
+            {
+              "index": 16,
+              "command": "start",
+              "from": 22.925,
+              "to": 22.900000000000002
+            },
+            {
+              "index": 17,
+              "command": "trip",
+              "from": 26.75,
+              "to": 26.700000000000003
+            },
+            {
+              "index": 18,
+              "command": "charge",
+              "from": 27.575000000000003,
+              "to": 27.525000000000002
+            },
+            {
+              "index": 19,
+              "command": "start",
+              "from": 27.825000000000003,
+              "to": 27.775000000000002
+            },
+            {
+              "index": 20,
+              "command": "primary.cooling.pack.recover",
+              "from": 28.650000000000002,
+              "to": 28.6
+            },
+            {
+              "index": 21,
+              "command": "start",
+              "from": 29.25,
+              "to": 29.200000000000003
+            }
+          ]
+        },
+        {
+          "from": 0.0125,
+          "to": 0.008333333333333333,
+          "ok": true,
+          "reasons": [],
+          "drift": 0.001066217478286502,
+          "reading": 0,
+          "shift": 3.552713678800501e-15,
+          "largest": {
+            "name": "Mean error",
+            "path": "control.error_abs",
+            "from": 11.513290343326279,
+            "to": 11.501014671929637
+          },
+          "events": []
+        }
+      ]
+    }
+  ]
+}

@@ -18,6 +18,7 @@ export const reviewConcerns = {
   drift: "Measurement drift exceeded tolerance",
   refinement: "No finer step was checked",
   comparison: "No independent validation was reserved",
+  unstable: "A validation baseline could not be reproduced within tolerance",
   regression: "The selection did worse on a validation case",
   history: "Recent validation coverage is incomplete",
   exposure: "Validation conditions were reused or seen in design"
@@ -56,7 +57,8 @@ export async function prepareReview(record: StudyRecord, replay: Recheck, histor
   if (v && spec.finer && (!v.sameSequence || (v.maxShift ?? Infinity) > v.tolerance + 1e-10)) issues.push("order");
   if ((s.largestDrift ?? 0) > spec.maxDrift) issues.push("drift");
   if (!s.improved) issues.push("baseline");
-  if (!issues.length && !s.confirmed && spec.finer && spec.validation.length) issues.push("regression");
+  if (s.comparison?.uncertain.length) issues.push("unstable");
+  if (s.comparison?.regressions.length || (!issues.length && !s.confirmed && spec.finer && spec.validation.length)) issues.push("regression");
   const failed = issues.length > 0;
   if (!spec.finer) issues.push("refinement");
   if (!spec.validation.length) issues.push("comparison");

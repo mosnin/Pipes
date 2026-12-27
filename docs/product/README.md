@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Comparing designs at two steps](design-validation.md) demonstrates the selection protocol, the numerical diagnostic, current limits under repeated trips and the limits of a simulation claim.
+
 [Independent experiment reviews](study-review.md) turn a recorded experiment into a team project with parallel checks and an explicit decision about the report.
 
 [Nested execution](nested-execution.md) shows how to place multiple copies of the same published team in a project, inspect dependencies, limit which answers each team can see and measure each instance. [Open the three-level research example](https://docs.admetos.si/pipes/lab#/systems?network=research).
@@ -126,13 +128,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 50,711 | 12,042 | 11,820 |
+| All 67 tools | 50,785 | 12,055 | 11,833 |
 | Worker | 5,212 | 1,258 | 1,223 |
 | Designer | 14,990 | 3,690 | 3,602 |
-| Studio | 7,456 | 1,828 | 1,780 |
+| Studio | 7,530 | 1,841 | 1,793 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.8% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.7% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

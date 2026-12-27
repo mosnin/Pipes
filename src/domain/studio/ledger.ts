@@ -5,7 +5,9 @@ import { study,materialize,type Study,type StudySpec } from "./study";
 
 export const INDEX="studio_index",LOG="studio_history";
 export const STUDY_ENGINE="fabric1.dynamics.v1";
-export const engineFor=(spec:StudySpec)=>spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE;
+export const engineFor=(spec:StudySpec)=>
+  spec.paired ? (spec.exercise ? "fabric1.hybrid.paired.v1" : "fabric1.dynamics.paired.v1") :
+    spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE;
 export const experimentId=async (workspace:string,release:string,engine:string,spec:StudySpec) =>
   "sx_"+(await sha256Hex(canonicalJson([workspace,engine,release,spec]))).slice(0,32);
 export const subjectId=async(workspace:string,release:string) =>
@@ -121,7 +123,7 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
     }
   }
   if(result.differences) issues.push("cases");
-  for(const key of ["candidates","verification","largestDrift","selected","confirmed","safe","improved"] as const)
+  for(const key of ["candidates","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
     if(!equal(fresh[key],previous[key])) issues.push(key);
   if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
     record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||

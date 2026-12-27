@@ -70,6 +70,8 @@ Use the [modeling skill](../../src/skills/model-a-system/SKILL.md) and [study sk
 
 ## Evaluation protocol
 
+[Paired design checks](design-validation.md) repeat every design and its held-out comparator. The half-step comparison is mandatory in this mode. Failed pairs take priority before the ordinary ranking. A third-step diagnostic can investigate a disagreement without modifying the experiment.
+
 Hold out distinct cases before ranking. Do not optimize on a holdout and then reuse it as independent evidence. First minimize errors, the worst and total number of violations, and normalized losses. Optimize the worst case of an explicit objective next. Prefer the smaller normalized perturbation on a tie. Keep the unchanged baseline in contention. Confirmation requires held-out performance no worse than baseline on each reserved case and successful half-step replay within the chosen relative tolerance. Missing resource declarations, negative constrained stocks and failed simulations remain visible.
 
 Solver feedback, structural search and workspace storage have separate limits. See [the format](../../src/domain/studio/format.ts) and [study implementation](../../src/domain/studio/study.ts). Simulation cannot approve a release, send a customer message, control a machine or demonstrate compliance.

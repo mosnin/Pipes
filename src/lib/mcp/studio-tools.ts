@@ -1,3 +1,5 @@
+import { diagnose } from "@/domain/studio/resolution";
+import { screening } from "@/domain/studio/pairs";
 import { z } from "zod";
 import { authorize } from "@/domain/cloud/catalog";
 import { invalid, parse } from "@/domain/cloud/plan";
@@ -119,31 +121,39 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions.", true,
+  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,paired?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions. paired compares all designs at both steps.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()) },
     async ({ release, spec }, { ctx, repositories }) => {
       const result = await studioService(repositories).run(ctx, release, spec);
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
-      const failures = trials.map((t, i) => t.candidate === selected.id && !t.complete ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
+      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Use replay to recompute the saved study and compare every case. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution"]).default("cases"),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
     async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
       const api = studioService(repositories);
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
-      if (!study && view==="events") invalid("Choose a study and a case index to inspect events.");
+      if (!study && (view==="events" || view==="resolution")) invalid("Choose a study and a case index.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
       if(view==="replay") return api.replay(ctx,record.id);
+      if (view==="resolution") {
+        if(index===undefined) return invalid("Choose a case index.");
+        const original=await api.version(ctx,record.release);
+        return {study,index,...diagnose(assemble(original.book),record.study,index)};
+      }
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
-      if (view === "spec") return { ...info, spec, largestDrift, verification:record.study.verification };
-      if (view === "candidates") return { ...info, ...page(candidates, offset, limit) };
+      if (view === "spec") return { ...info, spec, largestDrift, comparison:record.study.comparison, verification:record.study.verification };
+      if (view === "candidates") {
+        const pairs=screening(record.study);
+        return { ...info, ...page(pairs ? candidates.map((c,i)=>({...c,screening:pairs[i]})) : candidates, offset, limit) };
+      }
       if (view==="events") {
         if (index===undefined || !trials[index]?.events) return invalid("Choose a case index with a recorded scenario.");
         const {steps,...events}=trials[index].events;

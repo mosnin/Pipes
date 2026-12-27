@@ -27,6 +27,17 @@ Use **States → Scenarios → Trace → Evidence** for the run on screen, inclu
 3. Check the missed command and safety violation counts, then inspect numerical criteria and resources. The source for code assessments identifies the packet format. The importer recalculates misses and drift, checks case membership, verifies sample counts and matches the controller timing summary to the event histories. It cannot independently derive the model or prove that a reported safety violation count is correct.
 4. Run `.venv/bin/python connectors/mlflow/test_import.py` to exercise the local parser. It needs only Pydantic. No tracking server is contacted by validation.
 
+## Check both step sizes
+
+A paired design study emits `fabric1.evidence.v3`. Use the same invocation as above. Each design and its corresponding half step use the same model and condition indices. Only the baseline and frozen selection appear in validation. A shared baseline and selection are stored once.
+
+- The root records the pair count, drift and timing limits, regressions and unstable validation baselines.
+- Candidate runs contain `design_pairs`, `pairs_passed` and `repeatable`. A repeatable failure may be useful evidence against a design.
+- At each half step inspect `pair_passed`, `repeatable` and the available `relative_drift`, `same_sequence` and `event_shift` metrics. A missing event shift can indicate a command or outcome mismatch.
+- The importer reconstructs the ranking from design pairs, then rechecks the baseline comparison at both resolutions. A third-step diagnostic run in Studio stays separate. Export a new study to compare a new protocol.
+
+The accompanying examples include `regen.json`, a small paired comparison, and `hold.json`, which fails both drift and timing. A local MLflow 3.19 check of the first packet created one study, two variants, eight case runs and eight reconstructed traces. Repeating the import with the same flags returned the original study.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

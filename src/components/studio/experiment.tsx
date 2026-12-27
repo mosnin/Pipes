@@ -6,6 +6,8 @@ import { Input, Textarea } from "@/components/ui/input";
 import { SurfaceButton } from "@/components/ui/button";
 import { Add, Dismiss } from "@/components/ui/icon";
 import { experiment, materialize, studySchema, type Candidate, type Progress as Turn, type Study, type StudyInput, type Trial } from "@/domain/studio/study";
+import { diagnose, lookupPair, type Resolution } from "@/domain/studio/resolution";
+import { screening } from "@/domain/studio/pairs";
 import type { Assembly } from "@/domain/studio/assemble";
 import { describe } from "@/domain/studio/projection";
 import { CheckTabs } from "./checks";
@@ -14,6 +16,12 @@ import { message, number, reading, Tool, useStudio } from "./context";
 import { Status } from "./inspector";
 
 function suggestion(a: Assembly): StudyInput {
+  if (a.controls.has("reverse") && a.controls.has("primary.motor.armature.r") &&
+      a.controls.has("shaft.load") && a.book.scenarios?.some((s)=>s.id==="recurring")) {
+    const condition=(load:number)=>({"primary.motor.armature.r":.53,"shaft.load":load});
+    return {exercise:"recurring",paired:true,axes:[{path:"reverse",values:[a.controls.get("reverse") ? 0 : 1]}],
+      design:[condition(2.25)],validation:[condition(4)]};
+  }
   const error=a.goals.findIndex((m)=>m.variable==="control.error_abs" && m.reading==="mean");
   if(error>=0 && a.controls.has("available") && a.controls.has("primary.motor.armature.r") &&
      a.controls.has("shaft.load") && a.book.scenarios?.some((s)=>s.id==="reactive"))
@@ -107,6 +115,7 @@ function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boole
   const [initial,reset]=useState(String(seed.response?.initial ?? 0));
   const [objective, goal] = useState(seed.objective?.reading.toString() ?? "");
   const [direction, prefer] = useState<"max" | "min">(seed.objective?.direction ?? "min");
+  const [paired, pair] = useState(!!seed.paired);
   const [finer, repeat] = useState(seed.finer ?? true);
   const [advanced, toggle] = useState(false);
   const [source, edit] = useState(JSON.stringify({ ...seed,exercise:script || undefined }, null, 2));
@@ -115,6 +124,7 @@ function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boole
   function form(): StudyInput {
     return {
         ...(script ? { exercise:script, ...(finer ? { maxEventShift:Number(shift) } : {}) } : {}),
+        ...(paired && finer ? {paired:true} : {}),
         axes: axes.map((axis) => ({ path: axis.path, values: list(axis.values) })),
         response: link ? { link, times: list(times),initial:Number(initial) } : undefined,
         design: design.length ? settings(design) : [{}],validation: settings(reserved),
@@ -178,11 +188,121 @@ function Setup({ start, busy }: { start: (spec: StudyInput) => void; busy: boole
       </div>
     </details>
     <label className="st-toggle"><Input type="checkbox" density="compact" checked={finer} onChange={(e) => repeat(e.target.checked)} />Recheck at half the time step</label>
+    {finer && <label className="st-toggle"><Input type="checkbox" density="compact" checked={paired} onChange={(e) => pair(e.target.checked)} />Compare every candidate at both steps</label>}
+    {finer && paired && <small>Rank by failed pairs first. Recheck both the original and selected designs on held-out cases.</small>}
     {finer && script && <Field label={"Maximum event shift (" + a.book.time.unit + ")"} type="number" min={0} required value={shift} onChange={(e) => changeShift(e.target.value)} />}
     {finer && <Field label="Maximum drift (%)" type="number" min={0} max={200} required value={drift} onChange={(e) => bound(e.target.value)} />}
     </>}
     <Action primary type="submit" disabled={busy || !a.variables.size}>Compare designs</Action>
   </form>;
+}
+
+function HeldOut({data,active,open}:{data:Study;active:Trial;open:(row:Trial)=>void}) {
+  const { a }=useStudio();
+  const split=data.spec.design.length;
+  const review=data.comparison;
+  if(!review || !data.spec.validation.length) return null;
+  const lookup=(id:number,i:number)=>data.trials.find(t=>t.candidate===id && t.phase==="finer" && t.scenario===split+i)!;
+  const conditions=data.spec.validation.map((settings,i)=>{
+    const trial=lookup(data.selected,i);
+    const unstable=review.uncertain.includes(i), worse=review.regressions.includes(i);
+    return {i,settings,trial,unstable,worse,ok:!!trial.pair?.ok && !unstable && !worse};
+  });
+  const held=conditions.filter(c=>!c.ok);
+  return <details open={!!held.length} className="st-list">
+    <summary>Held out · {conditions.length-held.length} of {conditions.length} comparisons passed</summary>
+    {conditions.map(c=><div key={c.i} className="st-result">
+      <div>Case {c.i+1} · {c.unstable ? "Baseline unstable" : c.worse ? "Regression" : c.ok ? "Passed" : "Check "+c.trial.pair?.reasons.join(", ")}
+        <small>{Object.entries(c.settings).map(([k,v])=>describe(a,k)+" "+number(v)).join(" · ") || "Nominal"}</small>
+      </div>
+      <div className="st-strip">
+        {!!data.selected && <Action aria-pressed={active===lookup(0,c.i)} onClick={()=>open(lookup(0,c.i))}>Baseline</Action>}
+        <Action aria-pressed={active===c.trial} onClick={()=>open(c.trial)}>{data.selected ? "Selection" : "Baseline"}</Action>
+      </div>
+    </div>)}
+  </details>;
+}
+
+function Screening({ data, active, open }: { data: Study; active: Trial; open: (row: Trial) => void }) {
+  const { a }=useStudio();
+  const rows=screening(data);
+  const review=data.comparison;
+  if (!rows || !review) return null;
+  return <div className="st-block st-list">
+    <div className="st-strip"><h3>Two-step comparison</h3><small>Design cases</small></div>
+    <p>Select a design to inspect its first disagreement. Each pair must meet the targets at both steps
+      and stay within {number(100*data.spec.maxDrift)}% drift{data.spec.exercise ? " and "+reading(review.tolerance,a.book.time.unit)+" event shift" : ""}.</p>
+    <div className="st-runs">
+      <div className="st-run-line st-muted"><strong>Design</strong><span>Drift</span><span>{data.spec.exercise ? "Shift" : ""}</span><span>Pass</span><span /></div>
+      {rows.map(r=>{
+        const first = data.trials[r.first ?? -1] ?? data.trials.find(t=>t.candidate===r.id && t.phase==="finer")!;
+        return <SurfaceButton key={r.id} surface="studioTrial" aria-pressed={active.candidate===r.id} onClick={()=>open(first)}>
+          <span>{candidateLabel(a,data.candidates[r.id])}<small>{r.reason ? "Check "+r.reason : "Within tolerance"}{data.selected===r.id && " · Selected"}</small></span>
+          <span>{r.reason==="calculation" ? "–" : number(100*r.drift)+"%"}</span>
+          <span>{r.changed ? "Order" : r.shift===undefined || r.reason==="calculation" ? "" : number(r.shift)}</span>
+          <span>{r.pass}/{r.total}</span><Status value={r.pass===r.total} />
+        </SurfaceButton>;
+      })}
+    </div>
+    <HeldOut data={data} active={active} open={open} />
+    {!!review.uncertain.length && <p>Baseline could not be reproduced for held-out cases {review.uncertain.map(i=>i+1).join(", ")}.</p>}
+    {!!review.regressions.length && <p>Selection scored worse on held-out cases {review.regressions.map(i=>i+1).join(", ")}.</p>}
+  </div>;
+}
+
+function ResolutionCheck({data,index}:{data:Study;index:number}) {
+  const { a, notify }=useStudio();
+  const [result,show]=useState<Resolution>();
+  const [busy,pending]=useState(false);
+  async function run() {
+    pending(true);
+    await new Promise<void>(resume=>window.setTimeout(resume,20));
+    try { show(diagnose(a,data,index)); }
+    catch(error) { notify(message(error),true); }
+    finally { pending(false); }
+  }
+  if(!result) return <Action disabled={busy} onClick={run}>{busy ? "Checking…" : "Check a third step"}</Action>;
+  const current=result.refined;
+  const first=result.original.firstEvent;
+  const script=a.book.scenarios?.find(x=>x.id===data.spec.exercise);
+  const stamp=(event:[number,number,number] | null)=>event ?
+    (script?.commands[event[0]]?.event ?? String(event[0]))+" "+(event[1]===1 ? "fired" : event[1]===0 ? "blocked" : "unavailable")+" at "+reading(event[2],a.book.time.unit) :
+      "No event";
+  return <div className="st-list" role="region" aria-label="Third step diagnosis">
+    <div className="st-strip"><strong>Third step</strong><Action onClick={()=>show(undefined)}>Close check</Action></div>
+    <p>{reading(result.steps[1],a.book.time.unit)} compared with {reading(result.steps[2],a.book.time.unit)} · {result.samples} samples.
+       {result.fixedSampling===false && " The controller also samples more often."}
+       {result.period!==undefined && " The controller still samples every "+reading(result.period,a.book.time.unit)+"."}</p>
+    {first && <p>First difference in the original pair at event {first.index+1}. {stamp(first.from)} → {stamp(first.to)}.</p>}
+    <div className="st-strip"><strong>{current.ok ? "Within tolerance at finer steps" : "Still unresolved at finer steps"}</strong><Status value={current.ok} /></div>
+    {current.reading!==undefined && current.drift!==undefined && <div className="st-result">
+      <div>{a.goals[current.reading].name}<small>Largest drift</small></div><span>{number(100*current.drift)}%</span>
+    </div>}
+    {current.firstEvent && <p>First change at event {current.firstEvent.index+1}. {stamp(current.firstEvent.from)} → {stamp(current.firstEvent.to)}.</p>}
+    {current.shift!==undefined && <p>Maximum event shift {reading(current.shift,a.book.time.unit)}.</p>}
+    {!current.ok && <p>Check {current.reasons.join(", ")}.</p>}
+    <small>This diagnostic leaves the recorded decision unchanged.</small>
+  </div>;
+}
+
+function PairDetail({ data, row }:{ data:Study; row:Trial }) {
+  const { a, report }=useStudio();
+  if (!data.spec.paired) return null;
+  const {phase,index,base,fine}=lookupPair(data,row);
+  const pair=fine?.pair;
+  if (!base || !fine || !pair) return null;
+  const k=pair.reading, unit=k===undefined ? undefined : report?.readings[k].unit;
+  return <div className="st-list" aria-live="polite">
+    <div className="st-strip"><strong>{phase==="design" ? "Design" : "Held-out"} case {index+1}</strong><Status value={pair.ok} /></div>
+    {!pair.ok && <p>Pair failed on {pair.reasons.join(", ")}.</p>}
+    {k!==undefined && pair.drift!==undefined && <div className="st-result">
+      <div>{a.goals[k].name}<small>Largest drift · {number(100*pair.drift)}%</small></div>
+      <span>{reading(base.observations[k],unit)}<small>Half step · {reading(fine.observations[k],unit)}</small></span>
+    </div>}
+    {pair.step!==undefined && <p>Event order or outcome changed at step {pair.step+1}.</p>}
+    {pair.shift!==undefined && <p>Largest event shift for this pair was {reading(pair.shift,a.book.time.unit)}.</p>}
+    {!base.error && !fine.error && <ResolutionCheck data={data} index={data.trials.indexOf(fine)} key={data.trials.indexOf(fine)} />}
+  </div>;
 }
 
 function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (row: Trial) => void }) {
@@ -204,8 +324,10 @@ function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (
             <small>{Object.entries(controls(row)).map(([k, x]) => describe(a, k) + " " + number(x)).join(" · ") || "Nominal"}</small></span>
           <span>{number(row.observations[Number(metric)], true)}</span>
           <span>{row.passed}/{row.tested}</span>
-          <span>{row.error ? "Error" : row.unsafe + row.budgets + row.missing + row.breaches.length}</span>
-          <Status value={row.complete} />
+          <span>{row.error ? "Error" : row.unsafe + row.budgets + row.missing + row.breaches.length +
+            (row.events?.misses.length ?? 0) + (row.events?.violations ?? 0) +
+            (row.pair?.reasons.filter(x=>x!=="criteria").length ?? 0)}</span>
+          <Status value={row.pair?.ok ?? row.complete} />
         </SurfaceButton>)}
       </div>;
     })}
@@ -215,9 +337,15 @@ function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (
 function Results({ data }: { data: Study }) {
   const { a, report, update, change, notify } = useStudio();
   const [index, setIndex] = useState(-1);
-  const row = data.trials[index] ?? data.trials.find((r) => r.candidate === data.selected && !r.complete) ??
+  const row = data.trials[index] ?? data.trials.find((r) => r.candidate === data.selected && r.pair?.ok===false) ??
+    data.trials.find((r) => r.candidate === data.selected && !r.complete) ??
     data.trials.find((r) => r.candidate === data.selected)!;
   const choice = data.candidates[row.candidate];
+  const detail=useRef<HTMLDivElement>(null);
+  function inspect(r:Trial) {
+    setIndex(data.trials.indexOf(r));
+    window.requestAnimationFrame(()=>detail.current?.scrollIntoView({block:"center"}));
+  }
   const verdict = data.confirmed ? "Passed reserved conditions" : !data.safe ? "Unresolved conditions" : !data.improved ? "Keep baseline" : "Unconfirmed design";
   function apply() {
     if (update(() => materialize(a, choice), "Applied as a draft. Original readings pinned for comparison.", "Map", "")) notify("Draft updated. Undo restores the previous system.");
@@ -229,6 +357,7 @@ function Results({ data }: { data: Study }) {
         "Reserved cases tested the selection without changing the ranking." : "No cases were reserved."}
         {data.largestDrift !== undefined && " The largest change at half step was " + number(100 * data.largestDrift) + "%."}</p>
     </div>
+    <Screening data={data} active={row} open={inspect} />
     <div className="st-block st-list">
       {data.verification && <div className="st-list">
         <div className="st-strip"><h3>Controller checks</h3><Status value={data.verification.ok} /></div>
@@ -238,7 +367,8 @@ function Results({ data }: { data: Study }) {
         <Action onClick={() => change("States")}>Review state rules</Action>
       </div>}
       {a.network && !data.verification && <div className="st-strip"><span>State rules are checked separately.</span><Action onClick={() => change("States")}>Check states</Action></div>}
-      <div className="st-strip"><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
+      <div className="st-strip" ref={detail}><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
+      <PairDetail data={data} row={row} />
       {row.error ? <p role="alert">{row.error}</p> : <>
         {row.breaches.map((k) => <p key={k}>{a.goals[k].name} outside target · {reading(row.observations[k], report?.readings[k].unit)}</p>)}
         {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
@@ -251,7 +381,7 @@ function Results({ data }: { data: Study }) {
           </div>)}
         </details>}
         {!!row.missing && <p>Missing resource declarations.</p>}
-        {row.complete && <p>All simulation targets met in this case.</p>}
+        {row.complete && <p>All simulation targets met at this step.</p>}
         <details><summary>All measurements</summary>
           {row.observations.map((v, i) => <div className="st-result" key={i}><div>{a.goals[i].name}<small>{a.goals[i].variable}</small></div>
             <span>{reading(v, report?.readings[i].unit)}</span></div>)}
@@ -259,7 +389,7 @@ function Results({ data }: { data: Study }) {
         {!!choice.id && <Action onClick={apply}>Apply design as draft</Action>}
       </>}
     </div>
-    <TrialRows data={data} active={row} open={(r) => setIndex(data.trials.indexOf(r))} />
+    <TrialRows data={data} active={row} open={inspect} />
   </div>;
 }
 
@@ -297,6 +427,7 @@ export function Experiment() {
     <div className="st-two st-experiment" data-editing={!study}>
       {study && !progress ? <Results data={study} /> : <div className="st-block st-list">
         <h3>{progress ? "Running " + progress.phase + " cases" : "Decision rule"}</h3>
+        <p>When comparing every candidate at both steps, prefer the fewest failed pairs. Then use the same ranking across both steps.</p>
         <p>First avoid simulation errors, then minimize the worst and total number of violations. Break ties by the size of the shortfalls, then by the chosen objective. Prefer smaller relative changes on a tie. Confirmation needs held-out cases without regressions and a half-step replay within the drift limit.</p>
         <p>Confirmation requires a change, defined targets, complete resource declarations and at least one held-out condition. With a scenario, the controller must pass all state checks and replay the same events within the timing tolerance. Each selected run must pass, including any half-step checks. The held-out comparison must be at least as good as the original.</p>
         <h3>Baseline · {a.root.name}</h3>

@@ -103,9 +103,9 @@ export const platform: Capability[] = [
   },
   {
     group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",
-    description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck the selected model at half the time step.",
+    description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
-    routes: [["Compare designs", "/studio?view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
+    routes: [["Compare designs", "/studio?view=experiment"], ["Two-step comparison", "/studio?example=regen&view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
     sample: "/studio?example=research&view=experiment", next: ["scenarios", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },

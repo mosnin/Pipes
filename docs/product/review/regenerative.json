@@ -1,0 +1,1882 @@
+{
+  "integrations": 1950,
+  "protocol": "recurring",
+  "sample": 0.025,
+  "steps": [
+    0.025,
+    0.0125
+  ],
+  "maxEventShift": 0.025,
+  "maximumDrift": 0.01,
+  "peakAmps": 56,
+  "design": [
+    [
+      0.53,
+      2.25
+    ],
+    [
+      0.53,
+      4
+    ],
+    [
+      0.6,
+      3.5
+    ],
+    [
+      0.64,
+      3
+    ],
+    [
+      0.68,
+      4
+    ],
+    [
+      0.72,
+      2.75
+    ],
+    [
+      0.72,
+      4
+    ]
+  ],
+  "validation": [
+    [
+      0.545,
+      2.4
+    ],
+    [
+      0.545,
+      2.92
+    ],
+    [
+      0.545,
+      3.42
+    ],
+    [
+      0.545,
+      3.91
+    ],
+    [
+      0.575,
+      2.4
+    ],
+    [
+      0.575,
+      2.92
+    ],
+    [
+      0.575,
+      3.42
+    ],
+    [
+      0.575,
+      3.91
+    ],
+    [
+      0.625,
+      2.4
+    ],
+    [
+      0.625,
+      2.92
+    ],
+    [
+      0.625,
+      3.42
+    ],
+    [
+      0.625,
+      3.91
+    ],
+    [
+      0.665,
+      2.4
+    ],
+    [
+      0.665,
+      2.92
+    ],
+    [
+      0.665,
+      3.42
+    ],
+    [
+      0.665,
+      3.91
+    ],
+    [
+      0.705,
+      2.4
+    ],
+    [
+      0.705,
+      2.92
+    ],
+    [
+      0.705,
+      3.42
+    ],
+    [
+      0.705,
+      3.91
+    ]
+  ],
+  "reference": [
+    [
+      0.53,
+      2.25
+    ],
+    [
+      0.53,
+      2.75
+    ],
+    [
+      0.53,
+      3.25
+    ],
+    [
+      0.53,
+      3.75
+    ],
+    [
+      0.53,
+      4
+    ],
+    [
+      0.56,
+      2.25
+    ],
+    [
+      0.56,
+      2.75
+    ],
+    [
+      0.56,
+      3.25
+    ],
+    [
+      0.56,
+      3.75
+    ],
+    [
+      0.56,
+      4
+    ],
+    [
+      0.6,
+      2.25
+    ],
+    [
+      0.6,
+      2.75
+    ],
+    [
+      0.6,
+      3.25
+    ],
+    [
+      0.6,
+      3.75
+    ],
+    [
+      0.6,
+      4
+    ],
+    [
+      0.64,
+      2.25
+    ],
+    [
+      0.64,
+      2.75
+    ],
+    [
+      0.64,
+      3.25
+    ],
+    [
+      0.64,
+      3.75
+    ],
+    [
+      0.64,
+      4
+    ],
+    [
+      0.68,
+      2.25
+    ],
+    [
+      0.68,
+      2.75
+    ],
+    [
+      0.68,
+      3.25
+    ],
+    [
+      0.68,
+      3.75
+    ],
+    [
+      0.68,
+      4
+    ],
+    [
+      0.72,
+      2.25
+    ],
+    [
+      0.72,
+      2.75
+    ],
+    [
+      0.72,
+      3.25
+    ],
+    [
+      0.72,
+      3.75
+    ],
+    [
+      0.72,
+      4
+    ]
+  ],
+  "newValidation": [
+    [
+      0.533276,
+      2.280172
+    ],
+    [
+      0.539828,
+      2.943966
+    ],
+    [
+      0.546379,
+      3.607759
+    ],
+    [
+      0.552931,
+      2.521552
+    ],
+    [
+      0.559483,
+      3.185345
+    ],
+    [
+      0.566034,
+      3.849138
+    ],
+    [
+      0.572586,
+      2.762931
+    ],
+    [
+      0.579138,
+      3.426724
+    ],
+    [
+      0.58569,
+      2.340517
+    ],
+    [
+      0.592241,
+      3.00431
+    ],
+    [
+      0.598793,
+      3.668103
+    ],
+    [
+      0.605345,
+      2.581897
+    ],
+    [
+      0.611897,
+      3.24569
+    ],
+    [
+      0.618448,
+      3.909483
+    ],
+    [
+      0.625,
+      2.823276
+    ],
+    [
+      0.631552,
+      3.487069
+    ],
+    [
+      0.638103,
+      2.400862
+    ],
+    [
+      0.644655,
+      3.064655
+    ],
+    [
+      0.651207,
+      3.728448
+    ],
+    [
+      0.657759,
+      2.642241
+    ],
+    [
+      0.66431,
+      3.306034
+    ],
+    [
+      0.670862,
+      3.969828
+    ],
+    [
+      0.677414,
+      2.883621
+    ],
+    [
+      0.683966,
+      3.547414
+    ],
+    [
+      0.690517,
+      2.461207
+    ],
+    [
+      0.697069,
+      3.125
+    ],
+    [
+      0.703621,
+      3.788793
+    ],
+    [
+      0.710172,
+      2.702586
+    ],
+    [
+      0.716724,
+      3.366379
+    ]
+  ],
+  "note": "Only newValidation was reserved for the last search. Reference repeats several design points. Integrations include repeats.",
+  "first": {
+    "choices": 48,
+    "top": {
+      "id": 5,
+      "parameters": {
+        "control.regulator.kp": 0.5,
+        "control.regulator.ki": 1.1,
+        "reserve.cooling.pack.coil.capacity": 240
+      },
+      "passed": 1,
+      "failures": 7,
+      "stops": 0,
+      "worst": 4.156324666622369,
+      "peak": 50.71059901248558,
+      "loss": 11614.99858252731
+    },
+    "digest": "d93390412ff26b2e0c2503ba7ae1b913d1fca7ceafb6debec162c6eb34515db0"
+  },
+  "second": {
+    "choices": 36,
+    "top": {
+      "id": 60,
+      "parameters": {
+        "control.regulator.kp": 0.8,
+        "control.regulator.ki": 1.3,
+        "reserve.cooling.pack.coil.capacity": 240,
+        "primary.motor.armature.l": 0.025,
+        "reserve.motor.armature.l": 0.025
+      },
+      "passed": 6,
+      "failures": 1,
+      "stops": 0,
+      "worst": 1.5257692333296946,
+      "peak": 62.57034756381813,
+      "loss": 10477.153293295718
+    },
+    "digest": "ad8cb372cba20c1fc8434a9c3ae87663b99a72e86a76a8cc075d56684dd4b0cd"
+  },
+  "initial": {
+    "rules": 6,
+    "states": 13,
+    "sections": [
+      {
+        "id": "design",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 7,
+          "passed": 1,
+          "failures": {
+            "command": 1,
+            "Final speed": 3,
+            "Tracking error": 6
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 3,
+          "highestMagnitude": 50.70841,
+          "highestTrackingError": 4.126357,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 4,
+            "pass": false,
+            "failed": [
+              "command",
+              "Final speed",
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.0008772999,
+            "calls": 4,
+            "stops": 1,
+            "peakMagnitude": 50.70841,
+            "tracking": 2.624246,
+            "loss": 8403.901
+          }
+        },
+        "retuned": {
+          "version": "fs_de9c601e4786075dbe1ad5292860b827aa9bce3ff222c0db7a39d79ca0c82d6a",
+          "tested": 7,
+          "passed": 3,
+          "failures": {
+            "Primary reverse current": 1,
+            "absolute current": 1,
+            "timing or order": 3,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 62.57035,
+          "highestTrackingError": 1.525769,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 2.25,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003750633,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 62.57035,
+            "tracking": 0.08599908,
+            "loss": 6736.573
+          }
+        },
+        "reverse": {
+          "version": "fs_03e9216a68c460fc44e8302623d441b54e8681d5207e31540e9391c707aaab22",
+          "tested": 7,
+          "passed": 5,
+          "failures": {
+            "timing or order": 2,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 50.71698,
+          "highestTrackingError": 1.525769,
+          "firstMiss": {
+            "r": 0.6,
+            "l": 3.5,
+            "pass": false,
+            "failed": [
+              "timing or order"
+            ],
+            "shift": 0.075,
+            "drift": 0.005189496,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 44.8,
+            "tracking": 0.6871242,
+            "loss": 9060.831
+          }
+        }
+      },
+      {
+        "id": "validation",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 20,
+          "passed": 7,
+          "failures": {
+            "Tracking error": 13,
+            "command": 5,
+            "Final speed": 6,
+            "timing or order": 1,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 5,
+          "reserveFaults": 5,
+          "highestMagnitude": 49.31591,
+          "highestTrackingError": 3.893927,
+          "firstMiss": {
+            "r": 0.545,
+            "l": 3.42,
+            "pass": false,
+            "failed": [
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.002591128,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 49.31591,
+            "tracking": 2.790467,
+            "loss": 9236.781
+          }
+        },
+        "retuned": {
+          "version": "fs_de9c601e4786075dbe1ad5292860b827aa9bce3ff222c0db7a39d79ca0c82d6a",
+          "tested": 20,
+          "passed": 12,
+          "failures": {
+            "Primary reverse current": 1,
+            "absolute current": 1,
+            "timing or order": 6,
+            "numerical drift": 3
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 60.34756,
+          "highestTrackingError": 1.275755,
+          "firstMiss": {
+            "r": 0.545,
+            "l": 2.92,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003675945,
+            "calls": 3,
+            "stops": 0,
+            "peakMagnitude": 60.34756,
+            "tracking": 0.4273715,
+            "loss": 7788.303
+          }
+        },
+        "reverse": {
+          "version": "fs_03e9216a68c460fc44e8302623d441b54e8681d5207e31540e9391c707aaab22",
+          "tested": 20,
+          "passed": 15,
+          "failures": {
+            "timing or order": 5,
+            "numerical drift": 3
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 49.3211,
+          "highestTrackingError": 1.275755,
+          "firstMiss": {
+            "r": 0.575,
+            "l": 3.42,
+            "pass": false,
+            "failed": [
+              "timing or order"
+            ],
+            "shift": 0.075,
+            "drift": 0.005576208,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 46.74783,
+            "tracking": 0.7321763,
+            "loss": 8756.861
+          }
+        }
+      },
+      {
+        "id": "reference",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 30,
+          "passed": 8,
+          "failures": {
+            "Tracking error": 21,
+            "command": 7,
+            "Final speed": 12,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 11,
+          "highestMagnitude": 50.70841,
+          "highestTrackingError": 4.126357,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 3.25,
+            "pass": false,
+            "failed": [
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.002637959,
+            "calls": 4,
+            "stops": 0,
+            "peakMagnitude": 50.70841,
+            "tracking": 2.205279,
+            "loss": 8446.219
+          }
+        },
+        "retuned": {
+          "version": "fs_de9c601e4786075dbe1ad5292860b827aa9bce3ff222c0db7a39d79ca0c82d6a",
+          "tested": 30,
+          "passed": 23,
+          "failures": {
+            "Primary reverse current": 3,
+            "absolute current": 3,
+            "timing or order": 4,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 62.57035,
+          "highestTrackingError": 1.525769,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 2.25,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003750633,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 62.57035,
+            "tracking": 0.08599908,
+            "loss": 6736.573
+          }
+        },
+        "reverse": {
+          "version": "fs_03e9216a68c460fc44e8302623d441b54e8681d5207e31540e9391c707aaab22",
+          "tested": 30,
+          "passed": 23,
+          "failures": {
+            "timing or order": 7,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 50.71698,
+          "highestTrackingError": 1.525769,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 3.25,
+            "pass": false,
+            "failed": [
+              "timing or order"
+            ],
+            "shift": null,
+            "drift": 0.003659486,
+            "calls": 4,
+            "stops": 0,
+            "peakMagnitude": 50.71698,
+            "tracking": 0.533634,
+            "loss": 8254.287
+          }
+        }
+      }
+    ],
+    "digest": "2aa4af80825468787428e3f4e9006f78a2cfbb0d00822884e33984296744ac1d"
+  },
+  "paired": {
+    "choices": 36,
+    "top": {
+      "id": 28,
+      "parameters": {
+        "control.regulator.kp": 1,
+        "control.regulator.ki": 1.3,
+        "reserve.cooling.pack.coil.capacity": 240,
+        "primary.motor.armature.l": 0.03,
+        "reserve.motor.armature.l": 0.03,
+        "reverse": 1
+      },
+      "tested": 7,
+      "passed": 7,
+      "failures": {},
+      "minTrips": 2,
+      "maxTrips": 6,
+      "reserveFaults": 0,
+      "highestMagnitude": 50.71698,
+      "highestTrackingError": 1.24445,
+      "faults": 0,
+      "loss": 10484.31
+    },
+    "digest": "d7b6a62ae2bb43f58687a50a0402888548c76f3b708eeb5a7634f2b54b887aa5"
+  },
+  "final": {
+    "rules": 6,
+    "states": 13,
+    "sections": [
+      {
+        "id": "newValidation",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 29,
+          "passed": 7,
+          "failures": {
+            "Final speed": 9,
+            "Tracking error": 21,
+            "command": 6
+          },
+          "minTrips": 2,
+          "maxTrips": 5,
+          "reserveFaults": 7,
+          "highestMagnitude": 50.39793,
+          "highestTrackingError": 3.778566,
+          "firstMiss": {
+            "r": 0.539828,
+            "l": 2.943966,
+            "pass": false,
+            "failed": [
+              "Final speed"
+            ],
+            "shift": 0,
+            "drift": 0.002723769,
+            "calls": 4,
+            "stops": 0,
+            "peakMagnitude": 49.78748,
+            "tracking": 1.66458,
+            "loss": 7977.482
+          },
+          "misses": [
+            {
+              "r": 0.539828,
+              "l": 2.943966,
+              "pass": false,
+              "failed": [
+                "Final speed"
+              ],
+              "shift": 0,
+              "drift": 0.002723769,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 49.78748,
+              "tracking": 1.66458,
+              "loss": 7977.482
+            },
+            {
+              "r": 0.546379,
+              "l": 3.607759,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002652476,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 49.19156,
+              "tracking": 2.71407,
+              "loss": 9489.406
+            },
+            {
+              "r": 0.559483,
+              "l": 3.185345,
+              "pass": false,
+              "failed": [
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002447669,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 48.04121,
+              "tracking": 2.308007,
+              "loss": 8595.771
+            },
+            {
+              "r": 0.566034,
+              "l": 3.849138,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.001188204,
+              "calls": 4,
+              "stops": 1,
+              "peakMagnitude": 47.48575,
+              "tracking": 2.552081,
+              "loss": 8558.327
+            },
+            {
+              "r": 0.579138,
+              "l": 3.426724,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.00254945,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 46.41224,
+              "tracking": 2.471831,
+              "loss": 9321.771
+            },
+            {
+              "r": 0.592241,
+              "l": 3.00431,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0.025,
+              "drift": 0.003075031,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 45.3859,
+              "tracking": 2.066569,
+              "loss": 8204.317
+            },
+            {
+              "r": 0.598793,
+              "l": 3.668103,
+              "pass": false,
+              "failed": [
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002431601,
+              "calls": 5,
+              "stops": 1,
+              "peakMagnitude": 44.88954,
+              "tracking": 2.585697,
+              "loss": 9620.605
+            },
+            {
+              "r": 0.611897,
+              "l": 3.24569,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002566681,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 43.92846,
+              "tracking": 2.395804,
+              "loss": 8954.205
+            },
+            {
+              "r": 0.618448,
+              "l": 3.909483,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.0008551033,
+              "calls": 4,
+              "stops": 1,
+              "peakMagnitude": 43.46327,
+              "tracking": 3.057377,
+              "loss": 8379.973
+            },
+            {
+              "r": 0.625,
+              "l": 2.823276,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002597493,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 43.00771,
+              "tracking": 2.068684,
+              "loss": 8041.426
+            },
+            {
+              "r": 0.631552,
+              "l": 3.487069,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.00245074,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 42.56158,
+              "tracking": 2.664294,
+              "loss": 9331.658
+            },
+            {
+              "r": 0.644655,
+              "l": 3.064655,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.0025282,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 41.69658,
+              "tracking": 2.309381,
+              "loss": 8714.302
+            },
+            {
+              "r": 0.651207,
+              "l": 3.728448,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.001221908,
+              "calls": 4,
+              "stops": 1,
+              "peakMagnitude": 41.27709,
+              "tracking": 3.201611,
+              "loss": 8583.428
+            },
+            {
+              "r": 0.657759,
+              "l": 2.642241,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002528196,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 40.86595,
+              "tracking": 2.073798,
+              "loss": 7953.071
+            },
+            {
+              "r": 0.66431,
+              "l": 3.306034,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002433921,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 40.46297,
+              "tracking": 2.809121,
+              "loss": 9089.236
+            },
+            {
+              "r": 0.670862,
+              "l": 3.969828,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.0007711955,
+              "calls": 4,
+              "stops": 1,
+              "peakMagnitude": 40.0678,
+              "tracking": 3.63129,
+              "loss": 8401.678
+            },
+            {
+              "r": 0.677414,
+              "l": 2.883621,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.00247988,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 39.68028,
+              "tracking": 2.283271,
+              "loss": 8599.976
+            },
+            {
+              "r": 0.683966,
+              "l": 3.547414,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.00223633,
+              "calls": 5,
+              "stops": 1,
+              "peakMagnitude": 39.30017,
+              "tracking": 3.356834,
+              "loss": 9587.504
+            },
+            {
+              "r": 0.697069,
+              "l": 3.125,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002428877,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 39.38729,
+              "tracking": 2.895632,
+              "loss": 8921.96
+            },
+            {
+              "r": 0.703621,
+              "l": 3.788793,
+              "pass": false,
+              "failed": [
+                "command",
+                "Final speed",
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.001026173,
+              "calls": 4,
+              "stops": 1,
+              "peakMagnitude": 39.17826,
+              "tracking": 3.778566,
+              "loss": 8550.526
+            },
+            {
+              "r": 0.710172,
+              "l": 2.702586,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002425578,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 39.30298,
+              "tracking": 2.342799,
+              "loss": 8485.855
+            },
+            {
+              "r": 0.716724,
+              "l": 3.366379,
+              "pass": false,
+              "failed": [
+                "Tracking error"
+              ],
+              "shift": 0,
+              "drift": 0.002226546,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 39.4253,
+              "tracking": 3.508016,
+              "loss": 9324.928
+            }
+          ]
+        },
+        "retuned": {
+          "version": "fs_a9295b37b49d1ae1611e553f3582f639dc6454476af181757ec57db095eb4fe8",
+          "tested": 29,
+          "passed": 5,
+          "failures": {
+            "Primary reverse current": 7,
+            "Standby reverse current": 19,
+            "absolute current": 24,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 72.12315,
+          "highestTrackingError": 1.031132,
+          "firstMiss": {
+            "r": 0.533276,
+            "l": 2.280172,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "Standby reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003751047,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 72.12315,
+            "tracking": 0.1493982,
+            "loss": 6800.057
+          },
+          "misses": [
+            {
+              "r": 0.533276,
+              "l": 2.280172,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003751047,
+              "calls": 2,
+              "stops": 0,
+              "peakMagnitude": 72.12315,
+              "tracking": 0.1493982,
+              "loss": 6800.057
+            },
+            {
+              "r": 0.539828,
+              "l": 2.943966,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003656034,
+              "calls": 3,
+              "stops": 0,
+              "peakMagnitude": 71.87313,
+              "tracking": 0.4921888,
+              "loss": 7791.17
+            },
+            {
+              "r": 0.546379,
+              "l": 3.607759,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003582313,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 59.27359,
+              "tracking": 0.968817,
+              "loss": 9016.549
+            },
+            {
+              "r": 0.552931,
+              "l": 2.521552,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003657709,
+              "calls": 2,
+              "stops": 0,
+              "peakMagnitude": 63.25419,
+              "tracking": 0.1788934,
+              "loss": 7127.089
+            },
+            {
+              "r": 0.559483,
+              "l": 3.185345,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003601279,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 63.45935,
+              "tracking": 0.5856701,
+              "loss": 8400.743
+            },
+            {
+              "r": 0.566034,
+              "l": 3.849138,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003482515,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 56.63353,
+              "tracking": 0.9670901,
+              "loss": 9718.828
+            },
+            {
+              "r": 0.572586,
+              "l": 2.762931,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003571168,
+              "calls": 3,
+              "stops": 0,
+              "peakMagnitude": 69.78993,
+              "tracking": 0.436617,
+              "loss": 7698.769
+            },
+            {
+              "r": 0.579138,
+              "l": 3.426724,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003546638,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 60.10992,
+              "tracking": 0.8206476,
+              "loss": 8850.997
+            },
+            {
+              "r": 0.58569,
+              "l": 2.340517,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003580148,
+              "calls": 2,
+              "stops": 0,
+              "peakMagnitude": 62.67939,
+              "tracking": 0.1865415,
+              "loss": 7013.559
+            },
+            {
+              "r": 0.592241,
+              "l": 3.00431,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003534165,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 62.26192,
+              "tracking": 0.5395932,
+              "loss": 8218.441
+            },
+            {
+              "r": 0.598793,
+              "l": 3.668103,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003509475,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 58.82046,
+              "tracking": 0.8173257,
+              "loss": 9374.42
+            },
+            {
+              "r": 0.605345,
+              "l": 2.581897,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.004194699,
+              "calls": 3,
+              "stops": 0,
+              "peakMagnitude": 68.18333,
+              "tracking": 0.3947791,
+              "loss": 7564.826
+            },
+            {
+              "r": 0.611897,
+              "l": 3.24569,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003472497,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 61.03766,
+              "tracking": 0.7237378,
+              "loss": 8705.686
+            },
+            {
+              "r": 0.618448,
+              "l": 3.909483,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003365935,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 58.64748,
+              "tracking": 0.9357652,
+              "loss": 9914.696
+            },
+            {
+              "r": 0.625,
+              "l": 2.823276,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003452026,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 60.63255,
+              "tracking": 0.5064667,
+              "loss": 8043.297
+            },
+            {
+              "r": 0.631552,
+              "l": 3.487069,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003396653,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 59.60108,
+              "tracking": 0.7454574,
+              "loss": 9148.766
+            },
+            {
+              "r": 0.638103,
+              "l": 2.400862,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "absolute current"
+              ],
+              "shift": 0.025,
+              "drift": 0.003549899,
+              "calls": 3,
+              "stops": 0,
+              "peakMagnitude": 62.87945,
+              "tracking": 0.3336129,
+              "loss": 7321.87
+            },
+            {
+              "r": 0.644655,
+              "l": 3.064655,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003380714,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 62.15575,
+              "tracking": 0.683331,
+              "loss": 8567.747
+            },
+            {
+              "r": 0.657759,
+              "l": 2.642241,
+              "pass": false,
+              "failed": [
+                "Primary reverse current",
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003394907,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 58.65586,
+              "tracking": 0.4823721,
+              "loss": 7880.718
+            },
+            {
+              "r": 0.66431,
+              "l": 3.306034,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "numerical drift",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.01199599,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 60.35694,
+              "tracking": 0.7319971,
+              "loss": 8954.576
+            },
+            {
+              "r": 0.677414,
+              "l": 2.883621,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003277963,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 63.34801,
+              "tracking": 0.699438,
+              "loss": 8437.824
+            },
+            {
+              "r": 0.690517,
+              "l": 2.461207,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003267375,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 59.2928,
+              "tracking": 0.5121613,
+              "loss": 7721.261
+            },
+            {
+              "r": 0.697069,
+              "l": 3.125,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0,
+              "drift": 0.003234141,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 61.08583,
+              "tracking": 0.776898,
+              "loss": 8819.993
+            },
+            {
+              "r": 0.710172,
+              "l": 2.702586,
+              "pass": false,
+              "failed": [
+                "Standby reverse current",
+                "absolute current"
+              ],
+              "shift": 0.025,
+              "drift": 0.003249411,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 63.64819,
+              "tracking": 0.780761,
+              "loss": 8266.926
+            }
+          ]
+        },
+        "reverse": {
+          "version": "fs_757505aefdce3e60970835c2fdd84dfe05fa3e77a76f8752d7ab8749211ac1fa",
+          "tested": 29,
+          "passed": 26,
+          "failures": {
+            "numerical drift": 1,
+            "timing or order": 2
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 50.40542,
+          "highestTrackingError": 1.031132,
+          "firstMiss": {
+            "r": 0.651207,
+            "l": 3.728448,
+            "pass": false,
+            "failed": [
+              "numerical drift"
+            ],
+            "shift": 0,
+            "drift": 0.01010842,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 41.2772,
+            "tracking": 0.844298,
+            "loss": 9498.227
+          },
+          "misses": [
+            {
+              "r": 0.651207,
+              "l": 3.728448,
+              "pass": false,
+              "failed": [
+                "numerical drift"
+              ],
+              "shift": 0,
+              "drift": 0.01010842,
+              "calls": 5,
+              "stops": 0,
+              "peakMagnitude": 41.2772,
+              "tracking": 0.844298,
+              "loss": 9498.227
+            },
+            {
+              "r": 0.670862,
+              "l": 3.969828,
+              "pass": false,
+              "failed": [
+                "timing or order"
+              ],
+              "shift": 0.05,
+              "drift": 0.003432083,
+              "calls": 6,
+              "stops": 0,
+              "peakMagnitude": 41.94291,
+              "tracking": 0.917749,
+              "loss": 10242.65
+            },
+            {
+              "r": 0.710172,
+              "l": 2.702586,
+              "pass": false,
+              "failed": [
+                "timing or order"
+              ],
+              "shift": 0.05,
+              "drift": 0.003165132,
+              "calls": 4,
+              "stops": 0,
+              "peakMagnitude": 41.99427,
+              "tracking": 0.780761,
+              "loss": 8012.19
+            }
+          ]
+        }
+      },
+      {
+        "id": "design",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 7,
+          "passed": 1,
+          "failures": {
+            "command": 1,
+            "Final speed": 3,
+            "Tracking error": 6
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 3,
+          "highestMagnitude": 50.70841,
+          "highestTrackingError": 4.126357,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 4,
+            "pass": false,
+            "failed": [
+              "command",
+              "Final speed",
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.0008772999,
+            "calls": 4,
+            "stops": 1,
+            "peakMagnitude": 50.70841,
+            "tracking": 2.624246,
+            "loss": 8403.901
+          }
+        },
+        "retuned": {
+          "version": "fs_a9295b37b49d1ae1611e553f3582f639dc6454476af181757ec57db095eb4fe8",
+          "tested": 7,
+          "passed": 0,
+          "failures": {
+            "Primary reverse current": 1,
+            "Standby reverse current": 7,
+            "absolute current": 7,
+            "Final speed": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 72.65695,
+          "highestTrackingError": 1.24445,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 2.25,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "Standby reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003767727,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 72.65695,
+            "tracking": 0.1453732,
+            "loss": 6749.478
+          }
+        },
+        "reverse": {
+          "version": "fs_757505aefdce3e60970835c2fdd84dfe05fa3e77a76f8752d7ab8749211ac1fa",
+          "tested": 7,
+          "passed": 7,
+          "failures": {},
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 50.71698,
+          "highestTrackingError": 1.24445
+        }
+      },
+      {
+        "id": "reference",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 30,
+          "passed": 8,
+          "failures": {
+            "Tracking error": 21,
+            "command": 7,
+            "Final speed": 12,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 11,
+          "highestMagnitude": 50.70841,
+          "highestTrackingError": 4.126357,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 3.25,
+            "pass": false,
+            "failed": [
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.002637959,
+            "calls": 4,
+            "stops": 0,
+            "peakMagnitude": 50.70841,
+            "tracking": 2.205279,
+            "loss": 8446.219
+          }
+        },
+        "retuned": {
+          "version": "fs_a9295b37b49d1ae1611e553f3582f639dc6454476af181757ec57db095eb4fe8",
+          "tested": 30,
+          "passed": 2,
+          "failures": {
+            "Primary reverse current": 11,
+            "Standby reverse current": 18,
+            "absolute current": 26,
+            "numerical drift": 3,
+            "Final speed": 1,
+            "timing or order": 3
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 72.99516,
+          "highestTrackingError": 1.24445,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 2.25,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "Standby reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003767727,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 72.65695,
+            "tracking": 0.1453732,
+            "loss": 6749.478
+          }
+        },
+        "reverse": {
+          "version": "fs_757505aefdce3e60970835c2fdd84dfe05fa3e77a76f8752d7ab8749211ac1fa",
+          "tested": 30,
+          "passed": 25,
+          "failures": {
+            "numerical drift": 4,
+            "timing or order": 2
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 50.71698,
+          "highestTrackingError": 1.24445,
+          "firstMiss": {
+            "r": 0.53,
+            "l": 3.75,
+            "pass": false,
+            "failed": [
+              "numerical drift"
+            ],
+            "shift": 0,
+            "drift": 0.03005915,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 50.71698,
+            "tracking": 1.070445,
+            "loss": 9131.512
+          }
+        }
+      },
+      {
+        "id": "validation",
+        "original": {
+          "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+          "tested": 20,
+          "passed": 7,
+          "failures": {
+            "Tracking error": 13,
+            "command": 5,
+            "Final speed": 6,
+            "timing or order": 1,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 5,
+          "reserveFaults": 5,
+          "highestMagnitude": 49.31591,
+          "highestTrackingError": 3.893927,
+          "firstMiss": {
+            "r": 0.545,
+            "l": 3.42,
+            "pass": false,
+            "failed": [
+              "Tracking error"
+            ],
+            "shift": 0,
+            "drift": 0.002591128,
+            "calls": 5,
+            "stops": 0,
+            "peakMagnitude": 49.31591,
+            "tracking": 2.790467,
+            "loss": 9236.781
+          }
+        },
+        "retuned": {
+          "version": "fs_a9295b37b49d1ae1611e553f3582f639dc6454476af181757ec57db095eb4fe8",
+          "tested": 20,
+          "passed": 3,
+          "failures": {
+            "Primary reverse current": 9,
+            "Standby reverse current": 11,
+            "absolute current": 17,
+            "timing or order": 2,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 71.10302,
+          "highestTrackingError": 1.070451,
+          "firstMiss": {
+            "r": 0.545,
+            "l": 2.4,
+            "pass": false,
+            "failed": [
+              "Primary reverse current",
+              "Standby reverse current",
+              "absolute current"
+            ],
+            "shift": 0,
+            "drift": 0.003734638,
+            "calls": 2,
+            "stops": 0,
+            "peakMagnitude": 65.05229,
+            "tracking": 0.1649871,
+            "loss": 7029.337
+          }
+        },
+        "reverse": {
+          "version": "fs_757505aefdce3e60970835c2fdd84dfe05fa3e77a76f8752d7ab8749211ac1fa",
+          "tested": 20,
+          "passed": 18,
+          "failures": {
+            "timing or order": 2,
+            "numerical drift": 1
+          },
+          "minTrips": 2,
+          "maxTrips": 6,
+          "reserveFaults": 0,
+          "highestMagnitude": 49.3211,
+          "highestTrackingError": 1.070451,
+          "firstMiss": {
+            "r": 0.545,
+            "l": 3.42,
+            "pass": false,
+            "failed": [
+              "timing or order",
+              "numerical drift"
+            ],
+            "shift": 0.05,
+            "drift": 0.02502008,
+            "calls": 4,
+            "stops": 0,
+            "peakMagnitude": 49.3211,
+            "tracking": 0.8493384,
+            "loss": 8428
+          }
+        }
+      }
+    ],
+    "digest": "1017e80428e1087f422ee02be38e20e34e4224e108d7b1ae0cba08acd7d26c37"
+  }
+}

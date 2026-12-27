@@ -71,7 +71,7 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   const graph = a.root.graph;
   const dt = graph.time.dt / (refine ? 2 : 1);
   const active = exercise ? controller(a,scenario(a,exercise),dt,overrides) : undefined;
-  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, account, dt, sampledForcing:a.book.sampledForcing,sample:active?.sample });
+  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, account, dt, sampledForcing:a.book.sampledForcing,sample:active?.sample,sensors:active?.sensors });
   const errors = run.problems.filter((p) => p.severity === "error");
   if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
   const negatives: Result["negatives"] = [];

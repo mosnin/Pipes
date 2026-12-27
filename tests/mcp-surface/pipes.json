@@ -1678,7 +1678,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent experiments. Read cases, candidates, spec or events for one case index. Use replay to recompute the saved study and compare every case. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
+      "description": "Omit study for recent experiments. Read cases, candidates, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1733,6 +1733,7 @@
               "cases",
               "events",
               "replay",
+              "resolution",
               "spec"
             ],
             "type": "string"
@@ -2333,7 +2334,7 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions.",
+      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,paired?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions. paired compares all designs at both steps.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

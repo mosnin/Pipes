@@ -85,8 +85,18 @@ class Case(Record):
     capacity: list[tuple[int, int, Ordinal, int]] = Field(max_length=16)
 
 
+class Paired(Record):
+    driftLimit: Scalar = Field(ge=0, le=2)
+    eventLimit: Scalar = Field(ge=0)
+    regressions: list[Ordinal] = Field(max_length=32)
+    uncertain: list[Ordinal] = Field(max_length=32)
+    baseline: list[Setting] = Field(max_length=6)
+    objective: tuple[Ordinal, Literal[-1, 1]] | None
+
+
 class Packet(Record):
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3"]
+    paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
     source: Literal["simulation"]
@@ -108,12 +118,116 @@ def require(valid):
         raise ValueError("Inconsistent Fabric1 evidence")
 
 
+def discrepancy(old, fine):
+    """Return numeric fields suitable for a case run. Empty implies a failed calculation."""
+    if old.error or fine.error:
+        return {}
+    require(fine.samples == old.samples * 2 - 1)
+    result = {}
+    if old.values:
+        drift = 0.
+        for x, y in zip(old.values, fine.values, strict=True):
+            scale = max(1e-12, abs(x), abs(y))
+            drift = max(drift, abs(x/scale - y/scale))
+        result["relative_drift"] = drift
+    if old.events:
+        xs, ys = old.events.steps, fine.events.steps
+        same = len(xs) == len(ys) and all(x[:2] == y[:2] for x, y in zip(xs, ys, strict=True))
+        result["same_sequence"] = same
+        if same:
+            result["event_shift"] = max((abs(x[2] - y[2]) for x, y in zip(xs, ys, strict=True)), default=0.)
+    return result
+
+
+def compare_steps(old, fine, limits):
+    result = discrepancy(old, fine)
+    stable = (not (old.error or fine.error) and result.get("same_sequence", True) and
+              result.get("event_shift", 0.) <= limits.eventLimit + 1e-10 and
+              result.get("relative_drift", 0.) <= limits.driftLimit)
+    return dict(result, repeatable=stable, pair_passed=stable and old.ok and fine.ok)
+
+
+def rank(data, rows):
+    failures = worst = count = 0
+    cost = 0.
+    for case in rows:
+        if case.error:
+            failures += 1
+            continue
+        n = len(case.breaches) + case.negativeStocks + case.incomplete
+        penalty = 0.
+        for i in case.breaches:
+            x, check = case.values[i], data.checks[i]
+            bound = check.min if check.min is not None and x < check.min else check.max
+            penalty += min(1e12, abs(x - bound) / (abs(bound) or 1))
+        for peak, cap, _, _ in case.capacity:
+            if peak > cap:
+                n += 1
+                penalty += (peak - cap) / (cap or 1)
+        cost += penalty
+        if case.events:
+            n += len(case.events.misses) + case.events.violations
+        worst = max(worst, n)
+        count += n
+    objective = 0.
+    if data.paired.objective and not failures:
+        k, direction = data.paired.objective
+        objective = max(c.values[k] * direction for c in rows)
+    return failures, worst, count, cost, objective
+
+
+def validate_comparison(data, design, reserved, base, refined):
+    """Reconstruct the design-only ranking, then hold that choice fixed on validation."""
+    p = data.paired
+    require(len(design) <= 32 and len(reserved) <= 32 and design == set(range(len(design))))
+    require(not p.objective or p.objective[0] < len(data.checks))
+    start = dict(p.baseline)
+    require(len(start) == len(p.baseline))
+    require(all(not set(start).intersection(dict(row)) for row in data.conditions))
+    require(not data.models[0].parameters and not data.models[0].response)
+    if data.protocol:
+        require(data.protocol.verification and data.protocol.verification.tolerance == p.eventLimit)
+    else:
+        require(data.dt == p.eventLimit)
+    if data.confirmed:
+        require(any(k.min is not None or k.max is not None for k in data.checks) or
+                any(c.capacity for c in data.cases if c.model == data.selected) or
+                (data.protocol and any(k != -1 for k in data.protocol.expected)))
+    scores = []
+    for i, model in enumerate(data.models):
+        require(len(model.parameters) == len(dict(model.parameters)))
+        require(not i or set(dict(model.parameters)) == set(start))
+        distance = 1. if model.response else 0.
+        for key, value in model.parameters:
+            scale = max(abs(value), abs(start[key]))
+            if scale:
+                distance += abs(value/scale - start[key]/scale)
+        normal = [base[i, k] for k in sorted(design)]
+        fine = [refined[i, k] for k in sorted(design)]
+        failed = sum(not compare_steps(x, y, p)["pair_passed"] for x, y in zip(normal, fine, strict=True))
+        scores.append((failed, *rank(data, normal + fine), distance, i))
+    require(data.selected == min(scores)[-1])
+    uncertain, regressions = [], []
+    for n, key in enumerate(sorted(reserved)):
+        if not compare_steps(base[0, key], refined[0, key], p)["repeatable"]:
+            uncertain.append(n)
+        if any(rank(data, [grid[data.selected, key]]) > rank(data, [grid[0, key]]) for grid in (base, refined)):
+            regressions.append(n)
+    require(uncertain == p.uncertain and regressions == p.regressions)
+    if data.confirmed:
+        require(not (uncertain or regressions))
+        require(all(compare_steps(base[pair], c, p)["pair_passed"]
+                    for pair, c in refined.items() if c.model == data.selected))
+
+
 def load(path):
     with path.open("rb") as src:
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
-    require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
+    require((data.paired is not None) == (data.format == "fabric1.evidence.v3"))
+    if not data.paired:
+        require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
     require(data.largestDrift is None or 0 <= data.largestDrift <= 2)
     if data.protocol:
@@ -150,7 +264,9 @@ def load(path):
     cells = {(i, "design", k) for k in design for i in range(len(data.models))}
     cells.update((i, "validation", k) for k in reserved for i in {0, data.selected})
     refined = any(c.phase == "finer" for c in data.cases)
-    if refined:
+    if data.paired:
+        cells.update((i, "finer", k) for i, _, k in list(cells))
+    elif refined:
         cells.update((data.selected, "finer", k) for k in design | reserved)
     require(len(cells) == len(data.cases) and cells == {(c.model, c.phase, c.condition) for c in data.cases})
     if data.protocol and not data.protocol.verification:
@@ -229,7 +345,7 @@ def load(path):
     coarse = {c.condition: c for c in data.cases if c.model == data.selected and c.phase != "finer"}
     drift = None
     for c in data.cases:
-        if c.phase == "finer" and not (c.error or coarse[c.condition].error):
+        if c.model == data.selected and c.phase == "finer" and not (c.error or coarse[c.condition].error):
             old = coarse[c.condition]
             require(c.samples == old.samples * 2 - 1)
             for x, y in zip(c.values, old.values, strict=True):
@@ -241,6 +357,10 @@ def load(path):
         require(refined and data.selected != 0)
         require(any(c.phase == "validation" and c.model == data.selected for c in data.cases))
         require(all(c.ok for c in data.cases if c.model == data.selected))
+    if data.paired:
+        validate_comparison(data, design, reserved,
+                            {(c.model, c.condition): c for c in data.cases if c.phase != "finer"},
+                            {(c.model, c.condition): c for c in data.cases if c.phase == "finer"})
     return data, sha256(raw).hexdigest()
 
 
@@ -392,6 +512,14 @@ def push(mlflow, data, digest, experiment_name, traces):
                 totals.update({"states": v.states, "passed_rules": v.passed, "rules": v.rules, "deadlocks": v.deadlocks})
                 if v.maxShift is not None:
                     totals["max_event_shift"] = v.maxShift
+        pairs = {}
+        if data.paired:
+            coarse = {(c.model, c.condition): c for c in data.cases if c.phase != "finer"}
+            pairs = {(c.model, c.condition): compare_steps(coarse[c.model, c.condition], c, data.paired)
+                     for c in data.cases if c.phase == "finer"}
+            totals.update({"pairs": len(pairs), "unstable_baselines": len(data.paired.uncertain),
+                           "regressions": len(data.paired.regressions), "drift_limit": data.paired.driftLimit,
+                           "event_limit": data.paired.eventLimit})
         if data.largestDrift is not None:
             totals["largest_relative_drift"] = data.largestDrift
         log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected,
@@ -406,7 +534,10 @@ def push(mlflow, data, digest, experiment_name, traces):
                 params = {f"p{k}": x for k, x in model.parameters}
                 if model.response:
                     params.update(dict(zip(("link", "tau", "initial"), model.response, strict=True)))
+                design = [pairs[number, c.condition] for c in members if data.paired and c.phase == "design"]
                 log(client, variant, {
+                    **({"design_pairs": len(design), "pairs_passed": sum(p["pair_passed"] for p in design),
+                        "repeatable": sum(p["repeatable"] for p in design)} if design else {}),
                     "systems": len(model.scopes), "cases": len(members),
                     "satisfied": sum(c.ok for c in members), "errors": sum(c.error for c in members),
                 }, params)
@@ -415,6 +546,7 @@ def push(mlflow, data, digest, experiment_name, traces):
                         "fabric1.phase": case.phase, "fabric1.kind": "simulation"
                     }) as job:
                         stats = {
+                            **(pairs.get((number, case.condition), {}) if case.phase == "finer" else {}),
                             "satisfied": case.ok, "simulation_error": case.error,
                             "breaches": len(case.breaches), "negative_stocks": case.negativeStocks,
                             "incomplete_pools": case.incomplete, "samples": case.samples,

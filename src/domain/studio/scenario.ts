@@ -219,5 +219,7 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
     const final=Object.fromEntries(n.regions.map((r) => [r.path,r.states[state[r.index]].id]));
     return { id:spec.id,attempts,missed,violations,final,active:required.length,fired,blocked,ok:!missed.length && !violations.length };
   }
-  return {initial,sample,finish};
+  const sensors=[...new Set(spec.commands.flatMap(c=>"when" in c ?
+    [c.when.path,...(typeof c.when.threshold==="string"?[c.when.threshold]:[])] : []))];
+  return {initial,sample,finish,sensors};
 }

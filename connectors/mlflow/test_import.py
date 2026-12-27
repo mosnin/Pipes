@@ -36,6 +36,75 @@ class Contract(TestCase):
             path.write_text(json.dumps(packet))
             return load(path)[0]
 
+    @staticmethod
+    def paired():
+        p = example()
+        p.update(format="fabric1.evidence.v3", paired=dict(
+            driftLimit=.01, eventLimit=.5, baseline=[[1, 4]], objective=[0, -1], regressions=[], uncertain=[]))
+        p["cases"].extend([dict(copy.deepcopy(c), phase="finer", samples=5) for c in p["cases"] if c["model"] == 0])
+        return p
+
+    def test_two_steps_rerank_with_held_out_cases(self):
+        p = self.paired()
+        self.assertTrue(self.ingest(p).confirmed)
+        # A worse design baseline is valid. Only its held-out cases are the comparator.
+        p["cases"][0].update(values=[8])
+        self.assertTrue(self.ingest(p).confirmed)
+        p["cases"][0].update(values=[4])
+        p["cases"][-1]["events"]["steps"][-1][2] = 1
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p.update(confirmed=False)
+        p["paired"]["uncertain"] = [0]
+        self.assertFalse(self.ingest(p).confirmed)
+        p["cases"][-1]["events"]["steps"][-1][2] = 2
+        for c in p["cases"]:
+            if c["model"] == 0 and c["condition"] == 1:
+                c["values"][0] = 7
+        p["paired"].update(uncertain=[], regressions=[0])
+        self.assertFalse(self.ingest(p).confirmed)
+        p["paired"].update(regressions=[])
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+
+    def test_two_steps_rejects_missing_baseline_unstable_or_wrong_winner(self):
+        original = self.paired()
+        for change in [
+            lambda p: p.update(format="fabric1.evidence.v2"),
+            lambda p: p["cases"].pop(),
+            lambda p: p["cases"][-1].update(samples=6),
+            lambda p: p["cases"][-1].update(values=[8]),
+            lambda p: p["cases"][4].update(values=[8]),
+            lambda p: p["paired"].update(objective=[0, 1]),
+            lambda p: p["paired"].update(objective=[1, 1]),
+            lambda p: p["paired"].update(baseline=[]),
+            lambda p: p["paired"].update(eventLimit=0),
+            lambda p: p["paired"].update(regressions=[0]),
+            lambda p: p["paired"].update(uncertain=[0]),
+            lambda p: p.update(selected=0, confirmed=False),
+            lambda p: p["conditions"].__setitem__(1, [[1, 2]])
+        ]:
+            p = copy.deepcopy(original)
+            change(p)
+            with self.subTest(line=change.__code__.co_firstlineno), self.assertRaises(ValueError):
+                self.ingest(p)
+
+    def test_numeric_two_step_design(self):
+        p = self.paired()
+        p.pop("protocol")
+        p["paired"].update(eventLimit=p["dt"])
+        for case in p["cases"]:
+            case.pop("events")
+        self.assertTrue(self.ingest(p).confirmed)
+        # Marked unstable, the selected design cannot outrank the stable alternative.
+        p["cases"][4]["values"] = [5.2]
+        p.update(largestDrift=.2/5.2, confirmed=False)
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p["paired"].update(driftLimit=.05)
+        p.update(confirmed=True)
+        self.assertTrue(self.ingest(p).confirmed)
+
     def test_export_formats(self):
         p = example()
         self.assertTrue(self.ingest(p).confirmed)

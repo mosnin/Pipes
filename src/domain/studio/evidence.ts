@@ -7,6 +7,7 @@ import type { Result } from "./evaluate";
 
 export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
+export const PAIRED_EVIDENCE = "fabric1.evidence.v3";
 const MAX_EXPORT = 2_000_000;
 export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, event timing, version fingerprints and the shape of the system can still be sensitive.";
 
@@ -69,17 +70,24 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
   const packet = {
-    format: spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
+    format: study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
     ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,
+    ...(study?.comparison ? { paired:{
+      driftLimit:study.spec.maxDrift, eventLimit:study.comparison.tolerance,
+      regressions:study.comparison.regressions, uncertain:study.comparison.uncertain,
+      baseline:settings(Object.fromEntries(study.spec.axes.map(axis=>[axis.path,a.controls.get(axis.path)!]))),
+      objective:study.spec.objective ? [study.spec.objective.reading,study.spec.objective.direction==="max" ? -1 : 1] : null
+    } } : {}),
     ...(spec ? { protocol:{
       scenario:a.book.scenarios!.indexOf(spec),start:a.book.time.start,stop:a.book.time.stop,
       ...(spec.period===undefined ? {} : {period:spec.period}),
       expected:spec.commands.map((c) => c.expect==="fire" ? 1 : c.expect==="block" ? 0 : -1),
       verification:study?.verification ?? null
     } } : {}),
-    models, conditions: conditions.map(settings), checks, cases
+    models, conditions: conditions.map(values=>settings(study?.comparison ?
+      Object.fromEntries(Object.entries(values).filter(([k,v])=>a.controls.get(k)!==v)) : values)), checks, cases
   };
   if (new TextEncoder().encode(JSON.stringify(packet)).length > MAX_EXPORT)
     fail("Export exceeds 2 MB. Reduce the number of candidates.");
