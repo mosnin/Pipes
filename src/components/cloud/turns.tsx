@@ -8,6 +8,7 @@ import type {Plan,Task} from "@/domain/cloud/plan";
 import type {Command,Project} from "@/domain/cloud/runtime";
 import type {TurnOrigin} from "@/domain/cloud/turn-plan";
 import {checkDecisions,turnLog} from "@/domain/cloud/turn-log";
+import {agreementFor} from "@/domain/cloud/coordinated/blocks";
 import {turnReceipt,turnRequest,turnSequence} from "@/domain/cloud/turns";
 import {instanceOf,type Hierarchy} from "@/domain/cloud/hierarchy";
 import {Action,CloudLink,InputGroup,State} from "./ui";
@@ -49,7 +50,9 @@ export function TurnLedger({plan,project,selected,pick,hierarchy,states}:Props){
   const instance=instanceOf(hierarchy,entry);
   const downstream=plan.tasks.filter(t=>t.needs.includes(output));
   const steps=[[review,"Human review"],[output,"Approved order"]];
-  const finish=log.reviewState==="rejected"?"Rejected":released?"Released":project?order===undefined?project.state==="failed"||project.state==="canceled"?"Stopped":"Collecting evidence":"Held for review":"One human review";
+  const finish=log.reviewState==="rejected"?"Rejected":released?"Released":!project?"One human review":
+    project.state==="failed"||project.state==="canceled"?"Stopped":
+    order===undefined?"Collecting evidence":log.waitingFor?"Waiting for other sequences":"Held for review";
   function download(){
     if(!project)return;
     const row={format:"fabric1.turn-record.v1",project:project.id,rev:project.rev,version:project.version,
@@ -107,7 +110,8 @@ export function TurnLedger({plan,project,selected,pick,hierarchy,states}:Props){
       {downstream.map(t=><Action aria-pressed={selected===t.id} onClick={()=>pick(t.id)} key={t.id}>
         {t.title}{gate(t.id)?" · "+gate(t.id):""}</Action>)}
     </div>}
-    <small>Cells count the orders still possible after each choice. × excludes a stream. A dot waits for earlier choices. Times follow the model clock.</small>
+    <small>{agreementFor(plan,entry)?"Numbers count local orders behind each permitted choice. Later waves can narrow them. See Coordination for joint counts.":
+      "Cells count the orders still possible after each choice."} × excludes a stream. A dot waits for earlier choices. Times follow the model clock.</small>
     {project&&<small>{order===undefined?plural(remaining)+" still possible.":released?"The reviewed order is available downstream.":"The transcript stays closed without approval."} The export includes evidence IDs.</small>}
   </section>;
 }
@@ -141,7 +145,9 @@ export function TurnSummary({plan,project,task}:{plan:Plan;project:Project;task:
   }
   return <div className="tr-summary">
     <strong>{complete?"Order "+log.order+" · "+log.sequence:"Prefix "+(log.sequence||"empty")}</strong>
-    <small>{log.released?"Approved transcript":log.reviewState==="rejected"?"Review declined. No transcript was released.":complete?"Review the order and original evidence.":"Only recorded turns appear here."}</small>
+    <small>{log.released?"Approved transcript":log.reviewState==="rejected"?"Review declined. No transcript was released.":
+      log.waitingFor?"Independent review waits for "+log.waitingFor+(log.waitingFor===1?" more turn.":" more turns."):
+      complete?"Review the order and original evidence.":"Only recorded turns appear here."}</small>
     {log.rows.some(r=>r.evidence?.startsWith("retain."))&&<>
       <Action onClick={verify}>Recheck decisions</Action>
       {result?.key===key&&<small role={result.ok?"status":"alert"}>{result.value}</small>}

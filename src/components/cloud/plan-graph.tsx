@@ -59,14 +59,15 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
   const area = useRef<HTMLDivElement>(null);
   const feedback = feedbackScopes(hierarchy).length>0;
   const turns=plan.tasks.some(t=>t.turn?.table);
-  const showPool=turns&&!!(pool||(!project&&version));
+  const coordinated=plan.tasks.some(t=>t.turn?.agreement);
+  const showPool=turns&&!!(coordinated||pool||(!project&&version));
   type Tab = "pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
-  if(showPool)choices.unshift(["pool","Shared pool"]);
+  if(showPool)choices.unshift(["pool",coordinated?"Coordination":"Shared pool"]);
   if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(showPool&&(poolView||pool)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
+  const [mode, setMode] = useState<Tab>(showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
   const [opened,markOpened]=useState(mode==="pool");
   const changeView=(tab:Tab)=>{if(tab==="pool")markOpened(true);onPoolChange?.(tab==="pool");setMode(tab);};
   const [zoom, setScale] = useState<number | null>(null);

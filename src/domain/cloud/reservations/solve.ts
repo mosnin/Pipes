@@ -1,23 +1,12 @@
-import {z} from "zod";
+import {poolSchema,type Pool} from "./schema";
+export {poolSchema,type Pool} from "./schema";
 import {reserveTotal} from "@/domain/studio/capacity";
 import {invalid,parse,type Plan} from "../plan";
 import {baseline,frontier,type Point} from "./frontier";
 import {cellOffers,type Cell,type Allocation} from "./local";
 
-const slot=z.number().int().min(1).max(25);
-const allocation=z.strictObject({
-  id:z.string().regex(/^[a-zA-Z][a-zA-Z0-9_-]{0,47}$/),
-  amounts:z.array(z.number().int().min(0).max(1_000_000_000)).min(2).max(4),
-  first:slot,last:slot,keep:z.number().int().min(1).max(64)
-});
-export const poolSchema=z.strictObject({
-  capacity:z.number().int().min(0).max(42_000_000_000),
-  unit:z.enum(["units","credits","seats","tokens","watts"]),
-  cells:z.array(allocation).min(1).max(42)
-});
-export type Pool=z.infer<typeof poolSchema>;
-
 export function poolCells(plan:Plan) {
+  if(plan.tasks.some(t=>t.turn?.agreement))invalid("Read the coordinated groups or study the original source version.");
   return plan.tasks.flatMap(t=>t.turn?.table?[{id:t.id,table:t.turn.table}]:[]);
 }
 

@@ -160,7 +160,10 @@ export function planOf(raw: unknown): Plan {
   if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
   const sorted = { ...plan, tasks: ordered };
   validateTurns(sorted);
-  pathsOf(sorted);
+  const paths=pathsOf(sorted);
+  const entries=sorted.tasks.flatMap(t=>t.turn?.agreement?.input.cells.map(c=>c.id)??[]);
+  if(entries.length&&paths.some(p=>entries.some(id=>p.skipped.includes(id))))
+    invalid("Each coordinated sequence must run on every path.");
   return sorted;
 }
 

@@ -1,0 +1,69 @@
+{
+  "scope": "Synthetic independent inputs, fixed starts and declared amounts.",
+  "analyses": 2508,
+  "orders": 272682,
+  "kept": 98120,
+  "screened": 122576,
+  "blocked": 1444,
+  "states": 23591,
+  "expanded": 26130,
+  "prefixes": 23682,
+  "partial": 7100,
+  "traceSets": 1064,
+  "blockedChoices": 228,
+  "proofRows": 7094,
+  "plant": [
+    {
+      "cap": 10,
+      "screened": 480,
+      "prior": 0,
+      "current": 0
+    },
+    {
+      "cap": 12,
+      "screened": 1152,
+      "prior": 576,
+      "current": 1152
+    },
+    {
+      "cap": 14,
+      "screened": 1280,
+      "prior": 1152,
+      "current": 1280
+    },
+    {
+      "cap": 16,
+      "screened": 1296,
+      "prior": 1296,
+      "current": 1296
+    }
+  ],
+  "large": [
+    {
+      "mode": "prior",
+      "states": 1433,
+      "transitions": 2966,
+      "kept": "3376230036406272",
+      "load": [
+        40,
+        70,
+        60,
+        60,
+        40
+      ]
+    },
+    {
+      "mode": "current",
+      "states": 4275,
+      "transitions": 9656,
+      "kept": "3656066751528960",
+      "load": [
+        40,
+        70,
+        60,
+        60,
+        40
+      ]
+    }
+  ]
+}

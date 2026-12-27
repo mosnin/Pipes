@@ -8,10 +8,11 @@ import {blankPool,poolCells,solvePool,type Pool} from "@/domain/cloud/reservatio
 import type {Reservation} from "@/domain/cloud/reservations/draft";
 import {readPool} from "@/domain/cloud/reservations/measure";
 import {useCloud,useRecord} from "../data";
-import {Action,CloudLink,Notice,short} from "../ui";
+import {Action,CloudLink,Modes,Notice,short} from "../ui";
 import {CalendarChart,download,fmt} from "./chart";
 import {EditPool} from "./edit";
 import {Choices} from "./compare";
+import {Agreements,Coordination} from "./coordination";
 import "./pool.css";
 
 type Props={plan:Plan;hierarchy?:Hierarchy;version?:string;project?:Project;
@@ -26,8 +27,10 @@ function defaults(plan:Plan,example:boolean,flex=false) {
 
 export function SharedPool(props:Props){
   const {params}=useCloud();
-  const review=!props.pool&&props.version?params.get("calendar"):"";
+  const coordinated=props.plan.tasks.some(t=>t.turn?.agreement);
+  const review=!props.pool&&props.version&&!coordinated?params.get("calendar"):"";
   const prior=useRecord("version",review??"");
+  if(coordinated)return <Agreements {...props}/>;
   if(review){
     if(prior.error)return <Notice>Unable to reopen this reservation in the current workspace.</Notice>;
     if(!prior.data)return <p className="pl-help">Opening the saved inputs…</p>;
@@ -39,10 +42,14 @@ export function SharedPool(props:Props){
 
 function Workspace({plan,hierarchy,version,project,pool,editPool,examplePool,open,prior}:Props&{prior?:Reservation}){
   const sample=!!examplePool;
+  const {params}=useCloud();
+  const [policy,switchPolicy]=useState<"independent"|"coordinated">(
+    params.get("policy")==="coordinated"&&!prior?"coordinated":"independent");
   const [input,update]=useState(()=>pool?.input??prior?.input??defaults(plan,sample));
   const [editing,edit]=useState(!pool&&!sample&&!prior);
   const [run,reset]=useState(0);
   const cells=useMemo(()=>poolCells(plan),[plan]);
+  const coordinated=!pool&&cells.length>1&&policy==="coordinated";
   const names=cells.map(({id})=>instanceOf(hierarchy,id)?.names.join(" / ")||id);
   const result=useMemo(()=>{
     try {
@@ -58,11 +65,13 @@ function Workspace({plan,hierarchy,version,project,pool,editPool,examplePool,ope
     <div className="pl-tools">
       <div><strong>{pool?"Reserved calendar":"Shared pool"}</strong>
         <small>{cells.length} sequences · {fmt(input.capacity)} {input.unit} per slot</small></div>
+      {!pool&&!editing&&cells.length>1&&<Modes label="Coordination policy" choices={[["independent","Independent"],["coordinated","Coordinated"]]}
+        value={policy} onSelect={switchPolicy}/>}
       {pool?<div className="pl-buttons">
         <CloudLink href={"/systems?version="+pool.version+"&view=pool&calendar="+(version??project!.version)}>Reopen inputs</CloudLink>
         <Action onClick={()=>download("reservation-"+short(version??project!.version),pool)}>Export calendar</Action>
       </div>:!editing&&<div className="pl-buttons">
-        {sample&&<Action onClick={()=>{const preset=defaults(plan,true,!flex);accept({...input,cells:input.cells.map((r,i)=>({...r,first:preset.cells[i].first,last:preset.cells[i].last}))});}}>{flex?"Fixed starts":"Flexible starts"}</Action>}
+        {sample&&!coordinated&&<Action onClick={()=>{const preset=defaults(plan,true,!flex);accept({...input,cells:input.cells.map((r,i)=>({...r,first:preset.cells[i].first,last:preset.cells[i].last}))});}}>{flex?"Fixed starts":"Flexible starts"}</Action>}
         <Action onClick={()=>edit(true)}>Edit demand</Action>
       </div>}
     </div>
@@ -76,8 +85,11 @@ function Workspace({plan,hierarchy,version,project,pool,editPool,examplePool,ope
     </div>
     <CalendarChart {...{cells,names,live,input,open}} book={pool.calendar}/>
     </>:editing?<EditPool {...{input,names,cells}} apply={accept} cancel={()=>edit(false)}/>:
-      result.study&&version?<Choices key={run} prior={!run?prior?.point:undefined} result={result.study} edit={!!editPool} {...{version,cells,names,open}}/>:null}
-    <p className="pl-help">{sample&&!pool?"The example starts with 4 units for A and 2 for B. ":""}
-      Each turn occupies one planning slot. Counts assume independent choices. Slots do not schedule workers or measure equipment.</p>
+      result.study&&version?coordinated?<Coordination key={run} {...{version,plan,input,names,sample,open}} edit={!!editPool}
+        independent={result.study.status==="fits"?String(result.study.points[result.study.preferred].count):undefined}
+        fixed={()=>accept({...input,cells:input.cells.map(c=>({...c,last:c.first,keep:1}))})}/>:
+        <Choices key={run} prior={!run?prior?.point:undefined} result={result.study} edit={!!editPool} {...{version,cells,names,open}}/>:null}
+    {!coordinated&&<p className="pl-help">{sample&&!pool?"The example starts with 4 units for A and 2 for B. ":""}
+      Each turn occupies one planning slot. Counts assume independent choices. Slots do not schedule workers or measure equipment.</p>}
   </section>;
 }

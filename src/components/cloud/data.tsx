@@ -25,6 +25,7 @@ export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["deta
 export type Operations = {
   upgrade: [{change: import("@/domain/cloud/upgrade").SaveChange}, {version: VersionInfo; evaluation: ReportInfo}];
   placement: [{ request: import("@/domain/studio/placement/record").Request; policy?: PlanInput["policy"] }, Version];
+  coordinate:[{request:import("@/domain/cloud/coordinated/draft").CoordinateRequest},Version];
   reserve:[{request:import("@/domain/cloud/reservations/draft").ReservationRequest},Version];
   turns:[{request:import("@/domain/cloud/turn-plan").TurnSpec;policy?:PlanInput["policy"]},Version];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];

@@ -453,12 +453,24 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         saved.placement = placement;
         return saved;
       }
+      case "coordinate": {
+        const {coordinateSchema,coordinateVersion}=await import("@/domain/cloud/coordinated/draft");
+        const request=coordinateSchema.parse(body.request),original=version(request.version);
+        const {plan,pins,sources,hierarchy}=await coordinateVersion(original,request);
+        const repeat=Array.from(versions.values()).find(v=>v.parent===original.id &&
+          v.state!=="retired"&&canonicalJson(v.plan)===canonicalJson(plan));
+        if(repeat)return repeat;
+        const next=draft(plan,original.id,pins);
+        Object.assign(next,{sources,hierarchy});
+        if(plantVersions.has(original.id))plantVersions.add(next.id);
+        return next;
+      }
       case "reserve": {
         const {reservationSchema,reserveVersion}=await import("@/domain/cloud/reservations/draft");
         const request=reservationSchema.parse(body.request);
         const original=version(request.version);
         const {plan,pool,sources,hierarchy,pins}=await reserveVersion(original,request);
-        const repeat=Array.from(versions.values()).find(v=>v.pool?.expected===pool.expected && v.parent===original.id);
+        const repeat=Array.from(versions.values()).find(v=>v.pool?.expected===pool.expected && v.parent===original.id && v.state!=="retired");
         if(repeat)return repeat;
         const next=draft(plan,original.id,pins);
         Object.assign(next,{pool,sources,hierarchy});

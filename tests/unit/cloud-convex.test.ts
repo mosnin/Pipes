@@ -148,6 +148,71 @@ it("indexes turn work independently and commits choices with duty history inside
   expect((await get()).ready).toEqual([]);
 },45000);
 
+it("keeps inter-line choices, evidence and reviews separate through transactional dispatch",async()=>{
+  const {repos,owner}=await convexWorld();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const library=catalog(runtime),jobs=projects(runtime);
+  const {turnPlan}=await import("@/domain/cloud/turn-plan");
+  const {coordinate}=await import("@/domain/cloud/coordinated/draft");
+  const {groupsOf}=await import("@/domain/cloud/coordinated/blocks");
+  const {blankPool,poolCells}=await import("@/domain/cloud/reservations/solve");
+  const plan=turnPlan({slots:4,control:[2,3],fixed:[],start:0,cadence:2,unit:"s",
+    lanes:[{source:"high",batch:1},{source:"low",batch:1}],
+    outcomes:Array.from({length:16},(_,i)=>i.toString(2).padStart(4,"0").includes("00")?"fail":"pass")});
+  async function publish(id:string){
+    const report=await library.evaluateVersion(owner,id,{seed:11,trials:512});
+    await library.review(owner,id,"publish",report.id);
+  }
+  const child=await library.draft(owner,{plan});
+  await publish(child.id);
+  const both=await library.combine(owner,{name:"Pair",goal:"Decide",wiring:{parts:[
+    {id:"first",version:child.id},{id:"second",version:child.id}]}});
+  const input=blankPool(poolCells(both.plan));
+  input.capacity=6;
+  for(const [i,c] of input.cells.entries()){c.first=c.last=i+1;c.amounts=[4,2];}
+  const {request}=await coordinate(both.id,both.plan,input,"current");
+  const v=await library.coordinate(owner,request);
+  await publish(v.id);
+  const {id}=await jobs.start(owner,v.id,"Internal planning note","start");
+  async function employee(label:string){
+    const grant=await repos.agentTokens.create({workspaceId:owner.workspaceId as Id<"workspaces">,
+      name:label,createdByUserId:owner.userId,tokenHash:"local-"+label,tokenPreview:label,capabilities:["runs:read","runs:write"]});
+    return {...owner,actorType:"agent" as const,actorId:grant.id,capabilities:["runs:read","runs:write"]};
+  }
+  const intake=await employee("reader"),dispatch=await employee("controller");
+  const offers=async (who:typeof dispatch)=>queue(repos,who,Date.now(),undefined,4,true,false,undefined,true);
+  const [{g}]=groupsOf(v.plan).groups;
+  expect(g.root.kept).toBe(BigInt(32));
+  for(const [i,m] of g.moves.entries()){
+    const who=m.owner==="dispatcher"?dispatch:intake;
+    if(i===2){
+      expect((await offers(intake)).ready).toEqual([]);
+      expect((await offers(dispatch)).ready).toMatchObject([{id,roles:["Dispatcher"]}]);
+    }
+    const action={op:"claim",turn:true,taskId:m.id};
+    const {work}=await jobs.execute(who,id,action,"take"+i);
+    const job=work!.turn!;
+    if(i===2){
+      expect(job).toMatchObject({prefix:"B",choices:[{lane:1}]});
+      expect(work).toMatchObject({input:"",inputs:[]});
+      expect(JSON.stringify(work)).not.toMatch(/receipt_1|Internal planning note/);
+    }
+    const report=(lane:number)=>({op:"report",taskId:m.id,attempt:work!.attempt,costMicros:1,success:true,
+      result:JSON.stringify({lane,ticket:job.ticket,evidence:"receipt_"+i})});
+    if(i===2)await expect(jobs.execute(who,id,report(0),"bad")).rejects.toThrow();
+    const send=report(i===0?1:job.choices[0].lane);
+    await jobs.execute(who,id,send,"report"+i);
+    expect((await jobs.execute(who,id,send,"report"+i)).replayed).toBe(true);
+    if(i===6)expect((await jobs.detail(owner,id)).info.reviews).toEqual([]);
+  }
+  const {info}=await jobs.detail(owner,id);
+  expect(info.reviews).toHaveLength(2);
+  expect(info.spent).toBe(8);
+  expect((await offers(dispatch)).ready).toHaveLength(0);
+  for(const taskId of info.reviews)await jobs.execute(owner,id,{op:"decide",approve:true,taskId,result:"Checked"},taskId);
+  expect((await jobs.detail(owner,id)).project.state).toBe("completed");
+},45000);
+
 it("checks a grant again inside a lease transaction and journals replay exactly once", async () => {
   const { id, repos, t, owner, jobs } = await fixture();
   const workspaceId = owner.workspaceId as Id<"workspaces">;

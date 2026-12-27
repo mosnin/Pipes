@@ -411,6 +411,16 @@ export function catalog({ repos, runs, now }: Runtime) {
     } catch (e) { return asRequestError(e); }
   }
 
+  async function coordinate(ctx:AppContext,raw:unknown) {
+    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx);
+    const {coordinateSchema,coordinateVersion}=await import("./coordinated/draft");
+    const request=parse(coordinateSchema,raw);
+    const parent=await version(ctx,request.version);
+    const {plan,...origin}=await coordinateVersion(parent,request);
+    return draft(ctx,{parent:parent.id,plan},origin);
+  }
+
   async function reserve(ctx:AppContext,raw:unknown) {
     authorize(ctx,"workflows.edit","systems:write");
     authorize(ctx);
@@ -420,7 +430,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     return draft(ctx,{parent:parent.id,plan},origin);
   }
 
-  return { draft, reserve, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  return { draft, reserve, coordinate, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

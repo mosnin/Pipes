@@ -1,5 +1,7 @@
 # Share a resource across nested systems
 
+If one dispatcher can wait for another line’s request, compare [coordinated dispatch](coordination.md) on the same system. The two approaches make different assumptions about what workers know.
+
 [Compare two plants](https://docs.admetos.si/pipes/lab#/systems?network=plants&view=pool) · [Build a turn policy](turn-projects.md) · [Agent procedure](../../src/skills/reserve-shared-capacity/SKILL.md)
 
 Two presses in each plant can run any of six tested orders. Stream A needs four units, B needs two, and the whole site can supply fourteen per slot. Even though each plant fits on its own, their combined demand can reach sixteen. The question is how much flexibility the site can keep while guaranteeing the limit for **every** combination of independent local decisions.

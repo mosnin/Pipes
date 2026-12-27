@@ -50,7 +50,10 @@ export function ports(plan:Plan) {
  * resolved reference is created by mounting an instance. */
 export function namespaceTask(source:Plan["tasks"][number],names:Map<string,string>):TaskInput {
   const rename=(id:string)=>names.get(id) ?? invalid("Unresolved task in the pinned system.");
+  const a=source.turn?.agreement;
   return {...source,id:rename(source.id),needs:source.needs.map(rename),
+    ...(a?{turn:{...source.turn!,agreement:{...a,input:{...a.input,
+      cells:a.input.cells.map(c=>({...c,id:rename(c.id)}))}}}}:{}),
     ...(source.rule?.source ? {rule:{...source.rule,source:rename(source.rule.source)}}:{}),
     ...(source.guard?.source ? {guard:{...source.guard,source:rename(source.guard.source)}}:{}),
     ...(source.duties ? {duties:source.duties.map(d=>({...d,group:rename(d.group)}))}:{}),

@@ -266,6 +266,11 @@
     },
     {
       "arguments": [],
+      "description": "Coordinate nested systems under one limit. Compare when to observe requests, explain blocked responses, draft a policy and follow accepted turns.",
+      "name": "coordinate-turn-systems"
+    },
+    {
+      "arguments": [],
       "description": "Find why a run failed or stalled, from its journal, and say what to change.",
       "name": "debug-a-failed-run"
     },
@@ -1184,7 +1189,7 @@
           },
           "pool": {
             "additionalProperties": {},
-            "description": "From get_system pool show draft",
+            "description": "From get_system pool show draft or coordinate",
             "propertyNames": {
               "type": "string"
             },
@@ -1681,7 +1686,8 @@
           "pool": {
             "enum": [
               "cells",
-              "slots"
+              "slots",
+              "waves"
             ],
             "type": "string"
           },
@@ -1846,7 +1852,7 @@
           },
           "pool": {
             "additionalProperties": {},
-            "description": "Shared capacity. {} lists inputs. Use {input,show?,point?} for tradeoffs or draft.",
+            "description": "Shared capacity. {} lists inputs. Use {input,show?,point?}. compare tests timing. groups lists coordinated versions.",
             "propertyNames": {
               "type": "string"
             },

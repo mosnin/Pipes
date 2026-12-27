@@ -1552,6 +1552,78 @@ it("replays a hot press schedule at three resolutions over MCP",async()=>{
     timing:{verdicts:["pass"]},recordedConfirmation:false});
 },60000);
 
+it("offers a causal alternative, waits for actual requests and checks a live group through MCP",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const versions=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const {turnPlan}=await import("@/domain/cloud/turn-plan");
+  const plan=turnPlan({slots:4,control:[2,3],fixed:[],start:0,cadence:2,unit:"s",
+    lanes:[{source:"high",batch:1},{source:"low",batch:1}],
+    outcomes:Array.from({length:16},(_,i)=>i.toString(2).padStart(4,"0").includes("00")?"fail":"pass")});
+  const child=await versions.draft(ctx,{plan});
+  async function publish(version:string){
+    const report=await rpc(token,"evaluate_system",{version,seed:11,trials:512});
+    await versions.review(ctx,version,"publish",report.id);
+  }
+  await publish(child.id);
+  const {version}=await rpc(token,"draft_system",{name:"Pair",goal:"Check each order",
+    wiring:{parts:[{id:"first",version:child.id},{id:"second",version:child.id}]}});
+  const intake=(await services.protocol.createToken(ctx,{name:"intake",capabilities:["runs:read","runs:write"]})).secret;
+  const readOnly=(await services.protocol.createToken(ctx,{name:"read only",capabilities:["systems:read"]})).secret;
+  const study=(pool:object,bad=false)=>rpc(token,"get_system",{version,pool},bad);
+  const {items}=await study({});
+  const cells=items.map((r:{example:object},i:number)=>({...r.example,amounts:[4,2],first:i+1,last:i+1}));
+  const input={capacity:6,unit:"seats",cells};
+  expect(await study({show:"compare",input})).toMatchObject({outside:"16",baseline:"36",
+    prior:{orders:"24",screened:"32"},current:{orders:"32",peak:6}});
+  const timing="current";
+  expect(await study({input,timing,show:"trace",prefix:[1,0]})).toMatchObject({
+    total:8,items:expect.arrayContaining([expect.objectContaining({index:2,choices:[
+      {lane:0,status:"over",kept:"0",screened:"0",amount:4,total:8},
+      {lane:1,status:"allowed",kept:"4",screened:"4",amount:2,total:6}]})])});
+  await study({input,timing,show:"trace",prefix:[1,0,0]},true);
+  await study({input,timing,show:"compare"},true);
+  const blocked={...input,capacity:4};
+  await study({input:blocked,timing,show:"coordinate"},true);
+  expect(await study({input:blocked,timing,show:"obstruction"})).toMatchObject({complete:true});
+  const {proposal}=await study({input,timing,show:"coordinate"});
+  await rpc(readOnly,"draft_system",proposal,true);
+  await rpc(token,"draft_system",{...proposal,name:"Change"},true);
+  await rpc(token,"draft_system",{pool:{...proposal.pool,timing:"prior"}},true);
+  const draft=await rpc(token,"draft_system",proposal);
+  expect(draft).toMatchObject({state:"draft",parent:version,peak:6,sequences:2,orders:"32"});
+  const query=(show:string)=>rpc(token,"get_system",{version:draft.version,pool:{show},limit:1});
+  expect(await query("groups")).toMatchObject({total:1,items:[{anchor:draft.anchor}]});
+  expect(await query("waves")).toMatchObject({total:8,next:1,items:[{id:draft.anchor,wave:1}]});
+  await rpc(token,"launch_project",{version:draft.version,key:"tooearly"},true);
+  await publish(draft.version);
+  await rpc(readOnly,"launch_project",{version:draft.version,key:"denied"},true);
+  const {id:project}=await rpc(token,"launch_project",{version:draft.version,input:"restricted",key:"coordinated"});
+  const watch=()=>rpc(token,"get_project",{project,pool:"waves",scope:draft.anchor,limit:2});
+  expect(await watch()).toMatchObject({reported:0,remaining:"32",next:2});
+  await rpc(intake,"get_project",{project,pool:"waves"},true);
+  await rpc(token,"get_project",{project,pool:"waves",scope:"missing"},true);
+  const work=(who:string,body:object,bad=false)=>rpc(who,"work_project",{project,...body},bad);
+  const take=(who:string,role:string,key:string)=>work(who,{op:"claim",turn:true,role,key});
+  for(const [k,lane] of [1,0].entries()){
+    const {work:q}=await take(intake,"Intake","in"+k);
+    await work(intake,{op:"report",taskId:q.taskId,attempt:1,success:true,costMicros:1,key:"report"+k,
+      result:JSON.stringify({ticket:q.turn.ticket,lane,evidence:"private_"+k})});
+    if(!k)expect(await take(token,"Dispatcher","tooearly")).not.toHaveProperty("work");
+  }
+  expect(await take(intake,"Dispatcher","sides")).not.toHaveProperty("work");
+  const {work:q}=await take(token,"Dispatcher","decision");
+  expect(q.turn).toMatchObject({prefix:"B",choices:[{lane:1}]});
+  expect(JSON.stringify(q)).not.toContain("private");
+  expect(q.input).toBe("");
+  expect(q.inputs).toEqual([]);
+  const reply=(lane:number)=>work(token,{op:"report",taskId:q.taskId,attempt:1,success:true,costMicros:1,
+    key:"choice",result:JSON.stringify({ticket:q.turn.ticket,lane,evidence:"decision"})},!lane);
+  await reply(0);
+  expect(await watch()).toMatchObject({reported:2,remaining:"4"});
+  await reply(1);
+  expect(await watch()).toMatchObject({reported:3,remaining:"4",items:[{recorded:2},{recorded:6,possible:6}]});
+},30000);
+
 it("reserves a shared pool through MCP, preserves outside inputs and enforces the reviewed reduction",async()=>{
   const {ctx,repos,token,services}=await setup();
   const versions=catalog({repos,runs:createRunService(repos),now:Date.now});

@@ -1,3 +1,4 @@
+import {agreementFor,restrictChoice} from "./coordinated/blocks";
 import {ticketFor} from "./measurement";
 import {retentionReceipt} from "./turn-decision";
 import {turnAt,turnOwner,turnSequence} from "./turns";
@@ -11,9 +12,10 @@ export function turnLog(plan:Plan,task:Task,p?:Project) {
   if(!run)return;
   const {table,tasks,review,output}=run;
   const path:number[]=[];
-  const rows=tasks.map(({id,role},i)=>{
+  const rows=tasks.map((task,i)=>{
+    const {id,role}=task;
     const w=p?.work[id],entry=w?.turn;
-    const available=path.length===i ? turnAt(table,path):undefined;
+    const available=path.length===i ? restrictChoice(plan,p,task,turnAt(table,path)):undefined;
     const option=available?.choices.find(c=>c.lane===entry?.lane);
     if(entry){
       if(!option)throw new Error("This receipt does not match the pinned table.");
@@ -24,10 +26,13 @@ export function turnLog(plan:Plan,task:Task,p?:Project) {
       ...(w?{phase:w.phase,attempt:w.attempt,costMicros:w.charged}:{}),
       ...(entry&&option?{lane:entry.lane,stream:option.source,batch:option.batch,kept:option.kept,evidence:entry.evidence}:{})};
   });
+  const waitingFor=p&&path.length===table.slots?
+    agreementFor(plan,tasks[0].id)?.g.moves.filter(m=>!p.work[m.id].turn).length:undefined;
   const order=path.slice(table.fixed.length).reduceRight((n,v)=>n*table.lanes.length+v,0);
   return {entry:tasks[0].id,sequence:path.map(i=>"ABCD"[i]).join(""),recorded:path.length,slots:table.slots,
-    remaining:rows[path.length-1]?.kept??rows[0].before!,unit:table.unit,streams:table.lanes,rows,
+    remaining:rows[path.length-1]?.kept??rows[0].before??turnAt(table,[]).kept,unit:table.unit,streams:table.lanes,rows,
     ...(path.length===table.slots?{order}:{}),
+    ...(waitingFor?{waitingFor}:{}),
     review:review.id,output:output.id,released:p?.work[output.id].phase==="done",
     ...(p?{reviewState:p.work[review.id].phase,outputState:p.work[output.id].phase}:{})};
 }

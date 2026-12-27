@@ -1,7 +1,7 @@
 import {z} from "zod";
 import {checkedJson} from "../../src/domain/cloud/rule";
 import {retentionReceipt} from "../../src/domain/cloud/turn-decision";
-import {turnReceipt} from "../../src/domain/cloud/turns";
+import {turnReceipt} from "../../src/domain/cloud/turn-policy";
 import {bytes,Stop,type Env} from "./transport";
 import type {Packet,Receipt} from "./perform";
 

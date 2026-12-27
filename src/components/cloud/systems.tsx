@@ -134,6 +134,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
   const [task, choose] = useState("");
   const [retiring, setRetiring] = useState(false);
   const [planning,showPool]=useState(params.get("view")==="pool" && value.plan.tasks.some(t=>t.turn?.table));
+  const original=planning&&!value.pool&&!value.plan.tasks.some(t=>t.turn?.agreement);
   const [input, setInput] = useState(()=>dispatchInput?.(value.id)??"");
   const edit = canEdit(data.workspace.role);
   const { plan, id } = value;
@@ -224,8 +225,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />
             {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
-            {planning&&!value.pool&&<small>Starting here uses the published version. Draft and publish a reservation to use the proposed calendar.</small>}
-            <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : planning&&!value.pool?"Start original version":"Start project"}</Action>
+            {original&&<small>Starting here uses the published version. Draft and publish your new plan to apply it.</small>}
+            <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : original?"Start original version":"Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>
           {edit && !published && !value.testing && <EvaluateForm version={id} />}

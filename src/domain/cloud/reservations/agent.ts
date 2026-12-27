@@ -16,6 +16,11 @@ export function page<T>(all:T[],offset:number,limit:number){
   return {total:all.length,items:all.slice(offset,end),...(end<all.length?{next:end}:{})};
 }
 export async function inspectPool(v:Version,raw:unknown,offset=0,limit=6){
+  if(raw&&typeof raw==="object"&&"show" in raw&&typeof raw.show==="string"&&
+     ["compare","trace","obstruction","coordinate","groups","waves"].includes(raw.show)){
+    const {parseQuery,inspect}=await import("../coordinated/agent");
+    return inspect(v,parseQuery(raw),offset,limit);
+  }
   const cells=poolCells(v.plan);
   if(!cells.length)invalid("Choose a system containing turn policies.");
   const q=parse(query,raw);

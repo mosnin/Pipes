@@ -1,50 +1,16 @@
-import { z } from "zod";
 import { RunError } from "@/domain/runs/engine";
-import { decide, follow, type Game } from "@/domain/studio/schedules/authority";
+import { follow } from "@/domain/studio/schedules/authority";
 import { ticketFor } from "./measurement";
 import { checkedJson } from "./rule";
 import type { Plan, Task } from "./plan";
 import type { Project } from "./runtime";
 
-const index=z.number().int().min(0).max(3);
-const step=z.number().int().min(1).max(12);
-const lane=z.strictObject({
-  source:z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),batch:z.number().int().min(1).max(64)
-});
+import {solve,turnOwner,turnReceipt,type TurnTable,type TurnChoice} from "./turn-policy";
+import {agreementFor,groupsOf,restrictChoice} from "./coordinated/blocks";
+export {gameOf,turnOwner,turnTable,turnSchema,turnReceipt,type TurnTable,type TurnChoice} from "./turn-policy";
 
-/** Only the first task holds a table. Subsequent tasks refer to their
- * unique predecessor by an ordinary dependency so existing hierarchy
- * rebasing and receipt binding apply to every level of the composition. */
-export const turnTable=z.strictObject({
-  lanes:z.array(lane).min(2).max(4),slots:step,fixed:z.array(index).max(12),
-  allow:z.array(z.number().int().min(0).max(63)).min(1).max(64).optional(),
-  control:z.array(step).max(6),outcomes:z.array(z.enum(["pass","unknown","fail"])).min(1).max(64),
-  start:z.number(),cadence:z.number().positive(),unit:z.string().regex(/^[a-z][a-z_]{0,31}$/)
-});
-export type TurnTable=z.infer<typeof turnTable>;
-export const turnSchema=z.strictObject({step,table:turnTable.optional()});
-const evidence=z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$/);
-export const turnReceipt=z.strictObject({ticket:z.string().min(1).max(250),lane:index,evidence});
-export type TurnChoice={lane:number;evidence:string};
 const invalid=(s:string):never=>{throw new RunError("bad_request",s);};
 const conflict=(s:string):never=>{throw new RunError("conflict",s);};
-export const turnOwner=(t:TurnTable,k:number)=>k<=t.fixed.length?"fixed":t.control.includes(k)?"dispatcher":"outside";
-
-/** A parent may narrow a dispatch language. Original test outcomes
- * remain separate. Authority and prefix eligibility are still checked. */
-export function gameOf(t:TurnTable):Game {
-  const allowed=t.allow && new Set(t.allow);
-  if(t.allow?.some((i,k)=>t.outcomes[i]!=="pass" || (k>0 && t.allow![k-1]>=i)))
-    invalid("Allow distinct passing orders in ascending order.");
-  return {width:t.lanes.length,slots:t.slots,fixed:t.fixed,
-    outcomes:allowed?t.outcomes.map((s,i)=>allowed.has(i)?s:"fail"):t.outcomes};
-}
-
-function solve(t:TurnTable) {
-  const game=gameOf(t);
-  try {return decide(game,t.control);}
-  catch {return invalid("Use one outcome per order and assign only free turns.");}
-}
 
 /** Check the whole component even on imports, edits, policy changes and
  * namespaced mounts. A partial prefix cannot escape through a side edge.
@@ -53,7 +19,8 @@ export function validateTurns(plan:Plan) {
   const tasks=plan.tasks.filter(t=>t.turn);
   if(!tasks.length)return;
   const seen=new Set<string>();
-  const successors=(id:string)=>plan.tasks.filter(t=>t.needs.includes(id));
+  const {wait}=groupsOf(plan);
+  const successors=(id:string)=>plan.tasks.filter(t=>t.needs.includes(id)&&!wait.get(t.id)?.includes(id));
   for(const start of tasks.filter(t=>t.turn!.step===1)) {
     const table=start.turn!.table??invalid("The first turn needs a decision table.");
     const viable=solve(table).kept;
@@ -68,7 +35,7 @@ export function validateTurns(plan:Plan) {
       if(seen.has(task.id)||task.turn?.step!==k||!!task.turn?.table!==(k===1)||
         task.kind!=="agent"||task.effect!=="read"||task.when||task.routes||task.measurement||task.merge||task.voteLimit)
         invalid("Each turn needs one read-only choice with its original position.");
-      if(k>1&&(task.needs.length!==1 || task.waitOnly?.[0]!==chain[k-2].id))
+      if(k>1&&(task.needs.length!==1+(wait.get(task.id)?.length??0) || task.needs[0]!==chain[k-2].id || task.waitOnly?.[0]!==chain[k-2].id))
         invalid("Use a scheduling barrier after the previous turn. Keep evidence private until review.");
       seen.add(task.id);chain.push(task);
       if(k<table.slots) {
@@ -79,7 +46,9 @@ export function validateTurns(plan:Plan) {
     }
     const children=successors(task.id);
     const review=children.find(t=>t.kind==="approval"),output=children.find(t=>t.kind==="merge");
-    if(children.length!==2||!review||!output || review.needs.length!==1||review.waitOnly?.length||review.when||review.merge||
+    const extra=review?wait.get(review.id)?.length??0:0;
+    if(children.length!==2||!review||!output || review.needs[0]!==task.id||review.needs.length!==1+extra||
+       (review.waitOnly?.length??0)!==extra||review.when||review.merge||
        output.merge?.length!==1||output.merge[0]!==task.id||output.needs.length!==2||
        output.waitOnly?.[0]!==review.id||output.waitOnly.length!==1||output.guard||output.when||
        successors(review.id).length!==1)
@@ -99,7 +68,7 @@ export function turnSequence(plan:Plan,task:Task) {
   let first=task;
   if(task.kind==="merge" && task.merge?.length===1)
     first=plan.tasks.find(t=>t.id===task.merge![0])!;
-  if(task.kind==="approval" && task.needs.length===1)
+  if(task.kind==="approval" && task.needs.length && !task.waitOnly?.includes(task.needs[0]))
     first=plan.tasks.find(t=>t.id===task.needs[0])!;
   if(!first?.turn)return;
   while(first.turn!.step>1)first=plan.tasks.find(t=>t.id===first.needs[0])!;
@@ -107,16 +76,21 @@ export function turnSequence(plan:Plan,task:Task) {
   const tasks=[first];
   while(tasks.length<table.slots){
     const after=tasks.at(-1)!.id;
-    tasks.push(plan.tasks.find(t=>t.needs.includes(after))!);
+    tasks.push(plan.tasks.find(t=>t.turn?.step===tasks.length+1&&t.needs[0]===after)!);
   }
   const last=tasks.at(-1)!.id;
-  const review=plan.tasks.find(t=>t.kind==="approval"&&t.needs.includes(last))!;
+  const review=plan.tasks.find(t=>t.kind==="approval"&&t.needs[0]===last)!;
   const output=plan.tasks.find(t=>t.kind==="merge"&&t.merge?.includes(last))!;
   return {table,tasks,review,output};
 }
 
 export function canReviewTurns(plan:Plan,p:Project,task:Task,actor:string) {
-  return task.kind!=="approval"||!turnSequence(plan,task)?.tasks.some(t=>p.work[t.id].workers?.includes("user:"+actor));
+  if(task.kind!=="approval")return true;
+  const run=turnSequence(plan,task);
+  if(!run)return true;
+  const group=agreementFor(plan,run.tasks[0].id);
+  const claimed=(id:string)=>p.work[id].workers?.includes("user:"+actor);
+  return !(group?group.g.moves.some(m=>claimed(m.id)):run.tasks.some(t=>claimed(t.id)));
 }
 
 const letters=(path:number[])=>path.map(i=>"ABCD"[i]).join("");
@@ -146,7 +120,8 @@ function history(plan:Plan,p:Project,task:Task) {
     cursor=plan.tasks.find(t=>t.id===id)!;
   }
   const table=cursor.turn!.table!,path=previous.map(r=>r.lane);
-  const request={ticket:ticketFor(p.id,task.id,p.work[task.id].attempt),...turnAt(table,path)};
+  const allowed=restrictChoice(plan,p,task,turnAt(table,path))??conflict("Wait for the earlier observations.");
+  const request={ticket:ticketFor(p.id,task.id,p.work[task.id].attempt),...allowed};
   return {previous,table,path,request};
 }
 export const turnRequest=(plan:Plan,p:Project,task:Task)=>history(plan,p,task).request;
