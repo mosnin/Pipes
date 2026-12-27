@@ -1,0 +1,61 @@
+.dp { display:grid; grid-template-columns:minmax(248px,25%) minmax(0,1fr); align-items:start; }
+.dp aside { grid-row:1/3; min-width:0; border-right:1px solid var(--line-border); }
+.dp-status { container:status / inline-size; }
+.dp section { min-width:0; container:turns / inline-size; }
+.dp :is(.dp-path,.dp-witness) { display:flex; align-items:center; flex-wrap:wrap; gap:5px; }
+.dp :is(.dp-path,.dp-witness,.dp-table,.dp-trade) button:not(.cloud-action) {
+  min-width:27px; padding:5px 7px; border-radius:5px; font-size:11.5px;
+  background:var(--surface-band); color:var(--text-secondary); line-height:1.5;
+}
+.dp :is(.dp-path,.dp-witness,.dp-table,.dp-trade) button:not(.cloud-action):is(:hover,[aria-pressed=true]) {
+  background:var(--state-active); color:var(--text-primary);
+}
+.dp .dp-witness small { color:var(--text-tertiary); }
+.dp-table>div { display:grid; grid-template-columns:minmax(48px,1fr) 1.4fr 1.1fr; align-items:center; gap:5px; padding-block:3px; }
+.dp .dp-table button[aria-pressed=true]:not(.cloud-action) { color:var(--info-text); }
+.dp-table button:disabled { opacity:.72; }
+.dp :is(.dp-table button:last-child,.dp-trade>div) { color:var(--text-tertiary); }
+.dp-trade { display:grid; gap:4px; max-height:244px; overflow:auto; }
+.dp-trade :is(button,div) { display:flex; align-items:center; justify-content:space-between; gap:4px; padding:3px 7px; }
+.dp-trade button[aria-pressed=true] { box-shadow:inset 0 0 0 1px var(--line-strong); }
+.dp-facts { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.dp-facts span { display:grid; gap:4px; font-size:11.5px; color:var(--text-tertiary); }
+.sg .dp-facts strong { font-size:15px; }
+.dp-path span { color:var(--text-tertiary); }
+.dp .dp-path .cloud-action { margin-left:auto; }
+.dp-branches { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px; }
+.dp-branches button { display:grid; gap:4px; text-align:left; padding:9px; border-radius:6px; border:1px solid var(--line-border); }
+.dp-branches button:hover { background:var(--state-hover); }
+.dp-graph { position:relative; overflow:hidden; }
+.dp-graph svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.dp-graph svg path { fill:none; stroke:var(--line-strong); stroke-width:1.3; }
+.dp-graph svg [data-active=true] { stroke:var(--info-text); stroke-width:2; }
+.dp-graph svg [data-next=true] { stroke:var(--text-secondary); stroke-dasharray:3 2; }
+.dp-graph svg text { font-size:11px; font-weight:550; fill:var(--text-primary); paint-order:stroke; stroke:var(--surface-canvas); stroke-width:5; }
+.dp-graph svg text[data-mark=false] { fill:var(--text-tertiary); }
+.dp-graph button { position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center;
+  height:28px; width:28px; background:var(--surface-band); color:var(--text-secondary); font-size:11px;
+  border-radius:50%; border:1px solid var(--line-strong); }
+.dp-graph button[data-for=dispatcher] { border-radius:6px; }
+.dp-graph button[data-for=done] { outline:1px solid var(--line-strong); outline-offset:2px; }
+.dp-graph button[data-on=true] { color:var(--info-text); border-color:var(--info-text); }
+.dp-graph button:hover,.dp-graph button[aria-pressed=true] { background:var(--text-primary); color:var(--surface-canvas); border-color:var(--text-primary); }
+.dp-graph button:focus-visible { outline:2px solid var(--info-text); outline-offset:2px; }
+@container schedules (max-width:750px) {
+  .dp { grid-template-columns:minmax(0,1fr); }
+  .dp aside { grid-row:2; border-right:0; }
+  .dp-status { grid-row:1; }
+}
+@container status (max-width:530px) {
+  .dp-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+.dp-controls { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+.dp-nest { overflow-wrap:anywhere; }
+.dp-review { border-top:1px solid var(--line-border); padding-top:12px; }
+@container turns (max-width:510px) {
+  .dp-controls { grid-template-columns:minmax(0,1fr); }
+  .dp-facts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container schedules (min-width:751px) {
+  .dp aside { position:sticky; top:0; max-height:calc(100dvh - 235px); min-height:180px; overflow:auto; }
+}

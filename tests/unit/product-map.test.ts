@@ -53,6 +53,7 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(findAreas("get_benchmark").map((a) => a.id)).toEqual(["answers", "rules", "feedback", "cutoffs"]);
   expect(areaFor("compare-review-cutoffs")?.id).toBe("cutoffs");
   expect(areaFor("design-from-scenarios")?.sample).toBe("/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west");
+  expect(areaFor("design-turn-policy")?.sample).toBe("/studio?example=shifts&view=schedules");
   expect(areaFor("test-schedules")?.sample).toBe("/studio?example=bursts&view=schedules");
   expect(areaFor("bound-event-memory")?.sample).toBe("/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo");
   expect(areaFor("coordinate-service")?.sample).toBe("/studio?example=fleet&view=states&panel=progress");

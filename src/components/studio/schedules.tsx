@@ -11,6 +11,7 @@ import { Head, saveFile } from "./controls";
 import { message, number, useStudio } from "./context";
 import { policyLabel, ScheduleSetup, symbol } from "./schedule-setup";
 import { OrderMatrix } from "./schedule-map";
+import { DispatchPanel } from "./dispatch";
 import "./schedules.css";
 
 type Props={start:(spec:StudyInput)=>Promise<boolean>;progress?:Turn;stop:()=>void};
@@ -55,6 +56,9 @@ function Workspace({start,progress,stop}:Props) {
   const {a,study,schedulePlan,change}=useStudio();
   const saved=study?.schedules?study:undefined;
   const [setup,edit]=useState(!saved);
+  const [policy,switchTo]=useState(false);
+  const [inspected,open]=useState<number>();
+  const [visited,visit]=useState(false);
   const [draft,set]=useState<StudySpec>(()=>studySchema.parse(saved?requested(saved):schedulePlan?.input??startingOrders(a)));
   const data=setup?undefined:saved;
   const spec=data?requested(data):draft,s=spec.schedules!;
@@ -77,7 +81,8 @@ function Workspace({start,progress,stop}:Props) {
       "Check the streams and the simulation budget."}>
       {progress?<><Progress value={progress.index} total={progress.total} label="Simulating orders"/><Action onClick={stop}>Stop</Action></>:<>
         {run && <Action onClick={()=>saveFile("schedule-plan.json",JSON.stringify(spec,null,2))}><Download/>Plan JSON</Action>}
-        {data?<><Action onClick={()=>edit(true)}>Edit plan</Action>
+        {data?<><Action onClick={()=>{visit(true);switchTo(!policy);}} aria-pressed={policy}>{policy?"Order map":"Dispatch policy"}</Action>
+          <Action onClick={()=>{switchTo(false);visit(false);open(undefined);edit(true);}}>Edit plan</Action>
           <Action primary onClick={()=>change("Evidence")}>Record or export</Action></>:<>
           {saved && <Action onClick={()=>{set(requested(saved));edit(false);}}>Back to results</Action>}
           <Action primary disabled={!run} onClick={async()=>{if(await start(spec))edit(false);}}>
@@ -89,7 +94,7 @@ function Workspace({start,progress,stop}:Props) {
     <div inert={!!progress} className="sg-body" data-editing={!data}>
       {!data && <ScheduleSetup spec={draft} change={set}/>}
       <div className="sg-main">
-        {data && <Scorecard data={data} previous={previous}/>}
+        {data && !policy && <Scorecard data={data} previous={previous}/>}
         {!data && <div className="st-block st-list sg-plan">
           <div className="st-strip">
             <h3>{s.candidate?"Fixed designs":"Original system"}</h3><small>{required} design requirements</small>
@@ -102,13 +107,17 @@ function Workspace({start,progress,stop}:Props) {
           {previous && <p className="sg-alert">This plan adds a requirement from the last comparison. Use new inputs for independent validation.</p>}
         </div>}
         {active.issue && <div className="st-block st-list"><h3>Plan on hold</h3><p role="alert">{active.issue}</p></div>}
-        {family && <>
+        {visited && data && <div hidden={!policy}><DispatchPanel data={data} order={i=>{
+          open(i);switchTo(false);
+          requestAnimationFrame(()=>document.querySelector(".sg-detail")?.scrollIntoView({block:"nearest"}));
+        }}/></div>}
+        {family && !policy && <>
           <div className="sg-key">
             {s.lanes.map((l,i)=><span key={i}><b>{symbol(i)}</b>{a.book.scenarios?.find(t=>t.id===l.source)?.name??l.source} · {l.batch} per turn</span>)}
             <span>{s.slots} turns · {number(s.cadence)} {a.book.time.unit} apart</span>
             {!!family.overlap.length && !data && <span className="sg-alert">{family.overlap.length} {family.overlap.length===1?"order matches":"orders match"} requirements</span>}
           </div>
-          <OrderMatrix key={key} s={s} family={family} data={data} selectStart={narrow}/>
+          <OrderMatrix key={key} inspected={inspected} s={s} family={family} data={data} selectStart={narrow}/>
         </>}
       </div>
     </div>

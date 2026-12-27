@@ -8,6 +8,8 @@ Fix the system, clock, state bindings, policy and workloads. Each turn chooses o
 
 Use **Checks → Schedules**. Examine the stream timing and design requirements, choose the controls and run the generated orders. Select a branch to see all continuations with that start. To test only that branch, fix the initial choices. Download Plan JSON to repeat the setup on the same saved source. The exact release matters because each stream points to a named scenario.
 
+After a comparison, open [Dispatch policy](turn-policies.md) to ask which turns must be controlled, find the largest set of orders you can keep under those rights, or check the policy inside a copy of its parent.
+
 ### Fleet service
 
 The two labs share equipment across six teams. They already satisfy the same six required shifts with 156 attempts. Each new turn advances East or West by a grant, score and return. Each lab cycles through language, vision and planning. Six independent choices give 64 orders. The designs are fixed before the first test.

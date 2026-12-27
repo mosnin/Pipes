@@ -281,6 +281,11 @@
     },
     {
       "arguments": [],
+      "description": "Identify the smallest set of decisions a dispatcher needs and recheck a policy inside one tested parent.",
+      "name": "design-turn-policy"
+    },
+    {
+      "arguments": [],
       "description": "Derive safe recurring checkpoints across nested machines, inspect failure cycles and test controls against a timed scenario.",
       "name": "ensure-progress"
     },
@@ -868,7 +873,7 @@
       "name": "delete_model"
     },
     {
-      "description": "Save a confirmed design, name a candidate for a draft, or add one generated order to the original system. Never deploys.",
+      "description": "Save a confirmed design, exploratory candidate, order, standalone or nested dispatch draft. Never deploys.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -876,6 +881,50 @@
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
+          },
+          "dispatch": {
+            "additionalProperties": false,
+            "properties": {
+              "both": {
+                "type": "boolean"
+              },
+              "control": {
+                "items": {
+                  "maximum": 12,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              "nested": {
+                "additionalProperties": false,
+                "properties": {
+                  "mode": {
+                    "enum": [
+                      "direct",
+                      "observe",
+                      "preserve"
+                    ],
+                    "type": "string"
+                  },
+                  "order": {
+                    "maximum": 63,
+                    "minimum": 0,
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "mode",
+                  "order"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "control"
+            ],
+            "type": "object"
           },
           "order": {
             "additionalProperties": false,
@@ -1944,7 +1993,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Read schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
+      "description": "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1952,6 +2001,13 @@
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
+          },
+          "dispatch": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "index": {
             "maximum": 9007199254740991,
@@ -2013,6 +2069,7 @@
               "cases",
               "challenges",
               "coverage",
+              "dispatch",
               "events",
               "fit",
               "frontier",

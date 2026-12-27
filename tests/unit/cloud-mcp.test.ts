@@ -1551,3 +1551,70 @@ it("replays a hot press schedule at three resolutions over MCP",async()=>{
   expect(await inspect("resolution",passed.order.designs[0].trial)).toMatchObject({condition:5,totalBreaches:0,
     timing:{verdicts:["pass"]},recordedConfirmation:false});
 },60000);
+
+it("compiles a dispatch policy from a reviewed schedule family with explicit controller selection",async()=>{
+  const {ctx,token,services}=await setup();
+  const read=(await services.protocol.createToken(ctx,{name:"Read orders",capabilities:["systems:read"]})).secret;
+  const {id:release}=await rpc(token,"save_assembly",{source:"shifts"});
+  const {id:study}=await rpc(token,"run_experiment",{release,spec:{preset:"press"}});
+  const inspect=(dispatch:object={},other:object={},bad=false)=>rpc(read,"inspect_experiment",{study,view:"dispatch",dispatch,...other},bad);
+  const summary=await inspect();
+  expect(summary).toMatchObject({ids:[1],minimum:2,optimistic:2,passing:8,orders:16,unknown:0,control:[2,3],kept:6,states:6,
+    verified:true,here:{reachable:true,turn:1,owner:"outside",kept:6,state:0},draft:{candidate:1,dispatch:{control:[2,3]}}});
+  expect(summary.items.map((v:{turns:number[]})=>v.turns)).toEqual([[2,3],[2,4],[2,3,4]]);
+  expect((await inspect({path:[0]})).here).toMatchObject({reachable:true,owner:"dispatcher",turn:2,
+    children:[{lane:0,status:"fail",kept:0},{lane:1,status:"pass",kept:2}]});
+  expect(await inspect({control:[2,3],path:[0,0],show:"witnesses"})).toMatchObject({here:{reachable:false,status:"fail"},total:2});
+  expect(await inspect({control:[2],show:"witnesses"})).toMatchObject({kept:0,status:"fail",total:2});
+  expect(await inspect({outside:[2]})).toMatchObject({control:[1,3],minimum:2,kept:4});
+  expect(await inspect({control:[2,3,4],show:"orders"},{limit:2})).toMatchObject({total:8,next:2});
+  expect(await inspect({show:"states"},{limit:1})).toMatchObject({total:6,next:1,items:[{owner:"outside",turn:1}]});
+  const joint=await inspect({both:true,control:[2,4]});
+  expect(joint).toMatchObject({ids:[0,1],verified:false,draft:{dispatch:{both:true,control:[2,4]}}});
+  for(const bad of [{path:[9]},{control:[1,1]},{outside:[1],control:[1]},{outside:[5]},{unknown:1}])await inspect(bad,{},true);
+  await inspect({both:true},{candidate:1},true);
+  await inspect({},{index:0},true);
+  await inspect({},{view:"cases"},true);
+  const write=(args:object,bad=true)=>rpc(token,"derive_assembly",{study,...args},bad);
+  await rpc(read,"derive_assembly",summary.draft,true);
+  await write({dispatch:{control:[2,3]}});
+  await write({candidate:1,dispatch:{control:[1]}});
+  await write({candidate:1,dispatch:{both:true,control:[2,3]}});
+  await write({order:{id:"case_0",index:0},dispatch:{both:true,control:[2,3]}});
+  const saved=await write(summary.draft,false);
+  expect(saved).toMatchObject({parent:release,confirmed:false,dispatch:{control:[2,3],kept:6,orders:16,verified:true}});
+  expect(await write(summary.draft,false)).toMatchObject({id:saved.id,replayed:true});
+  const proof=await rpc(read,"check_states",{source:saved.id});
+  expect(proof.ok).toBe(true);
+  const example=await rpc(read,"simulate_assembly",{source:saved.id,exercise:"order_5",path:"finished",events:true});
+  expect(example).toMatchObject({series:{end:1},exercise:{ok:true,fired:4,missed:[]}});
+  const paired=await write(joint.draft,false);
+  expect(paired).toMatchObject({parent:release,confirmed:false,dispatch:{ids:[0,1],control:[2,4],verified:false}});
+  expect(paired.id).not.toBe(saved.id);
+  const nested={order:5,mode:"preserve"};
+  const checked=await inspect({nested});
+  expect(checked.review).toMatchObject({status:"verified",orders:6,minimum:2,counter:{event:"transfer",values:2},
+    before:{complete:true,verified:false,unresolved:1},after:{states:686,verified:true},proof:{returnWithin:56,guards:5},
+    replay:{runs:12,attempts:596,values:148176}});
+  const hold=await inspect({nested},{candidate:0});
+  expect(hold.review.status).toBe("hold");
+  expect(hold.draft).toBeUndefined();
+  const observed=await inspect({nested:{order:7,mode:"observe"}});
+  expect(observed.review).toMatchObject({verified:false,unresolved:1,order:7,witnesses:[{attempts:42},{finer:true}]});
+  for(const bad of [{both:true,nested},{nested,path:[1]},{nested,show:"states"},{nested:{order:0,mode:"preserve"}},
+      {nested:{order:5,mode:"keep"}},{nested:{order:5,mode:"observe",execute:true}}]) await inspect(bad,{},true);
+  await rpc(read,"derive_assembly",checked.draft,true);
+  await write({candidate:0,dispatch:{control:[2,3],nested}});
+  await write({dispatch:{both:true,control:[2,3],nested}});
+  await write({candidate:1,dispatch:{control:[2,3],nested:{order:2,mode:"observe"}}});
+  const rehearsal=await write(observed.draft,false);
+  expect(rehearsal.dispatch).toMatchObject({verified:false,exercise:"dispatch_7"});
+  expect((await rpc(read,"check_states",{source:rehearsal.id})).ok).toBe(false);
+  const live=await write(checked.draft,false);
+  expect(live).toMatchObject({parent:release,confirmed:false,dispatch:{verified:true,nested,exercise:"dispatch_5"}});
+  expect((await rpc(read,"check_states",{source:live.id})).ok).toBe(true);
+  expect(await write(checked.draft,false)).toMatchObject({id:live.id,replayed:true});
+  const trace=await rpc(read,"simulate_assembly",{source:live.id,exercise:"dispatch_5",path:"turn_policy.finished",events:true});
+  expect(trace).toMatchObject({series:{end:1},exercise:{ok:true,fired:47,missed:[]}});
+  expect((await rpc(token,"list_projects",{})).items).toEqual([]);
+},90000);

@@ -40,6 +40,8 @@
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
 
+[Dispatch policies](turn-policies.md) identify which decisions a team must control when the other turns are external. Save a policy as a reusable machine, then [test it inside the press line](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules). A successful rehearsal can still hide starvation under a different order of events.
+
 [Schedule comparisons](schedule-tests.md) let a team test whole families of arrivals and keep a failing order as a new requirement. [Compare two service policies](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules) or [see how timing changes the peak energy of a press line](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules).
 
 [Event memory](event-memory.md) distinguishes short bursts from indefinite starvation. [Compare shared and per-lab counts](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror) across six shifts, then inspect the 64 additional schedules.
@@ -118,6 +120,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Evidence | [Dispatch policies](https://docs.admetos.si/pipes/turn-policies) | `/studio?example=shifts&view=schedules` | Choose outside turns, inspect the remaining decisions, and protect progress in a nested draft. |
 | Evidence | [Schedule comparisons](https://docs.admetos.si/pipes/schedule-tests) | `/studio?example=bursts&view=schedules` | Test up to 64 orders on fixed policies. Exposed cases remain useful for regression. A service guarantee alone cannot establish physical limits. |
 | Evidence | [Event memory](https://docs.admetos.si/pipes/event-memory) | `/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo` | Count one to eight labels per definition. Each instance has its own memory. A parent controller sees all counts. Compare individual gaps with a fresh shift. |
 | Evidence | [Required scenarios](https://docs.admetos.si/pipes/requirements) | `/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west` | Design from up to eight sets of commands. Replay separate cases to test assumptions. A clock or scenario name cannot distinguish identical states. |
@@ -184,18 +187,19 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 55,658 | 13,262 | 12,998 |
+| All 68 tools | 56,228 | 13,390 | 13,122 |
 | Worker | 5,469 | 1,314 | 1,276 |
 | Feedback | 9,846 | 2,499 | 2,432 |
 | Designer | 16,606 | 4,066 | 3,970 |
 | States | 6,499 | 1,611 | 1,561 |
-| Studio | 10,790 | 2,684 | 2,606 |
+| Studio | 11,360 | 2,812 | 2,730 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 87.9%, feedback saved 81.2%, studio saved 79.8% and worker saved 90.1% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 81.3%, studio saved 79.0% and worker saved 90.2% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
+- [Turn policy checks](review/dispatch.json) compared 1,441,940 assignments against exhaustive enumeration. An independent longest-path calculation verified the seven coordinated drafts. Three other proposals remain on hold. [Reproduce the checks](turn-policies.md).
 - [Schedule tests](review/schedule-tests.json) reproduced 1,024 fleet outcomes, confirmed both first-turn partitions on two clocks and checked the press simulation against a closed-form model. [Review replay and coverage](schedule-tests.md).
 - [Event memory](review/event-memory.json) compared 288 policies, the same counts with one fewer value, and 16 revised designs on 64 new schedules each. [Interpret the tradeoffs](event-memory.md) before using a duration or a scheduling assumption.
 - [Required scenarios](review/required-scenarios.json) extended the pinned review below. In 60 synthetic searches, 20 proposals met the selected requirements, 16 exposed a possible starvation loop and 24 required opposite decisions in the same state. The Pion reservation kernel and Systems Pro agreed on 135 separate capacity checks.

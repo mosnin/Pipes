@@ -13,9 +13,9 @@ import { OrderDetails } from "./schedule-trace";
 
 const outcome={pass:"Pass",fail:"Fail",gain:"Gain",regression:"Loss",uncertain:"Uncertain",pending:"Planned"};
 const tag=(o:Order)=>o.lanes.map(symbol).join("");
-type Props={family:Family;s:ScheduleSpec;data?:Study;selectStart?:(seq:number[])=>void};
+type Props={family:Family;inspected?:number;s:ScheduleSpec;data?:Study;selectStart?:(seq:number[])=>void};
 
-export function OrderMatrix({family,s,data,selectStart}:Props) {
+export function OrderMatrix({family,s,data,selectStart,inspected}:Props) {
   const stats=data?.schedules;
   const {a}=useStudio();
   const names=new Map(a.book.scenarios?.map(t=>[t.id,t.name]));
@@ -23,7 +23,7 @@ export function OrderMatrix({family,s,data,selectStart}:Props) {
     const detail=data && describeOrder(data,order);
     return {order,detail,change:detail?.change??"pending" as const};
   }),[family,data]);
-  const initial=stats?.regressions[0]??stats?.uncertain[0]??stats?.designs.at(-1)?.firstFail??stats?.gains[0]??0;
+  const initial=inspected??stats?.regressions[0]??stats?.uncertain[0]??stats?.designs.at(-1)?.firstFail??stats?.gains[0]??0;
   const [index,pick]=useState(initial);
   const [prefix,focus]=useState<number[]>(s.prefix);
   const [filter,show]=useState<keyof typeof outcome|"all">("all");

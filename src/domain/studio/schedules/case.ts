@@ -88,12 +88,18 @@ export function replayOrder(source:Assembly,data:Study,index:number,candidate:nu
   const order=orderAt(source,data,index);
   const option=data.candidates[candidate]??fail("Choose a tested policy.");
   const {model}=freezeDesign(source,option.schedule);
-  const {row,fine}=orderResults(data,candidate,index);
+  const {result,fresh}=reproduce(model,data,order,candidate,finer);
+  const trace=steps(order,fresh);
+  return {order,result,trace,reason:explain(model.network!,trace)};
+}
+
+/** Reuse the frozen design while checking a whole family of records. */
+export function reproduce(model:Assembly,data:Study,order:Order,candidate:number,finer:boolean) {
+  const {row,fine}=orderResults(data,candidate,order.index);
   const prior=(finer?fine:row)??fail("Choose a recorded clock.");
   const result=evaluateOrder(model,order.exercise,finer);
   const fresh={...trial(result),phase:prior.phase,candidate,scenario:prior.scenario};
-  if(finer) fresh.pair=compareSteps(row!,fresh,{...data.spec,exercise:order.exercise.id},data.spec.maxEventShift??source.book.time.dt);
+  if(finer) fresh.pair=compareSteps(row!,fresh,{...data.spec,exercise:order.exercise.id},data.spec.maxEventShift??model.book.time.dt);
   if(canonicalJson(fresh)!==canonicalJson(prior)) fail("The schedule outcome did not reproduce.");
-  const trace=steps(order,fresh);
-  return {order,result,trace,reason:explain(model.network!,trace)};
+  return {result,fresh};
 }

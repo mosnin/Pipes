@@ -130,8 +130,16 @@ export const platform: Capability[] = [
     description: "Combine command streams from nested teams, compare fixed designs, reconstruct the first missed command and keep the order as a requirement.",
     boundary: "Up to four streams and 64 orders per test. Check both clocks and any prior exposure. Event counts and schedule coverage measure different properties.",
     routes: [["Test arrival orders", "/studio?example=bursts&view=schedules"], ["Compare press schedules", "/studio?example=shifts&view=schedules"], ["Choose a policy", "/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror&counter=grant_language,saturate,5,lab"]],
-    sample: "/studio?example=bursts&view=schedules", next: ["event-memory", "requirements", "scenarios", "study-history", "study-review", "timing"],
+    sample: "/studio?example=bursts&view=schedules", next: ["turn-policies", "event-memory", "requirements", "scenarios", "study-history", "study-review", "timing"],
     tools: ["inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["test-schedules"]
+  },
+  {
+    group: "Evidence", id: "turn-policies", title: "Dispatch policies", guide: "turn-policies",
+    description: "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service.",
+    boundary: "One tested table of up to 64 orders. Completion covers one requested response and counts events. Scenarios supply the timed inputs. No live actuation.",
+    routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
+    sample: "/studio?example=shifts&view=schedules", next: ["schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
+    tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",

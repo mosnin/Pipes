@@ -28,6 +28,10 @@ import { burstOrders, pressOrders, repeating } from "@/domain/studio/schedules/s
 import { generateSchedules } from "@/domain/studio/schedules/family";
 import { describeOrder, keepOrder, replayOrder } from "@/domain/studio/schedules/case";
 import { schedulePlan } from "@/domain/studio/schedules/run";
+import { dispatchWrite, dispatchQuery, dispatchReview } from "@/domain/studio/schedules/dispatch-agent";
+import { dispatch } from "@/domain/studio/schedules/dispatch";
+import { dispatchBook } from "@/domain/studio/schedules/component";
+import { nestedPolicy } from "@/domain/studio/schedules/nested";
 import { explore, propose } from "@/domain/studio/states";
 import { trackCycle, trackEvent } from "@/domain/studio/service-cycle";
 import { progressDraft, proposeProgress } from "@/domain/studio/progress-review";
@@ -264,13 +268,16 @@ export const STUDIO_TOOLS: McpTool[] = [
         designs:result.study.schedules!.designs,firstRegression:result.study.schedules!.regressions[0]};
       return { ...studyInfo(result), ...(result.study.reducedTiming?.length ? {reducedTiming:result.study.reducedTiming.slice(0,4)} : {}), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Read schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage","schedules"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage","schedules","dispatch"]).default("cases"),
+      dispatch:z.record(z.string(),z.unknown()).optional(),
       timing:z.record(z.string(),z.unknown()).optional(),
       spec:z.record(z.string(),z.unknown()).optional(),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
-    async ({ study, release, view, index, candidate, phase, offset, limit, spec:input, timing }, { ctx, repositories }) => {
+    async ({ study, release, view, index, candidate, phase, offset, limit, spec:input, timing, dispatch:turns }, { ctx, repositories }) => {
+      if(turns && view!=="dispatch") return invalid("Use dispatch options only in the dispatch view.");
+      if(view==="dispatch" && (!study || index!==undefined || phase)) return invalid("Use a schedule study without trial or phase filters.");
       if (timing && view!=="timing") return invalid("Use a timing query in the timing view.");
       if ((view==="timing" || view==="coverage") && (!study || candidate!==undefined || phase))
         return invalid("Choose a study without candidate or phase filters.");
@@ -297,6 +304,11 @@ export const STUDIO_TOOLS: McpTool[] = [
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
       if(view==="replay") return api.replay(ctx,record.id);
+      if(view==="dispatch"){
+        const q=parse(dispatchQuery,turns??{});
+        const book=q.nested?(await api.version(ctx,record.release)).book:undefined;
+        return dispatchReview(record,q,candidate,offset,limit,book);
+      }
       if(view==="schedules") {
         const data=record.study,spec=data.spec.schedules,stats=data.schedules;
         if(!spec || !stats) return invalid("Choose a schedule comparison.");
@@ -396,15 +408,35 @@ export const STUDIO_TOOLS: McpTool[] = [
       }} : {}) })).filter((v) =>
         (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
     }),
-  tool("derive_assembly", "Save an experiment candidate", "Save a confirmed design, name a candidate for a draft, or add one generated order to the original system. Never deploys.", true,
+  tool("derive_assembly", "Save an experiment candidate", "Save a confirmed design, exploratory candidate, order, standalone or nested dispatch draft. Never deploys.", true,
     { study: studyId, candidate: z.number().int().nonnegative().optional(),
-      order:z.strictObject({index:z.number().int().min(0).max(63),id:identifier}).optional() },
-    async ({ study, candidate, order }, { ctx, repositories }) => {
+      order:z.strictObject({index:z.number().int().min(0).max(63),id:identifier}).optional(), dispatch:dispatchWrite.optional() },
+    async ({ study, candidate, order, dispatch:turns }, { ctx, repositories }) => {
       const api = studioService(repositories);
       const result = await api.result(ctx, study);
+      if(turns && (order || !result.study.schedules || !!turns.both===(candidate!==undefined)))
+        return invalid("Choose a schedule study with a candidate or both designs, without an order.");
       if(order && (!result.study.schedules || candidate!==undefined)) return invalid("Choose a schedule study without a candidate.");
       if ((result.study.resilience || result.study.schedules) && (await api.replay(ctx,study)).status!=="matched")
         return invalid("The recorded search no longer reproduces. Inspect the study before deriving a model.");
+      if(turns) {
+        const d=dispatch(result.study,turns.both?"both":candidate!,turns);
+        const original=await api.version(ctx,result.release);
+        if(turns.nested) {
+          if(turns.both || candidate===undefined)return invalid("Choose one design to nest the policy.");
+          const nested=nestedPolicy({book:original.book,data:result.study,candidate,study,control:d.control,nested:turns.nested});
+          if(!nested.book)return invalid("Nested coordination on hold. Inspect dispatch for the failed check.");
+          checkTransfer(nested.book);
+          return {...await api.save(ctx,nested.book,result.release),confirmed:false,
+            dispatch:{ids:d.ids,control:d.control,kept:d.root.kept,nested:turns.nested,
+              verified:nested.mode==="observe"?nested.verdict.verified:nested.verdict.status==="verified",
+              exercise:nested.verdict.id,path:nested.verdict.path}};
+        }
+        const book=dispatchBook(d,original.book.time,study);
+        checkTransfer(book);
+        return {...await api.save(ctx,book,result.release),confirmed:false,
+          dispatch:{ids:d.ids,control:d.control,kept:d.root.kept,orders:d.game.outcomes.length,paired:d.paired,verified:d.verified}};
+      }
       if(order) {
         const original=await api.version(ctx,result.release);
         const next=keepOrder(assemble(original.book),result.study,order.index,order.id);
