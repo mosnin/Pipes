@@ -95,6 +95,7 @@ export function LoopView(props: Props) {
   const startKey = useRef<string | undefined>(undefined);
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [sample, setSample] = useState("20");
   const [gate, setGate] = useState(false);
   const [consent, setConsent] = useState(false);
   const selected = versions.find((v) => v.id === (focus || loop.activeVersionId)) ?? versions.at(-1)!;
@@ -104,7 +105,7 @@ export function LoopView(props: Props) {
   const open = loop.state !== "archived";
 
   function choose(id: string) {
-    focusOn(id); propose(false); archive(false); setNote(""); setError(""); setGate(false);
+    setSample("20"); focusOn(id); propose(false); archive(false); setNote(""); setError(""); setGate(false);
     setInput(""); startKey.current = undefined; setConsent(false);
   }
   async function act(body: object) {
@@ -130,6 +131,7 @@ export function LoopView(props: Props) {
     <CloudTitle title={loop.name} subline={<><State value={loop.state} /> / {loop.objective}</>}>
       <Jump href="/agents?tab=loops">All loops</Jump>
       <Jump href={"/systems/" + loop.systemId}>Workflow</Jump>
+      {loop.activationId && <Jump href={"/loops/" + loop.id + "?activation=" + loop.activationId}>Activation review</Jump>}
       {props.canManage && loop.state === "active" && <Action disabled={busy} onClick={() => act({ action: "pause" })}>Pause</Action>}
     </CloudTitle>
     <div className="cloud-bar"><div className="cloud-actions">
@@ -138,7 +140,7 @@ export function LoopView(props: Props) {
       <small>Proposed {time(selected.proposedAt)} by {actor === selected.proposedBy.id ? "you" : short(selected.proposedBy.id)}</small>
     </div>{props.edit && open && <Action disabled={busy || proposing} onClick={() => propose(true)}>Propose version</Action>}</div>
     {(note || error || live.error) && <div className="cloud-bar"><Notice role="status">{note}</Notice><Notice>{error || (live.error ? "Live version data is unavailable." : "")}</Notice></div>}
-    <div className="cloud-split">
+    <div className="cloud-split loop-editor">
       <div>{details.data ? <Observations data={details.data} version={selected} refresh={() => void details.mutate()} /> : <Loading error={details.error} retry={details.mutate} />}
         <Section title="Version history">
           <div className="cloud-table"><table><thead><tr><th>Version</th><th>Workflow pin</th><th>Autonomy</th><th>Proposed</th></tr></thead>
@@ -156,7 +158,7 @@ export function LoopView(props: Props) {
             [ "Skills", selected.content.skills.join(", ") || "None" ], [ "Schedule", current && loop.scheduleBlocked ? "Access changed" : current && loop.schedulesEnabled ? "Enabled" : "Off" ]]} />
           {current && loop.scheduleBlocked && <>
             <Notice>Scheduled starts are on hold. An administrator must review the trigger and authorize it again.</Notice>
-            {props.canManage && <Action disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, schedules: true })}>Authorize schedule</Action>}
+            {props.canManage && <Action disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, schedules: true, expectedRev: loop.rev })}>Authorize schedule</Action>}
           </>}
           {schedules.map((t, i) => <small key={i}>{t.cron} / {t.tz}</small>)}
           {selected.content.rails && <details><summary className="cursor-pointer">Additional limits</summary>
@@ -167,13 +169,18 @@ export function LoopView(props: Props) {
               onChange={(e) => { setInput(e.target.value); startKey.current = undefined; }} placeholder="Context for the performer" /></InputGroup>
             <Action primary disabled={busy} onClick={() => {
               startKey.current ??= crypto.randomUUID();
-              void act({ action: "start", versionId: selected.id, key: startKey.current, input });
+              void act({ action: "start", versionId: selected.id, activationId: loop.activationId, key: startKey.current, input });
             }}>Start run</Action>
           </>}
           {props.canManage && open && !current && <>
             <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={gate} onChange={(e) => setGate(e.target.checked)} />Require replay evidence for a new pin</label>
             {!!schedules.length && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Enable scheduled starts</label>}
-            <Action primary disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, requireReplay: gate, schedules: consent })}>Activate</Action>
+            <InputGroup label="Follow-up window" description="Compare this many starts on each side of the change.">
+              <Select aria-label="Follow-up window" size="sm" value={sample} onValueChange={setSample}
+                options={["5", "10", "20", "50", "100"].map((value) => ({ value, label: value + " starts" }))} />
+            </InputGroup>
+            <Action primary disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, requireReplay: gate,
+              schedules: consent, sample: Number(sample), expectedRev: loop.rev })}>Activate</Action>
             <small>Activation replaces the version used by future runs. Scheduled starts also require a configured scheduler.</small>
           </>}
           {props.canManage && open && (retiring ? <>

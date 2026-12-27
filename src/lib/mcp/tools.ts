@@ -4,6 +4,7 @@ import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
 import type { createBoundedServices } from "@/domain/services/bounded";
 import type { WorkflowServices } from "@/domain/workflow";
+import { followUpSummary } from "@/domain/loops/follow-up";
 import type { Loop } from "@/domain/loops/types";
 import { ensureSystemInWorkspace } from "@/lib/api/workflow";
 import { AgentToolService } from "@/domain/services/agent_tools";
@@ -66,7 +67,7 @@ async function ownedLoop(tc: ToolContext, loopId: unknown) {
   return loop;
 }
 
-const loopSummary = (loop: Loop) => ({ id: loop.id, name: loop.name, systemId: loop.systemId, objective: loop.objective, state: loop.state, activeVersionId: loop.activeVersionId, latestVersionId: loop.latestVersionId, versionCount: loop.versionCount, updatedAt: loop.updatedAt });
+const loopSummary = (loop: Loop) => ({ id: loop.id, name: loop.name, systemId: loop.systemId, objective: loop.objective, state: loop.state, activeVersionId: loop.activeVersionId, activationId: loop.activationId, latestVersionId: loop.latestVersionId, versionCount: loop.versionCount, updatedAt: loop.updatedAt });
 
 const LOOP_VERSION_HELP =
   'A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: "manual" } or { type: "schedule", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one.';
@@ -441,14 +442,27 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "measure_loop",
     title: "Measure a loop",
-    description: "Read the latest 150 run summaries for one loop version as aggregate cost, time, completion and target measurements. Returns no step content. Requires runs:read and systems:read.",
+    description: "Inspect up to 150 recent runs by version or check one activation against its predecessor. Requires runs:read and systems:read.",
     capability: "runs:read",
     effect: "read",
-    inputSchema: obj({ loopId: str("The loop id."), versionId: str("Optional exact loop version. Defaults to active or latest.") }, ["loopId"]),
+    inputSchema: obj({ loopId: str("Loop ID."), versionId: str("Version only. Defaults to active or latest."),
+      view: { type: "string", enum: ["version", "followUp", "triggers"], description: "Default version. Follow-up counts completed starts without a correction. Triggers breaks down the change by trigger." },
+      activationId: str("For followUp or triggers. Defaults to the latest activation.") }, ["loopId"]),
     annotations: { readOnlyHint: true },
     handler: async (args, tc) => {
-      if (tc.ctx.actorType !== "user" && !hasCapability(tc.ctx.capabilities, "systems:read")) throw new RunError("not_allowed", "This measure requires systems:read.");
+      if (tc.ctx.actorType !== "user" && (!hasCapability(tc.ctx.capabilities, "systems:read") || !hasCapability(tc.ctx.capabilities, "runs:read"))) throw new RunError("not_allowed", "This measure requires runs:read and systems:read.");
       const loop = await ownedLoop(tc, args.loopId);
+      const view = args.view ?? "version";
+      if (view === "followUp" || view === "triggers") {
+        if (args.versionId !== undefined || (args.activationId !== undefined && (typeof args.activationId !== "string" || !args.activationId || args.activationId.length > 160))) {
+          throw new RunError("bad_request", "Choose an activation ID, or omit it to inspect the last activation.");
+        }
+        const follow = await tc.workflow.loops.followUp(tc.ctx, loop.id, args.activationId);
+        if (!follow) return { phase: "untracked" };
+        if (view === "triggers") return { id: follow.change.id, phase: follow.phase, groups: follow.groups };
+        return followUpSummary(follow);
+      }
+      if (view !== "version" || args.activationId !== undefined) throw new RunError("bad_request", "Choose followUp or triggers for an activation.");
       const { runs: _records, ...summary } = await tc.workflow.loops.measure(tc.ctx, loop.id, args.versionId ? String(args.versionId) : undefined);
       return summary;
     }
@@ -482,14 +496,15 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "start_loop_run",
     title: "Start a loop run",
-    description: "Start a run of an active loop. It runs the workflow version the active loop version pins, not the workflow as it is now. Returns the first step; then walk it like any run.",
+    description: "Run the pinned workflow of an active loop. Returns its first step.",
     capability: "runs:write",
     effect: "write",
-    inputSchema: obj({ loopId: str("The loop id."), input: { description: "Optional input for the run." }, idempotencyKey: str("Optional. Any unique string for this start. A retry with the same key returns the same run.") }, ["loopId"]),
+    inputSchema: obj({ loopId: str("Loop ID."), activationId: str("Expected activation. Rejects a stale start."), input: { description: "Optional run input." }, idempotencyKey: str("Unique start key. Reuse for an identical retry.") }, ["loopId"]),
     handler: async (args, tc) => {
       const loop = await ownedLoop(tc, args.loopId);
-      const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
-      return tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") });
+      const run = await tc.workflow.loops.startRun(tc.ctx, loop.id, { trigger: "mcp", expectedActivationId: args.activationId, input: args.input, idempotencyKey: args.idempotencyKey ? `mcp:${tc.ctx.actorId}:${args.idempotencyKey}` : undefined });
+      return { ...await tc.workflow.currentStepWithConnections(tc.ctx, run.id, { withSecrets: hasCapability(tc.ctx.capabilities, "connections:secrets") }),
+        activationId: run.loopActivationId, loopVersionId: run.loopVersionId };
     }
   },
   {

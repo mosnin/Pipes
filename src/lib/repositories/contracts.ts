@@ -213,6 +213,8 @@ export interface DocumentsRepository {
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;
   /** One workspace's documents, or every workspace's when a system job says `allWorkspaces` (src/lib/convex/documentScope.ts). */
   list<T>(kind: string, filter: DocumentListScope): Promise<StoredDocument<T>[]>;
+  /** Bounded admission order for a tenant and parent. Updates never move an item. */
+  byCreation<T>(kind: string, workspaceId: string, refId: string, limit: number, order: "asc" | "desc"): Promise<StoredDocument<T>[]>;
   /** Bounded, newest-first indexed lookup for activity feeds. */
   recent?<T>(kind: string, workspaceId: string, limit: number, refId?: string, oldest?: boolean): Promise<StoredDocument<T>[]>;
   remove(kind: string, id: string): Promise<void>;

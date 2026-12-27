@@ -1,7 +1,7 @@
 import { effectiveRails } from "@/domain/rails/effective";
 import crypto from "node:crypto";
 import type { Project } from "@/domain/cloud/runtime";
-import { LOOP_KIND, LOOP_RUN_KIND } from "@/domain/loops/kinds";
+import { LOOP_COHORT_KIND, LOOP_KIND, LOOP_RUN_KIND } from "@/domain/loops/kinds";
 import { PROJECT_KIND, RUN_SUMMARY, TRACE_QUEUE } from "@/domain/cloud/kinds";
 import { workflowEvent } from "@/domain/cloud/events";
 import { admetosBusConfig } from "@/lib/admetos/bus";
@@ -68,9 +68,13 @@ export function runSummaryRow(run: WorkflowRun, at: string) {
 }
 function loopSummary(run: WorkflowRun) {
   if (!run.loopId || !run.loopVersionId) return [];
-  return [{ kind: LOOP_RUN_KIND, id: run.id, workspaceId: run.workspaceId, refId: run.loopVersionId,
-    data: { id: run.id, loop: run.loopId, version: run.loopVersionId, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
-      steps: run.steps.filter((s) => s.completedAt).length, costMicros: run.costMicros ?? 0, trigger: run.trigger } }];
+  const data = { id: run.id, loop: run.loopId, version: run.loopVersionId, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
+    steps: run.steps.filter((s) => s.completedAt).length, costMicros: run.costMicros ?? 0, trigger: run.trigger,
+    ...(run.markedWrong ? { corrected: true } : {}), ...(run.loopActivationId ? { activationId: run.loopActivationId } : {}) };
+  const record = { kind: LOOP_RUN_KIND, id: run.id, workspaceId: run.workspaceId, refId: run.loopVersionId, data };
+  // Keep the version history intact. This second index is ordered by start admission, even if
+  // the run is later canceled or corrected and falls outside the last 150 updated run summaries.
+  return run.loopActivationId ? [record, { ...record, kind: LOOP_COHORT_KIND, refId: run.loopActivationId }] : [record];
 }
 export type LoopExecution = ReturnType<typeof loopSummary>[number]["data"];
 export type LiveRun = ReturnType<typeof runSummaryRow>["data"];
@@ -257,7 +261,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         systemId: string; trigger: WorkflowRun["trigger"]; input?: unknown; startNodeId?: string; actorLabel?: string; idempotencyKey?: string;
         /** Internal. The trigger and sponsor must still be active in the start transaction. */
         triggerGuard?: import("@/lib/convex/authority").DocumentGuard;
-        pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string; headRev: number; rails?: WorkflowRun["loopRails"] };
+        pinned?: { snapshot: WorkflowSnapshot; versionId: string; loopId: string; loopVersionId: string; loopActivationId?: string; headRev: number; rails?: WorkflowRun["loopRails"] };
         /** Only a project coordinator can create a child. Its single commit owns both journals. */
         linked?: {
           snapshot: WorkflowSnapshot; versionId: string; project: NonNullable<WorkflowRun["project"]>;
@@ -272,8 +276,9 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
       const keyId = key ? `${ctx.workspaceId}:${key}` : undefined;
       const replay = async (runId: string) => {
         const previous = await load(ctx, runId);
-        if (previous.loopId !== input.pinned?.loopId || previous.loopVersionId !== input.pinned?.loopVersionId) {
-          throw new RunError("idempotency_conflict", "The start key is bound to a different loop or version.");
+        if (previous.loopId !== input.pinned?.loopId || previous.loopVersionId !== input.pinned?.loopVersionId ||
+            previous.loopActivationId !== input.pinned?.loopActivationId) {
+          throw new RunError("idempotency_conflict", "The start key is bound to a different loop, version or activation.");
         }
         if (input.pinned && canonicalJson(previous.input ?? null) !== canonicalJson(input.input ?? null)) {
           throw new RunError("idempotency_conflict", "This loop start key was used with different input.");
@@ -309,6 +314,7 @@ export function createRunService(repos: RepositorySet, options: { reporter?: Usa
         versionId: frozen.versionId,
         versionName: frozen.versionName,
         ...(input.pinned?.rails ? { loopRails: input.pinned.rails } : {}),
+        ...(input.pinned?.loopActivationId ? { loopActivationId: input.pinned.loopActivationId } : {}),
         ...(input.pinned ? { loopId: input.pinned.loopId, loopVersionId: input.pinned.loopVersionId } : {}),
         ...(input.linked ? { project: input.linked.project } : {}),
         startNodeId: findStartNode(frozen.snapshot, input.startNodeId)

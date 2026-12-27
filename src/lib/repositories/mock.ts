@@ -211,6 +211,11 @@ export function createMockRepositories(): RepositorySet {
           .readDb()
           .documents.filter((d) => d.kind === kind && (!workspaceId || d.workspaceId === workspaceId) && (!filter.refId || d.refId === filter.refId)) as any;
       },
+      async byCreation(kind, workspaceId, refId, limit, order) {
+        listWorkspace({ workspaceId });
+        const rows = store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind && d.refId === refId);
+        return (order === "asc" ? rows : rows.reverse()).slice(0, Math.min(250, Math.max(1, Math.trunc(limit)))) as never;
+      },
       async recent(kind, workspaceId, limit, refId, oldest) {
         listWorkspace({ workspaceId });
         return store.readDb().documents.filter((d) => d.workspaceId === workspaceId && d.kind === kind && (refId === undefined || d.refId === refId))

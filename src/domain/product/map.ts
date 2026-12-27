@@ -219,9 +219,9 @@ export const platform: Capability[] = [
   },
   {
     group: "Execution", id: "loops", title: "Standing objectives", guide: "loops",
-    description: "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+    description: "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
     boundary: "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts.",
-    routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"]], next: ["replay", "schedules", "monitoring"],
+    routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"], ["Activation review", "/loops/{loop}?activation={activation}"]], next: ["replay", "schedules", "monitoring"],
     tools: ["list_loops", "get_loop", "create_loop", "propose_loop_version", "start_loop_run", "measure_loop"], skills: ["operate-a-loop"]
   },
   {

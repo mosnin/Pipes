@@ -9,7 +9,8 @@ import { canonicalJson, sha256Hex } from "@/domain/runs/version";
 import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
 import { drainSoon } from "@/lib/admetos/events";
 import type { AppContext, RepositorySet, StoredDocument } from "@/lib/repositories/contracts";
-import { LOOP_KIND, LOOP_TIMER_KIND } from "./kinds";
+import { LOOP_ACTIVATION_KIND, LOOP_KIND, LOOP_TIMER_KIND } from "./kinds";
+import { DEFAULT_SAMPLE, MIN_SAMPLE, MAX_SAMPLE, readFollowUp } from "./follow-up";
 import { readLoopResults } from "./measure";
 import { normalizeLoopVersion } from "./normalize";
 
@@ -19,7 +20,7 @@ export type ReleaseQuestion = {
   candidate: { loopVersionId: string; workflowVersionId: string };
   active?: { loopVersionId: string; workflowVersionId: string };
 };
-import type { Loop, LoopVersion, LoopVersionContent, PinnedWorkflow, StoredWorkflowVersion } from "./types";
+import type { Loop, LoopActivation, LoopVersion, LoopVersionContent, PinnedWorkflow, StoredWorkflowVersion } from "./types";
 
 /**
  * Loops on the documents repository (docs/loops.md). The head is written with compare and set;
@@ -135,9 +136,9 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
   }
 
   async function timerAuthority(ctx: AppContext, loop: Loop) {
-    const timer = await repos.documents.get<{ sponsor?: Authority; activatedAt: string; version: string }>(LOOP_TIMER_KIND, loop.id);
+    const timer = await repos.documents.get<{ sponsor?: Authority; activatedAt: string; activationId?: string; version: string }>(LOOP_TIMER_KIND, loop.id);
     if (!timer || timer.workspaceId !== ctx.workspaceId || timer.refId !== "enabled" || timer.data.version !== loop.activeVersionId ||
-      timer.data.activatedAt !== loop.activatedAt || loop.activatedBy?.type !== "user") {
+      timer.data.activationId !== loop.activationId || timer.data.activatedAt !== loop.activatedAt || !timer.data.sponsor || loop.activatedBy?.type !== "user") {
       throw new RunError("not_active", "Schedule approval is unavailable.");
     }
     return requireAuthority(repos, ctx.workspaceId, "Admin", loop.activatedBy.id, timer.data.sponsor);
@@ -153,9 +154,10 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
     const after = { ...change(before), rev: before.rev + 1, updatedAt: new Date().toISOString() };
     // Only a reviewed activation can create a visible timer. Publishing a new draft leaves it alone.
     const timer = after.state === "active" && after.schedulesEnabled;
-    const timers = before.schedulesEnabled || timer ? [{ kind: LOOP_TIMER_KIND, id: after.id,
+    // A draft save must leave the approved sponsor and activation identity untouched.
+    const timers = (before.schedulesEnabled || timer) && (after.activationId !== before.activationId || !timer) ? [{ kind: LOOP_TIMER_KIND, id: after.id,
       workspaceId: ctx.workspaceId, refId: timer ? "enabled" : "disabled",
-      data: { version: after.activeVersionId, activatedAt: after.activatedAt, ...(timer && sponsor ? { sponsor } : {}) } }] : [];
+      data: { version: after.activeVersionId, activatedAt: after.activatedAt, activationId: after.activationId, ...(timer && sponsor ? { sponsor } : {}) } }] : [];
     const result = await repos.documents.commit({ put: { kind: LOOP_KIND, id: before.id, workspaceId: ctx.workspaceId, refId: before.systemId, data: after, expectedRev: before.rev },
       ...(sponsor ? { guard: { kind: LOOP_KIND, id: before.id, expectedRev: before.rev, authority: sponsor } } : {}),
       ...extra, inserts: [...(extra.inserts ?? []), ...timers] });
@@ -220,45 +222,76 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
      * opt-in (docs/observed.md): when given, the version's workflow must have a replay that
      * improved on the version running now and that no verification gate failed.
      */
-    async activate(ctx: AppContext, loopId: string, versionId?: string, options: { schedules?: boolean; gate?: (systemId: string, question: ReleaseQuestion) => Promise<{ ok: true } | { ok: false; reason: string }> } = {}): Promise<Loop> {
+    async activate(ctx: AppContext, loopId: string, versionId?: string, options: {
+      schedules?: boolean; expectedRev?: number; sample?: number;
+      gate?: (systemId: string, question: ReleaseQuestion) => Promise<{ ok: true; replayId?: string } | { ok: false; reason: string }>;
+    } = {}): Promise<Loop> {
       ensureManager(ctx);
-      for (let attempt = 0; attempt < COMMIT_ATTEMPTS; attempt++) {
-        const loop = await head(ctx, loopId);
-        if (loop.state === "archived") throw new RunError("conflict", "This loop is archived.");
-        const version = await versionDoc(ctx, loop, versionId ?? loop.latestVersionId);
-        await storedWorkflow(ctx, version.content.workflow);
-        const schedulesEnabled = options.schedules === true;
-        const sponsor = schedulesEnabled ? await requireAuthority(repos, ctx.workspaceId, "Admin", ctx.userId) : undefined;
-        if (schedulesEnabled && !version.content.triggers.some((t) => t.type === "schedule")) {
-          throw new RunError("bad_request", "This version has no scheduled trigger.");
-        }
-        if (loop.state === "active" && loop.activeVersionId === version.id && Boolean(loop.schedulesEnabled) === schedulesEnabled) {
-          if (!sponsor) return loop;
-          const timer = await repos.documents.get<{ sponsor?: Authority }>(LOOP_TIMER_KIND, loop.id);
-          if (timer?.workspaceId === ctx.workspaceId && timer.data.sponsor?.member === sponsor.member &&
-            timer.data.sponsor.organization === sponsor.organization) return loop;
-        }
-        if (options.gate) {
-          const active = loop.activeVersionId ? await versionDoc(ctx, loop, loop.activeVersionId) : undefined;
-          if (version.content.workflow.versionId !== active?.content.workflow.versionId) {
-            const verdict = await options.gate(loop.systemId, {
-              loopId: loop.id,
-              candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
-              ...(active ? { active: { loopVersionId: active.id, workflowVersionId: active.content.workflow.versionId } } : {})
-            });
-            if (!verdict.ok) throw new RunError("release_gate", verdict.reason);
-          }
-        }
-        const at = new Date().toISOString();
-        const saved = await saveHead(ctx, loop, (l) => ({ ...l, state: "active", activeVersionId: version.id, schedulesEnabled, activatedBy: actorOf(ctx), activatedAt: at }), {
-          events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), `${version.id}@${at}`)]
-        }, sponsor);
-        if (saved) {
-          await audit(ctx, "loop.activated", loop, { versionId: version.id, schedulesEnabled });
-          return head(ctx, loop.id);
+      const loop = await head(ctx, loopId);
+      if (options.expectedRev !== undefined && options.expectedRev !== loop.rev) {
+        throw new RunError("conflict", "The reviewed loop changed. Refresh and review the current pin.");
+      }
+      if (loop.state === "archived") throw new RunError("conflict", "This loop is archived.");
+      const sample = options.sample ?? DEFAULT_SAMPLE;
+      if (!Number.isSafeInteger(sample) || sample < MIN_SAMPLE || sample > MAX_SAMPLE) {
+        throw new RunError("bad_request", `Choose ${MIN_SAMPLE} to ${MAX_SAMPLE} starts per version.`);
+      }
+      const version = await versionDoc(ctx, loop, versionId ?? loop.latestVersionId);
+      await storedWorkflow(ctx, version.content.workflow);
+      const schedulesEnabled = options.schedules === true;
+      const sponsor = await repos.memberships.authority(ctx.workspaceId, "Admin", ctx.userId);
+      if (!sponsor || ctx.userId !== ctx.actorId) throw new RunError("not_allowed", "Activation requires a current administrator membership.");
+      if (schedulesEnabled && !version.content.triggers.some((t) => t.type === "schedule")) {
+        throw new RunError("bad_request", "This version has no scheduled trigger.");
+      }
+      if (loop.state === "active" && loop.activeVersionId === version.id && Boolean(loop.schedulesEnabled) === schedulesEnabled) {
+        if (!schedulesEnabled) return loop;
+        const timer = await repos.documents.get<{ sponsor?: Authority }>(LOOP_TIMER_KIND, loop.id);
+        if (timer?.workspaceId === ctx.workspaceId && timer.data.sponsor?.member === sponsor.member &&
+          timer.data.sponsor.organization === sponsor.organization) return loop;
+      }
+      const active = loop.activeVersionId ? await versionDoc(ctx, loop, loop.activeVersionId) : undefined;
+      let gate: LoopActivation["gate"] = "not_requested";
+      let replayId: string | undefined;
+      if (options.gate) {
+        if (version.content.workflow.versionId === active?.content.workflow.versionId) {
+          gate = "same_workflow";
+        } else {
+          const verdict = await options.gate(loop.systemId, {
+            loopId: loop.id,
+            candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
+            ...(active ? { active: { loopVersionId: active.id, workflowVersionId: active.content.workflow.versionId } } : {})
+          });
+          if (!verdict.ok) throw new RunError("release_gate", verdict.reason);
+          replayId = verdict.replayId;
+          gate = "passed";
         }
       }
-      throw new RunError("conflict", "The loop changed while activating. Try again.");
+      const at = new Date().toISOString();
+      const activationId = "la_" + crypto.randomUUID().replace(/-/g, "");
+      const decision: LoopActivation = {
+        id: activationId, loopId: loop.id, versionId: version.id, workflowVersionId: version.content.workflow.versionId,
+        revision: loop.rev + 1, at, by: { type: "user", id: ctx.userId }, schedules: schedulesEnabled, sample, gate,
+        ...(active ? { previous: { versionId: active.id, workflowVersionId: active.content.workflow.versionId,
+          ...(loop.activationId ? { activationId: loop.activationId } : {}) } } : {}),
+        ...(replayId ? { replayId } : {})
+      };
+      // A lost race invalidates the comparison a person saw. Never retry activation
+      // on top of another pin or use a newly published proposal as the candidate.
+      const saved = await saveHead(ctx, loop, (l) => ({ ...l, state: "active", activeVersionId: version.id,
+        activationId, schedulesEnabled, activatedBy: decision.by, activatedAt: at }), {
+        inserts: [{ kind: LOOP_ACTIVATION_KIND, id: activationId, workspaceId: ctx.workspaceId, refId: loop.id, data: decision }],
+        events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), activationId)]
+      }, sponsor);
+      if (!saved) throw new RunError("conflict", "The reviewed loop or membership changed. Review it again.");
+      await audit(ctx, "loop.activated", loop, { versionId: version.id, schedulesEnabled, activationId, sample, gate,
+        ...(replayId ? { replayId } : {}), ...(active ? { previousVersionId: active.id } : {}) });
+      return head(ctx, loop.id);
+    },
+
+    async followUp(ctx: AppContext, loopId: string, activationId?: string) {
+      assertCan(ctx, "workflows.view");
+      return readFollowUp(repos, ctx, await head(ctx, loopId), activationId);
     },
 
     async pause(ctx: AppContext, loopId: string): Promise<Loop> {
@@ -329,11 +362,14 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
     },
 
     /** Start a run of the active version's pinned workflow, never the live design. */
-    async startRun(ctx: AppContext, loopId: string, input: { trigger: WorkflowRun["trigger"]; input?: unknown; idempotencyKey?: string; actorLabel?: string; expectedVersion?: string; expectedActivation?: string }): Promise<WorkflowRun> {
+    async startRun(ctx: AppContext, loopId: string, input: { trigger: WorkflowRun["trigger"]; input?: unknown; idempotencyKey?: string; actorLabel?: string; expectedVersion?: string; expectedActivation?: string; expectedActivationId?: string }): Promise<WorkflowRun> {
       assertCan(ctx, "runs.operate");
       const loop = await head(ctx, loopId);
       if (loop.state !== "active" || !loop.activeVersionId) throw new RunError("not_active", loop.state === "draft" ? "This loop is a draft. A person with the Admin role activates it first." : `This loop is ${loop.state}.`);
-      if ((input.expectedVersion && input.expectedVersion !== loop.activeVersionId) || (input.trigger === "schedule" && (!loop.schedulesEnabled || loop.activatedAt !== input.expectedActivation))) {
+      if ((input.expectedVersion && input.expectedVersion !== loop.activeVersionId) ||
+          (input.expectedActivationId !== undefined && input.expectedActivationId !== loop.activationId) ||
+          (input.trigger === "schedule" && (!loop.schedulesEnabled || loop.activatedAt !== input.expectedActivation ||
+            input.expectedActivationId !== loop.activationId))) {
         throw new RunError("conflict", "The active loop changed. Refresh before dispatch.");
       }
       const authority = input.trigger === "schedule" ? await timerAuthority(ctx, loop) : undefined;
@@ -346,7 +382,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         idempotencyKey: input.idempotencyKey,
         actorLabel: input.actorLabel,
         ...(authority ? { triggerGuard: { kind: LOOP_KIND, id: loop.id, expectedRev: loop.rev, authority } } : {}),
-        pinned: { snapshot: workflow.snapshot, versionId: workflow.versionId, loopId: loop.id, loopVersionId: version.id, headRev: loop.rev, rails: version.content.rails }
+        pinned: { snapshot: workflow.snapshot, versionId: workflow.versionId, loopId: loop.id, loopVersionId: version.id, loopActivationId: loop.activationId, headRev: loop.rev, rails: version.content.rails }
       });
     }
   };

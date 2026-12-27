@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Activation review](../loops.md#check-what-changed-after-adoption) links a person’s decision to the first affected run. It compares the first admissions on the new pin with the final ones on the preceding activation, including [changes in trigger mix](review/delivery.json).
+
 [Resilience search](resilience.md) challenges the leading design, ranks every candidate against new failures and finds a minimum regression test. [Compare five designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience).
 
 [Shock response](transients.md) tests how disturbances amplify, interact and recover. [Follow a shock through four sites](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=response) or choose a custom mix and compare both signs.

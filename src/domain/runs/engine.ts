@@ -89,6 +89,7 @@ export function startRun(input: {
   versionName?: string;
   loopId?: string;
   loopVersionId?: string;
+  loopActivationId?: string;
   loopRails?: WorkflowRun["loopRails"];
   project?: WorkflowRun["project"];
   startNodeId?: string;
@@ -105,6 +106,7 @@ export function startRun(input: {
     versionId: input.versionId,
     versionName: input.versionName,
     ...(input.loopRails ? { loopRails: input.loopRails } : {}),
+    ...(input.loopActivationId ? { loopActivationId: input.loopActivationId } : {}),
     ...(input.loopId ? { loopId: input.loopId, loopVersionId: input.loopVersionId } : {}),
     status: "running",
     input: input.input,

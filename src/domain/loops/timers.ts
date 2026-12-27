@@ -27,7 +27,7 @@ export function dueMinute(triggers: LoopTrigger[], activatedAt: string, now: Dat
   }
 }
 
-type Tick = { version: string; activatedAt: string };
+type Tick = { version: string; activatedAt: string; activationId?: string };
 type Dispatch = { loopId: string; runId?: string; error?: string };
 
 /** Used by the existing authenticated schedules endpoint. No timers are armed by deployment. */
@@ -47,7 +47,7 @@ export async function dispatchLoops(repos: RepositorySet, loops: LoopService, no
         const idempotencyKey = "loop-timer:" + id + ":" + minute;
         if (await repos.documents.get(RUN_START_KEY_KIND, workspaceId + ":" + idempotencyKey)) continue;
         const run = await loops.startRun(ctx, id, { trigger: "schedule", expectedVersion: data.version,
-          expectedActivation: data.activatedAt, idempotencyKey, actorLabel: "Loop schedule" });
+          expectedActivation: data.activatedAt, expectedActivationId: data.activationId, idempotencyKey, actorLabel: "Loop schedule" });
         results.push({ loopId: id, runId: run.id });
       } catch (e) {
         const error = e && typeof e === "object" && "code" in e && typeof e.code === "string" ? e.code : "dispatch_failed";

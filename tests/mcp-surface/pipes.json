@@ -2002,16 +2002,29 @@
       "name": "list_workflows"
     },
     {
-      "description": "Read the latest 150 run summaries for one loop version as aggregate cost, time, completion and target measurements. Returns no step content. Requires runs:read and systems:read.",
+      "description": "Inspect up to 150 recent runs by version or check one activation against its predecessor. Requires runs:read and systems:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "activationId": {
+            "description": "For followUp or triggers. Defaults to the latest activation.",
+            "type": "string"
+          },
           "loopId": {
-            "description": "The loop id.",
+            "description": "Loop ID.",
             "type": "string"
           },
           "versionId": {
-            "description": "Optional exact loop version. Defaults to active or latest.",
+            "description": "Version only. Defaults to active or latest.",
+            "type": "string"
+          },
+          "view": {
+            "description": "Default version. Follow-up counts completed starts without a correction. Triggers breaks down the change by trigger.",
+            "enum": [
+              "followUp",
+              "triggers",
+              "version"
+            ],
             "type": "string"
           }
         },
@@ -2720,19 +2733,23 @@
       "name": "simulate_model"
     },
     {
-      "description": "Start a run of an active loop. It runs the workflow version the active loop version pins, not the workflow as it is now. Returns the first step; then walk it like any run.",
+      "description": "Run the pinned workflow of an active loop. Returns its first step.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "activationId": {
+            "description": "Expected activation. Rejects a stale start.",
+            "type": "string"
+          },
           "idempotencyKey": {
-            "description": "Optional. Any unique string for this start. A retry with the same key returns the same run.",
+            "description": "Unique start key. Reuse for an identical retry.",
             "type": "string"
           },
           "input": {
-            "description": "Optional input for the run."
+            "description": "Optional run input."
           },
           "loopId": {
-            "description": "The loop id.",
+            "description": "Loop ID.",
             "type": "string"
           }
         },

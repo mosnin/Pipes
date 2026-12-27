@@ -160,6 +160,7 @@ export default defineSchema({
   })
     .index("by_kind_doc", ["kind", "docId"])
     .index("by_kind_workspace", ["kind", "workspaceId"])
+    .index("by_kind_workspace_ref", ["kind", "workspaceId", "refId"])
     .index("by_kind_workspace_ref_updated", ["kind", "workspaceId", "refId", "updatedAt"])
     .index("by_kind_workspace_updated", ["kind", "workspaceId", "updatedAt"])
     .index("by_kind_ref", ["kind", "refId"]),

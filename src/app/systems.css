@@ -102,6 +102,7 @@
 @container (max-width: 780px) {
   .cloud-split { grid-template-columns: minmax(0,1fr); }
   .cloud-panel { border-left:none; border-top:1px solid var(--line-hairline); }
+  .loop-editor > .cloud-panel,
   .project-workspace > .cloud-panel { grid-row:1; border-top:0; border-bottom:1px solid var(--line-hairline); scroll-margin-top:44px; }
   .cloud-table td .summary { max-width: 55vw; }
 }
@@ -318,3 +319,19 @@
 .study-conditions ul { margin-bottom: 6px; list-style: disc; padding-left: 1rem; }
 .study-conditions p { margin-top: 4px; overflow-wrap: anywhere; }
 .study-origin .cloud-actions { min-width: 0; gap: 9px; }
+
+/* Compare admissions on the width left by the inspector. */
+.delivery-grid { container-type:inline-size; }
+.delivery-narrow { display:none; }
+@container (max-width: 690px) {
+  .delivery-grid > table.delivery-wide { display:none; }
+  .delivery-grid > table.delivery-narrow { display:table; table-layout:fixed; }
+  .delivery-grid > div.delivery-narrow { display:block; }
+  .delivery-grid table.delivery-narrow :is(th, td) { height:32px; padding-block:6px; white-space:normal; }
+  .delivery-grid table.delivery-narrow :is(th, td):not(:first-child) { text-align:right; }
+  .delivery-grid .cloud-progress { justify-content:flex-end; }
+  .delivery-grid .cloud-progress progress { width:clamp(9px, 13cqw - 27px, 65px); }
+  .delivery-group { display:grid; grid-template-columns: 1fr 1fr; gap:6px 9px; padding:10px var(--gutter); border-top:1px solid var(--line-hairline); }
+  .delivery-group > :nth-child(even) { text-align:right; }
+  .delivery-group > strong { font-weight:540; }
+}

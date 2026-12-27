@@ -130,11 +130,23 @@ export const cloudHead = query({
   args: { workspaceId: v.string() },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
-    return Promise.all(["cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary", ALERTS].map(async (kind) => {
+    return Promise.all(["loop", "cloud_run_summary", "cloud_version_summary", "cloud_project_summary", "cloud_report_summary", "cloud_benchmark_summary", "cloud_trial_summary", ALERTS].map(async (kind) => {
       const row = await ctx.db.query("documents").withIndex("by_kind_workspace_updated", (q) =>
         q.eq("kind", kind).eq("workspaceId", workspaceId)).order("desc").first();
       return row ? [row.docId, row.data.rev ?? 0, row.updatedAt] : null;
     }));
+  }
+});
+
+/** The implicit _creationTime suffix preserves admission order even after a late correction. */
+export const byCreation = query({
+  args: { kind: v.string(), workspaceId: v.string(), refId: v.string(), limit: v.number(), order: v.union(v.literal("asc"), v.literal("desc")) },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    const rows = await ctx.db.query("documents").withIndex("by_kind_workspace_ref", (q) =>
+      q.eq("kind", args.kind).eq("workspaceId", workspaceId).eq("refId", args.refId))
+      .order(args.order).take(Math.min(250, Math.max(1, Math.trunc(args.limit))));
+    return rows.map(shape);
   }
 });
 
