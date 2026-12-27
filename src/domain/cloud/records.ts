@@ -13,6 +13,7 @@ import { status, type Project, type Change } from "./runtime";
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
   hierarchy?:Hierarchy;
+  placement?: import("./placement-plan").PlacementOrigin;
   upgrade?:import("./upgrade").ChangeOrigin;
   measuring?:import("./measurement-plan").MeasurementOrigin;
   measurementSpec?:import("@/domain/studio/decision/simulate").Decision;
@@ -24,22 +25,31 @@ export type Version = {
 };
 // Carry the authoritative study through policy, priority and estimate edits.
 // The procedure, including its input sharing, routing and review, must match.
+const procedure=(p:Plan)=>canonicalJson([p.goal,p.tasks.map(({
+  durationMs:_duration,costMicros:_charge,failureRate:_risk,priorityMs:_priority,...task
+})=>task)]);
+
+export function retainedPlacement(previous: Version | null, plan: Plan) {
+  return previous?.placement && procedure(previous.plan) === procedure(plan) ? { placement: previous.placement } : {};
+}
+export function placementSummary(origin: NonNullable<Version["placement"]>) {
+  const { source, expected, spec, price, sites, states, status, rank } = origin;
+  return { source, expected, price, sites, states, status, rank, kind: spec.kind };
+}
+
 export function retainedMeasurement(previous:Version|null,plan:Plan) {
   if(!previous?.measuring || !previous.measurementSpec)return {};
-  const procedure=(p:Plan)=>canonicalJson([p.goal,p.tasks.map(({
-    durationMs:_duration,costMicros:_charge,failureRate:_risk,priorityMs:_priority,...task
-  })=>task)]);
   return procedure(previous.plan)===procedure(plan)?
     {measuring:previous.measuring,measurementSpec:previous.measurementSpec}:{};
 }
 
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy" | "measurementSpec"> & { structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
+export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy" | "measurementSpec" | "placement"> & { placement?: ReturnType<typeof placementSummary>; structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
 export type ReportInfo = Omit<Report, "report"> & { heldPaths?: number; trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
-  const { plan, study: _screening, hierarchy, measurementSpec:_spec, ...fields } = v;
-  return { ...fields, ...(hierarchy ? {structure:shape(hierarchy)}:{}), testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
+  const { plan, study: _screening, hierarchy, measurementSpec:_spec, placement, ...fields } = v;
+  return { ...fields, ...(placement ? { placement: placementSummary(placement) } : {}), ...(hierarchy ? {structure:shape(hierarchy)}:{}), testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
 }
 export function reportInfo(r: Report): ReportInfo {
   const { report, ...fields } = r;
@@ -60,7 +70,7 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
   const item = p.work[taskId];
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
-  return { taskId, ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
+  return { taskId, ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
     ...(!task.measurement && task.routes?{routes:task.routes}:{}),

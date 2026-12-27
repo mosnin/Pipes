@@ -20,6 +20,7 @@ export function workGraph(data: Overview): WorkGraph {
   const names = new Map(data.versions.map((v) => [v.id, v.name]));
   for (const v of data.versions) {
     const from = add("system", v.id, v.name, "/systems?version=" + v.id, v.state);
+    if (v.placement) links.push({ from, to: "assembly:" + v.placement.source, relation: "reviews" });
     if (v.measuring) links.push({from,to:"assembly:"+v.measuring.source,relation:"uses"});
     if (v.measuring?.study) links.push({from,to:"experiment:"+v.measuring.study,relation:"uses"});
     if (v.reviewing) links.push({ from, to: "experiment:" + v.reviewing.id, relation: "reviews" });

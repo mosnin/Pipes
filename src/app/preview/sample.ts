@@ -22,7 +22,7 @@ import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
-import { projectInfo, versionInfo, reportInfo, response, retainedMeasurement, type Report, type Version } from "@/domain/cloud/records";
+import { projectInfo, versionInfo, reportInfo, response, retainedMeasurement, retainedPlacement, placementSummary, type Report, type Version } from "@/domain/cloud/records";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
   type Change, type Project, type Identity } from "@/domain/cloud/runtime";
 import { sampleSystemId } from "@/lib/convex/mockData";
@@ -84,7 +84,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
       if (task.workflowId) pins[task.workflowId] = inherited?.[task.workflowId] ?? workflow.pin();
     }
-    const v: Version = { ...retainedMeasurement(parent?version(parent):null,plan),plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
+    const v: Version = { ...retainedPlacement(parent?version(parent):null,plan), ...retainedMeasurement(parent?version(parent):null,plan),plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
     versions.set(v.id, v);
     return v;
   }
@@ -352,6 +352,20 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     switch (body.action) {
       case "register": return register(body.spec);
       case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
+      case "placement": {
+        const { request } = await import("@/domain/studio/placement/record");
+        const { placementPlan } = await import("@/domain/cloud/placement-plan");
+        const input = request.parse(body.request);
+        const release = studio?.find?.(input.source);
+        if (!release) throw new Error("Save this system in this workspace first.");
+        const { plan, placement } = await placementPlan(release, input, body.policy);
+        const repeat = Array.from(versions.values()).find((v) =>
+          v.placement?.expected === placement.expected && canonicalJson(v.plan) === canonicalJson(plan));
+        if (repeat) return repeat;
+        const saved = draft(plan);
+        saved.placement = placement;
+        return saved;
+      }
       case "measurements": {
         const input=dispatchSpec.parse(body.request);
         const release=studio?.find?.(input.source);
@@ -509,7 +523,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (q.has("project")) {
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;
-        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, measuring:version(p.version).measuring, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
+        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy,
+          ...(version(p.version).placement ? { placement: placementSummary(version(p.version).placement!) } : {}), measuring:version(p.version).measuring, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
       }
       return snapshot();
     },

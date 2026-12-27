@@ -309,6 +309,27 @@ function initialState(rt: Runtime, dt: number, start: number): StepState {
   return { step: 0, stocks: Array.from(state), pipes };
 }
 
+/**
+ * Instantaneous derivative at a frozen clock tick. Uses the same compiled
+ * equations, delay coordinates, unidirectional flow limits and random draws
+ * as the simulator. A transport pipeline requires a history, not a finite
+ * vector of states, so it cannot be represented here.
+ */
+export function finiteDynamics(compiled: Compiled, options: StepperOptions, tick: number) {
+  if (compiled.delays.some((d) => d.order === "pipeline")) throw new Error("A pipeline needs its full input history.");
+  const rt = prepare(compiled, options);
+  const { publicStep: engine } = stepperOf(compiled, options);
+  let state = engine.initial;
+  for (let i = 0; i < tick; i++) state = engine.step(state).next;
+  const time = engine.start + tick * engine.dt;
+  const rates = (values: number[]) => {
+    if (values.length !== rt.size) throw new Error("Use every dynamic state.");
+    const ev = evaluateAll(rt, values, state.pipes, time, tick, engine.dt, NONE, {});
+    return Array.from(derivative(rt, values, ev, NONE));
+  };
+  return { time, point: [...state.stocks], rates, delays: rt.delays };
+}
+
 /** A model's one step, or the problems that keep it from running. */
 export function createStepper(graph: SystemGraph, opts: StepperOptions = {}): { stepper: Stepper | null; problems: Problem[] } {
   const { problems, compiled } = compile(graph);

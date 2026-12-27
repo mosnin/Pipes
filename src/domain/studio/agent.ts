@@ -13,12 +13,13 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals","placement"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
 export const inspectArgs = z.strictObject({
   path: z.string().max(2200).optional(), view: z.enum(views).default("summary"), ...windowArgs,
+  placement: z.record(z.string(), z.unknown()).optional().describe("{view?,spec?,expected?,system?,choice?}. See place-channels."),
   risk:z.record(z.string(),z.unknown()).optional().describe("{section?,failed?,working?,mitigated?,budget?}. See analyze-reliability."),
   target: address.optional(), reverse: z.boolean().optional(), shared: z.boolean().optional()
 });
@@ -26,6 +27,7 @@ export const inspectArgs = z.strictObject({
 export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
   const { path = "", view, limit, offset, target, reverse, shared } = options;
   const take = <T>(items: T[]) => page(items, offset, limit);
+  if (options.placement || view === "placement") fail("Use the placement inspection.");
   if(view==="reliability") return inspectFailure(a,path,options.risk,offset,limit);
   if(options.risk) fail("Use view reliability for risk inputs.");
   if(view==="architecture") {

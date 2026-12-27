@@ -10,7 +10,7 @@ import { absent, authorize, catalog, checkSharedText, conflict, read, record, un
 import { busy, schedule, stagger } from "./dispatch";
 import { assignment, type Benchmark, type Trial } from "./benchmark";
 import { authorizeStart } from "./testing";
-import { versionInfo } from "./records";
+import { placementSummary, versionInfo } from "./records";
 import { BENCHMARK_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND, RELEASE_KIND, VERSION_SUMMARY } from "./kinds";
 import { applyCommand, context, summaries, transitions, writes, type ProjectEvent, type Receipt } from "./transaction";
 export type { ProjectEvent, QueueEntry, ReviewEntry } from "./transaction";
@@ -194,7 +194,11 @@ export function projects(runtime: Runtime) {
         ? await repos.documents.recent<ProjectEvent>(EVENT_KIND, ctx.workspaceId, 100, id)
         : await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
         .filter((row) => row.workspaceId === ctx.workspaceId).map((r) => r.data).sort((a, b) => b.rev - a.rev).slice(0, 100) : [];
-      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), ...(version.measuring && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? {measuring:version.measuring}:{}), ...(version.reviewing && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? { reviewing:version.reviewing } : {}), events };
+      const allowed = ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read");
+      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}),
+        ...(version.placement && allowed ? { placement: placementSummary(version.placement) } : {}),
+        ...(version.measuring && allowed ? { measuring:version.measuring } : {}),
+        ...(version.reviewing && allowed ? { reviewing:version.reviewing } : {}), events };
     }
   };
 }

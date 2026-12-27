@@ -22,7 +22,7 @@ import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
 import { composeSystems,parseComposition,revisedHierarchy,type Hierarchy } from "./hierarchy";
 import { challenge, compose, type Study } from "./synthesis";
-import { reportInfo, versionInfo, retainedMeasurement, type Version, type VersionInfo, type Report } from "./records";
+import { reportInfo, versionInfo, retainedMeasurement, retainedPlacement, type Version, type VersionInfo, type Report } from "./records";
 export { checkSharedText };
 export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
 export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
@@ -128,7 +128,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; reviewing?:Version["reviewing"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
+    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; reviewing?:Version["reviewing"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -158,7 +158,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.placement ? { placement: origin.placement } : retainedPlacement(previous,plan)), ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
@@ -303,6 +303,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
         ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
         links: [...Object.keys(data.pins).map((workflowId) => ({ rel: "from" as const, urn: objectUrn("workflow", workflowId) })),
+          ...(data.placement ? [{ rel:"about" as const, urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.placement.source)) }] : []),
           ...(data.measuring ? [{rel:"about" as const,urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.measuring.source))}] : []),
           ...(data.measuring?.study ? [{rel:"about" as const,urn:objectUrn("experiment",data.measuring.study)}] : []),
           ...(data.reviewing ? [{ rel: "about" as const, urn: objectUrn("experiment", data.reviewing.id) }] : [])] }]
@@ -341,7 +342,22 @@ export function catalog({ repos, runs, now }: Runtime) {
     }catch(e){return asRequestError(e);}
   }
 
-  return { draft, commission, measurements, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  async function placement(ctx: AppContext, raw: unknown, policy?: unknown) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx);
+    const { request } = await import("@/domain/studio/placement/record");
+    const { placementPlan } = await import("./placement-plan");
+    const { studioService, asRequestError } = await import("@/domain/studio/service");
+    const input = parse(request, raw);
+    const release = await studioService(repos).version(ctx, input.source);
+    try {
+      const { plan, placement } = await placementPlan(release, input, policy);
+      checkSharedText(placement);
+      return draft(ctx, { plan }, { pins: {}, placement });
+    } catch (e) { return asRequestError(e); }
+  }
+
+  return { draft, commission, measurements, placement, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

@@ -291,6 +291,11 @@
     },
     {
       "arguments": [],
+      "description": "Find low-cost sensor or actuator sites in a nested model, replay a hidden state and hand off a pinned placement for independent review.",
+      "name": "place-channels"
+    },
+    {
+      "arguments": [],
       "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
       "name": "plan-measurements"
     },
@@ -879,7 +884,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, placement, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -925,6 +930,14 @@
           "parent": {
             "pattern": "^bp_[0-9a-f]{32}$",
             "type": "string"
+          },
+          "placement": {
+            "additionalProperties": {},
+            "description": "{source,spec?,expected} from inspect_assembly placement",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "policy": {
             "additionalProperties": false,
@@ -1690,6 +1703,14 @@
             "maxLength": 2200,
             "type": "string"
           },
+          "placement": {
+            "additionalProperties": {},
+            "description": "{view?,spec?,expected?,system?,choice?}. See place-channels.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "reverse": {
             "type": "boolean"
           },
@@ -1738,6 +1759,7 @@
               "links",
               "mermaid",
               "parts",
+              "placement",
               "ports",
               "protocol",
               "reliability",

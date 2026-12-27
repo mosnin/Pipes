@@ -1,7 +1,19 @@
 "use client";
 
 import { reviewConcerns, type ReviewOrigin } from "@/domain/cloud/study-review";
-import { CloudLink, State, short } from "./ui";
+import { CloudLink, Jump, State, short } from "./ui";
+import type { placementSummary } from "@/domain/cloud/records";
+
+export function PlacementSource({ review, version }: { review: ReturnType<typeof placementSummary>; version: string }) {
+  return <section aria-label="Placement evidence" className="cloud-bar">
+    <div><div>{review.kind === "sensor" ? "Sensor" : "Actuator"} placement · {review.states} states</div>
+      <small>Rank {review.rank} · Added cost {review.price} · Evidence review only</small></div>
+    <div className="cloud-actions">
+      <CloudLink className="ref" href={"/map?focus=" + encodeURIComponent("assembly:" + review.source)}>View links</CloudLink>
+      <Jump href={"/studio?id=" + review.source + "&view=placement&placement=" + version}>Open placement</Jump>
+    </div>
+  </section>;
+}
 
 export function ReviewSource({ origin: r }: { origin: ReviewOrigin }) {
   const { coverage } = r;

@@ -11,7 +11,8 @@ import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
 import { MeasurementSource } from "./measurements";
-import { ReviewSource } from "./review-origin";
+import { PlacementSource, ReviewSource } from "./review-origin";
+import { placementSummary } from "@/domain/cloud/records";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
 import { ChangeView, UpgradeSource, Usages } from "./upgrade";
@@ -129,7 +130,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     if (started) go("/projects/" + started.id);
   };
   return <>
-    <CloudTitle title={plan.name} subline={plan.goal}>
+    <CloudTitle title={plan.name} subline={value.placement ?
+      "Reproduce the model and check channel costs, local rank and outages before human review." : plan.goal}>
       <Jump href="/systems?library=1">All systems</Jump>
       <ExportSystem plan={plan} version={id} />
       {edit && published && <Jump href={"/systems?compose=1&reuse=1&version=" + id}>Use as component</Jump>}
@@ -152,6 +154,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     <UpgradeSource version={value} />
     <div className="cloud-split">
       <div>
+        {value.placement && <PlacementSource review={placementSummary(value.placement)} version={id} />}
         {value.measuring && <MeasurementSource origin={value.measuring} plan={plan} spec={value.measurementSpec}/>}
         {value.reviewing && <ReviewSource origin={value.reviewing} />}
         {(value.voting || value.threshold) && <div className="cloud-bar">

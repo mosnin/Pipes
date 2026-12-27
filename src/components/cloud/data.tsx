@@ -24,6 +24,7 @@ import { callApi } from "@/components/runs/run-format";
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
   upgrade: [{change: import("@/domain/cloud/upgrade").SaveChange}, {version: VersionInfo; evaluation: ReportInfo}];
+  placement: [{ request: import("@/domain/studio/placement/record").Request; policy?: PlanInput["policy"] }, Version];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];
   commission: [{experiment:string;policy?:PlanInput["policy"]},Version];
   combine: [{spec:import("@/domain/cloud/hierarchy").CompositionInput;parent?:string},Version];

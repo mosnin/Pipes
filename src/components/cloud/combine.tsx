@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/select";
 import { Add } from "@/components/ui/icon";
 import { BOUNDARY_LIMITS, composeSystems, measurePart, parseComposition, ports, shape, type Wiring } from "@/domain/cloud/hierarchy";
 import { policySchema, type Policy } from "@/domain/cloud/plan";
+import { versionInfo } from "@/domain/cloud/records";
 import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Limits } from "./composer";
@@ -198,7 +199,7 @@ export function Combination({ from, data, reuse = false }: { from?: Version; dat
   const loaded = new Map(versions.data?.map(v => [v.id, v]));
   const library = data.versions.filter(v => v.state === "published");
   for (const v of loaded.values()) if (v.state === "published" && !library.some(record => record.id === v.id)) {
-    library.push({ ...v, name:v.plan.name, goal:v.plan.goal, policy:v.plan.policy, count:v.plan.tasks.length, structure:shape(v.hierarchy) });
+    library.push(versionInfo(v));
   }
   const assembled = useMemo(() => {
     if (!versions.data) return {};

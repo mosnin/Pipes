@@ -71,7 +71,8 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? (record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => record ? (record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [placement, keepPlacement] = useState<StudioState["placement"]>();
   const [response,reportResponse]=useState<StudioState["response"]>();
   const [decision,decide]=useState<StudioState["decision"]>();
   const [study, setStudy] = useState<Study | undefined>(record?.study);
@@ -176,10 +177,10 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const model: StudioState = {
     a, scope, selected, report, error, step, time, active, enter, select, edit, choose, plot, dirty,
     exercise:a.book.scenarios?.some((s) => s.id===exercise) ? exercise : "", rehearse,
-    session,record:recorded,study, remember,decision,decide,response,reportResponse, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
+    session,record:recorded,study, remember,decision,decide,response,reportResponse,placement,keepPlacement, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Evidence", "Placement"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {

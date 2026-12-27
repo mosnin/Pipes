@@ -3,6 +3,7 @@
 import { useStudio } from "./context";
 import { Build } from "./build";
 import { Feedback } from "./feedback";
+import { Placement } from "./placement";
 import { Response } from "./response";
 import { Behavior } from "./behavior";
 import { Checks } from "./checks";
@@ -18,6 +19,7 @@ import { Experiment } from "./experiment";
 export function Pages() {
   const { mode, a } = useStudio();
   if (mode === "Feedback") return <Feedback />;
+  if (mode === "Placement") return <Placement key={JSON.stringify(a.book)} />;
   if (mode === "Response") return <Response key={JSON.stringify(a.book)}/>;
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;

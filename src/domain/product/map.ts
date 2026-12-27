@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["transients", "resilience", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["transients", "placement", "resilience", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -122,8 +122,16 @@ export const platform: Capability[] = [
     description: "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
     boundary: "Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested.",
     routes: [["Shock response", "/studio?view=response"], ["Replenishment network", "/studio?example=supply&view=response"]],
-    sample: "/studio?example=supply&view=response", next: ["resilience", "studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
+    sample: "/studio?example=supply&view=response", next: ["placement", "resilience", "studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["measure-transients"]
+  },
+  {
+    group: "Evidence", id: "placement", title: "Channel placement", guide: "placement",
+    description: "Choose sensor and actuator sites across nested stocks. Compare structural coverage with local observability or controllability, replay hidden changes and remove channels one at a time.",
+    boundary: "Up to 48 continuous states. An integer certificate covers the graph assignment. Physical detection, control authority and safe operation require independent review.",
+    routes: [["Channel placement", "/studio?view=placement"], ["Twin balancing tanks", "/studio?example=tanks&view=placement"]],
+    sample: "/studio?example=tanks&view=placement", next: ["transients", "reliability", "decisions", "studio", "composition", "systems"],
+    tools: ["inspect_assembly", "save_assembly", "draft_system", "get_system", "evaluate_system", "get_evaluation"], skills: ["place-channels"]
   },
   {
     group: "Evidence", id: "resilience", title: "Resilience search", guide: "resilience",
@@ -138,7 +146,7 @@ export const platform: Capability[] = [
     description: "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
     boundary: "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized.",
     routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
-    sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "calibration", "experiments", "studio", "study-review", "reliability"],
+    sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "placement", "calibration", "experiments", "studio", "study-review", "reliability"],
     tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
   },
   {

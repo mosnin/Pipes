@@ -8,7 +8,8 @@ import { diagnose } from "@/domain/studio/resolution";
 import { compareSignals, fitFacts } from "@/domain/studio/calibration/profile";
 import { screening } from "@/domain/studio/pairs";
 import { z } from "zod";
-import { authorize } from "@/domain/cloud/catalog";
+import { inspectPlacement, placementQuery } from "@/domain/studio/placement/agent";
+import { authorize, catalog } from "@/domain/cloud/catalog";
 import { invalid, parse } from "@/domain/cloud/plan";
 import { checkTransfer } from "@/domain/cloud/shared-text";
 import { createModelService } from "@/domain/dynamics/service";
@@ -146,6 +147,22 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.", false,
     { source: source.optional(), ...inspectArgs.shape },
     async ({ source, ...options }, tc) => {
+      if (options.view === "placement") {
+        if ([options.risk, options.path, options.target, options.reverse, options.shared].some((v) => v !== undefined))
+          invalid("Use placement on the whole assembly.");
+        const q = parse(placementQuery, options.placement ?? {});
+        if (q.system) {
+          if (source || q.spec) invalid("Use a placement review version on its own.");
+          const v = await catalog({ repos: tc.repositories, runs: tc.workflow.runs, now: Date.now }).version(tc.ctx, q.system);
+          if (!v.placement) return invalid("Choose a placement review system.");
+          if (q.expected && q.expected !== v.placement.expected) invalid("The review IDs differ.");
+          return inspectPlacement(await open(tc, v.placement.source),
+            { ...q, spec: v.placement.spec, expected: v.placement.expected }, options.offset, options.limit);
+        }
+        if (!source) return invalid("Supply a model source or a placement review system.");
+        return inspectPlacement(await open(tc, source), q, options.offset, options.limit);
+      }
+      if (options.placement) invalid("Use view placement for placement inputs.");
       if (!source) return {
         examples: ["blank", ...EXAMPLES.map((v) => v.id)],
         ...page((await studioService(tc.repositories).list(tc.ctx)).map((e) => ({ id: e.id, name: e.name, systems: e.systems, unit: e.unit })), options.offset, options.limit)

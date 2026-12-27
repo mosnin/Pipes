@@ -547,7 +547,7 @@ CHECKS = {
     "model": ("modeling design_trade challenge", "reproduce alternative designs, state interlocks and resource limits",
               r"(^kernels/|studio|state(s|-)|dynamics|regenerative|standby|architectur|scenario|reliability|reserve-|resolution|obligation|simulation|nested-|failure-|/model|/route-limits|/diagnostic|design-validation|system-hierarchy)"),
     "evidence": ("measure tracking challenge", "replay studies and inspect withheld or rejected evidence",
-                 r"(resilience|response|measure-transients|measurement|observation|experiment|study|calibration|evidence|/decision|verify-decisions|mlflow|/review-origin|/trial|/paired-|/commission|/fit-a-model|/verify-a-design)"),
+                 r"(resilience|response|placement|place-channels|measure-transients|measurement|observation|experiment|study|calibration|evidence|/decision|verify-decisions|mlflow|/review-origin|/trial|/paired-|/commission|/fit-a-model|/verify-a-design)"),
     "settings": ("govern rollout", "preferences, account policy, usage and administrative readiness",
                  r"(/settings|/billing|/usage|rbac|/operator|/configuration|/cutover|/local_development|/audit|install|\.env\.example|app/api/admin|diagnostic|/feedback|/person-|/swr|/admin/|/governance|trust)"),
     "delivery": ("first_run dispatch rollout", "isolated sample, client packaging, shell, build data and publication",

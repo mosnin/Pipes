@@ -11,7 +11,7 @@ import type { Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
 import { EvidenceReading,MeasurementForm,MeasurementSource } from "./measurements";
-import { ReviewSource } from "./review-origin";
+import { PlacementSource, ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
 import { ProjectSharing } from "./directory";
 import { Assessment } from "./outcomes";
@@ -229,6 +229,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
           {params.has("slot") && !linked && <Quiet>This task reference is no longer shared. Showing the project instead.</Quiet>}
           <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
         </>}
+        {data.placement && <PlacementSource version={project.version} review={data.placement} />}
         {data.measuring && <MeasurementSource origin={data.measuring} plan={plan} project={project}/>}
         {data.reviewing && <ReviewSource origin={data.reviewing} />}
         <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />

@@ -136,7 +136,8 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.placement ? { placement: { source: v.placement.source, expected: v.placement.expected, status: v.placement.status,
+          price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -146,8 +147,9 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, upgrade. Only a person can publish.",
+  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, placement, upgrade. Only a person can publish.",
     "systems:write", {
+      placement: z.record(z.string(), z.unknown()).optional().describe("{source,spec?,expected} from inspect_assembly placement"),
       upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
       measurements:z.record(z.string(),z.unknown()).optional().describe("{source,expected,spec?,study?} from plan_measurements"),
       experiment: z.string().regex(/^sx_[a-f0-9]{32}$/).optional(),
@@ -156,7 +158,13 @@ export const CLOUD_TOOLS: McpTool[] = [
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if (placement) {
+        if ([upgrade, measurements, experiment, name, goal, steps, tasks, parent, wiring, source, includeText, assist, bindings].some((v) => v !== undefined))
+          invalid("Use placement with an optional policy.");
+        const v = await versions.placement(ctx, placement, policy);
+        return { version: v.id, state: v.state, tasks: v.plan.tasks.length, expected: v.placement?.expected };
+      }
       if (upgrade) {
         if ([measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings].some((v) => v !== undefined))
           invalid("Supply the upgrade on its own.");
@@ -276,7 +284,7 @@ export const CLOUD_TOOLS: McpTool[] = [
         return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(joinedFrom ? {joinedFrom} : {}), ...(votes ? { votesReceived: votes.length } : {}) };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
-      return { ...progress(detail.info), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
+      return { ...progress(detail.info), ...(detail.placement ? { placement: detail.placement } : {}), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
     }),
   tool("project_queue", "Find available work", "Oldest ready projects by role and due syncs. Match readOnly and measurement on claim. Trial records require measurement=true.",
     "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), measurement:z.boolean().optional(), limit }, async ({ role, limit, readOnly, measurement }, { ctx, repos }) => {
