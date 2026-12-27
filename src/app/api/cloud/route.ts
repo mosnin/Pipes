@@ -14,6 +14,7 @@ const key = z.string().trim().min(1).max(160);
 const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("register"), spec: z.unknown(), key }),
   z.strictObject({ action: z.literal("trials"), batch: z.unknown() }),
+  z.strictObject({action:z.literal("measurements"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({ action: z.literal("commission"), experiment:z.string().regex(/^sx_[a-f0-9]{32}$/), policy:z.unknown().optional() }),
   z.strictObject({ action: z.literal("combine"), spec:z.unknown(), parent:identifier.optional() }),
   z.strictObject({ action: z.literal("design"), intent: z.unknown() }),
@@ -50,7 +51,7 @@ async function read(request: Request) {
     if (params.has("learning")) return ok(await versions.learning(ctx, parse(identifier, params.get("learning"))));
     if (params.has("evidence")) return ok(await evidence(repositories, ctx, parse(identifier, params.get("evidence"))));
     if (params.has("project")) return ok(await jobs.detail(ctx, parse(identifier, params.get("project")), true));
-    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now()));
+    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now(), undefined, 10, false, params.get("queue")==="measurements"));
     if (params.has("reviews")) return ok(await reviews(repositories, ctx));
     if (params.has("activity")) return ok(await activity(repositories, ctx));
     return ok(await overview(repositories, ctx));
@@ -72,7 +73,7 @@ async function writeOperation(request: Request) {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     finish = timeOperation(repositories.documents, ctx.workspaceId, "workspace");
     const body = parse(write, await boundedJson(request));
-    const heavy = body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
+    const heavy = body.action === "measurements" || body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
     const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
@@ -83,6 +84,7 @@ async function writeOperation(request: Request) {
     switch (body.action) {
       case "register": return done(await tests.register(ctx, body.spec, body.key));
       case "trials": return done(await tests.launch(ctx, body.batch));
+      case "measurements": return done(await versions.measurements(ctx,body.request,body.policy));
       case "commission": return done(await versions.commission(ctx, body.experiment, body.policy));
       case "combine": return done(await versions.combine(ctx,body.spec,body.parent));
       case "design": return done(await versions.design(ctx, body.intent));

@@ -122,8 +122,16 @@ export const platform: Capability[] = [
     description: "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
     boundary: "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized.",
     routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
-    sample: "/studio?example=cooling&view=decisions", next: ["calibration", "experiments", "studio", "study-review", "reliability"],
+    sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "calibration", "experiments", "studio", "study-review", "reliability"],
     tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
+  },
+  {
+    group: "Execution", id: "measurement-projects", title: "Measurement projects", guide: "measurement-projects",
+    description: "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+    boundary: "The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment.",
+    routes: [["Create measurement system", "/studio?example=cooling&view=decisions"], ["Fleet", "/agents"], ["Reviews", "/projects?review=1"]],
+    sample: "/studio?example=cooling&view=decisions", next: ["decisions", "composition", "fleet", "limits", "reviews", "governance"],
+    tools: ["save_assembly", "plan_measurements", "draft_system", "evaluate_system", "project_queue", "work_project", "get_project"], skills: ["collect-measurements", "work-a-project"]
   },
   {
     group: "Evidence", id: "calibration", title: "Model calibration", guide: "calibration",
@@ -167,14 +175,14 @@ export const platform: Capability[] = [
     description: "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
     boundary: "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
     routes: [["Combine systems", "/systems?compose=1"], ["Published versions", "/systems?library=1&state=published"]],
-    sample: "/systems?network=research", next: ["limits", "systems", "projects", "simulations", "answers", "fleet"],
+    sample: "/systems?network=research", next: ["measurement-projects", "limits", "systems", "projects", "simulations", "answers", "fleet"],
     tools: ["draft_system", "get_system", "get_project"], skills: ["nest-systems"]
   },
   {
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
     description: "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
     boundary: "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
-    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["projects", "monitoring", "protocol"],
+    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["measurement-projects", "projects", "monitoring", "protocol"],
     tools: ["project_queue", "work_project", "get_project", "get_skill", "measure_system"], skills: ["work-a-project", "resume-after-a-disconnect", "evaluate-a-system"]
   },
   {

@@ -102,6 +102,7 @@
 @container (max-width: 780px) {
   .cloud-split { grid-template-columns: minmax(0,1fr); }
   .cloud-panel { border-left:none; border-top:1px solid var(--line-hairline); }
+  .project-workspace > .cloud-panel { grid-row:1; border-top:0; border-bottom:1px solid var(--line-hairline); scroll-margin-top:44px; }
   .cloud-table td .summary { max-width: 55vw; }
 }
 @container (max-width: 620px) {

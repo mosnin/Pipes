@@ -5,11 +5,12 @@ import { inputsFor } from "@/domain/cloud/plan";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ProjectInfo } from "@/domain/cloud/projects";
 import type { Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
+import { EvidenceReading,MeasurementForm,MeasurementSource } from "./measurements";
 import { ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
 import { ProjectSharing } from "./directory";
@@ -115,28 +116,30 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
       [ "Cost limit", cost(task.costMicros) ], [ "Charged", cost(item.charged) ]]} />
     {task.voteLimit && <div><small>Decision rule</small><p>{Math.ceil(task.voteLimit / 2)} of {task.voteLimit} votes · {item.votes?.length ?? 0} received</p>
       {item.votes && (item.route || item.phase === "failed") && <small>{item.votes.join(" / ")}</small>}</div>}
+    {item.joinedFrom && <div><small>Result from</small><p>{plan.tasks.find(t=>t.id===item.joinedFrom)?.title}</p></div>}
     {item.route && <div><small>Selected route</small><p>{item.route}</p></div>}
     {item.phase === "skipped" && <small>Outside the selected path. No work or charge was recorded.</small>}
     {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}
     {item.phase === "leased" && item.until && <small>{remaining ? "Lease expires in " + remaining + " s" : "Lease expired. Sync to recover."}</small>}
     {project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
-    {inputs.length > 0 && <details open={state === "review"}>
+    {!item.joinedFrom && inputs.length > 0 && <details open={state === "review"}>
       <summary>Upstream results ({inputs.length})</summary>
       <div className="grid gap-3">{inputs.map((key) => <div key={key}>
         <small>{plan.tasks.find((t) => t.id === key)?.title ?? key}</small>
-        <p className="whitespace-pre-wrap">{project.work[key].result ?? "Awaiting result"}</p>
+        <EvidenceReading work={project.work[key]}/>
       </div>)}</div>
     </details>}
-    {item.result && <div><small>Last result</small><p className="whitespace-pre-wrap">{item.result}</p></div>}
+    {item.result && <div><small>Last result</small><EvidenceReading work={item}/></div>}
     {item.runId && <Jump href={"/runs/" + item.runId}>Open workflow run</Jump>}
     {open && edit && <>
       {running && state === "ready" && <>
         {task.effect === "external" && <Notice role="status">This task can change another system. Check previous receipts before acting.</Notice>}
         <Action primary disabled={busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
-          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300 })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
+          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
         {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
       </>}
-      {(needsReport || (running && state === "review") || state === "uncertain") &&
+      {needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
+      (needsReport || (running && state === "review") || state === "uncertain") &&
         <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid && !needsRoute) void submit(true); }}>
           {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
             <Select size="sm" aria-label="Outcome" value={outcome} onValueChange={(choice) => setOutcome(choice as typeof outcome)}
@@ -171,13 +174,24 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
   const [sharing, setSharing] = useState(params.has("sharing") || params.has("slot"));
   const linked = project.sharing?.enabled && String(project.sharing.generation) === params.get("grant") ?
     plan.tasks[Number(params.get("slot")) - 1] : undefined;
-  const [choice, choose] = useState(params.get("task") ?? linked?.id ?? "");
+  const [choice, select] = useState(params.get("task") ?? linked?.id ?? "");
+  const panel=useRef<HTMLDivElement>(null);
+  function choose(id:string) {
+    select(id);
+    requestAnimationFrame(()=>{
+      const target=panel.current;
+      if(target && getComputedStyle(target).gridRowStart==="1") {
+        target.focus({preventScroll:true});
+        target.scrollIntoView({block:"start"});
+      }
+    });
+  }
   const [cancel, setCancel] = useState(false);
   const [message, setMessage] = useState("");
   const running = project.state === "running";
   const open = running || project.state === "paused";
   const states = Object.fromEntries(plan.tasks.map((task) => [task.id, info.ready.includes(task.id) ? "ready" : info.reviews.includes(task.id) ? "review" : project.work[task.id].phase]));
-  const focus = info.uncertain[0] ?? info.reviews[0] ?? plan.tasks.find((t) => states[t.id] === "leased")?.id ?? info.ready[0] ?? plan.tasks.find((t) => states[t.id] === "waiting")?.id;
+  const focus = info.uncertain[0] ?? plan.tasks.find(t=>["failed","rejected"].includes(states[t.id]))?.id ?? info.reviews[0] ?? plan.tasks.find((t) => states[t.id] === "leased")?.id ?? info.ready[0] ?? plan.tasks.find((t) => states[t.id] === "waiting")?.id;
   const task = plan.tasks.find((t) => t.id === choice) ?? plan.tasks.find((t) => t.id === focus) ?? plan.tasks.at(-1)!;
   const act = async (command: Command) => {
     setMessage("");
@@ -209,12 +223,13 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
     </div>}
     <Measures values={[[ "Completed", info.completed + " / " + (info.total - (info.skipped ?? 0)), info.skipped ? info.skipped + " skipped" : undefined ], [ "Active", info.active + " / " + plan.policy.parallelism ],
       [ "Spent", cost(info.spent), cost(info.reserved) + " reserved" ], [ "Budget left", cost(info.remaining) ], [ "Reviews", info.reviews.length ]]} />
-    <div className="cloud-split">
+    <div className="cloud-split project-workspace">
       <div>
         {!guest && !project.trial && sharing && <>
           {params.has("slot") && !linked && <Quiet>This task reference is no longer shared. Showing the project instead.</Quiet>}
           <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
         </>}
+        {data.measuring && <MeasurementSource origin={data.measuring} plan={plan} project={project}/>}
         {data.reviewing && <ReviewSource origin={data.reviewing} />}
         <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
@@ -226,10 +241,10 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
             </tr>))}</tbody></table></div>
         </Section>
       </div>
-      <div className="cloud-panel">
-        <Assessment project={project} edit={edit} busy={!!busy} act={act} />
+      <div className="cloud-panel" ref={panel} tabIndex={-1} role="region" aria-label="Selected task">
         <WorkPanel key={task.id + ":" + project.work[task.id].attempt + ":" + states[task.id]} data={data} task={task}
           state={states[task.id]} act={act} busy={!!busy} edit={edit} />
+        <Assessment project={project} edit={edit} busy={!!busy} act={act} />
       </div>
     </div>
   </>;

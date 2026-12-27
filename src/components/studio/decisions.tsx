@@ -13,6 +13,7 @@ import { unitOf } from "@/domain/studio/evaluate";
 import { Field, Head, Menu, saveFile, toggleList } from "./controls";
 import { CheckTabs } from "./checks";
 import { useStudio, message, reading } from "./context";
+import {DispatchDecision,DispatchButton} from "./decision-dispatch";
 import { DecisionSetup } from "./decision-setup";
 import { ActionMatrix, CompareSignal, Counterexample, DecisionTree, Tests, credit, names, values } from "./decision-charts";
 import "./decisions.css";
@@ -157,6 +158,7 @@ export function Decisions(){
     }
   });
   const [editing,edit]=useState(false);
+  const [dispatch,setup]=useState(false);
   const [busy,progress]=useState<{index:number;total:number}>();
   const cancel=useRef(false);
   const file=useRef<HTMLInputElement>(null);
@@ -172,7 +174,7 @@ export function Decisions(){
       const work=assessDecision(a,spec);
       for(let step=work.next();!cancel.current;step=work.next()){
         if(step.done){
-          decide(session(step.value,input));edit(false);
+          decide(session(step.value,input));edit(false);setup(false);
           if(input)notify("Recomputed from the file. Check the origin of imported readings.");
           requestAnimationFrame(()=>scroll.current?.scrollTo({top:0}));
           break;
@@ -206,11 +208,13 @@ export function Decisions(){
       {busy?<><Progress label="Testing models" value={busy.index} total={busy.total}/><Action onClick={()=>{cancel.current=true;}}>Stop</Action></>:<>
         <input ref={file} type="file" hidden accept=".json" aria-label="Choose decision file" onChange={e=>{void load(e.target.files?.[0]);e.target.value="";}}/>
         <Action onClick={()=>file.current?.click()}>Replay file</Action>
-        {result?<><Action onClick={save}>Export plan</Action><Action key="edit" onClick={()=>edit(true)}>Edit plan</Action></>:
+        {result?<><Action onClick={save}>Export plan</Action><Action key="edit" onClick={()=>{setup(false);edit(true);}}>Edit plan</Action>
+          <DispatchButton open={dispatch} toggle={()=>setup(!dispatch)}/></>:
           <>{record && <Action key="cancel" onClick={()=>edit(false)}>Cancel</Action>}
             <Action key="submit" primary type="submit" form="dm-plan">Plan tests</Action></>}
       </>}
     </Head>
+    {result && dispatch && <DispatchDecision spec={result.data.spec} readings={result.history.length}/>}
     {result?<Panel record={result} edit={()=>edit(true)}/>:<DecisionSetup seed={record?.data.spec??seed} run={run} busy={!!busy}/>}
   </div>;
 }

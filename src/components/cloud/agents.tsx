@@ -19,7 +19,8 @@ type Tab = typeof tabs[number][0];
 
 function Fleet({ data }: { data: Overview }) {
   const { guest } = useCloud();
-  const backlog = useSWR<Awaited<ReturnType<typeof queue>>>(guest ? null : "/api/cloud?queue", { shouldRetryOnError: false });
+  const [queueType,select]=useState<"standard"|"measurements">("standard");
+  const backlog = useSWR<Awaited<ReturnType<typeof queue>>>(guest ? null : "/api/cloud?queue="+queueType, { shouldRetryOnError: false, refreshInterval: 15000 });
   const available = data.projects.filter((p) => p.state === "running" && p.ready.length);
   const open = data.projects.filter((p) => ["running", "paused"].includes(p.state));
   const pool = backlog.data?.ready.map((r) => ({ id: r.id, roles: r.roles, at: r.updatedAt }))
@@ -34,6 +35,7 @@ function Fleet({ data }: { data: Overview }) {
     ]} />
     <div className="cloud-split"><div>
       <Section title="Ready for dispatch" actions={<CloudLink href="/projects" className="ref">All projects</CloudLink>}>
+        {!guest && <div className="cloud-bar"><Modes label="Queue" choices={[["standard","General"],["measurements","Measurements"]]} value={queueType} onSelect={select}/></div>}
         {!guest && !backlog.data ? <Loading error={backlog.error} retry={backlog.mutate} /> :
           pool.length ? <div className="cloud-table"><table><thead><tr><th>Project</th><th>{guest ? "Tasks" : "Roles"}</th><th>Updated</th></tr></thead>
             <tbody>{pool.map((p) => <tr key={p.id}>
@@ -60,6 +62,9 @@ function Fleet({ data }: { data: Overview }) {
       <p>Set a role and instructions for each task. Workers claim one lease at a time and return a result before the lease expires.</p>
       <Jump href="/systems?design=1">Build from goal</Jump>
       {!guest && <Jump href="/settings/agents">Connect through Admetos MCP</Jump>}
+      <h2>Measurement requests</h2>
+      <p>Observers retrieve trial records. Fabric1 checks the reading against the model and selects the next task.</p>
+      <Jump href="/studio?example=cooling&view=decisions">Plan measurements</Jump>
       <h2>Approval boundaries</h2>
       <p>People publish versions and resolve uncertain actions. Leaving an approval pending holds its dependent tasks.</p>
       <Jump href={guest ? "/projects" : "/approvals"}>Review work</Jump>

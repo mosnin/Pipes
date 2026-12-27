@@ -3,7 +3,7 @@ export type Net = (request: Request) => Promise<Response>;
 export type Binding = { fetch: Net };
 export type Env = {
   DISPATCH_SECRET?: string; FABRIC_MCP_URL?: string; FABRIC_WORKER_TOKEN?: string; FABRIC_MANDATE_ID?: string; FLEET_ROLE?: string;
-  ALLOW_AUTONOMOUS_READS?: string; MAX_PARALLEL?: string; MAX_TASK_MICROS?: string; PERFORMER?: Binding; CREDENTIALS?: Binding;
+  ALLOW_AUTONOMOUS_READS?: string; MAX_PARALLEL?: string; MAX_TASK_MICROS?: string; PERFORMER?: Binding; OBSERVATIONS?: Binding; CREDENTIALS?: Binding;
   OPENAI_API_KEY?: string; OPENAI_MODEL?: string; INPUT_MICROS_PER_MILLION?: string; OUTPUT_MICROS_PER_MILLION?: string;
   MAX_INPUT_BYTES?: string; MAX_OUTPUT_TOKENS?: string;
 };
@@ -23,7 +23,7 @@ export function bounded(raw: string | undefined, fallback: number, min: number, 
   return n;
 }
 
-export async function readJson(input: Response | Request, max: number): Promise<Data> {
+export async function readJson(input: Response | Request, max: number, parse:(raw:string)=>unknown=JSON.parse): Promise<Data> {
   if (!input.body) throw new Stop("empty_message", 400);
   if (Number(input.headers.get("content-length") ?? 0) > max) throw new Stop("message_too_large", 413);
   const reader = input.body.getReader();
@@ -41,7 +41,7 @@ export async function readJson(input: Response | Request, max: number): Promise<
       }
       raw += decoder.decode(value, { stream: true });
     }
-    const result = JSON.parse(raw + decoder.decode());
+    const result = parse(raw + decoder.decode());
     if (object(result)) return result;
   } catch (e) {
     if (e instanceof Stop) throw e;

@@ -17,7 +17,8 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
   const children = dependents(plan);
   const priorities = rankTasks(plan);
   const index = new Map(plan.tasks.map((task, i) => [task.id, i]));
-  const order = (a: Task, b: Task) => Number(!!b.rule) - Number(!!a.rule) || priorities.get(b.id)! - priorities.get(a.id)! || index.get(a.id)! - index.get(b.id)!;
+  const local = (task:Task) => task.kind === "rule" || task.kind === "merge";
+  const order = (a: Task, b: Task) => Number(local(b)) - Number(local(a)) || priorities.get(b.id)! - priorities.get(a.id)! || index.get(a.id)! - index.get(b.id)!;
   type Active = { task: Task; end: number; failed: boolean };
 
   return (settings: Settings, input: Scenario, selectedPath?: number): Trial => {
@@ -38,8 +39,8 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
     while (ready.length || active.length) {
       while (ready.length && active.length < policy.parallelism) {
         const task = ready.shift()!;
-        if (task.rule) {
-          // A local comparison is resolved in this transaction. Path selection forces
+        if (local(task)) {
+          // Rules and merges resolve in this transaction. Path selection forces
           // each possible outcome. Answer tests evaluate the actual input contract.
           active.push({ task, end: elapsedMs, failed: false });
           continue;

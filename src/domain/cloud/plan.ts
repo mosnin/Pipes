@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { measurementRoutes, measurementSchema } from "./measurement";
 import { ruleIssue, ruleSchema } from "./rule";
 import { pathsOf } from "./paths";
 import { RunError } from "@/domain/runs/engine";
@@ -12,8 +13,9 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const taskSchema = z.strictObject({
   id: key,
   title: text(120),
-  kind: z.enum(["agent", "workflow", "approval", "rule"]).default("agent"),
+  kind: z.enum(["agent", "workflow", "approval", "rule", "merge"]).default("agent"),
   rule: ruleSchema.optional(),
+  measurement: measurementSchema.optional(),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
@@ -92,6 +94,19 @@ export function planOf(raw: unknown): Plan {
       if (issue) invalid(issue);
       Object.assign(task, { role: "Fabric1", costMicros: 0, failureRate: 0, durationMs: 1 });
     } else if (task.rule) invalid("Choose the rule performer for a field comparison.");
+    if(task.kind==="merge") {
+      if(!task.merge || task.merge.length!==task.needs.length || task.waitOnly?.length ||
+         task.when || task.routes || task.skills.length || task.effect!=="read")
+        invalid("A result merge needs only its mutually exclusive inputs, all shared as results.");
+      Object.assign(task,{role:"Fabric1",costMicros:0,failureRate:0,durationMs:1});
+    }
+    if(task.measurement) {
+      if(task.kind!=="agent" || task.effect!=="read" || task.voteLimit!==undefined || !task.routes)
+        invalid("A measurement requires a single read-only agent and computed routes.");
+      const routes=measurementRoutes(task.measurement);
+      if(routes.length!==task.routes!.length || routes.some((s,i)=>s!==task.routes![i]))
+        invalid("Use the model groups computed from the measurement bands.");
+    }
     if (task.voteLimit && !task.routes) invalid("Use voting only on a read-only decision.");
     if (task.kind === "approval" && task.effect !== "read") invalid("Approval tasks record a decision only.");
     if (new Set(task.needs).size !== task.needs.length) invalid(`Duplicate dependency at ${task.id}.`);

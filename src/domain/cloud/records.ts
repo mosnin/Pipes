@@ -1,3 +1,4 @@
+import { canonicalJson } from "@/domain/runs/version";
 import { instanceOf,shape,type Hierarchy } from "./hierarchy";
 import { testable } from "./benchmark";
 import type { ThresholdOrigin } from "./threshold-study";
@@ -6,23 +7,37 @@ import type { ReplayOrigin } from "./learning";
 import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
+import { observationRequest, ticketFor } from "./measurement";
 import { status, type Project, type Change } from "./runtime";
 
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
   hierarchy?:Hierarchy;
+  measuring?:import("./measurement-plan").MeasurementOrigin;
+  measurementSpec?:import("@/domain/studio/decision/simulate").Decision;
   reviewing?: import("./study-review").ReviewOrigin;
   id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "testing" | "published" | "retired"; rev: number;
   testing?: import("./testing").TestWindow;
   createdAt: number; createdBy: string; reviewedAt?: number; reviewedBy?: string; evaluationId?: string;
 };
+// Carry the authoritative study through policy, priority and estimate edits.
+// The procedure, including its input sharing, routing and review, must match.
+export function retainedMeasurement(previous:Version|null,plan:Plan) {
+  if(!previous?.measuring || !previous.measurementSpec)return {};
+  const procedure=(p:Plan)=>canonicalJson([p.goal,p.tasks.map(({
+    durationMs:_duration,costMicros:_charge,failureRate:_risk,priorityMs:_priority,...task
+  })=>task)]);
+  return procedure(previous.plan)===procedure(plan)?
+    {measuring:previous.measuring,measurementSpec:previous.measurementSpec}:{};
+}
+
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy"> & { structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
+export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy" | "measurementSpec"> & { structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
 export type ReportInfo = Omit<Report, "report"> & { heldPaths?: number; trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
-  const { plan, study: _screening, hierarchy, ...fields } = v;
+  const { plan, study: _screening, hierarchy, measurementSpec:_spec, ...fields } = v;
   return { ...fields, ...(hierarchy ? {structure:shape(hierarchy)}:{}), testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
 }
 export function reportInfo(r: Report): ReportInfo {
@@ -46,7 +61,8 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
   return { taskId, ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
-    ...(task.routes ? { routes: task.routes } : {}),
+    ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
+    ...(!task.measurement && task.routes?{routes:task.routes}:{}),
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
     goal: plan.goal, input: p.input, inputs };

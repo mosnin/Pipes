@@ -1,7 +1,7 @@
 import type { Task } from "./plan";
 
 /** A path contains only active tasks. Joins wait for the selected branch. */
-export type Station = { kind: Exclude<Task["kind"], "rule"> | "external"; role: string };
+export type Station = { kind: Exclude<Task["kind"], "rule"|"merge"> | "external"; role: string };
 export type Step = {
   station: number; rank: number; order: number; duration: number; after: number; children: number[];
 };

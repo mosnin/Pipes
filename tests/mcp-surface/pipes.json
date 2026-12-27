@@ -226,6 +226,11 @@
     },
     {
       "arguments": [],
+      "description": "Turn a measurement policy into a team project. Retrieve independent trial evidence, report once and return the reviewed finding.",
+      "name": "collect-measurements"
+    },
+    {
+      "arguments": [],
       "description": "Turn a saved simulation study into a reproducible team review with independent checks and a final human decision.",
       "name": "commission-review"
     },
@@ -864,7 +869,7 @@
       "name": "design_system"
     },
     {
-      "description": "Give name and goal with steps, tasks, source or wiring. Or pass experiment alone to replay it and draft a human-gated review.",
+      "description": "Give name and goal with steps, tasks, source or wiring. Pass experiment or measurements alone to generate a reviewed procedure.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -893,6 +898,14 @@
           },
           "includeText": {
             "type": "boolean"
+          },
+          "measurements": {
+            "additionalProperties": {},
+            "description": "{source,expected,spec?,study?} from plan_measurements",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "name": {
             "maxLength": 100,
@@ -2183,7 +2196,7 @@
       "name": "plan_measurements"
     },
     {
-      "description": "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",
+      "description": "Oldest ready projects by role and due syncs. Match readOnly and measurement on claim. Trial records require measurement=true.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2191,6 +2204,9 @@
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
+          },
+          "measurement": {
+            "type": "boolean"
           },
           "readOnly": {
             "type": "boolean"
@@ -2778,7 +2794,7 @@
       "name": "validate_workflow"
     },
     {
-      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route on success if work.routes is present.",
+      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route only for work.routes. For work.measurement return the reading per collect-measurements.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2801,6 +2817,9 @@
             "maximum": 900,
             "minimum": 15,
             "type": "integer"
+          },
+          "measurement": {
+            "type": "boolean"
           },
           "op": {
             "enum": [

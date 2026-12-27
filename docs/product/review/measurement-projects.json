@@ -1,0 +1,41 @@
+{
+  "model": "cd454a00f53ccf4562a8c7e4140613b0e5de771abaa926c75505f3d14e299ae3",
+  "compiled": "9a9f51c99d26a76787bdbf7b116e9664fc6bc6b51075059af475795403494b1a",
+  "scope": "Deterministic in-process examples. Simulated evidence, leases, decisions, charges and clocks. No network or hardware.",
+  "coverage": {
+    "checks": 72,
+    "reviews": 44,
+    "outside": 21,
+    "accepted": 104,
+    "maxCredits": 3,
+    "paths": 8,
+    "history": "b0675f31391ff344d833091ff504ae263cc6eb8560e7d2eded8b04d661532067"
+  },
+  "nested": {
+    "seed": 173831,
+    "projects": 4096,
+    "readings": 7779,
+    "retries": 1240,
+    "stale": 1240,
+    "disagreements": 0,
+    "accepted": 3530,
+    "denied": 566,
+    "waitOnly": 1752,
+    "forwarded": 1778,
+    "microdollars": 20698750,
+    "credits": 11462,
+    "maxCredits": 3,
+    "models": [
+      987,
+      1003,
+      1126,
+      980
+    ]
+  },
+  "systemsPro": {
+    "pin": "2a43ecd143eb8410d6435496d3a6e59139937e8f",
+    "checks": 288,
+    "passed": 180,
+    "expectedHolds": 108
+  }
+}

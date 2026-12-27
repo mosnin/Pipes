@@ -1,6 +1,6 @@
 ---
 name: plan-measurements
-version: 1.0.0
+version: 1.1.0
 description: Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.
 triggers:
   - choose a measurement
@@ -30,6 +30,8 @@ Call `plan_measurements` with `{"source":"cooling"}` to try the sample. The resu
 3. To start from a stored calibration, pass the matching `study` ID alongside `source` and omit `spec.worlds`. Replay must match. All sets admitted by the design data enter the plan. Reserve independent validation data. Do not discard inconvenient alternatives.
 4. Keep `plan` from the first result. Repeat the same request with `expected` set to that digest and `readings` set to the entire ordered list of [test index, value] pairs. Indices start at zero. Each test must use a separate, independently reset trial under the stated settings. Keep synthetic results separate. Never invent a reading. Record provenance outside the tool.
 5. Use `view:"next"` by default. Request `branches` for the next test, `table` for intervals and valid action indices per model, `conflict` for an irreducible obstruction, or `information` for an Information Pro intersection check on the current models. Brackets include endpoints. Do not round inputs.
+
+To turn the full policy into reusable project work, keep the digest and use collect-measurements. Only a saved source can be dispatched. Synthetic readings stay out of new projects.
 
 ## Stop conditions
 

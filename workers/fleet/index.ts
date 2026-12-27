@@ -61,7 +61,7 @@ async function dispatch(env: Env, send: Net, call: Call, project: string, key: s
   const slots = Array.from({ length: n }, async (_, slot) => {
     const id = "cf:" + key + ":" + slot;
     try {
-      const claim = await call("work_project", { project, key: id + ":claim", op: "claim", role, leaseSeconds: 180, readOnly: true });
+      const claim = await call("work_project", { project, key: id + ":claim", op: "claim", role, leaseSeconds: 180, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}) });
       if (claim.projectId !== project) throw new Stop("invalid_claim");
       if (claim.replayed === true) return { status: "duplicate" };
       if (claim.state !== "running" || !claim.work) return { status: "idle" };
@@ -71,7 +71,7 @@ async function dispatch(env: Env, send: Net, call: Call, project: string, key: s
       const execution = project + "." + taskId + "." + attempt;
       let receipt: Receipt;
       try {
-        const skills = await Promise.all([...new Set(work.skills)].map(load));
+        const skills = work.measurement || env.OBSERVATIONS ? [] : await Promise.all([...new Set(work.skills)].map(load));
         receipt = await perform(env, send, work, skills, execution);
       } catch {
         receipt = { success: false, costMicros: 0, result: "Could not load required procedures. Check skill names and grants." };
@@ -79,6 +79,9 @@ async function dispatch(env: Env, send: Net, call: Call, project: string, key: s
       const info = { taskId, attempt, costMicros: receipt.costMicros };
       try {
         const ack = await report(call, { project, key: id + ":report", op: "report", taskId, attempt, ...receipt });
+        if(work.measurement && receipt.success && ack.projectId===project && ack.state==="failed" &&
+            object(ack.change) && ack.change.taskId===taskId && ack.change.attempt===attempt && ack.change.type==="failed")
+          return {...info,status:"outside"};
         if (ack.projectId !== project || !object(ack.change) || ack.change.taskId !== taskId || ack.change.attempt !== attempt ||
           !(receipt.success ? ack.change.type === "completed" || (work.voteLimit &&
             (ack.change.type === "vote_recorded" || ack.change.type === "no_majority")) : ack.change.type === "failed")) {
@@ -120,7 +123,7 @@ export async function handle(request: Request, env: Env, send: Net = (req) => fe
     const { role, parallel } = config(env);
     if (route === "GET /v1/queue") {
       const call = await connect(env, send);
-      const queue = await call("project_queue", { role, readOnly: true, limit: 12 });
+      const queue = await call("project_queue", { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: 12 });
       if (!Array.isArray(queue.ready) || !Array.isArray(queue.due)) throw new Stop("invalid_queue");
       const ready = queue.ready.filter(object).map((r) => r.id).filter(isProject);
       return response({ ready, due: queue.due.filter(isProject), more: queue.more === true });
@@ -152,7 +155,7 @@ export async function tick(timestamp: number, env: Env, send: Net = (req) => fet
   if (!integer(timestamp, 1, Number.MAX_SAFE_INTEGER)) throw new Stop("invalid_time");
   const { role, parallel } = config(env);
   const call = await connect(env, send);
-  const find = () => call("project_queue", { role, readOnly: true, limit: Math.max(parallel, 2) });
+  const find = () => call("project_queue", { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: Math.max(parallel, 2) });
   let queue = await find();
   const due = Array.isArray(queue.due) ? queue.due.filter(isProject).slice(0, 2) : [];
   const key = "tick." + timestamp;
@@ -166,7 +169,7 @@ export async function tick(timestamp: number, env: Env, send: Net = (req) => fet
   const results = waves.flatMap((w) => w.items);
   const count = (state: string) => results.filter((r) => r.status === state).length;
   return { synced: due.length, projects: ready.length, slots: results.length, reported: count("reported"),
-    votes: count("vote_recorded"), splits: count("no_majority"),
+    votes: count("vote_recorded"), splits: count("no_majority"), ...(count("outside") ? {outside:count("outside")}:{}),
     unsuccessful: count("unsuccessful"), deferred: count("deferred"), pending: count("receipt_pending"),
     retryAfter: Math.max(0, ...waves.map((w) => w.delay)) };
 }

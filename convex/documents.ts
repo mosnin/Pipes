@@ -82,7 +82,7 @@ export const compareDecision = query({
 });
 
 export const findWork = query({
-  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), limit: v.number(), now: v.number() },
+  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), limit: v.number(), now: v.number() },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
     const n = Math.max(1, Math.min(Math.trunc(args.limit), 30));
@@ -90,11 +90,11 @@ export const findWork = query({
       const scope = q.eq("workspaceId", workspaceId).eq("selector", name);
       return due ? scope.lte("position", args.now) : scope;
     }).order("asc").take(n + 1);
-    const [ready, due] = await Promise.all([offers(selector(args.role, args.readOnly)), offers("due", true)]);
+    const [ready, due] = await Promise.all([offers(selector(args.role, args.readOnly, args.measurement)), offers("due", true)]);
     const rows = await Promise.all(ready.slice(0, n).map((item) => ctx.db.query("documents").withIndex("by_kind_doc",
       (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
     return { ready: rows.flatMap((row) => {
-      const item = row?.workspaceId === workspaceId && row.refId === "ready" && eligible(row.data, args.role, args.readOnly);
+      const item = row?.workspaceId === workspaceId && row.refId === "ready" && eligible(row.data, args.role, args.readOnly, args.measurement);
       return item ? [item] : [];
     }), due: due.slice(0, n).map((item) => item.projectId), more: ready.length > n || due.length > n };
   }

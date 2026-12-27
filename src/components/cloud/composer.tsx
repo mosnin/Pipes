@@ -72,7 +72,8 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample
         options={[
           { value: "agent", label: "Agent or teammate" },
           { value: "workflow", label: "Saved workflow", disabled: !workflows.length || !!task.routes },
-          { value: "approval", label: "Human approval", disabled: !!task.routes }
+          { value: "approval", label: "Human approval", disabled: !!task.routes },
+          { value:"merge", label:"Pass through one result", disabled:!task.merge || task.needs.length!==task.merge.length || !!task.waitOnly?.length || !!task.routes || !!task.when || !!task.skills.length }
         ]} />
     </InputGroup>}
     {task.kind === "workflow" && <InputGroup label="Workflow" description="Saving a version pins this workflow to its current graph.">
@@ -114,7 +115,8 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample
       </fieldset>
     </details>}
     <RouteEditor {...{ task, plan, patch, apply, sample }} />
-    {!task.rule && <details>
+    {task.kind==="merge" && <p>Fabric1 forwards the one completed alternative. No worker, additional cost or approval is added.</p>}
+    {!task.rule && task.kind!=="merge" && <details>
       <summary>Skills, cost and simulation assumptions</summary>
       <div className="cloud-form">
         <InputGroup label="Skills, separated by commas"><Input density="compact" key={task.id} defaultValue={task.skills.join(", ")}

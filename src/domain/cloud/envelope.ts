@@ -35,7 +35,7 @@ function limitsOf(plan:Plan,requested:unknown) {
 // local comparisons never create leases or charge the project ledger.
 function demand(t:Task,plan:Plan,basis:Basis):Demand {
   const human=t.kind==="approval";
-  const leases=t.kind==="rule" || human ? 0 :
+  const leases=t.kind==="rule" || t.kind==="merge" || human ? 0 :
     basis==="reserve" ? attemptsFor(t,plan.policy) : Math.ceil((t.voteLimit??1)/2);
   return {budgetMicros:t.costMicros*leases,leases,reviews:Number(human),actions:Number(t.effect==="external")};
 }

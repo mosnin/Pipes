@@ -93,6 +93,13 @@ it("finds a specialist beyond 500 unrelated offers and isolates roles, due work 
   expect(await queue(repos, other, 8000)).toEqual({ ready: [], due: [], more: false });
   expect((await queue(repos, owner, 6000, "Writer", 1)).more).toBe(true);
   expect((await queue(repos, owner, 6000, "Writer", 1, true)).ready).toEqual([]);
+  const observation=item(514,"Writer",true,8400);
+  await repos.documents.put({...observation,data:{...observation.data,roles:[],readRoles:[],measurementRoles:["Writer"]}});
+  expect((await queue(repos,owner,6000,"Writer",1,true,true)).ready).toMatchObject([{id:"test-514",roles:["Writer"]}]);
+  expect((await queue(repos,owner,6000,"Writer",1,true)).ready).toEqual([]);
+  expect((await queue(repos,other,6000,"Writer",1,true,true)).ready).toEqual([]);
+  await repos.documents.put({...observation,refId:"closed"});
+  expect((await queue(repos,owner,6000,undefined,1,true,true)).ready).toEqual([]);
   await repos.documents.put({ ...item(512, "Auditor", true, 7000), refId: "closed" });
   await repos.documents.remove(kind, "test-513");
   expect(await queue(repos, owner, 7000, "Auditor", 1, true)).toEqual({ ready: [], due: [], more: false });

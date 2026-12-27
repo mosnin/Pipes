@@ -1,6 +1,6 @@
 ---
 name: work-a-project
-version: 1.5.0
+version: 1.6.0
 description: Claim one task, renew ownership and report evidence once. Recover from interruptions and ambiguous external actions.
 triggers:
   - run a project
@@ -34,6 +34,8 @@ A project is running. Direct clients can add `?profile=worker` to the server URL
 5. If work.routes is present, include one of those exact labels as route in a successful report. Keep the supporting evidence in result. Omit route for other work and for failures. Skipped tasks require no action. Send report with project, taskId, attempt, success, result, actual costMicros and a fresh key. When measured, add usage with inputTokens, outputTokens and optional cachedTokens (part of inputTokens). Never estimate missing counts. Include safe evidence only. Never retry an uncertain external effect. Record uncertainty and wait for a person.
 
 6. With voteLimit, answer once per fresh lease. Never infer a vote from another task. A vote_recorded receipt is final for this attempt. Wait for new work. A no_majority receipt stops the project. Return it for review.
+
+7. For independent trial evidence, use the collect-measurements skill. Pass measurement=true on the queue and claim. Fabric1 determines the route from the reading.
 
 ## Done when
 

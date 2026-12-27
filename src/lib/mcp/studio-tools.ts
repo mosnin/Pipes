@@ -3,7 +3,7 @@ import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
 import { commissioning } from "@/domain/studio/decision/bench";
 import { decision, analyzeDecision, fromFit } from "@/domain/studio/decision/simulate";
 import { planSummary, planViews, position, readings } from "@/domain/studio/decision/review";
-import { canonicalJson, sha256Hex } from "@/domain/runs/version";
+import { planDigest } from "@/domain/cloud/measurement-plan";
 import { diagnose } from "@/domain/studio/resolution";
 import { compareSignals, fitFacts } from "@/domain/studio/calibration/profile";
 import { screening } from "@/domain/studio/pairs";
@@ -163,7 +163,7 @@ export const STUDIO_TOOLS: McpTool[] = [
         input={...spec,worlds:fromFit(stored.study)};
       }
       const data=analyzeDecision(decision(a,input));
-      const plan=await sha256Hex(canonicalJson(["fabric1.decision.v1",release,study??null,data.spec]));
+      const plan=await planDigest(release,data.spec,study);
       if(expected!==undefined && expected!==plan)return invalid("The decision setup changed. Recheck the source and measurements.");
       const state=position(data,parse(readings,history??[]));
       const answer=planSummary(data,state,view,index);

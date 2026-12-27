@@ -18,7 +18,7 @@ type Routes = [string, string];
 export function thresholdTarget(plan: Plan, output: string) {
   const task = plan.tasks.find((t) => t.id === output);
   if (task?.kind !== "agent" || task.needs.length || task.skills.length ||
-    task.effect !== "read" || task.routes?.length !== 2 || task.voteLimit) return;
+    task.measurement || task.effect !== "read" || task.routes?.length !== 2 || task.voteLimit) return;
   // Removing the agent also removes its explanation. No other task may read it.
   if (plan.tasks.some((t) => inputsFor(t).includes(output))) return;
   return task;

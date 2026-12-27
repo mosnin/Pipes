@@ -1,5 +1,8 @@
 "use client";
 
+import {measurementLayout} from "@/domain/cloud/measurement-layout";
+import {MeasurementRequest} from "./measurements";
+
 import type { Hierarchy } from "@/domain/cloud/hierarchy";
 import { EnvelopeCheck } from "./envelope";
 import { SystemLevels } from "./system-levels";
@@ -38,7 +41,7 @@ type Props = {
   onAdd?: () => void;
 };
 export function taskType(t: Task) {
-  return t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
+  return t.kind==="merge"?"Result merge":t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
 export function PlanGraph({ plan, selected, choose, project, hierarchy, version, limits, states, onAdd, probe }: Props) {
@@ -60,6 +63,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
   const rows = useMemo(() => levels(plan), [plan]);
   const maxWidth = Math.max(...rows.map((row) => row.length));
   const critical = Math.max(...rankTasks(plan).values());
+  const tree=useMemo(()=>measurementLayout(plan,Math.max(265,Math.floor(width))),[plan,width]);
   const narrow = width < 460;
   // A short fan-in fits on a phone when the independent checks stack on
   // the left. Keep longer paths vertical and preserve route labels.
@@ -67,16 +71,16 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
   const horizontal = folded || (rows.length * 200 <= width && maxWidth < 7 && rows.length >= 3);
   const compact = folded || (narrow && paths.length > 1 && maxWidth === 3);
   const lane = folded ? 21 : 48, inset = folded ? 10 : 20, spacing = folded ? 11 : 32;
-  const card = folded ? Math.max(102, Math.min(176, Math.floor((width - inset*2 + lane) / rows.length) - lane)) : compact ? Math.max(116, Math.floor((width - 40) / 3)) : horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
-    : narrow ? Math.min(174, Math.max(134, Math.floor((width - 36) / 2))) : 190;
+  const card = tree?.card ?? (folded ? Math.max(102, Math.min(176, Math.floor((width - inset*2 + lane) / rows.length) - lane)) : compact ? Math.max(116, Math.floor((width - 40) / 3)) : horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
+    : narrow ? Math.min(174, Math.max(134, Math.floor((width - 36) / 2))) : 190);
   const routed = paths.length > 1;
-  const height = folded ? 86 : compact ? 99 : routed ? 89 : 72;
+  const height = tree?.height ?? (folded ? 86 : compact ? 99 : routed ? 89 : 72);
   const gap = compact ? 8 : narrow ? 12 : 25;
-  const w = horizontal ? inset * 2 + rows.length * (card + lane) - lane : 24 + maxWidth * (card + gap) - gap;
-  const h = horizontal ? (folded ? 26 : 48) + maxWidth * (height + spacing) - spacing : 52 + rows.length * (height + 36) - 36;
+  const w = tree?.w ?? (horizontal ? inset * 2 + rows.length * (card + lane) - lane : 24 + maxWidth * (card + gap) - gap);
+  const h = tree?.h ?? (horizontal ? (folded ? 26 : 48) + maxWidth * (height + spacing) - spacing : 52 + rows.length * (height + 36) - 36);
   const fit = Math.min(1, Math.max(0.4, Math.floor(100 * width / w) / 100));
   const scale = zoom ?? (routed || folded ? fit : 1);
-  const positions = new Map(rows.flatMap((row, i) => row.map((task, k) => {
+  const positions = tree?.positions ?? new Map(rows.flatMap((row, i) => row.map((task, k) => {
     const shift = k - (row.length - 1) / 2;
     return [task.id, {
       x: horizontal ? inset + i * (card + lane) : (w - card) / 2 + shift * (card + gap),
@@ -84,6 +88,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
     }] as const;
   })));
   const draw = (source: string, target: string) => {
+    if(tree)return tree.edge(source,target);
     const a = positions.get(source)!;
     const b = positions.get(target)!;
     if (horizontal) {
@@ -128,9 +133,9 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
     {mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>
-          <div className="plan-layout" style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>
+          <div className="plan-layout" data-measurements={!!tree} style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>
             <svg viewBox={"0 0 " + w + " " + h} width={w} height={h} aria-hidden>
-              {plan.tasks.flatMap((task) => task.needs.map((id) => <path key={id + "." + task.id}
+              {plan.tasks.flatMap((task) => (tree && task.when ? [task.when.task] : task.needs).map((id) => <path key={id + "." + task.id}
                 data-inactive={skipped.has(id) || skipped.has(task.id)} data-conditional={task.when?.task === id}
                 className={id === selected || task.id === selected || (selection && !skipped.has(task.id) && !skipped.has(id)) ? "active" : undefined} d={draw(id, task.id)} />))}
             </svg>
@@ -140,7 +145,10 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
               const route = project?.work[task.id]?.route ?? decisions.get(task.id);
               const rule = task.rule ? shortRule(task.rule) : task.voteLimit ? (project ? (project.work[task.id]?.votes?.length ?? 0) + "/" + task.voteLimit + " votes"
                 : Math.ceil(task.voteLimit / 2) + " of " + task.voteLimit + " votes") : "";
-              const detail = task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
+              const detail = task.measurement ? (route?"Retained "+route.replaceAll("_",", M"):
+                (task.when?"If "+task.when.route.replaceAll("_",", M")+" · ":"")+task.measurement.at+" "+task.measurement.timeUnit+" · "+task.measurement.cost+(task.measurement.cost===1?" credit":" credits")) :
+                task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
+                task.when && tree ? "After " + plan.tasks.find(t=>t.id===task.when!.task)!.title.split(" · ")[0]+" · "+task.when.route.replaceAll("_",", M") :
                 task.when ? "If " + task.when.route : task.merge ? "Merge 1 of " + task.merge.length : "";
               return <SurfaceButton type="button" key={task.id} onClick={() => pick(task.id)} title={task.title + " / " + (task.needs.join(", ") || "Starts immediately")}
                 data-folded={folded} data-compact={compact} data-inactive={skipped.has(task.id)} aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
@@ -173,14 +181,17 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
 export function TaskDetail({ task }: { task: Task }) {
   return <div className="grid gap-3">
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
-    {task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
+    {task.measurement && <p>Use an independently reset trial with the specified settings. Supply a reading and its original evidence. Fabric1 determines the next task.</p>}
+    {!task.measurement && task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
     {task.rule && <p><small className="block">Read from {task.rule.source || "project input"}</small>{describeRule(task.rule, task.routes!)}</p>}
-    {task.routes && !task.rule && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
+    {task.kind==="merge" && <p>Pass through the result of the completed branch. This step needs no worker and grants no approval.</p>}
+    {task.measurement && <MeasurementRequest value={task.measurement}/>}
+    {task.routes && !task.measurement && !task.rule && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}
     {task.voteLimit && <p><small className="block">Decision rule</small>
       {Math.ceil(task.voteLimit / 2)} matching votes out of {task.voteLimit}. Stop if a majority becomes impossible.
       Each call can cost up to {cost(task.costMicros)}.</p>}
     {task.when && <p><small className="block">Run when</small>{task.when.task} chooses {task.when.route}</p>}
-    {task.merge && <p><small className="block">Use one active input</small>{task.merge.join(" / ")}</p>}
+    {task.merge && (task.kind==="merge"?<details><summary>{task.merge.length} possible inputs</summary><small>{task.merge.join(" / ")}</small></details>:<p><small className="block">Use one active input</small>{task.merge.join(" / ")}</p>)}
     {task.doneWhen && <p><small className="block">Acceptance criteria</small>{task.doneWhen}</p>}
     {task.skills.length > 0 && <p><small className="block">Skills</small>{task.skills.join(", ")}</p>}
   </div>;

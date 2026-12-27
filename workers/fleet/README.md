@@ -49,3 +49,7 @@ An assigned read-only task may carry `routes`, an array of two to eight approved
 See [routing and per-path evidence](../../docs/product/routing.md) for a complete example. If a deployment includes an earlier worker, update it before allowing routed plans into its queue.
 
 With [route voting](../../docs/product/voting.md), return exactly one decision per lease. The service can acknowledge a successful call with `vote_recorded` while it awaits more samples. A `no_majority` receipt ends the project. Never submit extra samples on the same attempt or turn a split into an automatic retry. One task can reach attempt eight with five votes and three allowed retries. Keep an independent per-call ceiling.
+
+## Dedicated observation fleet
+
+Use the [private trial reader](../observations/README.md) and `wrangler.observer.jsonc` for measurement projects. This fleet opts in on both the indexed queue and the lease. It sends only trial conditions and an attempt ticket to the private service. Ordinary workers cannot claim these tasks by matching a role alone. An `outside` receipt records evidence that matches no model and ends the project. Investigate before launching a new project.

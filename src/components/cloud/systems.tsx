@@ -10,6 +10,7 @@ import type { Objective } from "@/domain/cloud/evaluation";
 import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
+import { MeasurementSource } from "./measurements";
 import { ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
@@ -143,6 +144,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
+        {value.measuring && <MeasurementSource origin={value.measuring} plan={plan} spec={value.measurementSpec}/>}
         {value.reviewing && <ReviewSource origin={value.reviewing} />}
         {(value.voting || value.threshold) && <div className="cloud-bar">
           {value.threshold ? <span>Field rule · <code>{shortRule(value.threshold)}</code> on <code>{value.threshold.task}</code></span> :
@@ -189,7 +191,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
             <ProjectRules plan={plan} input={input} onExample={setInput} />
-            {guest && plan.tasks.some((t) => t.routes && !t.rule) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
+            {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>

@@ -151,3 +151,57 @@ it.skipIf(process.env.FABRIC1_LOAD !== "local")("routes once on an upstream resu
     expect(records).toHaveLength(2);
   }
 }, 45000);
+
+for(const adapter of ["convex","local"]){
+  it.skipIf(adapter==="local"&&process.env.FABRIC1_LOAD!=="local")("isolates observation queues and concurrent readers on "+adapter,async()=>{
+    const {repos,owner,other}=adapter==="local"?await localProvider():await convexWorld();
+    const {studioService}=await import("@/domain/studio/service");
+    const {checkDecision}=await import("@/domain/studio/decision/simulate");
+    const {assemble}=await import("@/domain/studio/assemble");
+    const {cooling}=await import("@/domain/studio/examples/cooling");
+    const {commissioning}=await import("@/domain/studio/decision/bench");
+    const {planDigest}=await import("@/domain/cloud/measurement-plan");
+    const {queue}=await import("@/domain/cloud/overview");
+    const runtime={repos,runs:createRunService(repos),now:Date.now};
+    const library=catalog(runtime);
+    const {id:source}=await studioService(repos).save(owner,cooling());
+    const expected=await planDigest(source,checkDecision(assemble(cooling()),commissioning()).spec);
+    const draft=await library.measurements(owner,{source,expected});
+    const report=await library.evaluateVersion(owner,draft.id,{trials:256,seed:137});
+    await library.review(owner,draft.id,"publish",report.id);
+    const jobs=projects(runtime);
+    const {id}=await jobs.start(owner,draft.id,"Synthetic records","observation");
+    const who=[];
+    for(let i=0;i<8;i++){
+      const capabilities=["runs:read","runs:write"];
+      const grant=await repos.agentTokens.create({workspaceId:owner.workspaceId,createdByUserId:owner.userId,
+        name:"Observer "+i,capabilities,tokenHash:"measurement-"+crypto.randomUUID(),tokenPreview:"sample"});
+      who.push({...owner,actorType:"agent" as const,actorId:grant.id,capabilities});
+    }
+    const ready=async()=>queue(repos,owner,Date.now(),"Observer",1,true,true);
+    expect((await queue(repos,other,Date.now(),"Observer",1,true,true)).ready).toEqual([]);
+    for(const [i,value] of [301.5,4.2].entries()){
+      expect((await queue(repos,owner,Date.now(),"Observer",1,true)).ready).toEqual([]);
+      expect((await ready()).ready).toMatchObject([{id,roles:["Observer"]}]);
+      const results=await Promise.all(who.map(async agent=>({
+        agent,work:(await jobs.execute(agent,id,{op:"claim",measurement:true,readOnly:true,role:"Observer"},"get-"+i)).work
+      })));
+      const granted=results.filter(r=>r.work);
+      expect(granted).toHaveLength(1);
+      expect((await ready()).ready).toEqual([]);
+      const {agent,work}=granted[0];
+      const {ticket,at,unit,timeUnit}=work!.measurement!;
+      const result=JSON.stringify({ticket,value,at,unit,timeUnit,trial:"t"+i,evidence:"r"+i});
+      const cmd={op:"report",taskId:work!.taskId,attempt:1,success:true,costMicros:19,result};
+      const receipts=await Promise.all([1,2,3].map(()=>jobs.execute(agent,id,cmd,"log-"+i)));
+      expect(receipts.filter(r=>!r.replayed)).toHaveLength(1);
+    }
+    expect((await ready()).ready).toEqual([]);
+    const info=(await jobs.detail(owner,id)).info;
+    expect(info).toMatchObject({spent:38,reviews:["review_2"],ready:[]});
+    await jobs.execute(owner,id,{op:"decide",taskId:"review_2",approve:true,result:"Confirmed."},"accept");
+    const stored=(await jobs.detail(owner,id)).project;
+    expect(stored.state).toBe("completed");
+    expect(stored.work.finding).toMatchObject({joinedFrom:"review_2",result:"Confirmed.",charged:0,attempt:0});
+  },60000);
+}

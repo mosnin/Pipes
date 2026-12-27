@@ -1,6 +1,6 @@
 ---
 name: compose-a-system
-version: 1.5.0
+version: 1.6.0
 description: Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.
 triggers:
   - coordinate workflows
@@ -48,6 +48,8 @@ For a Poggle or cross-workspace plan use the transfer-a-system skill.
 When a branch only needs the selected route, put the decision in both needs and waitOnly. This withholds its explanation. For a single-call entry agent with two routes and no skills, test-system-answers can compare a fixed list of integer thresholds and propose a field rule.
 
 On read-only agent decisions with routes, voteLimit 3 or 5 requires a strict majority. Budget for all votes plus shared retries. Each vote can repeat the same error. Inspect independent tests before publication.
+
+To expose one output from mutually exclusive exits add `{"id":"finding","title":"Finding","kind":"merge","needs":["a","b"],"merge":["a","b"]}`. Exactly one active result passes through. No lease or additional grant is created. External actions still require direct human approval.
 
 ## Done when
 

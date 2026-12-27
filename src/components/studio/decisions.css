@@ -81,3 +81,6 @@
 .dm .dm-aside :is(form,.dm-sim) > button {align-self:end;}
 .dm .dm-aside :is(form,.dm-sim) > :first-child {min-width:0;}
 .dm .dm-aside .st-list {gap:8px;}
+
+.dm .dm-handoff {border-bottom:1px solid var(--line-border);background:var(--surface-band);}
+.dm .dm-handoff p {max-width:78ch;}

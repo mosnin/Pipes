@@ -18,6 +18,7 @@ export function RouteEditor({ task, plan, patch, apply, sample }: {
   const options = needs.flatMap((t) => (t.routes ?? []).map((r) => ({ value: t.id + "." + r, label: t.title + " / " + r })));
   const read = (task.kind === "agent" || task.kind === "rule") && task.effect === "read";
   const hasRouting = plan.tasks.some((t) => t.routes);
+  if(task.measurement)return <p>Fabric1 computes the route from the reading. To change the test, create a new measurement plan in Studio.</p>;
   if (!read && !options.length && !(hasRouting && needs.length > 1) && !task.routes) return null;
   const update = () => {
     try {

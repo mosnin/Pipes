@@ -194,7 +194,7 @@ export function projects(runtime: Runtime) {
         ? await repos.documents.recent<ProjectEvent>(EVENT_KIND, ctx.workspaceId, 100, id)
         : await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
         .filter((row) => row.workspaceId === ctx.workspaceId).map((r) => r.data).sort((a, b) => b.rev - a.rev).slice(0, 100) : [];
-      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), ...(version.reviewing && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? { reviewing:version.reviewing } : {}), events };
+      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), ...(version.measuring && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? {measuring:version.measuring}:{}), ...(version.reviewing && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? { reviewing:version.reviewing } : {}), events };
     }
   };
 }

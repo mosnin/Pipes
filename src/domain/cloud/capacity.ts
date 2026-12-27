@@ -28,7 +28,7 @@ export type CapacitySpec = z.input<typeof capacitySchema>;
 type Inputs = z.output<typeof capacitySchema>;
 const key = ({ kind, role }: Station) => kind + "/" + role;
 function station(t: Task): Station | undefined {
-  if (t.kind === "rule") return;
+  if (t.kind === "rule" || t.kind === "merge") return;
   return { kind: t.effect === "external" ? "external" : t.kind, role: t.role };
 }
 

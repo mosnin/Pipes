@@ -1,3 +1,4 @@
+import { dispatchPlan, dispatchSpec } from "@/domain/cloud/measurement-plan";
 import { prepareReview } from "@/domain/cloud/study-review";
 import type { Session } from "@/components/studio/library";
 import { canonicalJson } from "@/domain/runs/version";
@@ -19,7 +20,7 @@ import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
-import { projectInfo, versionInfo, reportInfo, response, type Report, type Version } from "@/domain/cloud/records";
+import { projectInfo, versionInfo, reportInfo, response, retainedMeasurement, type Report, type Version } from "@/domain/cloud/records";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
   type Change, type Project, type Identity } from "@/domain/cloud/runtime";
 import { sampleSystemId } from "@/lib/convex/mockData";
@@ -54,7 +55,7 @@ const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-
 
 /** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
 export type Seed = "support" | "research" | "empty";
-export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow(), studio?: Pick<Session, "study" | "catalog" | "check">) {
+export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow(), studio?: Pick<Session, "study" | "catalog" | "check"> & Partial<Pick<Session,"find">>) {
   const runs = new Map<string, Simulation>();
   const suites = new Map<string, Benchmark>();
   const classifiers = new Map<string, (input: string) => string>();
@@ -81,7 +82,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
       if (task.workflowId) pins[task.workflowId] = inherited?.[task.workflowId] ?? workflow.pin();
     }
-    const v: Version = { plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
+    const v: Version = { ...retainedMeasurement(parent?version(parent):null,plan),plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
     versions.set(v.id, v);
     return v;
   }
@@ -166,8 +167,19 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const task = plan.tasks.find((t) => info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
       if (!task || info.active >= plan.policy.parallelism) break;
       const agent: Identity = { type: "agent", id: "sample-" + task.role };
-      const job = execute(id, { op: "claim", taskId: task.id }, agent);
+      const job = execute(id, { op: "claim", taskId: task.id, ...(task.measurement?{measurement:true}:{}) }, agent);
       if (!job.work) continue;
+      if(task.measurement && job.work.measurement) {
+        // Synthetic observation from the first surviving model only. This
+        // sample action never reads evidence or contacts an instrument.
+        const {ticket,unit,timeUnit,at}=job.work.measurement;
+        const [,low,high]=task.measurement.bands[0];
+        const trial="sample_"+task.id+"_"+job.work.attempt;
+        const result=JSON.stringify({ticket,at,unit,timeUnit,trial,evidence:"sim_"+trial,value:low+(high-low)/2});
+        execute(id,{op:"report",taskId:task.id,attempt:job.work.attempt,result,
+          success:true,costMicros:Math.floor(task.costMicros*.6)},agent);
+        continue;
+      }
       // Demonstration only. Never infer an outcome from the held-back answer.
       const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
       const sample = p.trial && !task.voteLimit ? assignment(lookup(suites, p.trial.benchmark).info, p.trial.slot).repetition : job.work.attempt;
@@ -338,6 +350,22 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     switch (body.action) {
       case "register": return register(body.spec);
       case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
+      case "measurements": {
+        const input=dispatchSpec.parse(body.request);
+        const release=studio?.find?.(input.source);
+        if(!studio || !release)throw new Error("Save this system in this workspace first.");
+        const study=input.study?studio.study(input.study):undefined;
+        if(input.study && (!study || (await studio.check(input.study)).status!=="matched"))
+          throw new Error("The calibration does not reproduce.");
+        const {plan,measuring,measurementSpec}=await dispatchPlan(release,input,body.policy,study);
+        const repeat=Array.from(versions.values()).find(v=>!v.parent && v.measuring &&
+          canonicalJson([v.measuring,v.plan])===canonicalJson([measuring,plan]));
+        if(repeat)return repeat;
+        const next=draft(plan);
+        next.measuring=measuring;
+        next.measurementSpec=measurementSpec;
+        return next;
+      }
       case "commission": {
         const record = studio?.study(body.experiment);
         if (!record || !studio) throw new Error("Save the experiment in this workspace first.");
@@ -456,7 +484,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (q.has("project")) {
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;
-        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
+        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, measuring:version(p.version).measuring, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
       }
       return snapshot();
     },

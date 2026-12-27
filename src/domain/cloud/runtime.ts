@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
+import { classifyMeasurement, ticketFor } from "./measurement";
 import { decide } from "./rule";
 import { tally } from "./majority";
 import { failureLimit, CLOUD_LIMITS, rankTasks, type Plan, type Task } from "./plan";
@@ -25,6 +26,9 @@ export function combineMeters(...meters: (Meter | undefined)[]): Meter {
 
 export type WorkState = {
   ruleError?: string;
+  joinedFrom?:string;
+  trial?:string;
+  evidence?:string;
   votes?: string[];
   route?: string;
   usage?: Meter;
@@ -68,7 +72,7 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
 const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("claim"), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("claim"), measurement:z.boolean().optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
   z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
@@ -94,7 +98,7 @@ export function startProject(input: { id: string; version: string; input: string
 }
 
 const terminal = (project: Project) => ["completed", "canceled", "failed"].includes(project.state);
-export const isReady = (p: Project, t: Task) => t.kind !== "rule" && p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
+export const isReady = (p: Project, t: Task) => t.kind !== "rule" && t.kind !== "merge" && p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
 export function capacity(p: Project, plan: Plan) {
   let spent = 0;
   let reserved = 0;
@@ -186,6 +190,15 @@ export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.upda
     if (state === "skipped") {
       step.phase = "skipped";
       changes?.push({ type: "skipped", taskId: task.id });
+    } else if (task.kind==="merge" && state==="ready" && p.state==="running") {
+      // gate() already proved that exactly one shared alternative completed.
+      // Preserve only its result. Never grant an approval or create a lease.
+      const source=task.merge!.find(id=>p.work[id].phase==="done")!;
+      step.phase="done";
+      step.finishedAt=at;
+      step.joinedFrom=source;
+      step.result=p.work[source].result??"";
+      changes?.push({type:"merged",taskId:task.id});
     } else if (task.rule && state === "ready" && p.state === "running") {
       const source = task.rule.source ? p.work[task.rule.source]?.result : p.input;
       const decision = decide(task.rule, source);
@@ -259,7 +272,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     if (totals.active >= plan.policy.parallelism) return { type: "busy" };
     const rank = rankTasks(plan);
     const task = plan.tasks
-      .filter((t) => t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .filter((t) => !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
     if (!task) return { type: "idle" };
     const item = p.work[task.id];
@@ -307,11 +320,32 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   }
   if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
   if (cmd.costMicros > task.costMicros) conflict("The reported cost exceeds the reserved task budget.");
-  if (task.routes && cmd.success) {
+  // A worker supplies a measurement and its provenance. Only the server
+  // classifies it. Rejected reports leave the lease and cost untouched.
+  if(task.measurement && cmd.route!==undefined) conflict("Fabric1 derives the route from the reported reading.");
+  const measured=task.measurement && cmd.success?
+    classifyMeasurement(task.measurement,ticketFor(p.id,task.id,item.attempt),cmd.result,Object.values(p.work)):undefined;
+  if (task.routes && !task.measurement && cmd.success) {
     if (!cmd.route || !task.routes.includes(cmd.route)) conflict("Choose one of this task’s declared routes.");
   } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
   const metering = cmd.usage ? { usage: cmd.usage } : {};
   if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
+  if(measured) {
+    item.trial=measured.record.trial;
+    item.evidence=measured.record.evidence;
+    if(!measured.route){
+      // A well-formed but unexplained reading is evidence. Record its cost
+      // and stop here, even when the plan still has automatic retries.
+      item.charged+=cmd.costMicros;
+      item.phase="failed";
+      item.result=JSON.stringify(measured.record);
+      item.finishedAt=at;
+      delete item.until;
+      stop(p,"failed","No model explains the reading for "+task.title+". Review the trial and assumptions.");
+      return {type:"failed",taskId:task.id,attempt:item.attempt,costMicros:cmd.costMicros,...metering};
+    }
+    item.route=measured.route;
+  }
   if (cmd.success && cmd.route) {
     if (task.voteLimit) {
       (item.votes ??= []).push(cmd.route);
@@ -337,6 +371,6 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     delete item.until;
     return { type: "held", taskId: task.id, attempt: item.attempt, ...metering };
   }
-  settle(p, task, plan, at, cmd.success, cmd.result, cmd.costMicros);
+  settle(p, task, plan, at, cmd.success, measured?JSON.stringify(measured.record):cmd.result, cmd.costMicros);
   return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
 }

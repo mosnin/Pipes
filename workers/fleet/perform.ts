@@ -1,3 +1,5 @@
+import {checkedJson} from "../../src/domain/cloud/rule";
+import {requestSchema,verifyObservation} from "../../src/domain/cloud/measurement";
 import { bounded, bytes, integer, object, readJson, Stop, type Data, type Env, type Net } from "./transport";
 
 export type Packet = Data & {
@@ -23,7 +25,9 @@ function providerConfig(env: Env) {
 
 export function config(env: Env) {
   if (!env.FLEET_ROLE?.trim() || env.FLEET_ROLE.length > 48) throw new Stop("invalid_role", 503);
-  if (!env.PERFORMER) providerConfig(env);
+  if(env.OBSERVATIONS) {
+    if(env.PERFORMER || env.OPENAI_API_KEY || env.OPENAI_MODEL || env.FLEET_ROLE.trim()!=="Observer")throw new Stop("separate_observation_worker",503);
+  } else if (!env.PERFORMER) providerConfig(env);
   return {
     role: env.FLEET_ROLE.trim(),
     parallel: bounded(env.MAX_PARALLEL, 2, 1, 6),
@@ -43,6 +47,29 @@ function looksSensitive(value: string) {
 
 export async function perform(env: Env, send: Net, work: Packet, procedures: Data[], executionId: string): Promise<Receipt> {
   const limits = config(env);
+  if(work.measurement!==undefined || env.OBSERVATIONS) {
+    // This request can only reach the private evidence service. There is
+    // no model fallback, no project input and no task-supplied destination.
+    const source=env.OBSERVATIONS;
+    const parsed=requestSchema.safeParse(work.measurement);
+    const timeout=Math.min(15000,work.until-Date.now()-30000);
+    if(!source || !parsed.success || parsed.data.ticket!==executionId || work.routes || work.voteLimit ||
+       work.role!=="Observer" || timeout<1000 || bytes(JSON.stringify(parsed.data))>limits.maxBytes)
+      return refused("A matching request and dedicated evidence service are required.");
+    try {
+      const result=await source.fetch(new Request("https://evidence.internal/v1/read",{
+        method:"POST",redirect:"error",signal:AbortSignal.timeout(timeout),headers:{"content-type":"application/json"},
+        body:JSON.stringify(parsed.data)
+      }));
+      if(result.ok) {
+        const item=await readJson(result,4096,checkedJson);
+        const reading=verifyObservation(parsed.data,executionId,JSON.stringify(item));
+        if(reading.evidence.startsWith("r2.")&&!looksSensitive(JSON.stringify(reading)))
+          return {success:true,costMicros:0,result:JSON.stringify(reading)};
+      }
+    }catch{ /* Only a verified observation may leave this binding. */ }
+    return refused("No matching verified record. Review the trial and settings.");
+  }
   const cap = Math.min(limits.cap, work.costLimitMicros);
   // A reused component needs its local identity, never the surrounding
   // version record, service IDs, or any sibling's results.
