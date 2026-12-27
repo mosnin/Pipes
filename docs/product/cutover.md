@@ -2,6 +2,12 @@
 
 Use this procedure only with a verified installation and a change owner. Record both the prior workspace owner's approval and the destination organization owner's approval in a protected change ticket. Retain approvals, access review, backup evidence, build SHA and test outcomes there. Keep session cookies, secrets and customer data out of tickets, analytics and public examples.
 
+## Check the server package
+
+After `npm run build`, run `npm run -s check:package` in the same checkout. This reads the production server route manifests, counts shared files once and checks that every route using the skills catalog can load it. It also requires the client and guide in the agent kit route. Unrelated local files, missing manifests and missing dependencies fail the check. Compare the file counts after framework and layout changes. The byte count measures the union of traced dependencies and excludes the function entry points, platform overhead and transfer compression.
+
+Keep the mock file store local. Its database is created at runtime and excluded from packaging. The deployment still needs the identity, data, event and recovery checks below. A clean package gives no evidence of those services.
+
 ## Check the installation
 
 Use a trusted process with the intended server environment already loaded. Run `npm ci`, then choose the scope. These commands do not edit an installation.

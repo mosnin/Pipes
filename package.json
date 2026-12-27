@@ -13,6 +13,7 @@
     "typecheck": "node scripts/sync-jiggicons.mjs && tsc --noEmit",
     "test": "node scripts/sync-jiggicons.mjs && vitest run",
     "test:e2e": "playwright test",
+    "check:package": "node scripts/check-package.mjs",
     "check:deployment": "node scripts/check-deployment.mjs",
     "mcp:check": "MCP_CHECK_VERBOSE=1 vitest run tests/unit/mcp-check.test.ts",
     "icons": "node scripts/sync-jiggicons.mjs"

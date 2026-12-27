@@ -16,7 +16,8 @@ import type { AgentBlockRow, SessionRow } from "@/lib/admetos/core";
 import type { OutboxRow } from "@/lib/admetos/outbox";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
-/** The local file-backed store. Tests point PIPES_MOCK_DB_FILE at a throwaway file. */
+/** This local store creates its data at runtime. A deployment must never
+ * bundle the developer's database or follow a machine-specific test path. */
 const dbFile = () => process.env.PIPES_MOCK_DB_FILE || path.join(process.cwd(), ".pipes-db.json");
 
 type Membership = {
@@ -236,12 +237,12 @@ function seed(): DbShape {
 }
 
 function readDb(): DbShape {
-  if (!fs.existsSync(dbFile())) {
+  if (!fs.existsSync(/* turbopackIgnore: true */ dbFile())) {
     const initial = seed();
     fs.writeFileSync(dbFile(), JSON.stringify(initial, null, 2));
     return initial;
   }
-  const parsed = JSON.parse(fs.readFileSync(dbFile(), "utf8")) as Partial<DbShape>;
+  const parsed = JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ dbFile(), "utf8")) as Partial<DbShape>;
   return {
     ...(seed() as DbShape),
     ...parsed,

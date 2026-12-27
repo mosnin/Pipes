@@ -59,9 +59,17 @@ export function listSkills(dir = SKILLS_DIR): Skill[] {
   // Skills are files outside the module graph. Read changes on the next development request.
   const cacheable = dir === SKILLS_DIR && process.env.NODE_ENV !== "development";
   if (cache && cacheable) return cache;
-  const names = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  // Keep the shipped directory statically visible to the server tracer.
+  // Alternate paths belong to the caller (e.g. a temporary test fixture).
+  const entries = dir === SKILLS_DIR
+    ? readdirSync(SKILLS_DIR, { withFileTypes: true })
+    : readdirSync(/* turbopackIgnore: true */ dir, { withFileTypes: true });
+  const names = entries.filter((d) => d.isDirectory()).map((d) => d.name);
   const skills = names.map((name) => {
-    const skill = parseSkill(readFileSync(path.join(dir, name, "SKILL.md"), "utf8"));
+    const source = dir === SKILLS_DIR
+      ? readFileSync(path.join(SKILLS_DIR, name, "SKILL.md"), "utf8")
+      : readFileSync(/* turbopackIgnore: true */ path.join(dir, name, "SKILL.md"), "utf8");
+    const skill = parseSkill(source);
     if (skill.name !== name) throw new Error(`Skill folder ${name} holds a skill named ${skill.name}.`);
     return skill;
   });
