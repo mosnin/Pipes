@@ -130,14 +130,18 @@ describe("schedule replay", () => {
     const study = await versions.learning(actor, draft.id);
     expect(study.origin).toBeDefined();
     const hash = study.origin!.snapshot;
-    for (const cap of ["systems:write", "systems:read", "runs:read"]) {
-      const limited = { ...actor, capabilities: actor.capabilities.filter((c) => c !== cap) };
+    for (const removed of [["systems:design","systems:write"], ["systems:read"], ["runs:read"]]) {
+      const limited = { ...actor, capabilities: actor.capabilities.filter((c) => !removed.includes(c)) };
       await expect(versions.reprioritize(limited, draft.id, hash)).rejects.toMatchObject({ code: "not_allowed" });
     }
     await expect(versions.learning({ ...actor, workspaceId: "another" }, draft.id)).rejects.toMatchObject({ code: "not_found" });
     await expect(versions.reprioritize(actor, draft.id, "f".repeat(64))).rejects.toMatchObject({ code: "conflict" });
     const candidate = await versions.reprioritize(actor, draft.id, hash);
     expect(await versions.reprioritize(actor, draft.id, hash)).toEqual(candidate);
+    for (const edit of ["systems:write","systems:design"]) {
+      const scoped = {...actor, capabilities:["systems:read","runs:read",edit]};
+      expect(await versions.reprioritize(scoped, draft.id, hash)).toEqual(candidate);
+    }
     expect(candidate.version).toMatchObject({ parent: draft.id, state: "draft", replay: study.origin });
     expect(candidate.evaluation.trials).toBe(256);
     expect(candidate.evaluation.version).toEqual(candidate.version.id);
