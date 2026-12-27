@@ -45,3 +45,7 @@ Read the two non-dominated configurations. Only the selected cost-first design h
 ## Limits
 
 At most 16 alternative implementations, 32 positions, 128 assigned options and 60 trial designs. Search can stop earlier on resource limits. Only the declared implementation options are explored. Additional structural proposals require new library versions. Preserve the original decision and obtain fresh reserved conditions for another attempt.
+
+## Done when
+
+A reader can recover the original release, reproduce the study, identify the selected assignments and compare the result with the baseline. Report any invalid or untested designs, cases where the selection failed and which operating conditions can no longer serve as fresh validation.
