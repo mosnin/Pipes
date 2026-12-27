@@ -13,7 +13,7 @@ function lookup(ctx: MutationCtx, kind: string, id: string) {
 }
 
 /** Recheck revocable grants at the storage boundary, including a queue wait or concurrent removal. */
-export async function checkAccess(ctx: MutationCtx, request: Principal, requiresOpen: boolean) {
+export async function checkAccess(ctx: MutationCtx, request: Principal, requiresOpen: boolean, capability: "runs:write" | "systems:write" = "runs:write") {
   const { db } = ctx;
   const workspaceId = db.normalizeId("workspaces", request.workspaceId);
   const userId = db.normalizeId("users", request.userId);
@@ -30,7 +30,7 @@ export async function checkAccess(ctx: MutationCtx, request: Principal, requires
     q.eq("orgId", orgId).eq("agentId", request.actorId.slice("admetos:".length))).first() : false;
   requireAccess(request, { workspace, role: membership?.role, stop, blocked,
     issuer: membership ? { id: membership._id, createdAt: membership.createdAt } : undefined,
-    token: tokenId && await db.get("agent_tokens", tokenId) });
+    token: tokenId && await db.get("agent_tokens", tokenId) }, capability);
   return workspaceId;
 }
 

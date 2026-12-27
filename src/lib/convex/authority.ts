@@ -3,7 +3,17 @@
 export type Authority = {
   userId: string; member: string; organization: string; level: "Admin" | "Editor";
 };
-export type DocumentGuard = { kind: string; id: string; expectedRev: number; notAfter?: number; authority?: Authority; admissions?: AdmissionWindow };
+// Up to 256 mounted releases, the old root and the 16-level replaced chain.
+export const MAX_REVIEWED_RELEASES = 273;
+export type ReviewedVersion = { id: string; state: string; rev: number };
+export type DocumentGuard = { kind: string; id: string; expectedRev: number; notAfter?: number; authority?: Authority;
+  admissions?: AdmissionWindow; releases?: { kind: string; versions: ReviewedVersion[] } };
+
+export function sameRelease(workspace: string, expected: ReviewedVersion, row?: { workspaceId: string; data: unknown } | null) {
+  const version = row?.data as Partial<ReviewedVersion> | undefined;
+  return row?.workspaceId === workspace && expected.id === version?.id &&
+    expected.rev === version.rev && expected.state === version.state;
+}
 
 export function authorityFor(
   workspace: { ownerId: string; admetosOrgId?: string; admetosEndedAt?: number } | null | undefined,

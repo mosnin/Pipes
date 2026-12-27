@@ -23,6 +23,7 @@ import { callApi } from "@/components/runs/run-format";
 
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
+  upgrade: [{change: import("@/domain/cloud/upgrade").SaveChange}, {version: VersionInfo; evaluation: ReportInfo}];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];
   commission: [{experiment:string;policy?:PlanInput["policy"]},Version];
   combine: [{spec:import("@/domain/cloud/hierarchy").CompositionInput;parent?:string},Version];
@@ -83,7 +84,7 @@ export function CloudLink({ href, children, ...props }: ComponentProps<"a"> & { 
   return guest ? <a href={"#" + href} {...props}>{children}</a> : <Link href={href} prefetch={false} {...props}>{children}</Link>;
 }
 
-type Answers = { shadow: import("@/domain/cloud/shadow").Shadow; learning: Learning; benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
+type Answers = { usages: import("@/domain/cloud/mounts").UsagePage; shadow: import("@/domain/cloud/shadow").Shadow; learning: Learning; benchmark: BenchmarkResult; benchmarks: BenchmarkInfo[]; evidence: Evidence; version: Version; report: Report; project: ProjectDetail; overview: Overview };
 export function useRecord<K extends keyof Answers>(kind: K, id = "") {
   const { guest, read } = useCloud();
   const url = kind === "overview" ? "/api/cloud" : kind === "benchmarks" ? "/api/cloud?benchmarks" : id ? "/api/cloud?" + kind + "=" + encodeURIComponent(id) : null;

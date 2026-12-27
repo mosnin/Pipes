@@ -1,11 +1,12 @@
 ---
 name: nest-systems
-version: 1.1.0
+version: 1.2.0
 description: Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.
 triggers:
   - build a system of systems
   - reuse a team twice
   - inspect a subsystem
+  - upgrade a component
 tools:
   - list_systems
   - get_system
@@ -38,6 +39,13 @@ Reuse complete releases under one project policy. In Admetos, discover with `adm
 4. Keep the combined plan within 128 tasks, 16 levels, 16 direct components per level, 32 prerequisites per task and 32 reachable routes. Merge conditional exits first. Preserve human checks. Do not raise retries beyond any source’s policy. Budget for retries across the whole project with the check-project-limits skill.
 5. Read the draft root with `get_system`. Recurse only where needed by passing a returned path as scope. Use limit and the returned next value as offset. Run `evaluate_system` on the combined version, inspect `get_evaluation` and tell a human which version and report to review. Simulations do not grade answer quality.
 6. For ongoing work use `get_project` with project and scope. Inspect charges, attempt counts and reported usage for one path. Each ancestor already includes its descendants. Never add the same work twice.
+
+## Change one instance
+
+1. Ask `get_system` for `{version,usages:true}`. Follow next as offset. A partial index can omit old uses. Pick one parent as root and one path.
+2. Read `get_system` with `{version:root,impact:{path,replacement}}`. Check exposure, permissions, excluded ports, lost approvals, effect changes, pins and each step’s funded routes. Page the cases. A matching name can hide changed roles or different routes. The forecast estimates scheduling only.
+3. If authorized to draft, send `draft_system` only `{upgrade:{root,path,replacement,review}}`. Copy review from origin. A conflict requires a new review. Inspect the returned evaluation and leave publication to a person.
+4. After publication remove the last segment from path and use the published parent as replacement. Stop at the root. Never substitute an unreviewed version, rebuild a missing link silently or assume sibling instances moved.
 
 ## Done when
 

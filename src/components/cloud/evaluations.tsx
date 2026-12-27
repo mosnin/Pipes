@@ -11,6 +11,7 @@ import { Outcomes } from "./outcomes";
 
 import { Select } from "@/components/ui/select";
 import { useState } from "react";
+import { UpgradeSource } from "./upgrade";
 import type { Report, Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import type { Evaluation } from "@/domain/cloud/evaluation";
@@ -131,7 +132,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   };
   const publish = async () => {
     const value = await submit("review", { version: version.id, decision: "publish", report: result.id });
-    if (value) go("/systems?version=" + value.id + "&launch=1");
+    if (value) go("/systems?version=" + value.id + (version.upgrade ? "" : "&launch=1"));
   };
   const failures = Object.entries(r.control.failures).sort((a, b) => b[1] - a[1]);
   return <>
@@ -141,6 +142,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
       <a className="cloud-action" download={"fabric1-eval-" + short(result.id) + ".json"}
         href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(result, null, 2))}>Export JSON</a>
     </CloudTitle>
+    <UpgradeSource version={version} />
     <Measures values={[[ "Version pass rate", percent(r.control.interval.estimate), r.control.passed + " passed" ],
       [ "95% lower bound", percent(r.control.interval.lower), percent(target) + " target" ], [ "P95 duration", duration(r.control.p95Ms), "Simulated wall time" ],
       [ "Cost per success", costPer(r.control), "Estimated USD" ]]} />

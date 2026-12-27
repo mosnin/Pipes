@@ -35,6 +35,7 @@ export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
  */
 const overlayMotion = [
   "origin-[var(--radix-dropdown-menu-content-transform-origin)]",
+  "data-[state=closed]:pointer-events-none motion-reduce:data-[state=open]:animate-none motion-reduce:data-[state=closed]:animate-none",
   "duration-[var(--dur-3)] ease-[var(--ease-out)]",
   "data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-98",
   "data-[state=open]:data-[side=bottom]:slide-in-from-top-[4px]",

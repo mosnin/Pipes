@@ -26,6 +26,8 @@
 
 [Independent experiment reviews](study-review.md) turn a recorded experiment into a team project with parallel checks and an explicit decision about the report.
 
+[Component change impact](upgrades.md) follows a replacement through every enclosing system. Check result sharing and budgets before publishing one level at a time. [Review an instance](https://docs.admetos.si/pipes/lab#/systems?network=research&impact=1).
+
 [Nested execution](nested-execution.md) shows how to place multiple copies of the same published team in a project, inspect dependencies, limit which answers each team can see and measure each instance. [Open the three-level research example](https://docs.admetos.si/pipes/lab#/systems?network=research).
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
@@ -112,10 +114,12 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
 | Execution | [Projects and tasks](https://docs.admetos.si/pipes/launch) | `/projects` | Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry. |
 | Design | [Nested execution](https://docs.admetos.si/pipes/nested-execution) | `/systems?compose=1` | One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared. |
+| Design | [Component change impact](https://docs.admetos.si/pipes/upgrades) | `/systems?library=1` | One parent draft at a time. Each level needs human publication. Existing projects keep their versions. |
 | Execution | [Fleet dispatch](https://docs.admetos.si/pipes/fleet) | `/agents` | Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks. |
 | Execution | [Workflow runs](https://docs.admetos.si/pipes/run) | `/runs` | An active performer supplies the work. Approvals pause execution until a person decides. |
 | Execution | [Approvals and recovery](https://docs.admetos.si/pipes/approvals) | `/approvals` | Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent. |
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
+| Evidence | [Activation review](https://docs.admetos.si/pipes/adoption) | `/agents?tab=loops` | Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up. |
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
@@ -153,13 +157,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 52,669 | 12,508 | 12,272 |
-| Worker | 5,329 | 1,277 | 1,241 |
-| Designer | 15,155 | 3,724 | 3,635 |
+| All 68 tools | 52,957 | 12,559 | 12,319 |
+| Worker | 5,330 | 1,277 | 1,241 |
+| Designer | 15,702 | 3,843 | 3,751 |
 | Studio | 9,132 | 2,241 | 2,181 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 82.1% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 82.2% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

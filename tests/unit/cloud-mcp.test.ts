@@ -1002,3 +1002,37 @@ it("plans a resilience study without writing, reuses the verified search and com
   const exposed=await rpc(reader,"get_system",{version:review.version,portable:true});
   expect(exposed.reviewing).toBeUndefined();
 },60000);
+
+it("returns compact dependency evidence and stages a reviewed upgrade through MCP", async () => {
+  const { ctx, repos, services } = await setup();
+  const library = catalog({ repos, runs: createRunService(repos), now: Date.now });
+  const reader = (await services.protocol.createToken(ctx, { name: "Dependency reader", capabilities: ["systems:read"] })).secret;
+  const writer = (await services.protocol.createToken(ctx, { name: "System designer", capabilities: ["systems:write"] })).secret;
+  const publish = async (name: string, input: object) => {
+    const v = await library.draft(ctx, { plan: { name, goal: "Verify a finding", ...input } });
+    const report = await library.evaluateVersion(ctx, v.id, { trials: 64, rounds: 1, seed: 855 });
+    await library.review(ctx, v.id, "publish", report.id);
+    return v.id;
+  };
+  const entry = { id: "read", title: "Read", role: "Observer", instructions: "Sensitive task instructions", failureRate: 0 };
+  const a = await publish("First", { tasks: [entry] });
+  const b = await publish("Second", { tasks: [{ ...entry, role: "Analyst" }] });
+  const host = await library.combine(ctx, { name: "Review", goal: "Test independent findings",
+    wiring: { parts: [{ id: "left", version: a }, { id: "right", version: a }], links: [{ from: "left", to: "right", mode: "results" }] } });
+  const usage = await rpc(reader, "get_system", { version: a, usages: true, limit: 1 });
+  expect(usage).toMatchObject({ matches: 2, items: [{ parent: host.id, path: "left" }], more: true });
+  const impact = { path: "left", replacement: b };
+  const result = await rpc(reader, "get_system", { version: host.id, impact });
+  expect(result).toMatchObject({ uses: 2, origin: { source: a, parent: host.id, replacement: b }, exposure: { source: 1 } });
+  expect(JSON.stringify(result)).not.toContain(entry.instructions);
+  const upgrade = { root: host.id, ...impact, review: result.origin.review };
+  await rpc(reader, "draft_system", { upgrade }, true);
+  await rpc(writer, "draft_system", { upgrade, name: "Smuggled task" }, true);
+  await rpc(writer, "draft_system", { upgrade: { ...upgrade, path: "right" } }, true);
+  await rpc(reader, "get_system", { version: host.id, impact, scope: "" }, true);
+  const saved = await rpc(writer, "draft_system", { upgrade });
+  expect(saved).toMatchObject({ parent: host.id, state: "draft" });
+  expect(saved.report).toMatch(/^ev_/);
+  expect((await rpc(reader, "get_system", { version: saved.version })).upgrade).toMatchObject(upgrade);
+  await rpc(writer, "launch_project", { version: saved.version, key: "forbidden" }, true);
+}, 60_000);

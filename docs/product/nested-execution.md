@@ -69,3 +69,7 @@ In a separate deterministic runtime test every task returned a receipt and 16 bl
 ### Design references
 
 David Spivak's [wiring diagrams](https://arxiv.org/abs/1305.0297) motivate substituting a system inside a larger one through defined interfaces. [Vagner, Spivak and Lerman](https://arxiv.org/abs/1408.1598) describe composition for open dynamical systems. Fabric1 uses distinct execution rules for project dependencies and dynamical models. The runtime checks its own finite contracts and makes no claim of a general mathematical equivalence.
+
+## Upgrade a nested instance
+
+Open **Where used** on a published version to see the parents and paths that include it. Open **Change impact** on the enclosing version to [compare one replacement](upgrades.md). Start with the highest level you want to keep. Fabric1 projects all intervening changes, saves only the immediate parent as a draft and leaves every other instance pinned.

@@ -22,6 +22,11 @@ export function researchNetwork(register:(plan:Plan,origin?:{hierarchy:Hierarchy
     {id:"limit",title:"Test a counterexample",role:"Critic",needs:["sample"],doneWhen:"Identify the strongest competing explanation."},
     {id:"record",title:"Consolidate the finding",role:"Researcher",needs:["reproduce","limit"],costMicros:2500}
   ]);
+  make("Evidence review with conflict check", "Screen for conflicting interests alongside the independent review.", [
+    ...audit.plan.tasks,
+    { id: "conflicts", title: "Review disclosed interests", role: "Ethics reviewer", needs: ["sample"],
+      doneWhen: "List relevant interests and unresolved affiliations. Keep this note inside the review.", costMicros: 3200, durationMs: 45_000 }
+  ]);
   const grade=make("Evidence grading","Reconcile findings against a frozen protocol.",[
     {id:"compare",title:"Check consistency",role:"Methodologist",doneWhen:"List claims supported by both reviews and unresolved differences."}
   ]);

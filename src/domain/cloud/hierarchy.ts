@@ -56,11 +56,12 @@ export function namespaceTask(source:Plan["tasks"][number],names:Map<string,stri
     ...(source.waitOnly ? {waitOnly:source.waitOnly.map(rename)}:{})
   };
 }
-export function pinnedNames(v:Version,ordinal:number) {
+export type Projection = Pick<Version, "id" | "plan" | "pins" | "hierarchy"> & { state: "projection" };
+export function pinnedNames(v:Pick<Version, "plan">,ordinal:number) {
   return new Map(v.plan.tasks.map((t,i)=>[t.id,"part"+ordinal+"_t"+(i+1)]));
 }
 
-function mount(part:Wiring["parts"][number],v:Version,names:Map<string,string>):Frame[] {
+function mount(part:Wiring["parts"][number],v:Version | Projection,names:Map<string,string>):Frame[] {
   const frame:Frame={path:part.id,version:v.id,name:part.label??v.plan.name,original:v.plan.name,policy:v.plan.policy,
     members:Object.fromEntries([...names].map(([k,alias])=>[alias,k]))};
   const nested=v.hierarchy?.frames.map(f=>({...f,path:part.id+"."+f.path,
@@ -109,6 +110,16 @@ export function parseComposition(input:unknown) {
 /** A link waits for the entire upstream instance. Only selected outputs
  * cross its boundary. All other dependencies are scheduling barriers. */
 export function composeSystems(input:unknown,versions:Version[]) {
+  return compile(input, versions, false);
+}
+
+/** Hypothetical ancestors are for read-only inspection. They never enter
+ * the catalog or qualify as a published dependency of a saved draft. */
+export function projectComposition(input: unknown, versions: (Version | Projection)[]) {
+  return compile(input, versions, true);
+}
+
+function compile(input: unknown, versions: (Version | Projection)[], planning: boolean) {
   const spec=parseComposition(input);
   const {parts,links}=spec.wiring;
   const lookup=new Map(versions.map(v=>[v.id,v]));
@@ -118,7 +129,7 @@ export function composeSystems(input:unknown,versions:Version[]) {
   let attempts:number=CLOUD_LIMITS.attempts;
   const mounted=new Map(parts.map((part,i)=>{
     const v=lookup.get(part.version);
-    if(!v || v.state!=="published") invalid("Each component must be a published version in this workspace.");
+    if(!v || (v.state!=="published" && !(planning && v.state==="projection"))) invalid("Each component must be a published version in this workspace.");
     size+=v.plan.tasks.length;
     if(size>CLOUD_LIMITS.tasks) invalid("The combined system exceeds 128 tasks.");
     if(!sources.includes(v.id)) sources.push(v.id);

@@ -10,17 +10,19 @@ import { objectUrn } from "@/lib/admetos/events-contract";
 import { hasCapability, type AgentCapability } from "@/lib/protocol/capabilities";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { testWindow, type TestRequest } from "./testing";
-import { outcomes } from "./window";
+import { outcomes, recent } from "./window";
+import { pageChange, planChange, saveChangeSchema, verifyChange, type ProjectionStudy } from "./upgrade";
+import { mounts, usagePage, type Mount } from "./mounts";
 import { learn, replayCheck, type ReplayOrigin } from "./learning";
 import { evaluate, routeModel, objectives } from "./evaluation";
 import { evaluationEvent } from "./events";
-import { EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
+import { MOUNT_KIND, EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
 import { prepareReview } from "./study-review";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
 import { composeSystems,parseComposition,revisedHierarchy,type Hierarchy } from "./hierarchy";
 import { challenge, compose, type Study } from "./synthesis";
-import { reportInfo, versionInfo, retainedMeasurement, type Version, type Report } from "./records";
+import { reportInfo, versionInfo, retainedMeasurement, type Version, type VersionInfo, type Report } from "./records";
 export { checkSharedText };
 export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
 export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
@@ -72,8 +74,61 @@ export function catalog({ repos, runs, now }: Runtime) {
     return stored;
   }
 
+  async function usages(ctx: AppContext, id: string) {
+    authorize(ctx);
+    await version(ctx, id);
+    const [indexed, history] = await Promise.all([
+      recent<Mount>(repos, ctx, MOUNT_KIND, 51, id),
+      recent<VersionInfo>(repos, ctx, VERSION_SUMMARY, 151)
+    ]);
+    const items = indexed.filter((row) => row.data.child === id && row.id === row.data.parent + "." + id).map((row) => row.data);
+    // Versions saved before mount indexing retain their immediate sources.
+    // Recover candidate parents from a bounded window, then check the real frames.
+    const candidates = new Set([id, ...items.map((row) => row.parent)]);
+    for (let i = 0; i < 16; i++) {
+      const count = candidates.size;
+      for (const { data } of history) if (data.sources?.some((v) => candidates.has(v))) candidates.add(data.id);
+      if (candidates.size === count) break;
+    }
+    const missing = [...candidates].filter((k) => k !== id && !items.some((r) => r.parent === k));
+    for (const key of missing.slice(0, Math.min(12, Math.max(0, 51 - items.length)))) {
+      const parent = await version(ctx, key);
+      const match = mounts(ctx.workspaceId, parent).find((r) => r.refId === id);
+      if (match) items.push(match.data);
+    }
+    return usagePage(items.slice(0, 50), items.length > 50 || missing.length > 12, history.length > 150);
+  }
+
+  async function inspect(ctx: AppContext, input: unknown) {
+    authorize(ctx);
+    return planChange(input, (id) => version(ctx, id), repos.documents.releaseHeaders ?
+      (ids) => repos.documents.releaseHeaders!(ctx.workspaceId, ids) : undefined);
+  }
+
+  async function changeGuard(ctx: AppContext, analysis: ProjectionStudy, requiresOpen: boolean) {
+    const authority = await repos.memberships.authority(ctx.workspaceId, "Editor", ctx.userId);
+    if (!authority) throw new RunError("not_allowed", "This action needs current editor access.");
+    const parent = analysis.revisions.find((v) => v.id === analysis.study.origin.parent)!;
+    return {
+      guard: { kind: RELEASE_KIND, id: parent.id, expectedRev: parent.rev, authority,
+        releases: { kind: VERSION_SUMMARY, versions: analysis.revisions } },
+      dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId, actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen }
+    };
+  }
+
+  async function upgrade(ctx: AppContext, raw: unknown) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    const { review, ...input } = parse(saveChangeSchema, raw);
+    const analysis = await inspect(ctx, input);
+    const upgrade = verifyChange(analysis, review);
+    const { plan, ...origin } = analysis.first;
+    const edited = await draft(ctx, { plan, parent: upgrade.parent }, { ...origin, upgrade }, analysis);
+    const confirmation = await evaluateVersion(ctx, edited.id, { trials: 128, rounds: 1, seed: 440293 });
+    return { version: versionInfo(edited), evaluation: reportInfo(confirmation) };
+  }
+
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; reviewing?:Version["reviewing"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }) {
+    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; reviewing?:Version["reviewing"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -103,16 +158,20 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
       createdAt: now(), createdBy: ctx.actorId, rev: 0, state: "draft" };
     const committed = await repos.documents.commit({
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data: value, expectedRev: -1 },
-      inserts: [...inserts, { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(value) }]
+      ...(reviewed ? await changeGuard(ctx, reviewed, false) : {}),
+      inserts: [...inserts, ...mounts(ctx.workspaceId, value), { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(value) }]
     });
-    if (!committed.ok) return version(ctx, id);
+    if (!committed.ok) {
+      if (reviewed && committed.currentRev === -1) throw conflict("The release or access changed. Check the replacement again.");
+      return version(ctx, id);
+    }
     await record(repos, ctx, "blueprint", id, "blueprint.created");
     return value;
   }
@@ -220,6 +279,15 @@ export function catalog({ repos, runs, now }: Runtime) {
         throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
       }
     }
+    let checked: ProjectionStudy | undefined;
+    if (state !== "retired" && previous.upgrade) {
+      const { root, path, replacement, review } = previous.upgrade;
+      checked = await inspect(ctx, { root, path, replacement });
+      verifyChange(checked, review);
+      if (canonicalJson([checked.first.plan, checked.first.pins, checked.first.hierarchy]) !==
+          canonicalJson([previous.plan, previous.pins, previous.hierarchy]))
+        throw conflict("The draft no longer matches the reviewed composition.");
+    }
     const { testing: _priorWindow, ...rest } = previous;
     const at = now();
     const testing = state === "testing" ? testWindow(previous, request, at) : undefined;
@@ -230,7 +298,8 @@ export function catalog({ repos, runs, now }: Runtime) {
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data, expectedRev: previous.rev },
       ...(testing ? { dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId,
         actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen: true } } : {}),
-      inserts: [{ kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
+      ...(checked ? await changeGuard(ctx, checked, !!testing) : {}),
+      inserts: [...mounts(ctx.workspaceId, data), { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
       events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
         ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
         links: [...Object.keys(data.pins).map((workflowId) => ({ rel: "from" as const, urn: objectUrn("workflow", workflowId) })),
@@ -272,7 +341,8 @@ export function catalog({ repos, runs, now }: Runtime) {
     }catch(e){return asRequestError(e);}
   }
 
-  return { draft, commission, measurements, combine, design, evaluateVersion, refine, review, reprioritize,
+  return { draft, commission, measurements, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+    async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },
     async report(ctx: AppContext, id: string) { authorize(ctx); return report(ctx, id); },

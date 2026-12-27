@@ -879,7 +879,7 @@
       "name": "design_system"
     },
     {
-      "description": "Give name and goal with steps, tasks, source or wiring. Pass experiment or measurements alone to generate a reviewed procedure.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -994,6 +994,14 @@
             },
             "maxItems": 128,
             "type": "array"
+          },
+          "upgrade": {
+            "additionalProperties": {},
+            "description": "{root,path,replacement,review} from get_system impact",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "wiring": {
             "additionalProperties": {},
@@ -1416,7 +1424,7 @@
             "type": "integer"
           },
           "offset": {
-            "maximum": 4096,
+            "maximum": 12800,
             "minimum": 0,
             "type": "integer"
           },
@@ -1515,7 +1523,7 @@
       "name": "get_skill"
     },
     {
-      "description": "Read a plan and pins. Use scope (empty for root) to inspect one level and ports, offset for more. Or choose full, portable or Operate.",
+      "description": "Read a plan. scope inspects one level. usages finds parent paths. impact previews one nested replacement. Page with offset and limit.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1530,13 +1538,21 @@
           "full": {
             "type": "boolean"
           },
+          "impact": {
+            "additionalProperties": {},
+            "description": "{path,replacement}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "limit": {
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
           },
           "offset": {
-            "maximum": 4096,
+            "maximum": 12800,
             "minimum": 0,
             "type": "integer"
           },
@@ -1567,6 +1583,9 @@
           "scope": {
             "maxLength": 400,
             "type": "string"
+          },
+          "usages": {
+            "type": "boolean"
           },
           "version": {
             "pattern": "^bp_[0-9a-f]{32}$",

@@ -1,6 +1,7 @@
 // Distinct kinds keep project data out of imports, trigger sweeps and workflow histories.
 export const TRACE_QUEUE = "cloud_trace_queue";
 export const RUN_SUMMARY = "cloud_run_summary";
+export const MOUNT_KIND = "cloud_mount";
 export const VERSION_SUMMARY = "cloud_version_summary";
 export const PROJECT_SUMMARY = "cloud_project_summary";
 export const REPORT_SUMMARY = "cloud_report_summary";

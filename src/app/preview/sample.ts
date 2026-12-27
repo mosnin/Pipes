@@ -16,6 +16,8 @@ import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
 import { researchNetwork } from "./research";
+import { pageChange, planChange, saveChangeSchema, verifyChange } from "@/domain/cloud/upgrade";
+import { usagePage, mounts } from "@/domain/cloud/mounts";
 import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud/hierarchy";
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
@@ -378,6 +380,16 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         next.reviewing = reviewing;
         return next;
       }
+      case "upgrade": {
+        const { review: proof, ...change } = saveChangeSchema.parse(body.change);
+        const inspected = await planChange(change, async (id) => version(id));
+        const upgrade = verifyChange(inspected, proof);
+        const { plan, pins, hierarchy, sources } = inspected.first;
+        const next = newest(versions).find((v) => v.upgrade?.review === proof) ?? draft(plan, upgrade.parent, pins);
+        Object.assign(next, { upgrade, hierarchy, sources });
+        const result = newest(reports).find((r) => r.version === next.id) ?? test(next.id, { trials:128, rounds:1, seed:440293 });
+        return { version: versionInfo(next), evaluation: reportInfo(result) };
+      }
       case "combine": {
         if(body.parent) version(body.parent);
         const data=parseComposition(body.spec);
@@ -400,6 +412,10 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       case "evaluate": return test(body.version, body.options);
       case "review": {
         const v = version(body.version);
+        if (body.decision !== "retire" && v.upgrade) {
+          const { root, path, replacement, review: proof } = v.upgrade;
+          verifyChange(await planChange({ root, path, replacement }, async (id) => version(id)), proof);
+        }
         if (body.decision !== "retire" && v.replay) {
           const result = await replay(v.replay.source);
           if (JSON.stringify(result.proposal?.tasks.map((t) => t.priorityMs)) !== JSON.stringify(v.plan.tasks.map((t) => t.priorityMs)))
@@ -467,6 +483,15 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
       if (q.has("benchmark")) return score(q.get("benchmark")!);
+      if (q.has("usages")) {
+        const id = version(q.get("usages")!).id;
+        const rows = newest(versions).flatMap((v) => mounts("guest", v).filter((r) => r.refId === id).map((r) => r.data));
+        return usagePage(rows.slice(0, 50), rows.length > 50, false);
+      }
+      if (q.has("impact")) {
+        const change = { root: q.get("impact"), path: q.get("path"), replacement: q.get("replacement") };
+        return pageChange(await planChange(change, async (id) => version(id)), Number(q.get("offset")) || 0, 12);
+      }
       if (q.has("version")) return version(q.get("version")!);
       if (q.has("report")) return report(q.get("report")!);
       if (q.has("shadow")) {

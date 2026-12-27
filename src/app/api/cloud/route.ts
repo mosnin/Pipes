@@ -1,6 +1,7 @@
 import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { z } from "zod";
 import { benchmarks } from "@/domain/cloud/benchmarks";
+import { saveChangeSchema } from "@/domain/cloud/upgrade";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
 import { overview, evidence, activity, reviews, queue, compareDecision } from "@/domain/cloud/overview";
@@ -16,6 +17,7 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("trials"), batch: z.unknown() }),
   z.strictObject({action:z.literal("measurements"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({ action: z.literal("commission"), experiment:z.string().regex(/^sx_[a-f0-9]{32}$/), policy:z.unknown().optional() }),
+  z.strictObject({ action: z.literal("upgrade"), change: saveChangeSchema }),
   z.strictObject({ action: z.literal("combine"), spec:z.unknown(), parent:identifier.optional() }),
   z.strictObject({ action: z.literal("design"), intent: z.unknown() }),
   z.strictObject({ action: z.literal("draft"), plan: z.unknown().optional(), brief: z.unknown().optional(), parent: identifier.optional() }),
@@ -45,6 +47,14 @@ async function read(request: Request) {
     const params = new URL(request.url).searchParams;
     if (params.has("benchmarks")) return ok(await tests.list(ctx));
     if (params.has("benchmark")) return ok(await tests.result(ctx, parse(identifier, params.get("benchmark"))));
+    if (params.has("usages")) return ok(await versions.usages(ctx, parse(identifier, params.get("usages"))));
+    if (params.has("impact")) {
+      const rate = await repositories.rateLimits.consume({ bucket: `impact:${ctx.workspaceId}:${ctx.actorId}`,
+        limit: 40, windowSeconds: 60, now: new Date().toISOString() });
+      if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
+      return ok(await versions.impact(ctx, { root: params.get("impact"), path: params.get("path"), replacement: params.get("replacement") },
+        parse(z.coerce.number().int().min(0).max(8192), params.get("offset") ?? 0), 12));
+    }
     if (params.has("version")) return ok(await versions.version(ctx, parse(identifier, params.get("version"))));
     if (params.has("report")) return ok(await versions.report(ctx, parse(identifier, params.get("report"))));
     if (params.has("shadow")) return ok(await compareDecision(repositories, ctx, parse(identifier, params.get("shadow"))));
@@ -73,7 +83,7 @@ async function writeOperation(request: Request) {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     finish = timeOperation(repositories.documents, ctx.workspaceId, "workspace");
     const body = parse(write, await boundedJson(request));
-    const heavy = body.action === "measurements" || body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
+    const heavy = body.action === "upgrade" || body.action === "measurements" || body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
     const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
@@ -86,6 +96,7 @@ async function writeOperation(request: Request) {
       case "trials": return done(await tests.launch(ctx, body.batch));
       case "measurements": return done(await versions.measurements(ctx,body.request,body.policy));
       case "commission": return done(await versions.commission(ctx, body.experiment, body.policy));
+      case "upgrade": return done(await versions.upgrade(ctx, body.change));
       case "combine": return done(await versions.combine(ctx,body.spec,body.parent));
       case "design": return done(await versions.design(ctx, body.intent));
       case "draft": return done(await versions.draft(ctx, body));

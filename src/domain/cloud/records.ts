@@ -13,6 +13,7 @@ import { status, type Project, type Change } from "./runtime";
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
   hierarchy?:Hierarchy;
+  upgrade?:import("./upgrade").ChangeOrigin;
   measuring?:import("./measurement-plan").MeasurementOrigin;
   measurementSpec?:import("@/domain/studio/decision/simulate").Decision;
   reviewing?: import("./study-review").ReviewOrigin;

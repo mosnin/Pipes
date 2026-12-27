@@ -27,7 +27,7 @@ const key = z.string().trim().min(1).max(160);
 const limit = z.number().int().min(1).max(30).optional();
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
 const scope = z.string().max(400).optional();
-const offset = z.number().int().nonnegative().max(4096).optional();
+const offset = z.number().int().nonnegative().max(12800).optional();
 function level(plan:Plan,h:Hierarchy|undefined,path:string,at=0,length=12,project?:Project) {
   const result=outline(plan,h,path,project);
   const {children,links,local}=result;
@@ -100,9 +100,28 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { items: matching.slice(0, limit).map(({ data: v }) => ({ version: v.id, name: v.name, tasks: v.count, state: v.state })),
         more: matching.length > limit || rows.length === 150 };
     }),
-  tool("get_system", "Read a system", "Read a plan and pins. Use scope (empty for root) to inspect one level and ports, offset for more. Or choose full, portable or Operate.",
-    "systems:read", { version, scope,offset,limit, envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, scope,offset,limit,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+  tool("get_system", "Read a system", "Read a plan. scope inspects one level. usages finds parent paths. impact previews one nested replacement. Page with offset and limit.",
+    "systems:read", { version, scope,offset,limit, usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
+      envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
+    async ({ version, scope,offset,limit,usages,impact,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+      if (usages || impact) {
+        if (scope !== undefined || envelope || full || transfer || operate || (usages && impact)) invalid("Choose one inspection.");
+        const start = offset ?? 0, size = limit ?? 5;
+        if (usages) {
+          const rows = await versions.usages(ctx, version);
+          const entries = rows.items.flatMap((r) => r.paths.map((path) => ({ parent: r.parent, state: r.state, path })));
+          return { items: entries.slice(start, start + size), matches: rows.occurrences, more: start + size < rows.occurrences,
+            ...(start + size < rows.occurrences ? { next: start + size } : {}),
+            partial: rows.legacy || rows.more };
+        }
+        if (Object.hasOwn(impact!, "root")) invalid("Use version for the root.");
+        const result = await versions.impact(ctx, { root: version, ...impact }, start, size);
+        const { origin: { previous, ...origin }, access, stages, forecast, cases, total, more } = result;
+        return { origin, ...(previous ? { earlier: previous.length } : {}), ...(more ? { next: start + cases.length } : {}), uses: result.uses.length, exposure: access.total, modified: access.modified.length,
+          approvalsRemoved: result.removedApprovals.length, actionsAdded: result.addedActions.length, pinsChanged: result.workflows.length,
+          steps: stages.map((s) => ({ parent: s.version, slot: s.instance, tasks: s.after.tasks, reserve: s.after.reserve,
+            budget: s.after.budget, funded: s.after.funded, routes: s.after.routes })), forecast, cases, total, more };
+      }
       const v = await versions.version(ctx, version);
       if(envelope!==undefined) {
         if(scope!==undefined || offset!==undefined || limit!==undefined || operate || transfer || full) invalid("Use envelope on its own.");
@@ -117,7 +136,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -127,8 +146,9 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Give name and goal with steps, tasks, source or wiring. Pass experiment or measurements alone to generate a reviewed procedure.",
+  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, upgrade. Only a person can publish.",
     "systems:write", {
+      upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
       measurements:z.record(z.string(),z.unknown()).optional().describe("{source,expected,spec?,study?} from plan_measurements"),
       experiment: z.string().regex(/^sx_[a-f0-9]{32}$/).optional(),
       name: z.string().min(1).max(100).optional(), goal: z.string().min(1).max(1200).optional(), steps: z.string().max(24000).optional(),
@@ -136,7 +156,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if (upgrade) {
+        if ([measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings].some((v) => v !== undefined))
+          invalid("Supply the upgrade on its own.");
+        const result = await versions.upgrade(ctx, upgrade);
+        return { version: result.version.id, parent: result.version.parent, state: result.version.state,
+          report: result.evaluation.id, lower: result.evaluation.lower, heldPaths: result.evaluation.heldPaths };
+      }
       if (measurements) {
         if([experiment,name,goal,steps,tasks,parent,wiring,source,includeText,assist,bindings].some(arg=>arg!==undefined))
           invalid("Use measurements alone with an optional policy.");

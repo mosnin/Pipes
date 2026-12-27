@@ -14,6 +14,7 @@ import { MeasurementSource } from "./measurements";
 import { ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
+import { ChangeView, UpgradeSource, Usages } from "./upgrade";
 import { Combination } from "./combine";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
@@ -37,6 +38,8 @@ export function SystemsView() {
   if(wantsExample && !demo.data) return <Loading error={demo.error} retry={demo.mutate} />;
   if (id && !version.data) return <Loading error={version.error} retry={version.mutate} />;
   const edit = canEdit(data.workspace.role);
+  if (version.data && params.has("usages")) return <Usages value={version.data} />;
+  if (version.data && params.has("impact")) return <ChangeView root={version.data} data={data} key={params.toString()} />;
   if (edit && params.has("compose")) return <Combination key={params.toString()} from={version.data} data={data} reuse={params.has("reuse")} />;
   if (edit && params.has("design")) return <Designer data={data} />;
   if (edit && (params.has("from") || params.has("new") || params.has("workflow") || (!data.versions.length && !id && !params.has("library")))) {
@@ -140,8 +143,13 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     <div className="cloud-bar">
       <div className="cloud-actions"><State value={value.state} /><code className="ml-2" title={id}>{short(id)}</code>
         {value.parent && <CloudLink className="ref ml-2" href={"/systems?version=" + value.parent}>Parent {short(value.parent)}</CloudLink>}</div>
-      <small>{time(value.createdAt)}</small>
+      <div className="cloud-actions">
+        {value.hierarchy && <Jump href={guest && params.get("network") === "research" ? "/systems?network=research&impact=1" : "/systems?version=" + id + "&impact=1"}>Change impact</Jump>}
+        <Jump href={"/systems?version=" + id + "&usages=1"}>Where used</Jump>
+        <small>{time(value.createdAt)}</small>
+      </div>
     </div>
+    <UpgradeSource version={value} />
     <div className="cloud-split">
       <div>
         {value.measuring && <MeasurementSource origin={value.measuring} plan={plan} spec={value.measurementSpec}/>}

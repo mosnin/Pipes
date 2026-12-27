@@ -33,7 +33,7 @@ export const platform: Capability[] = [
     description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
     boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
     routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
-    sample: "/systems", next: ["composition", "routing", "exchange", "simulations", "projects", "graph"],
+    sample: "/systems", next: ["composition", "upgrades", "routing", "exchange", "simulations", "projects", "graph"],
     tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
   },
   {
@@ -191,8 +191,16 @@ export const platform: Capability[] = [
     description: "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
     boundary: "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
     routes: [["Combine systems", "/systems?compose=1"], ["Published versions", "/systems?library=1&state=published"]],
-    sample: "/systems?network=research", next: ["measurement-projects", "limits", "systems", "projects", "simulations", "answers", "fleet"],
+    sample: "/systems?network=research", next: ["upgrades", "measurement-projects", "limits", "systems", "projects", "simulations", "answers", "fleet"],
     tools: ["draft_system", "get_system", "get_project"], skills: ["nest-systems"]
+  },
+  {
+    group: "Design", id: "upgrades", title: "Component change impact", guide: "upgrades",
+    description: "Find every indexed use of a component. Replace one nested instance, compare result access by route and review resource limits at each parent.",
+    boundary: "One parent draft at a time. Each level needs human publication. Existing projects keep their versions.",
+    routes: [["Choose a system", "/systems?library=1"], ["Where used", "/systems?version={version}&usages=1"], ["Change impact", "/systems?version={version}&impact=1"]],
+    sample: "/systems?network=research&impact=1", next: ["composition", "limits", "simulations", "answers", "projects"],
+    tools: ["get_system", "draft_system", "get_evaluation"], skills: ["nest-systems"]
   },
   {
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
@@ -221,8 +229,15 @@ export const platform: Capability[] = [
     group: "Execution", id: "loops", title: "Standing objectives", guide: "loops",
     description: "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
     boundary: "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts.",
-    routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"], ["Activation review", "/loops/{loop}?activation={activation}"]], next: ["replay", "schedules", "monitoring"],
+    routes: [["Loops", "/agents?tab=loops"], ["Loop versions", "/loops/{loop}"], ["Activation review", "/loops/{loop}?activation={activation}"]], next: ["adoption", "replay", "schedules", "monitoring"],
     tools: ["list_loops", "get_loop", "create_loop", "propose_loop_version", "start_loop_run", "measure_loop"], skills: ["operate-a-loop"]
+  },
+  {
+    group: "Evidence", id: "adoption", title: "Activation review", guide: "adoption",
+    description: "Compare existing and proposed procedures on the same recorded starts. Inspect the decision and follow real delivery before and after activation.",
+    boundary: "Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up.",
+    routes: [["Standing objectives", "/agents?tab=loops"], ["Activation review", "/loops/{loop}?activation={activation}"]],
+    next: ["loops", "replay", "monitoring"], tools: ["get_loop", "measure_loop", "replay_workflow_version", "get_replay"], skills: ["operate-a-loop"]
   },
   {
     group: "Evidence", id: "limits", title: "Route limits", guide: "route-limits",
@@ -351,6 +366,7 @@ const primary = new Map(Object.entries({
   work_project: "fleet", register_benchmark: "answers", get_benchmark: "answers", measure_system: "outcomes", refine_system: "simulations",
   get_project: "projects", get_skill: "protocol", get_current_step: "runs", get_run: "runs", get_run_events: "runs",
   list_runs: "runs", measure_loop: "loops", "design-a-workflow": "workflows", "choose-a-route": "workflows",
+  replay_workflow_version: "replay", get_replay: "replay", "nest-systems": "composition",
   "compose-a-system": "systems", "work-a-project": "fleet", "evaluate-a-system": "simulations",
   "test-system-answers": "answers", "trace-a-project": "graph", "resume-after-a-disconnect": "runs",
   "walk-a-run": "runs", "debug-a-failed-run": "runs", "review-a-run": "reviews", "stay-inside-the-rails": "governance"

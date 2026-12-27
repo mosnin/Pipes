@@ -2,13 +2,13 @@
 import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
-import { ADMISSION_LIMIT, matchesAuthority, stillReviewed } from "../src/lib/convex/authority";
+import { ADMISSION_LIMIT, MAX_REVIEWED_RELEASES, matchesAuthority, stillReviewed, sameRelease } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
 import { ALERTS, signal, HISTORY, WIDTH, METRICS, initialize, principal as metricPrincipal, reduceMetrics } from "../src/domain/cloud/metrics";
 import { SHADOW_LIMIT, shadow } from "../src/domain/cloud/shadow";
-import { QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND, PROJECT_KIND, OUTCOME_KIND } from "../src/domain/cloud/kinds";
+import { VERSION_SUMMARY, QUEUE_INDEX, PROJECT_SUMMARY, RELEASE_KIND, PROJECT_KIND, OUTCOME_KIND } from "../src/domain/cloud/kinds";
 import { admetosBusConfig } from "../src/lib/admetos/bus";
 import { DIRECTORY } from "../src/domain/cloud/directory";
 import { enqueueRecordEvent, enqueueRecordBatch } from "./admetosOutbox";
@@ -139,6 +139,19 @@ export const cloudHead = query({
 });
 
 /** The implicit _creationTime suffix preserves admission order even after a late correction. */
+/** A single tenant-scoped snapshot of publication headers without loading plans. */
+export const releaseHeaders = query({
+  args: { workspaceId: v.string(), ids: v.array(v.string()) },
+  handler: async (ctx, args) => {
+    const workspaceId = listWorkspace(args);
+    if (args.ids.length > MAX_REVIEWED_RELEASES) throw new Error("release_limit");
+    const rows = await Promise.all(args.ids.map((id) => ctx.db.query("documents").withIndex("by_kind_doc",
+      (q) => q.eq("kind", VERSION_SUMMARY).eq("docId", id)).first()));
+    return rows.flatMap((row) => row?.workspaceId === workspaceId && row.docId === row.data.id ?
+      [{ id: row.docId, state: row.data.state, rev: row.data.rev }] : []);
+  }
+});
+
 export const byCreation = query({
   args: { kind: v.string(), workspaceId: v.string(), refId: v.string(), limit: v.number(), order: v.union(v.literal("asc"), v.literal("desc")) },
   handler: async (ctx, args) => {
@@ -210,12 +223,18 @@ async function commitBatch(ctx, args) {
   if (args.put.kind === DIRECTORY && args.put.data.enabled && !admetosBusConfig()) return { ok: false, currentRev };
   if (args.dispatch) {
     if (args.dispatch.workspaceId !== args.put.workspaceId) throw new Error("workspace_mismatch");
-    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen);
+    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen, args.put.kind === RELEASE_KIND ? "systems:write" : "runs:write");
   }
   if (args.guard) {
     if (args.guard.notAfter !== undefined && Date.now() >= args.guard.notAfter) return { ok: false, currentRev };
     const a = args.guard.authority;
     if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
+    const releases = args.guard.releases;
+    if (releases) {
+      if (releases.versions.length > MAX_REVIEWED_RELEASES) return { ok: false, currentRev };
+      const rows = await Promise.all(releases.versions.map((item) => find(releases.kind, item.id)));
+      if (releases.versions.some((v, i) => !sameRelease(args.put.workspaceId, v, rows[i]))) return { ok: false, currentRev };
+    }
     const admissions = args.guard.admissions;
     if (admissions) {
       const rows = await ctx.db.query("documents").withIndex("by_kind_workspace_ref", q =>
@@ -250,6 +269,7 @@ export const commit = mutation({
   args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
     dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
     guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority),
+      releases: v.optional(v.object({ kind: v.string(), versions: v.array(v.object({ id: v.string(), state: v.string(), rev: v.number() })) })),
       admissions: v.optional(v.object({ kind: v.string(), refId: v.string(), keys: v.array(v.string()) }))
     })) },
   handler: commitBatch

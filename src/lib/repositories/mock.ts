@@ -1,9 +1,10 @@
+import { RELEASE_KIND } from "@/domain/cloud/kinds";
 import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
 import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
 import { denied, requireAccess } from "@/lib/convex/project-access";
 import type { Principal } from "@/domain/cloud/transaction";
-import { ADMISSION_LIMIT, authorityFor, matchesAuthority, stillReviewed, type Authority } from "@/lib/convex/authority";
+import { ADMISSION_LIMIT, MAX_REVIEWED_RELEASES, authorityFor, matchesAuthority, stillReviewed, sameRelease, type Authority } from "@/lib/convex/authority";
 import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
 import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
@@ -129,7 +130,7 @@ function authority(db: DbShape, workspaceId: string, level: Authority["level"], 
   return authorityFor(workspace, member, level, userId);
 }
 
-function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string) {
+function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string, kind: string) {
   const { userId, actorId, requiresOpen } = request;
   if (request.workspaceId !== workspaceId) throw denied();
   const workspace = db.workspaces.find((w) => w.id === workspaceId);
@@ -139,7 +140,7 @@ function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: bo
     token: db.agentTokens.find((t) => t.id === actorId),
     blocked: (db.admetosAgentBlocks ?? []).some((row) => row.orgId === workspace?.admetosOrgId && "admetos:" + row.agentId === actorId),
     stop: requiresOpen ? db.documents.find((d) => d.kind === "rail_switch" && d.id === "ws:" + workspaceId) : null
-  });
+  }, kind === RELEASE_KIND ? "systems:write" : "runs:write");
 }
 
 async function metrics(request: MetricRequest): Promise<MetricResult> {
@@ -235,12 +236,17 @@ export function createMockRepositories(): RepositorySet {
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
         if (input.put.kind === DIRECTORY && (input.put.data as { enabled: boolean }).enabled && !admetosBusConfig()) return { ok: false as const, currentRev };
-        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId);
+        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId, input.put.kind);
         if (input.guard) {
           const guard = input.guard;
           if (guard.notAfter !== undefined && Date.now() >= guard.notAfter) return { ok: false as const, currentRev };
           const grant = guard.authority;
           if (grant && !matchesAuthority(authority(db, input.put.workspaceId, grant.level, grant.userId), grant)) return { ok: false as const, currentRev };
+          const releases = guard.releases;
+          if (releases && (releases.versions.length > MAX_REVIEWED_RELEASES || releases.versions.some((v) =>
+            !sameRelease(input.put.workspaceId, v, db.documents.find((d) => d.kind === releases.kind && d.id === v.id))))) {
+            return { ok: false as const, currentRev };
+          }
           const admissions = guard.admissions;
           if (admissions) {
             const rows = db.documents.filter((d) => d.workspaceId === input.put.workspaceId && d.kind === admissions.kind &&
