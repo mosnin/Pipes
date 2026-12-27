@@ -44,6 +44,76 @@ class Contract(TestCase):
         p["cases"].extend([dict(copy.deepcopy(c), phase="finer", samples=5) for c in p["cases"] if c["model"] == 0])
         return p
 
+    def challenged(self):
+        p = self.paired()
+        p["paired"]["objective"] = [1, 1]
+        p["checks"].extend([dict(scope=0, reading=2, min=None, max=v, start=i, stop=2)
+                            for i, v in enumerate([2, .1])])
+        p["conditions"] = [[], []]
+
+        def stress(peak):
+            return dict(peak=peak, peakAt=0, tail=.01, tailAt=1, last=.005, signal=0,
+                        change=peak, returned=1, inside=False, within=True)
+
+        for c in p["cases"]:
+            c["stress"] = stress(2-c["model"])
+            c["values"].extend([c["stress"]["peak"], .01])
+        attempt = dict(candidate=1, delta=[.8, .6], peak=1, estimated=1, counterexample=False, added=[], warnings=[],
+                       replays=[dict(sign=i, stress=stress(1), coarse=stress(1), criteria=True, ok=True,
+                                     drift=0, reading=0, shift=0) for i in (1, -1)])
+        p.update(format="fabric1.evidence.v6",
+                 resilience=dict(start=0, stop=2, at=0, recoverBy=1, dwell=1, limit=2, band=.1, priority="peak",
+                                 sources=[[1, 1], [2, 1]], outputs=[[1, 1, 0]], vectors=[[0, 0], [3, 4]],
+                                 initial=1, history=[attempt], simulations=26, perRound=18, status="clear",
+                                 challenge=dict(probe=.05, tolerance=.01, rounds=1, condition=0)))
+        return p
+
+    def test_rejects_resilience_tampering_and_reused_directions(self):
+        p = self.challenged()
+        self.assertTrue(self.ingest(p).confirmed)
+        for change in [
+            lambda t, r: t.update(status="exhausted"),
+            lambda t, r: t.update(simulations=27),
+            lambda t, r: t.update(limit=5),
+            lambda t, r: t.update(priority="change"),
+            lambda t, r: t.update(vectors=[[0, 0], [-4, -3]]),
+            lambda t, r: t.update(vectors=[[0, 0], [0, -3]]),
+            lambda t, r: r.update(delta=[.8, 1.]),
+            lambda t, r: r.update(peak=.7),
+            lambda t, r: r.update(added=[1]),
+            lambda t, r: r.update(candidate=0),
+            lambda t, r: r.update(counterexample=True),
+            lambda t, r: r.update(warnings=["unexpected"]),
+            lambda t, r: r.update(warnings=["joint"]),
+            lambda t, r: r["replays"][0].update(ok=False),
+            lambda t, r: r["replays"][1].update(sign=1),
+            lambda t, r: r["replays"][0]["stress"].update(tailAt=.5),
+            lambda t, r: r["replays"][0]["coarse"].update(returned=2),
+        ]:
+            packet = copy.deepcopy(p)
+            t = packet["resilience"]
+            change(t, t["history"][0])
+            with self.assertRaises(ValueError):
+                self.ingest(packet)
+
+    def test_validates_stress_at_both_steps_and_never_upgrades_legacy_data(self):
+        for change in [
+            lambda c: c.update(peak=1),
+            lambda c: c.update(peakAt=.5),
+            lambda c: c.update(tail=.2),
+            lambda c: c.update(inside=True),
+            lambda c: c.update(signal=1),
+            lambda c: c.update(path="not part of the protocol"),
+        ]:
+            p = self.challenged()
+            change(p["cases"][0]["stress"])
+            with self.assertRaises(ValueError):
+                self.ingest(p)
+        p = self.paired()
+        p["cases"][0]["stress"] = self.challenged()["cases"][0]["stress"]
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+
     def calibration(self):
         p = self.paired()
         p.update(format="fabric1.evidence.v5",

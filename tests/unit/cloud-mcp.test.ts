@@ -943,3 +943,62 @@ it("scopes response analysis to the pinned model, input scales and signed-in rea
   await call({view:"summary"},{loop:true},true);
   await rpc(token, "save_assembly", {source:"supply"}, true);
 },30000);
+
+it("plans a resilience study without writing, reuses the verified search and commissions a scoped review",async()=>{
+  const {ctx,token,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Study review",capabilities:["systems:read"]})).secret;
+  const {id:release}=await rpc(token,"save_assembly",{source:"supply"});
+  const args={release,spec:{preset:"supply"}};
+  const plan=await rpc(reader,"inspect_experiment",{view:"plan",...args});
+  expect(plan).toMatchObject({release,expected:expect.stringMatching(/^sx_[a-f0-9]{32}$/),designs:5,runs:118,rounds:2});
+  await rpc(reader,"run_experiment",args,true);
+  await rpc(token,"run_experiment",{...args,expected:"sx_"+"f".repeat(32)},true);
+  await rpc(reader,"inspect_experiment",{...args,view:"fit"},true);
+  await rpc(reader,"inspect_experiment",{...args,view:"plan",spec:{preset:"supply",override:1}},true);
+  expect((await rpc(reader,"inspect_experiment",{release})).total).toBe(0);
+  const record=await rpc(token,"run_experiment",{...args,expected:plan.expected});
+  expect(record).toMatchObject({id:plan.expected,engine:"fabric1.resilience.v1",selected:3,safe:true,confirmed:true,
+    challenge:{generated:2,rounds:2,status:"clear",simulations:118,families:1}});
+  const study=record.id;
+  const read=(view:string,extra:object={})=>rpc(reader,"inspect_experiment",{view,study,...extra});
+  const proposal=await read("spec");
+  expect(proposal.spec.design).toHaveLength(3);
+  expect(proposal.spec.resilience.design).toHaveLength(3);
+  expect((await rpc(token,"run_experiment",{release,spec:proposal.spec,expected:study})).id).toBe(study);
+  const first=await read("challenges",{limit:1});
+  expect(first).toMatchObject({total:2,next:1,items:[{candidate:2,counterexample:true,added:[3,4]}]});
+  expect(first.items[0].peak).toBeCloseTo(2.008179336,7);
+  expect(JSON.stringify(first)).not.toContain("sourcing.supplier.orders");
+  const preview=await read("screen");
+  expect(preview).toMatchObject({original:50,simulations:10,canConfirm:false,spec:{screen:study},
+    cases:[{index:3,necessary:[0,1,2]}],masks:["0","3","3","7","7"]});
+  const proof=await read("proof");
+  expect(proof.lean).toContain("def chosen : List Row := [(3,7)]");
+  const quick={release,spec:preview.spec};
+  const projected=await rpc(reader,"inspect_experiment",{...quick,view:"plan"});
+  expect(projected).toMatchObject({runs:10,validation:0,rounds:0});
+  await rpc(reader,"inspect_experiment",{release,view:"plan",spec:{screen:study,axes:[]}},true);
+  const early=await rpc(token,"run_experiment",{...quick,expected:projected.expected});
+  expect(early).toMatchObject({confirmed:false,trials:10,selected:3});
+  const second=await read("challenges",{index:1});
+  expect(second).toMatchObject({candidate:3,counterexample:false,added:[]});
+  expect(second.delta).toHaveLength(4);
+  expect(second.replays).toHaveLength(2);
+  await rpc(reader,"inspect_experiment",{study,view:"challenges",index:2},true);
+  const failed=await read("cases",{candidate:2,phase:"design",limit:10});
+  expect(failed.items).toHaveLength(5);
+  expect(failed.items[3].stress.peak).toBeGreaterThan(2);
+  expect((await read("resolution",{index:failed.items[3].index})).breaches).toEqual([3]);
+  expect(await read("replay")).toMatchObject({status:"matched",cases:58,differences:0});
+  await rpc(reader,"derive_assembly",{study},true);
+  const chosen=await rpc(token,"derive_assembly",{study});
+  expect(chosen).toMatchObject({id:record.selectedRelease,confirmed:true,parent:release});
+  await rpc(reader,"inspect_experiment",{...args,view:"plan",release:chosen.id},true);
+  await rpc(reader,"draft_system",{experiment:study},true);
+  const review=await rpc(token,"draft_system",{experiment:study});
+  expect(review).toMatchObject({state:"draft",reviewing:{id:study,confirmed:true,action:"review",
+    challenge:{rounds:2,generated:2,families:1}}});
+  expect(JSON.stringify(review)).not.toContain("market.store.orders");
+  const exposed=await rpc(reader,"get_system",{version:review.version,portable:true});
+  expect(exposed.reviewing).toBeUndefined();
+},60000);

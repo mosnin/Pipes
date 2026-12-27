@@ -56,6 +56,20 @@ Use **Checks → Architecture → Search designs → Evidence → Study** to exp
 - For each numbered channel, the case logs RMSE, mean absolute error, bias (observed minus predicted), peak magnitude, tolerance and out-of-tolerance count. These use the original units. Resolve ordinals through the separate private index. Raw observations and model names stay out of tracker metrics.
 - Independent checks cover numeric shape, clocks, alignment, prediction drift, design-only ranking, validation regressions and exact repeated traces. A consistent packet cannot prove the origin of measurements or the correctness of the source. Use [Fabric1 calibration](../../docs/product/calibration.md) to inspect the residuals and reproduce the study.
 
+## Audit a resilience search
+
+Use **Checks → Resilience → Run search → Export evidence → Study**. The `fabric1.evidence.v6` file stores physical offsets in source order, output targets and scales, clock bounds, the initial design size, signed trials at two time steps and generated case indices. The last two checks are maximum scaled deviation from shock onset and maximum deviation from the deadline through the end. The vector entries, fixed targets and simulation parameters can reveal operational data. Keep the ordinal legend private.
+
+```sh
+.venv/bin/python connectors/mlflow/import_evidence.py examples/resilience.json --check
+.venv/bin/python connectors/mlflow/import_evidence.py examples/resilience.json --traces
+```
+
+- The importer reconstructs each pre-challenge ranking from the available prefix. It checks signs, peak and tail consistency, time samples, normalization, shared operating settings, both step sizes, generated cases, validation overlap and the stopping rule. It rejects any assertion of confirmation with unresolved challenges. Independent simulation replay requires the exact saved version and original experiment in Fabric1.
+- The parent run reports simulations including probes, counterexamples, generated cases and per-round design numbers, estimated gains and fine-step peaks. Child runs store the physical changes as `delta0`, `delta1` and so on. Each case records the peak, time, signed dominant change, maximum after deadline and final distance. A missing `returned` means it ended outside the recovery band.
+- In the included replenishment example, design 2 passed the original conditions but failed a new direction at 2.008×. Design 3 passed that pair, a fresh challenge and a reserved direction at both signs. A local MLflow 3.19.0 trace import produced 58 case traces and 464 spans across the nested scope tree. The other 60 runs informed the challenge search and are counted separately. Repeating the import reused the prior result.
+- A clear search describes the tested scenarios. It gives no bound on untested inputs, continuous time between samples or field performance. The export cannot verify the origin of the numbers or the behavior of undisclosed equations.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

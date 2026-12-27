@@ -2,6 +2,8 @@
 
 import { rows, settings, Conditions } from "./conditions";
 import { Architecture } from "./architecture";
+import { Resilience } from "./resilience";
+import { stressNames } from "@/domain/studio/resilience/run";
 import { Calibration } from "./calibration";
 import { useEffect, useRef, useState } from "react";
 import { Action, InputGroup, Progress } from "@/components/cloud/ui";
@@ -56,6 +58,8 @@ export function candidateLabel(a: Assembly, c: Candidate) {
   if (c.response) values.push("Filter " + reading(c.response.time, a.book.time.unit));
   return values.join(" · ");
 }
+const metricName=(data:Study,a:Assembly,k:number)=>a.goals[k]?.name??
+  (data.resilience?stressNames[k-a.goals.length]:"Failure probability");
 function list(text: string) {
   const pieces = text.trim().split(/[\s,]+/);
   if (!pieces.length || pieces.some((x) => !x || !Number.isFinite(Number(x)))) throw new Error("Separate numbers with commas.");
@@ -238,7 +242,7 @@ function ResolutionCheck({data,index}:{data:Study;index:number}) {
     {first && <p>First difference in the original pair at event {first.index+1}. {stamp(first.from)} → {stamp(first.to)}.</p>}
     <div className="st-strip"><strong>{current.ok ? "Within tolerance at finer steps" : "Still unresolved at finer steps"}</strong><Status value={current.ok} /></div>
     {current.reading!==undefined && current.drift!==undefined && <div className="st-result">
-      <div>{a.goals[current.reading]?.name??"Failure probability"}<small>Largest drift</small></div><span>{number(100*current.drift)}%</span>
+      <div>{metricName(data,a,current.reading)}<small>Largest drift</small></div><span>{number(100*current.drift)}%</span>
     </div>}
     {current.firstEvent && <p>First change at event {current.firstEvent.index+1}. {stamp(current.firstEvent.from)} → {stamp(current.firstEvent.to)}.</p>}
     {current.shift!==undefined && <p>Maximum event shift {reading(current.shift,a.book.time.unit)}.</p>}
@@ -260,7 +264,7 @@ function PairDetail({ data, row }:{ data:Study; row:Trial }) {
       <span>{number(100*pair.signal.drift)}%</span></div>}
     {!pair.ok && <p>Pair failed on {pair.reasons.join(", ")}.</p>}
     {k!==undefined && pair.drift!==undefined && <div className="st-result">
-      <div>{a.goals[k]?.name??"Failure probability"}<small>Largest drift · {number(100*pair.drift)}%</small></div>
+      <div>{metricName(data,a,k)}<small>Largest drift · {number(100*pair.drift)}%</small></div>
       <span>{reading(base.observations[k],unit)}<small>Half step · {reading(fine.observations[k],unit)}</small></span>
     </div>}
     {pair.step!==undefined && <p>Event order or outcome changed at step {pair.step+1}.</p>}
@@ -277,8 +281,9 @@ function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (
   return <div className="st-block">
     <div className="st-strip"><h3>Decision log</h3>
       <small>{data.trials.length} runs</small></div>
-    {(!!a.goals.length || !!data.candidates[0].architecture?.checks) && <Menu label="Compare" value={metric} choose={setMetric}
+    {(!!a.goals.length || !!data.resilience || !!data.candidates[0].architecture?.checks) && <Menu label="Compare" value={metric} choose={setMetric}
       options={[...a.goals.map((m, i) => ({ value: String(i), label: m.name + " · " + m.variable })),
+        ...(data.resilience?stressNames.map((label,i)=>({value:String(a.goals.length+i),label})):[]),
         ...(data.candidates[0].architecture?.risk!==undefined ? [{value:String(a.goals.length),label:"Failure probability"}]:[])]} />}
     {(["design", "validation", "finer"] as const).map((phase) => {
       const rows = data.trials.filter((t) => t.phase === phase);
@@ -337,7 +342,7 @@ function Results({ data }: { data: Study }) {
       <div className="st-strip" ref={detail}><h3>{candidateLabel(a, choice)}</h3><small>{row.phase} · {row.samples} samples</small></div>
       <PairDetail data={data} row={row} />
       {row.error ? <p role="alert">{row.error}</p> : <>
-        {row.breaches.map((k) => <p key={k}>{a.goals[k]?.name??"Failure probability"} outside target · {reading(row.observations[k], report?.readings[k]?.unit)}</p>)}
+        {row.breaches.map((k) => <p key={k}>{metricName(data,a,k)} outside target · {reading(row.observations[k], report?.readings[k]?.unit)}</p>)}
         {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
         {row.negatives.map((path) => <p key={path}>{path} went below zero.</p>)}
         {row.events && <details><summary>{row.events.fired} events · {row.events.blocked} blocked · {row.events.misses.length} unmet expectations · {row.events.violations} safety violations</summary>
@@ -351,7 +356,7 @@ function Results({ data }: { data: Study }) {
         {!!row.missing && <p>Missing resource declarations.</p>}
         {row.complete && <p>All simulation targets met at this step.</p>}
         <details><summary>All measurements</summary>
-          {row.observations.map((v, i) => <div className="st-result" key={i}><div>{a.goals[i]?.name??"Failure probability"}<small>{a.goals[i]?.variable??"Per mission"}</small></div>
+          {row.observations.map((v, i) => <div className="st-result" key={i}><div>{metricName(data,a,i)}<small>{a.goals[i]?.variable??(data.resilience?"Scaled distance":"Per mission")}</small></div>
             <span>{reading(v, report?.readings[i]?.unit)}</span></div>)}
         </details>
         {!!choice.id && <Action onClick={apply}>Apply design as draft</Action>}
@@ -389,7 +394,7 @@ export function Experiment() {
   }
   return <div className="st-scroll" ref={scroll}>
     <CheckTabs />
-    {mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
+    {mode==="Resilience" ? <Resilience start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
     <Head title="Design experiment" detail="Compare parameter sets and structural changes. Keep the original and reserve operating conditions before ranking.">
       {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={() => { cancel.current = true; }}>Stop</Action></>}
     </Head>
@@ -404,7 +409,12 @@ export function Experiment() {
           <span>{m.min !== undefined && "≥ " + number(m.min)} {m.max !== undefined && "≤ " + number(m.max)}</span></div>)}
         {a.book.pools?.map((p) => <div className="st-result" key={p.id}><div>{p.name}</div><span>≤ {p.limit} {p.unit}</span></div>)}
       </div>}
-      {study?.search ? <div className="st-block st-list">
+      {study?.resilience ? <div className="st-block st-list">
+        <h3>Resilience search</h3>
+        <p>{study.resilience.simulations} simulations · {study.resilience.history.length} challenges. Inspect signed changes and the reserved cases in Resilience.</p>
+        <Action onClick={()=>change("Resilience")}>Compare responses</Action>
+        <Action onClick={()=>remember(undefined)}>Start a new experiment</Action>
+      </div> : study?.search ? <div className="st-block st-list">
         <h3>Architecture search</h3><small>{study.search.evaluated} of {study.search.affordable} affordable designs</small>
         <p>The decision log covers every sampled design. Compare costs, placements and risk in Architecture.</p>
         <Action onClick={()=>change("Architecture")}>Compare architectures</Action>

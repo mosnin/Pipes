@@ -44,7 +44,8 @@ function checked(value: number) {
 }
 function max(values: number[]) { return values.reduce((a, b) => Math.max(a, b), 0); }
 
-function campaign(a: Assembly, plan: ResponsePlan) {
+type ObserveJoint=(label:string,fine:boolean,result:Result,first:number)=>void;
+function campaign(a: Assembly, plan: ResponsePlan, observe?:ObserveJoint) {
   const { spec, tick } = plan;
   const { inputs, outputs, settings, exercise } = spec;
   const trials: Trial[] = [];
@@ -57,6 +58,7 @@ function campaign(a: Assembly, plan: ResponsePlan) {
     const impulse = deltas && { step: tick * (fine ? 2 : 1),
       changes: Object.fromEntries(inputs.map((c, i) => [c.path, checked(c.scale * deltas[i])])) };
     const result = evaluate(a, settings, fine, false, exercise, impulse);
+    if (name==="Joint +" || name==="Joint −") observe?.(name,fine,result,tick*(fine?2:1));
     const log = outcome(name, result);
     trials.push(log);
     if (log.invalid) flags.add("negative");
@@ -164,11 +166,11 @@ export const warnings: Record<string, string> = {
   threshold: "The two time steps disagree on the limit or the recovery window."
 };
 
-export function* responseSteps(a: Assembly, input: unknown) {
+export function* responseSteps(a: Assembly, input: unknown, observe?:ObserveJoint) {
   const plan = planResponse(a, input);
   const {spec, matched} = plan;
   const {probe, outputs, tolerance} = spec;
-  const task = campaign(a, plan);
+  const task = campaign(a, plan, observe);
   const {flags} = task;
   yield 0;
   const coarse = task.group(false);

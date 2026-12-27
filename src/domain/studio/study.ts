@@ -11,11 +11,13 @@ import { configured, observeArchitecture, prepareSearch } from "./architecture/m
 import { profile, type FitProfile } from "./calibration/profile";
 import { calibrationSchema, checkObservations, matchTrace, repeatedValidation, type Fit } from "./calibration/observations";
 import { compareSteps, type Comparison } from "./pairs";
+import { checkResilience, distinctDirections, resilienceSchema } from "./resilience/spec";
+import { additions, challenge, runStress, type Stress, type ChallengeReport } from "./resilience/run";
 
 const values = z.array(z.number()).min(1).max(64);
 const condition = z.record(address, z.number()).refine((v) => Object.keys(v).length <= 16);
 export const studySchema = z.strictObject({
-  synthesis:synthesisSchema.optional(),calibration:calibrationSchema.optional(),
+  synthesis:synthesisSchema.optional(),calibration:calibrationSchema.optional(),resilience:resilienceSchema.optional(),
   exercise:identifier.optional(), maxEventShift:z.number().nonnegative().optional(),
   axes: z.array(z.strictObject({ path: address, values })).max(6).default([]),
   response: z.strictObject({ link: address, times: values, initial: z.number().default(0) }).optional(),
@@ -25,7 +27,7 @@ export const studySchema = z.strictObject({
   paired: z.boolean().optional(),
   finer: z.boolean().default(true),
   maxDrift: z.number().min(0).max(2).default(.01)
-}).transform(v=>(v.synthesis || v.calibration) && v.paired===undefined ? {...v,paired:true} : v);
+}).transform(v=>(v.synthesis || v.calibration || v.resilience) && v.paired===undefined ? {...v,paired:true} : v);
 export type StudyInput = z.input<typeof studySchema>;
 export type StudySpec = z.output<typeof studySchema>;
 export type Candidate = {
@@ -40,11 +42,16 @@ export type Trial = {
   events?: { active:number; misses:number[]; violations:number; fired:number; blocked:number; steps:[number,number,number][] };
   pair?: Comparison;
   fit?: Fit;
+  stress?: Stress;
   error?: string;
 };
 type Score = { failed: number; breaches: number; worst: number; loss: number; objective: number };
 export type Study = {
   fit?:FitProfile;
+  /** Requested spec precedes any generated design cases. The effective spec
+   * below describes the actual trial table, including those new cases. */
+  request?:StudySpec;
+  resilience?:ChallengeReport;
   search?:ReturnType<ReturnType<typeof discovery>["summary"]> & {frontier:number[]; rejected:number};
   spec: StudySpec; candidates: Candidate[]; trials: Trial[]; selected: number;
   safe: boolean; improved: boolean; confirmed: boolean; largestDrift?: number;
@@ -52,6 +59,8 @@ export type Study = {
   verification?: { ok:boolean; complete:boolean; states:number; rules:number; passed:number; deadlocks:number;
     sameSequence?:boolean; maxShift?:number; tolerance:number };
 };
+
+export const requested = (study:Study) => study.request ?? study.spec;
 
 export function materialize(a: Assembly, candidate: Candidate): Book {
   if(candidate.architecture) return configured(a,candidate.architecture).book;
@@ -80,7 +89,7 @@ function candidates(a: Assembly, spec: StudySpec) {
     control(a, one);
     for (const name of Object.keys(one)) if (axes.has(name)) fail(name + " is both a design choice and an operating condition.");
     const key = JSON.stringify(Object.entries(one).filter(([k, v]) => a.controls.get(k) !== v).sort(([x], [y]) => x < y ? -1 : 1));
-    if (seen.has(key)) fail("Each case must be distinct. Keep validation conditions separate from design conditions.");
+    if (!spec.resilience && seen.has(key)) fail("Each case must be distinct. Keep validation conditions separate from design conditions.");
     seen.add(key);
   }
   const options: Candidate[] = [{ id: 0, settings: {} }];
@@ -102,6 +111,14 @@ function candidates(a: Assembly, spec: StudySpec) {
   }
   if (spec.objective && !a.goals[spec.objective.reading]) fail("The objective must refer to an existing measurement.");
   return options;
+}
+
+export function resiliencePlan(a: Assembly, input:unknown) {
+  const parsed=studySchema.safeParse(input);
+  if (!parsed.success || !parsed.data.resilience) fail("Choose a resilience study with typed signals and disturbance cases.");
+  const spec=parsed.data;
+  const designs=candidates(a,spec).length;
+  return {designs,...checkResilience(a,spec,designs)};
 }
 
 function summarize(r: Result): Omit<Trial, "phase" | "candidate" | "scenario"> {
@@ -155,7 +172,9 @@ export type Progress = { index: number; total: number; phase: Trial["phase"] };
 export function* experiment(a: Assembly, input: unknown): Generator<Progress, Study> {
   const checked = studySchema.safeParse(input);
   if (!checked.success) fail("Invalid study · " + checked.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message).join(", "));
-  const spec = checked.data;
+  const request = checked.data;
+  // Never mutate the request or feed computed rows back into its identity.
+  const spec = request.resilience ? structuredClone(request) : request;
   const exercise = spec.exercise ? scenario(a,spec.exercise) : undefined;
   if (spec.maxEventShift !== undefined && !exercise) fail("Select a scenario to compare event timing.");
   if (exercise && !exercise.commands.length) fail("Add at least one event before running a scenario study.");
@@ -168,6 +187,12 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
     if(a.root.definition.faults && a.goals.length>=BOUNDS.measures) fail("Reserve one measurement for the failure probability.");
   }
   const choices = candidates(a, spec);
+  const resilience=spec.resilience;
+  const review:ChallengeReport|undefined=resilience ? {
+    ...checkResilience(a,spec,choices.length), status:"fixed", history:[], simulations:0
+  } : undefined;
+  if (resilience && resilience.priority!=="change")
+    spec.objective={reading:a.goals.length+Number(resilience.priority==="tail"),direction:"min"};
   checkObservations(a,spec,choices.length);
   const setup=policy ? prepareSearch(a,[...spec.design,...spec.validation]) : undefined;
   const search=policy && setup ? discovery(setup.family,policy) : undefined;
@@ -192,19 +217,23 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   if (extra && 2 * work > BOUNDS.samples) fail("Use a shorter run or turn off the half-step check.");
   let prepared:{id:number;model?:Assembly;error?:string}|undefined;
   const trials: Trial[] = [];
-  let total = count + extra, eventCount=0;
+  let total = review?.runs ?? count + extra, eventCount=0, probes=0;
   function* assess(c: Candidate, phase: Trial["phase"], cases: Settings[], paired?:Trial[], offset=0): Generator<Progress, Trial[]> {
     const rows: Trial[] = [];
     let model: Assembly | undefined;
     for (const [scenario, controls] of cases.entries()) {
-      yield { index: trials.length, total, phase };
+      yield { index: trials.length+probes, total, phase };
       const ref = { candidate: c.id, phase, scenario:scenario+offset };
       let data: Trial;
       try {
         if(prepared?.id===c.id && prepared.error) throw Error(prepared.error);
         model ??= c.id === 0 ? a : prepared?.id===c.id && prepared.model ? prepared.model : assemble(materialize(a, c));
-        const result=evaluate(model,controls,phase==="finer",false,spec.exercise);
-        data = { ...ref, ...summarize(result) };
+        const k=ref.scenario+(phase==="validation"?spec.design.length:0);
+        const active=resilience && runStress(model,resilience,controls,
+          k<spec.design.length ? resilience.design[k] : resilience.validation[k-spec.design.length],
+          phase==="finer",spec.exercise);
+        const result=active?.result??evaluate(model,controls,phase==="finer",false,spec.exercise);
+        data = { ...ref, ...summarize(result), ...(active?{stress:active.stress}:{}) };
         if(spec.calibration) matchTrace(data,result,spec.calibration,ref.scenario+(phase==="validation"?spec.design.length:0));
         riskReading(data,c.architecture,a.root.definition.faults?.limit);
       } catch (e) {
@@ -269,6 +298,49 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
     }
     if(prefer(next,i,ranks[selected],selected)) selected=i;
   }
+  if (resilience && review && resilience.challenge) {
+    const {condition,rounds}=resilience.challenge;
+    const operating=spec.design[condition];
+    for (let k=0;k<rounds;k++) {
+      // A failed design pair is already a concrete issue. Stop instead of
+      // spending the rest of the budget trying to disprove that result.
+      if (ranks[selected].failed) { review.status="infeasible"; break; }
+      const model=selected ? assemble(materialize(a,choices[selected])) : a;
+      const test=challenge(model,spec,selected,operating,trial,tolerance);
+      let step=test.next();
+      while (!step.done) {
+        yield {index:trials.length+probes+step.value,total,phase:"design"};
+        step=test.next();
+      }
+      const round=step.value;
+      review.history.push(round);
+      probes+=review.perRound;
+      if (!round.counterexample) { review.status=round.warnings.length?"review":"clear"; break; }
+      if (k+1===rounds) { review.status="exhausted"; break; }
+      const newRows=additions(a,resilience,spec.design,round);
+      if (!newRows.length) { review.status="repeated"; break; }
+      const offset=spec.design.length;
+      const controls=newRows.map(()=>({...operating}));
+      round.added=newRows.map((_,i)=>i+offset);
+      spec.design.push(...controls);
+      resilience.design.push(...newRows);
+      // Existing rows are retained. Every design sees the same additional
+      // challenges at both clocks before the ranking changes.
+      for (const c of choices) {
+        const rows=yield* assess(c,"design",controls,undefined,offset);
+        const fine=yield* assess(c,"finer",controls,rows,offset);
+        design[c.id].push(...rows);
+        finerDesign[c.id].push(...fine);
+        ranks[c.id]=card(design[c.id],finerDesign[c.id]);
+      }
+      selected=0;
+      for (const c of choices)
+        if (prefer(ranks[c.id],c.id,ranks[selected],selected)) selected=c.id;
+    }
+    // Generated conditions cannot turn into retrospective validation.
+    distinctDirections(a,spec,review.history.map(r=>r.delta));
+    total=trials.length+probes+Math.min(size,2)*spec.validation.length*2;
+  }
   const fit=spec.calibration && profile(a,spec,choices,design,finerDesign,excluded=>{
     const scores=design.map((rows,i)=>card(rows.filter((_,k)=>k!==excluded),finerDesign[i].filter((_,k)=>k!==excluded)));
     return scores.reduce((best,next,i)=>prefer(next,i,scores[best],best)?i:best,0);
@@ -314,7 +386,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
     });
   });
   let verification:Study["verification"];
-  if (exercise || ((policy || spec.calibration) && a.network)) {
+  if (exercise || ((policy || spec.calibration || resilience) && a.network)) {
     // A replacement must retain the protocol. Check the compiled selection.
     const graph=explore(assemble(materialize(a,choices[selected])));
     verification={
@@ -335,14 +407,19 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
       if (sameSequence) verification.maxShift=shift;
     }
   }
-  const safe = [...regular, ...refined].every((r) => r.complete && (r.tested > 0 || r.reserves.length > 0 || !!r.events?.active)) &&
+  if (review) {
+    review.simulations=trials.length+probes;
+    if (review.simulations>review.runs) fail("Resilience study exceeded its preflight bound.");
+  }
+  const clear = !review || review.status==="fixed" || review.status==="clear";
+  const safe = clear && [...regular, ...refined].every((r) => r.complete && (r.tested > 0 || r.reserves.length > 0 || !!r.events?.active)) &&
     (!verification || verification.ok);
   const stable=!verification || !exercise || verification.sameSequence && (verification.maxShift ?? Infinity)<=verification.tolerance+1e-10;
   const improved = selected !== 0;
   const confirmed = !!(safe && stable && improved && confirm.length && spec.finer && (largestDrift ?? 0) <= spec.maxDrift
     && (!comparison || (!comparison.uncertain.length && !comparison.regressions.length && !comparison.repeatedTraces?.length && refined.every(r=>r.pair?.ok)))
     && original.every((r, i) => !r.error && compare(score([confirm[i]], spec.objective), score([r], spec.objective)) <= 0));
-  return { spec, candidates: choices, trials, selected, safe, improved, confirmed, largestDrift, ...(fit?{fit}:{}), ...(discoveryReport?{search:discoveryReport}:{}), ...(comparison ? {comparison} : {}), ...(verification ? {verification} : {}) };
+  return { spec, ...(review?{request,resilience:review}:{}), candidates: choices, trials, selected, safe, improved, confirmed, largestDrift, ...(fit?{fit}:{}), ...(discoveryReport?{search:discoveryReport}:{}), ...(comparison ? {comparison} : {}), ...(verification ? {verification} : {}) };
 }
 
 export function study(a: Assembly, input: StudyInput) {

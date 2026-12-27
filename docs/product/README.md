@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Resilience search](resilience.md) challenges the leading design, ranks every candidate against new failures and finds a minimum regression test. [Compare five designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience).
+
 [Shock response](transients.md) tests how disturbances amplify, interact and recover. [Follow a shock through four sites](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=response) or choose a custom mix and compare both signs.
 
 [Measurement projects](measurement-projects.md) turn a measurement policy into a reusable system with reviewed results. [Try a cooling project](https://docs.admetos.si/pipes/lab#/studio?example=cooling&view=decisions).
@@ -97,6 +99,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Evidence | [Shock response](https://docs.admetos.si/pipes/transients) | `/studio?view=response` | Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested. |
+| Evidence | [Resilience search](https://docs.admetos.si/pipes/resilience) | `/studio?view=resilience` | Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation. |
 | Evidence | [Measurement planning](https://docs.admetos.si/pipes/decisions) | `/studio?view=decisions` | Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized. |
 | Execution | [Measurement projects](https://docs.admetos.si/pipes/measurement-projects) | `/studio?example=cooling&view=decisions` | The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment. |
 | Evidence | [Model calibration](https://docs.admetos.si/pipes/calibration) | `/studio?view=calibration` | Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence. |
@@ -146,13 +149,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 52,561 | 12,475 | 12,240 |
+| All 68 tools | 52,669 | 12,508 | 12,272 |
 | Worker | 5,329 | 1,277 | 1,241 |
 | Designer | 15,155 | 3,724 | 3,635 |
-| Studio | 9,024 | 2,208 | 2,149 |
+| Studio | 9,132 | 2,241 | 2,181 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 82.3% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 82.1% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

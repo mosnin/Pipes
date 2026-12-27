@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Compare five nested designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience) · [Search, replay and Lean verification](docs/product/resilience.md)
+
 The release branch adds reusable system versions, supervised projects, worker
 leases, answer tests and observed outcomes to the existing workflow editor.
 The lab uses in-tab simulations. A managed installation requires Admetos

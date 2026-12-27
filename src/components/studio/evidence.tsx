@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
+import { requested } from "@/domain/studio/study";
 import type { Recheck } from "@/domain/studio/ledger";
 import { Action, canEdit, CloudLink } from "@/components/cloud/ui";
 import { useAction, useCloud } from "@/components/cloud/data";
@@ -33,7 +34,7 @@ export function Evidence() {
     if (!saved || dirty || !study || busy) return;
     wait(true);
     try {
-      const receipt=guest ? await session?.archive(saved,study.spec) : await post<StudyRecord>({release:saved,spec:study.spec});
+      const receipt=guest ? await session?.archive(saved,requested(study)) : await post<StudyRecord>({release:saved,spec:requested(study)});
       if(!receipt) throw new Error("This workspace is unavailable.");
       void mutate(guest?"guest:/api/cloud":"/api/cloud");
       if(!guest) void mutate(["/api/studio?history",workspaceId]);
@@ -73,7 +74,7 @@ export function Evidence() {
     <CheckTabs />
     <Head title="Evidence" detail="Download a numeric record for MLflow. Nothing is sent to a tracker from this page.">
       <Action onClick={() => take(false)} disabled={busy || !report}>{a.book.scenarios?.length ? "Without events" : "Current simulation"}</Action>
-      {study ? <Action primary disabled={busy || !report} onClick={() => take(true)}>Study · {study.trials.length} runs</Action> :
+      {study ? <Action primary disabled={busy || !report} onClick={() => take(true)}>Study · {study.resilience?.simulations??study.trials.length} runs</Action> :
         <Action onClick={() => change("Experiment")}>New experiment</Action>}
     </Head>
     <div className="st-two">
@@ -81,7 +82,7 @@ export function Evidence() {
         {study && <div className="st-block st-list">
           <h3>{guest ? "Evidence in this tab" : "Workspace evidence"}</h3>
           {record ? <>
-            <p>{record.engine} · {record.trials} runs · {record.selected ? "Candidate "+record.selected : "Baseline"} · {record.confirmed ? "Confirmed" : "Unconfirmed"}</p>
+            <p>{record.engine} · {record.challenge?.simulations??record.trials} runs · {record.selected ? "Candidate "+record.selected : "Baseline"} · {record.confirmed ? "Confirmed" : "Unconfirmed"}</p>
             <div className="st-actions">
               <Action primary disabled={busy || !!review.busy} onClick={compare}>Recheck results</Action>
               <CloudLink className="ref" href={"/map?focus="+encodeURIComponent("experiment:"+record.id)}>View evidence in graph</CloudLink>
@@ -90,7 +91,7 @@ export function Evidence() {
               <p role="status">Matched {check.cases} cases and the recorded selection. The original acceptance criteria still apply.</p> :
               <p role="alert">{check.status==="unsupported"?"This solver version is unavailable.":"Results differ in "+check.issues.join(", ")+"."}
               {check.first!==undefined && " First difference at case "+(check.first+1)+"."}</p>)}
-            <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change(record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment"); } }}>Open the recorded experiment</CloudLink>
+            <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change(record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment"); } }}>Open the recorded experiment</CloudLink>
             {(guest || canEdit(role)) && !dirty && <>
               <h3>Independent review</h3>
               <p>Replay the recorded cases and draft parallel checks for a team. A person reviews the findings. Nothing starts automatically.</p>
@@ -106,6 +107,10 @@ export function Evidence() {
         </div>}
         <div className="st-block st-list"><h3>Included in the export</h3>
           <p>Method, step size, seed, version fingerprints, structure, numeric conditions, readings, limits and test results. {optOut}</p>
+          {study?.resilience && <>
+            <p>{study.trials.length} case runs and {study.resilience.simulations-study.trials.length} search simulations. Includes stock offsets, output scales, fixed targets and signed challenge summaries.</p>
+            <Action onClick={()=>change("Resilience")}>Inspect resilience</Action>
+          </>}
           {study?.spec.calibration && <p>The study includes observed timestamps, readings, tolerances and predictions. Keep sensor records private. The current simulation download excludes calibration data.</p>}
           {study?.spec.exercise && <p>The study includes numeric event outcomes, times, missed expectations and rule counts for {study.spec.exercise}.</p>}
           <h3>Local import</h3>
@@ -115,7 +120,11 @@ export function Evidence() {
         </div>
         <div className="st-block"><h3>Measurement index</h3>
           {names.criteria.map((text, i) => <div key={i} className="st-result"><code>m{i}</code><div>{text}</div></div>)}
-          {!names.criteria.length && <p>No measurements in this revision.</p>}
+          {study?.resilience && <>
+            <div className="st-result"><code>m{names.criteria.length}</code><div>Peak deviation</div></div>
+            <div className="st-result"><code>m{names.criteria.length+1}</code><div>Deviation after deadline</div></div>
+          </>}
+          {!study?.resilience && !names.criteria.length && <p>No measurements in this revision.</p>}
         </div>
       </div>
       <div className="st-block st-list"><h3>Private index</h3>
@@ -123,9 +132,9 @@ export function Evidence() {
         <Action onClick={() => saveFile("fabric1-private-index.json", JSON.stringify(names, null, 2))}>Download index</Action>
         {names.scenarios?.map(({scenario,commands},i) => <details key={scenario}><summary>Scenario {i} · {scenario}</summary>
           <dl className="st-proof">{commands.map((text,j)=><div key={j}><dt>{j}</dt><dd>{text}</dd></div>)}</dl></details>)}
-        {(["systems", "variables", "pools", "links"] as const).map((label, i) => <details key={label}>
-          <summary>{["Systems", "Parameters", "Resources", "Links"][i]} · {names[label].length}</summary>
-          <dl className="st-proof">{names[label].map((item, j) => <div key={j}><dt>{["s", "p", "reserve", "link"][i]}{j}</dt><dd>{item || "Root"}</dd></div>)}</dl>
+        {(["systems", "variables", "pools", "links", "signals"] as const).map((label, i) => <details key={label}>
+          <summary>{["Systems", "Parameters", "Resources", "Links", "Signals"][i]} · {names[label].length}</summary>
+          <dl className="st-proof">{names[label].map((item, j) => <div key={j}><dt>{["s", "p", "reserve", "link", "signal"][i]}{j}</dt><dd>{item || "Root"}</dd></div>)}</dl>
         </details>)}
       </div>
     </div>

@@ -70,7 +70,77 @@ class EventLog(Record):
     violations: Ordinal
 
 
+Scale = Annotated[float, Field(ge=1e-12, le=1e15)]
+Amplitude = Annotated[float, Field(ge=-1e15, le=1e15)]
+Vector = Annotated[list[Amplitude], Field(min_length=1, max_length=8)]
+Alert = Literal["negative", "protocol", "events", "resources", "resolution", "probe", "joint", "precision", "threshold"]
+
+
+class Stress(Record):
+    peak: Scalar = Field(ge=0, le=1e100)
+    peakAt: Scalar
+    tail: Scalar = Field(ge=0)
+    tailAt: Scalar
+    last: Scalar = Field(ge=0)
+    signal: Ordinal
+    change: Scalar
+    returned: Scalar | None = None
+    inside: bool
+    within: bool
+
+
+class Replay(Record):
+    sign: Literal[-1, 1]
+    coarse: Stress
+    stress: Stress
+    criteria: bool
+    ok: bool
+    drift: Scalar = Field(ge=0, le=2)
+    reading: Ordinal
+    step: Ordinal | None = None
+    shift: Scalar | None = Field(default=None, ge=0)
+
+
+class Round(Record):
+    candidate: Ordinal
+    peak: Scalar = Field(ge=0)
+    estimated: Scalar = Field(ge=0, le=1e100)
+    delta: Vector
+    counterexample: bool
+    warnings: list[Alert] = Field(max_length=9)
+    replays: tuple[Replay, Replay]
+    added: list[Ordinal] = Field(max_length=2)
+
+
+class Challenge(Record):
+    condition: int = Field(ge=0, le=31)
+    rounds: int = Field(ge=1, le=6)
+    probe: Scalar = Field(ge=.0001, le=1)
+    tolerance: Scalar = Field(ge=.000001, le=.25)
+
+
+class Resilience(Record):
+    start: Scalar
+    stop: Scalar
+    at: Scalar
+    recoverBy: Scalar
+    dwell: Scalar = Field(gt=0)
+    limit: Scale
+    band: Scale
+    priority: Literal["change", "peak", "tail"]
+    sources: list[tuple[Ordinal, Scale]] = Field(min_length=1, max_length=8)
+    outputs: list[tuple[Ordinal, Scale, Amplitude]] = Field(min_length=1, max_length=16)
+    vectors: list[Vector] = Field(min_length=1, max_length=64)
+    initial: int = Field(ge=1, le=32)
+    challenge: Challenge | None = None
+    history: list[Round] = Field(max_length=6)
+    simulations: int = Field(ge=1, le=128)
+    perRound: int = Field(ge=0, le=54)
+    status: Literal["fixed", "clear", "review", "exhausted", "repeated", "infeasible"]
+
+
 class Case(Record):
+    stress: Stress | None = None
     predicted: list[Scalar] | None = Field(default=None, min_length=1, max_length=2048)
     events: EventLog | None = None
     model: Ordinal
@@ -136,9 +206,10 @@ class Calibration(Record):
 
 
 class Packet(Record):
+    resilience: Resilience | None = None
     calibration: Calibration | None = None
     architecture: Architecture | None = None
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -414,6 +485,161 @@ def metric(value):
     return float(format(value, ".13g"))
 
 
+def sample_index(test, value, dt):
+    tick = (value - test.start) / dt
+    require(math.isfinite(tick) and 0 <= round(tick) <= 20000 and abs(tick - round(tick)) <= 1e-6)
+    return round(tick)
+
+
+def check_stress(test, s, dt):
+    require(s.signal < len(test.outputs) and s.last <= s.tail <= s.peak)
+    require(s.within == (s.peak <= test.limit and s.tail <= test.band))
+    require(s.inside == (s.peak <= test.band))
+    require(abs(s.change) / test.outputs[s.signal][1] <= s.peak * (1 + 1e-10))
+    require(abs(s.change) / test.outputs[s.signal][1] * math.sqrt(len(test.outputs)) >= s.peak * (1 - 1e-10))
+    first, peak, deadline, tail, end = [sample_index(test, t, dt) for t in
+                                       [test.at, s.peakAt, test.recoverBy, s.tailAt, test.stop]]
+    require(first <= peak <= end and deadline <= tail <= end)
+    require(peak < deadline or (s.peak == s.tail and peak == tail))
+    require(tail != end or s.tail == s.last)
+    require((s.returned is None) == (s.last > test.band))
+    if s.returned is not None:
+        back = sample_index(test, s.returned, dt)
+        require(first <= back <= end and s.inside == (back == first))
+        require((back <= deadline) == (s.tail <= test.band))
+        require(s.inside or back > peak)
+        require(s.tail <= test.band or back > tail)
+
+
+def family(row, vector):
+    # Rescaled and reversed vectors share one direction. Match the engine's
+    # rounding at 1e-9 of the largest nonzero component.
+    largest = max(vector, key=abs)
+    return row, tuple(math.floor(x / largest * 1e9 + .5) for x in vector) if largest else ()
+
+
+def verify_challenges(data, design, reserved, base, refined, distances, rows):
+    t, p = data.resilience, data.paired
+    n, count = len(t.sources), len(data.models)
+    require(len(t.vectors) == len(rows) and all(len(row) == n for row in t.vectors))
+    require(len({(r, tuple(v)) for r, v in zip(rows, t.vectors, strict=True)}) == len(rows))
+    learned = {family(rows[i], t.vectors[i]) for i in design}
+    require(t.simulations == len(data.cases) + len(t.history) * t.perRound)
+    require(not data.confirmed or t.status in ("clear", "fixed"))
+    seen = t.initial
+    require(seen <= len(design))
+    if not t.challenge:
+        require(t.status == "fixed" and not t.history and not t.perRound and seen == len(design))
+    else:
+        control = t.challenge
+        require(control.condition < seen and len(t.history) <= control.rounds)
+        origin = rows[control.condition]
+        require(t.perRound == (8 if n == 1 and control.probe == 1 else 6 + 6*n))
+        limit = seen + 2*(control.rounds-1)
+        require(limit <= 32 and 2*(limit*count + min(2, count)*len(reserved)) + control.rounds*t.perRound <= 128)
+        learned.add((origin, ()))
+        for i in range(n):
+            learned.add(family(origin, [int(i == j) for j in range(n)]))
+
+        def winning_pair():
+            scores = []
+            for i in range(count):
+                left, right = ([grid[i, j] for j in range(seen)] for grid in (base, refined))
+                losses = sum(not compare_steps(x, y, p)["pair_passed"] for x, y in zip(left, right, strict=True))
+                scores.append((losses, *rank(data, left+right), distances[i], i))
+            best = min(scores)
+            return best[0], best[-1]
+
+        status = None
+        for k, trial in enumerate(t.history):
+            require(status is None)
+            losses, winner = winning_pair()
+            require(losses == 0 and winner == trial.candidate)
+            require(len(trial.delta) == n and len(set(trial.warnings)) == len(trial.warnings))
+            length = math.hypot(*(x / t.sources[i][1] for i, x in enumerate(trial.delta)))
+            require(math.isclose(length, 1., abs_tol=1e-10))
+            learned.add(family(origin, trial.delta))
+            require([x.sign for x in trial.replays] == [1, -1])
+            require(trial.peak == max(x.stress.peak for x in trial.replays))
+            require(trial.counterexample == any(not x.ok for x in trial.replays))
+            new = []
+            for x in trial.replays:
+                check_replay(data, x)
+                vector = [v*x.sign for v in trial.delta]
+                prior = next((j for j in range(seen) if rows[j] == origin and t.vectors[j] == vector), None)
+                if prior is None:
+                    new.append((x, vector))
+                else:
+                    check_pair(base[winner, prior], refined[winner, prior], x, p)
+            if not trial.counterexample:
+                status = "review" if trial.warnings else "clear"
+            elif k+1 == control.rounds:
+                status = "exhausted"
+            elif not new:
+                status = "repeated"
+            if status:
+                require(not trial.added)
+            else:
+                require(trial.added == list(range(seen, seen+len(new))) and seen+len(new) <= len(design))
+                for j, (x, vector) in zip(trial.added, new, strict=True):
+                    require(rows[j] == origin and t.vectors[j] == vector)
+                    check_pair(base[winner, j], refined[winner, j], x, p)
+                seen += len(new)
+        if status is None:
+            require(len(t.history) < control.rounds and winning_pair()[0] > 0)
+            status = "infeasible"
+        require(t.status == status and len(design) == seen)
+    require(not any(family(rows[i], t.vectors[i]) in learned for i in reserved))
+
+
+def check_replay(data, x):
+    t, p = data.resilience, data.paired
+    check_stress(t, x.coarse, data.dt)
+    check_stress(t, x.stress, data.dt / 2)
+    require(not x.criteria or (x.stress.within and x.coarse.within))
+    require(x.reading < len(data.checks))
+    for j, key in enumerate(("peak", "tail"), start=len(data.checks)-2):
+        a, b = getattr(x.coarse, key), getattr(x.stress, key)
+        scale = max(1e-12, a, b)
+        drift = abs(a/scale - b/scale)
+        require(drift <= x.drift and (x.reading != j or drift == x.drift))
+    require(int(x.shift is not None) + int(x.step is not None) == int(bool(data.protocol)))
+    require(x.ok == (x.criteria and x.drift <= p.driftLimit and x.step is None and
+                     (x.shift or 0.) <= p.eventLimit + 1e-10))
+
+
+def check_pair(original, fine, x, limits):
+    require(not (original.error or fine.error))
+    require(x.coarse == original.stress and x.stress == fine.stress)
+    pair = compare_steps(original, fine, limits)
+    require(x.criteria == (original.ok and fine.ok) and x.ok == pair["pair_passed"])
+    require(x.drift == pair["relative_drift"] and x.shift == pair.get("event_shift"))
+
+
+def validate_resilience(data, design, reserved, base, refined, distances):
+    t = data.resilience
+    require(data.dt / 2 > 0 and t.start <= t.at < t.recoverBy < t.stop and t.band < t.limit)
+    require(t.recoverBy + t.dwell <= t.stop + data.dt*1e-7 and not any(m.response for m in data.models))
+    require(len(data.checks) >= 2)
+    require(all(len({x[0] for x in axis}) == len(axis) for axis in (t.sources, t.outputs)))
+    for k, value, start in zip(data.checks[-2:], (t.limit, t.band), (t.at, t.recoverBy), strict=True):
+        require(k == Check(scope=0, reading=2, min=None, max=value, start=start, stop=t.stop))
+    require(data.paired.objective == (None if t.priority == "change" else
+                                      (len(data.checks)-2+int(t.priority == "tail"), 1)))
+    require(not data.protocol or (data.protocol.start, data.protocol.stop) == (t.start, t.stop))
+    ticks = sample_index(t, t.stop, data.dt)
+    require(sample_index(t, t.at, data.dt) < sample_index(t, t.recoverBy, data.dt) < ticks <= 10000)
+    for c in data.cases:
+        if c.error:
+            continue
+        fine = c.phase == "finer"
+        require(c.samples == ticks * (2 if fine else 1) + 1)
+        require(c.values[-2:] == [c.stress.peak, c.stress.tail])
+        check_stress(t, c.stress, data.dt / (2 if fine else 1))
+    rows = [tuple(sorted(row)) for row in data.conditions]
+    verify_challenges(data, design, reserved, base, refined, distances, rows)
+
+
 def validate_comparison(data, design, reserved, base, refined):
     """Reconstruct the design-only ranking, then hold that choice fixed on validation."""
     p = data.paired
@@ -431,7 +657,7 @@ def validate_comparison(data, design, reserved, base, refined):
         require(data.calibration or any(k.min is not None or k.max is not None for k in data.checks) or
                 any(c.capacity for c in data.cases if c.model == data.selected) or
                 (data.protocol and any(k != -1 for k in data.protocol.expected)))
-    scores, points = [], []
+    scores, points, distances = [], [], []
     for i, model in enumerate(data.models):
         require(len(model.parameters) == len(dict(model.parameters)))
         require(not i or set(dict(model.parameters)) == set(start))
@@ -440,6 +666,7 @@ def validate_comparison(data, design, reserved, base, refined):
             scale = max(abs(value), abs(start[key]))
             if scale:
                 distance += abs(value/scale - start[key]/scale)
+        distances.append(distance)
         normal = [base[i, k] for k in sorted(design)]
         fine = [refined[i, k] for k in sorted(design)]
         failed = sum(not compare_steps(x, y, p, data.calibration)["pair_passed"] for x, y in zip(normal, fine, strict=True))
@@ -462,6 +689,8 @@ def validate_comparison(data, design, reserved, base, refined):
     if data.architecture:
         verify_frontier(data.architecture, points)
     require(data.selected == min(scores)[-1])
+    if data.resilience:
+        validate_resilience(data, design, reserved, base, refined, distances)
     uncertain, regressions = [], []
     for n, key in enumerate(sorted(reserved)):
         if not compare_steps(base[0, key], refined[0, key], p, data.calibration)["repeatable"]:
@@ -485,9 +714,11 @@ def load(path):
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
-    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5")))
+    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6")))
     require((data.architecture is not None) == (data.format == "fabric1.evidence.v4"))
     require((data.calibration is not None) == (data.format == "fabric1.evidence.v5"))
+    require((data.resilience is not None) == (data.format == "fabric1.evidence.v6"))
+    require(all(bool(c.stress) == bool(data.resilience and not c.error) for c in data.cases))
     if not data.paired:
         require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
@@ -526,7 +757,8 @@ def load(path):
     # Claims about a comparison require a complete, disjoint trial matrix.
     # Validation only runs for the baseline and the selected candidate.
     require(all(len(dict(row)) == len(row) for row in data.conditions))
-    require(len({tuple(sorted(row)) for row in data.conditions}) == len(data.conditions))
+    if not data.resilience:
+        require(len({tuple(sorted(row)) for row in data.conditions}) == len(data.conditions))
     design = {c.condition for c in data.cases if c.model == 0 and c.phase == "design"}
     reserved = {c.condition for c in data.cases if c.model == 0 and c.phase == "validation"}
     require(design and not (design & reserved) and design | reserved == set(range(len(data.conditions))))
@@ -769,6 +1001,9 @@ def push(mlflow, data, digest, experiment_name, traces):
         return {"study": prior[0].info.run_id, "replayed": True}
     tags = {"fabric1.key": digest + "." + flavor, "fabric1.format": data.format,
             "fabric1.kind": "simulation", "fabric1.reported_confirmation": str(data.confirmed).lower()}
+    if data.resilience:
+        tags["fabric1.search"] = data.resilience.status
+        tags["fabric1.priority"] = data.resilience.priority
     if data.kernel:
         tags["fabric1.capacity_kernel"] = data.kernel
     tested = sum(k.min is not None or k.max is not None for k in data.checks)
@@ -803,6 +1038,16 @@ def push(mlflow, data, digest, experiment_name, traces):
             arch = data.architecture
             totals.update({"budget": arch.budget, "frontier_size": len(arch.frontier),
                            "search_complete": int(arch.complete), "positions": len(arch.slots)})
+        if data.resilience:
+            t = data.resilience
+            totals.update({"simulations": t.simulations, "challenge_rounds": len(t.history),
+                           "counterexamples": sum(r.counterexample for r in t.history),
+                           "generated_cases": sum(len(r.added) for r in t.history),
+                           "peak_limit": t.limit, "recovery_band": t.band, "deadline": t.recoverBy})
+            for i, trial in enumerate(t.history, 1):
+                totals.update({f"round{i}.peak": trial.peak, f"round{i}.design": trial.candidate,
+                               f"round{i}.estimated_gain": trial.estimated,
+                               f"round{i}.counterexample": int(trial.counterexample)})
         if data.largestDrift is not None:
             totals["largest_relative_drift"] = data.largestDrift
         log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected,
@@ -855,7 +1100,17 @@ def push(mlflow, data, digest, experiment_name, traces):
                             stats.update({f"reserve{i}.demand": need, f"reserve{i}.limit": cap,
                                           f"reserve{i}.declared": declared, f"reserve{i}.wasm": wasm,
                                           f"reserve{i}.margin": cap - need})
-                        log(client, job, stats, {f"p{k}": x for k, x in data.conditions[case.condition]})
+                        inputs = {f"p{k}": x for k, x in data.conditions[case.condition]}
+                        if data.resilience:
+                            inputs.update({f"delta{i}": v for i, v in enumerate(data.resilience.vectors[case.condition])})
+                        if case.stress:
+                            s = case.stress
+                            stats.update({"peak": s.peak, "peak_time": s.peakAt, "tail_peak": s.tail,
+                                          "tail_time": s.tailAt, "final_deviation": s.last, "within_limits": s.within,
+                                          "dominant_output": s.signal, "change": s.change})
+                            if s.returned is not None:
+                                stats["returned"] = s.returned
+                        log(client, job, stats, inputs)
                         if case.events:
                             log_events(client, job, case.events)
                         if traces:

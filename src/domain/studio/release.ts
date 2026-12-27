@@ -25,6 +25,7 @@ export type StudyInfo = {
   id: string; release: string; created: string; engine: string;
   candidates: number; trials: number; selected: number; confirmed: boolean; safe: boolean; improved: boolean;
   choice?:string; exercise?:string;
+  challenge?: {simulations:number; rounds:number; generated:number; status:string; families:number};
   coverage?: { design:number; reserved:number; reused:number; seenInDesign:number;
     traces?:{ reused:number; seenInDesign:number } };
 };

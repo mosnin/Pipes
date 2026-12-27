@@ -1,4 +1,5 @@
 import { assemble, type Assembly } from "./assemble";
+import { runStress } from "./resilience/run";
 import { evaluate } from "./evaluate";
 import { fail } from "./format";
 import { matchTrace } from "./calibration/observations";
@@ -30,7 +31,9 @@ export function diagnose(a: Assembly, data: Study, caseIndex:number) {
   const book=materialize(a,candidate);
   const dt=a.book.time.dt;
   const model=assemble({...book,time:{...book.time,dt:dt/3}});
-  const result=evaluate(model,settings,false,false,data.spec.exercise);
+  const s=data.spec.resilience;
+  const result=s?runStress(model,s,settings,s[phase][index],false,data.spec.exercise).result:
+    evaluate(model,settings,false,false,data.spec.exercise);
   const extra=riskReading(trial(result),candidate.architecture,a.root.definition.faults?.limit);
   if(data.spec.calibration) matchTrace(extra,result,data.spec.calibration,fine.scenario);
   const period=book.scenarios?.find(s=>s.id===data.spec.exercise)?.period;

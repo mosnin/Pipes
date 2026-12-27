@@ -23,9 +23,13 @@ import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
 import { query, stateInspection } from "@/domain/studio/state-agent";
-import { releaseId, studyInfo } from "@/domain/studio/release";
+import { releaseId, studyInfo, type StudyRecord } from "@/domain/studio/release";
 import { asRequestError, studioId, studioService, studyId } from "@/domain/studio/service";
-import { materialize } from "@/domain/studio/study";
+import { materialize, resiliencePlan, requested, studySchema } from "@/domain/studio/study";
+import { engineFor, experimentId } from "@/domain/studio/ledger";
+import { regressionScreen, screenRequest } from "@/domain/studio/resilience/screen";
+import { screenProof } from "@/domain/studio/resilience/proof";
+import { supplyPlan } from "@/domain/studio/resilience/seed";
 import type { McpTool, ToolContext } from "./tools";
 
 const source = z.union([z.string().min(1).max(128), z.record(z.string(), z.unknown())])
@@ -125,6 +129,19 @@ function tool<T extends z.ZodRawShape>(name: string, title: string, description:
   };
 }
 
+async function resolveStudy(a:Assembly, release:string, spec:Record<string,unknown>, read:(id:string)=>Promise<StudyRecord>) {
+  if (Object.hasOwn(spec,"screen")) {
+    if(Object.keys(spec).length!==1) return invalid("Use screen alone with a prior study ID.");
+    const source=await read(parse(studyId,spec.screen));
+    if(source.release!==release) return invalid("Use the same saved version as the source study.");
+    return screenRequest(source.study);
+  }
+  if (!Object.hasOwn(spec,"preset")) return spec;
+  if (Object.keys(spec).length!==1 || spec.preset!=="supply" || release!==await releaseId(assemble(example("supply")).book))
+    return invalid("Use the supply preset alone on the unmodified replenishment network.");
+  return supplyPlan(a);
+}
+
 export const STUDIO_TOOLS: McpTool[] = [
   tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.", false,
     { source: source.optional(), ...inspectArgs.shape },
@@ -177,21 +194,40 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis or calibration, design and separate validation cases. See verify-a-design, search-architectures or fit-a-model.", true,
-    { release: studioId, spec: z.record(z.string(), z.unknown()) },
-    async ({ release, spec }, { ctx, repositories }) => {
-      const result = await studioService(repositories).run(ctx, release, spec);
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.", true,
+    { release: studioId, spec: z.record(z.string(), z.unknown()), expected:studyId.optional() },
+    async ({ release, spec, expected }, { ctx, repositories }) => {
+      const api=studioService(repositories);
+      let input:unknown=spec;
+      if (Object.hasOwn(spec,"preset") || Object.hasOwn(spec,"screen")) {
+        const original=await api.version(ctx,release);
+        input=await resolveStudy(assemble(original.book),original.id,spec,id=>api.result(ctx,id));
+      }
+      const result = await api.run(ctx, release, input, expected);
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
       return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, frontier, fit, spec or events. Index selects residuals for fit or a third step for resolution. Replay verifies cases. Events give command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof"]).default("cases"),
+      spec:z.record(z.string(),z.unknown()).optional(),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
-    async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
+    async ({ study, release, view, index, candidate, phase, offset, limit, spec:input }, { ctx, repositories }) => {
       const api = studioService(repositories);
+      if (view==="plan") {
+        if (!release || !input || study || index!==undefined || phase || candidate!==undefined)
+          return invalid("Use release and spec to price a resilience plan before running it.");
+        const original=await api.version(ctx,release);
+        const a=assemble(original.book);
+        const spec=parse(studySchema,await resolveStudy(a,original.id,input,key=>api.result(ctx,key)));
+        const plan=resiliencePlan(a,spec);
+        const id=await experimentId(ctx.workspaceId,original.id,engineFor(spec),spec);
+        return {release:original.id,expected:id,...plan};
+      }
+      if (input) return invalid("Use spec only with the plan view.");
+      if (!study && ["challenges","screen","proof"].includes(view)) return invalid("Choose a resilience study.");
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
       if (!study && view==="fit") invalid("Choose a calibration study.");
       if (!study && view==="frontier") invalid("Choose an architecture study.");
@@ -207,6 +243,25 @@ export const STUDIO_TOOLS: McpTool[] = [
       }
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
+      if(view==="proof") return {study,release:record.release,lean:screenProof(record.study)};
+      if(view==="screen") {
+        const screen=regressionScreen(record.study);
+        return {study,release:record.release,...screen,
+          ...(screen.cases.length?{spec:{screen:study}}:{}),canConfirm:false};
+      }
+      if(view==="challenges") {
+        const review=record.study.resilience;
+        const config=spec.resilience;
+        if (!review || !config) return invalid("Choose a resilience study.");
+        if (index!==undefined) {
+          const round=review.history[index]??invalid("Choose a recorded challenge index.");
+          return {study,index,at:config.at,timeUnit:config.timeUnit,limit:config.limit,band:config.band,
+            recoverBy:config.recoverBy,sources:config.sources,outputs:config.outputs,...round};
+        }
+        return {...info,initial:review.initial,worstCaseRuns:review.runs,perRound:review.perRound,
+          ...page(review.history.map(({candidate,peak,estimated,counterexample,added,warnings},index)=>
+            ({index,candidate,peak,estimated,counterexample,added,warnings})),offset,limit)};
+      }
       if(view==="fit") {
         const fit=record.study.fit;
         if(!fit || !spec.calibration) return invalid("Choose a calibration study.");
@@ -234,7 +289,7 @@ export const STUDIO_TOOLS: McpTool[] = [
           }),offset,limit??4)};
       }
       if (view === "spec") return { ...info, spec:spec.calibration?{...spec,calibration:{...spec.calibration,
-        traces:undefined,samples:spec.calibration.traces.map(t=>t.length)}}:spec,
+        traces:undefined,samples:spec.calibration.traces.map(t=>t.length)}}:requested(record.study),
         ...(record.study.fit?{folds:record.study.fit.folds}:{}), largestDrift, ...(record.study.search?{search:record.study.search}:{}), comparison:record.study.comparison, verification:record.study.verification };
       if (view === "candidates") {
         const pairs=screening(record.study);
@@ -256,6 +311,8 @@ export const STUDIO_TOOLS: McpTool[] = [
     async ({ study, candidate }, { ctx, repositories }) => {
       const api = studioService(repositories);
       const result = await api.result(ctx, study);
+      if (result.study.resilience && (await api.replay(ctx,study)).status!=="matched")
+        return invalid("The recorded search no longer reproduces. Inspect the study before deriving a model.");
       if (candidate === undefined && !result.confirmed) invalid("No confirmed winner. Inspect failed cases before naming an exploratory candidate.");
       const choice = result.study.candidates[candidate ?? result.selected] ?? invalid("No such candidate.");
       const original = await api.version(ctx, result.release);

@@ -27,7 +27,7 @@ export function Pages() {
   if (mode === "Checks") return <Checks />;
   if (mode === "Reliability") return <Reliability />;
   if (mode === "Capacity") return <Capacity />;
-  if (mode === "Experiment" || mode === "Architecture" || mode === "Calibration") return <Experiment />;
+  if (mode === "Experiment" || mode === "Architecture" || mode === "Resilience" || mode === "Calibration") return <Experiment key={JSON.stringify(a.book)}/>;
   if (mode === "Decisions") return <Decisions key={JSON.stringify(a.book)} />;
   if (mode === "Evidence") return <Evidence />;
   return <Build />;

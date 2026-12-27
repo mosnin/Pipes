@@ -22,6 +22,10 @@ export function ReviewSource({ origin: r }: { origin: ReviewOrigin }) {
       <details>
         <summary>Review scope and evidence</summary>
         <p>{r.selected ? "Candidate " + r.selected : "Baseline"} · {r.candidates} options · {r.incomplete} of {r.checked} selected cases incomplete.</p>
+        {r.challenge && <>
+          <p>{r.challenge.simulations} simulations · {r.challenge.rounds} challenge rounds · {r.challenge.generated} additional cases</p>
+          <p>{r.challenge.families} distinct directions in validation. Opposite signs count together.</p>
+        </>}
         {r.fit && <>
           <p>{r.fit.signals} signals · {r.fit.training} design and {r.fit.reserved} reserved readings · {r.fit.admissible} sets in tolerance.</p>
           <p>{r.fit.stable} of {r.fit.folds} fits retained the selection · {r.fit.transferred} passed the omitted trace.</p>

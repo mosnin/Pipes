@@ -13,7 +13,7 @@ import { gain, Coupling, Label, Propagation, signed, Trace, type Projection } fr
 import { ResponseSetup } from "./response-setup";
 import "./response.css";
 
-export type ResponseSession = { a: Assembly; r: ResponseReport; file: ReplayFile; context: string; verified?: boolean };
+export type ResponseSession = { a: Assembly; r: ResponseReport; file: ReplayFile; context: string; compare?: boolean; verified?: boolean };
 const views = ["Propagation","Coupling","Review"] as const;
 const sides = ["Mix +","Mix −"] as const;
 const quantity=(n:number,label:string)=>n+" "+label+(n===1?"":"s");
@@ -209,6 +209,7 @@ export function Response() {
       <Action onClick={()=>change("Feedback")}>Feedback loops</Action>
       {enabled && !pending && <>
         <Action aria-expanded={files} onClick={()=>manage(!files)}>Files</Action>
+        {session && !setupMode && <Action onClick={()=>{reportResponse({...session,compare:true});change("Resilience");}}>Compare designs</Action>}
         {!setupMode && <Action primary onClick={()=>{setup(true);manage(false);warn("");top();}}>Edit test</Action>}
       </>}
     </Head>

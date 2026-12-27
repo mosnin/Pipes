@@ -2,11 +2,13 @@ import { traceKeys } from "./calibration/observations";
 import { canonicalJson,sha256Hex } from "@/domain/runs/version";
 import { releaseId,studyInfo,type IndexEntry,type StudyInfo,type StudyRecord,type Release } from "./release";
 import { assemble,type Assembly } from "./assemble";
-import { study,materialize,type Study,type StudySpec } from "./study";
+import { displacement, probeDirections } from "./resilience/spec";
+import { study,materialize,requested,type Study,type StudySpec } from "./study";
 
 export const INDEX="studio_index",LOG="studio_history";
 export const STUDY_ENGINE="fabric1.dynamics.v1";
 export const engineFor=(spec:StudySpec)=>
+  spec.resilience ? "fabric1.resilience.v1" :
   spec.calibration ? "fabric1.calibration.v1" :
   spec.synthesis ? "fabric1.architecture.v1" :
   spec.paired ? (spec.exercise ? "fabric1.hybrid.paired.v1" : "fabric1.dynamics.paired.v1") :
@@ -17,7 +19,7 @@ export const subjectId=async(workspace:string,release:string) =>
   "sr_"+(await sha256Hex(canonicalJson([workspace,release]))).slice(0,32);
 
 type Keys={design:string[];validation:string[]};
-type Conditions=Keys & {traces?:Keys};
+type Conditions=Keys & {traces?:Keys; probes?:string[]};
 export type LogEntry=StudyInfo & {conditions?:Conditions};
 export type Exposure={
   studies:number; confirmed:number; trials:number; known:number;
@@ -41,24 +43,43 @@ async function selection(a:Assembly,s:Study) {
  * series. Use one key per operating condition, independent of phase, order,
  * objective, candidate grid or gratuitous repetitions of default settings.
  * Compare only within an exact source version and event scenario. */
+function challengeInfo(s:Study) {
+  const r=s.resilience;
+  if (!r || !s.spec.resilience) return;
+  const test=s.spec.resilience;
+  return {simulations:r.simulations,rounds:r.history.length,generated:s.spec.design.length-r.initial,
+    status:r.status,families:new Set(test.validation.map(x=>canonicalJson(displacement(test,x,true)))).size};
+}
+
 export async function summarizeStudy(workspace:string,release:string,a:Assembly,s:Study) {
   const engine=engineFor(s.spec);
-  const id=await experimentId(workspace,release,engine,s.spec);
+  const id=await experimentId(workspace,release,engine,requested(s));
   const record:StudyRecord={
     id,release,engine,study:s,created:new Date().toISOString(),
     candidates:s.candidates.length,trials:s.trials.length,selected:s.selected,
     confirmed:s.confirmed,safe:s.safe,improved:s.improved,
-    ...(s.spec.exercise ? {exercise:s.spec.exercise} : {})
+    ...(s.spec.exercise ? {exercise:s.spec.exercise} : {}),
+    ...(s.resilience ? {challenge:challengeInfo(s)} : {})
   };
   const choice=await selection(a,s);
   if (choice) record.choice=choice;
-  const key=async (settings:Record<string,number>)=>{
+  const key=(phase:"design"|"validation")=>async (settings:Record<string,number>,i:number,delta?:number[])=>{
     const inputs=Object.fromEntries(Object.entries(settings).filter(([k,n])=>a.controls.get(k)!==n));
-    return (await sha256Hex(canonicalJson([workspace,release,s.spec.exercise??null,inputs]))).slice(0,32);
+    const test=s.spec.resilience;
+    const direction=test?displacement(test,delta??test[phase][i],true):[];
+    // Keep an undisturbed run comparable to a prior ordinary experiment.
+    const basis=[workspace,release,s.spec.exercise??null,inputs,...(direction.length?[direction]:[])];
+    return (await sha256Hex(canonicalJson(basis))).slice(0,32);
   };
   const conditions:Conditions={
-    design:await Promise.all(s.spec.design.map(key)),validation:await Promise.all(s.spec.validation.map(key))
+    design:await Promise.all(s.spec.design.map((v,i)=>key("design")(v,i))),validation:await Promise.all(s.spec.validation.map((v,i)=>key("validation")(v,i)))
   };
+  const config=s.spec.resilience;
+  if (config?.challenge && s.resilience?.history.length) {
+    const row=s.spec.design[config.challenge.condition];
+    const probes=probeDirections(config,s.resilience.history.map(r=>r.delta));
+    conditions.probes=await Promise.all(probes.map(delta=>key("design")(row,0,delta)));
+  }
   if (s.spec.calibration) {
     const traces=traceKeys(s.spec.calibration,a.book.time);
     const ids=await Promise.all(traces.map(async t=>(await sha256Hex(canonicalJson([workspace,release,t]))).slice(0,32)));
@@ -74,7 +95,8 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
   const known=new Map<string,Tracker & {stats:Exposure; traces:Tracker}>();
   function register({design,use}:Tracker,values:Keys) {
     for(const key of values.design) design.add(key);
-    for(const key of values.validation) use.set(key,(use.get(key)??0)+1);
+    // Opposite signs in one experiment form one exposure to this family.
+    for(const key of new Set(values.validation)) use.set(key,(use.get(key)??0)+1);
   }
   function exposure({design,use}:Tracker,keys:string[]) {
     return {reused:keys.filter(k=>use.get(k)!>1).length,seenInDesign:keys.filter(k=>design.has(k)).length};
@@ -93,6 +115,7 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
     item.stats.known++;
     item.stats.reserved+=s.conditions.validation.length;
     register(item,s.conditions);
+    for(const probe of s.conditions.probes??[]) item.design.add(probe);
     if(s.conditions.traces) register(item.traces,s.conditions.traces);
   }
   for(const {stats,design,use} of known.values()) {
@@ -125,11 +148,11 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
   const {id,release,engine,study:previous}=record;
   const issues:string[]=[];
   const result:Recheck={id,release,engine,status:"different",cases:0,differences:0,issues};
-  if(engineFor(previous.spec)!==engine) return {...result,status:"unsupported",issues:["engine"]};
+  if(engineFor(requested(previous))!==engine) return {...result,status:"unsupported",issues:["engine"]};
   if(await releaseId(source.book)!==release || source.id!==release) issues.push("source");
-  if(await experimentId(workspace,release,engine,previous.spec)!==id) issues.push("identity");
+  if(await experimentId(workspace,release,engine,requested(previous))!==id) issues.push("identity");
   if(issues.length) return result;
-  const a=assemble(source.book),fresh=study(a,previous.spec);
+  const a=assemble(source.book),fresh=study(a,requested(previous));
   result.cases=fresh.trials.length;
   const equal=(a:unknown,b:unknown)=>canonicalJson(a??null)===canonicalJson(b??null);
   for(let i=0;i<Math.max(fresh.trials.length,previous.trials.length);i++) {
@@ -139,7 +162,11 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
     }
   }
   if(result.differences) issues.push("cases");
-  for(const key of ["candidates","search","fit","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
+  if (fresh.resilience || previous.resilience) {
+    if (!equal(fresh.spec,previous.spec)) issues.push("expanded design");
+    if (!equal(challengeInfo(fresh),record.challenge)) issues.push("challenge summary");
+  }
+  for(const key of ["candidates","search","fit","resilience","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
     if(!equal(fresh[key],previous[key])) issues.push(key);
   if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
     record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||

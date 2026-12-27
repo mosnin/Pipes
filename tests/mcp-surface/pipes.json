@@ -211,6 +211,11 @@
     },
     {
       "arguments": [],
+      "description": "Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.",
+      "name": "challenge-designs"
+    },
+    {
+      "arguments": [],
       "description": "Check every reachable path at declared prices. Identify shared obligations and explain which limit fails before evaluating a release.",
       "name": "check-project-limits"
     },
@@ -1730,7 +1735,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent experiments. Read cases, candidates, frontier, fit, spec or events. Index selects residuals for fit or a third step for resolution. Replay verifies cases. Events give command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
+      "description": "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1774,6 +1779,13 @@
               }
             ]
           },
+          "spec": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "study": {
             "pattern": "^sx_[0-9a-f]{32}$",
             "type": "string"
@@ -1783,11 +1795,15 @@
             "enum": [
               "candidates",
               "cases",
+              "challenges",
               "events",
               "fit",
               "frontier",
+              "plan",
+              "proof",
               "replay",
               "resolution",
+              "screen",
               "spec"
             ],
             "type": "string"
@@ -2464,10 +2480,14 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Record a design study. Use axes, synthesis or calibration, design and separate validation cases. See verify-a-design, search-architectures or fit-a-model.",
+      "description": "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "expected": {
+            "pattern": "^sx_[0-9a-f]{32}$",
+            "type": "string"
+          },
           "release": {
             "anyOf": [
               {

@@ -8,7 +8,7 @@ import { prettyUnit } from "@/domain/studio/evaluate";
 import { message, number, useStudio } from "./context";
 import { Field, Menu, toggleList, useChoices } from "./controls";
 
-function Numeric({label,value,change,help}: {label:string; value:number; change:(n:number)=>void; help?:string}) {
+export function Numeric({label,value,change,help}: {label:string; value:number; change:(n:number)=>void; help?:string}) {
   return <Field type="number" required label={label} value={Number.isFinite(value)?value:""}
     onChange={e=>change(e.currentTarget.valueAsNumber)} help={help} />;
 }

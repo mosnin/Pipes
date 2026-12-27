@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["transients", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["transients", "resilience", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -122,8 +122,16 @@ export const platform: Capability[] = [
     description: "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
     boundary: "Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested.",
     routes: [["Shock response", "/studio?view=response"], ["Replenishment network", "/studio?example=supply&view=response"]],
-    sample: "/studio?example=supply&view=response", next: ["studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
+    sample: "/studio?example=supply&view=response", next: ["resilience", "studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["measure-transients"]
+  },
+  {
+    group: "Evidence", id: "resilience", title: "Resilience search", guide: "resilience",
+    description: "Compare parameter changes under signed disturbances. Challenge the leader, rerank against new failures and test a frozen choice on separate cases.",
+    boundary: "Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation.",
+    routes: [["Resilience search", "/studio?view=resilience"], ["Replenishment network", "/studio?example=supply&view=resilience"]],
+    sample: "/studio?example=supply&view=resilience", next: ["transients", "experiments", "study-history", "study-review", "studio", "calibration"],
+    tools: ["inspect_assembly", "save_assembly", "inspect_experiment", "run_experiment", "derive_assembly"], skills: ["challenge-designs"]
   },
   {
     group: "Evidence", id: "decisions", title: "Measurement planning", guide: "decisions",
@@ -154,7 +162,7 @@ export const platform: Capability[] = [
     description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
     routes: [["Compare designs", "/studio?view=experiment"], ["Two-step comparison", "/studio?example=regen&view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
-    sample: "/studio?example=research&view=experiment", next: ["scenarios", "calibration", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
+    sample: "/studio?example=research&view=experiment", next: ["resilience", "scenarios", "calibration", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {

@@ -81,12 +81,13 @@ export function studioService(repos: RepositorySet) {
 
   /** Persist only server-computed evidence. Idempotency covers the exact
    * engine, model, grid, design split, objective and validation cases. */
-  async function run(ctx: AppContext, release: string, input: unknown) {
+  async function run(ctx: AppContext, release: string, input: unknown, expected?:string) {
     authorize(ctx, "workflows.edit", "systems:write");
     const source = await version(ctx, release);
     const spec = parse(studySchema, input);
     const engine = engineFor(spec), workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
     const id = await experimentId(workspaceId,source.id,engine,spec);
+    if (expected !== undefined && expected !== id) invalid("The study or source changed. Inspect the plan again.");
     const existing = await repos.documents.get<StudyRecord>(STUDY, id);
     if (existing) {
       if (existing.workspaceId !== workspaceId) throw absent();
@@ -107,8 +108,11 @@ export function studioService(repos: RepositorySet) {
       events: [{
         change: "experiment.recorded", kind: "experiment", id, at: Date.parse(data.created),
         links: [{ rel: "result_of", urn: objectUrn("assembly", refId) }],
-        card: { is: "run", title: "Simulation study", state: analysis.trials.every((t) => t.error) ? "failed" : "succeeded" },
-        data: { confirmed, safe, improved, candidates: data.candidates, trials: data.trials, errors: analysis.trials.filter((t) => t.error).length }
+        card: { is: "run", title: data.challenge ? "Resilience search" : "Simulation study", state: analysis.trials.every((t) => t.error) ? "failed" : "succeeded" },
+        data: { confirmed, safe, improved, candidates: data.candidates, trials: data.trials, errors: analysis.trials.filter((t) => t.error).length,
+          ...(data.challenge?{simulations:data.challenge.simulations, challengeRounds:data.challenge.rounds,
+            additionalCases:data.challenge.generated,reservedDirections:data.challenge.families,
+            counterexamples:analysis.resilience!.history.filter(x=>x.counterexample).length}:{}) }
       }]
     });
     if (!committed.ok) return { ...await result(ctx, id), replayed: true };
