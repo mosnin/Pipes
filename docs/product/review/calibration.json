@@ -1,0 +1,46 @@
+{
+  "source": "synthetic",
+  "parameters": 9,
+  "conditions": 4,
+  "analyticSamples": 4392,
+  "maximumAbsoluteErrors": [
+    {
+      "temperature": 0.00010412509806201342,
+      "heat": 0.0002748902588649571,
+      "balance": 2.842170943040401e-14
+    },
+    {
+      "temperature": 0.000005963230591987667,
+      "heat": 0.000015742928763273767,
+      "balance": 2.842170943040401e-14
+    }
+  ],
+  "recoveries": 36,
+  "baselineRetained": 4,
+  "confirmedChanges": 32,
+  "shiftedHoldoutsRejected": 36,
+  "rankingChangesFromHoldout": 0,
+  "verificationRuns": 4232,
+  "summaryDigest": "c5d06d8d4d44d77ed2ffbd75c20085f40150d15baa75ddee8037a39a577ba9ee",
+  "demo": {
+    "trials": 58,
+    "selected": 4,
+    "confirmed": true,
+    "signals": [
+      {
+        "path": "outlet",
+        "rmse": 0.07350043812929513,
+        "mae": 0.06335589437461728,
+        "peak": 0.1312417456537105,
+        "bias": 0.0039161841048667165
+      },
+      {
+        "path": "loop.removed",
+        "rmse": 0.14867121218273613,
+        "mae": 0.12558718625413295,
+        "peak": 0.2648286787265235,
+        "bias": 0.008867313206895244
+      }
+    ]
+  }
+}

@@ -11,7 +11,10 @@ An experiment is a comparison of model behavior. A system version here is a reus
 | Unsupported engine, changed model or divergent cases | Stop before drafting and inspect the mismatch |
 | Calculation errors, failed criteria, protocol failure, timing or drift discrepancy, regression or unchanged baseline | Investigate and document the failures |
 | Missing confirmation, refinement, reserved conditions or recent coverage, including known reuse | Propose an independent replication |
+| Incomplete architecture search, ambiguous calibration or unstable omitted-condition results | Challenge the design on fresh evidence |
 | Confirmed result with no known overlap in recent records | Review the evidence and remaining risks |
+
+[Architecture comparisons](architectures.md) add independent checks for affordable configurations, unexplored alternatives and common failures. [Calibrations](calibration.md) add trace provenance and parameter identification. Repeated reserved traces, indistinguishable settings, missing folds and unstable choices require further tests. The brief carries counts, references and summary error metrics. It excludes readings, equations and model labels.
 
 The first matching row determines the action. A confirmed comparison never implies equipment safety or permission to deploy. The system records every applicable concern. It keeps the exact study ID, source, selected revision when available, engine, case counts, review action, history window and SHA-256 of the canonical study tuple. The digest detects changed evidence. It is not a signature.
 

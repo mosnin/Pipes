@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "calibration", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -118,11 +118,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
+    group: "Evidence", id: "calibration", title: "Model calibration", guide: "calibration",
+    description: "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+    boundary: "Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence.",
+    routes: [["Fit parameters", "/studio?view=calibration"], ["Rack cooling", "/studio?example=cooling&view=calibration"]],
+    sample: "/studio?example=cooling&view=calibration", next: ["experiments", "studio", "study-review", "study-history", "architecture"],
+    tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["fit-a-model"]
+  },
+  {
     group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",
     description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
     routes: [["Compare designs", "/studio?view=experiment"], ["Two-step comparison", "/studio?example=regen&view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
-    sample: "/studio?example=research&view=experiment", next: ["scenarios", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
+    sample: "/studio?example=research&view=experiment", next: ["scenarios", "calibration", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {

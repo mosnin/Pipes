@@ -217,6 +217,8 @@ const surfaces = {
   studioLine: "st-line focus-ring",
   studioTrial: "st-run-line focus-ring",
   studioFault: "rf-node focus-ring",
+  studioFitCell: "fit-cell fit-row focus-ring",
+  studioFitDatum: "fit-datum focus-ring",
   studioDesignPoint: "arch-point focus-ring",
   studioDesignRow: "arch-row focus-ring",
   studioDesignScope: "arch-scope focus-ring",

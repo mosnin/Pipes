@@ -779,3 +779,32 @@ it("builds a design library, searches, replays and extracts a sealed architectur
   expect(fail.confirmed).toBe(false);
   await rpc(token,"derive_assembly",{study:fail.id},true);
 },50000);
+
+it("exposes calibration summaries to reviewers and pages traces only when requested",async()=>{
+  const {coolingBench}=await import("@/domain/studio/calibration/bench");
+  const {ctx,token,services}=await setup();
+  const read=(await services.protocol.createToken(ctx,{name:"Sensor reviewer",capabilities:["systems:read"]})).secret;
+  const version=await rpc(token,"save_assembly",{source:"cooling"});
+  const signals=await rpc(read,"inspect_assembly",{source:version.id,view:"signals",path:"loop"});
+  expect(signals.items).toContainEqual(["loop.removed","auxiliary","kwh/hour"]);
+  const args={release:version.id,spec:coolingBench()};
+  await rpc(read,"run_experiment",args,true);
+  const record=await rpc(token,"run_experiment",args);
+  expect(record).toMatchObject({selected:4,confirmed:true,engine:"fabric1.calibration.v1",fit:{training:66,reserved:22,admissible:1,stable:3}});
+  const fetch=(view:string,q:object={})=>rpc(read,"inspect_experiment",{study:record.id,view,limit:2,...q});
+  expect(await fetch("fit")).toMatchObject({admissible:1,total:9,next:2});
+  const cases=await fetch("cases",{candidate:4,phase:"validation"});
+  expect(cases.items[0].fit).toMatchObject({missed:0,readings:22});
+  expect(cases.items[0].fit.predicted).toBeUndefined();
+  const summary=await fetch("spec");
+  expect(summary.spec.calibration.traces).toBeUndefined();
+  expect(summary.spec.calibration.samples).toEqual([11,11,11,11]);
+  const result=await fetch("fit",{index:cases.items[0].index});
+  expect(result).toMatchObject({total:22,next:2,channels:[{path:"outlet",count:11},{path:"loop.removed",count:11}]});
+  expect(result.items[0][2]).toBe(args.spec.calibration!.traces[3][0][1]);
+  expect(await fetch("replay")).toMatchObject({status:"matched",cases:58});
+  await rpc(read,"derive_assembly",{study:record.id},true);
+  const fitted=await rpc(token,"derive_assembly",{study:record.id});
+  expect(fitted.id).not.toBe(version.id);
+  await rpc(read,"inspect_experiment",{study:record.id,view:"fit",index:81},true);
+},30000);

@@ -1,6 +1,7 @@
 import { describePlacement, sealComponent, setLibrary } from "@/domain/studio/architecture/model";
 import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
 import { diagnose } from "@/domain/studio/resolution";
+import { compareSignals, fitFacts } from "@/domain/studio/calibration/profile";
 import { screening } from "@/domain/studio/pairs";
 import { z } from "zod";
 import { authorize } from "@/domain/cloud/catalog";
@@ -143,22 +144,23 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Record a design study. Use axes or synthesis:{trials,budget,priority,seed}, design and distinct validation conditions. See search-architectures or verify-a-design.", true,
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis or calibration, design and separate validation cases. See verify-a-design, search-architectures or fit-a-model.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()) },
     async ({ release, spec }, { ctx, repositories }) => {
       const result = await studioService(repositories).run(ctx, release, spec);
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, frontier, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, frontier, fit, spec or events. Index selects residuals for fit or a third step for resolution. Replay verifies cases. Events give command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit"]).default("cases"),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
     async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
       const api = studioService(repositories);
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
+      if (!study && view==="fit") invalid("Choose a calibration study.");
       if (!study && view==="frontier") invalid("Choose an architecture study.");
       if (!study && (view==="events" || view==="resolution")) invalid("Choose a study and a case index.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
@@ -172,6 +174,19 @@ export const STUDIO_TOOLS: McpTool[] = [
       }
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
+      if(view==="fit") {
+        const fit=record.study.fit;
+        if(!fit || !spec.calibration) return invalid("Choose a calibration study.");
+        if(index===undefined) return {...info,...fitFacts(fit,record.selected),ranges:fit.ranges,
+          ...page(fit.rows,offset,limit??4)};
+        const row=trials[index];
+        if(!row?.fit) return invalid("Choose a case index with a simulated trace.");
+        const signals=compareSignals(spec,row);
+        return {study,index,phase:row.phase,candidate:row.candidate,timeUnit:spec.calibration.timeUnit,
+          channels:signals.map(({samples,...rest})=>({...rest,count:samples.length})),
+          columns:["signal","time","observed","predicted","observedMinusPredicted","tolerances"],
+          ...page(signals.flatMap(s=>s.samples.map(t=>[s.signal,t.time,t.observed,t.prediction,t.error,t.standard])),offset,limit??8)};
+      }
       if(view==="frontier") {
         const search=record.study.search;
         if(!search) return invalid("Choose an architecture study.");
@@ -185,7 +200,9 @@ export const STUDIO_TOOLS: McpTool[] = [
               placements:describePlacement(family,change.choices)};
           }),offset,limit??4)};
       }
-      if (view === "spec") return { ...info, spec, largestDrift, ...(record.study.search?{search:record.study.search}:{}), comparison:record.study.comparison, verification:record.study.verification };
+      if (view === "spec") return { ...info, spec:spec.calibration?{...spec,calibration:{...spec.calibration,
+        traces:undefined,samples:spec.calibration.traces.map(t=>t.length)}}:spec,
+        ...(record.study.fit?{folds:record.study.fit.folds}:{}), largestDrift, ...(record.study.search?{search:record.study.search}:{}), comparison:record.study.comparison, verification:record.study.verification };
       if (view === "candidates") {
         const pairs=screening(record.study);
         return { ...info, ...page(pairs ? candidates.map((c,i)=>({...c,screening:pairs[i]})) : candidates, offset, limit) };
@@ -195,7 +212,8 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {steps,...events}=trials[index].events;
         return { study, index, exercise:spec.exercise, ...events, ...page(steps,offset,limit) };
       }
-      return { ...info, ...page(trials.map(({events,...v},i) => ({ ...v, index: i, ...(events ? {events:{
+      return { ...info, ...page(trials.map(({events,fit,...v},i) => ({ ...v, index: i,
+        ...(fit?{fit:{rmse:fit.rmse,peak:fit.peak,missed:fit.missed,worst:fit.worst,readings:fit.predicted.length}}:{}), ...(events ? {events:{
         attempts:events.steps.length, fired:events.fired, blocked:events.blocked, misses:events.misses, violations:events.violations
       }} : {}) })).filter((v) =>
         (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };

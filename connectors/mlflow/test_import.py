@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 
-from import_evidence import load
+from import_evidence import load, channel_metrics, measurement_fit
 
 
 def example():
@@ -43,6 +43,51 @@ class Contract(TestCase):
             driftLimit=.01, eventLimit=.5, baseline=[[1, 4]], objective=[0, -1], regressions=[], uncertain=[]))
         p["cases"].extend([dict(copy.deepcopy(c), phase="finer", samples=5) for c in p["cases"] if c["model"] == 0])
         return p
+
+    def calibration(self):
+        p = self.paired()
+        p.update(format="fabric1.evidence.v5",
+                 calibration=dict(start=0, stop=2, channels=[[2, 1]], traces=[[[0, 5], [2, 6]], [[0, 4], [2, 5]]]))
+        p["paired"]["objective"] = None
+        for c in p["cases"]:
+            c["predicted"] = [r[1] + (0 if c["model"] else .8) for r in p["calibration"]["traces"][c["condition"]]]
+        return p
+
+    def test_calibration_recomputes_metrics_and_rejects_invalid_traces(self):
+        p = self.calibration()
+        d = self.ingest(p)
+        ch = channel_metrics(d.calibration, d.cases[0])
+        self.assertAlmostEqual(ch["signal2.bias"], -.8)
+        self.assertAlmostEqual(ch["signal2.mae"], .8)
+        self.assertAlmostEqual(ch["signal2.rmse"], .8)
+        self.assertAlmostEqual(measurement_fit(d.calibration, d.cases[0])["normalized_rmse"], .8)
+        for patch in (
+            lambda p: p["cases"][0].pop("predicted"),
+            lambda p: p["cases"][1].update(predicted=[6, 5, 0]),
+            lambda p: p["cases"][1].update(predicted=[5.05, 6]),
+            lambda p: p["cases"][1].update(predicted=[17, 6]),
+            lambda p: p["calibration"]["traces"][0][1].__setitem__(0, 1.5),
+            lambda p: p["calibration"]["traces"][0][1].__setitem__(0, 0),
+            lambda p: p["calibration"]["traces"][0][1].append(5),
+            lambda p: p["calibration"].update(channels=[[2, 0]]),
+            lambda p: p["paired"].update(objective=[0, -1]),
+            lambda p: p.update(selected=0),
+        ):
+            changed = copy.deepcopy(p)
+            patch(changed)
+            with self.assertRaises(ValueError):
+                self.ingest(changed)
+
+    def test_copied_trace_cannot_support_confirmation(self):
+        p = self.calibration()
+        p["calibration"]["traces"][1] = [[1e-12, 5], [2, 6]]
+        for c in p["cases"]:
+            if c["condition"]:
+                c["predicted"] = [5, 6] if c["model"] else [5.8, 6.8]
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p["confirmed"] = False
+        self.ingest(p)
 
     def configured(self):
         p = self.paired()

@@ -2,6 +2,7 @@
 
 import { rows, settings, Conditions } from "./conditions";
 import { Architecture } from "./architecture";
+import { Calibration } from "./calibration";
 import { useEffect, useRef, useState } from "react";
 import { Action, InputGroup, Progress } from "@/components/cloud/ui";
 import { Input, Textarea } from "@/components/ui/input";
@@ -166,13 +167,14 @@ function HeldOut({data,active,open}:{data:Study;active:Trial;open:(row:Trial)=>v
   const conditions=data.spec.validation.map((settings,i)=>{
     const trial=lookup(data.selected,i);
     const unstable=review.uncertain.includes(i), worse=review.regressions.includes(i);
-    return {i,settings,trial,unstable,worse,ok:!!trial.pair?.ok && !unstable && !worse};
+    const duplicate=review.repeatedTraces?.includes(i);
+    return {i,settings,trial,unstable,worse,duplicate,ok:!!trial.pair?.ok && !unstable && !worse && !duplicate};
   });
   const held=conditions.filter(c=>!c.ok);
   return <details open={!!held.length} className="st-list">
     <summary>Held out · {conditions.length-held.length} of {conditions.length} comparisons passed</summary>
     {conditions.map(c=><div key={c.i} className="st-result">
-      <div>Case {c.i+1} · {c.unstable ? "Baseline unstable" : c.worse ? "Regression" : c.ok ? "Passed" : "Check "+c.trial.pair?.reasons.join(", ")}
+      <div>Case {c.i+1} · {c.duplicate ? "Repeated trace" : c.unstable ? "Baseline unstable" : c.worse ? "Regression" : c.ok ? "Passed" : "Check "+c.trial.pair?.reasons.join(", ")}
         <small>{Object.entries(c.settings).map(([k,v])=>describe(a,k)+" "+number(v)).join(" · ") || "Nominal"}</small>
       </div>
       <div className="st-strip">
@@ -254,6 +256,8 @@ function PairDetail({ data, row }:{ data:Study; row:Trial }) {
   const k=pair.reading, unit=k===undefined ? undefined : report?.readings[k]?.unit;
   return <div className="st-list" aria-live="polite">
     <div className="st-strip"><strong>{phase==="design" ? "Design" : "Held-out"} case {index+1}</strong><Status value={pair.ok} /></div>
+    {pair.signal && <div className="st-result"><div>Prediction drift<small>Fraction of signal tolerance</small></div>
+      <span>{number(100*pair.signal.drift)}%</span></div>}
     {!pair.ok && <p>Pair failed on {pair.reasons.join(", ")}.</p>}
     {k!==undefined && pair.drift!==undefined && <div className="st-result">
       <div>{a.goals[k]?.name??"Failure probability"}<small>Largest drift · {number(100*pair.drift)}%</small></div>
@@ -314,6 +318,8 @@ function Results({ data }: { data: Study }) {
   return <div>
     <div className="st-block st-list">
       <div className="st-strip"><h3>{verdict}</h3><Action onClick={() => change("Evidence")}>Export evidence</Action></div>
+      {data.fit && <Action onClick={()=>change("Calibration")}>Inspect signal fit</Action>}
+      {data.search && <Action onClick={()=>change("Architecture")}>Inspect architectures</Action>}
       <p>{candidateLabel(a, data.candidates[data.selected])} ranked first on design cases. {data.spec.validation.length ?
         "Reserved cases tested the selection without changing the ranking." : "No cases were reserved."}
         {data.largestDrift !== undefined && " The largest change at half step was " + number(100 * data.largestDrift) + "%."}</p>
@@ -341,6 +347,7 @@ function Results({ data }: { data: Study }) {
             <span>{outcome===1 ? "Fired" : outcome===0 ? "Blocked" : "Unavailable"}</span>
           </div>)}
         </details>}
+        {row.fit && <p>{row.fit.missed} of {row.fit.predicted.length} predictions outside sensor tolerance · Normalized RMSE {number(row.fit.rmse)}</p>}
         {!!row.missing && <p>Missing resource declarations.</p>}
         {row.complete && <p>All simulation targets met at this step.</p>}
         <details><summary>All measurements</summary>
@@ -382,7 +389,7 @@ export function Experiment() {
   }
   return <div className="st-scroll" ref={scroll}>
     <CheckTabs />
-    {mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
+    {mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
     <Head title="Design experiment" detail="Compare parameter sets and structural changes. Keep the original and reserve operating conditions before ranking.">
       {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={() => { cancel.current = true; }}>Stop</Action></>}
     </Head>

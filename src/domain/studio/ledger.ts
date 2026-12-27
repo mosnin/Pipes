@@ -1,3 +1,4 @@
+import { traceKeys } from "./calibration/observations";
 import { canonicalJson,sha256Hex } from "@/domain/runs/version";
 import { releaseId,studyInfo,type IndexEntry,type StudyInfo,type StudyRecord,type Release } from "./release";
 import { assemble,type Assembly } from "./assemble";
@@ -6,6 +7,7 @@ import { study,materialize,type Study,type StudySpec } from "./study";
 export const INDEX="studio_index",LOG="studio_history";
 export const STUDY_ENGINE="fabric1.dynamics.v1";
 export const engineFor=(spec:StudySpec)=>
+  spec.calibration ? "fabric1.calibration.v1" :
   spec.synthesis ? "fabric1.architecture.v1" :
   spec.paired ? (spec.exercise ? "fabric1.hybrid.paired.v1" : "fabric1.dynamics.paired.v1") :
     spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE;
@@ -14,7 +16,8 @@ export const experimentId=async (workspace:string,release:string,engine:string,s
 export const subjectId=async(workspace:string,release:string) =>
   "sr_"+(await sha256Hex(canonicalJson([workspace,release]))).slice(0,32);
 
-type Conditions={design:string[];validation:string[]};
+type Keys={design:string[];validation:string[]};
+type Conditions=Keys & {traces?:Keys};
 export type LogEntry=StudyInfo & {conditions?:Conditions};
 export type Exposure={
   studies:number; confirmed:number; trials:number; known:number;
@@ -56,17 +59,31 @@ export async function summarizeStudy(workspace:string,release:string,a:Assembly,
   const conditions:Conditions={
     design:await Promise.all(s.spec.design.map(key)),validation:await Promise.all(s.spec.validation.map(key))
   };
+  if (s.spec.calibration) {
+    const traces=traceKeys(s.spec.calibration,a.book.time);
+    const ids=await Promise.all(traces.map(async t=>(await sha256Hex(canonicalJson([workspace,release,t]))).slice(0,32)));
+    conditions.traces={design:ids.slice(0,s.spec.design.length),validation:ids.slice(s.spec.design.length)};
+  }
   return {record,log:{...studyInfo(record),conditions}};
 }
 
 export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalog {
   const studies=[...new Map(logs.map(v=>[v.id,v])).values()];
-  const known=new Map<string,{stats:Exposure;design:Set<string>;use:Map<string,number>}>();
+  const tracker=()=>({design:new Set<string>(),use:new Map<string,number>()});
+  type Tracker=ReturnType<typeof tracker>;
+  const known=new Map<string,Tracker & {stats:Exposure; traces:Tracker}>();
+  function register({design,use}:Tracker,values:Keys) {
+    for(const key of values.design) design.add(key);
+    for(const key of values.validation) use.set(key,(use.get(key)??0)+1);
+  }
+  function exposure({design,use}:Tracker,keys:string[]) {
+    return {reused:keys.filter(k=>use.get(k)!>1).length,seenInDesign:keys.filter(k=>design.has(k)).length};
+  }
   for(const s of studies) {
     let item=known.get(s.release);
     if (!item) {
       item={stats:{studies:0,confirmed:0,trials:0,known:0,reserved:0,distinct:0,reused:0,seenInDesign:0},
-        design:new Set(),use:new Map()};
+        ...tracker(),traces:tracker()};
       known.set(s.release,item);
     }
     item.stats.studies++;
@@ -74,11 +91,9 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
     item.stats.trials+=s.trials;
     if(!s.conditions) continue;
     item.stats.known++;
-    for (const key of s.conditions.design) item.design.add(key);
-    for (const key of s.conditions.validation) {
-      item.stats.reserved++;
-      item.use.set(key,(item.use.get(key)??0)+1);
-    }
+    item.stats.reserved+=s.conditions.validation.length;
+    register(item,s.conditions);
+    if(s.conditions.traces) register(item.traces,s.conditions.traces);
   }
   for(const {stats,design,use} of known.values()) {
     stats.distinct=use.size;
@@ -91,10 +106,10 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
     assemblies:versions.map(v=>known.has(v.id) ? {...v,evidence:known.get(v.id)!.stats} : v),
     experiments:studies.map(({conditions,coverage:_previous,...s})=>{
       if(!conditions) return s;
-      const {design,use}=known.get(s.release)!;
+      const item=known.get(s.release)!;
       const coverage={design:conditions.design.length,reserved:conditions.validation.length,
-        reused:conditions.validation.filter(k=>use.get(k)!>1).length,
-        seenInDesign:conditions.validation.filter(k=>design.has(k)).length};
+        ...exposure(item,conditions.validation),
+        ...(conditions.traces?{traces:exposure(item.traces,conditions.traces.validation)}:{})};
       return {...s,coverage};
     }),
     ...(more ? {more:true} : {})
@@ -124,7 +139,7 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
     }
   }
   if(result.differences) issues.push("cases");
-  for(const key of ["candidates","search","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
+  for(const key of ["candidates","search","fit","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
     if(!equal(fresh[key],previous[key])) issues.push(key);
   if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
     record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||

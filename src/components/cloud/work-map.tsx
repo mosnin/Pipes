@@ -41,6 +41,7 @@ function EvidenceSummary({node}:{node:WorkObject}) {
         <p>{study.candidates} designs · {study.trials} runs · {study.selected ? "Candidate "+study.selected : "Baseline"} · {time(study.created)}</p>
         {study.coverage ? <p>{study.coverage.design} design {study.coverage.design===1?"case":"cases"} · {study.coverage.reserved} reserved · {study.coverage.reused} reused · {study.coverage.seenInDesign} also used for design</p> :
           <p className="quiet">This experiment predates condition tracking.</p>}
+        {study.coverage?.traces && <p>Across scenarios on this version, {study.coverage.traces.reused} reserved traces repeated and {study.coverage.traces.seenInDesign} also appear in design.</p>}
         {study.choice && <p className="quiet">The selected design links to a saved version when its content matches exactly.</p>}
       </>}
       <p className="quiet">Counts compare the same version and scenario across the visible history. Reuse can limit how much independent evidence a test provides.</p>

@@ -25,7 +25,8 @@ export type StudyInfo = {
   id: string; release: string; created: string; engine: string;
   candidates: number; trials: number; selected: number; confirmed: boolean; safe: boolean; improved: boolean;
   choice?:string; exercise?:string;
-  coverage?: { design:number; reserved:number; reused:number; seenInDesign:number };
+  coverage?: { design:number; reserved:number; reused:number; seenInDesign:number;
+    traces?:{ reused:number; seenInDesign:number } };
 };
 export type StudyRecord = StudyInfo & { study: import("./study").Study };
 export function studyInfo({ study: _study, ...info }: StudyRecord): StudyInfo { return info; }

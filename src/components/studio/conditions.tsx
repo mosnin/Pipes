@@ -5,7 +5,7 @@ import { Add, Dismiss } from "@/components/ui/icon";
 import { Tool, useStudio } from "./context";
 import { Field, Menu, useChoices } from "./controls";
 
-type Condition = {path:string;value:string};
+export type Condition = {path:string;value:string};
 export function rows(value?:Record<string,number>[]) {
   return value?.map((v) => Object.entries(v).map(([path,n]) => ({path,value:String(n)}))) ?? [];
 }

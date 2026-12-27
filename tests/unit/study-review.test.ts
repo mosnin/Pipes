@@ -5,6 +5,7 @@ import { workGraph } from "@/domain/cloud/topology";
 import { overview } from "@/domain/cloud/overview";
 import { prepareReview } from "@/domain/cloud/study-review";
 import { example, balance } from "@/domain/studio/examples";
+import { coolingBench } from "@/domain/studio/calibration/bench";
 import { studioService } from "@/domain/studio/service";
 import { createRunService } from "@/domain/runs/service";
 import { createMockRepositories } from "@/lib/repositories/mock";
@@ -99,3 +100,52 @@ it("rejects a different study, incomplete replay, cross-workspace reads and inje
   expect(copy.reviewing).toBeUndefined();
   expect(copy.id).not.toEqual(bound.id);
 });
+
+it("assigns independent coverage and failure work without mistaking a confirmed sample for a full search",async()=>{
+  const {studio,library}=setup();
+  const source=await studio.save(ctx,example("pumping"));
+  const inputs={design:[{peak:61}],validation:[{peak:63}],objective:{reading:3,direction:"max"}};
+  const partial=await studio.run(ctx,source.id,{...inputs,synthesis:{priority:"risk",budget:15,seed:20,trials:16}});
+  expect(partial.confirmed).toBe(true);
+  const draft=await library.commission(writer,partial.id);
+  expect(draft.reviewing).toMatchObject({action:"replicate",confirmed:true,issues:["exploration"],
+    search:{total:"64",affordable:"54",evaluated:16,cost:15,budget:15,changes:3,shared:1,invalid:0}});
+  expect(draft.plan.tasks.filter(t=>t.id==="alternatives" || t.id==="mission").map(t=>t.effect)).toEqual(["read","read"]);
+  expect(draft.plan.tasks.at(-2)?.needs).toEqual(expect.arrayContaining(["alternatives","mission","conditions"]));
+  expect(draft.plan.tasks.at(-1)?.kind).toBe("approval");
+  expect(JSON.stringify(draft.plan)).not.toContain("Emergency water network");
+  const full=await studio.run(ctx,source.id,{...inputs,validation:[{peak:62}],synthesis:{budget:15,trials:60}});
+  const review=await library.commission(writer,full.id);
+  expect(review.reviewing).toMatchObject({action:"review",issues:[],search:{frontier:2,cost:13,evaluated:54}});
+},35000);
+
+it("checks measurement provenance and whether the data distinguish the parameters before review",async()=>{
+  const {studio,library}=setup();
+  const {id}=await studio.save(ctx,example("cooling"));
+  const record=await studio.run(ctx,id,coolingBench());
+  const review=await library.commission(writer,record.id);
+  expect(review.reviewing).toMatchObject({action:"review",confirmed:true,
+    fit:{admissible:1,signals:2,stable:3,transferred:3,training:66,reserved:22},
+    coverage:{traces:{reused:0,seenInDesign:0}}});
+  expect(review.plan.tasks.at(-2)?.needs).toEqual(expect.arrayContaining(["readings","parameters"]));
+  expect(review.plan.tasks.filter(t=>["readings","parameters"].includes(t.id)).every(t=>t.effect==="read")).toBe(true);
+  const brief=JSON.stringify(review);
+  for (const key of ["loop.removed","conductance","294.41","outlet","KWh"]) expect(brief).not.toContain(key);
+  const alt=coolingBench(),sensor=alt.calibration!;
+  alt.validation=[{load:37.99,speed:.9}];
+  sensor.channels.reverse();
+  for(const channel of sensor.channels) channel.tolerance*=40;
+  for(const trace of sensor.traces) for(const r of trace) [r[1],r[2]]=[r[2],r[1]];
+  sensor.traces.at(-1)![1][0]+=1e-12;
+  const repeated=await studio.run(ctx,id,alt);
+  const request=await library.commission(writer,repeated.id);
+  expect(request.reviewing).toMatchObject({action:"replicate",confirmed:true,issues:expect.arrayContaining(["readings","distinction"]),
+    coverage:{reused:0,seenInDesign:0,traces:{reused:1,seenInDesign:0}}});
+  const next=coolingBench();
+  next.validation=[];
+  next.calibration!.traces[2]=next.calibration!.traces.pop()!;
+  await studio.run(ctx,id,next);
+  const again=await library.commission(writer,record.id);
+  expect(again.reviewing).toMatchObject({action:"replicate",coverage:{traces:{reused:1,seenInDesign:1}}});
+  expect((await library.version(ctx,review.id)).reviewing?.action).toBe("review");
+},38000);

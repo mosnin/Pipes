@@ -71,6 +71,7 @@ class EventLog(Record):
 
 
 class Case(Record):
+    predicted: list[Scalar] | None = Field(default=None, min_length=1, max_length=2048)
     events: EventLog | None = None
     model: Ordinal
     phase: Literal["design", "validation", "finer"]
@@ -126,9 +127,18 @@ class Architecture(Record):
     riskIndex: Ordinal | None
 
 
+class Calibration(Record):
+    start: Scalar
+    stop: Scalar
+    traces: list[Annotated[list[Annotated[list[Scalar], Field(min_length=2, max_length=9)]],
+                           Field(min_length=1, max_length=256)]] = Field(min_length=1, max_length=64)
+    channels: list[Setting] = Field(min_length=1, max_length=8)
+
+
 class Packet(Record):
+    calibration: Calibration | None = None
     architecture: Architecture | None = None
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -149,6 +159,92 @@ class Packet(Record):
 def require(valid):
     if not valid:
         raise ValueError("Inconsistent Fabric1 evidence")
+
+
+def check_traces(data):
+    """Observed values share the original grid. Never treat observations as extra independent runs."""
+    fit = data.calibration
+    if not fit:
+        require(all(c.predicted is None for c in data.cases))
+        return
+    require(data.paired.baseline and not data.paired.objective)
+    require(len(data.models) >= 2 and not any(m.response for m in data.models))
+    require(fit.start < fit.stop and len(fit.traces) == len(data.conditions))
+    require(len({i for i, _ in fit.channels}) == len(fit.channels))
+    require(all(1e-12 <= tolerance <= 1e15 for _, tolerance in fit.channels))
+    steps = (fit.stop - fit.start) / data.dt
+    require(math.isfinite(steps) and abs(steps - round(steps)) < 1e-6)
+    if data.protocol:
+        require(fit.start == data.protocol.start and fit.stop == data.protocol.stop)
+    n = len(fit.channels)
+    require(sum(len(trace) * n for trace in fit.traces) <= 2048)
+    require(sum(len(fit.traces[c.condition]) * n for c in data.cases) <= 12000)
+    for trace in fit.traces:
+        last = -1
+        for row in trace:
+            require(len(row) == n + 1 and all(abs(x) <= 1e15 for x in row))
+            step = (row[0] - fit.start) / data.dt
+            require(math.isfinite(step) and abs(step - round(step)) <= 1e-7)
+            require(last < round(step) <= round(steps))
+            last = round(step)
+    for case in data.cases:
+        if case.error:
+            require(case.predicted is None)
+        else:
+            require(case.samples == round(steps) * (2 if case.phase == "finer" else 1) + 1)
+            require(case.predicted and len(case.predicted) == n * len(fit.traces[case.condition]))
+
+
+def repeated_traces(data, reserved):
+    if not data.calibration:
+        return 0
+    fit = data.calibration
+    keys = [tuple((round((row[0] - fit.start) / data.dt), *row[1:]) for row in trace)
+            for trace in fit.traces]
+    return sum(keys.count(keys[i]) > 1 for i in reserved)
+
+
+def channel_metrics(fit, case):
+    """Summaries in the original signal unit. No readings, timestamps or user labels."""
+    if not fit or case.error:
+        return {}
+    result = {}
+    n = len(fit.channels)
+    trace = fit.traces[case.condition]
+    for k, (number, limit) in enumerate(fit.channels):
+        delta = [row[k+1] - case.predicted[i*n + k] for i, row in enumerate(trace)]
+        prefix = f"signal{number}."
+        result.update({
+            prefix+"rmse": math.sqrt(math.fsum(e*e for e in delta) / len(delta)),
+            prefix+"mae": math.fsum(abs(e) for e in delta) / len(delta),
+            prefix+"bias": math.fsum(delta) / len(delta),
+            prefix+"max_error": max(abs(e) for e in delta),
+            prefix+"outside": sum(abs(e/limit) > 1 for e in delta),
+            prefix+"tolerance": limit,
+        })
+    return result
+
+
+def measurement_fit(fit, case):
+    if case.error or not fit:
+        return {}
+    n = len(fit.channels)
+    trace = fit.traces[case.condition]
+    errors = [(sample - case.predicted[i*n + k]) / fit.channels[k][1]
+              for i, row in enumerate(trace) for k, sample in enumerate(row[1:])]
+    worst = max(abs(e) for e in errors)
+    require(worst <= 1e50)
+    total = 0.
+    for err in errors:
+        total += err * err
+    return {"normalized_rmse": math.sqrt(total / len(errors)), "peak_residual": worst,
+            "trace_readings": len(errors), "outside_tolerance": sum(abs(e) > 1 for e in errors)}
+
+
+def sensor_drift(a, b, fit):
+    n = len(fit.channels)
+    return max(abs(x - y) / fit.channels[i % n][1]
+               for i, (x, y) in enumerate(zip(a.predicted, b.predicted, strict=True)))
 
 
 def discrepancy(old, fine):
@@ -172,11 +268,13 @@ def discrepancy(old, fine):
     return result
 
 
-def compare_steps(old, fine, limits):
+def compare_steps(old, fine, limits, calibration=None):
     result = discrepancy(old, fine)
+    if calibration and not (old.error or fine.error):
+        result["signal_drift"] = sensor_drift(old, fine, calibration)
     stable = (not (old.error or fine.error) and result.get("same_sequence", True) and
               result.get("event_shift", 0.) <= limits.eventLimit + 1e-10 and
-              result.get("relative_drift", 0.) <= limits.driftLimit)
+              max(result.get("relative_drift", 0.), result.get("signal_drift", 0.)) <= limits.driftLimit)
     return dict(result, repeatable=stable, pair_passed=stable and old.ok and fine.ok)
 
 
@@ -197,6 +295,11 @@ def rank(data, rows):
             if peak > cap:
                 n += 1
                 penalty += (peak - cap) / (cap or 1)
+        if data.calibration:
+            peak = measurement_fit(data.calibration, case)["peak_residual"]
+            if peak > 1:
+                penalty += min(1e12, peak - 1)
+                n += 1
         cost += penalty
         if case.events:
             n += len(case.events.misses) + case.events.violations
@@ -206,6 +309,8 @@ def rank(data, rows):
     if data.paired.objective and not failures:
         k, direction = data.paired.objective
         objective = max(c.values[k] * direction for c in rows)
+    if data.calibration and not failures:
+        objective = max(measurement_fit(data.calibration, c)["normalized_rmse"] for c in rows)
     return failures, worst, count, cost, objective
 
 
@@ -323,7 +428,7 @@ def validate_comparison(data, design, reserved, base, refined):
     else:
         require(data.dt == p.eventLimit)
     if data.confirmed:
-        require(any(k.min is not None or k.max is not None for k in data.checks) or
+        require(data.calibration or any(k.min is not None or k.max is not None for k in data.checks) or
                 any(c.capacity for c in data.cases if c.model == data.selected) or
                 (data.protocol and any(k != -1 for k in data.protocol.expected)))
     scores, points = [], []
@@ -337,7 +442,7 @@ def validate_comparison(data, design, reserved, base, refined):
                 distance += abs(value/scale - start[key]/scale)
         normal = [base[i, k] for k in sorted(design)]
         fine = [refined[i, k] for k in sorted(design)]
-        failed = sum(not compare_steps(x, y, p)["pair_passed"] for x, y in zip(normal, fine, strict=True))
+        failed = sum(not compare_steps(x, y, p, data.calibration)["pair_passed"] for x, y in zip(normal, fine, strict=True))
         if data.architecture:
             a = data.architecture
             change = a.designs[i]
@@ -359,14 +464,19 @@ def validate_comparison(data, design, reserved, base, refined):
     require(data.selected == min(scores)[-1])
     uncertain, regressions = [], []
     for n, key in enumerate(sorted(reserved)):
-        if not compare_steps(base[0, key], refined[0, key], p)["repeatable"]:
+        if not compare_steps(base[0, key], refined[0, key], p, data.calibration)["repeatable"]:
             uncertain.append(n)
-        if any(rank(data, [grid[data.selected, key]]) > rank(data, [grid[0, key]]) for grid in (base, refined)):
-            regressions.append(n)
+        for grid in (base, refined):
+            candidate, original = grid[data.selected, key], grid[0, key]
+            selected_score, baseline_score = rank(data, [candidate]), rank(data, [original])
+            if selected_score > baseline_score or (data.calibration and not (candidate.error or original.error)
+                                                   and selected_score[-1] > baseline_score[-1]):
+                regressions.append(n)
+                break
     require(uncertain == p.uncertain and regressions == p.regressions)
     if data.confirmed:
-        require(not (uncertain or regressions))
-        require(all(compare_steps(base[pair], c, p)["pair_passed"]
+        require(not (uncertain or regressions or repeated_traces(data, reserved)))
+        require(all(compare_steps(base[pair], c, p, data.calibration)["pair_passed"]
                     for pair, c in refined.items() if c.model == data.selected))
 
 
@@ -375,8 +485,9 @@ def load(path):
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
-    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4")))
+    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5")))
     require((data.architecture is not None) == (data.format == "fabric1.evidence.v4"))
+    require((data.calibration is not None) == (data.format == "fabric1.evidence.v5"))
     if not data.paired:
         require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
@@ -427,6 +538,7 @@ def load(path):
     elif refined:
         cells.update((data.selected, "finer", k) for k in design | reserved)
     require(len(cells) == len(data.cases) and cells == {(c.model, c.phase, c.condition) for c in data.cases})
+    check_traces(data)
     if data.protocol and not data.protocol.verification:
         require(len(data.cases) == 1 and len(data.models) == 1)
     for c in data.cases:
@@ -473,7 +585,8 @@ def load(path):
                       if target != -1 and (not outcomes[i] or any(r != target for r in outcomes[i]))]
             require(missed == c.events.misses)
             event_failure = bool(missed or c.events.violations)
-        require(c.ok == (not (failed or c.negativeStocks or exceeds or c.incomplete or event_failure)))
+        missed = measurement_fit(data.calibration, c).get("outside_tolerance", 0)
+        require(c.ok == (not (failed or missed or c.negativeStocks or exceeds or c.incomplete or event_failure)))
     if data.protocol and data.protocol.verification:
         selected = [c for c in data.cases if c.model == data.selected]
         base = {c.condition: c for c in selected if c.phase != "finer"}
@@ -661,6 +774,14 @@ def push(mlflow, data, digest, experiment_name, traces):
     tested = sum(k.min is not None or k.max is not None for k in data.checks)
     with run(client, experiment, "System study " + digest[:8], None, tags) as root:
         totals = {"models": len(data.models), "cases": len(data.cases), "checked_metrics": tested}
+        if data.calibration:
+            fit = data.calibration
+            validation = {c.condition for c in data.cases if c.phase == "validation"}
+            totals.update({"signals": len(fit.channels),
+                           "repeated_reserved_traces": repeated_traces(data, validation),
+                           "design_readings": sum(len(r)*len(fit.channels)
+                                                  for i, r in enumerate(fit.traces) if i not in validation),
+                           "reserved_readings": sum(len(fit.traces[i])*len(fit.channels) for i in validation)})
         if data.protocol:
             totals["scenario"] = data.protocol.scenario
             if data.protocol.period is not None:
@@ -673,7 +794,7 @@ def push(mlflow, data, digest, experiment_name, traces):
         pairs = {}
         if data.paired:
             coarse = {(c.model, c.condition): c for c in data.cases if c.phase != "finer"}
-            pairs = {(c.model, c.condition): compare_steps(coarse[c.model, c.condition], c, data.paired)
+            pairs = {(c.model, c.condition): compare_steps(coarse[c.model, c.condition], c, data.paired, data.calibration)
                      for c in data.cases if c.phase == "finer"}
             totals.update({"pairs": len(pairs), "unstable_baselines": len(data.paired.uncertain),
                            "regressions": len(data.paired.regressions), "drift_limit": data.paired.driftLimit,
@@ -711,6 +832,7 @@ def push(mlflow, data, digest, experiment_name, traces):
                             layout["mission_risk"] = target.values[a.riskIndex]
                 log(client, variant, {
                     **layout,
+                    **({"admissible": int(all(p["pair_passed"] for p in design))} if data.calibration else {}),
                     **({"design_pairs": len(design), "pairs_passed": sum(p["pair_passed"] for p in design),
                         "repeatable": sum(p["repeatable"] for p in design)} if design else {}),
                     "systems": len(model.scopes), "cases": len(members),
@@ -722,6 +844,8 @@ def push(mlflow, data, digest, experiment_name, traces):
                     }) as job:
                         stats = {
                             **(pairs.get((number, case.condition), {}) if case.phase == "finer" else {}),
+                            **measurement_fit(data.calibration, case),
+                            **channel_metrics(data.calibration, case),
                             "satisfied": case.ok, "simulation_error": case.error,
                             "breaches": len(case.breaches), "negative_stocks": case.negativeStocks,
                             "incomplete_pools": case.incomplete, "samples": case.samples,

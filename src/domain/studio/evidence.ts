@@ -9,12 +9,13 @@ export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
 export const PAIRED_EVIDENCE = "fabric1.evidence.v3";
 export const SEARCH_EVIDENCE = "fabric1.evidence.v4";
+export const FIT_EVIDENCE = "fabric1.evidence.v5";
 const MAX_EXPORT = 2_000_000;
 export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, event timing, version fingerprints and the shape of the system can still be sensitive.";
 
 export function legend(a: Assembly) {
   return {
-    systems: [...a.scopes.keys()], variables: [...a.controls.keys()], links: a.wires.map((w) => w.id),
+    signals:[...a.variables.keys()], systems: [...a.scopes.keys()], variables: [...a.controls.keys()], links: a.wires.map((w) => w.id),
     scenarios: a.book.scenarios?.map((s) => ({scenario:s.id,commands:s.commands.map((c) => c.event)})),
     criteria: a.goals.map((g) => g.variable + " · " + g.name), pools: a.book.pools?.map((p) => p.name) ?? []
   };
@@ -75,6 +76,11 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
       return {choices,cost,rank,method,parents};
     }),riskIndex,frontier:study.search.frontier
   } : undefined;
+  const fit=study?.spec.calibration;
+  const calibration=fit?{
+    start:a.book.time.start,stop:a.book.time.stop,traces:fit.traces,
+    channels:fit.channels.map(c=>[names.signals.indexOf(c.path),c.tolerance])
+  }:undefined;
   const exercise=study ? study.spec.exercise : report.events?.id;
   const spec=exercise ? a.book.scenarios?.find((s) => s.id===exercise) : undefined;
   if (exercise && !spec) fail("The scenario does not belong to this version.");
@@ -82,13 +88,15 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     model: r.candidate, phase: r.phase,
     condition: r.scenario + (r.phase === "validation" ? study?.spec.design.length ?? 0 : 0),
     ok: r.complete, error: !!r.error, negativeStocks: r.unsafe, samples: r.samples,
+    ...(r.fit?{predicted:r.fit.predicted}:{}),
     values: r.observations, breaches: r.breaches, incomplete: r.missing,
     ...(r.events ? { events:{ steps:r.events.steps,misses:r.events.misses,violations:r.events.violations } } : {}),
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
   const packet = {
     ...(architecture?{architecture}:{}),
-    format: architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
+    ...(calibration?{calibration}:{}),
+    format: calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
     ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,

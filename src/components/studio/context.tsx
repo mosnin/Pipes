@@ -9,7 +9,7 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "States", "Behavior", "Checks", "Source"] as const;
-export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Experiment" | "Evidence" | "Impact" | "Scenarios";
+export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Calibration" | "Experiment" | "Evidence" | "Impact" | "Scenarios";
 export type Selection = { path: string; wire?: string };
 export type Revision = { book: Book; release?: string; message?: string };
 export type StudioState = {

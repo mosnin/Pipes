@@ -24,7 +24,7 @@ export function Pages() {
   if (mode === "Checks") return <Checks />;
   if (mode === "Reliability") return <Reliability />;
   if (mode === "Capacity") return <Capacity />;
-  if (mode === "Experiment" || mode === "Architecture") return <Experiment />;
+  if (mode === "Experiment" || mode === "Architecture" || mode === "Calibration") return <Experiment />;
   if (mode === "Evidence") return <Evidence />;
   return <Build />;
 }

@@ -71,7 +71,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? (record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Experiment", "Evidence", "Impact", "Scenarios"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => record ? (record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Experiment", "Evidence", "Impact", "Scenarios"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [study, setStudy] = useState<Study | undefined>(record?.study);
   const [recorded,setRecord]=useState<StudyRecord|undefined>(record);
   function remember(next?:Study,receipt?:StudyRecord) {
@@ -141,7 +141,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     if (!source.length) return;
     (next ? undo : redo)((items) => [...items, current]);
     (next ? redo : undo)(source.slice(0, -1));
-    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
+    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Calibration" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
   }
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
@@ -176,7 +176,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session,record:recorded,study, remember, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Evidence"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {

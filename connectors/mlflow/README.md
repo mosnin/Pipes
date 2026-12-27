@@ -47,6 +47,15 @@ Use **Checks → Architecture → Search designs → Evidence → Study** to exp
 - The parser recounts affordable combinations, reconstitutes each rank, checks proposal parents and scope membership, and recomputes the screening choice, frontier and reserved comparison. It cannot reconstruct the original graph or its physics from these numeric summaries. Use the signed-in Fabric1 replay to re-evaluate the actual source.
 - A partial study shows the best observed designs. It makes no claim about untested combinations. An installation cost is in the model's units and does not represent MLflow, compute or vendor spend.
 
+## Check calibrated parameters
+
+**Checks → Calibration → Fit parameters → Evidence → Study** exports `fabric1.evidence.v5`. The download includes readings, timestamps, predictions and tolerances. Protect the file. Run the example with `examples/cooling.json` from the connector archive.
+
+- The study reports `signals`, `design_readings`, `reserved_readings` and `repeated_reserved_traces`. Every model run has an `admissible` flag based only on the design pairs. Losing models have no reserved scores apart from the original.
+- Find `normalized_rmse`, `peak_residual`, `trace_readings` and `outside_tolerance` on each successful case. A half-step run also carries `signal_drift` relative to the provided tolerance. For example, 0.01 is one percent of the measurement tolerance.
+- For each numbered channel, the case logs RMSE, mean absolute error, bias (observed minus predicted), peak magnitude, tolerance and out-of-tolerance count. These use the original units. Resolve ordinals through the separate private index. Raw observations and model names stay out of tracker metrics.
+- Independent checks cover numeric shape, clocks, alignment, prediction drift, design-only ranking, validation regressions and exact repeated traces. A consistent packet cannot prove the origin of measurements or the correctness of the source. Use [Fabric1 calibration](../../docs/product/calibration.md) to inspect the residuals and reproduce the study.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

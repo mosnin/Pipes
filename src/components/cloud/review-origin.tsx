@@ -22,6 +22,16 @@ export function ReviewSource({ origin: r }: { origin: ReviewOrigin }) {
       <details>
         <summary>Review scope and evidence</summary>
         <p>{r.selected ? "Candidate " + r.selected : "Baseline"} · {r.candidates} options · {r.incomplete} of {r.checked} selected cases incomplete.</p>
+        {r.fit && <>
+          <p>{r.fit.signals} signals · {r.fit.training} design and {r.fit.reserved} reserved readings · {r.fit.admissible} sets in tolerance.</p>
+          <p>{r.fit.stable} of {r.fit.folds} fits retained the selection · {r.fit.transferred} passed the omitted trace.</p>
+          {coverage?.traces && <p>{coverage.traces.reused} reserved traces repeated · {coverage.traces.seenInDesign} also used in design.</p>}
+        </>}
+        {r.search && <>
+          <p>{r.search.evaluated} of {r.search.affordable} affordable designs attempted · {r.search.total} combinations · {r.search.invalid} invalid · {r.search.frontier} distinct trade-offs.</p>
+          <p>{r.search.changes} installations · {r.search.cost} of {r.search.budget} cost units
+            {r.search.risk!==undefined && " · "+Number((100*r.search.risk).toPrecision(5))+"% mission risk · "+r.search.shared+" shared causes"}.</p>
+        </>}
         {coverage && <p>{coverage.design} design and {coverage.reserved} validation conditions. {coverage.reused} reused and {coverage.seenInDesign} seen in design across {r.compared} recent {r.compared === 1 ? "experiment" : "experiments"} at draft time.</p>}
         <p>Reviewers decide on the report only. Model changes and deployment require separate decisions.</p>
         <p>Engine <code>{r.engine}</code> · Source <code title={r.release}>{short(r.release)}</code></p>

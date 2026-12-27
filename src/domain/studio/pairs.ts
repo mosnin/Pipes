@@ -1,9 +1,11 @@
+import { stepMismatch } from "./calibration/observations";
 import type { Study, StudySpec, Trial } from "./study";
 
 export type Comparison = {
   ok: boolean;
   reasons: ("criteria" | "calculation" | "drift" | "sequence" | "timing")[];
   drift?: number;
+  signal?: {drift:number;index:number};
   shift?: number;
   /** First mismatch in command or outcome. A different length mismatches
    * at the end of the common prefix. */
@@ -31,7 +33,11 @@ export function compareSteps(left: Trial, right: Trial, spec: StudySpec, toleran
       result.reading=i;
     }
   });
-  if ((result.drift ?? 0)>spec.maxDrift) reasons.push("drift");
+  if (spec.calibration) {
+    if(!left.fit || !right.fit || left.fit.predicted.length!==right.fit.predicted.length) reasons.push("calculation");
+    else result.signal=stepMismatch(left.fit,right.fit,spec.calibration);
+  }
+  if (Math.max(result.drift??0,result.signal?.drift??0)>spec.maxDrift) reasons.push("drift");
   if (spec.exercise) {
     const a=left.events?.steps, b=right.events?.steps;
     let shift=0;
@@ -65,7 +71,7 @@ export function screening(study:Study) {
     const failures=cases.filter(t=>!t.pair?.ok);
     return {
       id:c.id, pass:cases.length-failures.length, total:cases.length,
-      drift:Math.max(0,...cases.map(t=>t.pair?.drift ?? 0)),
+      drift:Math.max(0,...cases.map(t=>Math.max(t.pair?.drift??0,t.pair?.signal?.drift??0))),
       ...(study.spec.exercise ? { shift:Math.max(0,...cases.map(t=>t.pair?.shift ?? 0)),
         changed:cases.filter(t=>t.pair?.reasons.includes("sequence")).length } : {}),
       ...(failures.length ? { first:study.trials.indexOf(failures[0]), reason:failures[0].pair?.reasons[0] } : {})

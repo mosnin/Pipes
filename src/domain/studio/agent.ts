@@ -13,7 +13,7 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
@@ -58,6 +58,9 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
     case "ports": return take(s.ports);
     case "instances": return take(occurrences(a, d.id).map((p) => p.path));
     case "controls": return take([...a.controls].filter(([k]) => within(k, path)).map(([k,v]) => [k,v,unitOf(a, k)]));
+    case "signals": return {time:a.book.time,...take([...a.variables.values()]
+      .filter(v=>within(v.path,path) && v.part.kind!=="constant" && v.part.kind!=="cloud")
+      .map(v=>[v.path,v.part.kind,unitOf(a,v.path)]))};
     case "checks": return take(a.goals.map(({ variable, name, reading, min, max, from, until }, index) =>
       ({ index, variable, name, reading, min, max, from, until })).filter((m) => within(m.variable, path)));
     case "mermaid": return { diagram: diagram(a, path, 1) };
