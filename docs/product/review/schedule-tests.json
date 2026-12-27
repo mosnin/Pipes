@@ -1,0 +1,596 @@
+{
+  "scope": "Simulated systems only. Check all orders independently. The second and later fleet rounds reuse test cases and are diagnostic.",
+  "press": {
+    "orders": 16,
+    "simulations": 64,
+    "energy": 9048,
+    "limit": 650,
+    "passed": 8,
+    "note": "Synthetic energy index in J. Maximum absolute errors against the pulse solution at dt and dt/2. Third-step diagnostics rerun every trial.",
+    "errors": [
+      4.1575503928470425e-8,
+      2.5878534870571457e-9
+    ],
+    "designs": [
+      {
+        "verified": false,
+        "complete": true,
+        "states": 169,
+        "rules": 4,
+        "passed": 1,
+        "deadlocks": 0,
+        "passes": 8,
+        "misses": 0,
+        "errors": 0,
+        "unstable": 0,
+        "firstFail": 0
+      },
+      {
+        "verified": true,
+        "complete": true,
+        "states": 49,
+        "rules": 4,
+        "passed": 4,
+        "deadlocks": 0,
+        "first": 11,
+        "returnWithin": 13,
+        "guards": 4,
+        "passes": 8,
+        "misses": 0,
+        "errors": 0,
+        "unstable": 0,
+        "firstFail": 0
+      }
+    ],
+    "thermal": [
+      {
+        "word": "AAAA",
+        "peak": 882.1332599631344,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "BAAA",
+        "peak": 836.1930059651982,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "ABAA",
+        "peak": 779.8913444253876,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "BBAA",
+        "peak": 733.9510904274514,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "AABA",
+        "peak": 733.9510904274514,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "BABA",
+        "peak": 608.6494383284728,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "ABBA",
+        "peak": 552.3477767886624,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "BBBA",
+        "peak": 506.40752279072615,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "AAAB",
+        "peak": 836.1930059651982,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "BAAB",
+        "peak": 733.9510904274514,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "ABAB",
+        "peak": 608.6494383284728,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "BBAB",
+        "peak": 506.40752279072615,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "AABB",
+        "peak": 733.9510904274514,
+        "power": 3570,
+        "safe": false
+      },
+      {
+        "word": "BABB",
+        "peak": 506.40752279072615,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "ABBB",
+        "peak": 506.40752279072615,
+        "power": 3570,
+        "safe": true
+      },
+      {
+        "word": "BBBB",
+        "peak": 0,
+        "power": 1970,
+        "safe": true
+      }
+    ]
+  },
+  "fleet": {
+    "orders": 64,
+    "designs": 16,
+    "matched": 1024,
+    "passes": 794,
+    "first": [
+      {
+        "verified": true,
+        "complete": true,
+        "states": 850,
+        "rules": 15,
+        "passed": 15,
+        "deadlocks": 0,
+        "first": 53,
+        "returnWithin": 19,
+        "guards": 22,
+        "longestGap": 24,
+        "required": 156,
+        "passes": 19,
+        "misses": 255,
+        "errors": 0,
+        "unstable": 0,
+        "firstFail": 1
+      },
+      {
+        "verified": true,
+        "complete": true,
+        "states": 619,
+        "rules": 15,
+        "passed": 15,
+        "deadlocks": 0,
+        "first": 53,
+        "returnWithin": 37,
+        "guards": 6,
+        "longestGap": 45,
+        "required": 156,
+        "passes": 64,
+        "misses": 0,
+        "errors": 0,
+        "unstable": 0
+      }
+    ],
+    "paired": [
+      {
+        "start": 0,
+        "passes": [
+          13,
+          32
+        ],
+        "gains": 19,
+        "drift": 3.3306690738754696e-16
+      },
+      {
+        "start": 1,
+        "passes": [
+          6,
+          32
+        ],
+        "gains": 26,
+        "drift": 8.881784197001252e-16
+      }
+    ],
+    "witnesses": [
+      {
+        "order": 1,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 2,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 3,
+        "event": "west.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 4,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 5,
+        "event": "west.grant_planning",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 7,
+        "event": "west.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 8,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 9,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 10,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 11,
+        "event": "west.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 12,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 13,
+        "event": "east.grant_planning",
+        "time": 3.1
+      },
+      {
+        "order": 15,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 17,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 18,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 19,
+        "event": "west.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 20,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 23,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 24,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 25,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 26,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 27,
+        "event": "west.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 28,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 29,
+        "event": "east.grant_planning",
+        "time": 3.1
+      },
+      {
+        "order": 33,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 35,
+        "event": "west.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 37,
+        "event": "west.grant_planning",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 39,
+        "event": "west.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 41,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 42,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 43,
+        "event": "west.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 44,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 45,
+        "event": "east.grant_planning",
+        "time": 3.1
+      },
+      {
+        "order": 48,
+        "event": "east.grant_vision",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 49,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 50,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 51,
+        "event": "west.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 52,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 53,
+        "event": "east.grant_language",
+        "time": 5.1000000000000005
+      },
+      {
+        "order": 56,
+        "event": "east.grant_vision",
+        "time": 4.1000000000000005
+      },
+      {
+        "order": 57,
+        "event": "west.grant_vision",
+        "time": 2.1
+      },
+      {
+        "order": 58,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 60,
+        "event": "east.grant_vision",
+        "time": 3.1
+      },
+      {
+        "order": 61,
+        "event": "east.grant_planning",
+        "time": 3.1
+      },
+      {
+        "order": 62,
+        "event": "east.grant_vision",
+        "time": 5.1000000000000005
+      }
+    ],
+    "iterations": [
+      {
+        "strategy": "first",
+        "history": [
+          {
+            "passes": 19,
+            "misses": 255,
+            "guards": 22,
+            "states": 850,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 24,
+            "overlap": []
+          },
+          {
+            "passes": 40,
+            "misses": 111,
+            "guards": 41,
+            "states": 914,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 36,
+            "overlap": [
+              1
+            ]
+          },
+          {
+            "passes": 44,
+            "misses": 87,
+            "guards": 41,
+            "states": 981,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 36,
+            "overlap": [
+              1,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "strategy": "largest",
+        "history": [
+          {
+            "passes": 19,
+            "misses": 255,
+            "guards": 22,
+            "states": 850,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 24,
+            "overlap": []
+          },
+          {
+            "passes": 40,
+            "misses": 111,
+            "guards": 41,
+            "states": 914,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 36,
+            "overlap": [
+              1
+            ]
+          },
+          {
+            "passes": 44,
+            "misses": 87,
+            "guards": 41,
+            "states": 981,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 36,
+            "overlap": [
+              1,
+              3
+            ]
+          }
+        ]
+      },
+      {
+        "strategy": "last",
+        "history": [
+          {
+            "passes": 19,
+            "misses": 255,
+            "guards": 22,
+            "states": 850,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 24,
+            "overlap": []
+          },
+          {
+            "passes": 20,
+            "misses": 252,
+            "guards": 23,
+            "states": 927,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 30,
+            "overlap": [
+              62
+            ]
+          },
+          {
+            "passes": 26,
+            "misses": 171,
+            "guards": 48,
+            "states": 991,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 30,
+            "overlap": [
+              61,
+              62
+            ]
+          }
+        ]
+      },
+      {
+        "strategy": "middle",
+        "history": [
+          {
+            "passes": 19,
+            "misses": 255,
+            "guards": 22,
+            "states": 850,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 24,
+            "overlap": []
+          },
+          {
+            "passes": 27,
+            "misses": 207,
+            "guards": 22,
+            "states": 850,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 24,
+            "overlap": [
+              28
+            ]
+          },
+          {
+            "passes": 38,
+            "misses": 156,
+            "guards": 38,
+            "states": 917,
+            "first": 53,
+            "returnWithin": 19,
+            "longestGap": 27,
+            "overlap": [
+              27,
+              28
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,4 +1,5 @@
 import { assemble, type Assembly } from "./assemble";
+import { scheduleEvidence } from "./schedules/evidence";
 import { kernel } from "./capacity";
 import { fail, join, parentOf, READINGS } from "./format";
 import { releaseId } from "./release";
@@ -7,6 +8,7 @@ import type { Stress } from "./resilience/run";
 import { warnings } from "./response/run";
 import type { Result } from "./evaluate";
 
+export const SCHEDULE_EVIDENCE = "fabric1.evidence.v8";
 export const TIMING_EVIDENCE = "fabric1.evidence.v7";
 export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
@@ -58,7 +60,8 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
   const names = legend(a);
   const variants = study?.candidates ?? [{ id: 0, settings: {} }];
   const trials = study?.trials ?? [trial(report)];
-  const conditions = study ? [...study.spec.design, ...study.spec.validation] : [{}];
+  const schedules=study?.schedules?scheduleEvidence(a,study):undefined;
+  const conditions = study ? [...(schedules?[]:study.spec.design), ...study.spec.validation] : [{}];
   const settings = (v: Record<string, number>) =>
     Object.entries(v).map(([k, x]) => {
       const i = names.variables.indexOf(k);
@@ -69,7 +72,7 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
   let scopes = 0;
   for (const c of variants as Candidate[]) {
     let model: Assembly;
-    try { model = c.id ? assemble(materialize(a, c)) : a; }
+    try { model = c.id || c.schedule ? assemble(materialize(a, c)) : a; }
     catch {
       if (trials.some((t) => t.candidate === c.id && !t.error)) fail("Results belong to another revision.");
       models.push({ revision: null, parameters: settings(c.settings), response: null, scopes: [] });
@@ -123,7 +126,7 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
   if (exercise && !spec) fail("The scenario does not belong to this version.");
   const cases = trials.map((r: Trial) => ({
     model: r.candidate, phase: r.phase,
-    condition: r.scenario + (r.phase === "validation" ? study?.spec.design.length ?? 0 : 0),
+    condition: r.scenario + (study?.spec.design.length??0)*(schedules?(r.phase==="finer"?-1:0):r.phase==="validation"?1:0),
     ok: r.complete, error: !!r.error, negativeStocks: r.unsafe, samples: r.samples,
     ...(r.timing ? { timing:r.timing } : {}),
     ...(r.fit?{predicted:r.fit.predicted}:{}),
@@ -132,11 +135,12 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     ...(r.events ? { events:{ steps:r.events.steps,misses:r.events.misses,violations:r.events.violations } } : {}),
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
-  const base = resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE;
+  const base = schedules ? SCHEDULE_EVIDENCE : resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE;
   const packet = {
     ...(a.timing ? { timing: {base, rules:a.timing.map(({scope,contract})=>[
       names.systems.indexOf(scope),contract.rows.length,contract.rows.filter((x)=>x.op==="implies").length
     ])} } : {}),
+    ...(schedules?{schedules}:{}),
     ...(architecture?{architecture}:{}),
     ...(calibration?{calibration}:{}),
     ...(resilience?{resilience}:{}),

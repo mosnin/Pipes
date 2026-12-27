@@ -1,5 +1,5 @@
 import { burstFleet, evaluationFleet, evaluationLab } from "./lab";
-import { pressLine } from "./line";
+import { pressLine, productionShifts } from "./line";
 import { transferTiming } from "./transfers";
 import type { Book } from "../format";
 import { assemble } from "../assemble";
@@ -32,6 +32,7 @@ export const EXAMPLES = [
   { id: "pumping", label: "Emergency water network", domain: "Architecture", build: pumping },
   { id: "cooling", label: "Compute rack cooling", domain: "Calibration", build: cooling },
   { id: "supply", label: "Replenishment network", domain: "Logistics", build: replenishment },
+  { id: "shifts", label:"Four production turns", domain:"Manufacturing", build:productionShifts },
   { id: "line", label:"Paired press line", domain:"Manufacturing", build:pressLine },
   { id: "lab", label:"Shared evaluation lab", domain:"AI operations", build:evaluationLab },
   { id: "fleet", label:"Evaluation fleet", domain:"Coordination", build:evaluationFleet },

@@ -29,6 +29,48 @@ def example():
 
 
 class Contract(TestCase):
+    def test_schedule_product_and_controller_coverage(self):
+        packet = example()
+        source = packet.pop("protocol")
+        one = packet["cases"][0]
+        one["events"] = dict(steps=[[0, 1, 0], [1, 0, 1]], misses=[], violations=0)
+        other = dict(one, values=[5], events=dict(steps=[[0, 1, 0], [1, 0, 1]], misses=[], violations=0))
+        check = dict(verified=True, complete=True, states=2, passed=1, rules=1, deadlocks=0)
+        packet["models"][1]["parameters"] = []
+        packet.update(format="fabric1.evidence.v8", conditions=[[], []], cases=[], schedules=dict(
+            start=source["start"], stop=2, slots=1, period=1, prefix=[], spacing=2,
+            finer=True, driftLimit=.01, eventLimit=.01, lead=[], actions=3, orders=2,
+            streams=[dict(width=2, batches=[[[x, 1, 0], [1, 0, 1]]]) for x in [0, 2]],
+            overlap=[], gains=[1], regressions=[], uncertain=[],
+            designs=[dict(check, passes=1, misses=1), dict(check, passes=2, misses=0)]))
+        for model, raw in enumerate((one, other)):
+            for index in range(2):
+                row = dict(raw, model=model, phase="validation", condition=index)
+                if not model and index:
+                    row.update(ok=False, events=dict(steps=[[0, 0, 0], [1, 0, 1]], misses=[0], violations=0))
+                packet["cases"].extend([row, dict(row, samples=5, phase="finer")])
+        self.assertTrue(self.ingest(packet).confirmed)
+        for key, value in (("prefix", [1]), ("slots", 2), ("spacing", 1), ("orders", 1),
+                           ("gains", []), ("uncertain", [0]), ("regressions", [1]), ("actions", 2),
+                           ("overlap", [1]), ("finer", False)):
+            forged = copy.deepcopy(packet)
+            forged["schedules"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.ingest(forged)
+        for patch in (
+            lambda p: p["cases"].pop(),
+            lambda p: p["schedules"]["designs"][0].update(passes=2),
+            lambda p: p["schedules"]["streams"][0].update(batches=[[[2, 1, 0], [1, 0, 1]]]),
+            lambda p: p["cases"][0]["events"].update(steps=[[0, 1, 0], [1, 0, 2]]),
+            lambda p: p["cases"][0]["events"].update(steps=[[0, 1, 0], [0, 1, 0], [1, 0, 1]]),
+            lambda p: p["schedules"]["designs"][1].update(verified=False, complete=False),
+            lambda p: p["cases"][1].update(condition=1),
+        ):
+            forged = copy.deepcopy(packet)
+            patch(forged)
+            with self.assertRaises(ValueError):
+                self.ingest(forged)
+
     @staticmethod
     def ingest(packet):
         with TemporaryDirectory() as folder:

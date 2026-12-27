@@ -79,10 +79,24 @@ Use `examples/transfers.json` for the selected design that kept its transfer cov
 .venv/bin/python connectors/mlflow/import_evidence.py examples/suppressed.json --traces
 ```
 
-- Version seven adds a timing section around the underlying v1 through v6 study. The rule table lists owning scope, row count and implication count. The private name index stays with the operator.
+- Version seven adds a timing section around the underlying v1 through v6 or v8 study. The rule table lists owning scope, row count and implication count. The private name index stays with the operator.
 - In each case, read `timing0.passed`, `timing0.misses`, `timing0.activations` and `timing0.critical_tick`. A missed trigger can coexist with a passing disjunction. The verdict covers the full expression. Inactive requirements, open intervals and failed expressions do not qualify as passes.
 - The top-level `timing_reduced_conditions` counts fewer activations per rule and implication on the same phase, condition and clock. The second study has six such comparisons across two deadlines. Inspect the `timing.t0` evaluator span under the owning system. Traces represent the reported calculations, never connected devices.
 - The importer checks scope references, time indices, trigger totals, signed boundaries, rankings, pass counts and the coverage gate. A null margin means that side is unbounded. The string `"-0"` distinguishes strict failure at equality. Numerical summaries alone cannot verify signal provenance or reproduce individual samples. Use the exact saved release and its case in Fabric1 to reconstruct them.
+
+## Compare schedules
+
+Choose **Checks → Schedules → Run schedules → Record or export** and export the study. The example files contain synthetic measurements. Keep the private lookup table in Fabric1.
+
+```sh
+.venv/bin/python connectors/mlflow/import_evidence.py examples/orders.json --traces
+.venv/bin/python connectors/mlflow/import_evidence.py examples/press.json --traces
+```
+
+- Version eight stores stream batches once. The importer reconstructs each order, offsets and timed attempts. It checks the number and shape of cases, command expectations, duplicate orders, measured drift, clock agreement and totals against the reported decision. The timing envelope uses version seven with a version eight base.
+- For the fleet in `orders.json`, compare `orders_passed` at both models with `longest_gap`. The first turn is East. The reference passes 6 of 32 orders and the candidate passes 32. The worst service gap increases from 24 to 45 events. The parent records 26 gains. Weigh the extra wait against the gains.
+- For the press in `press.json`, the two controllers satisfy the commands in all 16 orders. Only eight meet the 650 J limit and the associated timing check. Compare order 0 with order 5 and inspect the timing spans.
+- Conditional sensor inputs, delayed causes, target identities and proof of state exploration stay on the original system. The numeric importer checks consistency, including the recorded order of attempts. For provenance or exact replay of the controller, review the signed installation and its saved source. Neither example is a hardware test.
 
 ## Data and trust
 

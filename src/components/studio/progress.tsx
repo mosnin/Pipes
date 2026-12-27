@@ -8,6 +8,7 @@ import { ArrowLeft, ArrowRight, Download } from "@/components/ui/icon";
 import { prettyUnit } from "@/domain/studio/evaluate";
 import { addedCounters } from "@/domain/studio/counter";
 import { eventCounter, type EventCounter } from "@/domain/studio/format";
+import { startingOrders, timedStreams } from "@/domain/studio/schedules/seed";
 import { memoryPlan } from "@/domain/studio/memory-plan";
 import { CounterPanel } from "./counter-panel";
 import { ScheduleConflict } from "@/domain/studio/requirements";
@@ -44,7 +45,7 @@ function condition(g:Exploration,r:Rule) {
 }
 
 export function ProgressPanel({graph,go}:Panel) {
-  const {a:base,exercise}=useStudio();
+  const {a:base,exercise,planSchedules,change:open,remember}=useStudio();
   const {params}=useCloud();
   const choices=useMemo(()=>targets(graph),[graph]);
   const goals=useMemo(()=>eligible(graph),[graph]);
@@ -152,6 +153,13 @@ export function ProgressPanel({graph,go}:Panel) {
       {review && <span role="status" className="pr-status" data-kind={held?"hold":review.status}>{held?"Scenario on hold":status[review.status]}</span>}
       {canStage && (staging ? <Action aria-expanded={editing} onClick={()=>edit(!editing)}>{editing?"Done":"Edit order"}</Action> :
         <Action onClick={()=>select(option)}>Service cycle</Action>)}
+      {id && review && (review.status==="ready" || review.status==="satisfied") && timedStreams(base).length>=2 &&
+        <Action onClick={()=>{
+          const policy={...(staging ? {cycle:order} : {rule:id}),preference,...(counter ? {counter} : {})};
+          planSchedules({book:base.book,input:startingOrders(base,policy,required)});
+          remember(undefined);
+          open("Schedules");
+        }}>Test schedules</Action>}
       {invalid && <Action onClick={()=>setCounter(undefined)}>Remove counter</Action>}
       {canCount && !plan && !counter && !invalid && !custom && !!graph.network.actions.length &&
         <Action onClick={()=>showCounter(true)}>Add counter</Action>}

@@ -1,6 +1,8 @@
 import { canonicalJson } from "@/domain/runs/version";
 import { assemble, type Assembly } from "../assemble";
 import { evaluate } from "../evaluate";
+import { generateSchedules } from "../schedules/family";
+import { evaluateOrder } from "../schedules/run";
 import { fail } from "../format";
 import { lookupPair } from "../resolution";
 import { runStress } from "../resilience/run";
@@ -23,12 +25,14 @@ export function replayTimedCase(a:Assembly,data:Study,index:number) {
   const item=data.trials[index];
   if (!item || !item.timing || item.error) fail("Choose a completed case with timing checks.");
   const variant=data.candidates[item.candidate] ?? fail("Unknown design.");
-  const model=item.candidate ? assemble(materialize(a,variant)) : a;
+  const model=item.candidate || variant.schedule ? assemble(materialize(a,variant)) : a;
   const {phase,index:condition}=lookupPair(data,item);
   const settings=data.spec[phase][condition];
   if (!settings) fail("Missing operating condition.");
   const fine=item.phase==="finer", {resilience,exercise}=data.spec;
-  const result=resilience ?
+  const order=data.spec.schedules ? generateSchedules(a,data.spec.schedules).orders[condition]?.exercise : undefined;
+  if(data.spec.schedules && !order) fail("Missing generated schedule.");
+  const result=order ? evaluateOrder(model,order,fine) : resilience ?
     runStress(model,resilience,settings,resilience[phase][condition],fine,exercise).result :
     evaluate(model,settings,fine,false,exercise);
   if (!result.timing || result.run.times.length!==item.samples ||

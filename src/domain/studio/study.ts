@@ -1,4 +1,7 @@
 import { z } from "zod";
+import { scheduleSchema } from "./schedules/family";
+import { freezeDesign, type PolicyRequest } from "./schedules/design";
+import { runSchedules, type ScheduleReport } from "./schedules/run";
 import { timingRecord, missedTiming, reducedExposure, type TimingRecord } from "./temporal/summary";
 import { assemble, control, type Assembly } from "./assemble";
 import { addResponse, applySettings } from "./composition";
@@ -18,7 +21,7 @@ import { additions, challenge, runStress, type Stress, type ChallengeReport } fr
 const values = z.array(z.number()).min(1).max(64);
 const condition = z.record(address, z.number()).refine((v) => Object.keys(v).length <= 16);
 export const studySchema = z.strictObject({
-  synthesis:synthesisSchema.optional(),calibration:calibrationSchema.optional(),resilience:resilienceSchema.optional(),
+  schedules:scheduleSchema.optional(),synthesis:synthesisSchema.optional(),calibration:calibrationSchema.optional(),resilience:resilienceSchema.optional(),
   exercise:identifier.optional(), maxEventShift:z.number().nonnegative().optional(),
   axes: z.array(z.strictObject({ path: address, values })).max(6).default([]),
   response: z.strictObject({ link: address, times: values, initial: z.number().default(0) }).optional(),
@@ -26,12 +29,13 @@ export const studySchema = z.strictObject({
   validation: z.array(condition).max(32).default([]),
   objective: z.strictObject({ reading: z.number().int().min(0), direction: z.enum(["min", "max"]) }).optional(),
   paired: z.boolean().optional(),
-  finer: z.boolean().default(true),
+  finer: z.boolean().optional(),
   maxDrift: z.number().min(0).max(2).default(.01)
-}).transform(v=>(v.synthesis || v.calibration || v.resilience) && v.paired===undefined ? {...v,paired:true} : v);
+}).transform(({finer,...v})=>({...v,finer:finer??!v.schedules})).transform(v=>(v.synthesis || v.calibration || v.resilience) && v.paired===undefined ? {...v,paired:true} : v);
 export type StudyInput = z.input<typeof studySchema>;
 export type StudySpec = z.output<typeof studySchema>;
 export type Candidate = {
+  schedule?:PolicyRequest;
   architecture?:Architecture;
   id: number; settings: Settings; response?: { link: string; time: number; initial: number };
 };
@@ -49,6 +53,7 @@ export type Trial = {
 };
 type Score = { failed: number; breaches: number; worst: number; loss: number; objective: number };
 export type Study = {
+  schedules?:ScheduleReport;
   reducedTiming?: ReturnType<typeof reducedExposure>;
   fit?:FitProfile;
   /** Requested spec precedes any generated design cases. The effective spec
@@ -66,6 +71,7 @@ export type Study = {
 export const requested = (study:Study) => study.request ?? study.spec;
 
 export function materialize(a: Assembly, candidate: Candidate): Book {
+  if(candidate.schedule) return freezeDesign(a,candidate.schedule).model.book;
   if(candidate.architecture) return configured(a,candidate.architecture).book;
   const { response, settings } = candidate;
   if (response) {
@@ -181,6 +187,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   const checked = studySchema.safeParse(input);
   if (!checked.success) fail("Invalid study · " + checked.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message).join(", "));
   const request = checked.data;
+  if(request.schedules) return yield* runSchedules(a,request,trial);
   // Never mutate the request or feed computed rows back into its identity.
   const spec = request.resilience ? structuredClone(request) : request;
   const exercise = spec.exercise ? scenario(a,spec.exercise) : undefined;

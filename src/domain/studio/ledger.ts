@@ -1,3 +1,5 @@
+import { generateSchedules, scheduleKey } from "./schedules/family";
+import { scenario } from "./scenario";
 import { traceKeys } from "./calibration/observations";
 import { canonicalJson,sha256Hex } from "@/domain/runs/version";
 import { releaseId,studyInfo,type IndexEntry,type StudyInfo,type StudyRecord,type Release } from "./release";
@@ -8,6 +10,7 @@ import { study,materialize,requested,type Study,type StudySpec } from "./study";
 export const INDEX="studio_index",LOG="studio_history";
 export const STUDY_ENGINE="fabric1.dynamics.v1";
 export const engineFor=(spec:StudySpec)=>
+  spec.schedules ? "fabric1.schedules.v1" :
   spec.resilience ? "fabric1.resilience.v1" :
   spec.calibration ? "fabric1.calibration.v1" :
   spec.synthesis ? "fabric1.architecture.v1" :
@@ -19,7 +22,7 @@ export const subjectId=async(workspace:string,release:string) =>
   "sr_"+(await sha256Hex(canonicalJson([workspace,release]))).slice(0,32);
 
 type Keys={design:string[];validation:string[]};
-type Conditions=Keys & {traces?:Keys; probes?:string[]};
+type Conditions=Keys & {scheduleSeries?:string;traces?:Keys; probes?:string[]};
 export type LogEntry=StudyInfo & {conditions?:Conditions};
 export type Exposure={
   studies:number; confirmed:number; trials:number; known:number;
@@ -43,6 +46,14 @@ async function selection(a:Assembly,s:Study) {
  * series. Use one key per operating condition, independent of phase, order,
  * objective, candidate grid or gratuitous repetitions of default settings.
  * Compare only within an exact source version and event scenario. */
+function scheduleInfo(s:Study) {
+  const t=s.schedules;
+  if(!t) return;
+  return {orders:t.orders,passes:t.designs[s.selected].passes,
+    ...(s.selected?{reference:t.designs[0].passes}:{}),gains:t.gains.length,regressions:t.regressions.length,
+    uncertain:t.uncertain.length,overlap:t.overlap.length};
+}
+
 function challengeInfo(s:Study) {
   const r=s.resilience;
   if (!r || !s.spec.resilience) return;
@@ -59,10 +70,25 @@ export async function summarizeStudy(workspace:string,release:string,a:Assembly,
     candidates:s.candidates.length,trials:s.trials.length,selected:s.selected,
     confirmed:s.confirmed,safe:s.safe,improved:s.improved,
     ...(s.spec.exercise ? {exercise:s.spec.exercise} : {}),
-    ...(s.resilience ? {challenge:challengeInfo(s)} : {})
+    ...(s.resilience ? {challenge:challengeInfo(s)} : {}),
+    ...(s.schedules ? {schedules:scheduleInfo(s)} : {})
   };
   const choice=await selection(a,s);
   if (choice) record.choice=choice;
+  if(s.spec.schedules) {
+    const spec=s.spec.schedules;
+    const family=generateSchedules(a,spec);
+    // Adding a case to the source must not make every old validation
+    // result look unseen. Compare the same model with its scenarios omitted.
+    const {scenarios:_scenarios,...base}=a.book;
+    const scheduleSeries=await releaseId(base);
+    const exposure=async(key:string)=>(await sha256Hex(canonicalJson([workspace,scheduleSeries,"schedule",key]))).slice(0,32);
+    const conditions:Conditions={
+      scheduleSeries,design:await Promise.all((spec.required??[]).map(id=>exposure(scheduleKey(a,scenario(a,id))))),
+      validation:await Promise.all(family.orders.map(o=>exposure(scheduleKey(a,o.exercise))))
+    };
+    return {record,log:{...studyInfo(record),conditions}};
+  }
   const key=(phase:"design"|"validation")=>async (settings:Record<string,number>,i:number,delta?:number[])=>{
     const inputs=Object.fromEntries(Object.entries(settings).filter(([k,n])=>a.controls.get(k)!==n));
     const test=s.spec.resilience;
@@ -92,6 +118,7 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
   const studies=[...new Map(logs.map(v=>[v.id,v])).values()];
   const tracker=()=>({design:new Set<string>(),use:new Map<string,number>()});
   type Tracker=ReturnType<typeof tracker>;
+  const related=new Map<string,Tracker>();
   const known=new Map<string,Tracker & {stats:Exposure; traces:Tracker}>();
   function register({design,use}:Tracker,values:Keys) {
     for(const key of values.design) design.add(key);
@@ -115,6 +142,12 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
     item.stats.known++;
     item.stats.reserved+=s.conditions.validation.length;
     register(item,s.conditions);
+    const series=s.conditions.scheduleSeries;
+    if(series) {
+      const all=related.get(series)??tracker();
+      register(all,s.conditions);
+      related.set(series,all);
+    }
     for(const probe of s.conditions.probes??[]) item.design.add(probe);
     if(s.conditions.traces) register(item.traces,s.conditions.traces);
   }
@@ -131,7 +164,7 @@ export function catalog(versions:IndexEntry[],logs:LogEntry[],more=false):Catalo
       if(!conditions) return s;
       const item=known.get(s.release)!;
       const coverage={design:conditions.design.length,reserved:conditions.validation.length,
-        ...exposure(item,conditions.validation),
+        ...exposure(conditions.scheduleSeries ? related.get(conditions.scheduleSeries)! : item,conditions.validation),
         ...(conditions.traces?{traces:exposure(item.traces,conditions.traces.validation)}:{})};
       return {...s,coverage};
     }),
@@ -162,11 +195,15 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
     }
   }
   if(result.differences) issues.push("cases");
+  if(fresh.schedules || previous.schedules || record.schedules) {
+    if(!equal(fresh.spec,previous.spec)) issues.push("expanded schedules");
+    if(!equal(scheduleInfo(fresh),record.schedules)) issues.push("schedule summary");
+  }
   if (fresh.resilience || previous.resilience) {
     if (!equal(fresh.spec,previous.spec)) issues.push("expanded design");
     if (!equal(challengeInfo(fresh),record.challenge)) issues.push("challenge summary");
   }
-  for(const key of ["candidates","search","fit","resilience","reducedTiming","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
+  for(const key of ["candidates","search","fit","resilience","schedules","reducedTiming","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
     if(!equal(fresh[key],previous[key])) issues.push(key);
   if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
     record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||

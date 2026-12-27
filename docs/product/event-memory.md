@@ -63,3 +63,7 @@ node scripts/check-progress.mjs fleet-progress.json source.json handover,west,so
 - [TLC 1.8.0](review/state-machines.json) compares 26 concrete models including the two-site alternatives, a five-counter press transfer and earlier unsafe designs. [State export](../../src/domain/studio/state-export.ts) includes Mermaid and executable TLA+.
 - The [v4 verifier](../../scripts/check-progress.mjs) reconstructs the original model, optional service register, event memory, required walks, partition, exact controls, service bounds and scenario checks. Bind the ordered IDs and the intended counter separately. For a shared count use `east.grant_language+west.grant_language,saturate,5`. A valid proof of impossibility still has `canApply` false. Keep proofs private because they contain model data.
 - For agents use the `states` profile, `check_states` view `progress_memory`, then `progress` with the exact proposed `counter`. The first page includes at most four reviewed alternatives. Later pages carry only the visits. For separate registers the `order` field identifies each component of the count vector. The only write here is a versioned draft through `save_assembly` with explicit authorization.
+
+## Test the accepted controllers
+
+[Schedule comparison](schedule-tests.md) repeats the 64 serial orders, explains the first blocked command, checks each first-turn partition at two resolutions and measures four ways to retain a failing order as a requirement. [Open the comparison](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules).

@@ -2,6 +2,7 @@
 
 import { rows, settings, Conditions } from "./conditions";
 import { Architecture } from "./architecture";
+import { Schedules } from "./schedules";
 import { Resilience } from "./resilience";
 import { stressNames } from "@/domain/studio/resilience/run";
 import { Calibration } from "./calibration";
@@ -417,12 +418,12 @@ export function Experiment() {
   }
   return <div className="st-scroll" ref={scroll}>
     <CheckTabs />
-    {mode==="Resilience" ? <Resilience start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
+    {mode==="Schedules" ? <Schedules start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Resilience" ? <Resilience start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
     <Head title="Design experiment" detail="Compare parameter sets and structural changes. Keep the original and reserve operating conditions before ranking.">
       {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={() => { cancel.current = true; }}>Stop</Action></>}
     </Head>
     <div className="st-two st-experiment" data-editing={!study}>
-      {study && !progress ? <Results data={study} /> : <div className="st-block st-list">
+      {study && !study.schedules && !progress ? <Results data={study} /> : <div className="st-block st-list">
         <h3>{progress ? "Running " + progress.phase + " cases" : "Decision rule"}</h3>
         <p>When comparing every candidate at both steps, prefer the fewest failed pairs. Then use the same ranking across both steps.</p>
         <p>First avoid simulation errors, then minimize the worst and total number of violations. Break ties by the size of the shortfalls, then by the chosen objective. Prefer smaller relative changes on a tie. Confirmation needs held-out cases without regressions and a half-step replay within the drift limit.</p>
@@ -440,7 +441,12 @@ export function Experiment() {
           <span>{m.min !== undefined && "≥ " + number(m.min)} {m.max !== undefined && "≤ " + number(m.max)}</span></div>)}
         {a.book.pools?.map((p) => <div className="st-result" key={p.id}><div>{p.name}</div><span>≤ {p.limit} {p.unit}</span></div>)}
       </div>}
-      {study?.resilience ? <div className="st-block st-list">
+      {study?.schedules ? <div className="st-block st-list">
+        <h3>Schedule comparison</h3>
+        <p>{study.schedules.orders} orders · {study.trials.length} simulations</p>
+        <Action onClick={()=>change("Schedules")}>Inspect schedules</Action>
+        <Action onClick={()=>remember(undefined)}>Start a new experiment</Action>
+      </div> : study?.resilience ? <div className="st-block st-list">
         <h3>Resilience search</h3>
         <p>{study.resilience.simulations} simulations · {study.resilience.history.length} challenges. Inspect signed changes and the reserved cases in Resilience.</p>
         <Action onClick={()=>change("Resilience")}>Compare responses</Action>

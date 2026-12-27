@@ -76,6 +76,11 @@ export function studioService(repos: RepositorySet) {
     authorize(ctx);
     const ref = release && await keyFor(ctx, (await version(ctx, release)).id);
     const entries = await recent<LogEntry>(repos,ctx,LOG,100,ref||undefined);
+    if(ref && entries.some(row=>row.data.conditions?.scheduleSeries)) {
+      const nearby=await recent<LogEntry>(repos,ctx,LOG,100);
+      const ids=new Set(entries.map(v=>v.data.id));
+      return catalog([],[...entries,...nearby].map(r=>r.data)).experiments.filter(e=>ids.has(e.id));
+    }
     return catalog([],entries.map(r=>r.data)).experiments;
   }
 
@@ -108,7 +113,7 @@ export function studioService(repos: RepositorySet) {
       events: [{
         change: "experiment.recorded", kind: "experiment", id, at: Date.parse(data.created),
         links: [{ rel: "result_of", urn: objectUrn("assembly", refId) }],
-        card: { is: "run", title: data.challenge ? "Resilience search" : "Simulation study", state: analysis.trials.every((t) => t.error) ? "failed" : "succeeded" },
+        card: { is: "run", title: data.schedules ? "Schedule comparison" : data.challenge ? "Resilience search" : "Simulation study", state: analysis.trials.every((t) => t.error) ? "failed" : "succeeded" },
         data: { confirmed, safe, improved, candidates: data.candidates, trials: data.trials, errors: analysis.trials.filter((t) => t.error).length,
           ...(data.challenge?{simulations:data.challenge.simulations, challengeRounds:data.challenge.rounds,
             additionalCases:data.challenge.generated,reservedDirections:data.challenge.families,

@@ -24,6 +24,10 @@ import { EXAMPLES, example, blank } from "@/domain/studio/examples";
 import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
+import { burstOrders, pressOrders, repeating } from "@/domain/studio/schedules/seed";
+import { generateSchedules } from "@/domain/studio/schedules/family";
+import { describeOrder, keepOrder, replayOrder } from "@/domain/studio/schedules/case";
+import { schedulePlan } from "@/domain/studio/schedules/run";
 import { explore, propose } from "@/domain/studio/states";
 import { trackCycle, trackEvent } from "@/domain/studio/service-cycle";
 import { progressDraft, proposeProgress } from "@/domain/studio/progress-review";
@@ -154,6 +158,16 @@ async function resolveStudy(a:Assembly, release:string, spec:Record<string,unkno
     return screenRequest(source.study);
   }
   if (!Object.hasOwn(spec,"preset")) return spec;
+  if(spec.preset==="press") {
+    if(Object.keys(spec).length!==1 || release!==await releaseId(assemble(example("shifts")).book))
+      return invalid("Use press alone on the unmodified production example.");
+    return {schedules:pressOrders(),finer:true};
+  }
+  if(spec.preset==="orders") {
+    if(release!==await releaseId(assemble(example("bursts")).book)) return invalid("Use orders on the original peak fleet.");
+    const {prefix}=parse(z.strictObject({preset:z.literal("orders"),prefix:z.array(z.number().int().min(0).max(1)).max(6).default([])}),spec);
+    return {schedules:{...burstOrders(),prefix},finer:!!prefix.length};
+  }
   if (Object.keys(spec).length!==1 || spec.preset!=="supply" || release!==await releaseId(assemble(example("supply")).book))
     return invalid("Use the supply preset alone on the unmodified replenishment network.");
   return supplyPlan(a);
@@ -233,7 +247,7 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.", true,
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration, resilience or schedules. See verify-a-design or test-schedules.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()), expected:studyId.optional() },
     async ({ release, spec, expected }, { ctx, repositories }) => {
       const api=studioService(repositories);
@@ -246,10 +260,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
+      if(result.schedules) return {...studyInfo(result),selectedRelease:result.choice,
+        designs:result.study.schedules!.designs,firstRegression:result.study.schedules!.regressions[0]};
       return { ...studyInfo(result), ...(result.study.reducedTiming?.length ? {reducedTiming:result.study.reducedTiming.slice(0,4)} : {}), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Read schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage","schedules"]).default("cases"),
       timing:z.record(z.string(),z.unknown()).optional(),
       spec:z.record(z.string(),z.unknown()).optional(),
       index: z.number().int().nonnegative().optional(),
@@ -261,16 +277,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       const api = studioService(repositories);
       if (view==="plan") {
         if (!release || !input || study || index!==undefined || phase || candidate!==undefined)
-          return invalid("Use release and spec to price a resilience plan before running it.");
+          return invalid("Use release and spec to price an experiment before running it.");
         const original=await api.version(ctx,release);
         const a=assemble(original.book);
         const spec=parse(studySchema,await resolveStudy(a,original.id,input,key=>api.result(ctx,key)));
-        const plan=resiliencePlan(a,spec);
+        const plan=spec.schedules?schedulePlan(a,spec).plan:resiliencePlan(a,spec);
         const id=await experimentId(ctx.workspaceId,original.id,engineFor(spec),spec);
         return {release:original.id,expected:id,...plan};
       }
       if (input) return invalid("Use spec only with the plan view.");
       if (!study && ["challenges","screen","proof"].includes(view)) return invalid("Choose a resilience study.");
+      if(view==="schedules" && (!study || phase==="design" || index===undefined && (phase || candidate!==undefined)))
+        return invalid("Use a schedule study. Include an order index for a candidate or clock.");
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
       if (!study && view==="fit") invalid("Choose a calibration study.");
       if (!study && view==="frontier") invalid("Choose an architecture study.");
@@ -279,6 +297,22 @@ export const STUDIO_TOOLS: McpTool[] = [
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
       if(view==="replay") return api.replay(ctx,record.id);
+      if(view==="schedules") {
+        const data=record.study,spec=data.spec.schedules,stats=data.schedules;
+        if(!spec || !stats) return invalid("Choose a schedule comparison.");
+        const original=await api.version(ctx,record.release),source=assemble(original.book);
+        if(index===undefined) {
+          const orders=generateSchedules(source,spec).orders;
+          return {study,lanes:spec.lanes,designs:stats.designs,...record.schedules,
+            ...page(orders.map(o=>describeOrder(data,o)),offset,limit??4)};
+        }
+        const id=candidate??record.selected;
+        const {order,trace,reason,result}=replayOrder(source,data,index,id,phase==="finer");
+        return {study,order:describeOrder(data,order),candidate:id,finer:phase==="finer",matched:"case",
+          breaches:result.readings.filter(r=>r.pass===false).slice(0,4).map(({variable,value,at,unit,min,max})=>({variable,value,at,unit,min,max})),
+          firstMismatch:reason,misses:result.events?.missed,violation:result.events?.violations[0],
+          ...page(trace,offset,limit??8)};
+      }
       if(view==="coverage") {
         const reduced=record.study.reducedTiming ?? [];
         return {study,selected:record.selected,confirmed:record.confirmed,possiblyTruncated:reduced.length===128,
@@ -362,13 +396,22 @@ export const STUDIO_TOOLS: McpTool[] = [
       }} : {}) })).filter((v) =>
         (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
     }),
-  tool("derive_assembly", "Save an experiment candidate", "Materialize the confirmed winner as a new workspace version. An explicit candidate ID permits an exploratory draft. Never deploys.", true,
-    { study: studyId, candidate: z.number().int().nonnegative().optional() },
-    async ({ study, candidate }, { ctx, repositories }) => {
+  tool("derive_assembly", "Save an experiment candidate", "Save a confirmed design, name a candidate for a draft, or add one generated order to the original system. Never deploys.", true,
+    { study: studyId, candidate: z.number().int().nonnegative().optional(),
+      order:z.strictObject({index:z.number().int().min(0).max(63),id:identifier}).optional() },
+    async ({ study, candidate, order }, { ctx, repositories }) => {
       const api = studioService(repositories);
       const result = await api.result(ctx, study);
-      if (result.study.resilience && (await api.replay(ctx,study)).status!=="matched")
+      if(order && (!result.study.schedules || candidate!==undefined)) return invalid("Choose a schedule study without a candidate.");
+      if ((result.study.resilience || result.study.schedules) && (await api.replay(ctx,study)).status!=="matched")
         return invalid("The recorded search no longer reproduces. Inspect the study before deriving a model.");
+      if(order) {
+        const original=await api.version(ctx,result.release);
+        const next=keepOrder(assemble(original.book),result.study,order.index,order.id);
+        checkTransfer(next);
+        return {...await api.save(ctx,next,original.id),order,confirmed:false,
+          repeat:repeating(result.study,order.id)};
+      }
       if (candidate === undefined && !result.confirmed) invalid("No confirmed winner. Inspect failed cases before naming an exploratory candidate.");
       const choice = result.study.candidates[candidate ?? result.selected] ?? invalid("No such candidate.");
       const original = await api.version(ctx, result.release);

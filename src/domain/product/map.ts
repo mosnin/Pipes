@@ -122,15 +122,23 @@ export const platform: Capability[] = [
     description: "Distinguish repeated visits during a work burst. Check the minimum needed for a repeated state. Compare a shared count with independent counters inside reusable subsystems.",
     boundary: "One counter per definition with 2 to 32 values and up to eight event labels. Only firings count. The lower bound keeps the existing machine states and service order fixed. Test each proposal.",
     routes: [["Compare counters", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo"], ["Three values", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo&counter=east.grant_language,wrap,3"], ["Hold the final count", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo&counter=east.grant_language,saturate,4"], ["Counts per lab", "/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror&counter=grant_language,saturate,5,lab"], ["Shared grants", "/studio?example=bursts&view=states&panel=progress&cycle=all&preference=preserve&required=handover,west,solo,ten,twelve,mirror&counter=east.grant_language~west.grant_language,saturate,5"]],
-    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo", next: ["requirements", "cycles", "progress", "states", "scenarios", "timing"],
+    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo", next: ["schedule-tests", "requirements", "cycles", "progress", "states", "scenarios", "timing"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["bound-event-memory"]
+  },
+  {
+    group: "Evidence", id: "schedule-tests", title: "Schedule comparison", guide: "schedule-tests",
+    description: "Combine command streams from nested teams, compare fixed designs, reconstruct the first missed command and keep the order as a requirement.",
+    boundary: "Up to four streams and 64 orders per test. Check both clocks and any prior exposure. Event counts and schedule coverage measure different properties.",
+    routes: [["Test arrival orders", "/studio?example=bursts&view=schedules"], ["Compare press schedules", "/studio?example=shifts&view=schedules"], ["Choose a policy", "/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror&counter=grant_language,saturate,5,lab"]],
+    sample: "/studio?example=bursts&view=schedules", next: ["event-memory", "requirements", "scenarios", "study-history", "study-review", "timing"],
+    tools: ["inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["test-schedules"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",
     description: "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
     boundary: "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks.",
     routes: [["Current limiter", "/studio?example=regulated&view=scenarios"], ["Standby drivetrain", "/studio?example=standby&view=scenarios"], ["Water reserve", "/studio?example=water&view=scenarios"], ["Unsafe restart", "/studio?example=drive&view=scenarios"]],
-    sample: "/studio?example=regulated&view=scenarios", next: ["states", "progress", "requirements", "studio", "experiments", "study-history"],
+    sample: "/studio?example=regulated&view=scenarios", next: ["schedule-tests", "states", "progress", "requirements", "studio", "experiments", "study-history"],
     tools: ["simulate_assembly", "inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment"], skills: ["simulate-events"]
   },
   {

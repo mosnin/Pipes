@@ -91,7 +91,7 @@ export function Evidence() {
               <p role="status">Matched {check.cases} cases and the recorded selection. The original acceptance criteria still apply.</p> :
               <p role="alert">{check.status==="unsupported"?"This solver version is unavailable.":"Results differ in "+check.issues.join(", ")+"."}
               {check.first!==undefined && " First difference at case "+(check.first+1)+"."}</p>)}
-            <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change(record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment"); } }}>Open the recorded experiment</CloudLink>
+            <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change(record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment"); } }}>Open the recorded experiment</CloudLink>
             {(guest || canEdit(role)) && !dirty && <>
               <h3>Independent review</h3>
               <p>Replay the recorded cases and draft parallel checks for a team. A person reviews the findings. Nothing starts automatically.</p>
@@ -112,6 +112,7 @@ export function Evidence() {
             <Action onClick={()=>change("Resilience")}>Inspect resilience</Action>
           </>}
           {study?.spec.calibration && <p>The study includes observed timestamps, readings, tolerances and predictions. Keep sensor records private. The current simulation download excludes calibration data.</p>}
+          {study?.schedules && <p>Includes numeric streams, case order, controller timing, event outcomes and simulation limits. Conditional trigger expressions stay in the model.</p>}
           {study?.spec.exercise && <p>The study includes numeric event outcomes, times, missed expectations and rule counts for {study.spec.exercise}.</p>}
           <h3>Local import</h3>
           <p>With the Fabric1 MLflow connector installed, run this from the repository. The default destination is a local SQLite database.</p>

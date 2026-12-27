@@ -96,3 +96,38 @@ export function pressLine() {
   })];
   return data;
 }
+
+/** Vary only stroke overlap. The excess-energy stock is an illustrative
+ * first-order stress index, not a temperature model or a sizing rule. */
+export function productionShifts() {
+  const data=pressLine(),line=data.definitions.find(d=>d.id===data.root)!;
+  const power="kg*m^2/s^3",energy="kg*m^2/s^2";
+  line.name="Four production turns";
+  line.note="Shift the right stroke in each pair. The electrical panel can supply both presses, but heat from adjacent bursts can accumulate.";
+  line.parts.push(constant("allowance","Continuous power budget",2200,power),constant("tau","Cooling time",2.5,"s"),
+    flow("over","Excess power","max(0, left.draw + right.draw - allowance)",power),
+    stock("heat","Accumulated excess energy",0,energy),
+    flow("cool","Heat removal","heat / tau",power));
+  line.links.push(wire("left.draw","over"),wire("right.draw","over"),wire("allowance","over",undefined,"-"),
+    ...carry("grid","over","heat"),...carry("heat","cool","grid"),wire("heat","cool"),wire("tau","cool",undefined,"-"));
+  line.measures.push(measure("Peak excess energy","heat","maximum",{max:650}));
+  const base=data.scenarios![0];
+  const turns=[0,2,4,6];
+  const stream=(id:string,name:string,delay:number)=>scenarioSchema.parse({...base,id,name,
+    note:"Run each pair under the transfer schedule. Only the right press changes its start time.",
+    commands:turns.flatMap(t=>[
+      {at:t+.2,event:"left.fixture.clamp"},{at:t+.2,event:"right.fixture.clamp"},
+      {at:t+.3,event:"left.stroke"},{at:t+.5+delay,event:"right.stroke"},
+      {at:t+.9,event:"left.ram.limit"},{at:t+1,event:"left.ram.lift"},
+      {at:t+1.1+delay,event:"right.ram.limit"},{at:t+1.2+delay,event:"right.ram.lift"}
+    ].sort((x,y)=>x.at-y.at))});
+  data.scenarios=[base,stream("together","Overlapping strokes",0),stream("apart","Staggered strokes",.5),
+    scenarioSchema.parse({...base,id:"feeders",name:"Scheduled transfers and feeds",
+      note:"Remove a finished pair just before each turn ends. Reload both cells after successful transfers.",
+      commands:[...turns.map(t=>({event:"transfer",at:t+1.8})),
+        ...["left","right"].map(p=>({event:p+".fixture.feed",after:{event:"transfer",each:true,delay:.3}}))]})];
+  line.contracts=[{id:"recovery",name:"Stay inside the excess-energy limit",timeUnit:"s",
+    rows:[{id:"safe",op:"lte",path:"heat",unit:energy,limit:650,scale:650},
+      {id:"all_turns",op:"always",from:0,to:8,input:"safe"}]}];
+  return data;
+}

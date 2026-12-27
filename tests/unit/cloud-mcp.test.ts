@@ -1483,3 +1483,71 @@ it("keeps each reused lab's history separate through discovery, save and replay"
   expect(await rpc(key,"check_states",{source:saved.id,view:"progress",rule:"service_cycle",required:policy.required}))
     .toMatchObject({status:"satisfied",met:true,canApply:false});
 },30000);
+
+it("prices, explains and reuses a failed schedule over the signed gateway",async()=>{
+  const {ctx,token,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Schedule inspection",capabilities:["systems:read"]})).secret;
+  const {id:release}=await rpc(token,"save_assembly",{source:"bursts"});
+  const args={release,spec:{preset:"orders"}};
+  const plan=await rpc(reader,"inspect_experiment",{...args,view:"plan"});
+  expect(plan).toMatchObject({designs:2,orders:64,runs:128,commands:18,overlap:[],expected:expect.stringMatching(/^sx_/)});
+  await rpc(reader,"run_experiment",args,true);
+  await rpc(token,"run_experiment",{...args,spec:{preset:"orders",prefix:[0]},expected:plan.expected},true);
+  await rpc(reader,"inspect_experiment",{...args,spec:{preset:"orders",prefix:[2]},view:"plan"},true);
+  const record=await rpc(token,"run_experiment",{...args,expected:plan.expected});
+  const study=record.id;
+  expect(record).toMatchObject({id:plan.expected,engine:"fabric1.schedules.v1",trials:128,confirmed:false,safe:true,
+    schedules:{reference:19,passes:64,regressions:0,gains:45,overlap:0}});
+  const inspect=(input:object={},bad=false)=>rpc(reader,"inspect_experiment",{study,view:"schedules",...input},bad);
+  const list=await inspect({offset:1,limit:2});
+  expect(list).toMatchObject({next:3,total:64});
+  expect(list.items[0]).toMatchObject({index:1,lanes:[1,0,0,0,0,0],change:"gain"});
+  expect(list.items[0].designs[0]).toMatchObject({trial:1,misses:12,command:6});
+  const detail=await inspect({index:1,candidate:0,offset:6,limit:1});
+  expect(detail).toMatchObject({matched:"case",total:18,firstMismatch:{step:6,reason:"guard"},
+    items:[{i:6,event:"west.grant_vision",result:"blocked",miss:true}]});
+  await inspect({index:1,candidate:4},true);
+  await inspect({index:1,phase:"finer"},true);
+  await inspect({candidate:1},true);
+  await inspect({index:64},true);
+  expect(await inspect({view:"replay"})).toMatchObject({status:"matched",cases:128});
+  const order={index:1,id:"east_leads"};
+  await rpc(reader,"derive_assembly",{study,order},true);
+  await rpc(token,"derive_assembly",{study},true);
+  await rpc(token,"derive_assembly",{study,order,candidate:0},true);
+  await rpc(token,"derive_assembly",{study,order:{...order,id:"solo"}},true);
+  const next=await rpc(token,"derive_assembly",{study,order});
+  expect(next).toMatchObject({parent:release,order,confirmed:false});
+  expect(next.repeat.schedules.required.at(-1)).toBe(order.id);
+  const result=await rpc(token,"run_experiment",{release:next.id,spec:next.repeat});
+  expect(result).toMatchObject({confirmed:false,schedules:{reference:40,passes:64,gains:24,overlap:1}});
+  const history=await rpc(reader,"inspect_experiment",{release:next.id});
+  expect(history.items[0].coverage).toMatchObject({reused:64,seenInDesign:1});
+  await rpc(reader,"draft_system",{experiment:result.id},true);
+  const review=await rpc(token,"draft_system",{experiment:result.id});
+  expect(review.reviewing).toMatchObject({action:"replicate",issues:expect.arrayContaining(["exposure","refinement"])});
+},90000);
+
+it("replays a hot press schedule at three resolutions over MCP",async()=>{
+  const {token}=await setup();
+  const {id:release}=await rpc(token,"save_assembly",{source:"shifts"});
+  const args={release,spec:{preset:"press"}};
+  const plan=await rpc(token,"inspect_experiment",{...args,view:"plan"});
+  expect(plan).toMatchObject({orders:16,runs:64,preparation:0,inspections:64*81*43,commands:38});
+  await rpc(token,"inspect_experiment",{release,spec:{preset:"orders"},view:"plan"},true);
+  await rpc(token,"run_experiment",{release,spec:{preset:"press",prefix:[]}},true);
+  const record=await rpc(token,"run_experiment",{...args,expected:plan.expected});
+  expect(record).toMatchObject({safe:false,improved:false,confirmed:false,schedules:{passes:8,reference:8}});
+  const inspect=(view:string,index:number,more:object={})=>rpc(token,"inspect_experiment",{study:record.id,view,index,...more});
+  const failed=await inspect("schedules",0,{phase:"finer",limit:1});
+  expect(failed).toMatchObject({matched:"case",total:42,candidate:1,finer:true,misses:[],breaches:[{variable:"heat",max:650}]});
+  expect(failed.breaches[0].value).toBeCloseTo(882.13326,4);
+  const test=failed.order.designs[1].fine;
+  expect(await inspect("timing",test)).toMatchObject({condition:0,candidate:1,fine:true,phase:"validation",matched:"timing"});
+  expect(await inspect("resolution",test)).toMatchObject({condition:0,candidate:1,period:.1,violations:0,eventMisses:0,
+    timing:{verdicts:["fail"]},totalBreaches:1});
+  const passed=await inspect("schedules",5);
+  expect(passed).toMatchObject({order:{change:"pass"},breaches:[],misses:[]});
+  expect(await inspect("resolution",passed.order.designs[0].trial)).toMatchObject({condition:5,totalBreaches:0,
+    timing:{verdicts:["pass"]},recordedConfirmation:false});
+},60000);

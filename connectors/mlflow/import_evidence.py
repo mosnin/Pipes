@@ -146,7 +146,7 @@ TimingRecord = tuple[Literal["pass", "fail", "open", "untested"], Ordinal | None
 
 
 class Timing(Record):
-    base: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6"]
+    base: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v8"]
     rules: list[tuple[Ordinal, Ordinal, Ordinal]] = Field(min_length=1, max_length=128)
 
 
@@ -217,12 +217,60 @@ class Calibration(Record):
     channels: list[Setting] = Field(min_length=1, max_length=8)
 
 
+Slot = Annotated[int, Field(ge=1, le=12)]
+Tick = Annotated[int, Field(ge=0, le=9007199254740991)]
+Batch = Annotated[list[tuple[Ordinal, Literal[-1, 0, 1], Tick]], Field(min_length=1, max_length=64)]
+Orders = Annotated[list[Ordinal], Field(max_length=64)]
+
+
+class Stream(Record):
+    width: int = Field(ge=1, le=64)
+    batches: list[Batch] = Field(max_length=12)
+
+
+class ScheduleDesign(Record):
+    verified: bool
+    complete: bool
+    states: Ordinal
+    rules: Ordinal
+    passed: Ordinal
+    deadlocks: Ordinal
+    first: Ordinal | None = None
+    returnWithin: Ordinal | None = None
+    longestGap: Ordinal | None = None
+    guards: Ordinal | None = None
+    passes: Ordinal
+    misses: Ordinal
+
+
+class Schedules(Record):
+    start: Scalar
+    stop: Scalar
+    period: Scalar | None = Field(None, gt=0)
+    slots: Slot
+    prefix: list[Ordinal] = Field(max_length=12)
+    spacing: Tick
+    finer: bool
+    eventLimit: Scalar = Field(ge=0)
+    driftLimit: Scalar = Field(ge=0, le=2)
+    lead: list[tuple[Ordinal, Literal[-1, 0, 1], Scalar | None]] = Field(max_length=128)
+    streams: list[Stream] = Field(min_length=2, max_length=4)
+    designs: list[ScheduleDesign] = Field(min_length=1, max_length=2)
+    actions: Ordinal
+    orders: int = Field(ge=1, le=64)
+    overlap: Orders
+    gains: Orders
+    regressions: Orders
+    uncertain: Orders
+
+
 class Packet(Record):
+    schedules: Schedules | None = None
     resilience: Resilience | None = None
     calibration: Calibration | None = None
     architecture: Architecture | None = None
     timing: Timing | None = None
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v7"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v7", "fabric1.evidence.v8"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -789,6 +837,92 @@ def timing_metrics(case):
     return result
 
 
+def schedule_word(s, index):
+    """First free turn is the least significant digit."""
+    word = list(s.prefix)
+    while len(word) < s.slots:
+        index, k = divmod(index, len(s.streams))
+        word.append(k)
+    return word
+
+
+def schedule_programs(data):
+    s = data.schedules
+    if not s:
+        return None
+    n = len(s.streams)
+    open_slots = s.slots - len(s.prefix)
+    require(0 <= open_slots and s.orders == n**open_slots == len(data.conditions))
+    require(s.spacing > 0 and s.stop > s.start and all(k < n for k in s.prefix))
+    require(len(data.models) == len(s.designs) == data.selected + 1)
+    require(all(m.scopes and not m.parameters and not m.response for m in data.models))
+    require(not any(data.conditions) and not data.protocol)
+    require(sum(len(c.events.steps) for c in data.cases if c.events) <= 12000)
+    require(s.overlap == sorted(set(s.overlap)) and all(k < s.orders for k in s.overlap))
+    require(all(a < s.actions and (t is None or s.start <= t <= s.stop) for a, _, t in s.lead))
+    for d in s.designs:
+        require(d.states > 0 and d.passed <= d.rules)
+        require(d.verified == (d.complete and d.passed == d.rules and not d.deadlocks))
+    for i, stream in enumerate(s.streams):
+        require(len(stream.batches) == open_slots + s.prefix.count(i))
+        for batch in stream.batches:
+            require(len(batch) == stream.width and any(expect != -1 for _, expect, _ in batch))
+            offsets = [tick for _, _, tick in batch]
+            require(all(a < s.actions and tick < s.spacing for a, _, tick in batch))
+            require(offsets == sorted(offsets) and offsets[0] == stream.batches[0][0][2])
+    period = s.period or data.dt
+    programs, seen = [], set()
+    for i in range(s.orders):
+        code = schedule_word(s, i)
+        visits = [0] * n
+        sequence = list(s.lead)
+        for j, k in enumerate(code):
+            for a, expected, offset in s.streams[k].batches[visits[k]]:
+                at = s.start + (j*s.spacing + offset) * period
+                require(math.isfinite(at) and at <= s.stop + 1e-8 * period)
+                sequence.append((a, expected, min(s.stop, at)))
+            visits[k] += 1
+        key = tuple((a, t) for a, _, t in sequence)
+        require(len(sequence) <= 128 and key not in seen)
+        seen.add(key)
+        programs.append(sequence)
+    return programs
+
+
+def verify_schedule_outcomes(data, refined):
+    s = data.schedules
+    require(s.finer == refined)
+    by_cell = {(c.model, c.condition, c.phase): c for c in data.cases}
+    gains, losses, unstable = [], [], []
+    passes = [0] * len(data.models)
+    misses = [0] * len(data.models)
+    for i in range(s.orders):
+        flags, uncertain = [], False
+        for j in range(len(data.models)):
+            case = by_cell[j, i, "validation"]
+            misses[j] += len(case.events.misses) if case.events else 0
+            if refined:
+                pair = compare_steps(case, by_cell[j, i, "finer"], s)
+                ok = pair["pair_passed"]
+                uncertain |= not pair["repeatable"]
+            else:
+                ok = case.ok
+                uncertain |= case.error
+            passes[j] += int(ok)
+            flags.append(ok)
+        if uncertain:
+            unstable.append(i)
+        elif flags[0] and not flags[-1]:
+            losses.append(i)
+        elif flags[-1] and not flags[0]:
+            gains.append(i)
+    require(gains == s.gains and losses == s.regressions and unstable == s.uncertain)
+    require(passes == [d.passes for d in s.designs] and misses == [d.misses for d in s.designs])
+    supported = bool(refined and gains and not (losses or unstable or s.overlap or lost_conditions(data))
+                     and passes[-1] == s.orders and s.designs[-1].verified)
+    require(supported == data.confirmed)
+
+
 def load(path):
     with path.open("rb") as src:
         raw = src.read(2_000_001)
@@ -796,6 +930,8 @@ def load(path):
     data = Packet.model_validate_json(raw)
     verify_timing(data)
     edition = data.timing.base if data.timing else data.format
+    require((data.schedules is not None) == (edition == "fabric1.evidence.v8"))
+    programs = schedule_programs(data)
     require((data.paired is not None) == (edition in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6")))
     require((data.architecture is not None) == (edition == "fabric1.evidence.v4"))
     require((data.calibration is not None) == (edition == "fabric1.evidence.v5"))
@@ -839,15 +975,16 @@ def load(path):
     # Claims about a comparison require a complete, disjoint trial matrix.
     # Validation only runs for the baseline and the selected candidate.
     require(all(len(dict(row)) == len(row) for row in data.conditions))
-    if not data.resilience:
+    if not data.resilience and not data.schedules:
         require(len({tuple(sorted(row)) for row in data.conditions}) == len(data.conditions))
     design = {c.condition for c in data.cases if c.model == 0 and c.phase == "design"}
     reserved = {c.condition for c in data.cases if c.model == 0 and c.phase == "validation"}
-    require(design and not (design & reserved) and design | reserved == set(range(len(data.conditions))))
+    require(bool(design) != bool(data.schedules) and not (design & reserved)
+            and design | reserved == set(range(len(data.conditions))))
     cells = {(i, "design", k) for k in design for i in range(len(data.models))}
     cells.update((i, "validation", k) for k in reserved for i in {0, data.selected})
     refined = any(c.phase == "finer" for c in data.cases)
-    if data.paired:
+    if data.paired or (data.schedules and refined):
         cells.update((i, "finer", k) for i, _, k in list(cells))
     elif refined:
         cells.update((data.selected, "finer", k) for k in design | reserved)
@@ -872,29 +1009,43 @@ def load(path):
                     for n, lim, declared, wasm in c.capacity))
         require(c.incomplete == sum(declared < len(m.scopes) for _, _, declared, _ in c.capacity))
         exceeds = any(n > limit for n, limit, _, _ in c.capacity)
-        require(bool(c.events) == bool(data.protocol))
+        require(bool(c.events) == bool(data.protocol or data.schedules))
         event_failure = False
         if c.events:
-            expected = data.protocol.expected
+            clock = data.protocol or data.schedules
+            script = programs[c.condition] if programs else None
+            expected = [x[1] for x in script] if script else data.protocol.expected
             dt = data.dt / (2 if c.phase == "finer" else 1)
             require(dt > 0)
-            steps = (data.protocol.stop - data.protocol.start) / dt
+            steps = (clock.stop - clock.start) / dt
             require(math.isfinite(steps) and abs(steps - (c.samples - 1)) <= 1e-6)
             stride = 1
-            if data.protocol.period is not None:
-                ratio = data.protocol.period / dt
+            if clock.period is not None:
+                ratio = clock.period / dt
                 require(math.isfinite(ratio))
                 stride = round(ratio)
                 require(stride >= 1 and abs(stride-ratio) <= 1e-8 and (c.samples - 1) % stride == 0)
             outcomes = defaultdict(list)
             prev = -math.inf
+            arrivals = defaultdict(list)
+            prior_row = (-1, -1)
             for command, result, stamp in c.events.steps:
                 require(command < len(expected) and stamp >= prev)
-                step = (stamp - data.protocol.start) / dt
+                step = (stamp - clock.start) / dt
                 require(math.isfinite(step) and 0 <= round(step) < c.samples and abs(step - round(step)) <= 1e-6)
                 require(round(step) % stride == 0)
                 outcomes[command].append(result)
+                if script:
+                    key = (round(step), command)
+                    require(prior_row < key)
+                    prior_row = key
+                    arrivals[command].append(round(step))
                 prev = stamp
+            if script:
+                for i, (_, _, at) in enumerate(script):
+                    if at is not None:
+                        tick = stride * math.ceil((at - clock.start) / (dt * stride) - 1e-8)
+                        require(arrivals[i] == [tick])
             missed = [i for i, target in enumerate(expected)
                       if target != -1 and (not outcomes[i] or any(r != target for r in outcomes[i]))]
             require(missed == c.events.misses)
@@ -943,6 +1094,8 @@ def load(path):
         require(refined and data.selected != 0)
         require(any(c.phase == "validation" and c.model == data.selected for c in data.cases))
         require(all(c.ok for c in data.cases if c.model == data.selected))
+    if data.schedules:
+        verify_schedule_outcomes(data, refined)
     if data.paired:
         validate_comparison(data, design, reserved,
                             {(c.model, c.condition): c for c in data.cases if c.phase != "finer"},
@@ -1116,6 +1269,11 @@ def push(mlflow, data, digest, experiment_name, traces):
                            "design_readings": sum(len(r)*len(fit.channels)
                                                   for i, r in enumerate(fit.traces) if i not in validation),
                            "reserved_readings": sum(len(fit.traces[i])*len(fit.channels) for i in validation)})
+        if data.schedules:
+            s = data.schedules
+            totals.update({"orders": s.orders, "streams": len(s.streams), "turns": s.slots,
+                           "gains": len(s.gains), "regressions": len(s.regressions),
+                           "unstable_orders": len(s.uncertain), "repeated_requirements": len(s.overlap)})
         if data.protocol:
             totals["scenario"] = data.protocol.scenario
             if data.protocol.period is not None:
@@ -1174,6 +1332,15 @@ def push(mlflow, data, digest, experiment_name, traces):
                         target = next((c for c in members if not c.error), None)
                         if target:
                             layout["mission_risk"] = target.values[a.riskIndex]
+                if data.schedules:
+                    d = data.schedules.designs[number]
+                    layout.update({"orders_passed": d.passes, "missed_commands": d.misses,
+                                   "state_count": d.states, "state_rules": d.rules,
+                                   "rules_passed": d.passed, "state_checks_ok": int(d.verified)})
+                    for k, value in (("first_visit", d.first), ("return_within", d.returnWithin),
+                                     ("longest_gap", d.longestGap), ("guards", d.guards)):
+                        if value is not None:
+                            layout[k] = value
                 log(client, variant, {
                     **layout,
                     **({"admissible": int(all(p["pair_passed"] for p in design))} if data.calibration else {}),
@@ -1196,6 +1363,14 @@ def push(mlflow, data, digest, experiment_name, traces):
                             "incomplete_pools": case.incomplete, "samples": case.samples,
                             **{f"m{i}": x for i, x in enumerate(case.values)},
                         }
+                        if data.schedules:
+                            s = data.schedules
+                            word = schedule_word(s, case.condition)
+                            stats.update({"order": case.condition, "overlap": int(case.condition in s.overlap),
+                                          **{f"stream_at_{i}": v for i, v in enumerate(word)}})
+                            if case.phase == "finer":
+                                base = next(c for c in members if c.condition == case.condition and c.phase == "validation")
+                                stats.update(compare_steps(base, case, s))
                         for i, (need, cap, declared, wasm) in enumerate(case.capacity):
                             stats.update({f"reserve{i}.demand": need, f"reserve{i}.limit": cap,
                                           f"reserve{i}.declared": declared, f"reserve{i}.wasm": wasm,

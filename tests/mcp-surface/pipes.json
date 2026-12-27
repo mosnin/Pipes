@@ -386,6 +386,11 @@
     },
     {
       "arguments": [],
+      "description": "Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.",
+      "name": "test-schedules"
+    },
+    {
+      "arguments": [],
       "description": "Run bounded answer tests on authorized systems, compare paired results and propose a revision without touching live outcome metrics.",
       "name": "test-system-answers"
     },
@@ -863,7 +868,7 @@
       "name": "delete_model"
     },
     {
-      "description": "Materialize the confirmed winner as a new workspace version. An explicit candidate ID permits an exploratory draft. Never deploys.",
+      "description": "Save a confirmed design, name a candidate for a draft, or add one generated order to the original system. Never deploys.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -871,6 +876,25 @@
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
+          },
+          "order": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "index": {
+                "maximum": 63,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "id",
+              "index"
+            ],
+            "type": "object"
           },
           "study": {
             "pattern": "^sx_[0-9a-f]{32}$",
@@ -1920,7 +1944,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
+      "description": "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Read schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1996,6 +2020,7 @@
               "proof",
               "replay",
               "resolution",
+              "schedules",
               "screen",
               "spec",
               "timing"
@@ -2710,7 +2735,7 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.",
+      "description": "Record a design study. Use axes, synthesis, calibration, resilience or schedules. See verify-a-design or test-schedules.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

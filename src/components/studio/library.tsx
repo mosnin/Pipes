@@ -128,7 +128,7 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
       load(book.book, book.id);
       remember(record.study,record);
       rehearse(record.study.spec.exercise ?? "");
-      change(record.study.resilience?"Resilience":record.study.fit?"Calibration":record.study.search?"Architecture":"Experiment");
+      change(record.study.schedules?"Schedules":record.study.resilience?"Resilience":record.study.fit?"Calibration":record.study.search?"Architecture":"Experiment");
     } catch (e) { notify(message(e), true); }
     finally { mark(false); }
   }
@@ -157,7 +157,7 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
           {studies?.map((s) => {
             const title = data.entries.find((entry) => entry.id === s.release)?.name ?? s.release.slice(0, 11);
             return matches(title + " " + s.id + " " + s.release) && <div key={s.id} className="st-result">
-              <div><strong>{title}</strong><small>{s.exercise ? s.exercise+" · " : ""}{s.trials} runs · {s.confirmed ? "Confirmed" : "Unconfirmed"} · {s.id.slice(3, 11)} · {time(s.created)}</small></div>
+              <div><strong>{title}</strong><small>{s.schedules ? s.schedules.passes+" / "+s.schedules.orders+" schedules · " : ""}{s.exercise ? s.exercise+" · " : ""}{s.trials} runs · {s.confirmed ? "Confirmed" : "Unconfirmed"} · {s.id.slice(3, 11)} · {time(s.created)}</small></div>
               <Action disabled={pending} onClick={() => openStudy(s.id)}>Review</Action>
               <CloudLink className="ref" href={"/map?focus=experiment%3A"+s.id}>Graph</CloudLink>
             </div>;

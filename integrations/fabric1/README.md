@@ -40,6 +40,8 @@ For a managed grant tied to a mandate, the launcher may set `FABRIC_MANDATE_ID` 
 
 ## State and return checks
 
+Use [test-schedules](https://docs.admetos.si/pipes/schedule-tests) on the studio profile to compare complete arrival orders. Inspect the plan first, bind the write to its expected ID and fetch just one failed order. Check timing and measurement failures even if every command ran. A retained failure becomes a possible new requirement on a separate draft.
+
 Use `bound-event-memory` when an operating burst revisits the same state. The `progress_memory` view on `check_states` compares shared counters with counts at each repeated definition. Test fresh schedules before trusting a faster return. Include the exact `counter`, `required`, order and preference in the reviewed write.
 
 Use `design-from-scenarios` to preserve commanded behavior in a return policy. Pass `required` IDs to `check_states`, compare `progress_requirements`, then replay the exact policy on a separate scenario. Keep private grant material outside inputs.
