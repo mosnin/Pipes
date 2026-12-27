@@ -1425,3 +1425,61 @@ it("keeps the same required shifts on read and write, including independent miss
     .toMatchObject({status:"satisfied",met:true,canApply:false});
   expect(await rpc(reader,"check_states",{source})).toMatchObject({ok:false,states:81});
 });
+
+it("offers verified event memory without write access and rebuilds it on the pinned original before saving",async()=>{
+  const {token,ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Counter reviewer",capabilities:["systems:read"]})).secret;
+  const {id:source}=await rpc(token,"save_assembly",{source:"fleet"});
+  const cycle=["east","west"].flatMap(s=>["language","vision","planning"].map(t=>s+"."+t+".served"));
+  const policy={cycle,required:["handover","west","solo"],preference:"direct"};
+  const read=(view:string,extra:object={},bad=false)=>rpc(reader,"check_states",{source,view,...policy,...extra},bad);
+  const save=(extra:object={},bad=false,key=token)=>rpc(key,"save_assembly",{source,patch:{progress:{...policy,...extra}}},bad);
+  const counter={event:"east.grant_language",mode:"saturate",values:4};
+  const report=await read("progress_memory",{limit:2});
+  expect(report).toMatchObject({minimum:3,next:2,items:[{state:45,at:9},{state:45,at:18}],
+    designs:[{met:true,returnWithin:52},{counter,met:true,returnWithin:28,longestGap:36}]});
+  expect(await read("progress_memory",{counter,offset:2})).toMatchObject({minimum:3,items:[{at:27,value:3}]});
+  expect(await read("progress",{counter})).toMatchObject({canApply:true,met:true,counter,bounds:{first:44,returnWithin:28},
+    contract:{attempts:63,ok:true}});
+  expect(await read("progress",{counter,exercise:"reserve"})).toMatchObject({canApply:false,met:true});
+  expect(await read("progress",{counter,required:["handover","reserve"]})).toMatchObject({status:"inconsistent",canApply:false});
+  for(const bad of [{...counter,values:1},{...counter,values:33},{...counter,event:"missing"},{...counter,secret:"unexpected"}]) {
+    await read("progress",{counter:bad},true);
+    await save({counter:bad},true);
+  }
+  await save({counter},true,reader);
+  await save({counter,exercise:"reserve"},true);
+  await save({counter:{...counter,values:3}},true);
+  const saved=await save({counter});
+  expect(saved.parent).toBe(source);
+  expect((await save({counter})).id).toBe(saved.id);
+  expect(await rpc(reader,"check_states",{source:saved.id,view:"progress",rule:"service_cycle",required:policy.required}))
+    .toMatchObject({status:"satisfied",met:true,canApply:false});
+  expect(await rpc(reader,"check_states",{source:saved.id})).toMatchObject({ok:true,states:426,transitions:758});
+  expect(await rpc(reader,"check_states",{source})).toMatchObject({ok:false,states:81});
+});
+
+it("keeps each reused lab's history separate through discovery, save and replay",async()=>{
+  const {token,ctx,services}=await setup();
+  const key=(await services.protocol.createToken(ctx,{name:"Memory reader",capabilities:["systems:read"]})).secret;
+  const source=(await rpc(token,"save_assembly",{source:"bursts"})).id;
+  const cycle=["language","vision","planning"].flatMap(k=>["east."+k+".served","west."+k+".served"]);
+  const policy={cycle,required:["handover","west","solo","ten","twelve","mirror"],preference:"direct"};
+  const read=(extra:object)=>rpc(key,"check_states",{source,...policy,...extra});
+  const counts=await read({view:"progress_memory",limit:1});
+  const counter={event:"grant_language",mode:"saturate",values:5,definition:"lab"};
+  expect(counts).toMatchObject({minimum:4,total:4,designs:[
+    {copies:1,met:true,returnWithin:55},{copies:1,met:true,returnWithin:37},
+    {copies:2,met:true,returnWithin:55},{copies:2,met:true,returnWithin:19,counter}
+  ]});
+  expect(await read({view:"progress_memory",counter,limit:1,offset:3})).toMatchObject({
+    order:["east","west"],items:[{at:30,value:[4,0]}]
+  });
+  expect(await read({view:"progress",counter})).toMatchObject({met:true,canApply:true,contract:{ok:true,attempts:156}});
+  const patch={progress:{...policy,counter}};
+  await rpc(key,"save_assembly",{source,patch},true);
+  const saved=await rpc(token,"save_assembly",{source,patch});
+  expect(await rpc(key,"check_states",{source:saved.id})).toMatchObject({ok:true,states:850,transitions:1372});
+  expect(await rpc(key,"check_states",{source:saved.id,view:"progress",rule:"service_cycle",required:policy.required}))
+    .toMatchObject({status:"satisfied",met:true,canApply:false});
+},30000);

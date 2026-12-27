@@ -85,7 +85,7 @@ const press=assemble(example("line")), raw=explore(press);
 const policy=progress(press,raw,"pair"), fast=progress(press,raw,"pair","direct");
 assert.equal(policy.status,"ready");
 assert.equal(fast.status,"ready");
-const {trackCycle}=load("@/domain/studio/service-cycle");
+const {trackCycle,trackEvent}=load("@/domain/studio/service-cycle");
 const lab=assemble(example("lab")), keys=["language.served","vision.served","planning.served"];
 const {a:monitored,id}=trackCycle(lab,keys);
 const tracked=explore(monitored), balanced=progress(monitored,tracked,id);
@@ -113,7 +113,27 @@ function requested({a,id},required,source=fleet) {
 const both=["handover","west"];
 const gauge=proposeProgress(press,raw,"pair","direct",undefined,["two_pairs"]);
 assert.equal(gauge.contract.ok,true);
+function burst(mode,values) {
+  return requested({a:trackEvent(grouped.a,{event:"east.grant_language",mode,values}),id:grouped.id},[...both,"solo"]);
+}
+const meters=example("line");
+for(const d of meters.definitions) {
+  const event=d.id==="line" ? "transfer" : d.id==="cell" ? "handoff" : d.id==="fixture" ? "eject" : undefined;
+  if(event) d.protocol.counter={id:"meter",event,mode:"wrap",values:3};
+}
+const counted=assemble(meters);
+const companion=proposeProgress(counted,explore(counted),"pair","direct",undefined,["two_pairs"]);
+assert.equal(companion.contract.ok,true);
+const peak=assemble(example("bursts")),stressed=trackCycle(peak,goals);
+function peakChecks(local) {
+  const counter=local ? {definition:"lab",event:"grant_language"} : {event:"east.grant_language",also:["west.grant_language"]};
+  const a=trackEvent(stressed.a,{...counter,mode:"saturate",values:5});
+  return requested({a,id:stressed.id},[...both,"solo","ten","twelve","mirror"],peak);
+}
 const models=[
+  verify("peak-two-counters",peakChecks(true)),verify("peak-shared-counter",peakChecks(false)),
+  verify("fleet-repeat-three",burst("wrap",3)),verify("fleet-hold-three",burst("saturate",4)),
+  verify("line-five-counters",companion.review.next),
   verify("fleet-grouped-shifts",requested(grouped,both)),verify("fleet-alternating-shifts",requested(multi,both)),
   verify("fleet-reserved",requested(grouped,["reserve"])),verify("line-gauged",gauge.review.next),
   verify("lab",explore(lab)),verify("lab-tracked",tracked),verify("lab-rotating",balanced.next),

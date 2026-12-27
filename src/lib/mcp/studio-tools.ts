@@ -25,7 +25,7 @@ import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
-import { trackCycle } from "@/domain/studio/service-cycle";
+import { trackCycle, trackEvent } from "@/domain/studio/service-cycle";
 import { progressDraft, proposeProgress } from "@/domain/studio/progress-review";
 import { query, stateInspection } from "@/domain/studio/state-agent";
 import { releaseId, studyInfo, type StudyRecord } from "@/domain/studio/release";
@@ -43,7 +43,7 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
-  progress:z.strictObject({rule:query.rule,cycle:query.cycle,required:query.required,preference:query.preference,exercise:query.exercise})
+  progress:z.strictObject({rule:query.rule,cycle:query.cycle,required:query.required,counter:query.counter,preference:query.preference,exercise:query.exercise})
     .refine(p=>!!p.rule!==!!p.cycle,"Select one rule or one service cycle.").optional(),
   family:z.strictObject({
     variants:z.array(z.strictObject({id:identifier,cost:z.number().int().min(0).max(1_000_000_000),
@@ -81,7 +81,9 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (policy) {
     if (Object.keys(input).length!==1) invalid("Use a progress proposal as the only patch.");
     const target=policy.cycle ? trackCycle(a,policy.cycle) : {a,id:policy.rule!};
-    const {review,contract}=proposeProgress(target.a,explore(target.a),target.id,policy.preference,policy.cycle ? a : undefined,policy.required);
+    const inputModel=policy.counter ? trackEvent(target.a,policy.counter) : target.a;
+    const {review,contract}=proposeProgress(inputModel,explore(inputModel),target.id,policy.preference,
+      policy.cycle || policy.counter ? a : undefined,policy.required);
     const book=progressDraft(review,policy.exercise,contract);
     checkTransfer(book);
     return assemble(book);
@@ -228,7 +230,7 @@ export const STUDIO_TOOLS: McpTool[] = [
       const answer=planSummary(data,state,view,index);
       return view==="information"?answer:{plan,...answer};
     }),
-  tool("check_states", "Check state machines", "Check states or interlocks. Use progress with rule or cycle. Supply required scenario IDs to constrain the search. See design-from-scenarios.", false,
+  tool("check_states", "Check state machines", "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
   tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.", true,

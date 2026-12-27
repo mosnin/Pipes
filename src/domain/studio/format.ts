@@ -74,7 +74,19 @@ const transition = z.strictObject({
   from: identifier, to: identifier, on: identifier, name: name.optional(), external: z.boolean().optional(), when: guards.optional()
 });
 export const cycleGoals=z.array(address).min(2).max(16);
+const countFields={
+  event:address, also:z.array(address).min(1).max(7).optional(),
+  values:z.number().int().min(2).max(32), mode:z.enum(["wrap","saturate"])
+};
+function distinctEvents(c:{event:string;also?:string[]}) {
+  return !c.also || new Set([c.event,...c.also]).size===1+c.also.length;
+}
+export const eventCounter=z.strictObject({...countFields,definition:identifier.optional()})
+  .refine(distinctEvents,"Choose distinct events to count.");
+const counterSchema=z.strictObject({...countFields,id:identifier}).refine(distinctEvents,"Count each event once.");
+export type EventCounter=z.output<typeof eventCounter>;
 export const protocolSchema = z.strictObject({
+  counter:counterSchema.optional(),
   rotation:z.strictObject({id:identifier.refine(v=>v.length<=48),goals:cycleGoals}).optional(),
   initial: identifier.optional(),
   states: z.array(z.strictObject({ id: identifier, name, terminal: z.boolean().optional() })).max(64).default([]),

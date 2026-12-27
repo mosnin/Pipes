@@ -40,6 +40,8 @@
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
 
+[Event memory](event-memory.md) distinguishes short bursts from indefinite starvation. [Compare shared and per-lab counts](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror) across six shifts, then inspect the 64 additional schedules.
+
 [Required scenarios](requirements.md) let a designer protect specific commands across multiple operating conditions. [Compare two shifts](https://docs.admetos.si/pipes/lab#/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west) to see how 18 missing commands change the return guarantee.
 
 [Service cycles](cycles.md) coordinate repeated service across nested systems. [Compare two independent labs](https://docs.admetos.si/pipes/lab#/studio?example=fleet&view=states&panel=progress) and inspect the longest gap for each of six teams.
@@ -114,6 +116,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Evidence | [Event memory](https://docs.admetos.si/pipes/event-memory) | `/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo` | Count one to eight labels per definition. Each instance has its own memory. A parent controller sees all counts. Compare individual gaps with a fresh shift. |
 | Evidence | [Required scenarios](https://docs.admetos.si/pipes/requirements) | `/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west` | Design from up to eight sets of commands. Replay separate cases to test assumptions. A clock or scenario name cannot distinguish identical states. |
 | Evidence | [Service cycles](https://docs.admetos.si/pipes/cycles) | `/studio?example=fleet&view=states&panel=progress` | Check 2 to 16 state conditions. A child can be starved by its peers. Recheck the complete parent and all selected commands. |
 | Evidence | [Recurring checkpoints](https://docs.admetos.si/pipes/progress) | `/studio?view=states&panel=progress` | Finite states and fully observed events only. A bound counts events. Replay the scenario before saving. A model check does not certify equipment. |
@@ -178,19 +181,20 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 54,967 | 13,070 | 12,811 |
+| All 68 tools | 55,411 | 13,191 | 12,929 |
 | Worker | 5,469 | 1,314 | 1,276 |
 | Feedback | 9,846 | 2,499 | 2,432 |
 | Designer | 16,606 | 4,066 | 3,970 |
-| States | 6,055 | 1,490 | 1,443 |
-| Studio | 10,099 | 2,492 | 2,419 |
+| States | 6,499 | 1,611 | 1,561 |
+| Studio | 10,543 | 2,613 | 2,537 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.6%, feedback saved 80.9%, studio saved 80.9% and worker saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 87.8%, feedback saved 81.1%, studio saved 80.2% and worker saved 90.0% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
-- [Required scenarios](review/required-scenarios.json) adds a design operation to the pinned review below. In 60 synthetic searches, 20 proposals met the selected requirements, 16 exposed a possible starvation loop and 24 required opposite decisions in the same state. The Pion reservation kernel and Systems Pro agreed on 135 separate capacity checks.
+- [Event memory](review/event-memory.json) compared 288 policies, the same counts with one fewer value, and 16 revised designs on 64 new schedules each. [Interpret the tradeoffs](event-memory.md) before using a duration or a scheduling assumption.
+- [Required scenarios](review/required-scenarios.json) extended the pinned review below. In 60 synthetic searches, 20 proposals met the selected requirements, 16 exposed a possible starvation loop and 24 required opposite decisions in the same state. The Pion reservation kernel and Systems Pro agreed on 135 separate capacity checks.
 - [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 73 components, 25 journeys and 35 operations. All 191 deliberate changes to the blueprint triggered a review. The [engineering record](ACTIVE.md) covers 51 areas, including feedback systems, review cutoffs, recurring checkpoints and multi-site service. Review the implementation links and [test evidence](review/verification.json). Organization rollout is pending.
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.

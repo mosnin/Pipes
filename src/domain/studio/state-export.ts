@@ -1,3 +1,4 @@
+import { countAfter } from "./counter";
 import { fail } from "./format";
 import type { Action, Clause, Network } from "./protocol";
 import type { Graph } from "./states";
@@ -22,6 +23,10 @@ export function machineDiagram(n: Network, index: number) {
   for (const [i, state] of r.states.entries()) {
     lines.push('  state "' + label(state.name) + '" as S' + i);
     if (state.terminal) lines.push("  S" + i + " --> [*]");
+  }
+  if (r.counter) {
+    const c=r.counter;
+    for(let i=0;i<c.values;i++) lines.push("  S"+i+" --> S"+countAfter(c,i)+" : "+label([...c.events].join(" or ")));
   }
   if (r.rotation) {
     const k=r.rotation.goals.length;
@@ -50,7 +55,7 @@ export function tla(n: Network) {
     ...n.regions.map((r, i) => "\\* " + (i+1) + " " + (r.path || "(root)") + "  " + r.states.map((s, j) => j + "=" + s.id).join(" ")),
     "Init == m = <<" + Array.from(n.initial).join(", ") + ">> /\\ tick = FALSE", ""
   ];
-  const terms = n.regions.map((r, i) => r.rotation ? "TRUE" : any(r.states.flatMap((s, j) => s.terminal ? ["m[" + (i+1) + "] = " + j] : [])));
+  const terms = n.regions.map((r, i) => (r.rotation || r.counter) ? "TRUE" : any(r.states.flatMap((s, j) => s.terminal ? ["m[" + (i+1) + "] = " + j] : [])));
   lines.push("Terminal == " + all(terms), "");
   // Use a LET-bound post-action vector. All trackers read only physical
   // positions, so sibling and ancestor updates commute.
@@ -77,6 +82,10 @@ export function tla(n: Network) {
       const assign = branches.length === 1 ? String(branches[0][1].to) : "(CASE " +
         branches.map(([from, arc]) => "@ = " + from + " -> " + arc.to).join(" [] ") + " [] OTHER -> @)";
       changes.push("![" + ix + "] = " + assign);
+    }
+    for(const c of a.counters ?? []) {
+      const last=c.values-1;
+      changes.push("!["+(c.index+1)+"] = IF @ = "+last+" THEN "+(c.mode==="wrap" ? 0 : last)+" ELSE @ + 1");
     }
     const updated="[m EXCEPT " + changes.join(", ") + "]";
     const assignment=a.rotations?.length ? "LET plant == "+updated+" IN [plant EXCEPT "+

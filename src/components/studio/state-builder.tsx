@@ -76,7 +76,7 @@ function Boundary({path}:{path:string}) {
   const type = sections[tabs.indexOf(tab)];
   const {value,choose} = usePanelFocus<Edit>();
   function save(next:Protocol) {
-    const empty = !next.rotation && sections.every((key) => !next[key].length);
+    const empty = !next.rotation && !next.counter && sections.every((key) => !next[key].length);
     const ok = update(() => editDefinition(a,path,[{ op:"protocol",value:empty ? null : next }],local), "Updated " + s.name);
     if (ok) choose();
   }
@@ -89,6 +89,11 @@ function Boundary({path}:{path:string}) {
           <SurfaceButton onClick={() => choose({type,index:-1})}><Add />Add {labels[type].toLowerCase()}</SurfaceButton>
         </div>
         <p>{descriptions[type]}</p>
+        {p.counter && (type==="rules" || type==="blocks") && <div className="st-list">
+          <strong>Event counter · {p.counter.id}</strong>
+          <small>{[p.counter.event,...p.counter.also ?? []].join(" or ")} · {p.counter.mode==="wrap" ? "Repeats every "+p.counter.values : "Stops at "+(p.counter.values-1)}</small>
+          <p>Only a fired event advances this counter. A block can use its value. Compare alternatives on the original version.</p>
+        </div>}
         {p.rotation && type==="rules" && <div className="st-list">
           <strong>Service cycle · {p.rotation.id}</strong>
           <small>{p.rotation.goals.join(" → ")}</small>
@@ -227,8 +232,8 @@ function BuilderForm({path,p,edit:{type,index},save,done}:Fields) {
 
 function Conditions({title,path,value,set,required,memory}:{memory?:boolean;title:string;path:string;value:Predicate[];set:(v:Predicate[])=>void;required?:boolean}) {
   const { a } = useStudio();
-  const options = (a.network?.regions ?? []).filter((r) => (memory || !r.rotation) && within(r.path,path)).map((r) => ({
-    label:r.rotation ? "Service cycle · "+r.path : instanceLabel(a.scopes.get(r.path)!), value:unprefix(r.path,path), states:r.states.map((v) => ({value:v.id,label:v.name}))
+  const options = (a.network?.regions ?? []).filter((r) => (memory || (!r.rotation && !r.counter)) && within(r.path,path)).map((r) => ({
+    label:r.rotation ? "Service cycle · "+r.path : r.counter ? "Event counter · "+r.path : instanceLabel(a.scopes.get(r.path)!), value:unprefix(r.path,path), states:r.states.map((v) => ({value:v.id,label:v.name}))
   }));
   return <div className="st-list">
     <div className="st-strip"><h3>{title}{!required && " (optional)"}</h3>

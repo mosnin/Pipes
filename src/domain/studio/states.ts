@@ -53,7 +53,7 @@ function graphOf(network: Network, maxStates: number): Graph {
   const deadlocks: number[] = [], terminals: number[] = [];
   const visits = regions.map(() => new Set<number>());
   function add(state: Uint8Array, parent?: Step) {
-    const terminal = regions.every((r) => r.rotation || r.states[state[r.index]].terminal);
+    const terminal = regions.every((r) => r.rotation || r.counter || r.states[state[r.index]].terminal);
     if (terminal) terminals.push(nodes.length);
     for (let i = 0; i < state.length; i++) visits[i].add(state[i]);
     index.set(key(state), nodes.length);
@@ -71,6 +71,7 @@ function graphOf(network: Network, maxStates: number): Graph {
       if (work > SEARCH.work) { limit = "transition work"; break search; }
       if (!enabled(node.state, action)) continue;
       work += regions.length;
+      work+=action.counters?.length ?? 0;
       if(action.rotations) for(const r of action.rotations) work+=r.cost;
       if(work>SEARCH.work) { limit="transition work"; break search; }
       const next = advance(node.state, action);

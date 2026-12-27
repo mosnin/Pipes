@@ -211,6 +211,11 @@
     },
     {
       "arguments": [],
+      "description": "Find the memory needed for a finite burst and recheck counters against required commands, service bounds and capacity.",
+      "name": "bound-event-memory"
+    },
+    {
+      "arguments": [],
       "description": "Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.",
       "name": "challenge-designs"
     },
@@ -493,10 +498,50 @@
       "name": "check_model"
     },
     {
-      "description": "Check states or interlocks. Use progress with rule or cycle. Supply required scenario IDs to constrain the search. See design-from-scenarios.",
+      "description": "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "counter": {
+            "additionalProperties": false,
+            "properties": {
+              "also": {
+                "items": {
+                  "maxLength": 2145,
+                  "type": "string"
+                },
+                "maxItems": 7,
+                "minItems": 1,
+                "type": "array"
+              },
+              "definition": {
+                "pattern": "^[a-z][a-z0-9_]{0,63}$",
+                "type": "string"
+              },
+              "event": {
+                "maxLength": 2145,
+                "type": "string"
+              },
+              "mode": {
+                "enum": [
+                  "saturate",
+                  "wrap"
+                ],
+                "type": "string"
+              },
+              "values": {
+                "maximum": 32,
+                "minimum": 2,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "event",
+              "mode",
+              "values"
+            ],
+            "type": "object"
+          },
           "cycle": {
             "items": {
               "maxLength": 2145,
@@ -595,6 +640,7 @@
               "progress_controls",
               "progress_events",
               "progress_goals",
+              "progress_memory",
               "progress_requirements",
               "progress_states",
               "progress_trace",

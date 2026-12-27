@@ -106,7 +106,7 @@ export const platform: Capability[] = [
     description: "Coordinate teams, machines and nested systems that share resources. Track who is due. Trace each longest wait and compare orders under load.",
     boundary: "Each cycle tracks 2 to 16 positive conditions. Bounds count events. Local progress can fail in the parent. Check the composed model and replay planned commands.",
     routes: [["Two sites", "/studio?example=fleet&view=states&panel=progress"], ["Shared evaluation lab", "/studio?example=lab&view=states&panel=progress"], ["Grouped order", "/studio?example=fleet&view=states&panel=progress&cycle=all"]],
-    sample: "/studio?example=fleet&view=states&panel=progress", next: ["requirements", "progress", "states", "scenarios", "timing", "fleet"],
+    sample: "/studio?example=fleet&view=states&panel=progress", next: ["requirements", "event-memory", "progress", "states", "scenarios", "timing", "fleet"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["coordinate-service"]
   },
   {
@@ -114,8 +114,16 @@ export const platform: Capability[] = [
     description: "Design controls from scheduled commands and sensor responses. Compare both shifts, identify conflicting requests and inspect the cost in events.",
     boundary: "One to eight scenarios. A decision is fixed for a state and event. Check the actual draft separately. A missed or untriggered requirement blocks reuse.",
     routes: [["Two shifts", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west"], ["Opposite decisions", "/studio?example=fleet&view=states&panel=progress&required=handover,reserve"], ["Repeated shift", "/studio?example=fleet&view=states&panel=progress&required=solo"], ["Gauge checks", "/studio?example=line&view=states&panel=progress&preference=direct&required=two_pairs"]],
-    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west", next: ["cycles", "progress", "scenarios", "states", "timing", "placement"],
+    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west", next: ["event-memory", "cycles", "progress", "scenarios", "states", "timing", "placement"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["design-from-scenarios"]
+  },
+  {
+    group: "Evidence", id: "event-memory", title: "Event memory", guide: "event-memory",
+    description: "Distinguish repeated visits during a work burst. Check the minimum needed for a repeated state. Compare a shared count with independent counters inside reusable subsystems.",
+    boundary: "One counter per definition with 2 to 32 values and up to eight event labels. Only firings count. The lower bound keeps the existing machine states and service order fixed. Test each proposal.",
+    routes: [["Compare counters", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo"], ["Three values", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo&counter=east.grant_language,wrap,3"], ["Hold the final count", "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo&counter=east.grant_language,saturate,4"], ["Counts per lab", "/studio?example=bursts&view=states&panel=progress&cycle=alternate&preference=direct&required=handover,west,solo,ten,twelve,mirror&counter=grant_language,saturate,5,lab"], ["Shared grants", "/studio?example=bursts&view=states&panel=progress&cycle=all&preference=preserve&required=handover,west,solo,ten,twelve,mirror&counter=east.grant_language~west.grant_language,saturate,5"]],
+    sample: "/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west,solo", next: ["requirements", "cycles", "progress", "states", "scenarios", "timing"],
+    tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["bound-event-memory"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",

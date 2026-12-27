@@ -1,6 +1,7 @@
 import { assemble, type Assembly } from "./assemble";
 import { editDefinition } from "./editing";
-import { cycleGoals, fail } from "./format";
+import { addedCounters, countAfter, labels, observes } from "./counter";
+import { cycleGoals, eventCounter, fail, type EventCounter } from "./format";
 import { advance, enabled, matches, type Rule } from "./protocol";
 import { progress, retains, type Obligations, type Preference, type Progress, type ProgressPath } from "./progress";
 import type { Exploration, Step } from "./states";
@@ -24,33 +25,58 @@ export function trackCycle(a:Assembly,order:string[]) {
   if(!a.network || goals.some(key=>!a.network!.rules.some(r=>r.id===key && r.kind!=="forbid" && !r.derived)))
     fail("Choose positive state rules from the source.");
   const used=new Set([...d.parts.map(p=>p.id),...d.protocol?.rules.map(r=>r.id) ?? []]);
+  if(d.protocol?.counter) used.add(d.protocol.counter.id);
   let id="service_cycle";
   for(let k=2;used.has(id) || goals.some((_,i)=>used.has(id+"_visit_"+(i+1))); k++) id="service_cycle_"+k;
   const next=assemble(editDefinition(a,"",[{op:"protocol",value:{...d.protocol,rotation:{id,goals}}}]));
   return {a:next,id};
 }
 
+export function trackEvent(a:Assembly,input:EventCounter) {
+  const {definition,...spec}=eventCounter.parse(input);
+  const scope=definition ? [...a.scopes.values()].find(s=>s.definition.id===definition) : a.root;
+  if(!scope || (definition && !scope.path)) fail("Choose an installed child definition, or omit definition for the root.");
+  const d=scope.definition;
+  if(d.protocol?.counter) fail("This system already counts events. Compare alternatives on the original source.");
+  if(!a.network || (!scope.path && labels(spec).some(id=>!a.network!.actions.some(e=>e.id===id))))
+    fail("Choose an exposed event from this system.");
+  const used=new Set([...d.parts.map(p=>p.id),...d.protocol?.rules.map(r=>r.id) ?? []]);
+  if(d.protocol?.rotation) used.add(d.protocol.rotation.id);
+  let id="event_count";
+  for(let k=2;used.has(id);k++) id="event_count_"+k;
+  return assemble(editDefinition(a,scope.path,[{op:"protocol",value:{...d.protocol,counter:{id,...spec}}}]));
+}
+
 /** A monitor with no additional blocks is still a meaningful revision
  * when requested on a system that already serves every goal. */
 export function stagedCycle(a:Assembly,p:Progress):Progress {
   if(p.status!=="satisfied") return p;
-  if(a.root.definition.protocol?.rotation?.id!==p.game.rule.id) fail("Unexpected service proposal.");
+  if(a.root.definition.protocol?.rotation?.id!==p.game.rule.id && !a.network?.regions.some(r=>r.counter))
+    fail("Unexpected service proposal.");
   return {...p,status:"ready",book:a.book};
 }
 
-/** Forget only the new register. On every reachable product state the
+/** Forget only the new registers. On every reachable product state the
  * source must enable exactly the same events and produce the same
  * successor, including every inner team's local memory. Together with
  * equality at the initial state this checks both directions by induction.
  * Evaluate the original transition function once per product state,
  * bounded by the same transition budget as a completed exploration. */
 export function preservesSource(source:Assembly,g:Exploration,rule:string) {
-  const n=source.network, r=tracker(g,rule);
-  if(!g.complete || !n || !r || r.owner!=="" || g.network.regions.length!==n.regions.length+1 ||
-    g.network.actions.length!==n.actions.length) return false;
+  const n=source.network, added=new Set<number>();
+  if(!g.complete || !n || g.network.actions.length!==n.actions.length) return false;
+  const before=source.root.definition.protocol;
+  const r=!before?.rotation ? tracker(g,rule) : undefined;
+  if(r?.owner==="") added.add(r.index);
+  const counters=addedCounters(source,g.network);
+  for(const c of counters) {
+    if(g.nodes[0].state[c.index]!==0 || !n.actions.some(a=>observes(c,a))) return false;
+    added.add(c.index);
+  }
+  if(!added.size || g.network.regions.length!==n.regions.length+added.size) return false;
   const positions=new Map(g.network.regions.map(t=>[t.path,t.index]));
   const indices=n.regions.map(t=>positions.get(t.path) ?? -1);
-  if(indices.some((i,k)=>i<0 || i===r.index || g.network.regions[i].states.length!==n.regions[k].states.length ||
+  if(indices.some((i,k)=>i<0 || added.has(i) || g.network.regions[i].states.length!==n.regions[k].states.length ||
     n.regions[k].states.some((s,j)=>s.id!==g.network.regions[i].states[j].id))) return false;
   if(n.actions.some((a,i)=>a.id!==g.network.actions[i].id || a.external!==g.network.actions[i].external)) return false;
   const same=(v:Uint8Array,next:Uint8Array)=>v.every((value,k)=>next[indices[k]]===value);
@@ -58,13 +84,18 @@ export function preservesSource(source:Assembly,g:Exploration,rule:string) {
   const initial=new Uint8Array(indices.length);
   for(const node of g.nodes) {
     for(let k=0;k<indices.length;k++) initial[k]=node.state[indices[k]];
-    if(node.terminal!==n.regions.every(t=>!!t.rotation || !!t.states[initial[t.index]].terminal)) return false;
+    if(node.terminal!==n.regions.every(t=>!!t.rotation || !!t.counter || !!t.states[initial[t.index]].terminal)) return false;
     let cursor=0;
     for(let k=0;k<n.actions.length;k++) {
       const action=n.actions[k];
       if(!enabled(initial,action)) continue;
       const e=node.out[cursor++];
       if(!e || e.action!==k || !same(advance(initial,action),g.nodes[e.to].state)) return false;
+      for(const c of counters) {
+        const old=node.state[c.index];
+        const count=observes(c,action) ? countAfter(c,old) : old;
+        if(g.nodes[e.to].state[c.index]!==count) return false;
+      }
     }
     if(cursor!==node.out.length) return false;
   }

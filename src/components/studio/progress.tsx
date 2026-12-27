@@ -6,9 +6,13 @@ import { Action } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, Download } from "@/components/ui/icon";
 import { prettyUnit } from "@/domain/studio/evaluate";
+import { addedCounters } from "@/domain/studio/counter";
+import { eventCounter, type EventCounter } from "@/domain/studio/format";
+import { memoryPlan } from "@/domain/studio/memory-plan";
+import { CounterPanel } from "./counter-panel";
 import { ScheduleConflict } from "@/domain/studio/requirements";
 import { ChooseScenarios, RequirementComparison, type ReviewRequests } from "./required-scenarios";
-import { eligible, serviceTrace, trackCycle, tracker } from "@/domain/studio/service-cycle";
+import { eligible, serviceTrace, trackCycle, trackEvent, tracker } from "@/domain/studio/service-cycle";
 import { explore } from "@/domain/studio/states";
 import { CycleEditor, interleave, ServiceTimeline } from "./service-order";
 import { progressTrace, targets, type Progress, type ProgressPath, type Preference } from "@/domain/studio/progress";
@@ -64,26 +68,44 @@ export function ProgressPanel({graph,go}:Panel) {
     const ids=params.get("required");
     return ids ? ids.split(",",9) : [];
   });
+  const [chosen,setCounter]=useState<EventCounter|"invalid"|undefined>(()=>{
+    const spec=params.get("counter");
+    if(spec===null) return;
+    const [list,mode,count,definition,...rest]=spec.split(",",5);
+    const [event,...also]=list.split("~",9);
+    const parsed=eventCounter.safeParse({event,mode,values:Number(count),...(also.length ? {also} : {}),
+      ...(definition!==undefined ? {definition} : {})});
+    return !rest.length && parsed.success ? parsed.data : "invalid";
+  });
+  const [custom,showCounter]=useState(false);
+  const installed=chosen && chosen!=="invalid" && chosen.definition ?
+    base.book.definitions.find(d=>d.id===chosen.definition)?.protocol?.counter : base.root.definition.protocol?.counter;
+  const canCount=!installed;
+  const counter=canCount && chosen!=="invalid" ? chosen : undefined;
+  const invalid=canCount && chosen==="invalid";
+  const staged=!!counter || staging;
   const [test,pick]=useState(exercise || required[0] || base.book.scenarios?.[0]?.id || "");
   const scenarios=base.book.scenarios ?? [];
   const selected=scenarios.find(s=>s.id===test);
   const modeRule=choices.find(r=>r.id===target) ?? choices.find(r=>r.id===tracked) ?? choices.find(r=>r.kind==="recur") ?? choices[0];
   const {a,g,id,error:setup}=useMemo(()=>{
-    if(staging) {
+    if(invalid) return {error:"Choose an event, counter mode and 2–32 values.",a:base,g:graph,id:undefined};
+    if(staged) {
       try {
-        const c=trackCycle(base,order);
-        return {...c,g:explore(c.a)};
+        const c=staging ? trackCycle(base,order) : {a:base,id:modeRule?.id};
+        const a=counter ? trackEvent(c.a,counter) : c.a;
+        return {a,id:c.id,g:explore(a)};
       } catch(e) { return {error:message(e),a:base,g:graph,id:undefined}; }
     }
     return {a:base,g:graph,id:modeRule?.id};
-  },[base,graph,order,staging,modeRule]);
+  },[base,graph,order,staging,modeRule,staged,counter,invalid]);
   const {review,error,requests,contract}=useMemo<Partial<PolicyProposal> & {error?:string}>(()=>{
     if(!id) return {};
     try {
       if(required.length>8 || new Set(required).size!==required.length ||
         required.some(key=>!a.book.scenarios?.some(s=>s.id===key)))
         return {error:"Choose up to eight different scenarios from this model."};
-      return proposeProgress(a,g,id,preference,staging ? base : undefined,required.length ? required : undefined);
+      return proposeProgress(a,g,id,preference,staged ? base : undefined,required.length ? required : undefined);
     }
     catch(e) {
       if(e instanceof ScheduleConflict && e.prior) {
@@ -97,8 +119,14 @@ export function ProgressPanel({graph,go}:Panel) {
       }
       return {error:message(e)};
     }
-  },[a,g,id,preference,staging,base,required]);
+  },[a,g,id,preference,staged,base,required]);
   const exerciseId=selected?.id;
+  const plan=useMemo(()=>canCount && requests && id ?
+    memoryPlan(g,id,requests,addedCounters(base,g.network).map(c=>c.index)) :
+    undefined,[canCount,g,id,requests,base]);
+  const search=useMemo(()=>id && required.length ?
+    {rule:id,cycle:staging ? order : undefined,preference,required,exercise:exerciseId} :
+    undefined,[id,required,staging,order,preference,exerciseId]);
   const trial=useMemo<Trial>(()=>{
     if(!exerciseId || !review || !("next" in review)) return {};
     try { return {result:progressTrial(base,review,exerciseId)}; }
@@ -124,8 +152,11 @@ export function ProgressPanel({graph,go}:Panel) {
       {review && <span role="status" className="pr-status" data-kind={held?"hold":review.status}>{held?"Scenario on hold":status[review.status]}</span>}
       {canStage && (staging ? <Action aria-expanded={editing} onClick={()=>edit(!editing)}>{editing?"Done":"Edit order"}</Action> :
         <Action onClick={()=>select(option)}>Service cycle</Action>)}
+      {invalid && <Action onClick={()=>setCounter(undefined)}>Remove counter</Action>}
+      {canCount && !plan && !counter && !invalid && !custom && !!graph.network.actions.length &&
+        <Action onClick={()=>showCounter(true)}>Add counter</Action>}
       {review && review.status!=="unknown" && <Action disabled={!!trial.error} onClick={()=>saveFile(a.book.root+"-progress.json",
-        JSON.stringify(certificate(a,g,review,trial.result?.before.id,staging ? base : undefined,contract)))}><Download/>Proof JSON</Action>}
+        JSON.stringify(certificate(a,g,review,trial.result?.before.id,staged ? base : undefined,contract)))}><Download/>Proof JSON</Action>}
     </Head>
     <div className="st-block pr-controls">
       <Menu label="Checkpoint" value={staging ? option : modeRule.id} choose={select} options={[
@@ -141,11 +172,14 @@ export function ProgressPanel({graph,go}:Panel) {
     </div>
     {!!required.length && <ChooseScenarios options={scenarios} required={required} set={setRequired}/>}
     {staging && (editing || setup) && <CycleEditor order={order} change={change} choices={goals}/>}
+    {canCount && (plan || counter || custom) &&
+      <CounterPanel source={base} g={g} plan={plan} search={search} counter={counter}
+        choose={c=>{setCounter(c);showCounter(false);}} close={()=>showCounter(false)}/>}
     {(!review || review.status==="unknown") ?
       <div className="st-block"><p role="alert">{setup ?? error ?? review?.reason}</p></div> :
-      <Review key={id+":"+preference+":"+(staging ? order.join(",") : "")+":"+required.join(",")}
+      <Review key={id+":"+preference+":"+(staging ? order.join(",") : "")+":"+required.join(",")+":"+JSON.stringify(counter)}
         g={g} p={review} go={go} trial={trial}
-        evidence={contract && requests ? {a,source:staging ? base : undefined,requests,contract} : undefined}/>}
+        evidence={contract && requests ? {a,source:staged ? base : undefined,requests,contract} : undefined}/>}
   </div>;
 }
 

@@ -1,16 +1,19 @@
 import { z } from "zod";
 import { compareRequirements, decision, progressBounds, progressTrial, proposeProgress } from "./progress-review";
+import { addedCounters } from "./counter";
+import { compareCounters } from "./compare-counters";
+import { memoryPlan } from "./memory-plan";
 import { ScheduleConflict, requiredScenarios } from "./requirements";
-import { dueAt, serviceBounds, serviceTrace, trackCycle, tracker } from "./service-cycle";
+import { dueAt, serviceBounds, serviceTrace, trackCycle, trackEvent, tracker } from "./service-cycle";
 import { progressTrace } from "./progress";
-import { address, cycleGoals, fail, identifier } from "./format";
+import { address, cycleGoals, eventCounter, fail, identifier } from "./format";
 import { explore, propose, SEARCH, trace, transitions, witness, type Exploration, type Step } from "./states";
 import { page, windowArgs } from "./agent";
 import type { Assembly } from "./assemble";
 
 export const query = {
-  view: z.enum(["summary","trace","state","events","unseen","deadlocks","interlock","progress","progress_trace","progress_events","progress_states","progress_controls","progress_goals","progress_requirements"]).optional(),
-  required:requiredScenarios.optional(), cycle:cycleGoals.optional(), recipient:address.optional(),
+  view: z.enum(["summary","trace","state","events","unseen","deadlocks","interlock","progress","progress_trace","progress_events","progress_states","progress_controls","progress_goals","progress_requirements","progress_memory"]).optional(),
+  required:requiredScenarios.optional(), counter:eventCounter.optional(), cycle:cycleGoals.optional(), recipient:address.optional(),
   preference:z.enum(["preserve","direct"]).optional(), exercise:identifier.optional(),
   rule: address.optional(), state:z.number().int().min(0).max(SEARCH.nodes-1).optional(),
   events:z.array(address).max(512).optional(), maxStates:z.number().int().min(1).max(SEARCH.nodes).optional(),
@@ -32,13 +35,13 @@ function inspectProgress(a:Assembly,g:Exploration,options:z.infer<z.ZodObject<ty
   if(!rule) fail("Supply a positive rule ID from the state summary or a service cycle.");
   if(options.events || state!==undefined && view!=="progress_trace" && view!=="progress_events")
     fail("Use a state only with progress_trace or progress_events. No replay input is needed.");
-  if(exercise && view!=="progress") fail("Use exercise with view progress.");
+  if(exercise && view!=="progress" && view!=="progress_memory") fail("Use exercise with progress or progress_memory.");
   const rotation=tracker(g,rule);
   if(view==="progress_goals" && !rotation) fail("Select a service cycle.");
   if(recipient && (view!=="progress_trace" || !rotation?.goals.some(goal=>goal.id===recipient)))
     fail("Use a member of the selected cycle with progress_trace.");
-  if(view==="progress_requirements" && !options.required) fail("Choose one or more required scenarios.");
-  const originalSource=options.cycle ? source : undefined;
+  if((view==="progress_requirements" || view==="progress_memory") && !options.required) fail("Choose one or more required scenarios.");
+  const originalSource=options.cycle || options.counter ? source : undefined;
   let proposal;
   try { proposal=proposeProgress(a,g,rule,preference,originalSource,options.required); }
   catch(error) {
@@ -47,10 +50,23 @@ function inspectProgress(a:Assembly,g:Exploration,options:z.infer<z.ZodObject<ty
   }
   const {review,contract,requests}=proposal;
   const common={status:review.status,rule,preference:preference ?? "preserve",reason:review.reason,
+    ...(options.counter ? {counter:options.counter} : {}),
     ...(contract ? {required:contract.ids,met:contract.ok} : {})};
   if(review.status==="unknown") return {...common,limit:g.limit,passes:review.passes,work:review.work};
   const {game:p}=review;
   const take=<T>(rows:T[])=>page(rows,offset,limit);
+  if(view==="progress_memory" && requests) {
+    const counters=addedCounters(source,g.network);
+    const plan=memoryPlan(g,rule,requests,counters.map(c=>c.index));
+    if(!plan) return {...common,repeated:false};
+    return {...common,repeated:true,scenario:plan.scenario,minimum:plan.minimum,
+      designs:!offset ? compareCounters(source,plan,{rule,required:requests.ids,cycle:options.cycle,exercise,preference}) : undefined,
+      order:counters.length>1 ? counters.map(c=>c.owner) : undefined,
+      ...take(plan.visits.map(v=>{
+        const values=counters.map(c=>g.nodes[v.state].state[c.index]);
+        return {...v,value:values.length>1 ? values : values[0]};
+      }))};
+  }
   const original=state ?? 0;
   const node=g.nodes[original] ?? fail("State is outside the original search.");
   if(view==="progress_requirements" && requests && contract) {
@@ -107,7 +123,9 @@ export function stateInspection(source:Assembly, options:z.infer<z.ZodObject<typ
   if(cycle && rule && view.startsWith("progress")) fail("Use a rule or a service cycle, not both.");
   if(view==="interlock" && cycle) fail("Choose a progress view to control a service cycle.");
   const staged=cycle ? trackCycle(source,cycle) : undefined;
-  const a=staged?.a ?? source;
+  if(options.counter && !view.startsWith("progress")) fail("Choose a progress view to add a counter.");
+  const ordered=staged?.a ?? source;
+  const a=options.counter ? trackEvent(ordered,options.counter) : ordered;
   const n = a.network ?? fail("This version has no state machines. Use the check-system-states skill to add one.");
   const g = explore(a,maxStates);
   const take = <T>(data:T[]) => page(data,offset,limit);

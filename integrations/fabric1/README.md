@@ -40,6 +40,8 @@ For a managed grant tied to a mandate, the launcher may set `FABRIC_MANDATE_ID` 
 
 ## State and return checks
 
+Use `bound-event-memory` when an operating burst revisits the same state. The `progress_memory` view on `check_states` compares shared counters with counts at each repeated definition. Test fresh schedules before trusting a faster return. Include the exact `counter`, `required`, order and preference in the reviewed write.
+
 Use `design-from-scenarios` to preserve commanded behavior in a return policy. Pass `required` IDs to `check_states`, compare `progress_requirements`, then replay the exact policy on a separate scenario. Keep private grant material outside inputs.
 
 Use `FABRIC_PROFILE=states` for five tools covering nested models, state checking, scenario simulation, saving versions and skill lookup. Request `ensure-progress` for one checkpoint or `coordinate-service` to measure the longest wait for each of 2 to 16 goals. The profile filters discovery. The workspace grant still determines which tools can run. Use `studio` for broader experiments and measurement planning.

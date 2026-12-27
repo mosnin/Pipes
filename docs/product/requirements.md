@@ -35,7 +35,7 @@ The construction adapts the attractor argument in [Games on Graphs, chapter 1, l
 ## Why a proposal can fail
 
 - `handover` and `reserve` ask for opposite decisions on `east.grant_language` at S0. The physical state and all prior observations agree. A controller would need an explicit distinguishing input or a different requirement.
-- `solo` asks for nine east batches. The same idle configurations recur. A scheduler can repeat the allowed sequence forever and starve other teams. This obstruction applies to the represented memory. A controller with additional history has a different state space.
+- `solo` asks for nine east batches. The same idle configurations recur. A scheduler can repeat the allowed sequence forever and starve other teams. This obstruction applies to the represented memory. A controller with additional history has a different state space. [Compare event counters](event-memory.md) to see which of those alternatives can admit the burst.
 - A safe state policy can still exceed a limit in a numerical replay. Inspect the failing measurement or pool before changing a bound. An incomplete search is inconclusive. These checks neither actuate nor certify physical equipment.
 
 ## Evidence and reproduction

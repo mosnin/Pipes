@@ -118,3 +118,26 @@ export function evaluationFleet() {
   ];
   return data;
 }
+
+/** The three extra schedules are outside the nine-batch design. Keep
+ * the original fleet fixture and its holdout results reproducible. */
+export function burstFleet() {
+  const data=evaluationFleet();
+  const source=data.scenarios!.find(s=>s.id==="solo")!;
+  const names=["language","vision","planning"];
+  function burst(id:string,site:string,count:number,name:string) {
+    const commands=Array.from({length:count},(_,i)=>{
+      const key=names[i%names.length],tick=i*9;
+      return [{event:site+".grant_"+key,at:(tick+1)/10},
+        {event:site+"."+key+".score",at:(tick+6)/10},
+        {event:site+".return_"+key,at:(tick+8)/10}];
+    }).flat();
+    return scenarioSchema.parse({...source,id,name,commands,
+      note:"Run "+count+" batches at the "+site+" site with no competing requests. One batch starts every 0.9 seconds."});
+  }
+  data.definitions[0].name="Peak evaluation demand";
+  data.definitions[0].note="A burst returned on a different site. Compare one shared count with private counters on each lab. Each count should advance only when a grant fires.";
+  data.scenarios!.push(burst("ten","east",10,"Ten east batches"),burst("twelve","east",12,"Twelve east batches"),
+    burst("mirror","west",9,"Nine west batches"));
+  return data;
+}

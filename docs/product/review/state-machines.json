@@ -3,6 +3,76 @@
   "digest": "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1",
   "models": [
     {
+      "id": "peak-two-counters",
+      "spec": "b419564de66d28d444c9691c502dec56729e6e3278132f4dfd5eff2026bdf7cf",
+      "reachable": 850,
+      "transitions": 1372,
+      "safety": {
+        "result": "pass",
+        "distinct": 850
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 850
+      }
+    },
+    {
+      "id": "peak-shared-counter",
+      "spec": "3a737bb02ae2ab520500962b9c1de73c02a9c2a4913fbff53c1849f1c07c4ee2",
+      "reachable": 398,
+      "transitions": 731,
+      "safety": {
+        "result": "pass",
+        "distinct": 398
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 398
+      }
+    },
+    {
+      "id": "fleet-repeat-three",
+      "spec": "818665143d3f6b2d02b298e318f32342c1646e8df67695ce35d3f81a4b1e9cf4",
+      "reachable": 463,
+      "transitions": 833,
+      "safety": {
+        "result": "pass",
+        "distinct": 463
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 463
+      }
+    },
+    {
+      "id": "fleet-hold-three",
+      "spec": "096e55234e883e6079f6db01799278b16cb2b76a10d31014e7f8d6ff3e565db8",
+      "reachable": 426,
+      "transitions": 758,
+      "safety": {
+        "result": "pass",
+        "distinct": 426
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 426
+      }
+    },
+    {
+      "id": "line-five-counters",
+      "spec": "31d51b05c9f6769eb40445a5b444120f2e05bc045f993623d54c115fc73927be",
+      "reachable": 132,
+      "transitions": 235,
+      "safety": {
+        "result": "pass",
+        "distinct": 132
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 132
+      }
+    },
+    {
       "id": "fleet-grouped-shifts",
       "spec": "91a8b26d369691b4965dab9614c5f2ff772c7f977e47d089c5fb1c9409428750",
       "reachable": 107,

@@ -1,4 +1,4 @@
-import { evaluationFleet, evaluationLab } from "./lab";
+import { burstFleet, evaluationFleet, evaluationLab } from "./lab";
 import { pressLine } from "./line";
 import { transferTiming } from "./transfers";
 import type { Book } from "../format";
@@ -35,6 +35,7 @@ export const EXAMPLES = [
   { id: "line", label:"Paired press line", domain:"Manufacturing", build:pressLine },
   { id: "lab", label:"Shared evaluation lab", domain:"AI operations", build:evaluationLab },
   { id: "fleet", label:"Evaluation fleet", domain:"Coordination", build:evaluationFleet },
+  { id: "bursts", label:"Peak evaluation demand", domain:"Coordination", build:burstFleet },
   { id: "tanks", label: "Twin balancing tanks", domain: "Instrumentation", build: twinTanks }
 ];
 export function example(id?: string | null): Book {

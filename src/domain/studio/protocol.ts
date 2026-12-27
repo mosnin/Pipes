@@ -1,3 +1,4 @@
+import { countAfter, observes, registerCounters, type Counter } from "./counter";
 import { observe, bindRotations, registerRotations, type Rotation } from "./rotation";
 import type { Scope } from "./assemble";
 import { fail, join, type ModeRule, type Predicate, type Protocol } from "./format";
@@ -5,6 +6,7 @@ import { fail, join, type ModeRule, type Predicate, type Protocol } from "./form
 export type Region = {
   path: string; name: string; index: number; initial: number;
   rotation?:Rotation;
+  counter?:Counter;
   states: Protocol["states"]; byId: Map<string, number>;
 };
 export type Test = { region: number; state: number; not: boolean };
@@ -15,6 +17,9 @@ type Participant = { region: number; edges: Map<number, Arc> };
 export type Action = {
   id: string; name: string; external: boolean;
   rotations?:Rotation[];
+  // Exported names consumed at inner synchronization boundaries.
+  members?:string[];
+  counters?:Counter[];
   moves: Participant[]; when: Clause; blocks: Clause[]; origins: string[];
 };
 export type Network = {
@@ -46,11 +51,15 @@ export function advance(state: Uint8Array, action: Action) {
   const next = state.slice();
   for (const move of action.moves) next[move.region] = move.edges.get(state[move.region])!.to;
   if(action.rotations) for(const r of action.rotations) next[r.index]=observe(r,state[r.index],next,matches);
+  if(action.counters) for(const c of action.counters) next[c.index]=countAfter(c,state[c.index]);
   return next;
 }
 
 export function participants(a:Action) {
-  return a.rotations ? [...a.moves.map(m=>m.region),...a.rotations.map(r=>r.index)] : a.moves.map(m=>m.region);
+  const indices=a.moves.map(m=>m.region);
+  if(a.rotations) for(const r of a.rotations) indices.push(r.index);
+  if(a.counters) for(const c of a.counters) indices.push(c.index);
+  return indices;
 }
 
 /** Each occurrence gets its own finite state. A sync consumes whole exposed
@@ -88,12 +97,16 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
   const rotations=registerRotations(scopes,regions,owners,charge);
   for(const r of rotations) possible*=BigInt(regions[r.index].states.length);
 
-  function tests(path: string, clause?: Predicate[], allowRotation=false) {
+  const counters=registerCounters(scopes,regions,owners,charge);
+  for(const c of counters.values()) possible*=BigInt(c.values);
+
+  function tests(path: string, clause?: Predicate[], allowMemory=false) {
     charge(clause?.length ?? 0);
     return (clause ?? []).map((item) => {
       const key = item.path ? join(path, item.path) : path;
       const r = owners.get(key) ?? fail("There is no state machine at " + reserve(key) + ".");
-      if(r.rotation && !allowRotation) fail("Service memory can only condition a block on a controlled event.");
+      if(r.counter && !allowMemory) fail("An event counter can only condition a block on a controlled event.");
+      if(r.rotation && !allowMemory) fail("Service memory can only condition a block on a controlled event.");
       const state = r.byId.get(item.state) ?? fail(reserve(key) + " has no state called " + item.state + ".");
       return { region: r.index, state, not: !!item.not };
     });
@@ -129,6 +142,7 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
     for (const sync of p?.sync ?? []) {
       if (local.has(sync.id)) fail(s.name + " repeats the event " + sync.id + ".");
       const moves: Participant[] = [], when = tests(path, sync.when), blocks: Clause[] = [], origins: string[] = [];
+      const aliases:string[]=[];
       const participants = new Set<number>();
       let external = false;
       for (const member of sync.members) {
@@ -145,12 +159,18 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
         when.push(...action.when);
         blocks.push(...action.blocks);
         origins.push(...action.origins);
+        aliases.push(action.id,...action.members ?? []);
         exposed.delete(action.id);
       }
-      local.set(sync.id, { id: join(path, sync.id), name: sync.name, moves, when, blocks, external, origins });
+      local.set(sync.id, { id: join(path, sync.id), name: sync.name, moves, when, blocks, external, origins,
+        members:aliases });
     }
     for (const key of used) local.delete(key);
     for (const action of local.values()) exposed.set(action.id, action);
+    const counter=counters.get(path);
+    if(counter) for(const event of counter.events) {
+      if(!exposed.has(event)) fail("No observable event at "+event+".");
+    }
     for (const block of p?.blocks ?? []) {
       const id = join(path, block.event);
       const action = exposed.get(id) ?? fail("No available event at " + id + ".");
@@ -176,6 +196,12 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
   if (actions.length > 2048) fail("Check up to 2048 distinct expanded events at once.");
   if (!regions.length) return;
   const initial=Uint8Array.from(regions.map(r=>r.initial));
+  // Bind on the final atomic alphabet. Two selected child events
+  // merged by an ancestor advance their common counter only once.
+  for(const c of counters.values()) for(const a of actions) if(observes(c,a)) {
+    (a.counters??=[]).push(c);
+    charge(1);
+  }
   if(rotations.length) bindRotations(rotations,regions,rules,scopes,actions,initial,charge,matches);
   return { regions, actions, exports, rules, initial, possible: possible.toString() };
 }

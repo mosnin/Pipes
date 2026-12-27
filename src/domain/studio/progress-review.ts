@@ -1,4 +1,6 @@
 import { assemble, type Assembly } from "./assemble";
+import { addedCounters, changesToCounter } from "./counter";
+import { memoryPlan, memoryWitness } from "./memory-plan";
 import { evaluate, health } from "./evaluate";
 import { fail, type Book } from "./format";
 import { obstructs, required, retains, type Preference, type Progress, type ProgressGame } from "./progress";
@@ -126,10 +128,16 @@ export function certificate(a:Assembly,g:Exploration,p:SolvedProgress,exercise?:
   if(!!p.game.obligations!==!!contract) fail("Include the required scenarios in this proof.");
   const trial=exercise ? progressTrial(source ?? a,p,exercise) : undefined;
   const r=tracker(g,p.game.rule.id);
-  const cycle=source ? a.root.definition.protocol?.rotation?.goals : undefined;
-  if(source && (!r || !cycle || r.owner!=="")) fail("Export the proposed root cycle.");
+  const before=source?.root.definition.protocol;
+  const cycle=source && !before?.rotation ? a.root.definition.protocol?.rotation?.goals : undefined;
+  const counter=source && changesToCounter(source,a);
+  const memory=source && counter && contract ? memoryWitness(memoryPlan(g,p.game.rule.id,collectRequests(a,g,contract.ids),
+    addedCounters(source,g.network).map(c=>c.index))) : undefined;
+  if(source && !counter && !cycle) fail("Export a proposed monitor.");
+  if(cycle && (!r || r.owner!=="")) fail("Export the proposed root cycle.");
   return {
-    format:contract ? "fabric1.progress.v3" : r ? "fabric1.progress.v2" : "fabric1.progress.v1",
+    ...(counter ? {counter,memory} : {}),
+    format:counter ? "fabric1.progress.v4" : contract ? "fabric1.progress.v3" : r ? "fabric1.progress.v2" : "fabric1.progress.v1",
     ...(contract ? {contract} : {}),
     ...(cycle ? {cycle} : {}),
     ...(r && "projection" in p ? {services:serviceBounds(g,p,r)} : {}),
