@@ -1,5 +1,7 @@
 "use client";
 
+import useSWR from "swr";
+import { StressStudy, ChallengeSource } from "./stress/study";
 import { CutoffSource } from "./cutoff-source";
 
 import { testable } from "@/domain/cloud/benchmark";
@@ -24,8 +26,11 @@ import {
 } from "./ui";
 
 export function EvaluationsView() {
-  const { params, go, guest } = useCloud();
-  const id = params.get("report") ?? "";
+  const { params, go, guest, exampleStress } = useCloud();
+  const demo = guest && !!exampleStress && params.get("example") === "recovery" && !params.has("report");
+  const lab = useSWR(demo ? "guest:service-recovery" : null, async () => exampleStress!(),
+    { shouldRetryOnError: false, revalidateOnFocus: false });
+  const id = params.get("report") ?? (demo ? lab.data ?? "" : "");
   const selected = params.get("version") ?? "";
   const workspace = useRecord("overview");
   const result = useRecord("report", id);
@@ -35,6 +40,7 @@ export function EvaluationsView() {
   const tab = view === "answers" || view === "observed" || view === "schedule" ? view : "sim";
   const benchmark = params.get("benchmark");
   const data = workspace.data;
+  if (demo && !id) return <Loading error={lab.error} retry={lab.mutate} />;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
   if (benchmark) return <AnswerReport key={benchmark} id={benchmark} edit={canEdit(data.workspace.role)} />;
   if (params.get("new") === "test") {
@@ -44,6 +50,7 @@ export function EvaluationsView() {
   }
   if (id) {
     if (!result.data || !version.data) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
+    if (view === "stress") return <StressStudy key={id + params.toString()} entry={result.data} source={version.data} edit={canEdit(data.workspace.role)} />;
     return <EvaluationDetails key={id} result={result.data} version={version.data} data={data} />;
   }
   const lookup = new Map(data.versions.map((v) => [v.id, v]));
@@ -52,6 +59,7 @@ export function EvaluationsView() {
   const target = selected || data.versions[0]?.id;
   return <>
     <CloudTitle title="Evaluations" subline="Compare scheduling policies, grade answers and replay workflows.">
+      {guest && exampleStress && <Jump href="/evaluations?example=recovery&view=stress">Try a stress test</Jump>}
       <Jump href="/systems">Systems</Jump>
     </CloudTitle>
     <div className="cloud-bar">
@@ -139,11 +147,13 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   const failures = Object.entries(r.control.failures).sort((a, b) => b[1] - a[1]);
   return <>
     <CloudTitle title={plan.name} subline={"Simulation / " + short(version.id) + " / " + r.trials + " held-out cases / " + time(result.createdAt)}>
+      <Jump href={"/evaluations?report="+result.id+"&view=stress"}>Stress test</Jump>
       <Jump href="/evaluations">All reports</Jump>
       <Jump href={"/systems?version=" + version.id}>Open version</Jump>
       <a className="cloud-action" download={"fabric1-eval-" + short(result.id) + ".json"}
         href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(result, null, 2))}>Export JSON</a>
     </CloudTitle>
+    <ChallengeSource value={version.stress} />
     <UpgradeSource version={version} />
     <Measures values={[[ "Version pass rate", percent(r.control.interval.estimate), r.control.passed + " passed" ],
       [ "95% lower bound", percent(r.control.interval.lower), percent(target) + " target" ], [ "P95 duration", duration(r.control.p95Ms), "Simulated wall time" ],

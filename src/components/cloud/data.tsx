@@ -41,7 +41,7 @@ export type Operations = {
   decisionDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   voteDraft: [ { benchmark: string }, { version: VersionInfo; evaluation: ReportInfo } ];
   reprioritize: [ { version: string; snapshot: string }, { version: VersionInfo; evaluation: ReportInfo } ];
-  refine: [ { report: string }, { version: VersionInfo; evaluation: ReportInfo } ];
+  refine: [ { report: string; stress?: import("@/domain/cloud/stress/assess").Claim }, { version: VersionInfo; evaluation: ReportInfo } ];
   launch: [ { version: string; input: string }, ProjectInfo ];
   command: [ { project: string; command: Command }, Awaited<ReturnType<ReturnType<typeof projects>["execute"]>> ];
 };
@@ -52,6 +52,7 @@ export type Transport = {
   guest: boolean;
   sampleInvoices?: string;
   examplePlants?:()=>Promise<string>;
+  exampleStress?:()=>Promise<string>;
   sampleTurn?:(project:string,task:string)=>Promise<void>;
   exampleNetwork?:()=>Promise<string>;
   exampleDispatch?:()=>Promise<string>;

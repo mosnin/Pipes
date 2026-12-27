@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Operating range](operating-range.md) tests how much the service mix can shift before any required path misses its target. Inspect a nested timeline, explore a single-task intervention and carry verified assumptions into a fresh evaluation. [Try the repair desk](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=stress).
+
 [Agent permissions](agent-permissions.md) shows how to separate design, study and execution, check an MCP grant before issuing it, and compare discovery cost. [Try a grant](https://docs.admetos.si/pipes/lab#/settings?view=access) without connecting a client.
 
 [Paired review](../observed.md#rehearse-a-change-against-one-activation) checks a proposal against recent starts, exposes individual regressions and binds sign-off to the exact evidence. The [Poggle interoperability check](review/paired.json) uses its pinned evaluation engine offline.
@@ -161,6 +163,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
 | Evidence | [Activation review](https://docs.admetos.si/pipes/adoption) | `/agents?tab=loops` | Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up. |
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
+| Evidence | [Operating range](https://docs.admetos.si/pipes/operating-range) | `/evaluations?report={report}&view=stress` | Paired synthetic trials and single-case probes. The confidence bounds assume a fixed pair of schedules and independent trials within each condition. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
 | Evidence | [Review cutoffs](https://docs.admetos.si/pipes/review-cutoffs) | `/evaluations?new=test` | Only whole-number comparisons on the final, reviewed answer qualify. Unobserved rounds have bounds. A replay can suggest a draft. A person controls publication. |
@@ -199,12 +202,14 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 57,017 | 13,572 | 13,297 |
+| All 68 tools | 57,442 | 13,676 | 13,396 |
 | Worker | 5,732 | 1,383 | 1,342 |
-| Feedback | 10,517 | 2,652 | 2,580 |
-| Designer profile | 17,132 | 4,179 | 4,079 |
-| System designer grant, all profiles | 30,052 | 7,257 | 7,106 |
-| Evaluations only grant, all profiles | 988 | 234 | 228 |
+| Feedback | 10,942 | 2,756 | 2,679 |
+| Designer profile | 17,557 | 4,283 | 4,178 |
+| System designer grant, all profiles | 30,477 | 7,361 | 7,205 |
+| Report reader, get_evaluation only | 653 | 161 | 155 |
+| Three-tool study grant | 2,004 | 496 | 482 |
+| Evaluations only grant, all profiles | 1,253 | 305 | 297 |
 | States | 6,499 | 1,611 | 1,561 |
 | Studio | 11,360 | 2,812 | 2,730 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |

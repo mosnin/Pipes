@@ -2,7 +2,7 @@
 import {describe,expect,it} from "vitest";
 import {turnPlan} from "@/domain/cloud/turn-plan";
 import {type TurnTable} from "@/domain/cloud/turns";
-import {type Version} from "@/domain/cloud/records";
+import {retainedPool,type Version} from "@/domain/cloud/records";
 import {startProject} from "@/domain/cloud/runtime";
 import {type Cell} from "@/domain/cloud/reservations/local";
 import {frontier,SEARCH_LIMITS} from "@/domain/cloud/reservations/frontier";
@@ -102,6 +102,23 @@ describe("independent occurrences on a common planning clock",()=>{
     const v=await reserveVersion(parent,request);
     expect(poolCells(v.plan)[0].table.allow).toEqual([6,7,14,15]);
     expect(v.pool.calendar.orders).toBe("4");
+    const release:Version={...parent,...v};
+    const adjusted=structuredClone(release.plan);
+    adjusted.policy.parallelism=1;
+    adjusted.policy.attempts=1;
+    adjusted.tasks[0].priorityMs=123;
+    adjusted.tasks[0].durationMs+=11;
+    expect(retainedPool(release,adjusted,{})).toEqual({pool:v.pool});
+    expect(retainedPool(release,adjusted,{workflow:"another"})).toEqual({});
+    for(const edit of ["order","duty","lane","goal","dependency"]){
+      const changed=structuredClone(adjusted);
+      if(edit==="order")changed.tasks.reverse();
+      if(edit==="duty")changed.tasks[0].role="New team";
+      if(edit==="lane")changed.tasks[0].turn!.table!.allow=[7];
+      if(edit==="goal")changed.goal+=" rewritten";
+      if(edit==="dependency")changed.tasks.at(-1)!.needs=[];
+      expect(retainedPool(release,changed,{}),edit).toEqual({});
+    }
     expect(v.plan.tasks[0].turn!.table!.outcomes).toEqual(table.outcomes);
     await expect(reserveVersion(parent,{...request,input:{...request.input,capacity:99}})).rejects.toThrow(/changed/);
     await expect(reserveVersion({...parent,state:"retired"},request)).rejects.toThrow(/active/);

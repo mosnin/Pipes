@@ -17,6 +17,7 @@ import { status, type Project, type Change } from "./runtime";
 export type Version = {
   hierarchy?:Hierarchy;
   pool?:import("./reservations/draft").Reservation;
+  stress?:import("./stress/assess").StressEvidence;
   placement?: import("./placement-plan").PlacementOrigin;
   upgrade?:import("./upgrade").ChangeOrigin;
   turns?:import("./turn-plan").TurnOrigin;
@@ -42,6 +43,17 @@ export function placementSummary(origin: NonNullable<Version["placement"]>) {
   return { source, expected, price, sites, states, status, rank, kind: spec.kind };
 }
 
+/** Independent reservations describe per-turn load on a declared calendar.
+ * Scheduling policy and timing estimates may change. Sharing, membership,
+ * order, duties, turn choices and workflow pins must still match exactly.
+ * A joint agreement lives directly in the tasks and never inherits this
+ * separate independent calendar. */
+export function retainedPool(previous: Version | null, plan: Plan, pins: Version["pins"]) {
+  if (!previous?.pool || plan.tasks.some(t => t.turn?.agreement)) return {};
+  if (procedure(previous.plan) !== procedure(plan) || canonicalJson(previous.pins) !== canonicalJson(pins)) return {};
+  return {pool: previous.pool};
+}
+
 export function retainedTurns(previous:Version|null,plan:Plan) {
   return previous?.turns && procedure(previous.plan)===procedure(plan)?{turns:previous.turns}:{};
 }
@@ -53,11 +65,11 @@ export function retainedMeasurement(previous:Version|null,plan:Plan) {
 }
 
 export type Report = { id: string; version: string; createdAt: number; report: Evaluation; rev: 0 };
-export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy" | "measurementSpec" | "placement" | "pool"> & { placement?: ReturnType<typeof placementSummary>; structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
+export type VersionInfo = Omit<Version, "plan" | "study" | "hierarchy" | "measurementSpec" | "placement" | "pool" | "stress"> & { placement?: ReturnType<typeof placementSummary>; structure?: ReturnType<typeof shape>; testable?: boolean; name: string; goal: string; count: number; policy: Plan["policy"] };
 export type ReportInfo = Omit<Report, "report"> & { heldPaths?: number; trials: number; passed: number; lower: number; regressions: number; verdict: string; costMicros: number };
 
 export function versionInfo(v: Version): VersionInfo {
-  const { plan, study: _screening, hierarchy, measurementSpec:_spec, pool:_pool, placement, ...fields } = v;
+  const { plan, study: _screening, hierarchy, measurementSpec:_spec, pool:_pool, stress:_stress, placement, ...fields } = v;
   return { ...fields, ...(placement ? { placement: placementSummary(placement) } : {}), ...(hierarchy ? {structure:shape(hierarchy)}:{}), testable: testable(plan), name: plan.name, goal: plan.goal, count: plan.tasks.length, policy: plan.policy };
 }
 export function reportInfo(r: Report): ReportInfo {

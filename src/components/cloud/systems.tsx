@@ -25,6 +25,7 @@ import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, Filter, InputGroup, Jump, Loading, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
 import { TestAccess } from "./test-access";
+import { ChallengeSource } from "./stress/study";
 import { ReplaySource } from "./schedule-replay";
 import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
@@ -131,7 +132,7 @@ export function EvaluateForm({ version }: { version: string }) {
 function SystemVersion({ value, data }: { value: Version; data: Overview }) {
   const { params, go, guest, dispatchInput } = useCloud();
   const { submit, busy, error } = useAction();
-  const [task, choose] = useState("");
+  const [task, choose] = useState(() => value.plan.tasks.some(t => t.id === params.get("task")) ? params.get("task")! : "");
   const [retiring, setRetiring] = useState(false);
   const [planning,showPool]=useState(params.get("view")==="pool" && value.plan.tasks.some(t=>t.turn?.table));
   const original=planning&&!value.pool&&!value.plan.tasks.some(t=>t.turn?.agreement);
@@ -182,6 +183,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             {edit && value.state === "published" && <Jump href={"/evaluations?new=test&candidate=" + id}>Compare fresh cases</Jump>}
           </div>
         </div>}
+        <ChallengeSource value={value.stress} />
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}

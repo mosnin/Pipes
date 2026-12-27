@@ -8,6 +8,7 @@ The [client kit](../integrations/fabric1/README.md) supports direct MCP and the 
 | --- | --- |
 | Discover | `get_product_map`, `get_skill`, `list_skills` |
 | Inspect and build | `list_systems`, `get_system`, `design_system`, `draft_system` |
+| [Stress test a schedule](product/operating-range.md) | `get_evaluation` with `stress` for a path, range or single failure. Send its proposal unchanged to `refine_system` only with permission to draft. |
 | Compare policies | `evaluate_system`, `get_evaluation`, `refine_system` |
 | Dispatch | `list_projects`, `launch_project`, `project_queue`, `get_project`, `work_project` |
 | Test answers | `register_benchmark`, `launch_trials`, `get_benchmark` |

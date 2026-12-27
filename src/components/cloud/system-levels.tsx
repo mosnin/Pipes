@@ -108,7 +108,7 @@ function Dependencies({view,jump,matrix}:{view:View;jump:(key:string)=>void;matr
 
 type Props=Look & {matrix:boolean;pick:(id:string)=>void;selected?:string;states?:Record<string,string>};
 export function SystemLevels({plan,hierarchy,project,matrix,pick,selected,states}:Props) {
-  const [path,visit]=useState("");
+  const [path,visit]=useState(() => selected ? instanceOf(hierarchy,selected)?.path ?? "" : "");
   const view=useMemo(()=>outline(plan,hierarchy,path,project),[plan,hierarchy,path,project]);
   const {scope}=view;
   const focused=selected && instanceOf(hierarchy,selected);

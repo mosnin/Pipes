@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Stress test a nested service](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=stress) · [Operating range, replay and fresh confirmation](docs/product/operating-range.md)
+
 [Plan agent permissions](https://docs.admetos.si/pipes/lab#/settings?view=access) · [Run an evaluation with two tools](docs/product/agent-permissions.md)
 
 [Compare five nested designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience) · [Search, replay and Lean verification](docs/product/resilience.md)

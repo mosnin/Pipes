@@ -102,6 +102,11 @@ function Workspace({ skills, directory, catalog }: { skills: Skills; directory: 
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
     },
     get sampleReplay() { return sample().sampleReplay; },
+    exampleStress:async()=>{
+      const id=sample().exampleStress();
+      await mutate((key)=>typeof key==="string"&&key.startsWith("guest:/api/cloud"));
+      return id;
+    },
     examplePlants:async()=>{
       const id=await sample().examplePlants();
       await mutate((key)=>typeof key==="string"&&key.startsWith("guest:/api/cloud"));

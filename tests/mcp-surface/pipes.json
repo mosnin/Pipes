@@ -411,6 +411,11 @@
     },
     {
       "arguments": [],
+      "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
+      "name": "stress-test-a-policy"
+    },
+    {
+      "arguments": [],
       "description": "Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.",
       "name": "test-schedules"
     },
@@ -1574,6 +1579,14 @@
           "report": {
             "pattern": "^[a-z]+_[0-9a-f]{32}$",
             "type": "string"
+          },
+          "stress": {
+            "additionalProperties": {},
+            "description": "{mix?,shift?,show?:paths|region} or {path,incident?,offset?}. Normal/slow/outage % default 70/20/10, shift 15. Incident selects a condition. Offset 0 adds trace.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -2634,6 +2647,14 @@
           "snapshot": {
             "pattern": "^[0-9a-f]{64}$",
             "type": "string"
+          },
+          "stress": {
+            "additionalProperties": {},
+            "description": "Use the proposal from get_evaluation stress with report.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "version": {
             "pattern": "^bp_[0-9a-f]{32}$",

@@ -4,6 +4,10 @@
 
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
 
+## Inspect a scheduling decision
+
+Use [Stress test a policy](https://docs.admetos.si/pipes/operating-range) on an existing report with only `get_evaluation` and `systems:read`. Pass `{"report":"<id>","stress":{"mix":[70,20,10],"shift":15}}` with the authorized percentages. Request one path and incident for a trace. Keep the original limits and require independent confirmation and human approval. The named designer grant can add `evaluate_system` and `refine_system`.
+
 ## Evaluate with two tools
 
 Use [Agent permissions](https://docs.admetos.si/pipes/agent-permissions) for a direct MCP grant. In Settings → API tokens, choose **System designer → Evaluations only**. Use the installed `evaluate-without-launch` skill. Set `FABRIC_PROFILE=full` and supply the direct endpoint and token through the client environment. `node client.mjs doctor` should find two tools and one write. Other names in the catalog are intentionally unavailable. The default Guide profile lists neither tool. A profile changes discovery. A named server grant enforces the restriction across all profiles. Its scope is the workspace. Keep organization mandates separate.

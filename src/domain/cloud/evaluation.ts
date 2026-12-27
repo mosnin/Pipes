@@ -2,9 +2,9 @@ import { gate, pathsOf } from "./paths";
 import { pairedDifference, seededUniform, wilson } from "@/domain/evals/estimators";
 import { failureLimit, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
 
-type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
-type Trial = Scenario & { path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
-type Settings = Pick<Policy, "parallelism" | "attempts">;
+export type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
+export type Trial = Scenario & { path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
+export type Settings = Pick<Policy, "parallelism" | "attempts">;
 
 /** A task and attempt see identical environment draws in both policies, irrespective of queue order. */
 function scenario(seed: number): Scenario {
@@ -12,7 +12,15 @@ function scenario(seed: number): Scenario {
   return { seed, profile: u < 0.1 ? "outage" : u < 0.3 ? "slow" : "normal" };
 }
 
-function simulator(plan: Plan, paths = pathsOf(plan)) {
+/** Optional instrumentation is kept outside trial results, so a replay
+ * observes the same queue and random draws as the original simulation. */
+export type ScheduleObserver = {
+  ready:(task:string,at:number)=>void;
+  start:(task:string,attempt:number,at:number,until:number)=>void;
+  end:(task:string,how:"done"|"retry"|"failed"|"vote"|"deadline")=>void;
+  refused:(task:string,attempt:number,at:number)=>void;
+};
+export function simulator(plan: Plan, paths = pathsOf(plan), watch?:ScheduleObserver) {
   const choices = paths.map((p) => new Map(p.decisions.map((d) => [d.task, d.route])));
   const children = dependents(plan);
   const priorities = rankTasks(plan);
@@ -42,32 +50,48 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
         if (local(task)) {
           // Rules and merges resolve in this transaction. Path selection forces
           // each possible outcome. Answer tests evaluate the actual input contract.
+          watch?.start(task.id,0,elapsedMs,elapsedMs);
           active.push({ task, end: elapsedMs, failed: false });
           continue;
         }
         const i = index.get(task.id)!;
         const attempt = ++tries[i];
-        if (costMicros + task.costMicros > policy.budgetMicros) return result("budget", task.id);
+        if (costMicros + task.costMicros > policy.budgetMicros) {
+          watch?.refused(task.id,attempt,elapsedMs);
+          return result("budget", task.id);
+        }
         costMicros += task.costMicros;
         attempts++;
         const draw = seededUniform(input.seed ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(attempt, 0x85ebca6b));
         const failure = task.failureRate * (input.profile === "outage" ? 2.5 : 1);
         const duration = Math.ceil(task.durationMs * (0.75 + draw() * 0.5) * (input.profile === "slow" ? 2 : 1));
+        watch?.start(task.id,attempt,elapsedMs,elapsedMs+duration);
         active.push({ task, end: elapsedMs + duration, failed: draw() < failure });
       }
       active.sort((a, b) => b.end - a.end);
       const next = active.pop()!;
       elapsedMs = Math.min(next.end, policy.deadlineMs);
-      if (next.end > policy.deadlineMs) return result("deadline", next.task.id);
+      if (next.end > policy.deadlineMs) {
+        watch?.end(next.task.id,"deadline");
+        return result("deadline", next.task.id);
+      }
       const pos = index.get(next.task.id)!;
       if (next.failed) {
-        if (tries[pos] - samples[pos] >= failureLimit(next.task, policy)) return result("failure", next.task.id);
+        if (tries[pos] - samples[pos] >= failureLimit(next.task, policy)) {
+          watch?.end(next.task.id,"failed");
+          return result("failure", next.task.id);
+        }
+        watch?.end(next.task.id,"retry");
+        watch?.ready(next.task.id,elapsedMs);
         ready.push(next.task);
       } else if (next.task.voteLimit && ++samples[pos] < next.task.voteLimit) {
+        watch?.end(next.task.id,"vote");
+        watch?.ready(next.task.id,elapsedMs);
         // Charge the full panel on every path. This tests execution headroom,
         // not the likelihood that the answers agree or that the choice is correct.
         ready.push(next.task);
       } else if (routed) {
+        watch?.end(next.task.id,"done");
         work[next.task.id] = { phase: "done", route: choices[path].get(next.task.id) };
         // Resolve decisions at completion time, with the same barriers and merge rules as dispatch.
         const updates = [next.task.id];
@@ -77,10 +101,17 @@ function simulator(plan: Plan, paths = pathsOf(plan)) {
           if (state === "pending") continue;
           work[child.id].phase = state === "skipped" ? state : "queued";
           if (state === "skipped") updates.push(child.id);
-          else ready.push(child);
+          else {
+            watch?.ready(child.id,elapsedMs);
+            ready.push(child);
+          }
         }
       } else {
-        for (const child of children.get(next.task.id)!) if (--pending[index.get(child.id)!] === 0) ready.push(child);
+        watch?.end(next.task.id,"done");
+        for (const child of children.get(next.task.id)!) if (--pending[index.get(child.id)!] === 0) {
+          watch?.ready(child.id,elapsedMs);
+          ready.push(child);
+        }
       }
       ready.sort(order);
     }

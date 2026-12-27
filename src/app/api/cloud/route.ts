@@ -1,5 +1,6 @@
 import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { z } from "zod";
+import { claimSchema } from "@/domain/cloud/stress/schema";
 import { benchmarks } from "@/domain/cloud/benchmarks";
 import { saveChangeSchema } from "@/domain/cloud/upgrade";
 import { catalog } from "@/domain/cloud/catalog";
@@ -29,7 +30,7 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("evaluate"), version: identifier, options: z.unknown().optional() }),
   z.strictObject({ action: z.literal("reprioritize"), version: identifier, snapshot: z.string().regex(/^[0-9a-f]{64}$/) }),
   z.strictObject({ action: z.enum(["voteDraft", "decisionDraft"]), benchmark: identifier }),
-  z.strictObject({ action: z.literal("refine"), report: identifier }),
+  z.strictObject({ action: z.literal("refine"), report: identifier, stress:claimSchema.optional() }),
   z.strictObject({ action: z.literal("review"), version: identifier, decision: z.enum(["publish", "retire", "test"]), report: identifier.optional(),
     testing: z.strictObject({ revision: z.number().int().nonnegative(), projects: z.number().int().min(1).max(120) }).optional() }),
   z.strictObject({ action: z.literal("launch"), version: identifier, input: z.string().default(""), key }),
@@ -114,7 +115,7 @@ async function writeOperation(request: Request) {
       case "reprioritize": return done(await versions.reprioritize(ctx, body.version, body.snapshot));
       case "decisionDraft":
       case "voteDraft": return done(await tests.proposeDecision(ctx, body.benchmark));
-      case "refine": return done(await versions.refine(ctx, body.report));
+      case "refine": return done(await versions.refine(ctx, body.report, body.stress));
       case "review": return done(await versions.review(ctx, body.version, body.decision, body.report, body.testing));
       case "launch": return done(await jobs.start(ctx, body.version, body.input, body.key));
       case "command": return done(await jobs.execute(ctx, body.project, body.command, body.key));

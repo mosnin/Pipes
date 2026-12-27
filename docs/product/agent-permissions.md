@@ -44,8 +44,12 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 30,052 | 7,257 | 7,106 |
+| System designer, all | 32 | 32 | 30,477 | 7,361 | 7,205 |
 | System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
-| Evaluations only, all | 2 | 2 | 988 | 234 | 228 |
+| Stress test reader, all | 1 | 1 | 653 | 161 | 155 |
+| Stress test designer, all | 3 | 3 | 2,004 | 496 | 482 |
+| Evaluations only, all | 2 | 2 | 1,253 | 305 | 297 |
+
+A [stress test](operating-range.md) reader uses only `get_evaluation` on an existing report. An evaluator adds `evaluate_system`. A designer may also use `refine_system` to submit a checked proposal. The two added methods require design access.
 
 Product Pro's synthetic selection exercise separated eight decisions, each under nine conditions. We walked through the differences between hidden and denied, human and agent, REST and MCP, lease and active grant, explicit and implied rights, listed and allowed counts, empty and removed restrictions, and workflow and workspace scope. The independent checks are in `tests/unit/access-plan.test.ts`, `cloud-convex.test.ts`, `cloud-mcp.test.ts` and the two Playwright specifications `access-plan` and `limited-grant`. Only the disposable signed-in tests issue a token. They verify the exported byte count against the actual response, close the secret before capture, and revoke the token.

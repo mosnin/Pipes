@@ -19,6 +19,7 @@ import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
 import { dispatchNetwork, dispatchReply, sampleShipment, shipmentCases } from "./dispatch-example";
 import { researchNetwork } from "./research";
+import { recoveryNetwork } from "./operating-mix";
 import { pageChange, planChange, saveChangeSchema, verifyChange } from "@/domain/cloud/upgrade";
 import { usagePage, mounts } from "@/domain/cloud/mounts";
 import { feedbackSources, readRefinement, refineSystems } from "@/domain/cloud/feedback";
@@ -26,7 +27,7 @@ import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
-import { projectInfo, versionInfo, reportInfo, response, retainedTurns, retainedMeasurement, retainedPlacement, placementSummary, type Report, type Version } from "@/domain/cloud/records";
+import { projectInfo, versionInfo, reportInfo, response, retainedPool, retainedTurns, retainedMeasurement, retainedPlacement, placementSummary, type Report, type Version } from "@/domain/cloud/records";
 import { advanceClock, attachedRun, commandSchema, finalize, finishChild, startProject, transition,
   type Change, type Project, type Identity } from "@/domain/cloud/runtime";
 import { sampleSystemId } from "@/lib/convex/mockData";
@@ -88,7 +89,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (task.workflowId && task.workflowId !== sampleSystemId) throw new Error("Select the workflow in this workspace.");
       if (task.workflowId) pins[task.workflowId] = inherited?.[task.workflowId] ?? workflow.pin();
     }
-    const v: Version = { ...retainedTurns(parent?version(parent):null,plan),...retainedPlacement(parent?version(parent):null,plan), ...retainedMeasurement(parent?version(parent):null,plan),plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
+    const base = parent ? version(parent) : null;
+    const v: Version = { ...retainedPool(base,plan,pins), ...retainedTurns(base,plan), ...retainedPlacement(base,plan),
+      ...retainedMeasurement(base,plan), plan, parent, pins, rev: 0, id: uid("bp"), state: "draft", createdAt: Date.now(), createdBy: person.id };
     versions.set(v.id, v);
     return v;
   }
@@ -404,6 +407,21 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       return version(v.id);
     }).then(v=>{plantVersions.add(v.id);return plantId=v.id;}).finally(()=>{pending=undefined;});
   }
+  let recovery:string|undefined;
+  function exampleStress(){
+    if(recovery)return recovery;
+    const network=recoveryNetwork((plan,origin,root)=>{
+      const v=draft(plan);
+      if(origin)Object.assign(v,origin);
+      if(!root){
+        const grade=test(v.id,{trials:256,rounds:1,seed:73231});
+        review(v.id,"publish",grade.id);
+      }
+      return version(v.id);
+    });
+    recovery=test(network.id,{trials:256,rounds:8,seed:73231}).id;
+    return recovery;
+  }
   let network:string|undefined;
   function exampleNetwork() {
     if(network && version(network).state==="published") return network;
@@ -617,9 +635,12 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         if (entry.report.verdict !== "review") throw new Error("No qualifying policy was found.");
         const { selected, seed, trials, objective } = entry.report;
         const previous=version(entry.version);
+        const stress=body.stress===undefined?undefined:
+          await (await import("@/domain/cloud/stress/server")).verifyStress(previous,entry,body.stress);
         const plan = previous.plan;
         const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version,previous.pins);
         next.sources=previous.sources;
+        if(stress)next.stress=stress;
         if (previous.reviewing) next.reviewing=previous.reviewing;
         next.hierarchy=previous.hierarchy;
         const grade = test(next.id, { seed: (seed + 0x9e3779b9) >>> 0, trials, objective, rounds: 1 });
@@ -631,7 +652,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { retainedTurns } from "./records";
+import { retainedPool, retainedTurns } from "./records";
 import { checkSharedText } from "./shared-text";
 import { assertCan, type Permission } from "@/domain/permissions";
 import { findStartNode, RunError } from "@/domain/runs/engine";
@@ -138,7 +138,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; pool?:Version["pool"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
+    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; stress?:Version["stress"]; placement?: Version["placement"]; pool?:Version["pool"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
     authorize(ctx, "workflows.edit", "systems:design");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -168,7 +168,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.pool?{pool:origin.pool}:{}),...(origin?.turns?{turns:origin.turns}:retainedTurns(previous,plan)),
+    const provenance = { ...(origin?.stress ? {stress:origin.stress} : {}), ...(origin?.pool ? {pool:origin.pool} : retainedPool(previous, plan, pins)),...(origin?.turns?{turns:origin.turns}:retainedTurns(previous,plan)),
       ...(origin?.placement ? { placement: origin.placement } : retainedPlacement(previous,plan)), ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.cutoff ? { cutoff: origin.cutoff } : {}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
@@ -261,13 +261,15 @@ export function catalog({ repos, runs, now }: Runtime) {
     return { version: versionInfo(next), evaluation: reportInfo(confirmation) };
   }
 
-  async function refine(ctx: AppContext, evaluationId: string) {
+  async function refine(ctx: AppContext, evaluationId: string, claim?: unknown) {
     authorize(ctx, "workflows.edit", "systems:design");
     const run = await report(ctx, evaluationId);
     const original = await version(ctx, run.version);
     if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
+    const stress = claim===undefined ? undefined :
+      await (await import("./stress/server")).verifyStress(original,run,claim);
     const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
-    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources, hierarchy:original.hierarchy, reviewing: original.reviewing });
+    const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources, hierarchy:original.hierarchy, reviewing: original.reviewing, stress });
     if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
     const confirmation = await evaluateVersion(ctx, candidate.id, {
       seed: (run.report.seed + 0x9e3779b9) >>> 0, trials: run.report.trials, rounds: 1, objective: run.report.objective

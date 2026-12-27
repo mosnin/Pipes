@@ -347,8 +347,16 @@ export const platform: Capability[] = [
     group: "Evidence", id: "simulations", title: "Scheduling simulations", guide: "evaluate",
     description: "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
     boundary: "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality.",
-    routes: [["Evaluations", "/evaluations"]], sample: "/evaluations", next: ["answers", "outcomes", "systems"],
+    routes: [["Evaluations", "/evaluations"]], sample: "/evaluations", next: ["operating-range", "answers", "outcomes", "systems"],
     tools: ["evaluate_system", "get_evaluation", "refine_system"], skills: ["evaluate-a-system"]
+  },
+  {
+    group: "Evidence", id: "operating-range", title: "Operating range", guide: "operating-range",
+    description: "Vary the service mix on every path, locate a missed deadline in a nested component and retest a scheduling proposal under the reviewed limits.",
+    boundary: "Paired synthetic trials and single-case probes. The confidence bounds assume a fixed pair of schedules and independent trials within each condition.",
+    routes: [["Scheduling reports", "/evaluations"], ["Stress test", "/evaluations?report={report}&view=stress"]],
+    sample: "/evaluations?example=recovery&view=stress", next: ["simulations", "limits", "replay", "systems", "grants"],
+    tools: ["evaluate_system", "get_evaluation", "refine_system"], skills: ["stress-test-a-policy"]
   },
   {
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",

@@ -1751,6 +1751,15 @@ it("reserves a shared pool through MCP, preserves outside inputs and enforces th
   expect(original.plan.tasks[0].turn!.table?.allow).toBeUndefined();
   expect(next.plan.tasks[0].turn!.table?.allow).toEqual([6,7,14,15]);
   expect((await rpc(token,"get_system",{version:draft.version,pool:{show:"reserved"}})).expected).toBe(proposal.pool.expected);
+  // A scheduling-only change must retain the independent calendar and the
+  // original allowed orders. The version remains distinct and unevaluated.
+  const tuned=await versions.draft(ctx,{parent:draft.version,plan:{...next.plan,policy:{
+    ...next.plan.policy,parallelism:next.plan.policy.parallelism===1?2:1}}});
+  expect(tuned.id).not.toBe(draft.version);
+  expect(tuned.state).toBe("draft");
+  expect(tuned.evaluationId).toBeUndefined();
+  expect(await rpc(token,"get_system",{version:tuned.id,pool:{show:"reserved"}}))
+    .toMatchObject({parent:version,expected:proposal.pool.expected,orders:"24",peak:6});
   await publish(draft.version);
   const {id:project}=await rpc(token,"launch_project",{version:draft.version,input:"",key:"pair"});
   await rpc(worker,"get_project",{project,pool:"slots"},true);
@@ -1954,3 +1963,59 @@ it("compiles a dispatch policy from a reviewed schedule family with explicit con
   expect(trace).toMatchObject({series:{end:1},exercise:{ok:true,fired:47,missed:[]}});
   expect((await rpc(token,"list_projects",{})).items).toEqual([]);
 },90000);
+
+it("rechecks a nested scheduling claim at the tool boundary and keeps publication with the reviewer",async()=>{
+  const {ctx,services,repos}=await setup();
+  const {createSample}=await import("@/app/preview/sample");
+  type V=import("@/domain/cloud/records").Version;
+  const sample=createSample();
+  const entry=await sample.read("?report="+sample.exampleStress()) as {version:string};
+  const versions=catalog({repos,runs:createRunService(repos),now:Date.now});
+  // Materialize the example with real workspace versions and release checks.
+  async function materialize(previous:string,root=false):Promise<V>{
+    const original=await sample.read("?version="+previous) as V;
+    const {plan:{name,goal,policy},hierarchy}=original;
+    const wiring=hierarchy?.wiring;
+    const parts=[];
+    if(wiring)for(const p of wiring.parts)parts.push({...p,version:(await materialize(p.version)).id});
+    const v=wiring?await versions.combine(ctx,{name,goal,policy,wiring:{...wiring,parts}}):
+      await versions.draft(ctx,{plan:original.plan});
+    if(!root){
+      const evidence=await versions.evaluateVersion(ctx,v.id,{trials:256,rounds:1,seed:73231});
+      await versions.review(ctx,v.id,"publish",evidence.id);
+    }
+    return v;
+  }
+  const source=await materialize(entry.version,true);
+  const caps=["systems:read","systems:design"] as const;
+  const scorer=(await services.protocol.createToken(ctx,{name:"Evaluate",capabilities:[...caps],mcpTools:["evaluate_system","get_evaluation"]})).secret;
+  const constructor=await services.protocol.createToken(ctx,{name:"Draft",capabilities:[...caps],mcpTools:["get_system","refine_system"]});
+  const read=(await services.protocol.createToken(ctx,{name:"Inspect",capabilities:["systems:read"],mcpTools:["get_evaluation"]})).secret;
+  const {id:report}=await rpc(scorer,"evaluate_system",{version:source.id,seed:73231,trials:256,rounds:8});
+  const query=(stress:object)=>rpc(read,"get_evaluation",{report,stress});
+  const uncertain=await query({});
+  expect(uncertain).toMatchObject({verdict:"uncertain",paths:2,proposed:{path:2,shiftLimit:10}});
+  expect(uncertain.proposal).toBeUndefined();
+  const blocked={report,stress:{mix:uncertain.mix,shift:uncertain.shift,expected:uncertain.expected}};
+  await rpc(constructor.secret,"refine_system",blocked,true);
+  expect(await query({path:2,incident:"slow",offset:0})).toMatchObject({trace:expect.any(Array),
+    result:{reason:"deadline"},probes:{examples:expect.arrayContaining([expect.objectContaining({instance:"desk.repair"})])}});
+  await rpc(scorer,"get_evaluation",{report,stress:{},full:true},true);
+  await rpc(scorer,"get_evaluation",{report,stress:{show:"paths",path:1}},true);
+  const range=await query({shift:10});
+  expect(range).toMatchObject({verdict:"review",proposal:{report,stress:{shift:10,expected:range.expected}}});
+  await rpc(scorer,"refine_system",range.proposal,true);
+  await rpc(read,"refine_system",range.proposal,true);
+  await rpc(constructor.secret,"refine_system",{...range.proposal,stress:{...range.proposal.stress,shift:0}},true);
+  const draft=await rpc(constructor.secret,"refine_system",range.proposal);
+  expect(draft.state).toBe("draft");
+  expect((await rpc(constructor.secret,"refine_system",range.proposal)).version).toBe(draft.version);
+  expect(await rpc(constructor.secret,"get_system",{version:draft.version})).toMatchObject({
+    parent:source.id,stress:{expected:range.expected,report,proposed:{path:2}}});
+  const result=await versions.version(ctx,draft.version);
+  expect(result.hierarchy).toEqual(source.hierarchy);
+  expect(result.sources).toEqual(source.sources);
+  expect((await versions.report(ctx,draft.evaluation.id)).report.seed).toBe((73231+0x9e3779b9)>>>0);
+  await expect(versions.review({...ctx,actorType:"agent",actorId:constructor.id,capabilities:[...caps]},draft.version,"publish",draft.evaluation.id)).rejects.toThrow();
+  expect((await versions.version(ctx,draft.version)).state).toBe("draft");
+},60000);

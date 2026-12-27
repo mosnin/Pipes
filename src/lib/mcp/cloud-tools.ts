@@ -163,7 +163,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.placement ? { placement: { source: v.placement.source, expected: v.placement.expected, status: v.placement.status,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, ...(v.stress?{stress:v.stress}:{}), pins: v.pins, sources: v.sources, ...(v.placement ? { placement: { source: v.placement.source, expected: v.placement.expected, status: v.placement.status,
           price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.turns?{turns:v.turns}:{}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, cutoff: v.cutoff, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(v.hierarchy?.feedback ? {feedback:v.hierarchy.feedback, output:feedbackExit(v.hierarchy.feedback)} : {}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
@@ -263,8 +263,15 @@ export const CLOUD_TOOLS: McpTool[] = [
       objective: z.enum(objectives).optional(), rounds: z.number().int().min(1).max(16).optional() },
     async ({ version, ...options }, { ctx, versions }) => scorecard(await versions.evaluateVersion(ctx, version, options))),
   tool("get_evaluation", "Read an evaluation", "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
-    "systems:read", { report: id, full: z.boolean().optional() }, async ({ report, full }, { ctx, versions }) => {
+    "systems:read", { report: id, full: z.boolean().optional(),
+      stress: z.record(z.string(),z.unknown()).optional().describe("{mix?,shift?,show?:paths|region} or {path,incident?,offset?}. Normal/slow/outage % default 70/20/10, shift 15. Incident selects a condition. Offset 0 adds trace.") },
+    async ({ report, full, stress }, { ctx, versions }) => {
       const result = await versions.report(ctx, report);
+      if(stress!==undefined){
+        if(full)invalid("Choose paired evidence or a stress test.");
+        const source=await versions.version(ctx,result.version);
+        return (await import("@/domain/cloud/stress/server")).inspectStress(source,result,stress);
+      }
       return full ? result : scorecard(result);
     }),
   tool("measure_system", "Measure observed outcomes", "Outcomes on 150 closed projects. Choose replay for schedules, shadow for 10 parent decisions, or capacity for a fleet forecast. Use systems:read and runs:read. No dispatch.",
@@ -319,13 +326,15 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { ...summary, ...(compact ? { cutoffs: compact } : {}), next: trials.find((t) => !t.project)?.slot ?? null };
     }),
   tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
-    "systems:design", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
-    async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
+    "systems:design", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional(),
+      stress: z.record(z.string(),z.unknown()).optional().describe("Use the proposal from get_evaluation stress with report.") },
+    async ({ report, version, snapshot, benchmark, stress }, { ctx, versions, tests }) => {
+      if(stress!==undefined && !report)invalid("Stress checks require a report.");
       if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {
         invalid("Send a benchmark, a report or a version and snapshot together.");
       }
       const result = benchmark ? await tests.proposeDecision(ctx, benchmark) :
-        report ? await versions.refine(ctx, report) : await versions.reprioritize(ctx, version!, snapshot!);
+        report ? await versions.refine(ctx, report,stress) : await versions.reprioritize(ctx, version!, snapshot!);
       return { version: result.version.id, state: result.version.state, evaluation: result.evaluation };
     }),
   tool("list_projects", "List projects", "Recent projects with counts. Use project_queue to dispatch work.",
