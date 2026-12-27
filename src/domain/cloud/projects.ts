@@ -197,6 +197,7 @@ export function projects(runtime: Runtime) {
       const allowed = ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read");
       return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}),
         ...(version.placement && allowed ? { placement: placementSummary(version.placement) } : {}),
+        ...(version.pool && allowed ? { pool:version.pool } : {}),
         ...(version.turns && allowed ? { turns:version.turns } : {}),
         ...(version.measuring && allowed ? { measuring:version.measuring } : {}),
         ...(version.reviewing && allowed ? { reviewing:version.reviewing } : {}), events };

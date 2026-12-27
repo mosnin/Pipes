@@ -258,7 +258,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
         {data.turns && <TurnSource origin={data.turns}/>}
         {data.measuring && <MeasurementSource origin={data.measuring} plan={plan} project={project}/>}
         {data.reviewing && <ReviewSource origin={data.reviewing} />}
-        <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
+        <PlanGraph pool={data.pool} hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
           <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>
             <tbody>{events.flatMap((event) => event.changes.map((c, i) => <tr key={event.rev + "-" + i}>

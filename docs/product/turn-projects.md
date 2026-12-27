@@ -41,6 +41,8 @@ The cell uses one typed task per slot, one human decision and one automatic tran
 - A turn starts at the model start plus its zero-based position times the cadence. A batch can have a lead time and multiple timed commands. This is a model slot. A lease and the project deadline use wall time.
 - Turns and batches start at one. Stream lanes and order indices start at zero. Remove any fixed prefix and read the remaining lane numbers as digits, earliest choice least significant, in base equal to the number of lanes. For ABBB, 0 + 2 + 4 + 8 gives 14.
 
+For a shared resource, [compare calendars](shared-pools.md) before publication. Start from a parent with all intended copies mounted. Each copy can have its own demand, start window and minimum flexibility. Workers receive only the choices for their current occurrence and prefix.
+
 Use two to four streams, up to twelve slots and at most 64 suffix orders per cell. There are at most six free binary turns. The compiler stores a bounded table once without creating a DAG path per order. The existing limit of 128 tasks per system still applies. A dispatch table can pass even when the full system has an unrelated state failure. Check the [nested service review](turn-policies.md) and the original physical requirements separately.
 
 ## Collect evidence

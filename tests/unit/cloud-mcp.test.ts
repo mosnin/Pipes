@@ -1552,6 +1552,73 @@ it("replays a hot press schedule at three resolutions over MCP",async()=>{
     timing:{verdicts:["pass"]},recordedConfirmation:false});
 },60000);
 
+it("reserves a shared pool through MCP, preserves outside inputs and enforces the reviewed reduction",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const versions=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const {turnPlan}=await import("@/domain/cloud/turn-plan");
+  const plan=turnPlan({slots:4,control:[2,3],fixed:[],start:0,cadence:2,unit:"s",
+    lanes:[{source:"high",batch:1},{source:"low",batch:1}],
+    outcomes:Array.from({length:16},(_,i)=>i.toString(2).padStart(4,"0").includes("00")?"fail":"pass")});
+  const child=await versions.draft(ctx,{plan});
+  async function publish(version:string){
+    const report=await rpc(token,"evaluate_system",{version,seed:11,trials:512});
+    await versions.review(ctx,version,"publish",report.id);
+  }
+  await publish(child.id);
+  const {version}=await rpc(token,"draft_system",{name:"Pair",goal:"Check each order",
+    wiring:{parts:[{id:"first",version:child.id},{id:"second",version:child.id}]}});
+  const worker=(await services.protocol.createToken(ctx,{name:"worker",capabilities:["runs:read","runs:write"]})).secret;
+  const writer=(await services.protocol.createToken(ctx,{name:"writer",capabilities:["systems:write"]})).secret;
+  const read=(pool:object,more:object={},bad=false)=>rpc(token,"get_system",{version,pool,...more},bad);
+  const a=await read({},{limit:1}),b=await read({},{offset:1});
+  expect(a).toMatchObject({total:2,next:1,items:[{path:"first",control:[2,3]}]});
+  expect(b.items).toHaveLength(1);
+  const cells=[a.items[0],b.items[0]].map((m,i)=>({...m.example,first:i+1,last:i+1,amounts:[4,2]}));
+  const input={capacity:6,unit:"seats",cells};
+  const result=await read({input});
+  expect(result).toMatchObject({status:"fits",minimum:6,preferred:1,before:{peak:8,end:5,orders:"36"},
+    items:[{point:0,fits:false},{point:1,fits:true,orders:"24"}]});
+  await read({input},{full:true},true);
+  await read({input,show:"draft",point:0},{},true);
+  await read({input,show:"draft",original:true},{},true);
+  expect(await read({input,show:"witness",original:true})).toMatchObject({slot:2,load:8,items:[{amount:4},{amount:4}]});
+  expect(await read({input,show:"pro"})).toMatchObject({schema:"systems.composition.v1",limits:{slot_2:6}});
+  const {proposal}=await read({input,show:"draft"});
+  await rpc(worker,"draft_system",proposal,true);
+  await rpc(token,"draft_system",{...proposal,name:"Other"},true);
+  await rpc(token,"draft_system",{pool:{...proposal.pool,input:{...input,capacity:7}}},true);
+  const draft=await rpc(writer,"draft_system",proposal);
+  expect(draft).toMatchObject({orders:"24",peak:6,parent:version,state:"draft"});
+  expect((await rpc(token,"draft_system",proposal)).version).toEqual(draft.version);
+  const next=await versions.version(ctx,draft.version);
+  expect(next.hierarchy!.frames.map(f=>f.adapted)).toEqual([true,undefined]);
+  expect(next.hierarchy!.wiring).toBeUndefined();
+  const original=await versions.version(ctx,version);
+  expect(original.plan.tasks[0].turn!.table?.allow).toBeUndefined();
+  expect(next.plan.tasks[0].turn!.table?.allow).toEqual([6,7,14,15]);
+  expect((await rpc(token,"get_system",{version:draft.version,pool:{show:"reserved"}})).expected).toBe(proposal.pool.expected);
+  await publish(draft.version);
+  const {id:project}=await rpc(token,"launch_project",{version:draft.version,input:"",key:"pair"});
+  await rpc(worker,"get_project",{project,pool:"slots"},true);
+  const slots=()=>rpc(token,"get_project",{project,pool:"slots",limit:2});
+  expect(await slots()).toMatchObject({remaining:"24",reported:0,reserved:6,possiblePeak:6,next:2});
+  const act=(who:string,args:object,bad=false)=>rpc(who,"work_project",{project,...args},bad);
+  const claim=(who:string,role:string,key:string)=>act(who,{op:"claim",turn:true,role,key});
+  const {work}=await claim(worker,"Intake","intake");
+  expect(work.turn.choices).toHaveLength(2);
+  await act(worker,{key:"outside",op:"report",taskId:work.taskId,attempt:1,success:true,costMicros:1,
+    result:JSON.stringify({ticket:work.turn.ticket,evidence:"stream",lane:1})});
+  const {work:dispatch}=await claim(token,"Dispatcher","dispatch");
+  expect(dispatch.turn).toMatchObject({prefix:"B",choices:[{lane:1}]});
+  const report=(lane:number)=>act(token,{key:"response",op:"report",taskId:dispatch.taskId,attempt:1,success:true,costMicros:1,
+    result:JSON.stringify({ticket:dispatch.turn.ticket,evidence:"choice",lane})},lane===0);
+  await report(0);
+  expect(await slots()).toMatchObject({reported:1,remaining:"12"});
+  await report(1);
+  expect(await slots()).toMatchObject({reported:2,remaining:"12",items:[{recorded:2,possible:2},{recorded:2,possible:6}]});
+  expect((await rpc(token,"get_project",{project,pool:"cells"})).items[0].observed).toEqual([2,2,null,null]);
+},60_000);
+
 it("runs dispatch turns through separate MCP identities and releases only a reviewed transcript",async()=>{
   const {ctx,repos,token,services}=await setup();
   const runtime={repos,runs:createRunService(repos),now:Date.now};

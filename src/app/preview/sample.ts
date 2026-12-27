@@ -183,7 +183,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         // A short sample input such as A??B supplies outside requests
         // only. The dispatcher never reads a future request.
         const letter=owner!=="outside"?undefined:/^[ABCD?]{1,12}$/.test(p.input.trim())?p.input.trim()[turn-1]:
-          plantId===p.version?incoming(job.work.instance?.path,turn):undefined;
+          plantVersions.has(p.version)?incoming(job.work.instance?.path,turn):undefined;
         const choice=letter && letter!=="?"?choices.find(t=>"ABCD"[t.lane]===letter):
           choices.reduce((b,t)=>t.kept>b.kept?t:b);
         const result=choice?JSON.stringify({ticket,lane:choice.lane,evidence:"sample_"+task.id+"_"+job.work.attempt}):
@@ -389,6 +389,9 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     return dispatch.system;
   }
 
+  // Reservations change the policy or the planning slots, never the
+  // outside requests. Keep the original fixture even after retirement.
+  const plantVersions=new Set<string>();
   let plantId:string|undefined,pending:Promise<string>|undefined;
   function examplePlants(){
     if(plantId&&version(plantId).state==="published")return Promise.resolve(plantId);
@@ -399,7 +402,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const grade=test(v.id,{trials:256,rounds:1,seed:4121});
       review(v.id,"publish",grade.id);
       return version(v.id);
-    }).then(v=>plantId=v.id).finally(()=>{pending=undefined;});
+    }).then(v=>{plantVersions.add(v.id);return plantId=v.id;}).finally(()=>{pending=undefined;});
   }
   let network:string|undefined;
   function exampleNetwork() {
@@ -449,6 +452,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const saved = draft(plan);
         saved.placement = placement;
         return saved;
+      }
+      case "reserve": {
+        const {reservationSchema,reserveVersion}=await import("@/domain/cloud/reservations/draft");
+        const request=reservationSchema.parse(body.request);
+        const original=version(request.version);
+        const {plan,pool,sources,hierarchy,pins}=await reserveVersion(original,request);
+        const repeat=Array.from(versions.values()).find(v=>v.pool?.expected===pool.expected && v.parent===original.id);
+        if(repeat)return repeat;
+        const next=draft(plan,original.id,pins);
+        Object.assign(next,{pool,sources,hierarchy});
+        if(plantVersions.has(original.id))plantVersions.add(next.id);
+        return next;
       }
       case "turns": {
         const input=turnSpec.parse(body.request);
@@ -636,7 +651,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;
         return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy,
-          ...(version(p.version).placement ? { placement: placementSummary(version(p.version).placement!) } : {}), turns:version(p.version).turns, measuring:version(p.version).measuring, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
+          ...(version(p.version).placement ? { placement: placementSummary(version(p.version).placement!) } : {}), pool:version(p.version).pool,turns:version(p.version).turns, measuring:version(p.version).measuring, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
       }
       return snapshot();
     },

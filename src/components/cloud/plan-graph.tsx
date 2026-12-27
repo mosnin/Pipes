@@ -1,6 +1,9 @@
 "use client";
 
 import {measurementLayout} from "@/domain/cloud/measurement-layout";
+import {SharedPool} from "./pool/view";
+import type {Reservation} from "@/domain/cloud/reservations/draft";
+import {turnSequence} from "@/domain/cloud/turns";
 import {TurnLedger} from "./turns";
 import {MeasurementRequest} from "./measurements";
 
@@ -39,6 +42,11 @@ type Props = {
   hierarchy?: Hierarchy;
   version?: string;
   limits?: boolean;
+  pool?:Reservation;
+  examplePool?:boolean;
+  editPool?:boolean;
+  poolView?:boolean;
+  onPoolChange?:(on:boolean)=>void;
   probe?: Decision;
   states?: Record<string, string>;
   onAdd?: () => void;
@@ -47,16 +55,20 @@ export function taskType(t: Task) {
   return t.kind==="merge"?"Result merge":t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
-export function PlanGraph({ plan, selected, choose, project, hierarchy, version, limits, states, onAdd, probe }: Props) {
+export function PlanGraph({ plan, selected, choose, project, hierarchy, version, limits, states, onAdd, probe,pool,examplePool,editPool,poolView,onPoolChange }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const feedback = feedbackScopes(hierarchy).length>0;
   const turns=plan.tasks.some(t=>t.turn?.table);
-  type Tab = "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
+  const showPool=turns&&!!(pool||(!project&&version));
+  type Tab = "pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
+  if(showPool)choices.unshift(["pool","Shared pool"]);
   if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
+  const [mode, setMode] = useState<Tab>(showPool&&(poolView||pool)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
+  const [opened,markOpened]=useState(mode==="pool");
+  const changeView=(tab:Tab)=>{if(tab==="pool")markOpened(true);onPoolChange?.(tab==="pool");setMode(tab);};
   const [zoom, setScale] = useState<number | null>(null);
   const [manual, setPath] = useState({ key: "all", match: "" });
   const match = probe ? probe.task + "/" + probe.route : "";
@@ -122,7 +134,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
   const stateFor = (task: Task) => states?.[task.id] ?? project?.work[task.id]?.phase;
   return <div className="plan-graph" ref={area}>
     <div className="cloud-bar">
-      <Modes label="Dependency view" value={mode} onSelect={setMode} choices={choices} />
+      <Modes label="Dependency view" value={mode} onSelect={changeView} choices={choices} />
       {routed && !project && (mode==="graph" || mode==="list") && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
           value={selection ? pathKey : "all"} onValueChange={(key) => setPath({ key, match })} options={[{ value: "all", label: "All " + paths.length + " paths" },
             ...(probe ? [{ value: "probe", label: "Input · " + probe.route }] : []),
@@ -137,7 +149,16 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
         {onAdd && <Action onClick={onAdd}>Add task</Action>}
       </div>
     </div>
-    {mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
+    {showPool && opened&&<div hidden={mode!=="pool"}><SharedPool key={version??project?.id}
+      {...{plan,hierarchy,version,project,pool,examplePool,editPool}}
+      open={id=>{
+        const row=plan.tasks.find(t=>t.id===id);
+        const group=project&&row&&turnSequence(plan,row);
+        const target=project&&group?(group.tasks.find(t=>!project.work[t.id]?.turn)??
+          (project.work[group.output.id]?.phase==="done"?group.output:group.review)):undefined;
+        choose(target?.id??id);changeView("turns");
+      }}/></div>}
+    {mode==="pool"&&showPool?null:mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>
           <div className="plan-layout" data-measurements={!!tree} style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>

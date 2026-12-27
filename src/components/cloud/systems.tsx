@@ -133,6 +133,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
   const { submit, busy, error } = useAction();
   const [task, choose] = useState("");
   const [retiring, setRetiring] = useState(false);
+  const [planning,showPool]=useState(params.get("view")==="pool" && value.plan.tasks.some(t=>t.turn?.table));
   const [input, setInput] = useState(()=>dispatchInput?.(value.id)??"");
   const edit = canEdit(data.workspace.role);
   const { plan, id } = value;
@@ -183,7 +184,9 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} version={id} limits={params.get("view")==="limits"} hierarchy={value.hierarchy} selected={task} choose={choose}
+        <PlanGraph plan={plan} version={id} pool={value.pool} editPool={edit&&value.state!=="retired"}
+          poolView={params.get("view")==="pool"} onPoolChange={showPool} examplePool={guest&&params.get("network")==="plants"&&!params.has("version")}
+          limits={params.get("view")==="limits"} hierarchy={value.hierarchy} selected={task} choose={choose}
           probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
         <Section title="Evaluation history" actions={<CloudLink className="ref" href={"/evaluations?version=" + id}>Compare</CloudLink>}>
           {!current.length ? <Quiet>Run a simulation to assess this version before publication.</Quiet> :
@@ -221,7 +224,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />
             {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
-            <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>
+            {planning&&!value.pool&&<small>Starting here uses the published version. Draft and publish a reservation to use the proposed calendar.</small>}
+            <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : planning&&!value.pool?"Start original version":"Start project"}</Action>
           </form>}
           <Notice>{error}</Notice>
           {edit && !published && !value.testing && <EvaluateForm version={id} />}

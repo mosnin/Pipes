@@ -18,6 +18,7 @@ import { learn, replayCheck, type ReplayOrigin } from "./learning";
 import { evaluate, routeModel, objectives } from "./evaluation";
 import { evaluationEvent } from "./events";
 import { MOUNT_KIND, EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_SUMMARY } from "./kinds";
+import {reservationSchema,reserveVersion} from "./reservations/draft";
 import { prepareReview } from "./study-review";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
@@ -135,7 +136,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
+    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; pool?:Version["pool"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -165,7 +166,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.turns?{turns:origin.turns}:retainedTurns(previous,plan)),
+    const provenance = { ...(origin?.pool?{pool:origin.pool}:{}),...(origin?.turns?{turns:origin.turns}:retainedTurns(previous,plan)),
       ...(origin?.placement ? { placement: origin.placement } : retainedPlacement(previous,plan)), ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.cutoff ? { cutoff: origin.cutoff } : {}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
@@ -410,7 +411,16 @@ export function catalog({ repos, runs, now }: Runtime) {
     } catch (e) { return asRequestError(e); }
   }
 
-  return { draft, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  async function reserve(ctx:AppContext,raw:unknown) {
+    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx);
+    const request=parse(reservationSchema,raw);
+    const parent=await version(ctx,request.version);
+    const {plan,...origin}=await reserveVersion(parent,request);
+    return draft(ctx,{parent:parent.id,plan},origin);
+  }
+
+  return { draft, reserve, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

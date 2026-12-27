@@ -138,7 +138,7 @@ export const platform: Capability[] = [
     description: "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service.",
     boundary: "One tested table of up to 64 orders. Completion covers one requested response and counts events. Scenarios supply the timed inputs. No live actuation.",
     routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
-    sample: "/studio?example=shifts&view=schedules", next: ["turn-projects", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
+    sample: "/studio?example=shifts&view=schedules", next: ["turn-projects", "shared-pools", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
   },
   {
@@ -210,8 +210,16 @@ export const platform: Capability[] = [
     description: "Run a tested dispatch policy one choice at a time. Track the orders still possible, verify each choice and release the approved transcript to a parent system.",
     boundary: "A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected.",
     routes: [["Create a policy", "/studio?example=shifts&view=schedules"], ["Projects", "/projects"], ["Reviews", "/projects?review=1"]],
-    sample: "/systems?network=plants", next: ["turn-policies", "composition", "fleet", "projects", "reviews", "governance"],
+    sample: "/systems?network=plants", next: ["shared-pools", "turn-policies", "composition", "fleet", "projects", "reviews", "governance"],
     tools: ["inspect_experiment", "draft_system", "evaluate_system", "launch_project", "project_queue", "work_project", "get_project"], skills: ["record-policy-turn"]
+  },
+  {
+    group: "Execution", id: "shared-pools", title: "Shared capacity", guide: "shared-pools",
+    description: "Share a resource across independently run systems. Compare start windows, peak demand and retained orders. Inspect a peak, draft the chosen plan and follow turn reports.",
+    boundary: "One planning slot per turn. Each stream has a fixed integer demand. Search stops without a recommendation if it hits a work limit. Counts assume independent choices. No workers or equipment are booked.",
+    routes: [["Systems", "/systems"], ["Projects", "/projects"], ["Start a policy", "/studio?example=shifts&view=schedules"]],
+    sample: "/systems?network=plants&view=pool", next: ["turn-projects", "composition", "turn-policies", "limits", "fleet", "projects"],
+    tools: ["get_system", "draft_system", "evaluate_system", "launch_project", "get_project"], skills: ["reserve-shared-capacity"]
   },
   {
     group: "Execution", id: "measurement-projects", title: "Measurement projects", guide: "measurement-projects",

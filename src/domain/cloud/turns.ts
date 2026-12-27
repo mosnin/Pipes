@@ -17,6 +17,7 @@ const lane=z.strictObject({
  * rebasing and receipt binding apply to every level of the composition. */
 export const turnTable=z.strictObject({
   lanes:z.array(lane).min(2).max(4),slots:step,fixed:z.array(index).max(12),
+  allow:z.array(z.number().int().min(0).max(63)).min(1).max(64).optional(),
   control:z.array(step).max(6),outcomes:z.array(z.enum(["pass","unknown","fail"])).min(1).max(64),
   start:z.number(),cadence:z.number().positive(),unit:z.string().regex(/^[a-z][a-z_]{0,31}$/)
 });
@@ -29,8 +30,18 @@ const invalid=(s:string):never=>{throw new RunError("bad_request",s);};
 const conflict=(s:string):never=>{throw new RunError("conflict",s);};
 export const turnOwner=(t:TurnTable,k:number)=>k<=t.fixed.length?"fixed":t.control.includes(k)?"dispatcher":"outside";
 
+/** A parent may narrow a dispatch language. Original test outcomes
+ * remain separate. Authority and prefix eligibility are still checked. */
+export function gameOf(t:TurnTable):Game {
+  const allowed=t.allow && new Set(t.allow);
+  if(t.allow?.some((i,k)=>t.outcomes[i]!=="pass" || (k>0 && t.allow![k-1]>=i)))
+    invalid("Allow distinct passing orders in ascending order.");
+  return {width:t.lanes.length,slots:t.slots,fixed:t.fixed,
+    outcomes:allowed?t.outcomes.map((s,i)=>allowed.has(i)?s:"fail"):t.outcomes};
+}
+
 function solve(t:TurnTable) {
-  const game:Game={width:t.lanes.length,slots:t.slots,fixed:t.fixed,outcomes:t.outcomes};
+  const game=gameOf(t);
   try {return decide(game,t.control);}
   catch {return invalid("Use one outcome per order and assign only free turns.");}
 }
@@ -45,8 +56,11 @@ export function validateTurns(plan:Plan) {
   const successors=(id:string)=>plan.tasks.filter(t=>t.needs.includes(id));
   for(const start of tasks.filter(t=>t.turn!.step===1)) {
     const table=start.turn!.table??invalid("The first turn needs a decision table.");
+    const viable=solve(table).kept;
+    if(table.allow && viable!==table.allow.length)
+      invalid("Keep every outside response at every admitted prefix.");
     if(new Set(table.lanes.map(l=>l.source)).size!==table.lanes.length ||
-       !Number.isFinite(table.start+(table.slots-1)*table.cadence) || !solve(table).kept)
+       !Number.isFinite(table.start+(table.slots-1)*table.cadence) || !viable)
       invalid("Use distinct streams, finite times and at least one viable response.");
     const chain:Task[]=[];
     let task=start;

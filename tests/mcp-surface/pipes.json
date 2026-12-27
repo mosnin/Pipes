@@ -361,6 +361,11 @@
     },
     {
       "arguments": [],
+      "description": "Set a per-slot limit for nested turn systems. Compare start windows and admissible orders, draft a fitting revision and follow accepted reports.",
+      "name": "reserve-shared-capacity"
+    },
+    {
+      "arguments": [],
       "description": "Pick a run back up after a timeout, crash or restart without doing any step twice.",
       "name": "resume-after-a-disconnect"
     },
@@ -1078,7 +1083,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, turns, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1174,6 +1179,14 @@
                 "minimum": 0,
                 "type": "number"
               }
+            },
+            "type": "object"
+          },
+          "pool": {
+            "additionalProperties": {},
+            "description": "From get_system pool show draft",
+            "propertyNames": {
+              "type": "string"
             },
             "type": "object"
           },
@@ -1647,7 +1660,7 @@
       "name": "get_product_map"
     },
     {
-      "description": "Read budget and ready work. Give taskId for one result, scope for totals, turns with a task ID for the order ledger, feedback for rounds (empty path for root).",
+      "description": "Use taskId for one result, scope for totals, turns with a task ID for the order ledger, pool for demand or feedback for rounds (empty path for root).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1664,6 +1677,13 @@
             "maximum": 12800,
             "minimum": 0,
             "type": "integer"
+          },
+          "pool": {
+            "enum": [
+              "cells",
+              "slots"
+            ],
+            "type": "string"
           },
           "project": {
             "pattern": "^prj_[0-9a-f]{32}$",
@@ -1822,6 +1842,14 @@
               "listId",
               "mode"
             ],
+            "type": "object"
+          },
+          "pool": {
+            "additionalProperties": {},
+            "description": "Shared capacity. {} lists inputs. Use {input,show?,point?} for tradeoffs or draft.",
+            "propertyNames": {
+              "type": "string"
+            },
             "type": "object"
           },
           "portable": {

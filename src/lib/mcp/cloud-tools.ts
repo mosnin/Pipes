@@ -104,9 +104,17 @@ export const CLOUD_TOOLS: McpTool[] = [
         more: matching.length > limit || rows.length === 150 };
     }),
   tool("get_system", "Read a system", "Read a plan. scope reads one level. usages finds parents. impact previews replacement. feedback lists answer ports or their entries. Page with offset and limit.",
-    "systems:read", { version, scope,offset,limit, feedback:z.string().max(48).optional().describe("Empty for compatible exits or give an exit to find entries."), usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
+    "systems:read", { version, scope,offset,limit,
+      pool:z.record(z.string(),z.unknown()).optional().describe("Shared capacity. {} lists inputs. Use {input,show?,point?} for tradeoffs or draft."),
+      feedback:z.string().max(48).optional().describe("Empty for compatible exits or give an exit to find entries."), usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
       envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, scope,offset,limit,feedback,usages,impact,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+    async ({ version, scope,offset,limit,feedback,usages,impact,envelope,pool,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+      if(pool){
+        if([scope,feedback,usages,impact,envelope,full,transfer,operate].some(x=>x!==undefined))invalid("Use pool for one inspection.");
+        const v=await versions.version(ctx,version);
+        const {inspectPool}=await import("@/domain/cloud/reservations/agent");
+        return inspectPool(v,pool,offset,limit);
+      }
       if (feedback !== undefined) {
         if (scope !== undefined || envelope || full || transfer || operate || usages || impact) invalid("Choose one inspection.");
         const v=await versions.version(ctx,version);
@@ -166,11 +174,12 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, turns, upgrade. Only a person can publish.",
+  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, upgrade. Only a person can publish.",
     "systems:write", {
       feedback: z.record(z.string(), z.unknown()).optional().describe("{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal."),
       placement: z.record(z.string(), z.unknown()).optional().describe("{source,spec?,expected} from inspect_assembly placement"),
       upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
+      pool:z.record(z.string(),z.unknown()).optional().describe("From get_system pool show draft"),
       turns:z.record(z.string(),z.unknown()).optional().describe("From inspect_experiment dispatch show project"),
       measurements:z.record(z.string(),z.unknown()).optional().describe("{source,expected,spec?,study?} from plan_measurements"),
       experiment: z.string().regex(/^sx_[a-f0-9]{32}$/).optional(),
@@ -179,7 +188,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ turns, feedback, placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ pool, turns, feedback, placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if(pool){
+        if([turns,feedback,placement,upgrade,measurements,experiment,name,goal,steps,tasks,policy,parent,wiring,source,includeText,assist,bindings].some(t=>t!==undefined))
+          invalid("Use the shared capacity proposal alone.");
+        const v=await versions.reserve(ctx,pool);
+        const {orders,peak,end}=v.pool!.calendar;
+        return {version:v.id,state:v.state,parent:v.parent,tasks:v.plan.tasks.length,orders,peak,end};
+      }
       if(turns) {
         if([feedback,placement,upgrade,measurements,experiment,name,goal,steps,tasks,parent,wiring,source,includeText,assist,bindings].some(t=>t!==undefined))
           invalid("Use turns alone with an optional policy.");
@@ -315,9 +331,19 @@ export const CLOUD_TOOLS: McpTool[] = [
   tool("launch_project", "Launch a project", "Start one project from a published version. Reuse the same key and input on retries.",
     "runs:write", { version, key, input: z.string().max(16384).optional() },
     async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
-  tool("get_project", "Read project status", "Read budget and ready work. Give taskId for one result, scope for totals, turns with a task ID for the order ledger, feedback for rounds (empty path for root).",
-    "runs:read", { project, taskId: key.optional(),turns:key.optional(),scope,feedback:scope,offset,limit }, async ({ project, taskId,turns,scope,feedback,offset,limit }, { ctx, jobs }) => {
+  tool("get_project", "Read project status", "Use taskId for one result, scope for totals, turns with a task ID for the order ledger, pool for demand or feedback for rounds (empty path for root).",
+    "runs:read", { project, taskId: key.optional(),turns:key.optional(),pool:z.enum(["slots","cells"]).optional(),scope,feedback:scope,offset,limit }, async ({ project, taskId,turns,scope,feedback,pool,offset,limit }, { ctx, jobs }) => {
       const detail = await jobs.detail(ctx, project);
+      if(pool){
+        authorize(ctx);
+        if([taskId,turns,scope,feedback].some(v=>v!==undefined))invalid("Use pool separately.");
+        if(!detail.pool)invalid("This project has no shared reservation.");
+        const {readPool}=await import("@/domain/cloud/reservations/measure");
+        const {page}=await import("@/domain/cloud/reservations/agent");
+        const {slots,entries,...summary}=readPool(detail.plan,detail.project,detail.pool);
+        const selection=pool==="slots"?page(slots,offset??0,limit??6):page(entries,offset??0,limit??6);
+        return {...summary,...selection};
+      }
       if(turns!==undefined){
         authorize(ctx);
         if([taskId,scope,feedback].some(v=>v!==undefined)) invalid("Use turns with one task in the sequence.");
