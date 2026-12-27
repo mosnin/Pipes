@@ -30,3 +30,31 @@ test("keeps guest work in separate local workspaces and searches MCP tools offli
   await expect(page.getByRole("button", { name: /Notifications, 4 unread/ })).toBeVisible();
   expect(contact).toEqual([]);
 });
+
+test("keeps the keyboard result when search results move under a stationary pointer",async({page})=>{
+  test.setTimeout(95000);
+  await page.setViewportSize({width:1280,height:810});
+  await page.goto((process.env.FABRIC1_PREVIEW??"/preview")+"#/systems",{timeout:60000});
+  await page.getByRole("button",{name:"Search workspace"}).click();
+  const query=page.getByRole("combobox",{name:"Search work, tools and pages"});
+  const results=page.getByRole("option");
+  const selected=page.getByRole("option",{selected:true});
+  await query.fill("register_benchmark");
+  await expect(results.first()).toContainText("Answer tests");
+  const last=page.getByRole("option",{name:/Review cutoffs/});
+  await last.hover();
+  await expect(selected).toContainText("Review cutoffs");
+  await query.fill("no-such-tool-999");
+  await expect(results).toHaveCount(0);
+  await query.press("ArrowDown");
+  await query.fill("register_benchmark");
+  await expect(last).toBeVisible();
+  await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(null)))));
+  await expect(selected).toContainText("Answer tests");
+  await query.press("ArrowDown");
+  await expect(selected).toContainText("Decisions and routes");
+  await query.press("ArrowUp");
+  await expect(selected).toContainText("Answer tests");
+  await query.press("Enter");
+  await expect(page.getByRole("region",{name:"Answer tests details"})).toBeVisible();
+});

@@ -85,7 +85,8 @@ export function SearchDialog({ controller, isAdmin, sample }: {
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
-  const [cursor, setCursor] = useState(0);
+  // An asynchronous workspace result can shift an explicitly selected row.
+  const [cursor, setCursor] = useState<string>();
   const remote = useRemoteResults(controller.isOpen && !sample, query);
   const results = sample ? sample.data && searchWorkspace(sample.data, query) : remote.results;
   const loading = sample ? !sample.data : remote.loading;
@@ -133,18 +134,18 @@ export function SearchDialog({ controller, isAdmin, sample }: {
     return direct ? [...areas, ...work] : [...work, ...areas];
   }, [isAdmin, query, results, sample]);
 
-  const activeIndex = Math.min(cursor, Math.max(entries.length - 1, 0));
+  const activeIndex = cursor ? Math.max(0, entries.findIndex(entry => entry.key === cursor)) : 0;
   const active = entries[activeIndex];
 
   useEffect(() => {
     if (!controller.isOpen) return;
     document.getElementById(`${listId}-${activeIndex}`)?.scrollIntoView({ block: "nearest" });
-  }, [activeIndex, controller.isOpen, listId]);
+  }, [activeIndex, active?.key, controller.isOpen, listId]);
 
   const go = (href: string) => {
     controller.setOpen(false);
     setQuery("");
-    setCursor(0);
+    setCursor(undefined);
     if (sample) window.location.hash = href;
     else router.push(href);
   };
@@ -161,7 +162,7 @@ export function SearchDialog({ controller, isAdmin, sample }: {
       open={controller.isOpen}
       onOpenChange={(open) => {
         controller.setOpen(open);
-        if (!open) setCursor(0);
+        if (!open) setCursor(undefined);
       }}
     >
       <DialogContent size="form" showClose={false} className="overflow-hidden">
@@ -178,15 +179,16 @@ export function SearchDialog({ controller, isAdmin, sample }: {
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              setCursor(0);
+              setCursor(undefined);
             }}
             onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
               if (event.key === "ArrowDown") {
                 event.preventDefault();
-                setCursor(Math.min(activeIndex + 1, entries.length - 1));
+                setCursor(entries[Math.min(activeIndex + 1, entries.length - 1)]?.key);
               } else if (event.key === "ArrowUp") {
                 event.preventDefault();
-                setCursor(Math.max(activeIndex - 1, 0));
+                setCursor(entries[Math.max(activeIndex - 1, 0)]?.key);
               } else if (event.key === "Enter" && active) {
                 event.preventDefault();
                 go(active.href);
@@ -194,7 +196,7 @@ export function SearchDialog({ controller, isAdmin, sample }: {
             }}
             onClear={() => {
               setQuery("");
-              setCursor(0);
+              setCursor(undefined);
             }}
           />
         </div>
@@ -203,8 +205,8 @@ export function SearchDialog({ controller, isAdmin, sample }: {
             <p className="t-body px-2 py-4 text-ink-3">{loading ? "Searching" : "Nothing matches that."}</p>
           ) : (
             groups.map((group) => (
-              <div key={group.name} role="group" aria-labelledby={`${listId}-${group.name}`} className="pb-1 last:pb-0">
-                <p id={`${listId}-${group.name}`} className="t-caption-medium px-1.5 pt-1.5 pb-1 text-ink-3">
+              <div key={group.name} role="group" aria-labelledby={`${listId}-group-${group.items[0].index}`} className="pb-1 last:pb-0">
+                <p id={`${listId}-group-${group.items[0].index}`} className="t-caption-medium px-1.5 pt-1.5 pb-1 text-ink-3">
                   {group.name}
                 </p>
                 {group.items.map(({ entry, index }) => {
@@ -217,7 +219,10 @@ export function SearchDialog({ controller, isAdmin, sample }: {
                       role="option"
                       aria-selected={selected}
                       tabIndex={-1}
-                      onMouseEnter={() => setCursor(index)}
+                      onMouseMove={(event) => {
+                        // The list can move under a stationary pointer as the query changes.
+                        if (event.movementX || event.movementY) setCursor(entry.key);
+                      }}
                       onMouseDown={(event) => event.preventDefault()}
                       onClick={() => go(entry.href)}
                       className={cn(
