@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 8
+# Fabric1 · blueprint 9
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -712,6 +712,70 @@ flowchart TD
 
 **No** · The cohort is incomplete or the trigger mix has no support. → Withhold a performance conclusion.
 
+## Bound the longest gap for every team in a nested system. · Systems engineer
+
+**coordinate** · A shared device returns to the same physical state after service.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · State machines"]
+  n0 --> n1
+  n2["Fabric1 · Local service register"]
+  n1 --> n2
+  n3["Fabric1 · Recurring checkpoints"]
+  n2 --> n3
+  n4["Fabric1 · Service cycles"]
+  n3 --> n4
+  n5["Fabric1 · System scenarios"]
+  n4 --> n5
+  n6["Fabric1 · Timing contracts"]
+  n5 --> n6
+  n6 --> q{"Can the revised order be applied to a draft?"}
+  q -->|"Yes"| b0["Keep a separate version for review."]
+  q -->|"No"| b1["Keep the first failing path and its trace."]
+~~~
+
+**Interruption** · A goal starves, an external action changes or a command misses. Preserve the original team contracts. Return to the original and compare another order against the same schedule.
+
+**Proof** · Source, occurrence order, controls, wait witnesses, command expectations and capacity.
+
+**Yes** · The exact transitions, individual conditions and requested handover pass. → Keep a separate version for review.
+
+**No** · A goal starves, an external action changes or a command misses. → Keep the first failing path and its trace.
+
+## Separate a change in review cost from its effect on delivered answers. · Fleet evaluator
+
+**challenge_cutoff** · An earlier acceptance rule appears to improve a reviewed team.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Nested execution"]
+  n1["Fabric1 · Feedback systems"]
+  n0 --> n1
+  n2["Fabric1 · Route limits"]
+  n1 --> n2
+  n3["Fabric1 · Answer tests"]
+  n2 --> n3
+  n4["Fabric1 · Review cutoffs"]
+  n3 --> n4
+  n5["Fabric1 · Scheduling simulations"]
+  n4 --> n5
+  n6["Fabric1 · Approvals and recovery"]
+  n5 --> n6
+  n6 --> q{"Should a person consider the change for release?"}
+  q -->|"Yes"| b0["Send the evidence for human review."]
+  q -->|"No"| b1["Keep the case and withhold the change."]
+~~~
+
+**Interruption** · An answer regresses, a needed round is absent or the test boundary changed. Leave the released threshold unchanged. Resume at the original trial or authorize a fresh test for the exact draft.
+
+**Proof** · Parent and draft pins, decisions by round, unobserved cases, cost and fresh paired grades.
+
+**Yes** · The independent comparison supports the stated objective and the operating limits hold. → Send the evidence for human review.
+
+**No** · An answer regresses, a needed round is absent or the test boundary changed. → Keep the case and withhold the change.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -844,5 +908,20 @@ flowchart TD
   b -->|"Confirmed"| c["The reviewer can reproduce the baseline, change and limits of a claim."]
   b -->|"Interrupted"| d["The replacement alters exposure, ownership or evidence."]
   d --> e["Return to the pinned source and request a fresh comparison."]
+  e --> b
+~~~
+
+## A team proposes to change who gets service or review · System reviewer
+
+**service** · coordinate, challenge_cutoff · 4 entries
+
+Persistent obligations and finite observations need different evidence.
+
+~~~mermaid
+flowchart TD
+  a["A team proposes to change who gets service or review"] --> b{"Workspace owner"}
+  b -->|"Confirmed"| c["A reviewer can follow the setting to its effects at the enclosing system."]
+  b -->|"Interrupted"| d["A favorable local result hides a different recipient or a missed obligation."]
+  d --> e["Reopen the original with the same input IDs, schedule and authority."]
   e --> b
 ~~~

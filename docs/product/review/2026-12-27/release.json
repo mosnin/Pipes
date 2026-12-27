@@ -1,10 +1,10 @@
 {
   "product": "Fabric1",
   "service": "pipes",
-  "source": "0e13f17332e177bea5e2533b08d9b9fb91a39b29",
+  "source": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
   "review": "2026-12-27",
-  "preview": "0600aa3356d89f822b93dc7675af50f1217ecb74",
-  "docs": "dca4825fa9d11f400f1d7f325bc2de0c73f6b7d7",
+  "preview": "af95a4ffd25042a5a98b96b4e9b8accb686078b6",
+  "docs": "b2a08f2e34f36132c029f9c4de0e6008618aae0c",
   "public": "https://docs.admetos.si/pipes/lab",
   "publicScope": "Isolated browser example. Changes remain in the current tab.",
   "organization": {
@@ -29,16 +29,16 @@
   },
   "blueprint": {
     "review": "Product Pro",
-    "revision": 8,
+    "revision": 9,
     "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
-    "nodes": 68,
-    "journeys": 23,
-    "operations": 31,
-    "facts": 99
+    "nodes": 73,
+    "journeys": 25,
+    "operations": 35,
+    "facts": 109
   },
-  "areas": 47,
+  "areas": 51,
   "tools": 68,
-  "skills": 38,
+  "skills": 42,
   "previous": {
     "source": "88f079db8059844064a5842f092f9744f1389d0e",
     "status": "hold",
@@ -69,15 +69,15 @@
     "guide": "ACTIVE.md"
   },
   "digests": {
-    "blueprint.json": "edaf6b913e866d47a504e97b3029359e354c24b66d95f151661837d850708a75",
-    "inventory.json": "08336c7fae7a48f9d0d4ef6137d3305d4f0c7c0cd3e12dce99d1a41a604ed79b",
-    "product.json": "98325aa5cd2e7e91092acabedd1d5e10252ee4e317fe43ebcc023cb7b2734feb",
-    "blueprint-audit.json": "7b268d3d1c8a09f033d65d58cf87fd94e87e1e36f85bcc9a34741745542a87c2",
-    "current.json": "b79fa43ecc7d13c5f6297599a26e41ff70b21f1600407fc8414a874337429273",
-    "review/change-scope.json": "7f147d5b9b9633c5489e1a7264e5267888148b14280ee26e7227147be399ca44",
-    "review/verification.json": "b5dc5baa3a7dab96c7b03e3c4705d517798f0bbfdff176e05c918c76ceda42c4",
-    "journeys.md": "115131489e32fafc4e35cd54f07b98850326f95348b4711f6f950979d251659f",
-    "ACTIVE.md": "3f34b46c85ab3511a9afeada987c429cb4e0bde9777863f419cc68eb794ea54a",
-    "review/2026-12-27/decisions.md": "dbd14c15c09bcbe6f9849da234a14c9f34c196a60986c714f0fc05840b96574c"
+    "blueprint.json": "671d118273aac038de1e3d5f04da2f6b6266a6fd11e2126de043c5f8445125dd",
+    "inventory.json": "e785176ddc4e75bcd7f4e0b02fe401225c63f1a3843a36437d2d86d129363e62",
+    "product.json": "6e84e6048051938036ea3bb7050c29b93ad09f0237d4a7720c3cc07bf7146666",
+    "blueprint-audit.json": "827f51ec21dcb4ad65a8cbd136480ab515e60d9fc113244f91c0413e481f10c5",
+    "current.json": "eba7a871bad504aba5774a856a380d715e769f443dbaa3404b69c99bf4e2ede9",
+    "review/change-scope.json": "82eaf3c448d0187b24bf4a0c03268600f66baf20bebf6b9f8cb7a55205ea3528",
+    "review/verification.json": "24cfaf6dcbf6d887da12dce4e43d3a45c98024565c709378ae60de8520a011ab",
+    "journeys.md": "99469c3bfdf64db424d3412c343ba23cf346b1b401d34a301c1367626c8df710",
+    "ACTIVE.md": "0fcc68625392c68157692b15e6e0967a76d8a7dc7556cbd050ac62a116d7908e",
+    "review/2026-12-27/decisions.md": "1b7a49b74004079729585cbae093144282c84090ea25b9017ce1b4abb533e398"
   }
 }

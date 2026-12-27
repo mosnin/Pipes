@@ -1,16 +1,18 @@
 {
   "base": "88f079db8059844064a5842f092f9744f1389d0e",
-  "head": "0e13f17332e177bea5e2533b08d9b9fb91a39b29",
+  "head": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 788,
-  "direct": 83,
-  "supplemental": 705,
+  "files": 838,
+  "direct": 95,
+  "supplemental": 743,
   "withoutOutcome": [],
   "retest": [
     "challenge",
+    "challenge_cutoff",
     "compose",
+    "coordinate",
     "deadline",
     "delegate",
     "design_trade",
@@ -34,6 +36,14 @@
     "verify_loop"
   ],
   "controls": {
+    "service": {
+      "review": "compare adverse waits, missing reviews, repeated grants and independent paired grades",
+      "journeys": [
+        "coordinate",
+        "challenge_cutoff"
+      ],
+      "files": 49
+    },
     "entry": {
       "review": "login, membership, organization changes and empty state",
       "journeys": [
@@ -49,7 +59,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 62
+      "files": 67
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -76,7 +86,7 @@
         "respond",
         "share"
       ],
-      "files": 207
+      "files": 224
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -85,7 +95,7 @@
         "load_review",
         "handoffs"
       ],
-      "files": 81
+      "files": 82
     },
     "change": {
       "review": "verify routes, approvals, score and fresh cases on a reviewed change",
@@ -112,7 +122,7 @@
         "design_trade",
         "challenge"
       ],
-      "files": 230
+      "files": 246
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
@@ -121,7 +131,7 @@
         "tracking",
         "challenge"
       ],
-      "files": 134
+      "files": 137
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -129,7 +139,7 @@
         "govern",
         "rollout"
       ],
-      "files": 47
+      "files": 57
     },
     "delivery": {
       "review": "isolated sample, client packaging, shell, build data and publication",
@@ -138,12 +148,15 @@
         "dispatch",
         "rollout"
       ],
-      "files": 143
+      "files": 149
     }
   },
   "directCitations": {
     "connectors/mlflow/README.md": [
       "after/source/impl_experiment_export"
+    ],
+    "docs/product/feedback.md": [
+      "after/source/bad_review"
     ],
     "docs/product/review/measurement-projects.json": [
       "after/source/model_limit"
@@ -157,6 +170,9 @@
     "docs/product/review/upgrades.json": [
       "after/source/mutable_parent"
     ],
+    "kernels/progress/Cycles.lean": [
+      "after/source/frozen_child"
+    ],
     "kernels/resource/README.md": [
       "after/source/impl_resource_proof"
     ],
@@ -166,6 +182,9 @@
     "scripts/check-deployment.mjs": [
       "after/source/public_check",
       "after/support/trust"
+    ],
+    "scripts/check-progress.mjs": [
+      "after/support/service"
     ],
     "scripts/server-package.ts": [
       "after/support/repeat"
@@ -194,6 +213,10 @@
     "src/domain/cloud/catalog.ts": [
       "after/source/impl_system"
     ],
+    "src/domain/cloud/cutoff-study.ts": [
+      "after/source/impl_cutoffs",
+      "after/support/service"
+    ],
     "src/domain/cloud/envelope.ts": [
       "after/source/impl_limits",
       "after/support/assurance"
@@ -206,6 +229,12 @@
     ],
     "src/domain/cloud/exchange.ts": [
       "after/source/impl_exchange"
+    ],
+    "src/domain/cloud/feedback-log.ts": [
+      "after/support/service"
+    ],
+    "src/domain/cloud/feedback.ts": [
+      "after/source/impl_feedback"
     ],
     "src/domain/cloud/hierarchy.ts": [
       "after/source/impl_composition",
@@ -331,6 +360,9 @@
     "src/domain/studio/placement/search.ts": [
       "after/source/impl_placement"
     ],
+    "src/domain/studio/progress.ts": [
+      "after/source/impl_progress"
+    ],
     "src/domain/studio/release.ts": [
       "after/support/assurance"
     ],
@@ -346,8 +378,15 @@
     "src/domain/studio/response/run.ts": [
       "after/source/impl_transients"
     ],
+    "src/domain/studio/rotation.ts": [
+      "after/source/impl_observer"
+    ],
     "src/domain/studio/scenario.ts": [
       "after/source/impl_scenarios"
+    ],
+    "src/domain/studio/service-cycle.ts": [
+      "after/source/impl_cycles",
+      "after/support/service"
     ],
     "src/domain/studio/service.ts": [
       "after/source/impl_study_history"
@@ -384,6 +423,9 @@
     "tests/unit/cloud-load.test.ts": [
       "after/source/lease_race"
     ],
+    "tests/unit/cutoff-study.test.ts": [
+      "after/source/cutoff_loss"
+    ],
     "tests/unit/loop-adoption.test.ts": [
       "after/source/mixed_runs"
     ],
@@ -392,6 +434,12 @@
     ],
     "tests/unit/server-package.test.ts": [
       "after/source/trace_scope"
+    ],
+    "tests/unit/system-studio-cycle.test.ts": [
+      "after/source/starvation"
+    ],
+    "tests/unit/system-studio-progress.test.ts": [
+      "after/source/unfair_path"
     ],
     "tests/unit/system-studio-timing.test.ts": [
       "after/source/trigger_loss"
@@ -555,6 +603,11 @@
       "settings",
       "delivery"
     ],
+    "docs/product/cycles.md": [
+      "A",
+      "service",
+      "delivery"
+    ],
     "docs/product/decisions.md": [
       "A",
       "editor",
@@ -579,6 +632,13 @@
     "docs/product/evidence.md": [
       "A",
       "evidence",
+      "delivery"
+    ],
+    "docs/product/feedback.md": [
+      "A",
+      "service",
+      "operations",
+      "settings",
       "delivery"
     ],
     "docs/product/field-rules.md": [
@@ -625,6 +685,11 @@
       "A",
       "delivery"
     ],
+    "docs/product/progress.md": [
+      "A",
+      "service",
+      "delivery"
+    ],
     "docs/product/reliability.md": [
       "A",
       "model",
@@ -633,6 +698,11 @@
     "docs/product/resilience.md": [
       "A",
       "evidence",
+      "delivery"
+    ],
+    "docs/product/review-cutoffs.md": [
+      "A",
+      "service",
       "delivery"
     ],
     "docs/product/review/2026-12-27/decisions.md": [
@@ -792,6 +862,11 @@
       "model",
       "delivery"
     ],
+    "docs/product/review/service-cycles.json": [
+      "A",
+      "service",
+      "delivery"
+    ],
     "docs/product/review/simulation-times.json": [
       "A",
       "editor",
@@ -936,6 +1011,30 @@
       "M",
       "delivery"
     ],
+    "kernels/feedback/Cutoff.lean": [
+      "A",
+      "service",
+      "operations",
+      "model",
+      "settings"
+    ],
+    "kernels/feedback/Feedback.lean": [
+      "A",
+      "service",
+      "operations",
+      "model",
+      "settings"
+    ],
+    "kernels/progress/Cycles.lean": [
+      "A",
+      "service",
+      "model"
+    ],
+    "kernels/progress/Progress.lean": [
+      "A",
+      "service",
+      "model"
+    ],
     "kernels/resource/PION-LICENSE": [
       "A",
       "model"
@@ -1022,6 +1121,10 @@
       "A",
       "delivery"
     ],
+    "scripts/check-progress.mjs": [
+      "A",
+      "service"
+    ],
     "scripts/delivery-oracle.py": [
       "A",
       "operations",
@@ -1089,6 +1192,14 @@
       "A",
       "evidence"
     ],
+    "scripts/verify-cutoffs.mjs": [
+      "A",
+      "service"
+    ],
+    "scripts/verify-cycles.mjs": [
+      "A",
+      "service"
+    ],
     "scripts/verify-decisions.mjs": [
       "A",
       "evidence"
@@ -1105,6 +1216,10 @@
     "scripts/verify-failure-sets.mjs": [
       "A",
       "model"
+    ],
+    "scripts/verify-feedback.mjs": [
+      "A",
+      "service"
     ],
     "scripts/verify-hierarchy.mjs": [
       "A",
@@ -1127,6 +1242,10 @@
       "A",
       "review",
       "evidence"
+    ],
+    "scripts/verify-progress.mjs": [
+      "A",
+      "service"
     ],
     "scripts/verify-regenerative.mjs": [
       "A",
@@ -1154,6 +1273,7 @@
     ],
     "scripts/verify-states.mjs": [
       "A",
+      "service",
       "model"
     ],
     "scripts/verify-timing.mjs": [
@@ -1367,6 +1487,7 @@
     ],
     "src/app/api/feedback/route.ts": [
       "M",
+      "service",
       "operations",
       "change",
       "settings"
@@ -1481,6 +1602,11 @@
     ],
     "src/app/layout.tsx": [
       "M",
+      "delivery"
+    ],
+    "src/app/preview/dispatch-example.ts": [
+      "A",
+      "dispatch",
       "delivery"
     ],
     "src/app/preview/invoice-fixture.ts": [
@@ -1607,6 +1733,21 @@
       "A",
       "operations"
     ],
+    "src/components/cloud/cutoff-comparison.css": [
+      "A",
+      "service",
+      "operations"
+    ],
+    "src/components/cloud/cutoff-comparison.tsx": [
+      "A",
+      "service",
+      "operations"
+    ],
+    "src/components/cloud/cutoff-source.tsx": [
+      "A",
+      "service",
+      "operations"
+    ],
     "src/components/cloud/data.tsx": [
       "A",
       "operations"
@@ -1638,6 +1779,30 @@
       "A",
       "operations",
       "change"
+    ],
+    "src/components/cloud/feedback-builder.tsx": [
+      "A",
+      "service",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/feedback-flow.tsx": [
+      "A",
+      "service",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/feedback-view.tsx": [
+      "A",
+      "service",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/feedback.css": [
+      "A",
+      "service",
+      "operations",
+      "settings"
     ],
     "src/components/cloud/field-rule.tsx": [
       "A",
@@ -2033,6 +2198,7 @@
     ],
     "src/components/studio/feedback.tsx": [
       "A",
+      "service",
       "operations",
       "model",
       "settings"
@@ -2089,6 +2255,21 @@
     ],
     "src/components/studio/plot.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/progress-map.tsx": [
+      "A",
+      "service",
+      "model"
+    ],
+    "src/components/studio/progress.css": [
+      "A",
+      "service",
+      "model"
+    ],
+    "src/components/studio/progress.tsx": [
+      "A",
+      "service",
       "model"
     ],
     "src/components/studio/reliability.css": [
@@ -2153,6 +2334,11 @@
     ],
     "src/components/studio/schematic.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/service-order.tsx": [
+      "A",
+      "service",
       "model"
     ],
     "src/components/studio/source.tsx": [
@@ -2289,6 +2475,17 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/cutoff-study.ts": [
+      "A",
+      "service",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/decision-change.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
     "src/domain/cloud/directory.ts": [
       "A",
       "operations"
@@ -2297,6 +2494,10 @@
       "A",
       "operations",
       "dispatch"
+    ],
+    "src/domain/cloud/duties.ts": [
+      "A",
+      "operations"
     ],
     "src/domain/cloud/envelope.ts": [
       "A",
@@ -2321,6 +2522,18 @@
       "A",
       "operations",
       "change"
+    ],
+    "src/domain/cloud/feedback-log.ts": [
+      "A",
+      "service",
+      "operations",
+      "settings"
+    ],
+    "src/domain/cloud/feedback.ts": [
+      "A",
+      "service",
+      "operations",
+      "settings"
     ],
     "src/domain/cloud/hierarchy.ts": [
       "A",
@@ -2804,6 +3017,14 @@
       "A",
       "model"
     ],
+    "src/domain/studio/examples/lab.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/line.ts": [
+      "A",
+      "model"
+    ],
     "src/domain/studio/examples/modes.ts": [
       "A",
       "model"
@@ -2951,6 +3172,16 @@
       "model",
       "evidence"
     ],
+    "src/domain/studio/progress-review.ts": [
+      "A",
+      "service",
+      "model"
+    ],
+    "src/domain/studio/progress.ts": [
+      "A",
+      "service",
+      "model"
+    ],
     "src/domain/studio/projection.ts": [
       "A",
       "dispatch",
@@ -3019,6 +3250,11 @@
       "model",
       "evidence"
     ],
+    "src/domain/studio/rotation.ts": [
+      "A",
+      "service",
+      "model"
+    ],
     "src/domain/studio/routing.ts": [
       "A",
       "change",
@@ -3028,12 +3264,18 @@
       "A",
       "model"
     ],
+    "src/domain/studio/service-cycle.ts": [
+      "A",
+      "service",
+      "model"
+    ],
     "src/domain/studio/service.ts": [
       "A",
       "model"
     ],
     "src/domain/studio/state-agent.ts": [
       "A",
+      "service",
       "model"
     ],
     "src/domain/studio/state-export.ts": [
@@ -3115,6 +3357,7 @@
     ],
     "src/domain/validation/feedback.ts": [
       "A",
+      "service",
       "editor",
       "operations",
       "settings"
@@ -3410,12 +3653,27 @@
       "client",
       "evidence"
     ],
+    "src/skills/compare-review-cutoffs/SKILL.md": [
+      "A",
+      "service",
+      "client"
+    ],
     "src/skills/compose-a-system/SKILL.md": [
       "A",
       "client"
     ],
+    "src/skills/coordinate-service/SKILL.md": [
+      "A",
+      "service",
+      "client"
+    ],
     "src/skills/design-a-workflow/SKILL.md": [
       "M",
+      "client"
+    ],
+    "src/skills/ensure-progress/SKILL.md": [
+      "A",
+      "service",
       "client"
     ],
     "src/skills/evaluate-a-system/SKILL.md": [
@@ -3466,6 +3724,11 @@
       "A",
       "client",
       "evidence"
+    ],
+    "src/skills/run-feedback/SKILL.md": [
+      "A",
+      "service",
+      "client"
     ],
     "src/skills/search-architectures/SKILL.md": [
       "A",
@@ -3521,6 +3784,14 @@
       "A",
       "evidence"
     ],
+    "tests/e2e/cutoffs.spec.ts": [
+      "A",
+      "service"
+    ],
+    "tests/e2e/cycle.spec.ts": [
+      "A",
+      "service"
+    ],
     "tests/e2e/decisions.spec.ts": [
       "A",
       "editor",
@@ -3529,6 +3800,12 @@
     "tests/e2e/editor.spec.ts": [
       "M",
       "editor"
+    ],
+    "tests/e2e/feedback.spec.ts": [
+      "A",
+      "service",
+      "operations",
+      "settings"
     ],
     "tests/e2e/field-rule.spec.ts": [
       "A",
@@ -3578,6 +3855,10 @@
     "tests/e2e/product-map.spec.ts": [
       "A",
       "operations"
+    ],
+    "tests/e2e/progress.spec.ts": [
+      "A",
+      "service"
     ],
     "tests/e2e/project-sharing.spec.ts": [
       "A",
@@ -3749,6 +4030,11 @@
       "operations",
       "dispatch"
     ],
+    "tests/unit/cloud-feedback.test.ts": [
+      "A",
+      "service",
+      "operations"
+    ],
     "tests/unit/cloud-hierarchy.test.ts": [
       "A",
       "operations",
@@ -3785,6 +4071,11 @@
     "tests/unit/cron.test.ts": [
       "M",
       "standing"
+    ],
+    "tests/unit/cutoff-study.test.ts": [
+      "A",
+      "service",
+      "evidence"
     ],
     "tests/unit/delivery-windows.test.ts": [
       "A",
@@ -3893,6 +4184,10 @@
       "operations",
       "dispatch"
     ],
+    "tests/unit/rate-limits.test.ts": [
+      "M",
+      "client"
+    ],
     "tests/unit/release-map.test.ts": [
       "A",
       "delivery"
@@ -3930,6 +4225,11 @@
       "model",
       "evidence"
     ],
+    "tests/unit/system-studio-cycle.test.ts": [
+      "A",
+      "service",
+      "model"
+    ],
     "tests/unit/system-studio-decision.test.ts": [
       "A",
       "model"
@@ -3940,6 +4240,11 @@
     ],
     "tests/unit/system-studio-pairs.test.ts": [
       "A",
+      "model"
+    ],
+    "tests/unit/system-studio-progress.test.ts": [
+      "A",
+      "service",
       "model"
     ],
     "tests/unit/system-studio-reliability.test.ts": [

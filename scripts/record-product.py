@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
 BASE = "88f079db8059844064a5842f092f9744f1389d0e"
-REV = "0e13f17332e177bea5e2533b08d9b9fb91a39b29"
+REV = "0cc60a7030878b8d2f0d366b220c3fd86915aafa"
 DATE = "2026-12-27"
 OWNER = "mosnin/Pipes"
 
@@ -512,6 +512,81 @@ def revision_control():
              ("compare_cohorts", "Loop", "src/domain/evals/delivery.ts", "Compare delivery at common weights", "observational")])
 
 
+def coordination():
+    revise("A local success can conceal starvation, missed commands or a lost answer in another system.",
+           "Two-site service traces, finite-game checks, team feedback and paired cutoff evidence at " + REV,
+           "Distinguish recurring service from one good trace and a favorable replay from fresh evidence.",
+           "Compose two reviewed labs, break the command schedule and take an apparent delivery improvement to new cases.")
+    area("feedback", "src/domain/cloud/feedback.ts", "composition rules limits",
+         "Trace a revision across frozen author and reviewer systems to the selected result.",
+         "Hold a missing or exhausted answer. Do not publish a corrected result without checking its source.")
+    area("cutoffs", "src/domain/cloud/cutoff-study.ts", "feedback answers",
+         "Report unknown cases and compare the draft to its parent on new inputs.",
+         "A stopped history cannot supply a later round. A fresh regression leaves the parent in place.")
+    area("progress", "src/domain/studio/progress.ts", "states scenarios",
+         "Verify a recurring checkpoint, all forced transitions and a separately replayed schedule.",
+         "Retain an adverse path, a conflict or a partial search. None supports replacing the controller.")
+    area("cycles", "src/domain/studio/service-cycle.ts", "progress",
+         "Inspect every wait bound and the observable decisions at the shared resource.",
+         "A sibling can keep a team waiting. Recheck individual obligations in the full system.")
+    part("observer", "Local service register", "Evidence", "context",
+         "Track the due condition for each occurrence and all synchronized events that move it.",
+         "Forgetting the new memory restores the old transition relation and every inner register.",
+         "A frozen child can retain a complete indicator while a condition is false.",
+         "src/domain/studio/rotation.ts", "states")
+    board["nodes"]["cycles"]["needs"].append("observer")
+    for key, node, path, finding, test, consequence in [
+        ("bad_review", "feedback", "docs/product/feedback.md",
+         "A reviewer can replace a correct answer even if the replacement meets the deadline.",
+         "Trace the price and recorded route on the fourth shipment from first choice to decision.",
+         "Keep the independent baseline and the intermediate answer."),
+        ("cutoff_loss", "cutoffs", "tests/unit/cutoff-study.test.ts",
+         "Earlier acceptance can improve the recorded cases while losing on new shipments.",
+         "Check a relaxed review, a stricter rule with missing rounds and an independent comparison.",
+         "Preserve the unknown interval. Hold a candidate that loses on the new inputs."),
+        ("unfair_path", "progress", "tests/unit/system-studio-progress.test.ts",
+         "A safe state can be visited indefinitely without handing off a finished pair.",
+         "Recheck both press controls with a required gauge measurement.",
+         "Report elapsed time separately from event count and retain the missed gauge request."),
+        ("starvation", "cycles", "tests/unit/system-studio-cycle.test.ts",
+         "Two locally reviewed labs can starve one another. Both tested parent orders meet the state rules.",
+         "Compare first and maximum waits, overlapping device reservations and all command expectations.",
+         "Reject the grouped order under the handover scenario. Retain both event bounds and timed evidence."),
+        ("frozen_child", "observer", "kernels/progress/Cycles.lean",
+         "Completed rounds imply recurring visits under unbounded local progress.",
+         "Freeze a child after its final visit and test every individual condition.",
+         "Keep the individual predicates even with a reviewed round indicator.")
+    ]:
+        fact(key, path, finding, challenged="impl_" + node, test=test, consequence=consequence)
+        board["nodes"][node]["facts"].append(key)
+
+    journey("coordinate", "Systems engineer", "A shared device returns to the same physical state after service.",
+            "Bound the longest gap for every team in a nested system.", "studio states observer progress cycles scenarios timing",
+            "Source, occurrence order, controls, wait witnesses, command expectations and capacity.",
+            "Preserve the original team contracts.", "Return to the original and compare another order against the same schedule.",
+            "Can the revised order be applied to a draft?",
+            "The exact transitions, individual conditions and requested handover pass.", "Keep a separate version for review.",
+            "A goal starves, an external action changes or a command misses.", "Keep the first failing path and its trace.")
+    journey("challenge_cutoff", "Fleet evaluator", "An earlier acceptance rule appears to improve a reviewed team.",
+            "Separate a change in review cost from its effect on delivered answers.",
+            "composition feedback limits answers cutoffs evals approval",
+            "Parent and draft pins, decisions by round, unobserved cases, cost and fresh paired grades.",
+            "Leave the released threshold unchanged.", "Resume at the original trial or authorize a fresh test for the exact draft.",
+            "Should a person consider the change for release?",
+            "The independent comparison supports the stated objective and the operating limits hold.", "Send the evidence for human review.",
+            "An answer regresses, a needed round is absent or the test boundary changed.", "Keep the case and withhold the change.")
+    support("service", "System reviewer", "Workspace owner", "A team proposes to change who gets service or review",
+            "A reviewer can follow the setting to its effects at the enclosing system.",
+            "A favorable local result hides a different recipient or a missed obligation.",
+            "Reopen the original with the same input IDs, schedule and authority.",
+            "Persistent obligations and finite observations need different evidence.", "coordinate challenge_cutoff",
+            "feedback cutoffs progress cycles observer",
+            [("service_proof", "Studio", "scripts/check-progress.mjs", "Check the saved proof and source", "one proposal"),
+             ("visit_gap", "Studio", "src/domain/studio/service-cycle.ts", "Trace one longest wait", "one goal"),
+             ("review_log", "Project", "src/domain/cloud/feedback-log.ts", "Inspect the decisive review", "one ticket"),
+             ("paired_grades", "Evaluation", "src/domain/cloud/cutoff-study.ts", "Bound missing outcomes", "one threshold")])
+
+
 def product(name, rec, *, baseline=False):
     """Create a comparison view, marked retrospective for the older record."""
     c = rec["current"]
@@ -591,6 +666,7 @@ def records():
     connected()
     challenges()
     revision_control()
+    coordination()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -612,10 +688,12 @@ def records():
 # diff. More than one rule may call for a regression check. These are review
 # assignments, never substitutes for direct citations or passed tests.
 CHECKS = {
+    "service": ("coordinate challenge_cutoff", "compare adverse waits, missing reviews, repeated grants and independent paired grades",
+                r"(feedback|cycles?|cutoff|progress|service-order|rotation|state-agent|scripts/verify-states|coordinate-service)"),
     "entry": ("first_run rollout", "login, membership, organization changes and empty state",
               r"((^|/)(auth|onboarding|swr|admin|security|accounts|access|workspace|installation|marketing)|\(marketing\)|/admetos/(cookies|config|flow|legacy|core|person|oidc|store|server)|/workspaces/|connected-accounts|admetos-members|check-deployment|/admetos\.test)"),
     "client": ("delegate dispatch govern", "tool discovery, permissions, limited context and grant withdrawal",
-               r"(/(protocol|mcp|skills|connections)(/|-|\.)|agent-token|agent-grants|agent-kit|well-known/|/permissions/|/integrations/|^integrations/|agent-policy|person-grader|/tokens/|admetos-app)"),
+               r"(/(protocol|mcp|skills|connections)(/|-|\.)|agent-token|agent-grants|agent-kit|rate-limits|well-known/|/permissions/|/integrations/|^integrations/|agent-policy|person-grader|/tokens/|admetos-app)"),
     "editor": ("first_run compose govern", "edit, validate, save, undo, share and approve",
                r"(/(editor|dashboard|decisions|memory|validation|systemgraph|agent_builder|simulation|systems)([./-]|$)|/services/(agent|sandbox|handoff|system_graph|bounded)|/ai/|/composition/|/workflow|/agent/|/agent-|/graph/|flow-wrap|/api/workflow|/paths\.|/agentRecords|/architecture\.)"),
     "standing": ("load_review recover", "repeat work under triggers and stop authority",
@@ -675,6 +753,8 @@ TESTS = {
     "routing": "routing route-votes", "rules": "field-rule threshold-study",
     "exchange": "system-exchange", "procedures": "procedures",
     "builder": "agent-builder cloud-projects", "studio": "system-studio",
+    "feedback": "cloud-feedback feedback-route feedback-service", "cutoffs": "cutoff-study",
+    "progress": "system-studio-progress", "cycles": "system-studio-cycle",
     "placement": "placement", "timing": "system-studio-timing",
     "upgrades": "cloud-upgrades", "adoption": "loop-adoption delivery-windows",
     "transients": "system-studio-response", "resilience": "system-studio-resilience",
@@ -691,7 +771,7 @@ TESTS = {
     "priorities": "schedule-replay", "outcomes": "cloud-projects answer-benchmark",
     "graph": "project-directory cloud-mcp", "study-history": "system-studio-service",
     "study-review": "study-review", "monitoring": "monitoring observability-trace",
-    "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit server-package",
+    "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit server-package rate-limits",
     "access": "connected-accounts admetos-members workspace-identity",
     "governance": "agent-grants audit-evidence governance-rules",
     "workspace": "workspace-identity governance-auth-settings",
@@ -758,8 +838,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "0600aa3356d89f822b93dc7675af50f1217ecb74",
-            "docs": "dca4825fa9d11f400f1d7f325bc2de0c73f6b7d7",
+    return {"source": REV, "review": DATE, "preview": "af95a4ffd25042a5a98b96b4e9b8accb686078b6",
+            "docs": "b2a08f2e34f36132c029f9c4de0e6008618aae0c",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "organization": {"status": "hold", "decision": "Owner decision pending",

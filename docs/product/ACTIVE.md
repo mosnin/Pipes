@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 23 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 25 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
 
-**27 December 2026 · Revision 8.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0e13f17332e177bea5e2533b08d9b9fb91a39b29), a released [sample build](https://github.com/mosnin/Pipes/tree/0600aa3356d89f822b93dc7675af50f1217ecb74) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/dca4825fa9d11f400f1d7f325bc2de0c73f6b7d7). Organization rollout remains on hold.
+**27 December 2026 · Revision 9.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0cc60a7030878b8d2f0d366b220c3fd86915aafa), a released [sample build](https://github.com/mosnin/Pipes/tree/af95a4ffd25042a5a98b96b4e9b8accb686078b6) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/b2a08f2e34f36132c029f9c4de0e6008618aae0c). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -60,6 +60,8 @@ The same component can appear at multiple levels. Definitions supply common beha
 ## Follow a finding through several levels
 
 - In the [twin tanks](https://docs.admetos.si/pipes/lab#/studio?example=tanks&view=placement), move the same volume into one tank and out of its twin. Compare the hidden direction with the common reading. Require survival of one sensor loss and inspect the price. Hand the proposal to a [channel review](placement.md) team with the pinned source.
+- Coordinate [two evaluation labs](https://docs.admetos.si/pipes/lab#/studio?example=fleet&view=states&panel=progress) that reuse the same team. Inspect the 28-event longest gap for a west language result. Group by system to see it rise to 34 and identify the first of nine missed handover commands.
+- Compare [delivery review thresholds](https://docs.admetos.si/pipes/lab#/systems?network=dispatch&view=cutoffs). At −2 the recorded examples improve from eight correct to nine. On fresh paired cases the draft instead delivers seven correct to the parent’s eight. At 4, keep five truncated histories unknown.
 - At [drive transfer](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=timing), inspect the first 483 samples, starting at tick zero. The first obligation is open. Extend through tick 483 and follow the missed deadline to the winding. Compare the same [contract](timing.md) across two clocks before accepting a proposed change.
 - Open the [research council](https://docs.admetos.si/pipes/lab#/systems?network=research&impact=1) and inspect the affected recipients. Change one replica, publish one evaluated parent at a time and check that its sibling keeps the original pin. See [component change impact](upgrades.md).
 - For a standing procedure in a connected workspace, rehearse both methods on the same admissions. Compare [post-activation delivery](../loops.md#check-what-changed-after-adoption) at a common trigger mix. A change in mix can reverse a ranking. Treat open admissions as unresolved.
@@ -68,11 +70,11 @@ The same component can appear at multiple levels. Definitions supply common beha
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 47 areas, 68 tool names, 38 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 68 components along 23 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 99 facts and 31 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 788 paths from the prior review, including 83 with direct citations. The remainder have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,171 checks across 169 files with a disposable local provider. 65 browser cases each on the staged and public sample. Product Pro detected 176 deliberate map defects. Shared suites count once in the total. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 51 areas, 68 tool names, 42 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 73 components along 25 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 109 facts and 35 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 838 paths from revision 3, including 95 with direct citations. The other 743 have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,210 checks across 173 files with a disposable local provider. 90 browser cases each on the staged and public sample. Product Pro detected 191 deliberate map defects. Shared suites count once in the total. |
 | Is the organization ready? | [Release manifest](review/2026-12-27/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic
