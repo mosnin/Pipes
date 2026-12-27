@@ -808,3 +808,29 @@ it("exposes calibration summaries to reviewers and pages traces only when reques
   expect(fitted.id).not.toBe(version.id);
   await rpc(read,"inspect_experiment",{study:record.id,view:"fit",index:81},true);
 },30000);
+
+it("gives a reader one affordable measurement at a time and rejects a changed study",async()=>{
+  const {ctx,token,services}=await setup();
+  const key=(await services.protocol.createToken(ctx,{name:"Decision reader",capabilities:["systems:read"]})).secret;
+  const request=(params:object={},error=false)=>rpc(key,"plan_measurements",{source:"cooling",...params},error);
+  const start=await request();
+  expect(start).toMatchObject({models:[0,1,2,3],actions:[],status:"test",worstCost:3,fixedCost:5,next:{test:0,at:2,cost:1,path:"outlet"}});
+  expect(start.tests).toBeUndefined();
+  const after=await request({expected:start.plan,readings:[[0,301.5]]});
+  expect(after).toMatchObject({plan:start.plan,models:[0,3],spent:1,left:2,next:{test:1,at:.1}});
+  const done=await request({expected:start.plan,readings:[[0,301.5],[1,4.2]]});
+  expect(done).toMatchObject({status:"common",actions:[3],settings:[{load:22.1}],models:[3],left:0});
+  expect(await request({readings:[[0,303]]})).toMatchObject({status:"outside",models:[],actions:[]});
+  await request({readings:[[0,301],[0,301]]},true);
+  await request({expected:"wrong"},true);
+  await request({source:"research"},true);
+  const source=await rpc(token,"save_assembly",{source:"cooling"});
+  const {coolingBench}=await import("@/domain/studio/calibration/bench");
+  const {commissioning}=await import("@/domain/studio/decision/bench");
+  const s=await rpc(token,"run_experiment",{release:source.id,spec:coolingBench()});
+  const {worlds:_manual,...spec}=commissioning();
+  const saved=await request({source:source.id,study:s.id,spec});
+  expect(saved.models).toEqual([0]);
+  await request({source:"water",study:s.id,spec},true);
+  await request({source:source.id,study:s.id,spec:commissioning()},true);
+},45000);

@@ -130,6 +130,9 @@
     "measure_system": {
       "readOnlyHint": true
     },
+    "plan_measurements": {
+      "readOnlyHint": true
+    },
     "project_queue": {
       "readOnlyHint": true
     },
@@ -270,6 +273,11 @@
       "arguments": [],
       "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
       "name": "operate-a-loop"
+    },
+    {
+      "arguments": [],
+      "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
+      "name": "plan-measurements"
     },
     {
       "arguments": [],
@@ -2100,6 +2108,79 @@
         "type": "object"
       },
       "name": "measure_system"
+    },
+    {
+      "description": "Find a common action or a test under a worst-case budget. Pass [test,value] readings. Omit spec for the cooling example. See plan-measurements.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "expected": {
+            "maxLength": 80,
+            "type": "string"
+          },
+          "index": {
+            "maximum": 11,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "readings": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            "maxItems": 12,
+            "type": "array"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "spec": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "study": {
+            "maxLength": 64,
+            "type": "string"
+          },
+          "view": {
+            "default": "next",
+            "enum": [
+              "branches",
+              "conflict",
+              "information",
+              "next",
+              "table"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "plan_measurements"
     },
     {
       "description": "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",

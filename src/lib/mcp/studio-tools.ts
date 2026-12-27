@@ -1,5 +1,9 @@
 import { describePlacement, sealComponent, setLibrary } from "@/domain/studio/architecture/model";
 import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
+import { commissioning } from "@/domain/studio/decision/bench";
+import { decision, analyzeDecision, fromFit } from "@/domain/studio/decision/simulate";
+import { planSummary, planViews, position, readings } from "@/domain/studio/decision/review";
+import { canonicalJson, sha256Hex } from "@/domain/runs/version";
 import { diagnose } from "@/domain/studio/resolution";
 import { compareSignals, fitFacts } from "@/domain/studio/calibration/profile";
 import { screening } from "@/domain/studio/pairs";
@@ -18,7 +22,7 @@ import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
 import { query, stateInspection } from "@/domain/studio/state-agent";
-import { studyInfo } from "@/domain/studio/release";
+import { releaseId, studyInfo } from "@/domain/studio/release";
 import { asRequestError, studioId, studioService, studyId } from "@/domain/studio/service";
 import { materialize } from "@/domain/studio/study";
 import type { McpTool, ToolContext } from "./tools";
@@ -141,6 +145,30 @@ export const STUDIO_TOOLS: McpTool[] = [
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit },
     async ({ source, patch, ...params }, tc) => simulateSummary(await revise(tc, await open(tc, source), patch), params)),
+  tool("plan_measurements","Choose the next measurement","Find a common action or a test under a worst-case budget. Pass [test,value] readings. Omit spec for the cooling example. See plan-measurements.",false,
+    { source,spec:z.record(z.string(),z.unknown()).optional(),study:z.string().max(64).optional(),
+      readings:z.array(z.array(z.number()).length(2)).max(12).optional(),view:z.enum(planViews).default("next"),
+      index:z.number().int().min(0).max(11).optional(),expected:z.string().max(80).optional() },
+    async ({source,spec,study,readings:history,view,index,expected},tc)=>{
+      const a=await open(tc,source);
+      const release=await releaseId(a.book);
+      if(!spec && source!=="cooling")return invalid("Provide the decision specification.");
+      let input=spec??commissioning();
+      if(study!==undefined){
+        if(!spec || Object.hasOwn(spec,"worlds"))return invalid("Use the study instead of a model list.");
+        const api=studioService(tc.repositories);
+        const stored=await api.result(tc.ctx,study);
+        if(stored.release!==release || !stored.study.fit)return invalid("Select a calibration of this source.");
+        if((await api.replay(tc.ctx,study)).status!=="matched")return invalid("The calibration does not reproduce.");
+        input={...spec,worlds:fromFit(stored.study)};
+      }
+      const data=analyzeDecision(decision(a,input));
+      const plan=await sha256Hex(canonicalJson(["fabric1.decision.v1",release,study??null,data.spec]));
+      if(expected!==undefined && expected!==plan)return invalid("The decision setup changed. Recheck the source and measurements.");
+      const state=position(data,parse(readings,history??[]));
+      const answer=planSummary(data,state,view,index);
+      return view==="information"?answer:{plan,...answer};
+    }),
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),

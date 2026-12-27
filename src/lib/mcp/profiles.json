@@ -9,6 +9,7 @@
     "check_states",
     "save_assembly",
     "simulate_assembly",
+    "plan_measurements",
     "run_experiment",
     "inspect_experiment",
     "get_work_graph",

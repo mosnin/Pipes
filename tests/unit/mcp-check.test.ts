@@ -81,6 +81,7 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
       readTools: readToolsFromManifest(manifest),
       fixtures: {
         check_states: { source: "drive" },
+        plan_measurements: { source:"cooling" },
         simulate_assembly: { source: "water", path: "delivery.level", samples: 5 },
         get_system: { version: draft.id },
         get_project: { project: project.id },

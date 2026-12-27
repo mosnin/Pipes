@@ -36,7 +36,7 @@ function Grid({data,current,pick}:{data:Study;current:number;pick:(id:number)=>v
 }
 
 export function FitResults({data}:{data:Study}) {
-  const {a,update}=useStudio();
+  const {a,update,change}=useStudio();
   const fit=data.fit!,{spec,selected,trials}=data;
   const metrics=fitFacts(fit,selected);
   const c=spec.calibration!;
@@ -110,6 +110,7 @@ export function FitResults({data}:{data:Study}) {
         <p>{!metrics.admissible?"No parameter set passed all design conditions.":metrics.admissible===1?
           "One tested set passed. Finer grids and unmeasured operating conditions could change that result.":
           "Several settings satisfy the same tolerances. The ranges describe this tested grid. They are not confidence intervals."}</p>
+        {metrics.admissible>0 && metrics.admissible<=12 && <Action onClick={()=>change("Decisions")}>Plan measurements</Action>}
         <h3>Leave one design trace out</h3>
         {!metrics.folds?<p>Add another design condition to test whether the choice depends on a single trace.</p>:<>
           {fit.folds.map(f=><div className="st-result" key={f.leftOut}>

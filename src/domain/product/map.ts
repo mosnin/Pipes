@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "calibration", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -118,11 +118,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
+    group: "Evidence", id: "decisions", title: "Measurement planning", guide: "decisions",
+    description: "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+    boundary: "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized.",
+    routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
+    sample: "/studio?example=cooling&view=decisions", next: ["calibration", "experiments", "studio", "study-review", "reliability"],
+    tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
+  },
+  {
     group: "Evidence", id: "calibration", title: "Model calibration", guide: "calibration",
     description: "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
     boundary: "Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence.",
     routes: [["Fit parameters", "/studio?view=calibration"], ["Rack cooling", "/studio?example=cooling&view=calibration"]],
-    sample: "/studio?example=cooling&view=calibration", next: ["experiments", "studio", "study-review", "study-history", "architecture"],
+    sample: "/studio?example=cooling&view=calibration", next: ["decisions", "experiments", "studio", "study-review", "study-history", "architecture"],
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["fit-a-model"]
   },
   {

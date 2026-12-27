@@ -1,0 +1,82 @@
+{
+  "schema": "fabric1.decision.review.v1",
+  "model": "82ed013a3ef8092d415a9621c6b09abc059647534616e5b2c2f82140ec3fd977",
+  "spec": "88de405284cf6f4167dace6d918db7f2c7dddcfb33fbf6df53803c89694960e9",
+  "assumptions": "Constant input, reset before each trial, independent bounded errors. Synthetic model only.",
+  "comparisons": {
+    "matrices": 2048,
+    "common": 902,
+    "adaptiveOnly": 47,
+    "lowerCost": 11,
+    "sameCost": 642,
+    "unresolved": 446,
+    "subsets": 1704
+  },
+  "informationPro": {
+    "commit": "0c625ddab86e0f3f9920c0b6a3854bd385aaf5f1",
+    "comparisons": 1719,
+    "inputs": "3e2d9a310df1c2fd6c3dd1cd931e1556fb210d8f0795911b27156cc33a226e13",
+    "externalAuthorization": false
+  },
+  "runs": 56,
+  "worst": 3,
+  "fixed": 5,
+  "errors": {
+    "outlet": 0.000016464981570152304,
+    "heat": 0.00008450150943684065
+  },
+  "trials": [
+    {
+      "model": 0,
+      "accepted": [
+        0
+      ],
+      "readings": [
+        301.48053781143415,
+        6.593599079287214,
+        19.977724497043102
+      ],
+      "checked": 27,
+      "maximumCost": 3
+    },
+    {
+      "model": 1,
+      "accepted": [
+        1
+      ],
+      "readings": [
+        305.4210545138908,
+        3.6253849384403636,
+        19.33253460079348
+      ],
+      "checked": 27,
+      "maximumCost": 3
+    },
+    {
+      "model": 2,
+      "accepted": [
+        2
+      ],
+      "readings": [
+        305.1404724502704,
+        2.9571242206757735,
+        18.68250491147194
+      ],
+      "checked": 27,
+      "maximumCost": 3
+    },
+    {
+      "model": 3,
+      "accepted": [
+        3
+      ],
+      "readings": [
+        301.4147521079248,
+        4.267442778668932,
+        19.661850686945893
+      ],
+      "checked": 27,
+      "maximumCost": 3
+    }
+  ]
+}

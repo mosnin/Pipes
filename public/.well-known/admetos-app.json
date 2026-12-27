@@ -542,6 +542,10 @@
         "effect": "write"
       },
       {
+        "name": "plan_measurements",
+        "effect": "read"
+      },
+      {
         "name": "check_states",
         "effect": "read"
       }
