@@ -391,6 +391,11 @@
     },
     {
       "arguments": [],
+      "description": "Run a scheduling study from a goal, pinned systems, a version or a report. Hand off a checkpoint or retest one proposal in a draft.",
+      "name": "run-a-study"
+    },
+    {
+      "arguments": [],
       "description": "Combine an author with a reviewer, stop on a typed decision, and measure when another round improves or damages a result.",
       "name": "run-feedback"
     },
