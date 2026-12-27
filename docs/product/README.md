@@ -40,6 +40,8 @@
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
 
+[Turn projects](turn-projects.md) bind a tested policy to independently staffed intake, dispatch and human review. [Run four cells in two plants](https://docs.admetos.si/pipes/lab#/systems?network=plants) and compare the remaining orders before approving a shift.
+
 [Dispatch policies](turn-policies.md) identify which decisions a team must control when the other turns are external. Save a policy as a reusable machine, then [test it inside the press line](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules). A successful rehearsal can still hide starvation under a different order of events.
 
 [Schedule comparisons](schedule-tests.md) let a team test whole families of arrivals and keep a failing order as a new requirement. [Compare two service policies](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules) or [see how timing changes the peak energy of a press line](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules).
@@ -135,6 +137,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Channel placement](https://docs.admetos.si/pipes/placement) | `/studio?view=placement` | Up to 48 continuous states. An integer certificate covers the graph assignment. Physical detection, control authority and safe operation require independent review. |
 | Evidence | [Resilience search](https://docs.admetos.si/pipes/resilience) | `/studio?view=resilience` | Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation. |
 | Evidence | [Measurement planning](https://docs.admetos.si/pipes/decisions) | `/studio?view=decisions` | Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized. |
+| Execution | [Turn projects](https://docs.admetos.si/pipes/turn-projects) | `/studio?example=shifts&view=schedules` | A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected. |
 | Execution | [Measurement projects](https://docs.admetos.si/pipes/measurement-projects) | `/studio?example=cooling&view=decisions` | The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment. |
 | Evidence | [Model calibration](https://docs.admetos.si/pipes/calibration) | `/studio?view=calibration` | Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence. |
 | Evidence | [Simulation studies](https://docs.admetos.si/pipes/experiments) | `/studio?view=experiment` | Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data. |
@@ -187,18 +190,19 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 56,228 | 13,390 | 13,122 |
-| Worker | 5,469 | 1,314 | 1,276 |
-| Feedback | 9,846 | 2,499 | 2,432 |
-| Designer | 16,606 | 4,066 | 3,970 |
+| All 68 tools | 56,598 | 13,479 | 13,206 |
+| Worker | 5,684 | 1,370 | 1,329 |
+| Feedback | 10,098 | 2,559 | 2,489 |
+| Designer | 16,761 | 4,099 | 4,001 |
 | States | 6,499 | 1,611 | 1,561 |
 | Studio | 11,360 | 2,812 | 2,730 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 81.3%, studio saved 79.0% and worker saved 90.2% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 81.0%, studio saved 79.1% and worker saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
+- [Turn project checks](review/turn-projects.json) replayed all 1,296 combinations across four press cells and 256 outside request patterns. The larger exercise used 20 cells and 120 tasks per project. [Private worker setup](../../workers/fleet/turns.md) covers separate identities and evidence retention.
 - [Turn policy checks](review/dispatch.json) compared 1,441,940 assignments against exhaustive enumeration. An independent longest-path calculation verified the seven coordinated drafts. Three other proposals remain on hold. [Reproduce the checks](turn-policies.md).
 - [Schedule tests](review/schedule-tests.json) reproduced 1,024 fleet outcomes, confirmed both first-turn partitions on two clocks and checked the press simulation against a closed-form model. [Review replay and coverage](schedule-tests.md).
 - [Event memory](review/event-memory.json) compared 288 policies, the same counts with one fewer value, and 16 revised designs on 64 new schedules each. [Interpret the tradeoffs](event-memory.md) before using a duration or a scheduling assumption.

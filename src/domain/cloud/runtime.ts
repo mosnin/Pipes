@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { acceptTurn, canReviewTurns, type TurnChoice } from "./turns";
 import { dutyHistory } from "./duties";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
@@ -29,6 +30,7 @@ export type WorkState = {
   ruleError?: string;
   joinedFrom?:string;
   trial?:string;
+  turn?:TurnChoice;
   evidence?:string;
   votes?: string[];
   route?: string;
@@ -75,7 +77,7 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
 const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("claim"), measurement:z.boolean().optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("claim"), measurement:z.boolean().optional(), turn:z.boolean().optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
   z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
@@ -194,7 +196,7 @@ export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.upda
   if (terminal(p)) return;
   // One topological pass propagates a decision through every dependent task.
   // No lease, cost, output or synthetic success is generated for an inactive branch.
-  if (plan.tasks.some((t) => t.when || t.guard)) for (const task of plan.tasks) {
+  if (plan.tasks.some((t) => t.when || t.kind==="merge")) for (const task of plan.tasks) {
     const step = p.work[task.id];
     if (step.phase !== "pending") continue;
     const state = gate(task, p.work);
@@ -292,11 +294,12 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   // Work in flight can still return a receipt while a project is paused.
   if (p.state !== "running" && !["report", "reconcile"].includes(cmd.op)) conflict("This project is paused.");
   if (cmd.op === "claim") {
+    if(cmd.turn && cmd.measurement) conflict("Select either measurements or turns for a claim.");
     const totals = capacity(p, plan);
     if (totals.active >= plan.policy.parallelism) return { type: "busy" };
     const rank = rankTasks(plan);
     const task = plan.tasks
-      .filter((t) => !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .filter((t) => !!t.turn===!!cmd.turn && !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
     if (!task) return { type: "idle" };
     const item = p.work[task.id];
@@ -315,6 +318,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   if (cmd.op === "decide") {
     human(actor);
     if (task.kind !== "approval" || !isReady(p, task)) conflict("This approval is no longer pending.");
+    if(!canReviewTurns(plan,p,task,actor.id))conflict("Ask a person who did not claim a turn to review this order.");
     item.phase = cmd.approve ? "done" : "rejected";
     item.holder = actor.type + ":" + actor.id;
     item.result = cmd.result;
@@ -348,6 +352,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   // A worker supplies a measurement and its provenance. Only the server
   // classifies it. Rejected reports leave the lease and cost untouched.
   if(task.measurement && cmd.route!==undefined) conflict("Fabric1 derives the route from the reported reading.");
+  const response=task.turn && cmd.success?acceptTurn(plan,p,task,cmd.result):undefined;
   const measured=task.measurement && cmd.success?
     classifyMeasurement(task.measurement,ticketFor(p.id,task.id,item.attempt),cmd.result,Object.values(p.work)):undefined;
   if (task.routes && !task.measurement && cmd.success) {
@@ -355,6 +360,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
   const metering = cmd.usage ? { usage: cmd.usage } : {};
   if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
+  if(response)item.turn=response.choice;
   if(measured) {
     item.trial=measured.record.trial;
     item.evidence=measured.record.evidence;
@@ -396,6 +402,6 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     delete item.until;
     return { type: "held", taskId: task.id, attempt: item.attempt, ...metering };
   }
-  settle(p, task, plan, at, cmd.success, measured?JSON.stringify(measured.record):cmd.result, cmd.costMicros);
+  settle(p, task, plan, at, cmd.success, measured?JSON.stringify(measured.record):response?.result??cmd.result, cmd.costMicros);
   return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
 }

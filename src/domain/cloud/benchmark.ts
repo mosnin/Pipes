@@ -187,7 +187,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark, hierarch
       const work = p.work[output];
       route = work?.route;
       const task = plan.tasks.find((t) => t.id === output);
-      if (task?.kind === "agent" && !task.measurement && !task.needs.length && !task.voteLimit && work?.attempt === 1) {
+      if (task?.kind === "agent" && !task.measurement && !task.turn && !task.needs.length && !task.voteLimit && work?.attempt === 1) {
         decision = { spent: work.charged, ...(work.usage?.receipts === 1 ? { tokens: work.usage.inputTokens + work.usage.outputTokens } : {}) };
       }
       pass = matches(suite.info, route ?? "", row.expected);

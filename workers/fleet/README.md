@@ -2,6 +2,8 @@
 
 One deployment represents one workspace and one role. The operator chooses a role, a trusted MCP endpoint, one credential source and one read-only performer. A claim cannot choose an endpoint, tools, model or budget. The catch-all public preview has no secrets, no trigger and no access to workspaces.
 
+For [turn projects](turns.md), run a dedicated intake worker with the authorized request bucket and a separate deterministic dispatcher. Both use the turn filter on the queue and the lease. A person checks the transcript.
+
 ## Try it locally
 
 From the repository root run `npx wrangler@4 dev --local --config workers/fleet/wrangler.jsonc`. Visit `/health` for liveness and `/v1/example` for a synthetic release review. It compares three settings on the same 48 generated cases. The times and charges are estimates from the Fabric1 scheduler. The endpoint has no query parameters. Neither public route uses a model or database.

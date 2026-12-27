@@ -1,49 +1,33 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useSWRConfig } from "swr";
-import { requested } from "@/domain/studio/study";
+import { useArchive } from "./use-archive";
 import type { Recheck } from "@/domain/studio/ledger";
 import { Action, canEdit, CloudLink } from "@/components/cloud/ui";
 import { useAction, useCloud } from "@/components/cloud/data";
 import { useShell } from "@/components/shell/preferences";
 import { callApi } from "@/components/runs/run-format";
-import type { StudyRecord } from "@/domain/studio/release";
 import { evidence, legend, optOut } from "@/domain/studio/evidence";
 import { CheckTabs } from "./checks";
 import { Head, saveFile } from "./controls";
 import { message, useStudio } from "./context";
 
 export function Evidence() {
-  const { a, report, study, session, record, remember, change, notify, saved, dirty, save } = useStudio();
+  const { a, report, study, session, record, change, notify, saved, dirty, save } = useStudio();
   const { guest, params, go } = useCloud();
   const review = useAction();
-  const { role,workspaceId } = useShell();
-  const {mutate}=useSWRConfig();
+  const { role } = useShell();
+  const {archive,saving}=useArchive();
   const [check,show]=useState<Recheck>();
   const current=useRef(false);
   useEffect(()=>{ current.current=true; return ()=>{ current.current=false; }; },[]);
-  const [busy, wait] = useState(false);
+  const [working, wait] = useState(false);
+  const busy=working || saving;
   const names = legend(a);
   async function post<T>(body:Record<string,unknown>) {
     const response = await callApi<T>("/api/studio", { method: "POST", body });
     if (!response.ok) throw new Error(response.message);
     return response.data;
-  }
-  async function archive() {
-    if (!saved || dirty || !study || busy) return;
-    wait(true);
-    try {
-      const receipt=guest ? await session?.archive(saved,requested(study)) : await post<StudyRecord>({release:saved,spec:requested(study)});
-      if(!receipt) throw new Error("This workspace is unavailable.");
-      void mutate(guest?"guest:/api/cloud":"/api/cloud");
-      if(!guest) void mutate(["/api/studio?history",workspaceId]);
-      if(current.current) {
-        remember(receipt.study,receipt);
-        notify(guest?"Experiment saved in this tab.":"Experiment saved to the workspace library.");
-      }
-    } catch (error) { notify(message(error), true); }
-    finally { wait(false); }
   }
   async function commission() {
     if (!record || dirty || busy || review.busy) return;

@@ -1,6 +1,6 @@
 ---
 name: work-a-project
-version: 1.7.0
+version: 1.8.0
 description: Claim one task, renew ownership and report evidence once. Recover from interruptions and ambiguous external actions.
 triggers:
   - run a project
@@ -36,6 +36,8 @@ A project is running. Direct clients can add `?profile=worker` to the server URL
 6. With voteLimit, answer once per fresh lease. Never infer a vote from another task. A vote_recorded receipt is final for this attempt. Wait for new work. A no_majority receipt stops the project. Return it for review.
 
 7. For independent trial evidence, use the collect-measurements skill. Pass measurement=true on the queue and claim. Fabric1 determines the route from the reading.
+
+8. For a scheduled turn, use record-policy-turn. Set turn=true on the queue and claim. Keep intake, dispatch and human review separate. Report only the current choice with its ticket and evidence ID.
 
 ## Done when
 

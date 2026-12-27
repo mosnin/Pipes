@@ -25,7 +25,7 @@ export const transitions = (ctx: Principal, p: Project, changes: Change[]) => ({
   data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
 });
 
-export type QueueEntry = { restrictions?: Restrictions; id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; nextCheck: number; updatedAt: number };
+export type QueueEntry = { restrictions?: Restrictions; id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; turnRoles?:string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
 export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchmark, hierarchy?: import("./hierarchy").Hierarchy) {
@@ -39,8 +39,10 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
   const open = p.state === "running" || p.state === "paused";
   const eligible = p.state === "running" && info.active < plan.policy.parallelism
     ? plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining) : [];
-  const ordinary=eligible.filter(t=>!t.measurement);
-  const duties = restrictions(plan, p, ordinary);
+  const ordinary=eligible.filter(t=>!t.measurement&&!t.turn);
+  const turns=eligible.filter(t=>t.turn);
+  const turnRoles=[...new Set(turns.map(t=>t.role))];
+  const duties = restrictions(plan, p, [...ordinary,...turns]);
   const measurementRoles=[...new Set(eligible.filter(t=>t.measurement).map(t=>t.role))];
   const roles = [...new Set(ordinary.map((t) => t.role))];
   const readRoles = [...new Set(ordinary.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
@@ -53,7 +55,7 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : eligible.length ? "ready" : "waiting",
-      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(duties ? { restrictions: duties } : {}), ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
+      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(duties ? { restrictions: duties } : {}), ...(turnRoles.length?{turnRoles}:{}), ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
   ];
 }
 

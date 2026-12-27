@@ -100,6 +100,12 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
     },
     get sampleReplay() { return sample().sampleReplay; },
+    examplePlants:async()=>{
+      const id=await sample().examplePlants();
+      await mutate((key)=>typeof key==="string"&&key.startsWith("guest:/api/cloud"));
+      return id;
+    },
+    sampleTurn:async(project,task)=>{await team(project,task);},
     exampleDispatch:async()=>{
       const id=sample().exampleDispatch();
       await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
@@ -141,9 +147,9 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
     setNotice("");
     screen.current?.scrollTo(0, 0);
   }, [hash]);
-  async function team(id: string) {
+  async function team(id: string,task?:string) {
     try {
-      const n = sample().team(id);
+      const n = task?sample().team(id,1,task):sample().team(id);
       if (n) chime(PlayCircle);
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       setNotice(n ? "Simulated " + n + (n === 1 ? " task attempt." : " task attempts.") : "No pending read tasks are available to simulate.");

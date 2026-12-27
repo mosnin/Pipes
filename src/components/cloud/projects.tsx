@@ -7,7 +7,9 @@ import { SurfaceButton } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectInfo } from "@/domain/cloud/projects";
-import type { Command } from "@/domain/cloud/runtime";
+import { canReviewTurns,turnSequence,turnOwner } from "@/domain/cloud/turns";
+import { ApprovedOrder,TurnForm,TurnSource,TurnSummary } from "./turns";
+import { eligibleDuty,type Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
 import { EvidenceReading,MeasurementForm,MeasurementSource } from "./measurements";
@@ -82,11 +84,16 @@ function useNow() {
 }
 
 type CommandHandler = (command: Command) => Promise<void>;
-function WorkPanel({ data, task, state, act, busy, edit }: {
+function WorkPanel({ data, task, state, act, busy, edit,step }: {
+  step?:()=>Promise<void>;
   data: ProjectDetail; task: Task; state: string; act: CommandHandler; busy: boolean; edit: boolean;
 }) {
-  const { actor } = useCloud();
+  const { actor,guest } = useCloud();
   const { project, info, plan } = data;
+  const sequence=turnSequence(plan,task);
+  const hide=sequence&&task.turn&&turnOwner(sequence.table,task.turn.step)==="dispatcher";
+  const eligible=eligibleDuty(project,plan,task,{type:"user",id:actor});
+  const independent=canReviewTurns(plan,project,task,actor);
   const item = project.work[task.id];
   const [result, setResult] = useState("");
   const [route, setRoute] = useState("");
@@ -121,25 +128,33 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
     {item.phase === "skipped" && <small>Outside the selected path. No work or charge was recorded.</small>}
     {item.holder && <small>Assigned to {mine ? "you" : item.holder}</small>}
     {item.phase === "leased" && item.until && <small>{remaining ? "Lease expires in " + remaining + " s" : "Lease expired. Sync to recover."}</small>}
-    {project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
-    {!item.joinedFrom && inputs.length > 0 && <details open={state === "review"}>
+    {!hide && project.input && <div><small>Project input</small><p className="whitespace-pre-wrap">{project.input}</p></div>}
+    {sequence && !task.turn && <TurnSummary {...{plan,project,task}}/>}
+    {!hide && (!sequence||task.turn) && !item.joinedFrom && inputs.length > 0 && <details open={state === "review"}>
       <summary>Upstream results ({inputs.length})</summary>
-      <div className="grid gap-3">{inputs.map((key) => <div key={key}>
-        <small>{plan.tasks.find((t) => t.id === key)?.title ?? key}</small>
-        <EvidenceReading work={project.work[key]}/>
-      </div>)}</div>
+      <div className="grid gap-3">{inputs.map((key) => {
+        const upstream=plan.tasks.find(t=>t.id===key)!;
+        if(upstream.kind==="merge"&&project.work[key].phase==="done"&&turnSequence(plan,upstream))
+          return <ApprovedOrder key={key} plan={plan} task={upstream} project={project} hierarchy={data.hierarchy}/>;
+        return <div key={key}><small>{upstream.title}</small><EvidenceReading work={project.work[key]}/></div>;
+      })}</div>
     </details>}
-    {item.result && <div><small>Last result</small><EvidenceReading work={item}/></div>}
+    {(!sequence || task.kind==="approval" || task.turn && !item.turn) && item.result && <div><small>Last result</small><EvidenceReading work={item}/></div>}
+    {item.turn&&<div><small>Recorded stream</small><p>{"ABCD"[item.turn.lane]} · {item.turn.evidence}</p></div>}
     {item.runId && <Jump href={"/runs/" + item.runId}>Open workflow run</Jump>}
     {open && edit && <>
       {running && state === "ready" && <>
         {task.effect === "external" && <Notice role="status">This task can change another system. Check previous receipts before acting.</Notice>}
-        <Action primary disabled={busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
-          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
+        {step&&<Action disabled={busy || info.active>=plan.policy.parallelism || info.remaining<task.costMicros}
+          onClick={step}>Simulate this turn</Action>}
+        {!eligible && <Notice role="status">This task needs another identity. {guest?"Use Simulate team to continue.":"Ask another worker to claim it."}</Notice>}
+        <Action primary disabled={!eligible || busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
+          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
         {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
       </>}
-      {needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
-      (needsReport || (running && state === "review") || state === "uncertain") &&
+      {state==="review"&&!independent&&<Notice role="status">{guest?"You played a worker. This sample decision will use the separate reviewer role.":"Ask a person who did not claim a turn to review this order."}</Notice>}
+      {needsReport&&task.turn?<TurnForm {...{plan,project,task,act,busy,running}}/>:needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
+      (needsReport || (running && state === "review" && (independent||guest)) || state === "uncertain") &&
         <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid && !needsRoute) void submit(true); }}>
           {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
             <Select size="sm" aria-label="Outcome" value={outcome} onValueChange={(choice) => setOutcome(choice as typeof outcome)}
@@ -170,7 +185,8 @@ function WorkPanel({ data, task, state, act, busy, edit }: {
 function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }) {
   const { submit, error, busy } = useAction();
   const { info, project, plan, events } = data;
-  const { params, guest } = useCloud();
+  const { params, guest,sampleTurn } = useCloud();
+  const [stepping,advance]=useState(false);
   const [sharing, setSharing] = useState(params.has("sharing") || params.has("slot"));
   const linked = project.sharing?.enabled && String(project.sharing.generation) === params.get("grant") ?
     plan.tasks[Number(params.get("slot")) - 1] : undefined;
@@ -193,6 +209,15 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
   const states = Object.fromEntries(plan.tasks.map((task) => [task.id, info.ready.includes(task.id) ? "ready" : info.reviews.includes(task.id) ? "review" : project.work[task.id].phase]));
   const focus = info.uncertain[0] ?? plan.tasks.find(t=>["failed","rejected"].includes(states[t.id]))?.id ?? info.reviews[0] ?? plan.tasks.find((t) => states[t.id] === "leased")?.id ?? info.ready[0] ?? plan.tasks.find((t) => states[t.id] === "waiting")?.id;
   const task = plan.tasks.find((t) => t.id === choice) ?? plan.tasks.find((t) => t.id === focus) ?? plan.tasks.at(-1)!;
+  const step=sampleTurn&&guest&&task.turn?async()=>{
+    if(stepping)return;
+    advance(true);
+    try{
+      await sampleTurn(project.id,task.id);
+      const sequence=turnSequence(plan,task)!;
+      choose(sequence.tasks[task.turn!.step]?.id??sequence.review.id);
+    }finally{advance(false);}
+  }:undefined;
   const act = async (command: Command) => {
     setMessage("");
     const value = await submit("command", { project: project.id, command });
@@ -230,6 +255,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
           <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
         </>}
         {data.placement && <PlacementSource version={project.version} review={data.placement} />}
+        {data.turns && <TurnSource origin={data.turns}/>}
         {data.measuring && <MeasurementSource origin={data.measuring} plan={plan} project={project}/>}
         {data.reviewing && <ReviewSource origin={data.reviewing} />}
         <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
@@ -244,7 +270,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
       </div>
       <div className="cloud-panel" ref={panel} tabIndex={-1} role="region" aria-label="Selected task">
         <WorkPanel key={task.id + ":" + project.work[task.id].attempt + ":" + states[task.id]} data={data} task={task}
-          state={states[task.id]} act={act} busy={!!busy} edit={edit} />
+          state={states[task.id]} act={act} busy={!!busy||stepping} edit={edit} step={step} />
         <Assessment project={project} edit={edit} busy={!!busy} act={act} />
       </div>
     </div>

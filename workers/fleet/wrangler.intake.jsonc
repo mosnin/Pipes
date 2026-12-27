@@ -1,0 +1,13 @@
+{
+  "name": "fabric1-turn-intake",
+  "main": "index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["fetch_redirect_error"],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": { "FLEET_ROLE": "Intake", "TURN_MODE": "intake", "MAX_PARALLEL": "1" },
+  "r2_buckets": [
+    { "binding": "TURN_INPUTS", "bucket_name": "fabric1-requests" }
+  ]
+}

@@ -25,6 +25,7 @@ export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["deta
 export type Operations = {
   upgrade: [{change: import("@/domain/cloud/upgrade").SaveChange}, {version: VersionInfo; evaluation: ReportInfo}];
   placement: [{ request: import("@/domain/studio/placement/record").Request; policy?: PlanInput["policy"] }, Version];
+  turns:[{request:import("@/domain/cloud/turn-plan").TurnSpec;policy?:PlanInput["policy"]},Version];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];
   commission: [{experiment:string;policy?:PlanInput["policy"]},Version];
   feedback: [{spec:import("@/domain/cloud/feedback").Refinement;parent?:string},Version];
@@ -48,6 +49,8 @@ export type RequestBody = { [K in Action]: { action: K; key?: string } & Operati
 export type Transport = {
   guest: boolean;
   sampleInvoices?: string;
+  examplePlants?:()=>Promise<string>;
+  sampleTurn?:(project:string,task:string)=>Promise<void>;
   exampleNetwork?:()=>Promise<string>;
   exampleDispatch?:()=>Promise<string>;
   dispatchInput?:(id:string)=>string|undefined;

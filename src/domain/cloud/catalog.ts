@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { retainedTurns } from "./records";
 import { checkSharedText } from "./shared-text";
 import { assertCan, type Permission } from "@/domain/permissions";
 import { findStartNode, RunError } from "@/domain/runs/engine";
@@ -134,7 +135,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
-    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; reviewing?:Version["reviewing"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
+    origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
     authorize(ctx, "workflows.edit", "systems:write");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
@@ -164,7 +165,8 @@ export function catalog({ repos, runs, now }: Runtime) {
       if (totalBytes > 640_000) invalid("Split the referenced workflows into smaller systems.");
       inserts.push({ kind: PIN_KIND, id, workspaceId: ctx.workspaceId, refId: workflowId, data });
     }
-    const provenance = { ...(origin?.placement ? { placement: origin.placement } : retainedPlacement(previous,plan)), ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.cutoff ? { cutoff: origin.cutoff } : {}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
+    const provenance = { ...(origin?.turns?{turns:origin.turns}:retainedTurns(previous,plan)),
+      ...(origin?.placement ? { placement: origin.placement } : retainedPlacement(previous,plan)), ...(origin?.upgrade ? { upgrade: origin.upgrade } : {}), ...(origin?.measuring?{measuring:origin.measuring,measurementSpec:origin.measurementSpec}:retainedMeasurement(previous,plan)), ...(origin?.reviewing?{reviewing:origin.reviewing}:{}), ...(origin?.hierarchy?{hierarchy:origin.hierarchy}:{}), ...(origin?.cutoff ? { cutoff: origin.cutoff } : {}), ...(origin?.threshold ? { threshold: origin.threshold } : {}), ...(origin?.voting ? { voting: origin.voting } : {}), ...(origin?.replay ? { replay: origin.replay } : {}), ...(origin?.study ? { study: origin.study } : {}),
       ...(origin?.sources?.length ? { sources: origin.sources } : {}) };
     const id = await uniqueId("bp", [ctx.workspaceId, plan, pins, ...(Object.keys(provenance).length ? [provenance] : [])]);
     const value: Version = { id, plan, pins, ...provenance, ...(previous && previous.id !== id ? { parent: previous.id } : {}),
@@ -335,6 +337,10 @@ export function catalog({ repos, runs, now }: Runtime) {
         ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
         links: [...Object.keys(data.pins).map((workflowId) => ({ rel: "from" as const, urn: objectUrn("workflow", workflowId) })),
           ...(data.placement ? [{ rel:"about" as const, urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.placement.source)) }] : []),
+          ...(data.turns ? [
+            {rel:"about" as const,urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.turns.source))},
+            {rel:"about" as const,urn:objectUrn("experiment",data.turns.study)}
+          ]:[]),
           ...(data.measuring ? [{rel:"about" as const,urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.measuring.source))}] : []),
           ...(data.measuring?.study ? [{rel:"about" as const,urn:objectUrn("experiment",data.measuring.study)}] : []),
           ...(data.reviewing ? [{ rel: "about" as const, urn: objectUrn("experiment", data.reviewing.id) }] : [])] }]
@@ -355,6 +361,22 @@ export function catalog({ repos, runs, now }: Runtime) {
     const history = await studio.history(ctx, record.release);
     const { reviewing, plan } = await prepareReview(record, proof, history, policy);
     return draft(ctx, { plan }, { pins: {}, reviewing });
+  }
+
+  async function turns(ctx:AppContext,raw:unknown,policy?:unknown) {
+    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx);
+    const {turnSpec,compileTurns}=await import("./turn-plan");
+    const {studioService,asRequestError}=await import("@/domain/studio/service");
+    const input=parse(turnSpec,raw),studio=studioService(repos);
+    const record=await studio.result(ctx,input.study);
+    const release=await studio.version(ctx,record.release);
+    if(!record.study.schedules || (await studio.replay(ctx,record.id)).status!=="matched")
+      invalid("Use a schedule study that reproduces on this engine.");
+    try{
+      const {plan,turns}=await compileTurns(record,release,input,policy);
+      return draft(ctx,{plan},{pins:{},turns});
+    }catch(e){return asRequestError(e);}
   }
 
   async function measurements(ctx:AppContext,raw:unknown,policy?:unknown) {
@@ -388,7 +410,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     } catch (e) { return asRequestError(e); }
   }
 
-  return { draft, commission, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  return { draft, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

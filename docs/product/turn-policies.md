@@ -4,6 +4,8 @@
 
 A production team chooses which batches it can move. A customer can choose any request on the other turns. How much control does the team need, and will a response still finish while other systems run?
 
+To run the tested policy as a team, see [Turn projects](turn-projects.md). The project records one order for independent human review.
+
 ## Choose who owns each decision
 
 1. Run 16 schedules on the press line. Open **Dispatch policy**. Eight orders satisfy the physical limits and command expectations at both resolutions. Select the candidate with its service checks.

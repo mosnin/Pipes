@@ -13,7 +13,7 @@ const nested=z.strictObject({order:z.number().int().min(0).max(63),mode:z.enum([
 export const dispatchWrite=z.strictObject({control:turns,both:z.boolean().optional(),nested:nested.optional()});
 export const dispatchQuery=dispatchWrite.partial().extend({
   outside:turns.optional(),path:z.array(z.number().int().min(0).max(3)).max(6).default([]),
-  show:z.enum(["frontier","states","witnesses","orders","options","proof"]).default("frontier")
+  show:z.enum(["frontier","states","witnesses","orders","options","proof","project"]).default("frontier")
 });
 
 export function dispatchReview(record:StudyRecord,q:z.output<typeof dispatchQuery>,candidate?:number,offset?:number,limit=4,book?:Book) {

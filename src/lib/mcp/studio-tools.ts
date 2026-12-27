@@ -28,6 +28,7 @@ import { burstOrders, pressOrders, repeating } from "@/domain/studio/schedules/s
 import { generateSchedules } from "@/domain/studio/schedules/family";
 import { describeOrder, keepOrder, replayOrder } from "@/domain/studio/schedules/case";
 import { schedulePlan } from "@/domain/studio/schedules/run";
+import { turnInstructions } from "@/domain/cloud/turn-plan";
 import { dispatchWrite, dispatchQuery, dispatchReview } from "@/domain/studio/schedules/dispatch-agent";
 import { dispatch } from "@/domain/studio/schedules/dispatch";
 import { dispatchBook } from "@/domain/studio/schedules/component";
@@ -306,6 +307,14 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(view==="replay") return api.replay(ctx,record.id);
       if(view==="dispatch"){
         const q=parse(dispatchQuery,turns??{});
+        if(q.show==="project"){
+          if(q.both || q.nested || q.path.length) return invalid("Use one design without a path or nested rehearsal.");
+          const d=dispatch(record.study,candidate??record.selected,q);
+          const original=await api.version(ctx,record.release);
+          const turns=await turnInstructions(record,original,d);
+          return {study,candidate:turns.candidate,control:d.control,kept:d.root.kept,orders:d.game.outcomes.length,
+            paired:d.paired,overlap:d.exposure,verified:d.verified,tasks:d.game.slots+2,project:{turns}};
+        }
         const book=q.nested?(await api.version(ctx,record.release)).book:undefined;
         return dispatchReview(record,q,candidate,offset,limit,book);
       }

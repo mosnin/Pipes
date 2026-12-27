@@ -61,16 +61,17 @@ export async function reviews(repos: RepositorySet, ctx: AppContext) {
   return { items, more: rows.length > 100 };
 }
 
-export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false, cursor?: string) {
+export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false, cursor?: string, turn=false) {
   authorize(ctx, "workflows.view", "runs:read");
+  if(measurement&&turn)throw new RunError("bad_request","Choose either turn work or measurements.");
   const size = Math.max(1, Math.min(30, Math.trunc(limit)));
   const principal = ctx.actorType + ":" + ctx.actorId;
-  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ workspaceId: ctx.workspaceId, now, role, readOnly, principal, ...(cursor ? { cursor } : {}), ...(measurement?{measurement}:{}), limit: size });
+  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ workspaceId: ctx.workspaceId, now, role, readOnly, principal, ...(cursor ? { cursor } : {}), ...(measurement?{measurement}:{}), ...(turn?{turn}:{}), limit: size });
   // Local stores have no secondary tables. Filter before applying a bound, just as the production index does.
   const active = (await repos.documents.list<QueueEntry>(QUEUE_INDEX, { workspaceId: ctx.workspaceId }))
     .filter((r) => r.workspaceId === ctx.workspaceId && r.refId !== "closed");
   const ready = active.flatMap((r) => {
-    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement, principal);
+    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement, principal, turn);
     return offer ? [offer] : [];
   }).sort((a, b) => a.updatedAt - b.updatedAt);
   const due = active.filter((r) => r.data.nextCheck <= now).sort((a, b) => a.data.nextCheck - b.data.nextCheck).map((r) => r.id);

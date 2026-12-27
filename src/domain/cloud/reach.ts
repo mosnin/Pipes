@@ -23,7 +23,7 @@ const actor = (t: Task, v: Assembly) => ({ kind: t.kind, effect: t.effect, role:
 function contract(t: Task, names: Map<string, string>) {
   const key = (id: string) => names.get(id);
   const rule = t.rule && { ...t.rule, source: t.rule.source && key(t.rule.source) };
-  return canonicalJson([t.title, t.instructions, t.doneWhen, t.measurement, t.routes, t.voteLimit, rule,
+  return canonicalJson([t.title, t.instructions, t.doneWhen, t.measurement, ...(t.turn?[t.turn]:[]), t.routes, t.voteLimit, rule,
     t.when && [key(t.when.task), t.when.route], t.merge?.map(key).sort(),
     t.guard && { ...t.guard, source: t.guard.source && key(t.guard.source) },
     t.duties?.map(d => [key(d.group), d.side])]);

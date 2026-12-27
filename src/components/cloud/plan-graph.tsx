@@ -1,6 +1,7 @@
 "use client";
 
 import {measurementLayout} from "@/domain/cloud/measurement-layout";
+import {TurnLedger} from "./turns";
 import {MeasurementRequest} from "./measurements";
 
 import type { Hierarchy } from "@/domain/cloud/hierarchy";
@@ -49,11 +50,13 @@ export function taskType(t: Task) {
 export function PlanGraph({ plan, selected, choose, project, hierarchy, version, limits, states, onAdd, probe }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const feedback = feedbackScopes(hierarchy).length>0;
-  type Tab = "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
+  const turns=plan.tasks.some(t=>t.turn?.table);
+  type Tab = "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
+  if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":"graph");
+  const [mode, setMode] = useState<Tab>(limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
   const [zoom, setScale] = useState<number | null>(null);
   const [manual, setPath] = useState({ key: "all", match: "" });
   const match = probe ? probe.task + "/" + probe.route : "";
@@ -134,7 +137,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
         {onAdd && <Action onClick={onAdd}>Add task</Action>}
       </div>
     </div>
-    {mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
+    {mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>
           <div className="plan-layout" data-measurements={!!tree} style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>
@@ -149,7 +152,8 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
               const route = project?.work[task.id]?.route ?? decisions.get(task.id);
               const rule = task.rule ? shortRule(task.rule) : task.voteLimit ? (project ? (project.work[task.id]?.votes?.length ?? 0) + "/" + task.voteLimit + " votes"
                 : Math.ceil(task.voteLimit / 2) + " of " + task.voteLimit + " votes") : "";
-              const detail = task.measurement ? (route?"Retained "+route.replaceAll("_",", M"):
+              const decision=project?.work[task.id]?.turn;
+              const detail = task.turn ? (decision?"Stream "+"ABCD"[decision.lane]+" · "+decision.evidence:"Turn "+task.turn.step) : task.measurement ? (route?"Retained "+route.replaceAll("_",", M"):
                 (task.when?"If "+task.when.route.replaceAll("_",", M")+" · ":"")+task.measurement.at+" "+task.measurement.timeUnit+" · "+task.measurement.cost+(task.measurement.cost===1?" credit":" credits")) :
                 task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
                 task.when && tree ? "After " + plan.tasks.find(t=>t.id===task.when!.task)!.title.split(" · ")[0]+" · "+task.when.route.replaceAll("_",", M") :
@@ -185,11 +189,13 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
 export function TaskDetail({ task }: { task: Task }) {
   return <div className="grid gap-3">
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
+    {task.turn && <small>Turn {task.turn.step} · Read only · Requires evidence</small>}
     {task.measurement && <p>Use an independently reset trial with the specified settings. Supply a reading and its original evidence. Fabric1 determines the next task.</p>}
     {!task.measurement && task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}
     {task.rule && <p><small className="block">Read from {task.rule.source || "project input"}</small>{describeRule(task.rule, task.routes!)}</p>}
     {task.guard && <p><small className="block">Required review · {task.guard.source}</small>Release only if {shortRule(task.guard)}. Otherwise stop.</p>}
-    {task.duties?.map(d=><p key={d.group}>Separate credentials · {d.side==="build"?"author":"reviewer"} for <code>{d.group}</code></p>)}
+    {task.turn&&<p>Intake and dispatch use separate identities. The reviewer must be independent of both.</p>}
+    {!task.turn&&task.duties?.map(d=><p key={d.group}>Separate credentials · {d.side==="build"?"author":"reviewer"} for <code>{d.group}</code></p>)}
     {task.kind==="merge" && <p>Pass through the result of the completed branch. This step needs no worker and grants no approval.</p>}
     {task.measurement && <MeasurementRequest value={task.measurement}/>}
     {task.routes && !task.measurement && !task.rule && <p><small className="block">Choose one route</small>{task.routes.join(" / ")}</p>}

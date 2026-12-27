@@ -208,6 +208,7 @@ export function IconButton({
 const surfaces = {
   option: "focus-ring", link: "ref text-left focus-ring", zoom: "w-12 text-xs focus-ring",
   libraryEntry: "focus-ring flex w-full min-w-0 flex-col items-start gap-1 whitespace-normal rounded-8 px-2 py-2 text-left hover:bg-state-hover disabled:opacity-50",
+  turn: "tr-line focus-ring",
   task: "plan-node", neighbor: "graph-neighbor", workspace: "fabric-workspace",
   account: "fabric-account", group: "fabric-group", icon: "fabric-icon", row: "fabric-row",
   studioTool: "st-tool focus-ring",

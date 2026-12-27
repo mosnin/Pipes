@@ -1552,6 +1552,121 @@ it("replays a hot press schedule at three resolutions over MCP",async()=>{
     timing:{verdicts:["pass"]},recordedConfirmation:false});
 },60000);
 
+it("runs dispatch turns through separate MCP identities and releases only a reviewed transcript",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const {projects}=await import("@/domain/cloud/projects");
+  const versions=catalog(runtime),jobs=projects(runtime);
+  const {id:release}=await rpc(token,"save_assembly",{source:"shifts"});
+  const {id:study}=await rpc(token,"run_experiment",{release,spec:{preset:"press"}});
+  const inspect=(more:object={},bad=false)=>rpc(token,"inspect_experiment",
+    {study,view:"dispatch",dispatch:{show:"project",...more}},bad);
+  for(const extra of [{both:true},{path:[0]},{control:[2]}])await inspect(extra,true);
+  const {project:request}=await inspect();
+  expect(request).toMatchObject({turns:{study,control:[2,3],candidate:1,expected:expect.stringMatching(/^[a-f0-9]{64}$/)}});
+  const reader=(await services.protocol.createToken(ctx,{name:"reader",capabilities:["systems:read"]})).secret;
+  await rpc(reader,"draft_system",request,true);
+  for(const extra of [{expected:"0".repeat(64)},{control:[2,4]},{orders:[]},{candidate:0}])
+    await rpc(token,"draft_system",{turns:{...request.turns,...extra}},true);
+  await rpc(token,"draft_system",{...request,name:"Other"},true);
+  const draft=await rpc(token,"draft_system",request),{version}=draft;
+  expect(draft).toMatchObject({state:"draft",tasks:6,output:"transcript",turns:{
+    source:release,study,states:6,orders:16,kept:6,paired:true,verified:true,unknown:0}});
+  expect((await rpc(token,"draft_system",request)).version).toEqual(version);
+  expect((await rpc(reader,"get_system",{version})).turns).toEqual(draft.turns);
+  const plan=structuredClone((await versions.version(ctx,version)).plan);
+  plan.tasks[0].durationMs+=120;
+  expect((await versions.draft(ctx,{plan,parent:version})).turns).toEqual(draft.turns);
+  plan.tasks[0].turn!.table!.cadence*=2;
+  expect((await versions.draft(ctx,{plan,parent:version})).turns).toBeUndefined();
+  const launch={version,input:"A??B",key:"record"};
+  await rpc(token,"launch_project",launch,true);
+  const report=await rpc(token,"evaluate_system",{version,seed:11,trials:512});
+  await versions.review(ctx,version,"publish",report.id);
+  const {id:project}=await rpc(token,"launch_project",launch);
+  const worker=async(name:string)=>(await services.protocol.createToken(ctx,{name,capabilities:["runs:read","runs:write"]})).secret;
+  const intake=await worker("Independent intake"),dispatch=await worker("Dispatcher");
+  const task=(who:string,args:object,error=false)=>rpc(who,"work_project",{project,...args},error);
+  const queue=(who:string,args:object,error=false)=>rpc(who,"project_queue",{readOnly:true,...args},error);
+  expect((await queue(intake,{})).ready).toEqual([]);
+  await queue(intake,{turn:true,measurement:true},true);
+  await task(intake,{op:"claim",turn:true,measurement:true,key:"ambiguous"},true);
+  expect(await task(intake,{op:"claim",key:"plain"})).not.toHaveProperty("work");
+  let prefix="";
+  for(let i=1;i<=4;i++){
+    const outside=i===1||i===4,who=outside?intake:dispatch,role=outside?"Intake":"Dispatcher";
+    const filter={turn:true,role};
+    if(i>1){
+      const other=outside?dispatch:intake;
+      expect((await queue(other,filter)).ready).toEqual([]);
+      expect(await task(other,{op:"claim",...filter,key:"skip"+i})).not.toHaveProperty("work");
+    }
+    expect((await queue(who,filter)).ready).toMatchObject([{id:project,roles:[role]}]);
+    const params={op:"claim",...filter,readOnly:true,key:"lease"+i};
+    const {work}=await task(who,params);
+    expect(work).toMatchObject({attempt:1,taskId:"turn_"+i,input:outside?launch.input:"",inputs:[],
+      turn:{owner:outside?"outside":"dispatcher",turn:i,slots:4,prefix}});
+    expect(work.turn).not.toHaveProperty("outcomes");
+    expect(JSON.stringify(work)).not.toContain("proof1");
+    const lane=outside?(i===1?0:1):work.turn.choices[0].lane;
+    const receipt={ticket:work.turn.ticket,evidence:"proof"+i,lane};
+    const send={op:"report",attempt:1,taskId:work.taskId,key:"report"+i,success:true,costMicros:3,result:JSON.stringify(receipt)};
+    for(const extra of [{ticket:"wrong"},{lane:3},{order:0},...(i>1?[{evidence:"proof1"}]:[]),...(i===2?[{lane:0}]:[])])
+      await task(who,{...send,result:JSON.stringify({...receipt,...extra})},true);
+    await task(who,{...send,result:send.result.replace("{",'{"lane":0,')},true);
+    await task(who,{...send,route:"a"},true);
+    await task(who,send);
+    expect((await task(who,send)).replayed).toBe(true);
+    prefix+="AB"[lane];
+  }
+  expect(prefix.startsWith("AB")).toBe(true);
+  expect(await rpc(token,"get_project",{project,turns:"turn_2",limit:2})).toMatchObject({sequence:prefix,recorded:4,
+    next:2,released:false,items:[{choices:[[0,2],[1,4]],evidence:"proof1"},{choices:[[1,2]],evidence:"proof2"}]});
+  await rpc(intake,"get_project",{project,turns:"review"},true);
+  await rpc(token,"get_project",{project,turns:"turn_1",scope:""},true);
+  expect((await rpc(token,"get_project",{project})).turns).toEqual(draft.turns);
+  expect(await rpc(intake,"get_project",{project})).not.toHaveProperty("turns");
+  const output=()=>rpc(token,"get_project",{project,taskId:"transcript"});
+  expect(await output()).toMatchObject({phase:"pending"});
+  expect((await output()).result).toBeUndefined();
+  await task(intake,{op:"decide",taskId:"review",approve:true,result:"ok",key:"bad"},true);
+  const r=await jobs.execute(ctx,project,{op:"decide",taskId:"review",approve:true,result:"Verified."},"ok");
+  expect(r.state).toBe("completed");
+  expect(await rpc(token,"get_project",{project,turns:"review",offset:3})).toMatchObject({items:[{evidence:"proof4"}],released:true});
+  expect(JSON.parse((await output()).result)).toMatchObject({sequence:prefix,evidence:["proof1","proof2","proof3","proof4"],
+    order:[...prefix].reduce((v,k,i)=>v+(k==="B"?1<<i:0),0)});
+  // A separate project runs on deterministic fleet bindings. It can
+  // see no future request on dispatch and uses no model or skill call.
+  const {id:auto}=await rpc(token,"launch_project",{version,input:"Untrusted text",key:"autonomous"});
+  const {tick}=await import("../../workers/fleet");
+  const get=vi.fn(async(key:string)=>{
+    const turn=key.endsWith("turn_1.json")?1:4;
+    const raw=JSON.stringify({format:"fabric1.request.v1",project:auto,turn,task:"turn_"+turn,
+      at:2*(turn-1),unit:"s",source:turn===1?"together":"apart"});
+    return {version:"trusted_"+turn,size:raw.length,text:async()=>raw};
+  });
+  const common={FABRIC_MCP_URL:url,MAX_PARALLEL:"1",ALLOW_AUTONOMOUS_READS:"true"};
+  const left={...common,FLEET_ROLE:"Intake",TURN_MODE:"intake",FABRIC_WORKER_TOKEN:intake,TURN_INPUTS:{get}};
+  const right={...common,FLEET_ROLE:"Dispatcher",TURN_MODE:"dispatch",FABRIC_WORKER_TOKEN:dispatch};
+  let calls=0;
+  const run=async(env:typeof right)=>tick(Date.now()+calls,env,async r=>{
+    const {params}=await r.clone().json();
+    calls++;
+    expect(["project_queue","work_project"]).toContain(params.name);
+    if(params.name==="project_queue"||params.arguments.op==="claim")expect(params.arguments.turn).toBe(true);
+    return POST(r);
+  });
+  expect(await run(right)).toMatchObject({projects:0});
+  for(const env of [left,right,right,left])expect(await run(env)).toMatchObject({reported:1,deferred:0,pending:0});
+  expect(get.mock.calls).toEqual([["projects/"+auto+"/turn_1.json"],["projects/"+auto+"/turn_4.json"]]);
+  expect(await run(right)).toMatchObject({projects:0});
+  expect(calls).toBe(14);
+  const trace=await rpc(token,"get_project",{project:auto,turns:"turn_1",limit:4});
+  expect(trace).toMatchObject({released:false,sequence:"ABBB",order:14,items:[{evidence:"r2.trusted_1"},
+    {evidence:expect.stringMatching(/^retain\.[0-9a-f]{64}$/)},{evidence:expect.stringMatching(/^retain\.[0-9a-f]{64}$/)},
+    {evidence:"r2.trusted_4"}]});
+},60000);
+
 it("compiles a dispatch policy from a reviewed schedule family with explicit controller selection",async()=>{
   const {ctx,token,services}=await setup();
   const read=(await services.protocol.createToken(ctx,{name:"Read orders",capabilities:["systems:read"]})).secret;

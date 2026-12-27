@@ -1,12 +1,16 @@
 import type { QueueEntry } from "@/domain/cloud/projects";
 
-export const selector = (role: string | undefined, readOnly: boolean, measurement = false) => (measurement ? "measure:" : readOnly ? "read:" : "any:") + (role || "");
+export const selector = (role: string | undefined, readOnly: boolean, measurement = false, turn=false) => (turn ? "turn:" : measurement ? "measure:" : readOnly ? "read:" : "any:") + (role || "");
 
 /** The empty suffix is for workers that serve multiple roles. Role text is never interpreted. */
 export function positions(entry: QueueEntry, closed: boolean) {
   const desired = new Map<string, number>();
   if (closed) return desired;
   desired.set("due", entry.nextCheck);
+  if(entry.turnRoles?.length) {
+    desired.set(selector(undefined,true,false,true),entry.updatedAt);
+    for(const role of entry.turnRoles) desired.set(selector(role,true,false,true),entry.updatedAt);
+  }
   if(entry.measurementRoles?.length) {
     desired.set(selector(undefined,true,true),entry.updatedAt);
     for(const role of entry.measurementRoles) desired.set(selector(role,true,true),entry.updatedAt);
@@ -20,18 +24,21 @@ export function positions(entry: QueueEntry, closed: boolean) {
   return desired;
 }
 
-export function eligible(entry: QueueEntry, role?: string, readOnly = false, measurement = false, principal?: string) {
+export function eligible(entry: QueueEntry, role?: string, readOnly = false, measurement = false, principal?: string, turn=false) {
+  if(measurement && turn)return null;
   const { restrictions, ...visible } = entry;
   if (restrictions) {
     // A role remains visible if any of its jobs is available to this principal.
     // Never emit the restriction lists (even on the generic HTTP queue).
     const held = restrictions.pools.map(pool => !principal || pool.includes(principal));
     const available = restrictions.jobs.filter(t => t.avoid.every(i => held[i] === false));
-    const roles = new Set(available.map(t => t.role));
-    const read = new Set(available.filter(t => t.read).map(t => t.role));
+    const turns=new Set(available.filter(t=>t.turn).map(t=>t.role));
+    if(visible.turnRoles)visible.turnRoles=visible.turnRoles.filter(r=>turns.has(r));
+    const roles = new Set(available.filter(t=>!t.turn).map(t => t.role));
+    const read = new Set(available.filter(t => !t.turn && t.read).map(t => t.role));
     visible.roles = visible.roles.filter(r => roles.has(r));
     visible.readRoles = visible.readRoles?.filter(r => read.has(r)) ?? [];
   }
-  const matching = measurement ? (visible.measurementRoles ?? []) : readOnly ? (visible.readRoles ?? []) : visible.roles;
+  const matching = turn ? (visible.turnRoles??[]) : measurement ? (visible.measurementRoles ?? []) : readOnly ? (visible.readRoles ?? []) : visible.roles;
   return (role ? matching.includes(role) : matching.length > 0) ? { ...visible, roles: matching } : null;
 }

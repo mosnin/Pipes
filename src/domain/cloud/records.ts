@@ -9,6 +9,7 @@ import type { ReplayOrigin } from "./learning";
 import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
+import { turnRequest } from "./turns";
 import { observationRequest, ticketFor } from "./measurement";
 import { status, type Project, type Change } from "./runtime";
 
@@ -17,6 +18,7 @@ export type Version = {
   hierarchy?:Hierarchy;
   placement?: import("./placement-plan").PlacementOrigin;
   upgrade?:import("./upgrade").ChangeOrigin;
+  turns?:import("./turn-plan").TurnOrigin;
   measuring?:import("./measurement-plan").MeasurementOrigin;
   measurementSpec?:import("@/domain/studio/decision/simulate").Decision;
   reviewing?: import("./study-review").ReviewOrigin;
@@ -37,6 +39,10 @@ export function retainedPlacement(previous: Version | null, plan: Plan) {
 export function placementSummary(origin: NonNullable<Version["placement"]>) {
   const { source, expected, spec, price, sites, states, status, rank } = origin;
   return { source, expected, price, sites, states, status, rank, kind: spec.kind };
+}
+
+export function retainedTurns(previous:Version|null,plan:Plan) {
+  return previous?.turns && procedure(previous.plan)===procedure(plan)?{turns:previous.turns}:{};
 }
 
 export function retainedMeasurement(previous:Version|null,plan:Plan) {
@@ -71,15 +77,18 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
   const task = plan.tasks.find((t) => t.id === taskId)!;
   const item = p.work[taskId];
   const feedback = feedbackContext(hierarchy,task,plan);
+  const turn=task.turn?turnRequest(plan,p,task):undefined;
+  const hide=turn?.owner==="dispatcher";
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
   return { taskId, ...(feedback.length ? {feedback}:{}), ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
+    ...(turn?{turn}:{}),
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
     ...(!task.measurement && task.routes?{routes:task.routes}:{}),
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
-    goal: plan.goal, input: p.input, inputs };
+    goal: plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
 }
 
 export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false, hierarchy?:Hierarchy) {

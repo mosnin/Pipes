@@ -12,6 +12,7 @@ import { message, useStudio } from "./context";
 import { Menu, saveFile } from "./controls";
 import { DispatchWalk, label } from "./dispatch-walk";
 import { DispatchRehearsal } from "./dispatch-rehearsal";
+import { TurnHandoff } from "./turn-handoff";
 import "./dispatch.css";
 
 const list=(turns:number[])=>turns.join(", ")||"None";
@@ -106,6 +107,7 @@ export function DispatchPanel({data,order}:{data:Study;order:(index:number)=>voi
     </div>
     <section>
       <DispatchWalk d={d} path={path} go={go} order={order}/>
+      {machine && d.ids.length===1 && <TurnHandoff d={d} data={data} key={JSON.stringify([d.ids,d.control,study])}/>}
       {machine && root.owner && (d.ids.length===1 ?
         <DispatchRehearsal data={data} study={study} d={d} key={JSON.stringify([d.ids,d.outside,d.control])}/> :
         <div className="st-block"><p>Choose a single design to test the policy inside its parent.</p></div>)}

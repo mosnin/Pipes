@@ -1,3 +1,4 @@
+import {handleTurn,turnMode} from "./turn";
 import { z } from "zod";
 import { checkedJson, readField, ruleIssue, ruleSchema } from "../../src/domain/cloud/rule";
 import {requestSchema,verifyObservation} from "../../src/domain/cloud/measurement";
@@ -34,9 +35,10 @@ function providerConfig(env: Env) {
 
 export function config(env: Env) {
   if (!env.FLEET_ROLE?.trim() || env.FLEET_ROLE.length > 48) throw new Stop("invalid_role", 503);
+  const turn=turnMode(env);
   if(env.OBSERVATIONS) {
     if(env.PERFORMER || env.OPENAI_API_KEY || env.OPENAI_MODEL || env.FLEET_ROLE.trim()!=="Observer")throw new Stop("separate_observation_worker",503);
-  } else if (!env.PERFORMER) providerConfig(env);
+  } else if (!turn&&!env.PERFORMER) providerConfig(env);
   return {
     role: env.FLEET_ROLE.trim(),
     parallel: bounded(env.MAX_PARALLEL, 2, 1, 6),
@@ -56,6 +58,7 @@ function looksSensitive(value: string) {
 
 export async function perform(env: Env, send: Net, work: Packet, procedures: Data[], executionId: string): Promise<Receipt> {
   const limits = config(env);
+  if(work.turn!==undefined||env.TURN_MODE!==undefined)return handleTurn(env,work,executionId,limits.maxBytes);
   if(work.measurement!==undefined || env.OBSERVATIONS) {
     // This request can only reach the private evidence service. There is
     // no model fallback, no project input and no task-supplied destination.

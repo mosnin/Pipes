@@ -1,0 +1,51 @@
+.tr-ledger {container:ledger / inline-size;display:grid;gap:12px;padding:16px 18px 20px;min-width:0;border-bottom:1px solid var(--line-hairline);font-variant-numeric:tabular-nums;}
+.tr-groups {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(120px,100%),1fr));gap:4px;}
+.tr-groups button {text-align:left;padding:7px 9px;border-radius:6px;overflow-wrap:anywhere;font-size:12px;color:var(--text-secondary);}
+.tr-groups button b {font-variant-numeric:tabular-nums;letter-spacing:.09em;}
+.tr-groups button:hover {background:var(--state-hover);}
+.tr-groups button[aria-pressed=true] {color:var(--text-primary);background:var(--state-active);}
+.tr-ledger>* {min-width:0;}
+.tr-ledger :is(strong,b),.tr-heading strong,.tr-pick :is(strong,b) {font-weight:500;color:var(--text-primary);}
+.tr-ledger small,.tr-pick small,.tr-heading small {display:block;line-height:1.5;}
+.tr-heading,.tr-key {display:flex;flex-wrap:wrap;align-items:center;gap:7px 15px;justify-content:space-between;}
+.tr-heading>div {display:grid;gap:2px;}
+.tr-heading strong {font-size:13px;}
+.tr-key {justify-content:flex-start;font-size:12px;color:var(--text-secondary);overflow-wrap:anywhere;}
+.tr-key b {padding-right:4px;}
+.tr-sheet {border:1px solid var(--line-border);border-radius:8px;overflow:hidden;}
+.tr-line {width:100%;padding:9px 13px;display:grid;grid-template-columns:34px minmax(83px,1fr) minmax(100px,2fr) minmax(100px,1.5fr);gap:14px;align-items:center;text-align:left;line-height:1.45;font-size:12px;border-bottom:1px solid var(--line-hairline);}
+.tr-line > span {min-width:0;overflow-wrap:anywhere;}
+.tr-options {display:flex;gap:4px;text-align:center;}
+.tr-options span {flex:1;min-width:0;}
+button.tr-line .tr-options span {color:var(--text-tertiary);background:var(--surface-band);border-radius:4px;line-height:26px;}
+button.tr-line .tr-options [data-viable=true] {box-shadow:inset 0 0 0 1px var(--line-border);color:var(--text-primary);}
+button.tr-line .tr-options [data-picked=true] {color:var(--positive-text);box-shadow:inset 0 0 0 1px var(--positive-text);}
+.tr-line>span:first-child b,.tr-pick b {display:inline-grid;place-items:center;min-width:24px;height:24px;background:var(--surface-band);border-radius:5px;}
+.tr-line[data-ready=true] b {color:var(--info-text);}
+.tr-line.tr-label {color:var(--text-tertiary);font-size:11px;padding-block:6px;}
+.tr-tail {display:grid;grid-template-columns:1fr 1fr;}
+.tr-tail button {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:13px;gap:6px;font-size:12px;}
+.tr-tail button+button {border-left:1px solid var(--line-hairline);}
+.tr-summary {display:grid;gap:5px;overflow-wrap:anywhere;}
+.tr-output {display:grid;gap:3px;overflow-wrap:anywhere;}
+.tr-output strong {font-weight:500;}
+.tr-output small {display:block;}
+.tr-output summary,.tr-summary summary {font-size:12px;color:var(--text-secondary);cursor:pointer;}
+.tr-summary>div {display:grid;gap:1px;border-top:1px solid var(--line-hairline);padding-block:5px;}
+.tr-summary :is(strong,b){font-weight:500;font-size:12px;}
+.tr-pick {display:grid;gap:5px;}
+.tr-pick button {display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line-border);border-radius:7px;text-align:left;overflow-wrap:anywhere;}
+:is(.tr-sheet,.tr-pick) button:hover {background:var(--state-hover);}
+:is(.tr-sheet,.tr-pick) button[aria-pressed=true] {background:var(--state-active);}
+.tr-line[aria-pressed=true] {box-shadow:inset 2px 0 0 0 var(--text-primary);}
+.tr-pick button[aria-pressed=true] {border-color:var(--text-primary);}
+.tr-sheet button:focus-visible {outline-offset:-3px;}
+@container ledger (max-width:490px){
+  .tr-line {padding:9px;column-gap:9px;row-gap:3px;grid-template-columns:27px minmax(80px,1fr) minmax(95px,1.4fr);}
+  .tr-line>span:last-child {grid-column:2/-1;display:flex;flex-wrap:wrap;gap:2px 7px;align-items:center;}
+  .tr-label>span:last-child,.tr-sheet[data-project=false] .tr-line>span:last-child {display:none;}
+  .tr-tail button {padding:10px;}
+}
+@media (max-width:540px) {
+  .tr-ledger {padding:12px;}
+}

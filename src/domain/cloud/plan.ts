@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { turnSchema, validateTurns } from "./turns";
 import { measurementRoutes, measurementSchema } from "./measurement";
 import { ruleIssue, ruleSchema } from "./rule";
 import { pathsOf } from "./paths";
@@ -16,6 +17,7 @@ const taskSchema = z.strictObject({
   kind: z.enum(["agent", "workflow", "approval", "rule", "merge"]).default("agent"),
   rule: ruleSchema.optional(),
   measurement: measurementSchema.optional(),
+  turn: turnSchema.optional(),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
@@ -111,7 +113,10 @@ export function planOf(raw: unknown): Plan {
       if (task.merge.length === 1) {
         const source = task.merge[0], checked = task.guard?.source;
         const sent = inputsFor(task);
-        if (!sent.includes(source) || !!task.when === !!task.guard)
+        // A complete dispatch can release only its final transcript after
+        // a separate human decision. validateTurns checks the whole chain.
+        const transcript=!!byId.get(source)?.turn && !task.when && !task.guard;
+        if (!sent.includes(source) || !transcript && !!task.when === !!task.guard)
           invalid("Select one result and either a route or a final review.");
         if (task.when && (sent.length !== 1 || task.needs.length !== 2 || task.waitOnly?.[0] !== task.when.task))
           invalid("Wait for the decision without forwarding it.");
@@ -154,6 +159,7 @@ export function planOf(raw: unknown): Plan {
   }
   if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
   const sorted = { ...plan, tasks: ordered };
+  validateTurns(sorted);
   pathsOf(sorted);
   return sorted;
 }

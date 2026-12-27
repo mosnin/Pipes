@@ -12,6 +12,7 @@ import type { Objective } from "@/domain/cloud/evaluation";
 import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
+import { TurnSource } from "./turns";
 import { MeasurementSource } from "./measurements";
 import { PlacementSource, ReviewSource } from "./review-origin";
 import { placementSummary } from "@/domain/cloud/records";
@@ -29,18 +30,21 @@ import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
 export function SystemsView() {
-  const { params,guest,exampleNetwork,exampleDispatch } = useCloud();
+  const { params,guest,exampleNetwork,exampleDispatch,examplePlants } = useCloud();
   const overview = useRecord("overview");
+  const wantsPlants=guest&&!!examplePlants&&params.get("network")==="plants";
+  const plants=useSWR(wantsPlants?"guest:plants":null,async()=>examplePlants!(),{shouldRetryOnError:false,revalidateOnFocus:false});
   const wantsExample=guest && !!exampleNetwork && params.get("network")==="research";
   const demo=useSWR(wantsExample ? "guest:network" : null,async()=>exampleNetwork!(),{shouldRetryOnError:false,revalidateOnFocus:false});
   const wantsDispatch=guest && !!exampleDispatch && params.get("network")==="dispatch";
   const dispatch=useSWR(wantsDispatch ? "guest:dispatch" : null,async()=>exampleDispatch!(),{shouldRetryOnError:false,revalidateOnFocus:false});
-  const id = params.get("version") || params.get("from") || (wantsExample ? demo.data : wantsDispatch?dispatch.data:"") || "";
+  const id = params.get("version") || params.get("from") || (wantsPlants?plants.data:wantsExample ? demo.data : wantsDispatch?dispatch.data:"") || "";
   const version = useRecord("version", id);
   const [filter, setFilter] = useState("");
   const [state, setState] = useState(params.get("state")==="published" ? "published" : "all");
   const data = overview.data;
   if (!data) return <Loading error={overview.error} retry={overview.mutate} />;
+  if(wantsPlants&&!plants.data)return <Loading error={plants.error} retry={plants.mutate}/>;
   if(wantsDispatch && !dispatch.data) return <Loading error={dispatch.error} retry={dispatch.mutate}/>;
   if(wantsExample && !demo.data) return <Loading error={demo.error} retry={demo.mutate} />;
   if (id && !version.data) return <Loading error={version.error} retry={version.mutate} />;
@@ -60,6 +64,7 @@ export function SystemsView() {
     <CloudTitle title="Systems" subline="Versioned plans for people, agents and workflows.">
       <Jump href="/map">Graph of work</Jump>
       {guest && <Jump href="/systems?network=research">Nested example</Jump>}
+      {guest && <Jump href="/systems?network=plants">Two plants</Jump>}
       {guest && <Jump href="/systems?network=dispatch">Feedback example</Jump>}
       {edit && <Jump href="/systems?new=1&import=1">Import</Jump>}
       {edit && <Jump href="/systems?compose=1">Combine systems</Jump>}
@@ -164,6 +169,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     <div className="cloud-split">
       <div>
         {value.placement && <PlacementSource review={placementSummary(value.placement)} version={id} />}
+        {value.turns && <TurnSource origin={value.turns}/>}
         {value.measuring && <MeasurementSource origin={value.measuring} plan={plan} spec={value.measurementSpec}/>}
         {value.reviewing && <ReviewSource origin={value.reviewing} />}
         {(value.voting || value.threshold) && <div className="cloud-bar">
@@ -208,9 +214,10 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           {value.state === "testing" && <TestAccess version={value} data={data} edit={edit} />}
           {(published || value.state === "testing") && value.evaluationId && <CloudLink className="ref" href={"/evaluations?report=" + value.evaluationId}>View release evidence</CloudLink>}
           {edit && published && <form id="start-project" className="cloud-form" onSubmit={(e) => { e.preventDefault(); void launch(); }}>
-            <InputGroup label="Project input" description="Shared with workers on this project. Include only the context they need.">
+            <InputGroup label="Project input" description={value.turns?guest?"Optional sample requests, one letter per turn. Use ? for any stream. Dispatcher choices follow the policy.":"Give intake a reference to the requests. The dispatcher receives the observed prefix only.":"Shared with workers on this project. Include only the context they need."}>
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
+            {guest&&params.get("network")==="plants"&&<small>Leave input blank for four sample orders. Start the project and select Turns to follow each press.</small>}
             {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />
             {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}

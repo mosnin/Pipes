@@ -105,6 +105,49 @@ it("finds a specialist beyond 500 unrelated offers and isolates roles, due work 
   expect(await queue(repos, owner, 7000, "Auditor", 1, true)).toEqual({ ready: [], due: [], more: false });
 }, 30_000);
 
+it("indexes turn work independently and commits choices with duty history inside Convex",async()=>{
+  const {repos,owner,other}=await convexWorld();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const library=catalog(runtime),jobs=projects(runtime);
+  const {turnPlan}=await import("@/domain/cloud/turn-plan");
+  const plan=turnPlan({slots:2,lanes:[{source:"left",batch:1},{source:"right",batch:1}],cadence:1,
+    fixed:[],control:[2],start:0,unit:"s",outcomes:["fail","pass","pass","unknown"]});
+  const version=await library.draft(owner,{plan});
+  const report=await library.evaluateVersion(owner,version.id,{trials:192});
+  await library.review(owner,version.id,"publish",report.id);
+  const {id}=await jobs.start(owner,version.id,"Private forecast","launch");
+  const get=async()=>queue(repos,owner,Date.now(),undefined,5,true,false,undefined,true);
+  expect((await queue(repos,owner,Date.now())).ready).toEqual([]);
+  expect((await get()).ready).toMatchObject([{id,roles:["Intake"]}]);
+  expect((await queue(repos,other,Date.now(),undefined,5,true,false,undefined,true)).ready).toEqual([]);
+  const first=await jobs.execute(owner,id,{op:"claim",turn:true},"in");
+  expect(first.work?.turn).toMatchObject({prefix:"",owner:"outside"});
+  const observed={ticket:first.work!.turn!.ticket,lane:0,evidence:"request_1"};
+  const send={op:"report",taskId:"turn_1",attempt:1,success:true,result:JSON.stringify(observed),costMicros:8};
+  await jobs.execute(owner,id,send,"outside");
+  expect((await jobs.execute(owner,id,send,"outside")).replayed).toBe(true);
+  expect((await get()).ready).toEqual([]);
+  expect((await jobs.execute(owner,id,{op:"claim",turn:true},"blocked")).work).toBeUndefined();
+  const grant=await repos.agentTokens.create({workspaceId:owner.workspaceId as Id<"workspaces">,name:"Dispatcher",
+    createdByUserId:owner.userId,tokenHash:"test-dispatch",tokenPreview:"test",capabilities:["runs:write","runs:read"]});
+  const agent={...owner,actorType:"agent" as const,actorId:grant.id,capabilities:["runs:write","runs:read"]};
+  const offers=await queue(repos,agent,Date.now(),"Dispatcher",5,true,false,undefined,true);
+  expect(offers.ready).toMatchObject([{id,roles:["Dispatcher"]}]);
+  expect(offers.ready[0]).not.toHaveProperty("restrictions");
+  const {work}=await jobs.execute(agent,id,{op:"claim",turn:true,role:"Dispatcher"},"out");
+  expect(work).toMatchObject({input:"",inputs:[],turn:{prefix:"A",choices:[{lane:1,kept:1}]}});
+  const result=(lane:number)=>({...send,taskId:"turn_2",result:JSON.stringify({ticket:work!.turn!.ticket,lane,evidence:"reply_2"})});
+  await expect(jobs.execute(agent,id,result(0),"reply")).rejects.toThrow();
+  await jobs.execute(agent,id,result(1),"reply");
+  const gate={op:"decide",taskId:"review",approve:true,result:"Ready"};
+  await expect(jobs.execute(owner,id,gate,"review")).rejects.toThrow();
+  const record=await jobs.detail(owner,id);
+  expect(record.project.work.turn_2.turn).toEqual({lane:1,evidence:"reply_2"});
+  expect(record.info).toMatchObject({reviews:["review"],spent:16});
+  expect(record.project.work.transcript.result).toBeUndefined();
+  expect((await get()).ready).toEqual([]);
+},45000);
+
 it("checks a grant again inside a lease transaction and journals replay exactly once", async () => {
   const { id, repos, t, owner, jobs } = await fixture();
   const workspaceId = owner.workspaceId as Id<"workspaces">;

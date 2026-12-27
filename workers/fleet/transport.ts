@@ -3,6 +3,8 @@ export type Net = (request: Request) => Promise<Response>;
 export type Binding = { fetch: Net };
 export type Env = {
   DISPATCH_SECRET?: string; FABRIC_MCP_URL?: string; FABRIC_WORKER_TOKEN?: string; FABRIC_MANDATE_ID?: string; FLEET_ROLE?: string;
+  TURN_MODE?:string;
+  TURN_INPUTS?:{get:(key:string)=>Promise<{version:string;size:number;text:()=>Promise<string>}|null>};
   ALLOW_AUTONOMOUS_READS?: string; MAX_PARALLEL?: string; MAX_TASK_MICROS?: string; PERFORMER?: Binding; OBSERVATIONS?: Binding; CREDENTIALS?: Binding;
   OPENAI_API_KEY?: string; OPENAI_MODEL?: string; INPUT_MICROS_PER_MILLION?: string; OUTPUT_MICROS_PER_MILLION?: string;
   MAX_INPUT_BYTES?: string; MAX_OUTPUT_TOKENS?: string;

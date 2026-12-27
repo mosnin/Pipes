@@ -138,7 +138,7 @@ export const platform: Capability[] = [
     description: "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service.",
     boundary: "One tested table of up to 64 orders. Completion covers one requested response and counts events. Scenarios supply the timed inputs. No live actuation.",
     routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
-    sample: "/studio?example=shifts&view=schedules", next: ["schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
+    sample: "/studio?example=shifts&view=schedules", next: ["turn-projects", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
   },
   {
@@ -204,6 +204,14 @@ export const platform: Capability[] = [
     routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
     sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "placement", "calibration", "experiments", "studio", "study-review", "reliability"],
     tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
+  },
+  {
+    group: "Execution", id: "turn-projects", title: "Turn projects", guide: "turn-projects",
+    description: "Run a tested dispatch policy one choice at a time. Track the orders still possible, verify each choice and release the approved transcript to a parent system.",
+    boundary: "A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected.",
+    routes: [["Create a policy", "/studio?example=shifts&view=schedules"], ["Projects", "/projects"], ["Reviews", "/projects?review=1"]],
+    sample: "/systems?network=plants", next: ["turn-policies", "composition", "fleet", "projects", "reviews", "governance"],
+    tools: ["inspect_experiment", "draft_system", "evaluate_system", "launch_project", "project_queue", "work_project", "get_project"], skills: ["record-policy-turn"]
   },
   {
     group: "Execution", id: "measurement-projects", title: "Measurement projects", guide: "measurement-projects",
@@ -278,7 +286,7 @@ export const platform: Capability[] = [
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
     description: "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
     boundary: "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
-    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["measurement-projects", "projects", "monitoring", "protocol"],
+    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["turn-projects", "measurement-projects", "projects", "monitoring", "protocol"],
     tools: ["project_queue", "work_project", "get_project", "get_skill", "measure_system"], skills: ["work-a-project", "resume-after-a-disconnect", "evaluate-a-system"]
   },
   {
