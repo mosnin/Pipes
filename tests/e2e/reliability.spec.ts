@@ -1,0 +1,135 @@
+import { test, expect, type Page } from "@playwright/test";
+
+async function open(page:Page,width:number,example="inference") {
+  const errors:string[]=[];
+  page.setDefaultTimeout(19000);
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",req=>{if(new URL(req.url()).pathname.startsWith("/api/"))errors.push(req.url());});
+  await page.setViewportSize({width,height:width<600?844:1000});
+  await page.addInitScript((theme)=>localStorage.setItem("theme",theme),width===1280?"light":"dark");
+  await page.goto((process.env.FABRIC1_PREVIEW??"/preview")+"#/studio?example="+example+"&view=reliability",
+    {timeout:80000,waitUntil:"domcontentloaded"});
+  const ui=page.locator(".studio");
+  await expect(ui).toHaveAttribute("data-ready","true",{timeout:65000});
+  const by=(name:string)=>ui.getByRole("button",{name,exact:true});
+  async function shot(label:string) {
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    expect(errors).toEqual([]);
+    if(process.env.FABRIC1_SCREENSHOTS)
+      await page.screenshot({path:process.env.FABRIC1_SCREENSHOTS+"/reliability-"+label+"-"+width+".png",animations:"disabled"});
+  }
+  return {ui,by,shot,facts:ui.locator(".rf-facts")};
+}
+
+for(const width of [1440,390]) test("follows a shared dependency and prices a draft at "+width,async({page})=>{
+  test.setTimeout(180000);
+  const {ui,by,shot,facts}=await open(page,width);
+  const tree=ui.getByRole("region",{name:"Failure diagram"});
+  const side=ui.getByRole("region",{name:"Failure inspector"});
+  const request=tree.getByRole("button",{name:/Request failure/});
+  await expect(facts).toContainText("0.3381%");
+  await expect(request).toBeInViewport({ratio:.98});
+  await expect(tree.getByRole("button",{name:/Identity outage/})).toHaveCount(1);
+  await expect(tree.getByRole("button",{name:/Replica timeout/})).toHaveCount(6);
+  await shot("tree");
+  await by("Fit").click();
+  await expect(tree).toBeVisible();
+  await tree.getByRole("button",{name:/East site.*Site unavailable/}).click();
+  await by("Focus branch").click();
+  await expect(tree.getByRole("button",{name:/Replica timeout/})).toHaveCount(3);
+  await by("Whole tree").click();
+  await by("List").click();
+  await tree.getByRole("button",{name:/Identity outage/}).click();
+  await expect(side).toContainText("Shared across 2 locations");
+  await by("Working").click();
+  await expect(facts).toContainText("0.1384%");
+  await by("Failed").click();
+  await expect(facts).toContainText("100%");
+  await by("Failure sets").click();
+  await expect(ui).toContainText("The observed failures are already sufficient.");
+  await by("Reset assumptions").click();
+  await expect(ui).toContainText("1–12 of 18");
+  await by("Next").click();
+  await expect(ui).toContainText("13–18 of 18");
+  await shot("sets");
+  await ui.getByRole("button",{name:/Test set/}).first().click();
+  await expect(facts).toContainText("100%");
+  await by("Reset assumptions").click();
+  await by("Importance").click();
+  await ui.locator(".rf-ranking").getByRole("button").first().click();
+  await expect(side).toContainText("@identity");
+  await expect(side).toContainText("Birnbaum importance");
+  await shot("importance");
+  await by("Safeguards").click();
+  await ui.getByLabel("Additional budget").fill("5");
+  await expect(ui.locator(".rf-ranking")).toContainText("0.1484%");
+  await ui.getByLabel("Additional budget").fill("9");
+  await expect(ui).toContainText("413 combinations tested");
+  await expect(ui).toContainText("Complete search");
+  await shot("options");
+  await by("Preview lowest risk").click();
+  await expect(facts).toContainText("0.06841%");
+  await expect(ui).toContainText("9 cost units · Within target");
+  const transfer=page.waitForEvent("download");
+  await by("Export report").click();
+  const chunks:Buffer[]=[];
+  for await(const part of await (await transfer).createReadStream())chunks.push(part);
+  const report=JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  expect(report).toMatchObject({format:"fabric1.reliability.v1",assumptions:{mitigated:["ingress","@identity"]},
+    analysis:{meets:true,spent:9,cuts:{total:"18"}}});
+  expect(report.analysis.risk).toBeCloseTo(.00068410000479,12);
+  expect(report.revision).toBeTruthy();
+  await by("Apply safeguards as draft").click();
+  await expect(facts).toContainText("0.06841%");
+  await expect(facts).toContainText("Target ceiling");
+  await expect(by("Reset assumptions")).toHaveCount(0);
+  await by("Undo").click();
+  await expect(facts).toContainText("0.3381%");
+  await by("Redo").click();
+  await expect(facts).toContainText("0.06841%");
+  await shot("draft");
+});
+
+test("authors a threshold and rejects invalid assumptions before changing the book",async({page})=>{
+  test.setTimeout(120000);
+  const {ui,by,shot,facts}=await open(page,1280,"water");
+  const field=(label:string)=>ui.getByLabel(label,{exact:true});
+  await by("Define failure model").click();
+  await field("Demand or mission").fill("One hour of irrigation");
+  await field("Name").fill("Valve jam");
+  await field("Probability").fill("0.05");
+  await by("Add cause").click();
+  await field("Name").fill("Pump jam");
+  await field("Probability").fill("");
+  await by("Apply model").click();
+  await expect(ui.getByRole("alert")).toContainText("probability");
+  await field("Probability").fill("0.02");
+  await ui.getByLabel("Define a safeguard").check();
+  await field("Cost units").fill("3");
+  await by("Add gate").click();
+  await field("Name").fill("No delivery");
+  await ui.getByRole("checkbox",{name:/Pump jam/}).check();
+  await field("Failures required").fill("2");
+  await by("Failure outcome").press("Enter");
+  await page.getByRole("menuitemradio",{name:/No delivery/}).click();
+  await shot("editor");
+  await by("Edit JSON").click();
+  const json=field("Failure model JSON");
+  const raw=await json.inputValue();
+  expect(JSON.parse(raw).gates[0].inputs).toHaveLength(2);
+  await json.fill("{");
+  await by("Apply model").click();
+  await expect(ui.getByRole("alert")).toContainText("JSON syntax");
+  await json.fill(raw);
+  await by("Use form").click();
+  await by("Apply model").click();
+  await expect(facts).toContainText("0.1%");
+  await expect(ui).toContainText("One hour of irrigation");
+  await expect(ui).toContainText("Branch outside the outcome");
+  await shot("authored");
+  await by("Edit failure model").click();
+  await by("Remove failure model").click();
+  await expect(by("Define failure model")).toBeVisible();
+  await by("Undo").click();
+  await expect(facts).toContainText("0.1%");
+});

@@ -15,7 +15,7 @@ import { Status } from "./inspector";
 
 export function CheckTabs() {
   const { mode, change } = useStudio();
-  const modes = ["Checks", "Capacity", "Experiment", "Evidence"] as const;
+  const modes = ["Checks", "Capacity", "Experiment", "Evidence", "Reliability"] as const;
   return toggleList(modes, mode as typeof modes[number], change, "Evaluation tools");
 }
 

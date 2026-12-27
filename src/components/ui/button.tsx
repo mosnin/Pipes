@@ -216,6 +216,8 @@ const surfaces = {
   studioRow: "st-row focus-ring",
   studioLine: "st-line focus-ring",
   studioTrial: "st-run-line focus-ring",
+  studioFault: "rf-node focus-ring",
+  studioFailureRow: "rf-line focus-ring",
   studioRoot: "st-root focus-ring",
   studioMode: "st-muted st-read-mode focus-ring",
   studioZoom: "st-zoom focus-ring",

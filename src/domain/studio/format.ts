@@ -109,6 +109,28 @@ export type Scenario = z.output<typeof scenarioSchema>;
 export type ScenarioInput = z.input<typeof scenarioSchema>;
 export type Command = Scenario["commands"][number];
 
+// A failure model is a monotone Boolean statement for ONE demand or mission.
+// Each leaf occurrence is independent unless it explicitly names a shared cause.
+// A gate may refer to a local ID or the failure output of a direct subsystem.
+const probability=z.number().min(0).max(1);
+export const eventSchema=z.strictObject({
+  id:identifier, name, note, probability,
+  shared:identifier.optional(),
+  mitigation:z.strictObject({name, cost:z.number().int().positive().max(1_000_000_000), probability}).optional()
+});
+export const gateSchema=z.strictObject({
+  id:identifier, name, note, threshold:z.number().int().positive().max(128),
+  inputs:z.array(endpoint).min(1).max(128)
+});
+export const faultSchema=z.strictObject({
+  basis:title(120), top:identifier, limit:probability.optional(),
+  events:z.array(eventSchema).max(128).default([]),
+  gates:z.array(gateSchema).max(128).default([])
+});
+export type FailureModel=z.output<typeof faultSchema>;
+export type FailureEvent=z.output<typeof eventSchema>;
+export type FailureGate=z.output<typeof gateSchema>;
+
 const definitionSchema = z.strictObject({
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),
@@ -116,6 +138,7 @@ const definitionSchema = z.strictObject({
   measures: z.array(measureSchema).max(128).default([]),
   reservations: z.array(reservation).max(16).optional(),
   protocol: protocolSchema.optional(),
+  faults:faultSchema.optional(),
   order: z.array(identifier).max(LIMITS.nodes).optional(),
   annotations: z.array(z.discriminatedUnion("kind", [
     z.strictObject({ ...base, kind: z.literal("loop"), nodes: z.array(address).max(400), polarity: z.enum(["R", "B"]).optional() }),

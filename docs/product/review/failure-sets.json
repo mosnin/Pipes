@@ -1,0 +1,18 @@
+{
+  "seed": 33731,
+  "runs": 1024,
+  "assignments": 211012,
+  "cutsets": 2476,
+  "derivatives": 5636,
+  "maxDelta": 3.6637359812630166e-15,
+  "digest": "a98eb871ffbb9479f0efa82832850335cd8a1e5c82b9a146d7f2e36fea969a30",
+  "stress": {
+    "variables": 128,
+    "threshold": 64,
+    "decisions": 4287,
+    "family": 4160,
+    "total": "23951146041928082866135587776380551750",
+    "offset": 1250000,
+    "sample": "7a4f8e3de60290a5790aa6c45feb7ebb61b976bcdb45cbfdd7d4fd32b464d553"
+  }
+}

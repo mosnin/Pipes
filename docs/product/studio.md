@@ -40,6 +40,8 @@ A definition cannot contain itself. Feedback across its instances is allowed. An
 
 ## Evidence
 
+[System reliability](reliability.md) links failure outcomes across mounted systems. Compare single points, common causes, thresholds and costed safeguards on a defined mission. Use behavior and state scenarios separately to check timing and recovery.
+
 The time grid drives Euler or RK4. Stock balance uses signed transfers accumulated at solver stages, including actual delivery after a delay. Window means and integrals use trapezoids over sampled points. They answer different questions. Schematic, matrix, impact paths, feedback cycles and time series all refer to the same assembly. Loop search reports truncation. Correlation or a graph path alone cannot establish a causal effect.
 
 | Reproducible case | Reference result | What to investigate |

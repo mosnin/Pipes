@@ -1,3 +1,4 @@
+import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
 import { diagnose } from "@/domain/studio/resolution";
 import { screening } from "@/domain/studio/pairs";
 import { z } from "zod";
@@ -27,13 +28,15 @@ const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
   path: path.default(""), local: z.boolean().default(false),
+  faults:z.record(z.string(),z.unknown()).nullable().optional(),
+  mitigate:z.array(z.string().min(1).max(2200)).min(1).max(32).optional(),
   scenario:scenarioSchema.optional(), removeScenario:identifier.optional(),
   timing:z.strictObject({start:z.number().optional(),stop:z.number().optional(),dt:z.number().positive().optional(),
     method:z.enum(["euler","rk4"]).optional(),seed:z.number().int().nonnegative().optional(),sampledForcing:z.boolean().optional()}).optional(),
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -51,7 +54,7 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, faults, mitigate, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
   if (removeScenario) {
     if (!a.book.scenarios?.some((s) => s.id===removeScenario)) invalid("Unknown scenario.");
     const next = a.book.scenarios!.filter((s) => s.id!==removeScenario);
@@ -64,6 +67,8 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   }
   if (edits) a = assemble(editDefinition(a, path, edits));
   if (settings) a = assemble(applySettings(a, settings));
+  if (faults!==undefined) a=assemble(setFaults(a,path,faults));
+  if (mitigate) a=assemble(applyMitigations(a,path,mitigate));
   if (take) a = assemble(extract(a, path));
   if (scenario || timing) {
     const book=scenario ? setScenario(a,scenario) : a.book;

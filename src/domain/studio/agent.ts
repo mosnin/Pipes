@@ -4,6 +4,7 @@ import { address, fail, parentOf, within } from "./format";
 import { here, occurrences } from "./composition";
 import { analyze, evaluate, unitOf, type Report, type Result, type Settings } from "./evaluate";
 import { balance, extremes } from "./analysis";
+import { inspectFailure } from "./failure/agent";
 import { impact } from "./impact";
 import { diagram } from "./exchange";
 import { classifyBehaviour } from "@/domain/dynamics/modes";
@@ -12,18 +13,21 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
 export const inspectArgs = z.strictObject({
   path: z.string().max(2200).optional(), view: z.enum(views).default("summary"), ...windowArgs,
+  risk:z.record(z.string(),z.unknown()).optional().describe("{section?,failed?,working?,mitigated?,budget?}. See analyze-reliability."),
   target: address.optional(), reverse: z.boolean().optional(), shared: z.boolean().optional()
 });
 
 export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
   const { path = "", view, limit, offset, target, reverse, shared } = options;
   const take = <T>(items: T[]) => page(items, offset, limit);
+  if(view==="reliability") return inspectFailure(a,path,options.risk,offset,limit);
+  if(options.risk) fail("Use view reliability for risk inputs.");
   if (view === "impact") {
     const reach = impact(a, path, reverse, shared);
     if (target && !a.variables.has(target)) fail("Choose a variable as the target.");

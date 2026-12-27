@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[System reliability](reliability.md) connects the failure outputs of reused subsystems, exposes single points of failure, and prices safeguards under a fixed budget. [Inspect the two-site inference example](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability).
+
 [Comparing designs at two steps](design-validation.md) demonstrates the selection protocol, the numerical diagnostic, current limits under repeated trips and the limits of a simulation claim.
 
 [Independent experiment reviews](study-review.md) turn a recorded experiment into a team project with parallel checks and an explicit decision about the report.
@@ -82,6 +84,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
 | Evidence | [State machines](https://docs.admetos.si/pipes/states) | `/studio?view=states` | A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only. |
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
+| Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Simulation studies](https://docs.admetos.si/pipes/experiments) | `/studio?view=experiment` | Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data. |
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
@@ -128,13 +131,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 50,785 | 12,055 | 11,833 |
+| All 67 tools | 51,021 | 12,119 | 11,895 |
 | Worker | 5,212 | 1,258 | 1,223 |
 | Designer | 14,990 | 3,690 | 3,602 |
-| Studio | 7,530 | 1,841 | 1,793 |
+| Studio | 7,766 | 1,905 | 1,855 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.7% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.3% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

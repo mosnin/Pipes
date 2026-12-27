@@ -5,6 +5,7 @@ import { Build } from "./build";
 import { Feedback } from "./feedback";
 import { Behavior } from "./behavior";
 import { Checks } from "./checks";
+import { Reliability } from "./reliability";
 import { Capacity } from "./budget";
 import { Evidence } from "./evidence";
 import { Impact, Matrix } from "./matrix";
@@ -21,6 +22,7 @@ export function Pages() {
   if (mode === "States" || mode === "Scenarios") return <States />;
   if (mode === "Source") return <Source />;
   if (mode === "Checks") return <Checks />;
+  if (mode === "Reliability") return <Reliability />;
   if (mode === "Capacity") return <Capacity />;
   if (mode === "Experiment") return <Experiment />;
   if (mode === "Evidence") return <Evidence />;

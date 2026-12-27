@@ -713,3 +713,33 @@ it("commissions an experiment review from an ID alone, preserving the human gate
   const limited = (await services.protocol.createToken(ctx,{name:"Runs only",capabilities:["runs:read"]})).secret;
   expect((await rpc(limited,"get_project",{project})).reviewing).toBeUndefined();
 });
+
+it("pages shared risks and persists a new design without changing its parent", async()=>{
+  const {ctx,token,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Reliability reader",capabilities:["systems:read"]})).secret;
+  const opts={source:"inference",view:"reliability"};
+  const read=(v:object)=>rpc(reader,"inspect_assembly",{...opts,...v});
+  const plan=await read({risk:{budget:9}});
+  expect(plan).toMatchObject({included:9,shared:1,cuts:"18",single:"2",meets:false,
+    complete:true,best:{cost:9,keys:["ingress","@identity"]}});
+  expect(JSON.stringify(plan).length).toBeLessThan(680);
+  expect(await read({risk:{section:"cuts"},offset:1,limit:1})).toMatchObject({total:"18",items:[{keys:["@identity"]}],next:2});
+  expect(await read({risk:{section:"causes"},limit:1})).toMatchObject({items:[{key:"@identity",uses:2}]});
+  expect(await read({risk:{failed:["@identity"]}})).toMatchObject({risk:1,minimumAdditional:0});
+  expect(await read({path:"east",risk:{section:"model"}})).toMatchObject({model:{top:"unavailable"}});
+  await rpc(reader,"inspect_assembly",{...opts,risk:{section:"solutions"}},true);
+  await rpc(reader,"inspect_assembly",{source:"inference",risk:{budget:9}},true);
+  const base=await rpc(token,"save_assembly",{source:"inference"});
+  const revise={source:base.id,patch:{mitigate:plan.best.keys}};
+  await rpc(reader,"save_assembly",revise,true);
+  const draft=await rpc(token,"save_assembly",revise);
+  expect(draft.parent).toBe(base.id);
+  expect(await read({source:draft.id})).toMatchObject({risk:plan.best.risk,meets:true});
+  expect(await read({source:base.id})).toMatchObject({risk:plan.risk,meets:false});
+  await rpc(token,"save_assembly",{source:base.id,patch:{path:"east",faults:null}},true);
+  const {model}=await read({risk:{section:"model"},path:"east.alpha"});
+  model.events[0].probability=.08;
+  const local=await rpc(token,"save_assembly",{source:base.id,patch:{path:"east.alpha",local:true,faults:model}});
+  expect(await read({source:local.id,path:"east.alpha"})).toMatchObject({risk:.08});
+  expect(await read({source:local.id,path:"east.beta"})).toMatchObject({risk:.04});
+});

@@ -37,7 +37,7 @@ for(const {id,graph} of MODEL_TEMPLATES) {
   }
 }
 for (const { id,build } of EXAMPLES) {
-  if(id==="regen") continue; // This fixture also runs on revisions before the new example.
+  if(["regen","inference"].includes(id)) continue; // Only the historical compatibility matrix.
   const a=assemble(build());
   for (const s of [undefined,...(a.book.scenarios ?? []).map(x=>x.id)]) {
     for(const finer of [false,true]) {

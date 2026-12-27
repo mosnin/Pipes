@@ -35,8 +35,16 @@ export function Menu({ label, options, value, choose, placeholder, disabled, hel
     </div>
   </div>;
 }
+function revealActive(node:HTMLElement|null) {
+  if(!node || node.scrollWidth<=node.clientWidth) return;
+  const active=node.querySelector<HTMLElement>('[aria-pressed="true"]');
+  if(!active) return;
+  const range=node.getBoundingClientRect(), selected=active.getBoundingClientRect();
+  if(selected.right>range.right) node.scrollLeft+=selected.right-range.right+8;
+  if(selected.left<range.left) node.scrollLeft-=range.left-selected.left+8;
+}
 export function toggleList<T extends string>(values: readonly T[], value: T, choose: (t: T) => void, label: string) {
-  return <nav className="st-segments" aria-label={label}>{values.map((text) =>
+  return <nav className="st-segments" aria-label={label} ref={revealActive}>{values.map((text) =>
     <SurfaceButton key={text} aria-pressed={value === text} type="button" onClick={() => choose(text)}>{text}</SurfaceButton>
   )}</nav>;
 }

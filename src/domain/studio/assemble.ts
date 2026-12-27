@@ -1,4 +1,5 @@
 import { validateScenarios } from "./scenario";
+import { compileFailures, type Network as FailureNetwork } from "./failure/network";
 import { compileProtocol, type Network } from "./protocol";
 import { parse, references } from "@/domain/dynamics/expr";
 import { GRAPH_VERSION, type GraphEdge, type GraphNode, type Port, type SystemGraph } from "@/domain/dynamics/types";
@@ -13,7 +14,7 @@ export type Scope = {
 };
 export type Goal = Measure & { scope: string; variable: string };
 export type Assembly = {
-  network?: Network; book: Book; root: Scope; scopes: Map<string, Scope>; variables: Map<string, Variable>;
+  faults?: FailureNetwork; network?: Network; book: Book; root: Scope; scopes: Map<string, Scope>; variables: Map<string, Variable>;
   controls: Map<string, number>; wires: Wire[]; goals: Goal[]; work: number;
 };
 
@@ -218,7 +219,8 @@ export function assemble(input: unknown): Assembly {
   if (Math.abs(steps - Math.round(steps)) > 1e-7) fail("The time span must contain a whole number of steps.");
   const work = (Math.round(steps) + 1) * (variables.size + wires.length + goals.length + 1);
   const network = compileProtocol(root, scopes);
-  const result = { book, root, scopes, variables, controls, wires, goals, work, network };
+  const faults=compileFailures({scopes});
+  const result = { book, root, scopes, variables, controls, wires, goals, work, network, ...(faults ? {faults} : {}) };
   validateScenarios(result);
   return result;
 }
