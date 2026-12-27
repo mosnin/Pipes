@@ -190,6 +190,28 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const area = await bridge.call("get_product_map", { area: "projects" });
     expect(area.isError).toBeFalsy();
     expect(JSON.stringify(area)).toContain("launch_project");
+    const feedback = client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"feedback",FABRIC_TOKEN:"managed-fixture-token"},
+      (input:URL,init:RequestInit)=>gateway.fetch(new Request(input,init)));
+    expect(await feedback.doctor()).toMatchObject({available:10,missingOrRestricted:[]});
+    expect(JSON.stringify(await feedback.call("get_skill",{name:"run-feedback"}))).toContain("Run feedback");
+    const repos=createMockRepositories();
+    const user=await repos.users.provision({externalId:login.externalId,workspaceId:login.workspaceId,name:"Ada",email:"ada@example.test"});
+    const owner={...user,plan:"Builder" as const};
+    const library=catalog({repos,runs:createRunService(repos),now:Date.now});
+    const publish=async(id:string)=>{
+      const draft=await library.draft(owner,{plan:{name:id,goal:"Check the proposal",tasks:[{id,title:id,failureRate:0}]}});
+      const report=await library.evaluateVersion(owner,draft.id,{seed:137,trials:128,rounds:1});
+      await library.review(owner,draft.id,"publish",report.id);
+      const packet=await feedback.call("get_system",{version:draft.id,feedback:""});
+      expect(JSON.stringify(packet)).toContain(id);
+      return {version:draft.id,input:id,output:id};
+    };
+    const build=await publish("Proposal"),review=await publish("Test");
+    const loop=await feedback.call("draft_system",{name:"Commissioning",goal:"Check a proposal",
+      feedback:{build,review,rounds:2,accept:{op:"gte",value:80,field:"score"}}});
+    expect(loop.isError,JSON.stringify(loop)).toBeFalsy();
+    expect(JSON.stringify(loop)).toContain("accepted");
+    await expect(feedback.call("work_project",{op:"claim"})).rejects.toThrow("outside_profile");
     const studio = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_PROFILE: "studio", FABRIC_TOKEN: "managed-fixture-token" },
       (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
     const nested = await studio.call("inspect_assembly", { source: "drive", path: "cooling.pack" });
@@ -1149,3 +1171,51 @@ it("replays one pinned timed case with read scope and distinguishes loss of expo
   await inspect("cases",{index,timing:{}},true);
   await rpc(token,"derive_assembly",{study:result.id},true);
 },30000);
+
+it("sends one revision at a time through the MCP gateway, enforces separate credentials and returns only the accepted answer", async () => {
+  const {repos,ctx,token,issue}=await setup();
+  const reviewer=await issue("reviewer");
+  const library=catalog({repos,runs:createRunService(repos),now:Date.now});
+  async function release(spec:object) {
+    const {version}=await rpc(token,"draft_system",spec);
+    const score=await rpc(token,"evaluate_system",{version,trials:128,seed:2039});
+    await library.review(ctx,version,"publish",score.id);
+    return version;
+  }
+  const name="Study receipt",goal="Check a document";
+  const make=async (id:string) => ({
+    version:await release({name:id,goal,tasks:[{id,title:id,role:id,failureRate:0}]}),input:id,output:id,
+  });
+  const build=await make("design"),review=await make("critic");
+  const feedback={build,review,rounds:3,accept:{field:"valid",op:"eq",value:true}};
+  expect(await rpc(token,"get_system",{version:build.version,feedback:""})).toMatchObject({items:[{input:"design",output:"design",entries:1}]});
+  expect(await rpc(token,"get_system",{version:review.version,feedback:"critic"})).toMatchObject({items:[{input:"critic"}]});
+  await rpc(token,"get_system",{version:review.version,feedback:"invalid"},true);
+  await rpc(token,"get_system",{version:review.version,feedback:"",scope:""},true);
+  await rpc(token,"draft_system",{name,goal,feedback,tasks:[{id:"task",title:"Extra"}]},true);
+  const version=await release({name,goal,feedback});
+  expect(await rpc(token,"get_system",{version})).toMatchObject({feedback:{...feedback,separate:true},output:"accepted"});
+  const {id:project}=await rpc(token,"launch_project",{version,input:"Review a specimen",key:"trial-a"});
+  const values=["first",'{"valid":false,"comment":"one missing"}',"next",'{"valid":true}'];
+  for(const [i,result] of values.entries()) {
+    const agent=i%2?reviewer:token;
+    const claim={project,op:"claim",readOnly:true,key:"claim"+i};
+    expect((await rpc(agent,"project_queue",{readOnly:true})).ready).toMatchObject([{id:project,roles:[i%2?"critic":"design"]}]);
+    if (i>0) {
+      expect((await rpc(i%2?token:reviewer,"project_queue",{readOnly:true})).ready).toEqual([]);
+      const blocked=await rpc(i%2?token:reviewer,"work_project",claim);
+      expect(blocked.work).toBeUndefined();
+      expect(blocked.change.type).toBe("idle");
+    }
+    const {work}=await rpc(agent,"work_project",claim);
+    expect(work.feedback).toMatchObject([{round:i<2?1:2,side:i%2?"review":"build"}]);
+    if(i===2)expect(work.inputs).toMatchObject([{id:work.feedback[0].answer,output:"first"},{id:work.feedback[0].review,output:values[1]}]);
+    await rpc(agent,"work_project",{project,op:"report",taskId:work.taskId,attempt:work.attempt,
+      success:true,result,costMicros:90,key:"report"+i});
+  }
+  const trace=await rpc(token,"get_project",{project,feedback:""});
+  expect(trace).toMatchObject({acceptedRound:2,delivered:true,steps:[{state:"revise"},{state:"accepted"},{state:"skipped"}]});
+  expect(JSON.stringify(trace)).not.toContain("one missing");
+  expect(await rpc(token,"get_project",{project,taskId:trace.output})).toMatchObject({phase:"done",result:"next"});
+  await rpc(token,"get_project",{project,feedback:"",taskId:"accepted"},true);
+},30_000);

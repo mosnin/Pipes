@@ -24,7 +24,9 @@ function contract(t: Task, names: Map<string, string>) {
   const key = (id: string) => names.get(id);
   const rule = t.rule && { ...t.rule, source: t.rule.source && key(t.rule.source) };
   return canonicalJson([t.title, t.instructions, t.doneWhen, t.measurement, t.routes, t.voteLimit, rule,
-    t.when && [key(t.when.task), t.when.route], t.merge?.map(key).sort()]);
+    t.when && [key(t.when.task), t.when.route], t.merge?.map(key).sort(),
+    t.guard && { ...t.guard, source: t.guard.source && key(t.guard.source) },
+    t.duties?.map(d => [key(d.group), d.side])]);
 }
 type Actor = ReturnType<typeof actor>;
 type Access = { from: string; to: string; direct: boolean; count: number; witness: number; mask: number };
@@ -74,7 +76,13 @@ export function reach(v: Assembly, path: string) {
         inherited.add(input);
         for (const k of via.get(input)!) inherited.add(k);
       }
-      via.set(t.id, inherited);
+      // The final reviewer is a direct reader dependency of the guard.
+      // On success the merge copies only the selected answer. The review
+      // cannot propagate any further through that merge.
+      if (t.guard && t.merge) {
+        const selected = t.merge[0];
+        via.set(t.id, new Set([selected, ...via.get(selected)!]));
+      } else via.set(t.id, inherited);
       for (const source of inherited) {
         if (inside(source) === inside(t.id)) continue;
         const from = names.get(source)!, to = names.get(t.id)!;

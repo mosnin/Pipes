@@ -15,9 +15,11 @@ import { learn, replayCheck } from "@/domain/cloud/learning";
 import { measure, outcomeOf } from "@/domain/cloud/evidence";
 import { evaluate, type EvalOptions } from "@/domain/cloud/evaluation";
 import type { Overview } from "@/domain/cloud/overview";
+import { dispatchNetwork, dispatchReply, sampleShipment, shipmentCases } from "./dispatch-example";
 import { researchNetwork } from "./research";
 import { pageChange, planChange, saveChangeSchema, verifyChange } from "@/domain/cloud/upgrade";
 import { usagePage, mounts } from "@/domain/cloud/mounts";
+import { feedbackSources, readRefinement, refineSystems } from "@/domain/cloud/feedback";
 import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud/hierarchy";
 import { compose } from "@/domain/cloud/synthesis";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
@@ -96,6 +98,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   function review(id: string, decision: "test" | "publish" | "retire", evaluationId?: string, request?: TestRequest) {
     const v = version(id);
     if (decision !== "retire") {
+      if(feedbackSources(v.hierarchy).some(id => versions.get(id)?.state !== "published"))
+        throw new Error("A feedback team is unavailable. Choose published versions and repeat the evaluation.");
       const score = evaluationId && report(evaluationId);
       if (!score || score.version !== id || !score.report.control.passed || score.report.byPath?.some((p) => !p.control.meets) || score.report.control.interval.lower < v.plan.policy.target) {
         throw new Error("Evaluate this exact version and meet the reliability target before publishing.");
@@ -168,7 +172,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const info = projectInfo(p, plan, Date.now());
       const task = plan.tasks.find((t) => info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
       if (!task || info.active >= plan.policy.parallelism) break;
-      const agent: Identity = { type: "agent", id: "sample-" + task.role };
+      const agent: Identity = { type: "agent", id: "sample-" + task.role +
+        (task.duties?.length ? "-" + task.duties.map(d=>d.side).join("-") : "") };
       const job = execute(id, { op: "claim", taskId: task.id, ...(task.measurement?{measurement:true}:{}) }, agent);
       if (!job.work) continue;
       if(task.measurement && job.work.measurement) {
@@ -181,6 +186,15 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         execute(id,{op:"report",taskId:task.id,attempt:job.work.attempt,result,
           success:true,costMicros:Math.floor(task.costMicros*.6)},agent);
         continue;
+      }
+      if (dispatch && (dispatch.versions.includes(p.version) || isDispatch(p.version) ||
+          (job.work.instance && dispatch.versions.includes(job.work.instance.version)))) {
+        const reply = dispatchReply(task.role,p.input,job.work.inputs.map(r=>r.output??""));
+        if (reply) {
+          execute(id,{op:"report",taskId:task.id,attempt:job.work.attempt,result:reply,
+            success:true,costMicros:Math.floor(task.costMicros*.6)},agent);
+          continue;
+        }
       }
       // Demonstration only. Never infer an outcome from the held-back answer.
       const words = new Set(p.input.toLowerCase().split(/[^a-z0-9_-]+/));
@@ -244,7 +258,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   function score(id: string) {
     const suite = lookup(suites, id);
     return benchmarkResult(suite.info, newest(projects).filter((p) => p.trial?.benchmark === id)
-      .map((p) => observeTrial(p, version(p.version).plan, suite)), suite.retest, suite);
+      .map((p) => observeTrial(p, version(p.version).plan, suite, version(p.version).hierarchy)), suite.retest, suite);
   }
   let comparedInvoices = false;
   function exampleShadow(id: string) {
@@ -315,6 +329,39 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       costMicros: 0, updatedAt: at, durationMs: 0, startedAt: at, endedAt: at, startedBy: person, projectId: undefined,
       rev: 1, versionId: snapshot.id, trigger: "manual" });
     return result;
+  }
+
+  let dispatch:ReturnType<typeof dispatchNetwork>|undefined;
+  const dispatchTests=new Map<string,string>();
+  function isDispatch(id:string) {
+    const f=versions.get(id)?.hierarchy?.feedback;
+    return !!dispatch && !!f && f.build.version===dispatch.build && f.review.version===dispatch.review;
+  }
+  function compareDispatch(id:string) {
+    if (!dispatch || !isDispatch(id)) throw new Error("Choose a dispatch desk and arrival check.");
+    const prior=dispatchTests.get(id);
+    if(prior) return prior;
+    const v=version(id);
+    if (v.state!=="published") throw new Error("Publish the sample version first.");
+    const suite=register({name:"Delivery promise / 12 shipments", version:id,
+      output:v.hierarchy!.feedback!.rounds===1?"finalCheck":"accepted",
+      baseline:dispatch.build,baselineOutput:"part2_t1",grader:"label",repetitions:1,cases:shipmentCases()});
+    for (let first=0;first<suite.trials;first+=4) trials(suite.id,first,Math.min(4,suite.trials-first),suite.maxCostMicros);
+    dispatchTests.set(id,suite.id);
+    return suite.id;
+  }
+  function exampleDispatch() {
+    if(!dispatch || [...dispatch.versions,dispatch.system].some(id=>version(id).state!=="published")) {
+      dispatch=dispatchNetwork((plan,origin)=>{
+        const v=draft(plan);
+        if(origin) Object.assign(v,{sources:origin.sources,hierarchy:origin.hierarchy});
+        const grade=test(v.id,{trials:128,rounds:1,seed:47023});
+        review(v.id,"publish",grade.id);
+        return version(v.id);
+      });
+    }
+    compareDispatch(dispatch.system);
+    return dispatch.system;
   }
 
   let network:string|undefined;
@@ -404,6 +451,14 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const result = newest(reports).find((r) => r.version === next.id) ?? test(next.id, { trials:128, rounds:1, seed:440293 });
         return { version: versionInfo(next), evaluation: reportInfo(result) };
       }
+      case "feedback": {
+        if (body.parent) version(body.parent);
+        const spec = readRefinement(body.spec);
+        const { plan, pins, hierarchy, sources } = refineSystems(spec, [
+          version(spec.feedback.build.version), version(spec.feedback.review.version),
+        ]);
+        return Object.assign(draft(plan, body.parent, pins), { hierarchy, sources });
+      }
       case "combine": {
         if(body.parent) version(body.parent);
         const data=parseComposition(body.spec);
@@ -492,7 +547,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);

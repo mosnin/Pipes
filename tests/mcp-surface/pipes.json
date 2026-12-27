@@ -341,6 +341,11 @@
     },
     {
       "arguments": [],
+      "description": "Combine an author with a reviewer, stop on a typed decision, and measure when another round improves or damages a result.",
+      "name": "run-feedback"
+    },
+    {
+      "arguments": [],
       "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
       "name": "search-architectures"
     },
@@ -889,7 +894,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, placement, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -910,6 +915,14 @@
           "experiment": {
             "pattern": "^sx_[a-f0-9]{32}$",
             "type": "string"
+          },
+          "feedback": {
+            "additionalProperties": {},
+            "description": "{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "goal": {
             "maxLength": 1200,
@@ -1432,10 +1445,14 @@
       "name": "get_product_map"
     },
     {
-      "description": "Read budget and ready work. Give taskId for one result or scope for component totals (empty for root).",
+      "description": "Read budget and ready work. Give taskId for one result, scope for totals or feedback for rounds (empty path for root).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "feedback": {
+            "maxLength": 400,
+            "type": "string"
+          },
           "limit": {
             "maximum": 30,
             "minimum": 1,
@@ -1541,7 +1558,7 @@
       "name": "get_skill"
     },
     {
-      "description": "Read a plan. scope inspects one level. usages finds parent paths. impact previews one nested replacement. Page with offset and limit.",
+      "description": "Read a plan. scope reads one level. usages finds parents. impact previews replacement. feedback lists answer ports or their entries. Page with offset and limit.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1552,6 +1569,11 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "feedback": {
+            "description": "Empty for compatible exits or give an exit to find entries.",
+            "maxLength": 48,
+            "type": "string"
           },
           "full": {
             "type": "boolean"
@@ -2286,10 +2308,15 @@
       "name": "plan_measurements"
     },
     {
-      "description": "Oldest ready projects by role and due syncs. Match readOnly and measurement on claim. Trial records require measurement=true.",
+      "description": "Find eligible projects and due syncs. Keep role, readOnly and measurement on claim. Pass cursor with the same filters to scan past reserved work.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "cursor": {
+            "maxLength": 4096,
+            "minLength": 1,
+            "type": "string"
+          },
           "limit": {
             "maximum": 30,
             "minimum": 1,

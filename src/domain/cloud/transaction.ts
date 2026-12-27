@@ -5,6 +5,7 @@ import { taskCards } from "./directory";
 import { projectEvent } from "./events";
 import { TRIAL_KIND, TRIAL_SUMMARY, OUTCOME_KIND, EVENT_KIND, PROJECT_KIND, RECEIPT_KIND,
   PROJECT_SUMMARY, REVIEW_INDEX, QUEUE_INDEX } from "./kinds";
+import { restrictions, type Restrictions } from "./duties";
 import { invalid, type Plan } from "./plan";
 import { projectInfo, type response } from "./records";
 import { finalize, transition, type Change, type Command, type Context, type Project } from "./runtime";
@@ -24,10 +25,10 @@ export const transitions = (ctx: Principal, p: Project, changes: Change[]) => ({
   data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
 });
 
-export type QueueEntry = { id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; nextCheck: number; updatedAt: number };
+export type QueueEntry = { restrictions?: Restrictions; id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
-export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchmark) {
+export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchmark, hierarchy?: import("./hierarchy").Hierarchy) {
   const info = projectInfo(p, plan, p.updatedAt);
   const base = { id: p.id, workspaceId: ctx.workspaceId };
   const items: ReviewEntry["items"] = plan.tasks.flatMap((t): ReviewEntry["items"] => {
@@ -39,19 +40,20 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
   const eligible = p.state === "running" && info.active < plan.policy.parallelism
     ? plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining) : [];
   const ordinary=eligible.filter(t=>!t.measurement);
+  const duties = restrictions(plan, p, ordinary);
   const measurementRoles=[...new Set(eligible.filter(t=>t.measurement).map(t=>t.role))];
   const roles = [...new Set(ordinary.map((t) => t.role))];
   const readRoles = [...new Set(ordinary.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
   const checks = Object.values(p.work).map((w) => w.until ?? (w.phase === "waiting" ? p.updatedAt + 10_000 : Infinity));
   return [
-    ...(p.trial ? [{ ...base, kind: TRIAL_KIND, refId: p.trial.benchmark, data: observeTrial(p, plan, suite) }]
+    ...(p.trial ? [{ ...base, kind: TRIAL_KIND, refId: p.trial.benchmark, data: observeTrial(p, plan, suite, hierarchy) }]
       : open ? [] : [{ ...base, kind: OUTCOME_KIND, refId: p.version, data: outcomeOf(p, plan) }]),
     p.trial ? { ...base, kind: TRIAL_SUMMARY, refId: open ? "open" : "closed", data: info }
       : { ...base, kind: PROJECT_SUMMARY, refId: p.version, data: info },
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : eligible.length ? "ready" : "waiting",
-      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
+      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(duties ? { restrictions: duties } : {}), ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, ...checks) } satisfies QueueEntry }
   ];
 }
 
@@ -70,13 +72,13 @@ export function applyCommand(p: Project, cmd: Command, clock: Context, changes: 
   return change;
 }
 
-export function writes(ctx: Principal, p: Project, plan: Plan, changes: Change[], change: Change, receiptId: string, digest: string, suite?: Benchmark) {
+export function writes(ctx: Principal, p: Project, plan: Plan, changes: Change[], change: Change, receiptId: string, digest: string, suite?: Benchmark, hierarchy?: import("./hierarchy").Hierarchy) {
   if (new TextEncoder().encode(JSON.stringify(p)).length > 850_000) invalid("Shorten the result and return a reference to the full artifact.");
   if (p.sharing?.enabled) p.sharing.at = Math.max(p.sharing.at + 1, p.updatedAt);
   const ack: Receipt = { digest, change, rev: p.rev };
   return {
     put: { kind: PROJECT_KIND, id: p.id, workspaceId: ctx.workspaceId, refId: p.version, expectedRev: p.rev - 1, data: p },
-    inserts: [...summaries(ctx, p, plan, suite), transitions(ctx, p, changes),
+    inserts: [...summaries(ctx, p, plan, suite, hierarchy), transitions(ctx, p, changes),
       { kind: RECEIPT_KIND, id: receiptId, workspaceId: ctx.workspaceId, refId: p.id, data: ack }],
     events: [projectEvent(p, plan, changes), ...taskCards(p, plan, changes)]
   };

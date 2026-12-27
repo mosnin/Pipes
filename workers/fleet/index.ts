@@ -111,6 +111,18 @@ function example() {
   return response({ simulated: true, model: MODEL_VERSION, seed, results }, 200, { "cache-control": "public, max-age=3600" });
 }
 
+// One read-only identity may have many outstanding answers waiting on other
+// workers. Follow at most two continuation pages, without spending claim slots.
+async function available(call: Call, filters: Data) {
+  let queue = await call("project_queue", filters);
+  for (let page = 1; page < 3 && Array.isArray(queue.ready) && !queue.ready.length &&
+    Array.isArray(queue.due) && !queue.due.length && queue.more === true && typeof queue.cursor === "string" &&
+    queue.cursor.length && queue.cursor.length <= 4096; page++) {
+    queue = await call("project_queue", { ...filters, cursor: queue.cursor });
+  }
+  return queue;
+}
+
 export async function handle(request: Request, env: Env, send: Net = (req) => fetch(req)): Promise<Response> {
   try {
     const url = new URL(request.url);
@@ -123,7 +135,7 @@ export async function handle(request: Request, env: Env, send: Net = (req) => fe
     const { role, parallel } = config(env);
     if (route === "GET /v1/queue") {
       const call = await connect(env, send);
-      const queue = await call("project_queue", { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: 12 });
+      const queue = await available(call, { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: 12 });
       if (!Array.isArray(queue.ready) || !Array.isArray(queue.due)) throw new Stop("invalid_queue");
       const ready = queue.ready.filter(object).map((r) => r.id).filter(isProject);
       return response({ ready, due: queue.due.filter(isProject), more: queue.more === true });
@@ -155,7 +167,7 @@ export async function tick(timestamp: number, env: Env, send: Net = (req) => fet
   if (!integer(timestamp, 1, Number.MAX_SAFE_INTEGER)) throw new Stop("invalid_time");
   const { role, parallel } = config(env);
   const call = await connect(env, send);
-  const find = () => call("project_queue", { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: Math.max(parallel, 2) });
+  const find = () => available(call, { role, readOnly: true, ...(env.OBSERVATIONS?{measurement:true}:{}), limit: Math.max(parallel, 2) });
   let queue = await find();
   const due = Array.isArray(queue.due) ? queue.due.filter(isProject).slice(0, 2) : [];
   const key = "tick." + timestamp;

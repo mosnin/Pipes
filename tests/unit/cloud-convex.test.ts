@@ -181,3 +181,27 @@ it("isolates a revoked worker, duplicate lease and invalid receipt while other b
     result: "Checked", costMicros: 3 }, "settle");
   expect(finish.rev).toBe(2);
 });
+
+it("pages past the worker's own reviews while retaining other jobs with the same role",async()=>{
+  const { repos, owner, other } = await convexWorld();
+  const { workspaceId } = owner;
+  const role = "Support";
+  const reserved = (i:number, mixed=false) => ({
+    kind:"cloud_task_queue", id: "batch-"+i, workspaceId, refId:"ready",
+    data:{ id:"batch-"+i,roles:[role],readRoles:[role],nextCheck:4000,updatedAt:10,rev:1,
+      restrictions: {pools:[[owner.actorType+":"+owner.actorId]], jobs:[{role,read:true,avoid:[0]},
+        ...(mixed?[{role,read:true,avoid:[]}]:[])]} }
+  });
+  const [head,...inserts] = Array.from({length:51},(_,i)=>reserved(i));
+  expect(await repos.documents.commit({put:{...head,expectedRev:-1},inserts})).toMatchObject({ok:true});
+  await repos.documents.put({...reserved(52,true),data:{...reserved(52,true).data,updatedAt:11}});
+  const first = await queue(repos,owner,3000,role,1,true);
+  expect(first).toMatchObject({ready:[],due:[],more:true,cursor:expect.any(String)});
+  const next = await queue(repos,owner,3000,role,1,true,false,first.cursor);
+  expect(next.ready.map(r=>r.id)).toEqual(["batch-52"]);
+  expect(JSON.stringify(next)).not.toMatch(/restrictions|pools|avoid/);
+  const third = await queue(repos,{...owner,actorId:"other"},3000,role,1,true);
+  expect(third.ready).toHaveLength(1);
+  expect(JSON.stringify(third)).not.toContain(owner.actorId);
+  expect((await queue(repos,other,3000,role)).ready).toEqual([]);
+},30_000);

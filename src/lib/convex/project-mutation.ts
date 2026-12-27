@@ -79,7 +79,7 @@ export async function applyInDatabase(ctx: MutationCtx, items: DispatchRequest[]
   let current: Project = row.data;
   const release = await lookup(ctx, RELEASE_KIND, current.version);
   if (!release || release.workspaceId !== workspaceId) return access.map((item) => "error" in item ? item : failure(missing()));
-  const { plan } = release.data as Version;
+  const { plan, hierarchy } = release.data as Version;
   if (plan.tasks.some((task) => task.kind === "workflow")) return access.map((item) => "error" in item ? item : { workflow: true });
   const staged = new Map<string, Ack>();
   const inserts = new Map<string, Batch["inserts"][number]>();
@@ -97,22 +97,22 @@ export async function applyInDatabase(ctx: MutationCtx, items: DispatchRequest[]
       const prior = checked.prior ?? staged.get(receiptId);
       if (prior) {
         if (prior.digest !== digest) throw new RunError("conflict", "This command key already has a different receipt.");
-        results.push({ result: response(current, plan, prior.change, at, true) });
+        results.push({ result: response(current, plan, prior.change, at, true, hierarchy) });
         continue;
       }
       const next = copy(current);
       const clock = context(request, plan, at);
       const changes = advanceClock(next, clock);
       const change = applyCommand(next, checked.cmd, clock, changes);
-      const result = response(next, plan, change, at);
+      const result = response(next, plan, change, at, false, hierarchy);
       if (!changes.length) { results.push({ result }); continue; }
       let suite;
-      if (next.trial && next.state === "completed") {
+      if (next.trial && (next.state === "completed" || (hierarchy?.feedback && (next.state === "failed" || next.state === "canceled")))) {
         const found = await lookup(ctx, BENCHMARK_KIND, next.trial.benchmark);
         if (!found || found.workspaceId !== workspaceId) throw missing();
         suite = found.data;
       }
-      const batch = writes(request, next, plan, changes, change, receiptId, digest, suite);
+      const batch = writes(request, next, plan, changes, change, receiptId, digest, suite, hierarchy);
       put = batch.put;
       for (const insert of batch.inserts) inserts.set(insert.kind + "/" + insert.id, insert);
       events.push(...batch.events);

@@ -17,6 +17,12 @@ Run `npx vitest run tests/unit/fleet-worker.test.ts tests/unit/cloud-mcp.test.ts
 5. Bind a private `PERFORMER` or explicitly configure the model option below. Review the destination and retention policy for all data. A worker sees the project input, its task, direct predecessor outputs allowed by the plan, and named procedures. Sensitive-text screening is a precaution. Supply only data cleared for that destination.
 6. Give the provider its own hard spend limit. Configure Cloudflare rate limits and access controls on private routes. Test one synthetic project, check the task receipts, review the journal and delivery health, then authorize a rollout. Disable triggers and revoke the grant to stop consumption. Pause projects or use the workspace kill switch when work needs intervention.
 
+## Feedback teams
+
+Use distinct grants for an author and its reviewer. Queue discovery omits jobs reserved for another identity. A matching role can have several eligible jobs. The worker follows up to two additional pages when all slots are blocked and no sync is due. A lease remains the authority for each task. A long queue with one identity can still need a dedicated reviewer. See [feedback systems](../../docs/product/feedback.md).
+
+The performer receives `task.feedback` only inside a review system. Each entry contains a round, limit, side and optional input IDs. Read the corresponding outputs in `task.inputs`. A review exit can also declare a field and type. Return JSON in the result string with that field path. Use integers for numbers. If the field is empty, return the entire value, plain text for strings. Malformed readings consume their reported charge and count as failed attempts. The worker discards extra feedback fields before handing the task to the performer. The platform cannot hide a threshold or answer key that an author includes in ordinary instructions or project inputs.
+
 ## Bounds and execution
 
 The defaults are two parallel slots (maximum six), 12,288 input bytes (maximum 65,536), 512 output tokens (maximum 2,048) and 10,000 microdollars per task (maximum 1,000,000). Set `MAX_PARALLEL`, `MAX_INPUT_BYTES`, `MAX_OUTPUT_TOKENS` and `MAX_TASK_MICROS` explicitly for other ceilings. The task reservation can only lower the worker's spend limit. In-plan parallelism, workspace limits and deadline continue to apply. One US dollar equals one million microdollars.

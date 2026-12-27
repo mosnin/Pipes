@@ -1,6 +1,6 @@
 ---
 name: nest-systems
-version: 1.2.0
+version: 1.3.0
 description: Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.
 triggers:
   - build a system of systems
@@ -24,7 +24,7 @@ capabilities:
 
 ## When to use
 
-Reuse complete releases under one project policy. In Admetos, discover with `admetos_search` and pass `pipes_<tool>` to `admetos_call`. Direct clients use bare names. Only request the grants your step needs.
+Reuse complete releases under one project policy. For a reviewer that sends a result back to its author, use the run-feedback skill. In Admetos, discover with `admetos_search` and pass `pipes_<tool>` to `admetos_call`. Direct clients use bare names. Only request the grants your step needs.
 
 ## Steps
 

@@ -1,4 +1,7 @@
 import { z } from "zod";
+import type { Hierarchy } from "./hierarchy";
+import { feedbackExit } from "./feedback";
+import { roundResults, scoreFeedback, type FeedbackGrades } from "./feedback-log";
 import { checkedJson } from "./rule";
 import { tally } from "./majority";
 import { thresholdInput, thresholdSchema, thresholdStudy, thresholdRoutes } from "./threshold-study";
@@ -111,7 +114,7 @@ export const testable = (plan: Plan) => plan.tasks.every((t) => t.kind !== "work
 
 export function eligibleOutputs(plan: Plan, grader: BenchmarkSpec["grader"]) {
   const skipped = new Set(pathsOf(plan).flatMap((p) => p.skipped));
-  return plan.tasks.filter((t) => (t.kind === "agent" || t.kind === "rule" && grader === "route") && !skipped.has(t.id) && (grader !== "route" || t.routes));
+  return plan.tasks.filter((t) => (t.kind === "agent" || t.kind === "merge" || t.kind === "rule" && grader === "route") && !skipped.has(t.id) && (grader !== "route" || t.routes));
 }
 
 export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; createdAt: number; source: BenchmarkInfo["source"] }, candidate: Version, baseline?: Version, source?: Benchmark): Benchmark {
@@ -122,9 +125,9 @@ export function prepareBenchmark(spec: BenchmarkSpec, context: { id: string; cre
       invalid("This test exceeds the remaining authorization. Check the time and project allowance.");
     if (!v || v.id !== id || (!testing && v.state !== "published") || !testable(v.plan))
       invalid("Choose a published or test-only candidate and a published baseline. Only read-only agents and optional human approvals qualify.");
-    if (!v.plan.tasks.some((t) => t.id === output && (t.kind === "agent" || t.kind === "rule" && spec.grader === "route"))) invalid("Select the agent task that produces the answer.");
+    if (!v.plan.tasks.some((t) => t.id === output && (t.kind === "agent" || t.kind === "merge" || t.kind === "rule" && spec.grader === "route"))) invalid(spec.grader === "route" ? "Select a decision task." : "Select an agent or result merge task.");
     const selected = eligibleOutputs(v.plan, spec.grader).find((t) => t.id === output);
-    if (!selected) invalid(spec.grader === "route" ? "Choose a decision that runs on every path." : "Choose an output that runs on every path.");
+    if (!selected) invalid(spec.grader === "route" ? "Choose a decision that runs on every path." : "Choose an agent or result merge task that runs on every path.");
     if (spec.grader === "route" && cases.some((row) => !selected.routes?.includes(row.expected))) {
       invalid("Each expected route must be declared by every selected decision.");
     }
@@ -155,18 +158,21 @@ export type Trial = { benchmark: string; slot: number; window?: number };
 export function trialOf(info: BenchmarkInfo, slot: number): Trial {
   return { benchmark: info.id, slot, ...(!assignment(info, slot).baseline && info.testing ? { window: info.testing.revision } : {}) };
 }
-export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
+export function observeTrial(p: Project, plan: Plan, suite?: Benchmark, hierarchy?: Hierarchy) {
   const { slot } = p.trial!;
   const completed = p.state === "completed", closed = completed || p.state === "failed" || p.state === "canceled";
   let pass = false;
   let route: string | undefined;
   let decision: { spent: number; tokens?: number } | undefined;
-  if (completed) {
+  let feedback: FeedbackGrades | undefined;
+  if (completed || (closed && suite && hierarchy?.feedback)) {
     if (!suite || p.trial!.benchmark !== suite.info.id) invalid("Missing grading rule.");
     const { version, index, output } = assignment(suite.info, slot);
     const row = suite.cases[index];
     if (p.version !== version || p.input !== row.input) invalid("The project does not match its registered case.");
-    if (suite.info.grader === "route") {
+    if (hierarchy?.feedback && output === feedbackExit(hierarchy.feedback) && suite.info.grader !== "route")
+      feedback = scoreFeedback(hierarchy, p, value => matches(suite.info, value, row.expected));
+    if (suite.info.grader === "route" && completed) {
       const work = p.work[output];
       route = work?.route;
       const task = plan.tasks.find((t) => t.id === output);
@@ -174,7 +180,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
         decision = { spent: work.charged, ...(work.usage?.receipts === 1 ? { tokens: work.usage.inputTokens + work.usage.outputTokens } : {}) };
       }
       pass = matches(suite.info, route ?? "", row.expected);
-    } else pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
+    } else if (completed) pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
   }
   const usage = combineMeters(...Object.values(p.work).map((w) => w.usage));
   const cost = capacity(p, plan);
@@ -185,7 +191,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark) {
     votes += sample.length;
     if (tally(sample, t.voteLimit).state === "split") splits++;
   }
-  return { slot, project: p.id, state: p.state, closed, costMicros: cost.spent, reserved: cost.reserved,
+  return { slot, project: p.id, state: p.state, closed, ...(feedback ? {feedback} : {}), costMicros: cost.spent, reserved: cost.reserved,
     elapsedMs: Math.max(0, (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt),
     ...(votes ? { votes, splits } : {}), ...(usage.receipts ? { usage } : {}),
     ...(route ? { route } : {}), ...(decision ? { decision } : {}), ...(closed ? { pass } : {}) };
@@ -211,7 +217,8 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
     const o = seen.get(slot);
     const { index, baseline, repetition } = assignment(info, slot);
     return { slot, index, baseline, repetition, state: o?.state, project: o?.project, costMicros: o?.costMicros,
-      ...(complete ? { pass: o?.pass } : {}) };
+      ...(complete ? { pass: o?.pass, ...(o?.feedback ? { rounds:o.feedback.map(({state, correct}) =>
+        ({ state, ...(correct !== undefined ? { correct } : {}) })) } : {}) } : {}) };
   });
   function arm(baseline: boolean) {
     const results = trials.filter((t) => t.baseline === baseline);
@@ -231,7 +238,8 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
     }) : undefined;
     const votes = rows.reduce((n, r) => n + (r.votes ?? 0), 0);
     const splits = rows.reduce((n, r) => n + (r.splits ?? 0), 0);
-    return { ...(votes ? { votes, splits } : {}), ...(routes ? { routes } : {}), attempts: results.length, passed, consistent, passAll: wilson(consistent, info.cases), counts,
+    const feedback = roundResults(rows);
+    return { ...(feedback ? {feedback} : {}), ...(votes ? { votes, splits } : {}), ...(routes ? { routes } : {}), attempts: results.length, passed, consistent, passAll: wilson(consistent, info.cases), counts,
       p95Ms: times[Math.ceil(times.length * 0.95) - 1], costMicros,
       costPerPassMicros: passed ? Math.round(costMicros / passed) : null,
       usage: combineMeters(...rows.map((r) => r.usage)),

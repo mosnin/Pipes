@@ -27,6 +27,7 @@ export type Operations = {
   placement: [{ request: import("@/domain/studio/placement/record").Request; policy?: PlanInput["policy"] }, Version];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];
   commission: [{experiment:string;policy?:PlanInput["policy"]},Version];
+  feedback: [{spec:import("@/domain/cloud/feedback").Refinement;parent?:string},Version];
   combine: [{spec:import("@/domain/cloud/hierarchy").CompositionInput;parent?:string},Version];
   register: [ { spec: BenchmarkSpec }, BenchmarkInfo ];
   trials: [ { batch: { benchmark: string; start: number; count: number; maxCostMicros: number } }, { benchmark: string; items: { slot: number; project: string; state: string }[] } ];
@@ -48,6 +49,9 @@ export type Transport = {
   guest: boolean;
   sampleInvoices?: string;
   exampleNetwork?:()=>Promise<string>;
+  exampleDispatch?:()=>Promise<string>;
+  dispatchInput?:(id:string)=>string|undefined;
+  compareDispatch?:(id:string)=>Promise<string>;
   exampleShadow?: (version: string) => Promise<void>;
   sampleReplay?: string;
   exampleReplay?: () => Promise<string>;

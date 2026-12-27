@@ -82,21 +82,37 @@ export const compareDecision = query({
 });
 
 export const findWork = query({
-  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), limit: v.number(), now: v.number() },
+  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()),
+    limit: v.number(), now: v.number(), principal: v.optional(v.string()), cursor: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
     const n = Math.max(1, Math.min(Math.trunc(args.limit), 30));
     const offers = (name: string, due = false) => ctx.db.query("workOffers").withIndex("by_selector", (q) => {
       const scope = q.eq("workspaceId", workspaceId).eq("selector", name);
       return due ? scope.lte("position", args.now) : scope;
-    }).order("asc").take(n + 1);
-    const [ready, due] = await Promise.all([offers(selector(args.role, args.readOnly, args.measurement)), offers("due", true)]);
-    const rows = await Promise.all(ready.slice(0, n).map((item) => ctx.db.query("documents").withIndex("by_kind_doc",
-      (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
-    return { ready: rows.flatMap((row) => {
-      const item = row?.workspaceId === workspaceId && row.refId === "ready" && eligible(row.data, args.role, args.readOnly, args.measurement);
-      return item ? [item] : [];
-    }), due: due.slice(0, n).map((item) => item.projectId), more: ready.length > n || due.length > n };
+    }).order("asc");
+    // Keep scanning past the worker's own reviews. Bound document reads even if
+    // every result is blocked. The resume cursor is for this role's index only.
+    const [window, due] = await Promise.all([
+      offers(selector(args.role, args.readOnly, args.measurement)).paginate({ cursor: args.cursor ?? null, numItems: 48 }),
+      offers("due", true).take(n + 1)
+    ]);
+    const ready = [];
+    let start = 0;
+    while (ready.length < n && start < window.page.length) {
+      const chunk = window.page.slice(start, start + (start ? Math.max(12, n - ready.length) : n));
+      const rows = await Promise.all(chunk.map((item) => ctx.db.query("documents").withIndex("by_kind_doc",
+        (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
+      for (const row of rows) {
+        const job = row?.workspaceId === workspaceId && row.refId === "ready" &&
+          eligible(row.data, args.role, args.readOnly, args.measurement, args.principal);
+        if (job) ready.push(job);
+      }
+      start += chunk.length;
+    }
+    const more = ready.length > n || start < window.page.length || !window.isDone || due.length > n;
+    return { ready: ready.slice(0, n), due: due.slice(0, n).map((item) => item.projectId), more,
+      ...(!window.isDone && ready.length < n ? { cursor: window.continueCursor } : {}) };
   }
 });
 

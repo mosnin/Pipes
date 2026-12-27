@@ -207,8 +207,16 @@ export const platform: Capability[] = [
     description: "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
     boundary: "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
     routes: [["Combine systems", "/systems?compose=1"], ["Published versions", "/systems?library=1&state=published"]],
-    sample: "/systems?network=research", next: ["upgrades", "measurement-projects", "limits", "systems", "projects", "simulations", "answers", "fleet"],
+    sample: "/systems?network=research", next: ["feedback", "upgrades", "measurement-projects", "limits", "systems", "projects", "simulations", "answers", "fleet"],
     tools: ["draft_system", "get_system", "get_project"], skills: ["nest-systems"]
+  },
+  {
+    group: "Design", id: "feedback", title: "Feedback systems", guide: "feedback",
+    description: "Pair an author with a reviewer. Revise an answer across nested teams and trace how each review changes quality and cost.",
+    boundary: "Up to eight reviews under one execution policy. A final miss withholds the answer. Separate credentials do not prove independent judgment.",
+    routes: [["Add feedback", "/systems?feedback=1"], ["Choose teams", "/systems?library=1&state=published"]],
+    sample: "/systems?network=dispatch", next: ["composition", "limits", "simulations", "answers", "fleet"],
+    tools: ["get_system", "draft_system", "evaluate_system", "get_project", "get_benchmark"], skills: ["run-feedback"]
   },
   {
     group: "Design", id: "upgrades", title: "Component change impact", guide: "upgrades",
@@ -274,7 +282,7 @@ export const platform: Capability[] = [
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",
     description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
     boundary: "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
-    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "fleet", "outcomes"],
+    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "feedback", "fleet", "outcomes"],
     tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
   },
   {

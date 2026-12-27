@@ -20,6 +20,7 @@ import { MOUNT_KIND, EVAL_KIND, PIN_KIND, RELEASE_KIND, REPORT_SUMMARY, VERSION_
 import { prepareReview } from "./study-review";
 import { invalid, linePlan, parse, planOf, policySchema } from "./plan";
 
+import { feedbackSources, readRefinement, refineSystems } from "./feedback";
 import { composeSystems,parseComposition,revisedHierarchy,type Hierarchy } from "./hierarchy";
 import { challenge, compose, type Study } from "./synthesis";
 import { reportInfo, versionInfo, retainedMeasurement, retainedPlacement, type Version, type VersionInfo, type Report } from "./records";
@@ -106,12 +107,17 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function changeGuard(ctx: AppContext, analysis: ProjectionStudy, requiresOpen: boolean) {
+    const parent = analysis.revisions.find((v) => v.id === analysis.study.origin.parent)!;
+    return releaseGuard(ctx, parent, analysis.revisions, requiresOpen);
+  }
+
+  async function releaseGuard(ctx: AppContext, parent: { id:string; rev:number },
+    versions: { id: string; state: string; rev: number }[], requiresOpen:boolean) {
     const authority = await repos.memberships.authority(ctx.workspaceId, "Editor", ctx.userId);
     if (!authority) throw new RunError("not_allowed", "This action needs current editor access.");
-    const parent = analysis.revisions.find((v) => v.id === analysis.study.origin.parent)!;
     return {
       guard: { kind: RELEASE_KIND, id: parent.id, expectedRev: parent.rev, authority,
-        releases: { kind: VERSION_SUMMARY, versions: analysis.revisions } },
+        releases: { kind: VERSION_SUMMARY, versions } },
       dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId, actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen }
     };
   }
@@ -192,6 +198,16 @@ export function catalog({ repos, runs, now }: Runtime) {
     if (!committed.ok) return report(ctx, key);
     await record(repos, ctx, "evaluation", key, "evaluation.recorded");
     return data;
+  }
+
+  async function feedback(ctx: AppContext, input: unknown, parent?: string) {
+    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx);
+    const spec = readRefinement(input);
+    const refs = [...new Set([spec.feedback.build.version, spec.feedback.review.version])];
+    const teams = await Promise.all(refs.map(id => version(ctx, id)));
+    const { plan, ...origin } = refineSystems(spec, teams);
+    return draft(ctx, { plan, parent }, origin);
   }
 
   async function combine(ctx:AppContext,input:unknown,parent?:string) {
@@ -288,6 +304,21 @@ export function catalog({ repos, runs, now }: Runtime) {
           canonicalJson([previous.plan, previous.pins, previous.hierarchy]))
         throw conflict("The draft no longer matches the reviewed composition.");
     }
+    // Recheck all pinned reviewers and authors when a person opts into testing
+    // or publication. The commit binds the same revisions to the approval.
+    const feedbackIds = state === "retired" || checked ? [] : feedbackSources(previous.hierarchy);
+    let feedbackGuard;
+    if (feedbackIds.length) {
+      const headers = repos.documents.releaseHeaders
+        ? await repos.documents.releaseHeaders(ctx.workspaceId, feedbackIds)
+        : await Promise.all(feedbackIds.map(async id => {
+          const row = await version(ctx, id);
+          return { id, rev: row.rev, state: row.state };
+        }));
+      if (headers.length !== feedbackIds.length || headers.some(v => v.state !== "published"))
+        throw new RunError("release_gate", "A feedback team is unavailable. Choose published versions and repeat the evaluation.");
+      feedbackGuard = await releaseGuard(ctx, headers[0], headers, state === "testing");
+    }
     const { testing: _priorWindow, ...rest } = previous;
     const at = now();
     const testing = state === "testing" ? testWindow(previous, request, at) : undefined;
@@ -298,7 +329,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data, expectedRev: previous.rev },
       ...(testing ? { dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId,
         actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen: true } } : {}),
-      ...(checked ? await changeGuard(ctx, checked, !!testing) : {}),
+      ...(checked ? await changeGuard(ctx, checked, !!testing) : feedbackGuard ?? {}),
       inserts: [...mounts(ctx.workspaceId, data), { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(data) }],
       events: [{ change, kind: "blueprint", id, at: data.reviewedAt!, version: data.rev, card: { is: "document", title: "System version" },
         ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
@@ -357,7 +388,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     } catch (e) { return asRequestError(e); }
   }
 
-  return { draft, commission, measurements, placement, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  return { draft, commission, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

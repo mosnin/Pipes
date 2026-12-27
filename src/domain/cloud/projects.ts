@@ -144,8 +144,8 @@ export function projects(runtime: Runtime) {
       if (!changes.length) return response(p, plan, change, clock.at,false,release.hierarchy);
       const task = change.type === "claimed" ? plan.tasks.find((t) => t.id === change.taskId) : null;
       const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0]) => {
-        const suite = p.trial && p.state === "completed" ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
-        const batch = writes(ctx, p, plan, changes, change, receiptId, digest, suite);
+        const suite = p.trial && (p.state === "completed" || (release.hierarchy?.feedback && (p.state === "failed" || p.state === "canceled"))) ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
+        const batch = writes(ctx, p, plan, changes, change, receiptId, digest, suite, release.hierarchy);
         const saved = await repos.documents.commit({
           dispatch: dispatchGuard(ctx, ["claim", "resume", "renew", "decide"].includes(cmd.op)),
           put: batch.put, inserts: [...inserts, ...batch.inserts],

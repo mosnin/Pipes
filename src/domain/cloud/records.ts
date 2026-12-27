@@ -1,4 +1,5 @@
 import { canonicalJson } from "@/domain/runs/version";
+import { feedbackContext } from "./feedback-log";
 import { instanceOf,shape,type Hierarchy } from "./hierarchy";
 import { testable } from "./benchmark";
 import type { ThresholdOrigin } from "./threshold-study";
@@ -68,9 +69,10 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
   const instance=instanceOf(hierarchy,taskId);
   const task = plan.tasks.find((t) => t.id === taskId)!;
   const item = p.work[taskId];
+  const feedback = feedbackContext(hierarchy,task,plan);
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
-  return { taskId, ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
+  return { taskId, ...(feedback.length ? {feedback}:{}), ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
     ...(!task.measurement && task.routes?{routes:task.routes}:{}),

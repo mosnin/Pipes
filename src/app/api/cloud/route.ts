@@ -19,6 +19,7 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({action:z.literal("measurements"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({ action: z.literal("commission"), experiment:z.string().regex(/^sx_[a-f0-9]{32}$/), policy:z.unknown().optional() }),
   z.strictObject({ action: z.literal("upgrade"), change: saveChangeSchema }),
+  z.strictObject({ action: z.literal("feedback"), spec:z.unknown(), parent:identifier.optional() }),
   z.strictObject({ action: z.literal("combine"), spec:z.unknown(), parent:identifier.optional() }),
   z.strictObject({ action: z.literal("design"), intent: z.unknown() }),
   z.strictObject({ action: z.literal("draft"), plan: z.unknown().optional(), brief: z.unknown().optional(), parent: identifier.optional() }),
@@ -62,7 +63,7 @@ async function read(request: Request) {
     if (params.has("learning")) return ok(await versions.learning(ctx, parse(identifier, params.get("learning"))));
     if (params.has("evidence")) return ok(await evidence(repositories, ctx, parse(identifier, params.get("evidence"))));
     if (params.has("project")) return ok(await jobs.detail(ctx, parse(identifier, params.get("project")), true));
-    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now(), undefined, 10, false, params.get("queue")==="measurements"));
+    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now(), undefined, 10, false, params.get("queue")==="measurements", params.get("cursor")?.slice(0,4096)));
     if (params.has("reviews")) return ok(await reviews(repositories, ctx));
     if (params.has("activity")) return ok(await activity(repositories, ctx));
     return ok(await overview(repositories, ctx));
@@ -99,6 +100,7 @@ async function writeOperation(request: Request) {
       case "measurements": return done(await versions.measurements(ctx,body.request,body.policy));
       case "commission": return done(await versions.commission(ctx, body.experiment, body.policy));
       case "upgrade": return done(await versions.upgrade(ctx, body.change));
+      case "feedback": return done(await versions.feedback(ctx,body.spec,body.parent));
       case "combine": return done(await versions.combine(ctx,body.spec,body.parent));
       case "design": return done(await versions.design(ctx, body.intent));
       case "draft": return done(await versions.draft(ctx, body));

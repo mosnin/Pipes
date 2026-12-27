@@ -6,6 +6,9 @@ import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
 import { capacitySchema, planCapacity } from "@/domain/cloud/capacity";
 import { benchmarkSchema } from "@/domain/cloud/benchmark";
 import { challenge } from "@/domain/cloud/synthesis";
+import { hasCapability } from "@/lib/protocol/capabilities";
+import { feedbackLedger, feedbackScopes } from "@/domain/cloud/feedback-log";
+import { feedbackExit, feedbackPorts } from "@/domain/cloud/feedback";
 import { outline,shape,type Hierarchy } from "@/domain/cloud/hierarchy";
 import type { Plan } from "@/domain/cloud/plan";
 import type { Project } from "@/domain/cloud/runtime";
@@ -100,10 +103,26 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { items: matching.slice(0, limit).map(({ data: v }) => ({ version: v.id, name: v.name, tasks: v.count, state: v.state })),
         more: matching.length > limit || rows.length === 150 };
     }),
-  tool("get_system", "Read a system", "Read a plan. scope inspects one level. usages finds parent paths. impact previews one nested replacement. Page with offset and limit.",
-    "systems:read", { version, scope,offset,limit, usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
+  tool("get_system", "Read a system", "Read a plan. scope reads one level. usages finds parents. impact previews replacement. feedback lists answer ports or their entries. Page with offset and limit.",
+    "systems:read", { version, scope,offset,limit, feedback:z.string().max(48).optional().describe("Empty for compatible exits or give an exit to find entries."), usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
       envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, scope,offset,limit,usages,impact,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+    async ({ version, scope,offset,limit,feedback,usages,impact,envelope,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+      if (feedback !== undefined) {
+        if (scope !== undefined || envelope || full || transfer || operate || usages || impact) invalid("Choose one inspection.");
+        const v=await versions.version(ctx,version);
+        const ports=feedbackPorts(v.plan);
+        const issue=v.state!=="published"?"Choose a published version.":ports.issue;
+        if(issue) return {version,state:v.state,issue};
+        if(feedback && !ports.answers.includes(feedback)) invalid("Choose one compatible exit.");
+        const ids=feedback?ports.receivers[feedback]:ports.answers;
+        const start=offset??0, end=start+(limit??6);
+        const items=ids.slice(start,end).map(id=>{
+          const t=v.plan.tasks.find(t=>t.id===id)!;
+          const inputs=ports.receivers[id];
+          return {title:t.title,...(feedback?{input:id}:{output:id,entries:inputs.length,...(inputs.length===1?{input:inputs[0]}:{})})};
+        });
+        return {version,attempts:v.plan.policy.attempts,items,total:ids.length,...(end<ids.length?{next:end}:{})};
+      }
       if (usages || impact) {
         if (scope !== undefined || envelope || full || transfer || operate || (usages && impact)) invalid("Choose one inspection.");
         const start = offset ?? 0, size = limit ?? 5;
@@ -137,8 +156,8 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
       return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.placement ? { placement: { source: v.placement.source, expected: v.placement.expected, status: v.placement.status,
-          price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
-        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
+          price: v.placement.price, sites: v.placement.sites, ...(full ? { spec: v.placement.spec } : {}) } } : {}), ...(v.upgrade ? { upgrade: v.upgrade } : {}), ...(v.measuring?{measuring:v.measuring,...(full?{measurementSpec:v.measurementSpec}:{})}:{}), ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(v.hierarchy?.feedback ? {feedback:v.hierarchy.feedback, output:feedbackExit(v.hierarchy.feedback)} : {}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
+        tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, guard, duties, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
   tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
@@ -147,8 +166,9 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of experiment, measurements, placement, upgrade. Only a person can publish.",
+  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, upgrade. Only a person can publish.",
     "systems:write", {
+      feedback: z.record(z.string(), z.unknown()).optional().describe("{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal."),
       placement: z.record(z.string(), z.unknown()).optional().describe("{source,spec?,expected} from inspect_assembly placement"),
       upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
       measurements:z.record(z.string(),z.unknown()).optional().describe("{source,expected,spec?,study?} from plan_measurements"),
@@ -158,7 +178,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ feedback, placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if (feedback) {
+        if (!name || !goal || [placement, upgrade, measurements, experiment, steps, tasks, wiring, source, includeText, assist, bindings].some(v => v !== undefined))
+          invalid("Use feedback with a name, goal and optional policy and parent.");
+        const v = await versions.feedback(ctx, { name, goal, feedback, policy }, parent);
+        const recipe = v.hierarchy!.feedback!;
+        return { version:v.id, state:v.state, tasks:v.plan.tasks.length, output:feedbackExit(recipe), rounds:recipe.rounds, separate:recipe.separate };
+      }
       if (placement) {
         if ([upgrade, measurements, experiment, name, goal, steps, tasks, parent, wiring, source, includeText, assist, bindings].some((v) => v !== undefined))
           invalid("Use placement with an optional policy.");
@@ -268,9 +295,14 @@ export const CLOUD_TOOLS: McpTool[] = [
   tool("launch_project", "Launch a project", "Start one project from a published version. Reuse the same key and input on retries.",
     "runs:write", { version, key, input: z.string().max(16384).optional() },
     async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
-  tool("get_project", "Read project status", "Read budget and ready work. Give taskId for one result or scope for component totals (empty for root).",
-    "runs:read", { project, taskId: key.optional(),scope,offset,limit }, async ({ project, taskId,scope,offset,limit }, { ctx, jobs }) => {
+  tool("get_project", "Read project status", "Read budget and ready work. Give taskId for one result, scope for totals or feedback for rounds (empty path for root).",
+    "runs:read", { project, taskId: key.optional(),scope,feedback:scope,offset,limit }, async ({ project, taskId,scope,feedback,offset,limit }, { ctx, jobs }) => {
       const detail = await jobs.detail(ctx, project);
+      if (feedback !== undefined) {
+        authorize(ctx);
+        if (taskId || [scope,offset,limit].some(v => v !== undefined)) invalid("Use feedback on its own with a project.");
+        return feedbackLedger(detail.hierarchy,detail.project,feedback);
+      }
       if(scope!==undefined) {
         authorize(ctx);
         if(taskId) invalid("Choose a scope or one task.");
@@ -284,11 +316,12 @@ export const CLOUD_TOOLS: McpTool[] = [
         return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(joinedFrom ? {joinedFrom} : {}), ...(votes ? { votesReceived: votes.length } : {}) };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
-      return { ...progress(detail.info), ...(detail.placement ? { placement: detail.placement } : {}), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
+      const rounds = ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read") ? feedbackScopes(detail.hierarchy).map(s => s.path) : [];
+      return { ...progress(detail.info), ...(rounds.length ? {feedbackPaths:rounds}:{}), ...(detail.placement ? { placement: detail.placement } : {}), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
     }),
-  tool("project_queue", "Find available work", "Oldest ready projects by role and due syncs. Match readOnly and measurement on claim. Trial records require measurement=true.",
-    "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), measurement:z.boolean().optional(), limit }, async ({ role, limit, readOnly, measurement }, { ctx, repos }) => {
-      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement);
+  tool("project_queue", "Find available work", "Find eligible projects and due syncs. Keep role, readOnly and measurement on claim. Pass cursor with the same filters to scan past reserved work.",
+    "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), measurement:z.boolean().optional(), limit, cursor:z.string().min(1).max(4096).optional() }, async ({ role, limit, readOnly, measurement, cursor }, { ctx, repos }) => {
+      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement, cursor);
       return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
     }),
   tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route only for work.routes. For work.measurement return the reading per collect-measurements.",

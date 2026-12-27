@@ -211,3 +211,38 @@ it("passes only the placement context of a nested task to a bound performer", as
   expect(body).not.toMatch(/private-source|withheld/);
   expect(receipt).toMatchObject({success:true, costMicros:50});
 });
+
+it("follows a bounded number of reserved review pages before taking leases",async()=>{
+  const pages:unknown[]=[];
+  const send=vi.fn(async(request:Request)=>{
+    const {id,params:{name,arguments:args}}=await request.json();
+    expect(name).toBe("project_queue");
+    expect(args.readOnly).toBe(true);
+    pages.push(args.cursor);
+    return Response.json({id,jsonrpc:"2.0",result:{structuredContent:{
+      ready:[],due:[],more:true,cursor:"page-"+pages.length
+    }}});
+  });
+  expect(await tick(101,{...env, ALLOW_AUTONOMOUS_READS:"true"},send)).toMatchObject({projects:0,slots:0});
+  expect(pages).toEqual([undefined,"page-1","page-2"]);
+});
+
+it("limits review context to allocated inputs and return types, and bills malformed replies",async()=>{
+  const detail={round:2,limit:3,side:"review",field:"audit.score",type:"number",answer:"part3_t1"};
+  const work=packet({feedback:[{...detail,threshold:80,path:"private-origin",expected:"sensitive-answer"}],
+    inputs:[{id:"part3_t1",output:"Claim"}]});
+  const judge=async(result:string)=>{
+    let body="";
+    const receipt=await perform({...env,PERFORMER:{fetch:async req=>{
+      body=await req.text();
+      return Response.json({success:true,result,costMicros:62});
+    }}},vi.fn(),work,[],"test");
+    expect(JSON.parse(body).task.feedback).toEqual([detail]);
+    expect(body).not.toMatch(/threshold|private-origin|sensitive-answer/);
+    return receipt;
+  };
+  expect(await judge('{"audit":{"score":79}}')).toMatchObject({success:true,costMicros:62});
+  for(const bad of ['{"audit":{"score":"79"}}','{"audit":{"score":13,"score":79}}','no score']) {
+    expect(await judge(bad)).toEqual({success:false,costMicros:62,result:"Review is missing its typed result."});
+  }
+});

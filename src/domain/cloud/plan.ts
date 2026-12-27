@@ -25,7 +25,11 @@ const taskSchema = z.strictObject({
   voteLimit: z.union([z.literal(3), z.literal(5)]).optional(),
   when: z.strictObject({ task: key, route: key }).optional(),
   /** Exactly one of these alternatives must complete. Other prerequisites remain mandatory. */
-  merge: z.array(key).min(2).max(CLOUD_LIMITS.dependencies).optional(),
+  merge: z.array(key).min(1).max(CLOUD_LIMITS.dependencies).optional(),
+  /** A one-source merge can require a final field check before it passes the value. */
+  guard: ruleSchema.optional(),
+  /** Anchored on a task ID so mounting two copies cannot join their staff histories. */
+  duties: z.array(z.strictObject({group:key, side:z.enum(["build","review"])})).min(1).max(16).optional(),
   role: text(48).default("General"),
   instructions: text(2_000).optional(),
   doneWhen: text(500).optional(),
@@ -94,9 +98,30 @@ export function planOf(raw: unknown): Plan {
       if (issue) invalid(issue);
       Object.assign(task, { role: "Fabric1", costMicros: 0, failureRate: 0, durationMs: 1 });
     } else if (task.rule) invalid("Choose the rule performer for a field comparison.");
+    if (task.guard && task.kind !== "merge") invalid("Only an automatic result can require a final check.");
+    if (task.duties && (task.kind !== "agent" || task.effect !== "read" ||
+      new Set(task.duties.map(d => d.group)).size !== task.duties.length ||
+      task.duties.some(d => byId.get(d.group)?.kind !== "merge"))) {
+      invalid("Use distinct result anchors for read-only team duties.");
+    }
+    if (task.merge?.length === 1 && task.kind !== "merge") invalid("A single conditional result must be automatic.");
     if(task.kind==="merge") {
-      if(!task.merge || task.merge.length!==task.needs.length || task.waitOnly?.length ||
-         task.when || task.routes || task.skills.length || task.effect!=="read")
+      if(!task.merge || task.routes || task.skills.length || task.effect!=="read")
+        invalid("A result merge needs only its mutually exclusive inputs, all shared as results.");
+      if (task.merge.length === 1) {
+        const source = task.merge[0], checked = task.guard?.source;
+        const sent = inputsFor(task);
+        if (!sent.includes(source) || !!task.when === !!task.guard)
+          invalid("Select one result and either a route or a final review.");
+        if (task.when && (sent.length !== 1 || task.needs.length !== 2 || task.waitOnly?.[0] !== task.when.task))
+          invalid("Wait for the decision without forwarding it.");
+        if (task.guard) {
+          if (!checked || checked === source || sent.length !== 2 || !sent.includes(checked))
+            invalid("The final review needs a direct, separate result to check.");
+          const issue = ruleIssue(task.guard);
+          if (issue) invalid(issue);
+        }
+      } else if (task.merge.length !== task.needs.length || task.waitOnly?.length || task.when || task.guard)
         invalid("A result merge needs only its mutually exclusive inputs, all shared as results.");
       Object.assign(task,{role:"Fabric1",costMicros:0,failureRate:0,durationMs:1});
     }

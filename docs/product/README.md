@@ -32,6 +32,8 @@
 
 [Component change impact](upgrades.md) follows a replacement through every enclosing system. Check result sharing and budgets before publishing one level at a time. [Review an instance](https://docs.admetos.si/pipes/lab#/systems?network=research&impact=1).
 
+[Feedback systems](feedback.md) give the reviewer its own team. [Trace twelve shipments](https://docs.admetos.si/pipes/lab#/systems?network=dispatch), find which correct answers were lost and compare the cost of another review.
+
 [Nested execution](nested-execution.md) shows how to place multiple copies of the same published team in a project, inspect dependencies, limit which answers each team can see and measure each instance. [Open the three-level research example](https://docs.admetos.si/pipes/lab#/systems?network=research).
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
@@ -119,6 +121,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
 | Execution | [Projects and tasks](https://docs.admetos.si/pipes/launch) | `/projects` | Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry. |
+| Design | [Feedback systems](https://docs.admetos.si/pipes/feedback) | `/systems?feedback=1` | Eight reviews at most. Credential separation survives retries. The final check can withhold the answer. |
 | Design | [Nested execution](https://docs.admetos.si/pipes/nested-execution) | `/systems?compose=1` | One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared. |
 | Design | [Component change impact](https://docs.admetos.si/pipes/upgrades) | `/systems?library=1` | One parent draft at a time. Each level needs human publication. Existing projects keep their versions. |
 | Execution | [Fleet dispatch](https://docs.admetos.si/pipes/fleet) | `/agents` | Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks. |
@@ -159,21 +162,22 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Agent and operator costs
 
-Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
+Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?profile=studio` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 53,557 | 12,697 | 12,450 |
-| Worker | 5,330 | 1,277 | 1,241 |
-| Designer | 15,875 | 3,880 | 3,787 |
+| All 68 tools | 54,055 | 12,813 | 12,562 |
+| Worker | 5,469 | 1,314 | 1,276 |
+| Feedback | 8,899 | 2,238 | 2,175 |
+| Designer | 16,234 | 3,959 | 3,864 |
 | Studio | 9,559 | 2,342 | 2,276 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 81.6% and worker discovery saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Feedback discovery saved 82.5%, studio discovery saved 81.7% and worker discovery saved 89.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
-- [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 68 components, 23 journeys and 31 operations. All 176 deliberate changes to the blueprint triggered a review. The [engineering record](ACTIVE.md) links the 47 product areas to their implementations and [test evidence](review/verification.json). Organization rollout is pending.
+- [Product Pro inventory](inventory.json), [blueprint](blueprint.json) and [challenge results](blueprint-audit.json) cover 68 components, 23 journeys and 31 operations. All 176 deliberate changes to the blueprint triggered a review. The [engineering record](ACTIVE.md) records the prior 47 areas at its pinned release. This branch also contains feedback systems. Review the implementation links and [test evidence](review/verification.json). Organization rollout is pending.
 - [Agent Core Pro](review/agent-result.json) generated 62 synthetic cases for launch, completion and approval across development, holdout and canary. The artifact records `candidate_executed: false`. Use a separate execution report to assess behavior.
 - [Systems Pro](review/reserve-result-1.json) placed the first fixture on hold at 1,070,000 micros and five slots. [Revision two](review/reserve-result-2.json) fit one million micros and four slots by reducing the additional work. Feasibility requires review.
 - [Route limits](route-limits.md) compare initial and full exposure per path. The [Systems Pro cross-check](review/obligations.json) matched all 512 independently verified cases, including shared prerequisites and commitments that only exceed the limit together.
@@ -183,6 +187,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Fleet capacity](capacity.md) estimates role limits, reservation prices and delays for concurrent projects. An independent scheduler checks 2,048 cases.
 - [Measurement projects](measurement-projects.md) matched independent thermal predictions on [4,096 synthetic projects](review/measurement-projects.json) across nested systems. A separate [private Worker check](review/observation-worker.json) used local R2.
 - [Measurement planning](decisions.md) matched exhaustive costs across [2,048 tables](review/decisions.json) and Information Pro across 1,719 action intersections. The adaptive rack plan costs three credits in the worst case. Its cheapest fixed panel costs five.
+- [Feedback verification](feedback.md) compares 9,840 traces, 288 resource checks in Systems Pro and eight results in Lean 4. The example includes both corrected mistakes and lost answers.
 - [Timing contracts](timing.md) cover 1,137,216 window comparisons, 145,248 bounds, 24 replayed cases and eight Lean results for the ordered kernel.
 - [Channel placement](placement.md) checks topology and cost on 650 graphs, compares 5,610 ranks by integer elimination and verifies 1,050 eigenvector cover problems with Structures Pro. Lean checked nine integer assignments and rejected two altered certificates in the [study](review/placement.json).
 - [Model calibration](calibration.md) recovered all nine parameter pairs at four noise levels and rejected all 36 shifted reserved runs in the [synthetic rack tests](review/calibration.json).

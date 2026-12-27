@@ -27,11 +27,12 @@ export const compositionSchema=z.strictObject({
 export type Wiring=z.output<typeof wiringSchema>;
 export type CompositionInput=z.input<typeof compositionSchema>;
 export type Frame={
+  feedback?: import("./feedback").Feedback;
   path:string; version:string; name:string; original:string; policy:Policy; adapted?:boolean;
   /** Compiled task ID in the outermost project -> ID inside this pinned version. */
   members:Record<string,string>;
 };
-export type Hierarchy={ format:"fabric1.composition.v1"; frames:Frame[]; wiring?:Wiring };
+export type Hierarchy={ format:"fabric1.composition.v1"; frames:Frame[]; feedback?:import("./feedback").Feedback; wiring?:Wiring };
 export const parentPath=(path:string)=>path.includes(".") ? path.slice(0,path.lastIndexOf(".")) : "";
 export const frameDepth=(path:string)=>path.split(".").length;
 export function shape(h?:Hierarchy) {
@@ -51,6 +52,8 @@ export function namespaceTask(source:Plan["tasks"][number],names:Map<string,stri
   const rename=(id:string)=>names.get(id) ?? invalid("Unresolved task in the pinned system.");
   return {...source,id:rename(source.id),needs:source.needs.map(rename),
     ...(source.rule?.source ? {rule:{...source.rule,source:rename(source.rule.source)}}:{}),
+    ...(source.guard?.source ? {guard:{...source.guard,source:rename(source.guard.source)}}:{}),
+    ...(source.duties ? {duties:source.duties.map(d=>({...d,group:rename(d.group)}))}:{}),
     ...(source.when ? {when:{...source.when,task:rename(source.when.task)}}:{}),
     ...(source.merge ? {merge:source.merge.map(rename)}:{}),
     ...(source.waitOnly ? {waitOnly:source.waitOnly.map(rename)}:{})
@@ -61,8 +64,9 @@ export function pinnedNames(v:Pick<Version, "plan">,ordinal:number) {
   return new Map(v.plan.tasks.map((t,i)=>[t.id,"part"+ordinal+"_t"+(i+1)]));
 }
 
-function mount(part:Wiring["parts"][number],v:Version | Projection,names:Map<string,string>):Frame[] {
+export function mount(part:Wiring["parts"][number],v:Version | Projection,names:Map<string,string>):Frame[] {
   const frame:Frame={path:part.id,version:v.id,name:part.label??v.plan.name,original:v.plan.name,policy:v.plan.policy,
+    ...(v.hierarchy?.feedback ? {feedback:v.hierarchy.feedback}:{}),
     members:Object.fromEntries([...names].map(([k,alias])=>[alias,k]))};
   const nested=v.hierarchy?.frames.map(f=>({...f,path:part.id+"."+f.path,
     members:Object.fromEntries(Object.entries(f.members).map(([k,local])=>
@@ -70,7 +74,7 @@ function mount(part:Wiring["parts"][number],v:Version | Projection,names:Map<str
   return [frame,...nested];
 }
 
-function hierarchy(frames:Frame[],wiring?:Wiring):Hierarchy {
+export function hierarchy(frames:Frame[],wiring?:Wiring):Hierarchy {
   if(frames.length>BOUNDARY_LIMITS.instances || frames.some(f=>frameDepth(f.path)>BOUNDARY_LIMITS.depths))
     invalid("A release can include at most 256 system instances and 16 nested levels.");
   const result:Hierarchy={format:"fabric1.composition.v1",frames,...(wiring?{wiring}:{})};

@@ -57,12 +57,12 @@ function result(decision: Decision, routes: string[]) {
 }
 
 export function FieldRule({ task, rule, plan, update, input, setInput }: SampleInput & {
-  task: Task; rule: Rule; plan: Plan; update: (value: Rule) => void;
+  task?: Task; rule: Rule; plan?: Plan; update: (value: Rule) => void;
 }) {
   const data = input ?? example(rule);
   const kind = typeof rule.value;
-  const routes = task.routes ?? [];
-  const choices = plan.tasks.filter((t) => task.needs.includes(t.id) && !task.waitOnly?.includes(t.id) && !task.merge?.includes(t.id));
+  const routes = task?.routes ?? ["accept", "revise"];
+  const choices = task && plan ? plan.tasks.filter((t) => task.needs.includes(t.id) && !task.waitOnly?.includes(t.id) && !task.merge?.includes(t.id)) : [];
   const change = (patch: Partial<Rule>) => update({ ...rule, ...patch });
   const valid = ruleSchema.safeParse(rule).success && !ruleIssue(rule);
   return <>
@@ -70,7 +70,7 @@ export function FieldRule({ task, rule, plan, update, input, setInput }: SampleI
       <Select size="sm" aria-label="Read from" value={rule.source ?? "$input"} onValueChange={(key) => change({ source: key === "$input" ? undefined : key })}
         options={[{ value: "$input", label: "Project input" }, ...choices.map((t) => ({ value: t.id, label: t.title }))]} />
     </InputGroup> : null}
-    <InputGroup label={choices.length ? "Field" : "Project input field"} description="Use a path like order.amount or items.0.price. Leave blank for the whole value.">
+    <InputGroup label={!task ? "Review field" : choices.length ? "Field" : "Project input field"} description="Use a path like order.amount or items.0.price. Leave blank for the whole value.">
       <Input density="compact" maxLength={192} autoComplete="off" value={rule.field ?? ""} placeholder="order.amount"
         onChange={(e) => change({ field: e.target.value })} />
     </InputGroup>
@@ -93,7 +93,7 @@ export function FieldRule({ task, rule, plan, update, input, setInput }: SampleI
         : <Input density="compact" maxLength={320} value={String(rule.value)} onChange={(e) => change({ value: e.target.value })} />}
     </InputGroup>
     <InputGroup label="Try an input" description="Test locally. A missing field or wrong type stops the project.">
-      <Textarea density="compact" rows={2} maxLength={rule.source ? 2048 : 16384} spellCheck={false}
+      <Textarea density="compact" rows={2} maxLength={!task || rule.source ? 2048 : 16384} spellCheck={false}
         value={data} onChange={(e) => setInput(e.target.value)} />
     </InputGroup>
     <div className="cloud-actions">

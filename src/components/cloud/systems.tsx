@@ -16,6 +16,7 @@ import { placementSummary } from "@/domain/cloud/records";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
 import { ChangeView, UpgradeSource, Usages } from "./upgrade";
+import { FeedbackBuilder } from "./feedback-builder";
 import { Combination } from "./combine";
 import { Composer } from "./composer";
 import { Designer, StructureStudy } from "./design";
@@ -26,21 +27,25 @@ import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
 export function SystemsView() {
-  const { params,guest,exampleNetwork } = useCloud();
+  const { params,guest,exampleNetwork,exampleDispatch } = useCloud();
   const overview = useRecord("overview");
   const wantsExample=guest && !!exampleNetwork && params.get("network")==="research";
   const demo=useSWR(wantsExample ? "guest:network" : null,async()=>exampleNetwork!(),{shouldRetryOnError:false,revalidateOnFocus:false});
-  const id = params.get("version") || params.get("from") || (wantsExample ? demo.data : "") || "";
+  const wantsDispatch=guest && !!exampleDispatch && params.get("network")==="dispatch";
+  const dispatch=useSWR(wantsDispatch ? "guest:dispatch" : null,async()=>exampleDispatch!(),{shouldRetryOnError:false,revalidateOnFocus:false});
+  const id = params.get("version") || params.get("from") || (wantsExample ? demo.data : wantsDispatch?dispatch.data:"") || "";
   const version = useRecord("version", id);
   const [filter, setFilter] = useState("");
   const [state, setState] = useState(params.get("state")==="published" ? "published" : "all");
   const data = overview.data;
   if (!data) return <Loading error={overview.error} retry={overview.mutate} />;
+  if(wantsDispatch && !dispatch.data) return <Loading error={dispatch.error} retry={dispatch.mutate}/>;
   if(wantsExample && !demo.data) return <Loading error={demo.error} retry={demo.mutate} />;
   if (id && !version.data) return <Loading error={version.error} retry={version.mutate} />;
   const edit = canEdit(data.workspace.role);
   if (version.data && params.has("usages")) return <Usages value={version.data} />;
   if (version.data && params.has("impact")) return <ChangeView root={version.data} data={data} key={params.toString()} />;
+  if (edit && params.has("feedback")) return <FeedbackBuilder key={params.toString()} from={version.data} data={data} />;
   if (edit && params.has("compose")) return <Combination key={params.toString()} from={version.data} data={data} reuse={params.has("reuse")} />;
   if (edit && params.has("design")) return <Designer data={data} />;
   if (edit && (params.has("from") || params.has("new") || params.has("workflow") || (!data.versions.length && !id && !params.has("library")))) {
@@ -53,8 +58,10 @@ export function SystemsView() {
     <CloudTitle title="Systems" subline="Versioned plans for people, agents and workflows.">
       <Jump href="/map">Graph of work</Jump>
       {guest && <Jump href="/systems?network=research">Nested example</Jump>}
+      {guest && <Jump href="/systems?network=dispatch">Feedback example</Jump>}
       {edit && <Jump href="/systems?new=1&import=1">Import</Jump>}
       {edit && <Jump href="/systems?compose=1">Combine systems</Jump>}
+      {edit && <Jump href="/systems?feedback=1">Add feedback</Jump>}
       {edit && <Jump href="/systems?design=1">Build from goal</Jump>}
       {edit && <Jump primary href="/systems?new=1"><Add />New system</Jump>}
     </CloudTitle>
@@ -115,11 +122,11 @@ export function EvaluateForm({ version }: { version: string }) {
 }
 
 function SystemVersion({ value, data }: { value: Version; data: Overview }) {
-  const { params, go, guest } = useCloud();
+  const { params, go, guest, dispatchInput } = useCloud();
   const { submit, busy, error } = useAction();
   const [task, choose] = useState("");
   const [retiring, setRetiring] = useState(false);
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(()=>dispatchInput?.(value.id)??"");
   const edit = canEdit(data.workspace.role);
   const { plan, id } = value;
   const picked = plan.tasks.find((t) => t.id === task);
@@ -135,8 +142,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
       <Jump href="/systems?library=1">All systems</Jump>
       <ExportSystem plan={plan} version={id} />
       {edit && published && <Jump href={"/systems?compose=1&reuse=1&version=" + id}>Use as component</Jump>}
-      {edit && value.hierarchy?.wiring && <Jump href={"/systems?from=" + id}>Edit as tasks</Jump>}
-      {edit && <Jump href={(value.hierarchy?.wiring ? "/systems?compose=1&version=" : "/systems?from=") + id}>New version</Jump>}
+      {edit && (value.hierarchy?.wiring || value.hierarchy?.feedback) && <Jump href={"/systems?from=" + id}>Edit as tasks</Jump>}
+      {edit && <Jump href={(value.hierarchy?.feedback ? "/systems?feedback=1&version=" : value.hierarchy?.wiring ? "/systems?compose=1&version=" : "/systems?from=") + id}>New version</Jump>}
       {edit && !published && <Action primary onClick={() => {
         choose("");
         requestAnimationFrame(() => document.getElementById("system-action")?.scrollIntoView({ block: "nearest" }));
@@ -201,6 +208,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             <InputGroup label="Project input" description="Shared with workers on this project. Include only the context they need.">
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
+            {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />
             {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : "Start project"}</Action>

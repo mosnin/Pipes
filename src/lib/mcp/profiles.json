@@ -25,6 +25,18 @@
     "get_run",
     "get_skill"
   ],
+  "feedback": [
+    "get_skill",
+    "list_systems",
+    "get_system",
+    "draft_system",
+    "evaluate_system",
+    "get_evaluation",
+    "register_benchmark",
+    "launch_trials",
+    "get_benchmark",
+    "get_project"
+  ],
   "designer": [
     "list_workflows",
     "get_workflow",

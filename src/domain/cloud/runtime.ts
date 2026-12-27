@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dutyHistory } from "./duties";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
 import { classifyMeasurement, ticketFor } from "./measurement";
@@ -35,6 +36,8 @@ export type WorkState = {
   phase: TaskPhase;
   attempt: number;
   holder?: string;
+  /** Hold separation through retries, lost leases and successive votes. */
+  workers?: string[];
   until?: number;
   charged: number;
   result?: string;
@@ -99,6 +102,14 @@ export function startProject(input: { id: string; version: string; input: string
 
 const terminal = (project: Project) => ["completed", "canceled", "failed"].includes(project.state);
 export const isReady = (p: Project, t: Task) => t.kind !== "rule" && t.kind !== "merge" && p.work[t.id]?.phase === "pending" && gate(t, p.work) === "ready";
+/** Check when taking the lease, with the same principal as receipt ownership.
+ * Rejecting a claim must not depend on whether the other side succeeded. */
+export function eligibleDuty(p: Project, plan: Plan, task: Task, actor: Identity) {
+  if (!task.duties) return true;
+  const principal = actor.type + ":" + actor.id;
+  return !dutyHistory(plan, p)(task).some(pool => pool.has(principal));
+}
+
 export function capacity(p: Project, plan: Plan) {
   let spent = 0;
   let reserved = 0;
@@ -183,7 +194,7 @@ export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.upda
   if (terminal(p)) return;
   // One topological pass propagates a decision through every dependent task.
   // No lease, cost, output or synthetic success is generated for an inactive branch.
-  if (plan.tasks.some((t) => t.when)) for (const task of plan.tasks) {
+  if (plan.tasks.some((t) => t.when || t.guard)) for (const task of plan.tasks) {
     const step = p.work[task.id];
     if (step.phase !== "pending") continue;
     const state = gate(task, p.work);
@@ -191,6 +202,19 @@ export function finalize(p: Project, plan: Plan, changes?: Change[], at = p.upda
       step.phase = "skipped";
       changes?.push({ type: "skipped", taskId: task.id });
     } else if (task.kind==="merge" && state==="ready" && p.state==="running") {
+      if (task.guard) {
+        const verdict = decide(task.guard, p.work[task.guard.source!].result);
+        if ("error" in verdict || !verdict.matches) {
+          step.phase = "failed";
+          step.finishedAt = at;
+          step.ruleError = "error" in verdict ? verdict.error : "review_not_met";
+          changes?.push({type:"rule_failed",taskId:task.id});
+          stop(p, "failed", step.ruleError === "review_not_met"
+            ? "Final review did not meet the requirement. No answer was released."
+            : "Invalid final review (" + step.ruleError.replaceAll("_", " ") + "). No answer was released.");
+          return;
+        }
+      }
       // gate() already proved that exactly one shared alternative completed.
       // Preserve only its result. Never grant an approval or create a lease.
       const source=task.merge!.find(id=>p.work[id].phase==="done")!;
@@ -272,7 +296,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     if (totals.active >= plan.policy.parallelism) return { type: "busy" };
     const rank = rankTasks(plan);
     const task = plan.tasks
-      .filter((t) => !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .filter((t) => !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
     if (!task) return { type: "idle" };
     const item = p.work[task.id];
@@ -280,6 +304,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     item.attempt++;
     item.firstClaimedAt ??= at;
     item.holder = actor.type + ":" + actor.id;
+    if (task.duties && !item.workers?.includes(item.holder)) (item.workers ??= []).push(item.holder);
     item.until = Math.min(at + cmd.leaseSeconds * 1000, p.createdAt + plan.policy.deadlineMs);
     delete item.result;
     return { type: "claimed", taskId: task.id, attempt: item.attempt };

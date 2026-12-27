@@ -100,6 +100,18 @@ function Workspace({ skills, directory }: { skills: Skills; directory: Directory
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
     },
     get sampleReplay() { return sample().sampleReplay; },
+    exampleDispatch:async()=>{
+      const id=sample().exampleDispatch();
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
+      return id;
+    },
+    dispatchInput:(id)=>sample().dispatchInput(id),
+    compareDispatch:async(version)=>{
+      const id=sample().compareDispatch(version);
+      chime(PlayCircle);
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
+      return id;
+    },
     exampleNetwork:async()=>{
       const id=sample().exampleNetwork();
       await mutate("guest:/api/cloud");

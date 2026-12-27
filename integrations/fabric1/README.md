@@ -7,14 +7,14 @@ Unzip into a directory you trust. Review the files and use one connection per cl
 ## Choose a connection
 
 - **Organization**. Copy the Admetos MCP address from Settings → Agents. In a native HTTP client, use that URL, authenticate with Admetos and choose the intended organization. Use `admetos_search` with `app` set to `pipes`. Invoke returned names such as `pipes_list_systems` through `admetos_call`. To configure the plugin directory for your organization, set `FABRIC_MCP_URL` to the copied URL and run `node client.mjs config > .mcp.json` from the unpacked directory. Inspect it before loading. The command prints no credential.
-- **Direct**. The included `.mcp.json` uses the Fabric1 HTTPS endpoint. Sign in when prompted. Client support for OAuth, scopes and plugins varies. The HTTP plugin uses the list offered by the service. Use `?profile=guide`, `?profile=worker` or `?profile=designer` on the direct URL for a shorter list.
+- **Direct**. The included `.mcp.json` uses the Fabric1 HTTPS endpoint. Sign in when prompted. Client support for OAuth, scopes and plugins varies. The HTTP plugin uses the list offered by the service. Use `?profile=guide`, `?profile=studio`, `?profile=feedback`, `?profile=worker` or `?profile=designer` on the direct URL for a shorter list.
 - **Scoped bridge**. Use Node 22 or later. Configure the client to run `node` with the absolute `client.mjs` path and `stdio` as arguments. Supply `FABRIC_MCP_URL`, `FABRIC_TOKEN` and `FABRIC_PROFILE` through a trusted launcher. The token must be valid for the chosen destination. Use a dedicated, revocable grant. Use your organization's credential manager to rotate it. Keep tokens out of prompts, tool arguments, source files and shell history.
 
 For plugins, load the extracted directory containing `.codex-plugin` and `.claude-plugin` with a client that supports local plugins. For skills alone, copy only the needed folders from `skills/` to the client's skill directory. The hosted capability set can differ from this kit. Missing tools can mean a grant restriction, pending install or older deployment.
 
 ## Command line
 
-Set the same three environment variables as the scoped bridge. The CLI and bridge use short tool names for both destinations. They translate gateway calls and hide tools from other apps. The default profile, `guide`, exposes three read tools. The other profiles are `designer`, `worker` and `full`. The profile is an additional local filter. Server permissions remain authoritative.
+Set the same three environment variables as the scoped bridge. The CLI and bridge use short tool names for both destinations. They translate gateway calls and hide tools from other apps. The default profile, `guide`, exposes three read tools. Use `studio` for modeling and `feedback` for team selection, drafting and answer tests. Read `run-feedback` before interpreting a review. The other profiles are `designer`, `worker` and `full`. The profile is an additional local filter. Server permissions remain authoritative.
 
 ```sh
 node client.mjs doctor

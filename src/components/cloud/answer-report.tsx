@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BenchmarkResult } from "@/domain/cloud/benchmark";
+import { FeedbackFlow } from "./feedback-flow";
 import { shortRule } from "./field-rule";
 import { useAction, useCloud, useRecord } from "./data";
 import { Action, CloudLink, CloudTitle, cost, duration, Facts, Jump, Loading, Measures, Modes, Notice, percent, Progress, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -218,6 +219,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
             <Notice>{error}</Notice>
           </div>
         </Section>}
+        {candidate?.feedback && <FeedbackFlow value={data}/>}
         {info.thresholds && <ThresholdReplay result={data} edit={edit} />}
         {data.voting && <VoteReplay key={id} study={data.voting} edit={edit} />}
         {candidate?.routes && <Section title="Route precision">

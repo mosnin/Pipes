@@ -61,19 +61,22 @@ export async function reviews(repos: RepositorySet, ctx: AppContext) {
   return { items, more: rows.length > 100 };
 }
 
-export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false) {
+export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false, cursor?: string) {
   authorize(ctx, "workflows.view", "runs:read");
   const size = Math.max(1, Math.min(30, Math.trunc(limit)));
-  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ workspaceId: ctx.workspaceId, now, role, readOnly, ...(measurement?{measurement}:{}), limit: size });
+  const principal = ctx.actorType + ":" + ctx.actorId;
+  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ workspaceId: ctx.workspaceId, now, role, readOnly, principal, ...(cursor ? { cursor } : {}), ...(measurement?{measurement}:{}), limit: size });
   // Local stores have no secondary tables. Filter before applying a bound, just as the production index does.
   const active = (await repos.documents.list<QueueEntry>(QUEUE_INDEX, { workspaceId: ctx.workspaceId }))
     .filter((r) => r.workspaceId === ctx.workspaceId && r.refId !== "closed");
   const ready = active.flatMap((r) => {
-    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement);
+    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement, principal);
     return offer ? [offer] : [];
   }).sort((a, b) => a.updatedAt - b.updatedAt);
   const due = active.filter((r) => r.data.nextCheck <= now).sort((a, b) => a.data.nextCheck - b.data.nextCheck).map((r) => r.id);
-  return { ready: ready.slice(0, size), due: due.slice(0, size), more: ready.length > size || due.length > size };
+  const result: { ready: QueueEntry[]; due: string[]; more: boolean; cursor?: string } =
+    { ready: ready.slice(0, size), due: due.slice(0, size), more: ready.length > size || due.length > size };
+  return result;
 }
 
 /** Bounded projections for the workspace. Old run journals stay available through Runs. */
