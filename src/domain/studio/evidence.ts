@@ -8,6 +8,7 @@ import type { Result } from "./evaluate";
 export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
 export const PAIRED_EVIDENCE = "fabric1.evidence.v3";
+export const SEARCH_EVIDENCE = "fabric1.evidence.v4";
 const MAX_EXPORT = 2_000_000;
 export const optOut = "Excludes names, equations, notes, workflow IDs and connection data. Numeric measurements, limits, inputs, event timing, version fingerprints and the shape of the system can still be sensitive.";
 
@@ -58,6 +59,22 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     reading: READINGS.indexOf(g.reading), min: g.min ?? null, max: g.max ?? null,
     start: g.from ?? a.book.time.start, stop: g.until ?? a.book.time.stop
   }));
+  const family=study?.search && a.book.family;
+  if(study?.search && !family) fail("Recover the design library for the original version.");
+  const riskIndex=family && a.root.definition.faults ? checks.length : null;
+  if(riskIndex!==null) checks.push({scope:0,reading:0,min:null,max:a.root.definition.faults?.limit??null,
+    start:a.book.time.start,stop:a.book.time.stop});
+  const architecture=study?.search && study.spec.synthesis && family ? {
+    total:study.search.total, affordable:study.search.affordable, complete:study.search.complete, budget:study.search.budget,
+    trials:study.spec.synthesis.trials, seed:study.spec.synthesis.seed, priority:study.spec.synthesis.priority,
+    prices:family.variants.map(v=>v.cost),
+    slots:family.slots.map(s=>({scope:names.systems.indexOf(s.path),
+      options:s.options.map(id=>family.variants.findIndex(v=>v.id===id))})),
+    designs:study.candidates.map(c=>{
+      const {choices,cost,rank,method,parents}=c.architecture??fail("Missing design data.");
+      return {choices,cost,rank,method,parents};
+    }),riskIndex,frontier:study.search.frontier
+  } : undefined;
   const exercise=study ? study.spec.exercise : report.events?.id;
   const spec=exercise ? a.book.scenarios?.find((s) => s.id===exercise) : undefined;
   if (exercise && !spec) fail("The scenario does not belong to this version.");
@@ -70,7 +87,8 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
   const packet = {
-    format: study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
+    ...(architecture?{architecture}:{}),
+    format: architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
     ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,

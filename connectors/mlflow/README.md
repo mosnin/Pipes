@@ -38,6 +38,15 @@ A paired design study emits `fabric1.evidence.v3`. Use the same invocation as ab
 
 The accompanying examples include `regen.json`, a small paired comparison, and `hold.json`, which fails both drift and timing. A local MLflow 3.19 check of the first packet created one study, two variants, eight case runs and eight reconstructed traces. Repeating the import with the same flags returned the original study.
 
+## Compare alternative architectures
+
+Use **Checks → Architecture → Search designs → Evidence → Study** to export a `fabric1.evidence.v4` file. Installation costs and choices refer to a sealed numeric library. A zero choice keeps the installed component. A positive choice indexes the permitted alternatives at that position, starting at one. Private names, equations, operating labels and service credentials stay out of this packet.
+
+- The parent carries `budget`, `positions`, `search_complete` and `frontier_size`. The design runs include the proposal method, ordinal rank, priority, cost, number of replacements, frontier membership and mission probability when supplied.
+- Each trial retains capacity, targets and the corresponding time-step comparison. A candidate can appear on the frontier without any reserved run. Check the parent's confirmation tag and selected index before using it.
+- The parser recounts affordable combinations, reconstitutes each rank, checks proposal parents and scope membership, and recomputes the screening choice, frontier and reserved comparison. It cannot reconstruct the original graph or its physics from these numeric summaries. Use the signed-in Fabric1 replay to re-evaluate the actual source.
+- A partial study shows the best observed designs. It makes no claim about untested combinations. An installation cost is in the model's units and does not represent MLflow, compute or vendor spend.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

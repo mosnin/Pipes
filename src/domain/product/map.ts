@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["states", "scenarios", "reliability", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -108,6 +108,14 @@ export const platform: Capability[] = [
     routes: [["Failure analysis", "/studio?view=reliability"], ["Replicated service", "/studio?example=inference&view=reliability"]],
     sample: "/studio?example=inference&view=reliability", next: ["states", "scenarios", "studio", "experiments"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["analyze-reliability"]
+  },
+  {
+    group: "Evidence", id: "architecture", title: "Architecture search", guide: "architectures",
+    description: "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+    boundary: "Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment.",
+    routes: [["Search designs", "/studio?view=architecture"], ["Pump alternatives", "/studio?example=pumping&view=architecture"]],
+    sample: "/studio?example=pumping&view=architecture", next: ["studio", "reliability", "experiments", "study-history"],
+    tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
     group: "Evidence", id: "experiments", title: "Simulation studies", guide: "experiments",

@@ -1,3 +1,4 @@
+import { describePlacement, sealComponent, setLibrary } from "@/domain/studio/architecture/model";
 import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
 import { diagnose } from "@/domain/studio/resolution";
 import { screening } from "@/domain/studio/pairs";
@@ -12,7 +13,7 @@ import { applySettings, extract, isolate, nest } from "@/domain/studio/compositi
 import { editDefinition, editSchema } from "@/domain/studio/editing";
 import { EXAMPLES, example, blank } from "@/domain/studio/examples";
 import { fromDynamics } from "@/domain/studio/exchange";
-import { address, identifier, scenarioSchema } from "@/domain/studio/format";
+import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
 import { query, stateInspection } from "@/domain/studio/state-agent";
@@ -27,6 +28,11 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
+  family:z.strictObject({
+    variants:z.array(z.strictObject({id:identifier,cost:z.number().int().min(0).max(1_000_000_000),
+      source:source.optional(),path:address.optional()})).max(16),
+    slots:z.array(slotSchema).max(32)
+  }).nullable().optional(),
   path: path.default(""), local: z.boolean().default(false),
   faults:z.record(z.string(),z.unknown()).nullable().optional(),
   mitigate:z.array(z.string().min(1).max(2200)).min(1).max(32).optional(),
@@ -36,7 +42,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -54,11 +60,22 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, faults, mitigate, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, faults, mitigate, family, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
   if (removeScenario) {
     if (!a.book.scenarios?.some((s) => s.id===removeScenario)) invalid("Unknown scenario.");
     const next = a.book.scenarios!.filter((s) => s.id!==removeScenario);
     a = assemble({ ...a.book,scenarios:next.length ? next : undefined });
+  }
+  if (family!==undefined) {
+    const variants:Variant[]=[];
+    for(const {id,cost,source,path:from} of family?.variants??[]) {
+      const prior=a.book.family?.variants.find(item=>item.id===id);
+      if(source===undefined && !from && !prior) invalid("Supply a source or a mounted path for "+id+".");
+      const origin=source===undefined ? a : await open(tc,source);
+      const model=from ? extract(origin,from) : source===undefined ? prior!.model : origin.book;
+      variants.push({id,cost,model:sealComponent(model)});
+    }
+    a=assemble(setLibrary(a,family===null?null:{variants,slots:family.slots}));
   }
   if (local) a = assemble(isolate(a, path));
   if (insert) {
@@ -126,22 +143,23 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,paired?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions. paired compares all designs at both steps.", true,
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes or synthesis:{trials,budget,priority,seed}, design and distinct validation conditions. See search-architectures or verify-a-design.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()) },
     async ({ release, spec }, { ctx, repositories }) => {
       const result = await studioService(repositories).run(ctx, release, spec);
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent experiments. Read cases, candidates, frontier, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier"]).default("cases"),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
     async ({ study, release, view, index, candidate, phase, offset, limit }, { ctx, repositories }) => {
       const api = studioService(repositories);
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
+      if (!study && view==="frontier") invalid("Choose an architecture study.");
       if (!study && (view==="events" || view==="resolution")) invalid("Choose a study and a case index.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
       const record = await api.result(ctx, study);
@@ -154,7 +172,20 @@ export const STUDIO_TOOLS: McpTool[] = [
       }
       const { spec, candidates, trials, largestDrift } = record.study;
       const info = studyInfo(record);
-      if (view === "spec") return { ...info, spec, largestDrift, comparison:record.study.comparison, verification:record.study.verification };
+      if(view==="frontier") {
+        const search=record.study.search;
+        if(!search) return invalid("Choose an architecture study.");
+        const original=await api.version(ctx,record.release);
+        const family=original.book.family;
+        if(!family) return invalid("The source has no design library.");
+        return {...info,totalDesigns:search.total,affordable:search.affordable,complete:search.complete,
+          evaluated:search.evaluated,rejected:search.rejected,...page(search.frontier.map(id=>{
+            const change=candidates[id].architecture!;
+            return {id,cost:change.cost,risk:change.risk,instances:change.instances,method:change.method,
+              placements:describePlacement(family,change.choices)};
+          }),offset,limit??4)};
+      }
+      if (view === "spec") return { ...info, spec, largestDrift, ...(record.study.search?{search:record.study.search}:{}), comparison:record.study.comparison, verification:record.study.verification };
       if (view === "candidates") {
         const pairs=screening(record.study);
         return { ...info, ...page(pairs ? candidates.map((c,i)=>({...c,screening:pairs[i]})) : candidates, offset, limit) };

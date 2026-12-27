@@ -1,6 +1,7 @@
 import { assemble, type Assembly } from "./assemble";
 import { evaluate } from "./evaluate";
 import { fail } from "./format";
+import { riskReading } from "./architecture/analysis";
 import { compareSteps } from "./pairs";
 import { materialize, trial, type Study, type Trial } from "./study";
 
@@ -28,7 +29,7 @@ export function diagnose(a: Assembly, data: Study, caseIndex:number) {
   const book=materialize(a,candidate);
   const dt=a.book.time.dt;
   const model=assemble({...book,time:{...book.time,dt:dt/3}});
-  const extra=trial(evaluate(model,settings,false,false,data.spec.exercise));
+  const extra=riskReading(trial(evaluate(model,settings,false,false,data.spec.exercise)),candidate.architecture,a.root.definition.faults?.limit);
   const period=book.scenarios?.find(s=>s.id===data.spec.exercise)?.period;
   const tolerance=data.spec.maxEventShift ?? dt;
   function describe(x:Trial,y:Trial) {

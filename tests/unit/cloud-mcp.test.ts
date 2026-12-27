@@ -743,3 +743,39 @@ it("pages shared risks and persists a new design without changing its parent", a
   expect(await read({source:local.id,path:"east.alpha"})).toMatchObject({risk:.08});
   expect(await read({source:local.id,path:"east.beta"})).toMatchObject({risk:.04});
 });
+
+it("builds a design library, searches, replays and extracts a sealed architecture through MCP",async()=>{
+  const {ctx,token,services}=await setup();
+  const read=(await services.protocol.createToken(ctx,{name:"Design reviewer",capabilities:["systems:read"]})).secret;
+  const base=await rpc(token,"save_assembly",{source:"pumping"});
+  const inspect=(source:string)=>rpc(read,"inspect_assembly",{source,view:"architecture"});
+  const space=await inspect(base.id);
+  expect(space).toMatchObject({total:3,combinations:"64",items:[{path:"east.pump"},{path:"central.pump"},{path:"west.pump"}]});
+  const args={release:base.id,spec:{synthesis:{priority:"cost",budget:15,trials:60},
+    design:[{peak:61}],validation:[{peak:63}],objective:{reading:3,direction:"max"}}};
+  await rpc(read,"run_experiment",args,true);
+  const record=await rpc(token,"run_experiment",args);
+  expect(record).toMatchObject({selected:40,confirmed:true,engine:"fabric1.architecture.v1",
+    search:{complete:true,evaluated:54,frontier:[40,41]},choice:{architecture:{cost:13}}});
+  expect((await rpc(token,"run_experiment",args)).id).toBe(record.id);
+  const id=record.id;
+  const proof=(view:string)=>rpc(read,"inspect_experiment",{study:id,view,limit:1});
+  expect(await proof("frontier")).toMatchObject({total:2,next:1,items:[{id:40,cost:13,
+    placements:[{path:"east.pump",implementation:"duplex"},{path:"central.pump"},{path:"west.pump",implementation:"rapid"}]}]});
+  expect(await proof("replay")).toMatchObject({status:"matched",cases:112});
+  await rpc(read,"derive_assembly",{study:id},true);
+  const saved=await rpc(token,"derive_assembly",{study:id});
+  expect(saved).toMatchObject({parent:base.id,id:record.selectedRelease,systems:11,confirmed:true});
+  expect(await inspect(saved.id)).toMatchObject({total:0,variants:[]});
+  expect(await inspect(base.id)).toEqual(space);
+  const family={variants:[{id:"bank",source:saved.id,path:"central.pump",cost:5}],
+    slots:space.items.map((s:{path:string})=>({path:s.path,options:["bank"]}))};
+  const draft=await rpc(token,"save_assembly",{source:base.id,patch:{family}});
+  expect(await inspect(draft.id)).toMatchObject({total:3,combinations:"8",variants:[{id:"bank",cost:5}]});
+  const version=await rpc(token,"save_assembly",{source:draft.id,patch:{family:{...family,variants:[{id:"bank",cost:4}]}}});
+  expect(await inspect(version.id)).toMatchObject({variants:[{id:"bank",cost:4}]});
+  await rpc(token,"save_assembly",{source:base.id,patch:{family:{...family,variants:[{id:"bank",source:"research",cost:3}]}}},true);
+  const fail=await rpc(token,"run_experiment",{...args,spec:{...args.spec,validation:[{peak:71}]}});
+  expect(fail.confirmed).toBe(false);
+  await rpc(token,"derive_assembly",{study:fail.id},true);
+},50000);

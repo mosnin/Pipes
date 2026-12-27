@@ -37,7 +37,7 @@ for(const {id,graph} of MODEL_TEMPLATES) {
   }
 }
 for (const { id,build } of EXAMPLES) {
-  if(["regen","inference"].includes(id)) continue; // Only the historical compatibility matrix.
+  if(["regen","inference","pumping"].includes(id)) continue; // Only the historical compatibility matrix.
   const a=assemble(build());
   for (const s of [undefined,...(a.book.scenarios ?? []).map(x=>x.id)]) {
     for(const finer of [false,true]) {

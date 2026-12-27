@@ -44,6 +44,58 @@ class Contract(TestCase):
         p["cases"].extend([dict(copy.deepcopy(c), phase="finer", samples=5) for c in p["cases"] if c["model"] == 0])
         return p
 
+    def configured(self):
+        p = self.paired()
+        p.update(format="fabric1.evidence.v4", architecture=dict(
+            total="2", affordable="2", budget=1, complete=True, trials=2, seed=1, priority="performance",
+            prices=[1], slots=[dict(scope=1, options=[0])], frontier=[0, 1], riskIndex=None,
+            designs=[dict(choices=[0], cost=0, method="base", parents=[], rank="0"),
+                     dict(choices=[1], cost=1, method="exact", parents=[], rank="1")]))
+        p["paired"].update(baseline=[])
+        for model in p["models"]:
+            model.update(parameters=[], scopes=[[-1, 2, 0, 0, 0], [0, 1, 0, 0, 1]])
+        return p
+
+    def test_architecture_recomputes_space_rank_and_frontier(self):
+        source = self.configured()
+        self.assertTrue(self.ingest(source).confirmed)
+        for change in [
+                lambda a: a.update(budget=0),
+                lambda a: a.update(affordable="3"),
+                lambda a: a.update(complete=False),
+                lambda a: a.update(frontier=[1]),
+                lambda a: a.update(priority="cost"),
+                lambda a: a.update(riskIndex=0),
+                lambda a: a["designs"][1].update(rank="2"),
+                lambda a: a["designs"][1].update(cost=0),
+                lambda a: a["designs"][1].update(method="mutation", parents=[0]),
+                lambda a: a["designs"][1].update(parents=[0]),
+                lambda a: a["designs"][1].update(choices=[0])]:
+            p = copy.deepcopy(source)
+            change(p["architecture"])
+            with self.assertRaises(ValueError):
+                self.ingest(p)
+
+    def test_architecture_rejects_unknown_or_reordered_source(self):
+        p = self.configured()
+        p["models"][1]["scopes"].pop()
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p = self.configured()
+        p["models"][0]["scopes"][1][4] = 0
+        p["models"][0]["scopes"][0][4] = 1
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+        p = self.configured()
+        p["models"][0]["scopes"].append([1, 1, 0, 0, 2])
+        p["models"][1]["scopes"].append([1, 1, 0, 0, 2])
+        p["architecture"].update(slots=[dict(scope=1, options=[0]), dict(scope=2, options=[0])],
+                                  total="4", affordable="4", budget=2, complete=False)
+        for i, d in enumerate(p["architecture"]["designs"]):
+            d.update(choices=[0, i], method="single" if i else "base")
+        with self.assertRaises(ValueError):
+            self.ingest(p)
+
     def test_two_steps_rerank_with_held_out_cases(self):
         p = self.paired()
         self.assertTrue(self.ingest(p).confirmed)

@@ -38,6 +38,7 @@ export function extract(a: Assembly, path: string): Book {
   // Test scenarios belong to the enclosing environment. The definition,
   // internal guards and its local state machines travel with the component.
   delete book.scenarios;
+  delete book.family;
   // Carry the effective settings of this occurrence, including overrides
   // applied several boundaries above it. Never capture live input signals.
   const root = book.definitions.find((d) => d.id === book.root)!;
@@ -120,7 +121,7 @@ function canonical(value: unknown): string {
   return JSON.stringify(value);
 }
 export function sameContent(a: unknown, b: unknown) { return canonical(a) === canonical(b); }
-export function sourceOf(book: Book) { return canonical(book); }
+export function sourceOf(book: Book | Definition) { return canonical(book); }
 
 /** Import with hygienic renaming. Resolve children first. Reuse an existing
  * definition only when its entire revised content (including refs) matches. */

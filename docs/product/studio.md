@@ -70,6 +70,10 @@ Use the [modeling skill](../../src/skills/model-a-system/SKILL.md) and [study sk
 
 [State machines](state-machines.md) model simultaneous and interleaved events. Use the [state checking skill](../../src/skills/check-system-states/SKILL.md) to inspect the evidence from another agent.
 
+## Change a subsystem implementation
+
+Under Checks, open Architecture to define an implementation library. Each assignment can replace a whole nested branch while preserving its interface. The [water network study](architectures.md) compares 54 affordable plans and reserves a higher demand to test the selected plan. Use the design table to review alternatives. A frontier position alone carries no validation result.
+
 ## Evaluation protocol
 
 [Paired design checks](design-validation.md) repeat every design and its held-out comparator. The half-step comparison is mandatory in this mode. Failed pairs take priority before the ordinary ranking. A third-step diagnostic can investigate a disagreement without modifying the experiment.

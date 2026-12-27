@@ -1,3 +1,4 @@
+import { validateFamily } from "./architecture/declarations";
 import { validateScenarios } from "./scenario";
 import { compileFailures, type Network as FailureNetwork } from "./failure/network";
 import { compileProtocol, type Network } from "./protocol";
@@ -222,6 +223,7 @@ export function assemble(input: unknown): Assembly {
   const faults=compileFailures({scopes});
   const result = { book, root, scopes, variables, controls, wires, goals, work, network, ...(faults ? {faults} : {}) };
   validateScenarios(result);
+  if(book.family) validateFamily(result,book.family,assemble);
   return result;
 }
 

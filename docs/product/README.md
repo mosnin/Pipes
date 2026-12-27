@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Architecture search](architectures.md) compares nested implementations by cost, performance and mission risk. [Choose pumps for a district](https://docs.admetos.si/pipes/lab#/studio?example=pumping&view=architecture) and inspect the reserved comparison.
+
 [System reliability](reliability.md) connects the failure outputs of reused subsystems, exposes single points of failure, and prices safeguards under a fixed budget. [Inspect the two-site inference example](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability).
 
 [Comparing designs at two steps](design-validation.md) demonstrates the selection protocol, the numerical diagnostic, current limits under repeated trips and the limits of a simulation claim.
@@ -85,6 +87,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [State machines](https://docs.admetos.si/pipes/states) | `/studio?view=states` | A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only. |
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
+| Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Evidence | [Simulation studies](https://docs.admetos.si/pipes/experiments) | `/studio?view=experiment` | Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data. |
 | Design | [System models](https://docs.admetos.si/pipes/models) | `/models` | Model behavior depends on the supplied assumptions and starting conditions. |
 | Design | [Memory and decisions](https://docs.admetos.si/pipes/memory) | `/systems/{workflow}/memory` | Limit access by memory scope. Put credentials in connections and use references in shared instructions. |
@@ -131,10 +134,10 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 67 tools | 51,021 | 12,119 | 11,895 |
+| All 67 tools | 50,994 | 12,111 | 11,888 |
 | Worker | 5,212 | 1,258 | 1,223 |
 | Designer | 14,990 | 3,690 | 3,602 |
-| Studio | 7,766 | 1,905 | 1,855 |
+| Studio | 7,739 | 1,897 | 1,848 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 84.3% and worker discovery saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
@@ -149,6 +152,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Pro mathematics](review/capacity-result.json) found a minimum of 68 synthetic credits for 24 reviews in one hour with the supplied floors and capacities. The split was 16 standard, seven specialist and one human. Validate reviewer qualifications and real cost data before using an allocation.
 - [Test-only access](test-access.md) lets a reviewer authorize bounded answer tests while keeping ordinary launches closed.
 - [Fleet capacity](capacity.md) estimates role limits, reservation prices and delays for concurrent projects. An independent scheduler checks 2,048 cases.
+- [Architecture search](architectures.md) selects compatible components at nested positions. A separate tank balance and a direct probability calculation checked 2,048 volumes and all 512 pass decisions in the [water network study](review/architectures.json).
 - [Field rule selection](thresholds.md) compares fixed integer thresholds on private route labels and checks a proposed change on up to ten parent projects. [Seven replay conditions](review/thresholds.json) show what happens when a policy changes or an input is missing.
 - [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.
 - [Client reviews and signed records](audit.md) covers grant lifetimes, workspace access checks, verification and independent retention.

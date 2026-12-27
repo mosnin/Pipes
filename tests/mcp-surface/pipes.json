@@ -303,6 +303,11 @@
     },
     {
       "arguments": [],
+      "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
+      "name": "search-architectures"
+    },
+    {
+      "arguments": [],
       "description": "Rehearse disturbances and recovery in a nested system. Compare the event sequence, controller rules and numerical response across designs.",
       "name": "simulate-events"
     },
@@ -454,7 +459,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -1668,6 +1673,7 @@
           "view": {
             "default": "summary",
             "enum": [
+              "architecture",
               "book",
               "checks",
               "controls",
@@ -1692,7 +1698,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent experiments. Read cases, candidates, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
+      "description": "Omit study for recent experiments. Read cases, candidates, frontier, spec or events. Use resolution with case index to compare a third step, replay to verify all recorded cases. Event tuples contain command index, outcome (1 fired, 0 blocked, -1 unavailable), time.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1746,6 +1752,7 @@
               "candidates",
               "cases",
               "events",
+              "frontier",
               "replay",
               "resolution",
               "spec"
@@ -2348,7 +2355,7 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Persist a bounded simulation study on a saved release. Supply {axes:[{path,values}],design,validation,objective?,response?,finer?,paired?,maxDrift?,exercise?,maxEventShift?}. Hold out distinct conditions. paired compares all designs at both steps.",
+      "description": "Record a design study. Use axes or synthesis:{trials,budget,priority,seed}, design and distinct validation conditions. See search-architectures or verify-a-design.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2387,7 +2394,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2482,7 +2489,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

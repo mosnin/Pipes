@@ -149,7 +149,7 @@ export const clockSchema = z.strictObject({
   start: z.number().default(0), stop: z.number(), dt: z.number().positive(),
   unit: z.string().regex(/^[a-z][a-z_]{0,31}$/)
 });
-export const systemSchema = z.strictObject({
+const plainSystem = z.strictObject({
   format: z.literal(EDITION),
   root: identifier, time: clockSchema, method: z.enum(METHODS).default("rk4"),
   sampledForcing:z.boolean().optional(),
@@ -158,6 +158,18 @@ export const systemSchema = z.strictObject({
   scenarios: z.array(scenarioSchema).max(24).optional(),
   definitions: z.array(definitionSchema).min(1).max(BOUNDS.definitions)
 });
+// Alternatives are sealed component snapshots. A source cannot contain
+// another design library. The physical definition hierarchy remains recursive.
+export const variantSchema=z.strictObject({
+  id:identifier, cost:z.number().int().min(0).max(1_000_000_000), model:plainSystem
+});
+export const slotSchema=z.strictObject({path:address, options:z.array(identifier).min(1).max(16)});
+export const familySchema=z.strictObject({
+  variants:z.array(variantSchema).max(16), slots:z.array(slotSchema).max(32)
+});
+export const systemSchema=plainSystem.extend({family:familySchema.optional()});
+export type Family=z.output<typeof familySchema>;
+export type Variant=z.output<typeof variantSchema>;
 export type Book = z.output<typeof systemSchema>;
 export type BookSource = z.input<typeof systemSchema>;
 export type Definition = Book["definitions"][number];

@@ -1,0 +1,84 @@
+.arch { overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
+.arch-grid > *, .arch-branch > *, .arch-item > *, .arch-fields > * { min-width:0; }
+.arch .st-block h3 { color:var(--text-primary); }
+.arch .st-strip { margin:0; flex-wrap:wrap; }
+.arch .st-result { min-height:36px; padding-block:7px; }
+.arch .st-result > span { text-align:right; }
+.arch .st-list > p { margin-top:0; }
+.arch :is(.arch-error,[role="alert"],[data-status="warn"]) { color:var(--caution-text); }
+.arch-error { padding:10px var(--pad); border-bottom:1px solid var(--line-border); }
+.arch [data-status="ok"] { color:var(--positive-text); }
+.arch-counts {
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start;
+  padding:14px var(--pad); gap:12px; border-bottom:1px solid var(--line-border);
+}
+.arch-counts strong { display:block; font-size:17px; font-weight:510; letter-spacing:-.025em; margin-top:3px; }
+.arch-counts small, .arch-branch small, .arch-scroll small, .arch-item small { display:block; font-size:11.5px; }
+.arch-fields { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.arch-item { display:grid; grid-template-columns:1fr 105px 28px; align-items:center; gap:8px; border-bottom:1px solid var(--line-hairline); padding-bottom:10px; }
+.arch-scroll { overflow:auto; max-width:100%; overscroll-behavior-x:contain; }
+.arch-library { width:100%; border-collapse:separate; border-spacing:0; color:var(--text-secondary); }
+.arch-library th, .arch-library td { padding:8px 10px; text-align:center; border-bottom:1px solid var(--line-hairline); }
+.arch-library th { font-weight:500; font-size:12px; }
+.arch-library th small { font-weight:400; }
+.arch-library :is(th,td):first-child { text-align:left; width:32%; }
+.arch-library td:first-child { padding:0; }
+.arch-library label { display:inline-flex; align-items:center; justify-content:center; width:100%; cursor:pointer; }
+.arch-library label:has(input:disabled) { cursor:default; opacity:.4; }
+.arch-library input[type="checkbox"] { width:15px; height:15px; min-height:0; }
+.arch-library td span { color:var(--text-primary); }
+.arch-library tr:hover, .arch-row:hover { background:var(--state-hover); }
+.arch-library tr[data-current=true], .arch-filter button[aria-pressed=true], .arch-row[aria-pressed=true] { color:var(--text-primary); background:var(--state-active); }
+.arch-scope { cursor:pointer; text-align:left; width:100%; min-width:114px; padding:9px 10px; }
+.arch-branch { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr)); gap:8px; }
+.arch-branch > div { display:flex; flex-direction:column; gap:6px; border:1px solid var(--line-border); background:var(--surface-rail); border-radius:7px; padding:12px; }
+.arch-branch > div > span { display:flex; align-items:center; gap:6px; padding-left:5px; color:var(--text-secondary); font-size:12px; }
+.arch-branch > div > span:before { content:""; width:8px; height:7px; border-left:1px solid var(--line-strong); border-bottom:1px solid var(--line-strong); }
+.arch-branch > div > small:last-child { padding-top:7px; border-top:1px solid var(--line-border); margin-top:auto; }
+.arch-chart { position:relative; margin:14px 20px 22px 67px; height:clamp(196px,27vh,374px); }
+.arch-line, .arch-guide, .arch-limit { position:absolute; pointer-events:none; }
+.arch-line, .arch-limit { width:100%; border-top:1px solid var(--line-border); }
+.arch-line small { position:absolute; right:calc(100% + 12px); top:-.8em; white-space:nowrap; }
+.arch-guide { bottom:0; height:100%; border-left:1px solid var(--line-hairline); }
+.arch-guide small { position:absolute; bottom:-24px; transform:translateX(-50%); white-space:nowrap; }
+.arch-limit { border-color:var(--caution-text); border-top-style:dashed; opacity:.7; }
+.arch [data-band="frontier"] { --point:var(--positive-text); }
+.arch [data-band="passing"] { --point:var(--text-primary); }
+.arch [data-band="failed"] { --point:var(--text-tertiary); }
+.arch-point { position:absolute; transform:translate(-50%,50%); display:grid; place-items:center;
+  cursor:pointer; width:23px; height:23px; border-radius:50%; }
+.arch-point span, .arch-caption span:before { width:8px; height:8px; background:var(--point); border-radius:50%; }
+.arch-point span { display:grid; place-items:center; color:var(--surface-canvas); box-shadow:0 0 0 1px var(--surface-canvas); }
+.arch-point span[data-many=true] { height:16px; width:16px; font-size:10px; line-height:1; font-weight:600; }
+.arch-point:hover, .arch-point:focus-visible, .arch-point[aria-pressed=true] { z-index:2; box-shadow:inset 0 0 0 1px var(--point); }
+.arch-point:hover, .arch-point:focus-visible { z-index:3; }
+.arch-caption { display:flex; align-items:center; gap:8px 13px; flex-wrap:wrap; }
+.arch-caption > small:first-child { margin-right:auto; }
+.arch-caption > span { display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-secondary); }
+.arch-caption > span:before { content:""; }
+.arch-filter.st-strip { gap:5px; justify-content:flex-start; }
+.arch-matrix { min-width:390px; }
+.arch-row { display:grid; width:100%; grid-template-columns:minmax(130px,1fr) minmax(40px,10%) minmax(62px,16%) minmax(90px,20%); align-items:center; gap:10px;
+  padding:9px 10px; text-align:right; font-size:12px; color:var(--text-secondary); border-bottom:1px solid var(--line-hairline); }
+button.arch-row { cursor:pointer; }
+.arch-row:first-child { font-size:11.5px; color:var(--text-tertiary); }
+.arch-row > span:first-child { text-align:left; }
+.arch-row small { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.arch-detail > .arch-up { display:none; }
+@container studio (max-width:940px) {
+  .arch-grid.st-two { display:block; }
+  .arch-grid.st-two > :last-child { border-left:0; border-top:1px solid var(--line-border); }
+  .arch-detail > .arch-up { display:inline-flex; }
+}
+@container studio (max-width:580px) {
+  .arch-counts { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .arch-counts strong { font-size:15px; }
+  .arch-branch { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .arch-library th, .arch-library td { padding:7px 5px; }
+  .arch-scope { padding:8px 5px; min-width:88px; }
+  .arch-chart { margin-inline:52px 15px; }
+  .arch-filter.st-strip { gap:3px; }
+  .arch .st-strip > :last-child { max-width:100%; }
+  .arch-row { grid-template-columns:minmax(89px,1fr) 31px 59px 70px; font-size:11.5px; padding:8px 5px; gap:6px; }
+  .arch-matrix { min-width:286px; }
+}

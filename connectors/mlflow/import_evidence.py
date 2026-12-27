@@ -94,8 +94,41 @@ class Paired(Record):
     objective: tuple[Ordinal, Literal[-1, 1]] | None
 
 
+BigCount = Annotated[str, Field(pattern=r"^(0|[1-9][0-9]{0,40})$")]
+Cost = Annotated[int, Field(ge=0, le=32_000_000_000)]
+
+
+class Position(Record):
+    scope: Ordinal
+    options: list[Ordinal] = Field(min_length=1, max_length=16)
+
+
+class Design(Record):
+    choices: list[Ordinal] = Field(min_length=1, max_length=32)
+    cost: Cost
+    rank: BigCount
+    method: Literal["base", "exact", "single", "common", "sample", "mutation", "crossover"]
+    parents: list[Ordinal] = Field(max_length=2)
+
+
+class Architecture(Record):
+    total: BigCount
+    affordable: BigCount
+    budget: Cost
+    complete: bool
+    trials: int = Field(ge=2, le=60)
+    seed: int = Field(ge=0, le=0xffffffff)
+    priority: Literal["cost", "risk", "performance"]
+    prices: list[Annotated[int, Field(ge=0, le=1_000_000_000)]] = Field(min_length=1, max_length=16)
+    slots: list[Position] = Field(min_length=1, max_length=32)
+    designs: list[Design] = Field(min_length=2, max_length=60)
+    frontier: list[Ordinal] = Field(max_length=60)
+    riskIndex: Ordinal | None
+
+
 class Packet(Record):
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3"]
+    architecture: Architecture | None = None
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -176,6 +209,106 @@ def rank(data, rows):
     return failures, worst, count, cost, objective
 
 
+def validate_library(data, size):
+    """Recount feasible placements from prices and reconstruct each index."""
+    a = data.architecture
+    require(not data.paired.baseline)
+    require(not any(m.parameters or m.response for m in data.models))
+    require(len(a.designs) == len(data.models))
+    require(a.priority != "performance" or data.paired.objective)
+    require(a.priority != "risk" or a.riskIndex is not None)
+    if a.riskIndex is not None:
+        require(a.riskIndex == len(data.checks) - 1)
+        check = data.checks[a.riskIndex]
+        require(check.scope == 0 and check.min is None and (check.max is None or 0 <= check.max <= 1))
+        require(not data.paired.objective or data.paired.objective[0] < a.riskIndex)
+    require(len({s.scope for s in a.slots}) == len(a.slots))
+    require(sum(len(s.options) for s in a.slots) <= 128)
+    # Scope ordinals refer to the original assembly in traversal order.
+    # A single installation cannot replace a part and its parent at once.
+    targets = {s.scope for s in a.slots}
+    occupied = set()
+    for i, (parent, _, _, _, index) in enumerate(data.models[0].scopes):
+        require(index == i)
+        if parent in occupied:
+            require(i not in targets)
+            occupied.add(i)
+        elif i in targets:
+            occupied.add(i)
+    prices = []
+    for s in a.slots:
+        require(0 < s.scope < size and len(set(s.options)) == len(s.options))
+        require(all(j < len(a.prices) for j in s.options))
+        prices.append([0] + [a.prices[j] for j in s.options])
+    require(math.prod(map(len, prices)) == int(a.total))
+    suffix = [0] * (len(prices) + 1)
+    for k in reversed(range(len(prices))):
+        suffix[k] = suffix[k + 1] + max(prices[k])
+    require(a.budget <= suffix[0])
+    cache = {}
+
+    def count(i, left):
+        if left < 0:
+            return 0
+        if i == len(prices):
+            return 1
+        left = min(left, suffix[i])
+        key = i, left
+        if key not in cache:
+            require(len(cache) < 50_000)
+            cache[key] = sum(count(i + 1, left - price) for price in prices[i])
+        return cache[key]
+
+    affordable = count(0, a.budget)
+    require(affordable == int(a.affordable) and a.complete == (affordable <= a.trials))
+    require(len(a.designs) == min(affordable, a.trials))
+    require(len({v.rank for v in a.designs}) == len(a.designs))
+    for n, v in enumerate(a.designs):
+        require(len(v.choices) == len(prices))
+        require((n == 0) == (v.method == "base") == (not any(v.choices)))
+        require(not n or (v.method == "exact") == a.complete)
+        require(len(v.parents) == {"mutation": 1, "crossover": 2}.get(v.method, 0))
+        require(all(i < n for i in v.parents) and len(set(v.parents)) == len(v.parents))
+        cost = ordinal = 0
+        for i, selected in enumerate(v.choices):
+            require(selected < len(prices[i]))
+            for j in range(selected):
+                ordinal += count(i + 1, a.budget - cost - prices[i][j])
+            cost += prices[i][selected]
+        require(cost == v.cost <= a.budget and int(v.rank) == ordinal)
+        if a.complete:
+            require(n == ordinal)
+
+
+def retained_indices(data, number):
+    # Only descendants of replaced slots may disappear from the source map.
+    arch = data.architecture
+    changed = {s.scope for i, s in enumerate(arch.slots) if arch.designs[number].choices[i]}
+    omit = set()
+    for i, row in enumerate(data.models[0].scopes):
+        if row[0] in omit or row[0] in changed:
+            omit.add(i)
+    return set(range(len(data.models[0].scopes))) - omit
+
+
+def verify_frontier(arch, points):
+    def order(i):
+        return sum(map(bool, arch.designs[i].choices)), i
+
+    front = []
+    for index, metrics in points:
+        dominated = any(other != index and all(a <= b for a, b in zip(values, metrics)) and
+                        (order(other) < order(index) or any(a < b for a, b in zip(values, metrics)))
+                        for other, values in points)
+        if not dominated:
+            front.append((metrics, index))
+    require(arch.frontier == [i for _, i in sorted(front)])
+
+
+def metric(value):
+    return float(format(value, ".13g"))
+
+
 def validate_comparison(data, design, reserved, base, refined):
     """Reconstruct the design-only ranking, then hold that choice fixed on validation."""
     p = data.paired
@@ -193,7 +326,7 @@ def validate_comparison(data, design, reserved, base, refined):
         require(any(k.min is not None or k.max is not None for k in data.checks) or
                 any(c.capacity for c in data.cases if c.model == data.selected) or
                 (data.protocol and any(k != -1 for k in data.protocol.expected)))
-    scores = []
+    scores, points = [], []
     for i, model in enumerate(data.models):
         require(len(model.parameters) == len(dict(model.parameters)))
         require(not i or set(dict(model.parameters)) == set(start))
@@ -205,7 +338,24 @@ def validate_comparison(data, design, reserved, base, refined):
         normal = [base[i, k] for k in sorted(design)]
         fine = [refined[i, k] for k in sorted(design)]
         failed = sum(not compare_steps(x, y, p)["pair_passed"] for x, y in zip(normal, fine, strict=True))
-        scores.append((failed, *rank(data, normal + fine), distance, i))
+        if data.architecture:
+            a = data.architecture
+            change = a.designs[i]
+            risk = 0.
+            if a.riskIndex is not None:
+                probabilities = {c.values[a.riskIndex] for c in data.cases if c.model == i and not c.error}
+                require(len(probabilities) <= 1 and all(0 <= value <= 1 for value in probabilities))
+                risk = next(iter(probabilities), 1.)
+            invalid, worst, count, penalty, objective = rank(data, normal + fine)
+            target = {"risk": risk, "performance": objective, "cost": change.cost}[a.priority]
+            scores.append((int(invalid > 0), failed, invalid, worst, count, metric(penalty), metric(target),
+                           change.cost, metric(risk), metric(objective), sum(map(bool, change.choices)), i))
+            if not (failed or invalid or count):
+                points.append((i, (change.cost, metric(risk), metric(objective))))
+        else:
+            scores.append((failed, *rank(data, normal + fine), distance, i))
+    if data.architecture:
+        verify_frontier(data.architecture, points)
     require(data.selected == min(scores)[-1])
     uncertain, regressions = [], []
     for n, key in enumerate(sorted(reserved)):
@@ -225,7 +375,8 @@ def load(path):
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
-    require((data.paired is not None) == (data.format == "fabric1.evidence.v3"))
+    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4")))
+    require((data.architecture is not None) == (data.format == "fabric1.evidence.v4"))
     if not data.paired:
         require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
@@ -242,7 +393,9 @@ def load(path):
             require(verify.maxShift <= verify.tolerance + 1e-10)
     size = len(data.models[0].scopes)
     require(sum(len(m.scopes) for m in data.models) <= 12000)
-    for m in data.models:
+    if data.architecture:
+        validate_library(data, size)
+    for position, m in enumerate(data.models):
         require(bool(m.revision) == bool(m.scopes))
         depth = []
         for i, (parent, _, _, _, index) in enumerate(m.scopes):
@@ -250,7 +403,12 @@ def load(path):
             depth.append(depth[parent] + 1 if i else 0)
             require(depth[i] <= 32)
         if m.scopes:
-            require(sorted(row[4] for row in m.scopes if row[4] >= 0) == list(range(size)))
+            indices = [row[4] for row in m.scopes if row[4] >= 0]
+            if data.architecture and position:
+                keep = retained_indices(data, position)
+                require(len(set(indices)) == len(indices) and keep.issubset(indices) and m.scopes[0][4] == 0)
+            else:
+                require(sorted(indices) == list(range(size)))
     require(all(c.scope < size and c.start <= c.stop and (c.min is None or c.max is None or c.min <= c.max) for c in data.checks))
     require(sum(len(data.models[c.model].scopes) for c in data.cases if c.model < len(data.models)) <= 24000)
     require({c.model for c in data.cases} == set(range(len(data.models))))
@@ -520,6 +678,10 @@ def push(mlflow, data, digest, experiment_name, traces):
             totals.update({"pairs": len(pairs), "unstable_baselines": len(data.paired.uncertain),
                            "regressions": len(data.paired.regressions), "drift_limit": data.paired.driftLimit,
                            "event_limit": data.paired.eventLimit})
+        if data.architecture:
+            arch = data.architecture
+            totals.update({"budget": arch.budget, "frontier_size": len(arch.frontier),
+                           "search_complete": int(arch.complete), "positions": len(arch.slots)})
         if data.largestDrift is not None:
             totals["largest_relative_drift"] = data.largestDrift
         log(client, root, totals, {"method": data.method, "step": data.dt, "seed": data.seed, "selected": data.selected,
@@ -535,7 +697,20 @@ def push(mlflow, data, digest, experiment_name, traces):
                 if model.response:
                     params.update(dict(zip(("link", "tau", "initial"), model.response, strict=True)))
                 design = [pairs[number, c.condition] for c in members if data.paired and c.phase == "design"]
+                layout = {}
+                if data.architecture:
+                    a = data.architecture
+                    v = a.designs[number]
+                    params.update({"method": v.method, "rank": v.rank, "priority": a.priority,
+                                   "placements": ",".join(str(i) for i in v.choices)})
+                    layout = {"installation_cost": v.cost, "replacements": sum(map(bool, v.choices)),
+                              "on_frontier": int(number in a.frontier)}
+                    if a.riskIndex is not None:
+                        target = next((c for c in members if not c.error), None)
+                        if target:
+                            layout["mission_risk"] = target.values[a.riskIndex]
                 log(client, variant, {
+                    **layout,
                     **({"design_pairs": len(design), "pairs_passed": sum(p["pair_passed"] for p in design),
                         "repeatable": sum(p["repeatable"] for p in design)} if design else {}),
                     "systems": len(model.scopes), "cases": len(members),
