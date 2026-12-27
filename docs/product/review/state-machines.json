@@ -3,6 +3,87 @@
   "digest": "9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a771ea1",
   "models": [
     {
+      "id": "line",
+      "spec": "72fbf6851a13a9e5a49f9e249200acd8f4d0dff79cb979948d9573ae16be3eab",
+      "reachable": 169,
+      "transitions": 703,
+      "safety": {
+        "result": "invariant",
+        "distinct": 13,
+        "steps": [
+          "left.fixture.clamp",
+          "left.stroke",
+          "left.fixture.release"
+        ]
+      },
+      "progress": {
+        "result": "progress",
+        "distinct": 169,
+        "steps": [
+          "left.fixture.clamp",
+          "right.fixture.clamp",
+          "right.stroke",
+          "left.stroke",
+          "left.fixture.release",
+          "left.ram.limit",
+          "left.ram.lift",
+          "left.fixture.clamp"
+        ]
+      }
+    },
+    {
+      "id": "line-safe-only",
+      "spec": "766c9d7df413abb18831b68602d2cc87f161f78324fe13601a5cf9d496e35f0e",
+      "reachable": 49,
+      "transitions": 127,
+      "safety": {
+        "result": "pass",
+        "distinct": 49
+      },
+      "progress": {
+        "result": "progress",
+        "distinct": 49,
+        "steps": [
+          "left.fixture.clamp",
+          "right.fixture.clamp",
+          "right.stroke",
+          "left.stroke",
+          "left.ram.limit",
+          "left.ram.lift",
+          "right.ram.limit",
+          "right.ram.lift"
+        ]
+      }
+    },
+    {
+      "id": "line-return",
+      "spec": "5565d967c75a4d56b2d96ba0abee34903515a4d18acf572a6107d75dd4bbf954",
+      "reachable": 49,
+      "transitions": 99,
+      "safety": {
+        "result": "pass",
+        "distinct": 49
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 49
+      }
+    },
+    {
+      "id": "line-shorter",
+      "spec": "8abd18fd2776e279d87a166ce21ce7a5c884f2eb9d2c58b9de096eb9361106ad",
+      "reachable": 36,
+      "transitions": 61,
+      "safety": {
+        "result": "pass",
+        "distinct": 36
+      },
+      "progress": {
+        "result": "pass",
+        "distinct": 36
+      }
+    },
+    {
       "id": "drive",
       "spec": "8ff265ccb6cfd8b1adfe0be9ef72fd12f1fb1be541a6d743114b527178803c74",
       "reachable": 6,

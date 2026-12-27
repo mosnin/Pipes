@@ -25,7 +25,7 @@ const descriptions = {
   blocks:"Stop a controlled event whenever all of these conditions hold. External events cannot be disabled."
 };
 const ruleNames: Record<ModeRule["kind"],string> = {
-  forbid:"Never reach",reach:"Can reach",recover:"Can reach from anywhere",eventually:"Must eventually reach"
+  forbid:"Never reach",reach:"Can reach",recover:"Can reach from anywhere",eventually:"Must eventually reach", recur:"Must return repeatedly"
 };
 const condition = (tests?:Predicate[]) => (tests || []).map((c) => (c.path || "Here") + (c.not ? " ≠ " : " = ") + c.state).join(" and ");
 function line(p:Protocol, {type,index:i}:Edit) {
@@ -206,7 +206,7 @@ function BuilderForm({path,p,edit:{type,index},save,done}:Fields) {
     </>}
     {type === "rules" && <Menu label="Requirement" value={rule} choose={(v) => setRule(v as ModeRule["kind"])}
       options={Object.entries(ruleNames).map(([value,label]) => ({value,label}))}
-      help={rule === "eventually" ? "Every continuation must meet the goal. Leave the trigger empty to start at the initial state." : undefined} />}
+      help={rule === "eventually" ? "Every continuation must meet the goal. Leave the trigger empty to start at the initial state." : rule === "recur" ? "Every path from every reachable state must reach this checkpoint. A terminal stop must meet it." : undefined} />}
     {type === "blocks" && <Menu label="Controlled event" value={event} options={events} choose={block} help={!events.length ? "No controllable event is visible here." : undefined} />}
     {type !== "states" && <Conditions title={type==="rules" ? "Target" : type==="blocks" ? "Block when" : "Guards"} path={path}
       value={when} set={setWhen} required={type==="rules" || type==="blocks"} />}

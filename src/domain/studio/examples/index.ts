@@ -1,3 +1,4 @@
+import { pressLine } from "./line";
 import { transferTiming } from "./transfers";
 import type { Book } from "../format";
 import { assemble } from "../assemble";
@@ -30,6 +31,7 @@ export const EXAMPLES = [
   { id: "pumping", label: "Emergency water network", domain: "Architecture", build: pumping },
   { id: "cooling", label: "Compute rack cooling", domain: "Calibration", build: cooling },
   { id: "supply", label: "Replenishment network", domain: "Logistics", build: replenishment },
+  { id: "line", label:"Paired press line", domain:"Manufacturing", build:pressLine },
   { id: "tanks", label: "Twin balancing tanks", domain: "Instrumentation", build: twinTanks }
 ];
 export function example(id?: string | null): Book {

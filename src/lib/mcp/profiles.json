@@ -4,6 +4,13 @@
     "get_skill",
     "list_skills"
   ],
+  "states": [
+    "inspect_assembly",
+    "check_states",
+    "simulate_assembly",
+    "save_assembly",
+    "get_skill"
+  ],
   "studio": [
     "inspect_assembly",
     "check_states",

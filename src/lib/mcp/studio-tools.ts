@@ -25,6 +25,8 @@ import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
+import { progress } from "@/domain/studio/progress";
+import { progressDraft } from "@/domain/studio/progress-review";
 import { query, stateInspection } from "@/domain/studio/state-agent";
 import { releaseId, studyInfo, type StudyRecord } from "@/domain/studio/release";
 import { asRequestError, studioId, studioService, studyId } from "@/domain/studio/service";
@@ -41,6 +43,7 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
+  progress:z.strictObject({rule:address,preference:query.preference,exercise:identifier.optional()}).optional(),
   family:z.strictObject({
     variants:z.array(z.strictObject({id:identifier,cost:z.number().int().min(0).max(1_000_000_000),
       source:source.optional(),path:address.optional()})).max(16),
@@ -55,7 +58,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -73,7 +76,14 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, faults, mitigate, family, interlock, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  if (policy) {
+    if (Object.keys(input).length!==1) invalid("Use a progress proposal as the only patch.");
+    const review=progress(a,explore(a),policy.rule,policy.preference);
+    const book=progressDraft(review,policy.exercise);
+    checkTransfer(book);
+    return assemble(book);
+  }
   if (removeScenario) {
     if (!a.book.scenarios?.some((s) => s.id===removeScenario)) invalid("Unknown scenario.");
     const next = a.book.scenarios!.filter((s) => s.id!==removeScenario);
@@ -216,7 +226,7 @@ export const STUDIO_TOOLS: McpTool[] = [
       const answer=planSummary(data,state,view,index);
       return view==="information"?answer:{plan,...answer};
     }),
-  tool("check_states", "Check state machines", "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.", false,
+  tool("check_states", "Check state machines", "Check states, trace failures or propose interlocks. For recurring progress use view progress with rule. See ensure-progress.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
   tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.", true,

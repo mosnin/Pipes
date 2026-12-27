@@ -52,6 +52,8 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(findAreas("register_benchmark").map((a) => a.id)).toEqual(["answers", "routing", "rules", "cutoffs"]);
   expect(findAreas("get_benchmark").map((a) => a.id)).toEqual(["answers", "rules", "feedback", "cutoffs"]);
   expect(areaFor("compare-review-cutoffs")?.id).toBe("cutoffs");
+  expect(areaFor("ensure-progress")?.sample).toBe("/studio?example=line&view=states&panel=progress");
+  expect(findAreas("pipes_check_states").map(a=>a.id)).toContain("progress");
   expect(areaFor("run-feedback")?.id).toBe("feedback");
   expect(areaFor("pipes_get_benchmark")?.id).toBe("answers");
   expect(findAreas("work_project")[0].id).toBe("fleet");

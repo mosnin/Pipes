@@ -40,6 +40,8 @@
 
 [Experiment history](study-history.md) traces a recorded decision to the saved source and a matching new design. The [standby comparison](https://docs.admetos.si/pipes/lab#/studio?example=standby&view=scenarios) tests what happens when the backup itself overheats.
 
+[Recurring checkpoints](progress.md) check a property across all choices of nested state machines. [See two presses hand off a matched pair](https://docs.admetos.si/pipes/lab#/studio?example=line&view=states&panel=progress), keep optional gauge checks and inspect a verified bound on the next transfer.
+
 [System scenarios](scenarios.md) combine numerical dynamics and machine events on a shared clock. [State machines](state-machines.md) check coordination, forbidden states and progress. [System studio](studio.md) combines reusable definitions with state, typed interfaces, feedback and measurements. Model a mechanism or operating policy before proposing an execution plan. Use the [capacity kernel](../../kernels/resource/README.md) for integer reservations and the [MLflow connector](../../connectors/mlflow/README.md) for optional local tracking.
 
 ## Where to start
@@ -108,6 +110,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Evidence | [Recurring checkpoints](https://docs.admetos.si/pipes/progress) | `/studio?view=states&panel=progress` | Finite states and fully observed events only. A bound counts events. Replay the scenario before saving. A model check does not certify equipment. |
 | Evidence | [State machines](https://docs.admetos.si/pipes/states) | `/studio?view=states` | A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only. |
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
@@ -165,15 +168,16 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Agent and operator costs
 
-Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?profile=studio` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
+Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?profile=studio`, `?profile=states` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 54,427 | 12,920 | 12,668 |
+| All 68 tools | 54,652 | 12,974 | 12,720 |
 | Worker | 5,469 | 1,314 | 1,276 |
 | Feedback | 9,846 | 2,499 | 2,432 |
 | Designer | 16,606 | 4,066 | 3,970 |
-| Studio | 9,559 | 2,342 | 2,276 |
+| States | 5,740 | 1,394 | 1,352 |
+| Studio | 9,784 | 2,396 | 2,328 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Feedback discovery saved 80.7%, studio discovery saved 81.9% and worker discovery saved 89.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
@@ -190,6 +194,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Fleet capacity](capacity.md) estimates role limits, reservation prices and delays for concurrent projects. An independent scheduler checks 2,048 cases.
 - [Measurement projects](measurement-projects.md) matched independent thermal predictions on [4,096 synthetic projects](review/measurement-projects.json) across nested systems. A separate [private Worker check](review/observation-worker.json) used local R2.
 - [Measurement planning](decisions.md) matched exhaustive costs across [2,048 tables](review/decisions.json) and Information Pro across 1,719 action intersections. The adaptive rack plan costs three credits in the worst case. Its cheapest fixed panel costs five.
+- [Return policies](progress.md) match all 17,576,000 control assignments in an exhaustive three-state comparison. Nine Lean results check the proof obligations. TLC checks the paired press line with and without controls.
 - [Feedback verification](feedback.md) compares 9,840 traces, 288 resource checks in Systems Pro and eight results in Lean 4. The example includes both corrected mistakes and lost answers.
 - [Timing contracts](timing.md) cover 1,137,216 window comparisons, 145,248 bounds, 24 replayed cases and eight Lean results for the ordered kernel.
 - [Channel placement](placement.md) checks topology and cost on 650 graphs, compares 5,610 ranks by integer elimination and verifies 1,050 eigenvector cover problems with Structures Pro. Lean checked nine integer assignments and rejected two altered certificates in the [study](review/placement.json).

@@ -47,6 +47,7 @@ export function ConnectAgentView({ skills = [], base, org }: { base: string; org
           <CodeSnippet label="All available tools" code={mcpUrl} />
           <CodeSnippet label="Discovery" code={mcpUrl + "?profile=guide"} />
           <CodeSnippet label="Task workers" code={mcpUrl + "?profile=worker"} />
+          <CodeSnippet label="State verification" code={mcpUrl + "?profile=states"} />
           <CodeSnippet label="System studio" code={mcpUrl + "?profile=studio"} />
           <CodeSnippet label="System designers" code={mcpUrl + "?profile=designer"} />
         </div>

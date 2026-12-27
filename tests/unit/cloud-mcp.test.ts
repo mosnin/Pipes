@@ -219,6 +219,17 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     expect(JSON.stringify(nested)).toContain("cooling.pack.coil");
     const checked = await studio.call("check_states", { source:"drive",view:"interlock" });
     expect(JSON.stringify(checked)).toContain("cooling.pack");
+    const states=client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"states",FABRIC_TOKEN:"managed-fixture-token"},
+      (input:URL,init:RequestInit)=>gateway.fetch(new Request(input,init)));
+    expect(await states.doctor()).toMatchObject({available:5,missingOrRestricted:[]});
+    expect(JSON.stringify(await states.call("get_skill",{name:"ensure-progress"}))).toContain("Ensure progress");
+    const proposal=await states.call("check_states",{source:"line",view:"progress",rule:"pair",exercise:"two_pairs"});
+    expect(proposal.isError,JSON.stringify(proposal)).toBeFalsy();
+    expect(JSON.stringify(proposal)).toContain("returnWithin");
+    const applied=await states.call("save_assembly",{source:"line",patch:{progress:{rule:"pair",exercise:"two_pairs"}}});
+    expect(applied.isError,JSON.stringify(applied)).toBeFalsy();
+    expect(JSON.stringify(applied)).toContain("fs_");
+    await expect(states.call("run_experiment",{source:"line"})).rejects.toThrow("outside_profile");
     const saved = await studio.call("save_assembly", { source: "water" });
     expect(saved.isError, JSON.stringify(saved)).toBeFalsy();
     expect(JSON.stringify(saved)).toContain("fs_");
@@ -596,6 +607,49 @@ it("checks progress and saves a verified interlock through the same workspace gr
   const snapshot=await rpc(token,"inspect_assembly",{source:applied.id,view:"protocol"});
   expect(snapshot.protocol.blocks).toEqual(result.items);
   expect(snapshot.exported).toContain("trip");
+  expect((await rpc(token,"list_projects",{})).items).toEqual([]);
+});
+
+it("can check a return policy with a narrow grant and atomically gate the saved patch on replay",async()=>{
+  const {token,ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Check properties",capabilities:["systems:read"]})).secret;
+  const base=await rpc(token,"save_assembly",{source:"line"});
+  const read=(body:Record<string,unknown>)=>rpc(reader,"check_states",{source:base.id,rule:"pair",...body});
+  const list=async(key:string)=>(await (await send(key,message("tools/list"),"?profile=states")).json()).result.tools;
+  expect((await list(token)).map((t:{name:string})=>t.name).sort())
+    .toEqual(["check_states","get_skill","inspect_assembly","save_assembly","simulate_assembly"]);
+  expect(JSON.stringify(await list(reader))).not.toContain("save_assembly");
+  const exercise="two_pairs";
+  const r=await read({view:"progress",exercise});
+  expect(r).toMatchObject({status:"ready",canApply:true,bounds:{first:11,returnWithin:13,guards:4,reachable:49},
+    scenario:{before:{missed:14},after:{fired:22,blocked:2,ok:true}}});
+  expect(JSON.stringify(r).length).toBeLessThan(800);
+  expect(await read({view:"progress",preference:"direct",exercise})).toMatchObject({
+    canApply:false,bounds:{first:9,returnWithin:11},scenario:{after:{firstMiss:"left.fixture.gauge"}}
+  });
+  expect(await read({view:"progress_states",limit:1})).toMatchObject({items:[{state:0,rank:11}],total:169,next:1});
+  expect(await read({view:"progress_trace",offset:10})).toMatchObject({items:[[109,"transfer",128,false]]});
+  expect(await read({view:"progress_trace",state:128})).toMatchObject({total:13,stop:"checkpoint",end:128});
+  expect(await read({view:"progress_events",state:128,limit:1})).toMatchObject({total:2,items:[{external:true,decision:"external"}]});
+  expect(await read({view:"progress_controls",limit:1})).toMatchObject({total:4,items:[{event:"left.fixture.release"}]});
+  expect(await read({view:"progress",maxStates:8})).toMatchObject({status:"unknown"});
+  expect(await read({view:"progress",rule:"formed"})).toMatchObject({status:"conflict",canApply:false,total:1});
+  const bad=await read({source:"research",view:"progress_trace",rule:"guaranteed"});
+  expect(bad).toMatchObject({status:"impossible",stop:"cycle",loopStep:2});
+  const patch={progress:{rule:"pair",exercise}};
+  const args={source:base.id,patch};
+  await rpc(reader,"save_assembly",args,true);
+  await rpc(token,"check_states",{source:"line",view:"progress",rule:"pair",events:[]},true);
+  await rpc(token,"save_assembly",{source:base.id,patch:{...patch,interlock:true}},true);
+  await rpc(token,"save_assembly",{source:base.id,patch:{progress:{...patch.progress,preference:"direct"}}},true);
+  await rpc(token,"save_assembly",{source:base.id,patch:{progress:{rule:"formed"}}},true);
+  await rpc(token,"save_assembly",{source:"research",patch:{progress:{rule:"guaranteed"}}},true);
+  const draft=await rpc(token,"save_assembly",args);
+  expect(draft.parent).toBe(base.id);
+  expect((await read({source:draft.id,view:"progress",exercise}))).toMatchObject({status:"satisfied",canApply:false});
+  await rpc(token,"save_assembly",{source:draft.id,patch},true);
+  expect((await rpc(reader,"check_states",{source:base.id})).ok).toBe(false);
+  expect(await rpc(reader,"check_states",{source:draft.id})).toMatchObject({ok:true,states:49,passed:4,rules:4});
   expect((await rpc(token,"list_projects",{})).items).toEqual([]);
 });
 

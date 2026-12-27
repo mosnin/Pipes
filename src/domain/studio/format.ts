@@ -81,7 +81,7 @@ export const protocolSchema = z.strictObject({
     id: identifier, name, members: z.array(endpoint).min(1).max(64), when: guards.optional()
   })).max(128).default([]),
   rules: z.array(z.strictObject({
-    id: identifier, name, kind: z.enum(["forbid", "reach", "recover", "eventually"]), when: guards, after: guards.optional()
+    id: identifier, name, kind: z.enum(["forbid", "reach", "recover", "eventually", "recur"]), when: guards, after: guards.optional()
   })).max(128).default([]),
   blocks: z.array(z.strictObject({ event: address, when: guards })).max(256).default([])
 });

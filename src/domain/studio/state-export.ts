@@ -74,9 +74,9 @@ export function tla(n: Network) {
     safety.push("INVARIANT Safe" + i);
   }
   const progress: string[] = [];
-  for (const [i,r] of n.rules.entries()) if (r.kind === "eventually") {
+  for (const [i,r] of n.rules.entries()) if (r.kind === "eventually" || r.kind === "recur") {
     const end = "<>(" + test(r.when) + ")";
-    const predicate = r.after ? "[](" + test(r.after) + " => " + end + ")" : end;
+    const predicate = r.kind === "recur" ? "[]" + end : r.after ? "[](" + test(r.after) + " => " + end + ")" : end;
     lines.push("\\* " + r.id, "Progress" + i + " == " + predicate);
     progress.push("PROPERTY Progress" + i);
   }

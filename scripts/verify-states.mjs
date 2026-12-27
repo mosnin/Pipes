@@ -16,6 +16,7 @@ assert.equal(digest,"9b36e67cd0e1200c7c9cb7cb33ee3b23ace9df55d15e90a9a939f04a5a7
 const load = createJiti(import.meta.url,{alias:{ "@":resolve("src") }});
 const { assemble } = load("@/domain/studio/assemble");
 const { explore,propose,witness } = load("@/domain/studio/states");
+const { progress } = load("@/domain/studio/progress");
 const { tla } = load("@/domain/studio/state-export");
 const { example,blank } = load("@/domain/studio/examples");
 const { editDefinition } = load("@/domain/studio/editing");
@@ -63,7 +64,7 @@ function verify(id,graph) {
     const dead=graph.deadlocks.length>0;
     const safety=run("FabricSystem.cfg",spec.config,unsafe ? "invariant" : dead ? "deadlock" : "pass");
     if (unsafe) assert.deepEqual(safety.steps,witness(graph,unsafe).map((s)=>graph.network.actions[s.action].id));
-    const delayed=graph.findings.some((f)=>f.rule.kind==="eventually" && f.verdict==="fail");
+    const delayed=graph.findings.some((f)=>(f.rule.kind==="eventually" || f.rule.kind==="recur") && f.verdict==="fail");
     const progress=spec.temporal && !dead ? run("Progress.cfg",spec.temporal,delayed ? "progress" : "pass") : undefined;
     return {id,spec:hash(spec.module),reachable:graph.nodes.length,transitions:graph.edges.length,safety,progress};
   } finally {
@@ -73,7 +74,13 @@ function verify(id,graph) {
 
 const drive=assemble(example("drive"));
 const unsafe=explore(drive), safe=propose(drive,unsafe).next;
+const press=assemble(example("line")), raw=explore(press);
+const policy=progress(press,raw,"pair"), fast=progress(press,raw,"pair","direct");
+assert.equal(policy.status,"ready");
+assert.equal(fast.status,"ready");
 const models=[
+  verify("line",raw),verify("line-safe-only",propose(press,raw).next),
+  verify("line-return",policy.next),verify("line-shorter",fast.next),
   verify("drive",unsafe),verify("drive-interlocked",safe),verify("research",explore(assemble(example("research")))),
   verify("case",controller()),verify("loop",controller(true)),verify("deadlock",controller(false,true))
 ];

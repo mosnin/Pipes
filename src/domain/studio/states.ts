@@ -114,12 +114,12 @@ function check(graph: Graph, rule: Rule): Finding {
     return { ...base, verdict: !seen && graph.limit ? "unknown" : seen === (rule.kind === "reach") ? "pass" : "fail", witness: goal[0] };
   }
   if (graph.limit) return { ...base, verdict: "unknown", reason: graph.limit };
-  const universal = rule.kind === "eventually";
+  const universal = rule.kind === "eventually" || rule.kind === "recur";
   const won = reverse(graph, goal, universal);
   let triggered = false;
   const first = graph.nodes.findIndex((node, i) => {
     // Without a trigger, an eventuality starts at the initial state.
-    if (universal && (rule.after ? !matches(node.state, rule.after) : i !== 0)) return false;
+    if (rule.kind === "eventually" && (rule.after ? !matches(node.state, rule.after) : i !== 0)) return false;
     triggered = true;
     return !won[i];
   });
@@ -144,7 +144,7 @@ export function explore(a: Assembly, maxStates = SEARCH.nodes): Exploration {
   let work = 0;
   const findings: Finding[] = network.rules.map((rule) => {
     work += graph.nodes.length * (1 + rule.when.length + (rule.after?.length ?? 0));
-    if (rule.kind === "recover" || rule.kind === "eventually") work += graph.edges.length;
+    if (rule.kind === "recover" || rule.kind === "eventually" || rule.kind === "recur") work += graph.edges.length;
     if (work > SEARCH.propertyWork) return { rule, verdict: "unknown", count: 0, reason: "Property work limit" };
     return check(graph, rule);
   });
@@ -182,13 +182,23 @@ export function interlock(graph: Exploration): Interlock {
   }
   const winning = nodes.length - queue.length;
   if (bad[0]) return deny("No safe, deadlock-free interlock from the initial state. Change the design or the environmental assumptions.", winning);
-  // Keep only reachable winning states. For each disabled transition,
-  // remove guard terms only when no retained move with the same action
-  // would match. This compresses irrelevant concurrent state safely.
+  return compileControls(graph, winning, step => !bad[step.to]);
+}
+
+/** Only suppress decisions from a state still reachable under the policy.
+ * Remove a guard term only if every retained event stays available. */
+export function compileControls(graph: Exploration, winning: number, keep: (step: Step) => boolean): Interlock {
+  const { nodes, network } = graph;
+  const deny = (reason: string, size: number): Interlock =>
+    ({ feasible:false, winning:size, total:nodes.length, blocks:[], cut:0, reason });
   const allowed = new Map<number, number[]>(), cuts: Step[] = [];
   const kept = new Set([0]);
   for (const i of kept) for (const edge of nodes[i].out) {
-    if (bad[edge.to]) { cuts.push(edge); continue; }
+    if (!keep(edge)) {
+      if (network.actions[edge.action].external) return deny("A controller cannot suppress an external event.", winning);
+      cuts.push(edge);
+      continue;
+    }
     kept.add(edge.to);
     const rows = allowed.get(edge.action) ?? [];
     rows.push(edge.from);
@@ -205,6 +215,10 @@ export function interlock(graph: Exploration): Interlock {
     if (prior.some((row) => row.every((v, i) => v === -1 || v === vector[i]))) continue;
     const dims = network.regions.map((r) => r.index);
     const permitted = allowed.get(action) ?? [];
+    // If this event must always be suppressed, predicate it on its own
+    // machine. Picking the first unrelated region leads to redundant
+    // copies of the same restriction and surprising coupling after reuse.
+    if (!permitted.length) dims.splice(0, dims.length, network.actions[action].moves[0].region);
     for (let i = dims.length - 1; i >= 0 && dims.length > 1; i--) {
       const test = dims.filter((k) => k !== dims[i]);
       cost += test.length * (permitted.length + 1);

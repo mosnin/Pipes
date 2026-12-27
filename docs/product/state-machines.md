@@ -26,6 +26,7 @@ Each definition may have one `protocol`. The [schema](../../src/domain/studio/fo
 | forbid | No reachable combination matches the condition | A shortest path to a violation |
 | reach | Some path from the initial combination reaches the goal | A shortest path to the goal |
 | recover | Every reachable combination has some route to the goal, including zero steps | A route to a state from which the goal is impossible |
+| recur | Every maximal path from every state must visit the condition now or later. A marked terminal must meet it. | A reachable stop or an indefinitely repeatable cycle outside the condition. See [return policies](progress.md). |
 | eventually | All maximal paths from the initial combination reach the goal. With a trigger the obligation begins every time it holds. A goal in the same state qualifies. | A prefix followed by a finite stop or a cycle outside the goal. An unreachable trigger is inactive. |
 
 Recovery uses the least fixed point of existential predecessors starting with the goal. Progress requires all successors to belong to the growing set and at least one successor for a point outside the goal. A possible exit from a loop never forces the model to take it. No individual event gets priority or fairness by default.
@@ -42,7 +43,7 @@ Start with forbidden combinations and unexpected stops. Repeatedly exclude any s
 
 1. From States, select Export. Download the module and configurations. The safety configuration checks invariant violations and deadlocks. The progress configuration checks temporal obligations. Fabric1 evaluates reachability, recovery and trigger coverage separately.
 2. With a JDK, obtain the official [TLA+ tools 1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0). Run the commands below in a private working directory. TLC can write traces, including system identifiers.
-3. To reproduce [the checked examples](review/state-machines.json) from the checkout, run `node scripts/verify-states.mjs /absolute/path/to/tla2tools.jar`. The script checks the pinned artifact digest and runs six examples in temporary directories. It checks the drive counterexample step by step, corrected drive, research loop, multiple source cases, one-state livelock and deadlock.
+3. To reproduce [the checked examples](review/state-machines.json) from the checkout, run `node scripts/verify-states.mjs /absolute/path/to/tla2tools.jar`. The script checks the pinned artifact digest and runs ten examples in temporary directories. It checks the drive counterexample step by step, corrected drive, research loop, multiple source cases, one-state livelock, deadlock and four versions of the paired press line.
 
 ```sh
 java -cp tla2tools.jar tlc2.TLC -config FabricSystem.cfg FabricSystem

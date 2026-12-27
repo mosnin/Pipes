@@ -266,6 +266,11 @@
     },
     {
       "arguments": [],
+      "description": "Derive safe recurring checkpoints across nested machines, inspect failure cycles and test controls against a timed scenario.",
+      "name": "ensure-progress"
+    },
+    {
+      "arguments": [],
       "description": "Compare scheduling policies on paired simulated cases, inspect regressions and verify a candidate with fresh samples.",
       "name": "evaluate-a-system"
     },
@@ -478,7 +483,7 @@
       "name": "check_model"
     },
     {
-      "description": "Find unsafe combinations, deadlocks or progress failures. Read a rule trace, events from a state, or a proposed interlock. No changes.",
+      "description": "Check states, trace failures or propose interlocks. For recurring progress use view progress with rule. See ensure-progress.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -489,6 +494,10 @@
             },
             "maxItems": 512,
             "type": "array"
+          },
+          "exercise": {
+            "pattern": "^[a-z][a-z0-9_]{0,63}$",
+            "type": "string"
           },
           "limit": {
             "maximum": 40,
@@ -507,11 +516,18 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
             "type": "object"
+          },
+          "preference": {
+            "enum": [
+              "direct",
+              "preserve"
+            ],
+            "type": "string"
           },
           "rule": {
             "maxLength": 2145,
@@ -544,6 +560,11 @@
               "deadlocks",
               "events",
               "interlock",
+              "progress_controls",
+              "progress_events",
+              "progress_states",
+              "progress_trace",
+              "progress",
               "state",
               "summary",
               "trace",
@@ -2652,7 +2673,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2747,7 +2768,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

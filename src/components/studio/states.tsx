@@ -8,17 +8,19 @@ import { ArrowLeft, ArrowRight, ArrowCounterclockwise, ChevronRight, Download, P
 import { explore, propose, trace, witness, type Exploration, type Finding, type Step } from "@/domain/studio/states";
 import { machineDiagram, stateDiagram, tla } from "@/domain/studio/state-export";
 import type { ModeRule } from "@/domain/studio/format";
+import { useCloud } from "@/components/cloud/data";
+import { ProgressPanel } from "./progress";
 import { Scenarios } from "./scenarios";
 import { StateChart } from "./state-chart";
 import { MachineBuilder } from "./state-builder";
 import { useStudio, message } from "./context";
 import { Field, Head, Menu, saveFile, toggleList } from "./controls";
 
-const modes = ["Reachability","Machines","Scenarios","Interlocks","Export"] as const;
+const modes = ["Reachability","Machines","Scenarios","Interlocks","Progress policy","Export"] as const;
 type View = typeof modes[number];
 type Props = { graph: Exploration; go: (v:View) => void };
 const names:Record<ModeRule["kind"],string> = {
-  forbid:"Safety", reach:"Possible", recover:"Recoverable", eventually:"Progress"
+  forbid:"Safety", reach:"Possible", recover:"Recoverable", eventually:"Progress", recur:"Recurrence"
 };
 function verdict(f:Finding) {
   return <span className="st-verdict" data-verdict={f.verdict}>{f.verdict === "pass" ? "Pass" : f.verdict === "fail" ? "Fail" :
@@ -36,6 +38,8 @@ function explain(f:Finding) {
       "Shortest violation at S" + f.witness + ".";
     case "reach": return pass ? "The goal can be reached at S" + f.witness + "." : "No route from the initial state.";
     case "recover": return pass ? "A route to the goal exists from every reachable state." : "No route to the goal remains from S" + f.witness + ".";
+    case "recur": return pass ? "Every path keeps reaching this checkpoint or stops there." :
+      f.repeats === undefined ? "A path ends outside the checkpoint." : "A loop back to S" + f.repeats + " can avoid the checkpoint forever.";
     case "eventually": return pass ? "Every required path reaches the goal." :
       f.repeats === undefined ? "A path ends before the goal." : "A loop back to S" + f.repeats + " can postpone the goal forever.";
   }
@@ -54,13 +58,15 @@ function start(g:Exploration) {
 
 export function States() {
   const { a,mode } = useStudio();
-  const [view, go] = useState<View>(mode === "Scenarios" ? "Scenarios" : a.network ? "Reachability" : "Machines");
+  const { params } = useCloud();
+  const [view, go] = useState<View>(mode === "Scenarios" ? "Scenarios" : params.get("panel")==="progress" ? "Progress policy" : a.network ? "Reachability" : "Machines");
   const g = useMemo(() => a.network ? explore(a) : undefined,[a]);
   const active = g ? view : "Machines";
   return <div className="st-scroll st-states">
     {g && toggleList(modes,active,go, "Discrete systems")}
     {!g || active === "Machines" ? <MachineBuilder open={() => go("Reachability")} /> :
       active === "Scenarios" ? <Scenarios /> :
+      active === "Progress policy" ? <ProgressPanel key={JSON.stringify(a.book)} graph={g} go={go}/> :
       active === "Export" ? <Export graph={g} /> :
       active === "Interlocks" ? <Interlocks graph={g} go={go} /> :
       <Reachability key={a.book.root} graph={g} go={go} />}
