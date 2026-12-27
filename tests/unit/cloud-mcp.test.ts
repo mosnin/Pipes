@@ -910,3 +910,36 @@ it("drafts an evidence policy from a pinned source and routes claimed measuremen
   expect((await rpc(token,"get_work_graph",{focus:"system:"+version})).nodes)
     .toEqual(expect.arrayContaining([expect.objectContaining({key:"assembly:"+source})]));
 },55000);
+
+it("scopes response analysis to the pinned model, input scales and signed-in reader", async () => {
+  const {ctx, services} = await setup();
+  const token = (await services.protocol.createToken(ctx, {name:"Response reader", capabilities:["systems:read"]})).secret;
+  const call = (response: object, extra: object = {}, error = false) =>
+    rpc(token, "simulate_assembly", {source:"supply", response, ...extra}, error);
+  const plan = await call({view:"plan"});
+  expect(plan).toMatchObject({format:"fabric1.response.v1", matched:true, runs:30});
+  const expected = plan.id;
+  const summary = await call({expected});
+  expect(summary).toMatchObject({id:expected, inputs:4, outputs:4, matched:true, over:true, review:false, time:4.775});
+  expect(summary.estimated).toBeCloseTo(6.78435, 5);
+  expect(summary.replays[0].settled).toBeCloseTo(12.975);
+  expect(summary.traces).toBeUndefined();
+  expect((await call({view:"sources",expected},{limit:1})).next).toBe(1);
+  const page = await call({view:"effects",expected,sign:"minus"}, {offset:3,limit:1});
+  expect(page).toMatchObject({total:4, sign:-1,items:[{path:"sourcing.supplier.orders",unit:"item"}]});
+  expect(page.items[0].signal).toBeCloseTo(-64.0621, 4);
+  const trace = await call({view:"trace",expected}, {path:"market.store.orders",samples:4});
+  expect(trace.samples).toHaveLength(4);
+  expect(trace.samples[0][4]).toBeCloseTo(9.4243, 4);
+  const matrix = await call({view:"matrix",expected,index:0});
+  expect(matrix.byInput[0][0]).toBeCloseTo(1);
+  expect(matrix.byInput[0][1]).toBe(0);
+  await call({view:"matrix",index:99999},{},true);
+  await call({view:"trace"},{path:"market.store.call"},true);
+  await call({expected,spec:{...plan.spec,at:3}},{},true);
+  await call({expected},{source:"cooling"},true);
+  await call({spec:plan.spec},{settings:{}},true);
+  await call({view:"unknown"},{},true);
+  await call({view:"summary"},{loop:true},true);
+  await rpc(token, "save_assembly", {source:"supply"}, true);
+},30000);

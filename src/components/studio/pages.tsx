@@ -3,6 +3,7 @@
 import { useStudio } from "./context";
 import { Build } from "./build";
 import { Feedback } from "./feedback";
+import { Response } from "./response";
 import { Behavior } from "./behavior";
 import { Checks } from "./checks";
 import { Reliability } from "./reliability";
@@ -17,6 +18,7 @@ import { Experiment } from "./experiment";
 export function Pages() {
   const { mode, a } = useStudio();
   if (mode === "Feedback") return <Feedback />;
+  if (mode === "Response") return <Response key={JSON.stringify(a.book)}/>;
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;
   if (mode === "Impact") return <Impact />;

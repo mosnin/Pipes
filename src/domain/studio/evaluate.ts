@@ -1,6 +1,6 @@
 import { inferPolarities, loopDominance, type Dominance } from "@/domain/dynamics/dominance";
 import { findLoops, type LoopReport } from "@/domain/dynamics/loops";
-import { simulate, type SimulationResult } from "@/domain/dynamics/simulate";
+import { simulate, type SimulationResult, type Impulse } from "@/domain/dynamics/simulate";
 import { formatUnit, multiply, parseUnit } from "@/domain/dynamics/units";
 import { control, type Assembly, type Goal } from "./assemble";
 import { BOUNDS, fail, within } from "./format";
@@ -63,7 +63,7 @@ function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
   return { ...m, value, unit, ...(at !== undefined ? { at } : {}), ...(pass !== undefined ? { pass } : {}) };
 }
 
-export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account = false, exercise?:string): Result {
+export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account = false, exercise?:string, impulse?: Impulse): Result {
   control(a, overrides);
   if ((refine ? 2 : 1) * a.work > BOUNDS.samples)
     fail("Shorten the horizon or increase the step. The simulation exceeds the sample budget.");
@@ -71,7 +71,7 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   const graph = a.root.graph;
   const dt = graph.time.dt / (refine ? 2 : 1);
   const active = exercise ? controller(a,scenario(a,exercise),dt,overrides) : undefined;
-  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, account, dt, sampledForcing:a.book.sampledForcing,sample:active?.sample,sensors:active?.sensors });
+  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, impulse, account, dt, sampledForcing:a.book.sampledForcing,sample:active?.sample,sensors:active?.sensors });
   const errors = run.problems.filter((p) => p.severity === "error");
   if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
   const negatives: Result["negatives"] = [];

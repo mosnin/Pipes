@@ -9,7 +9,7 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "States", "Behavior", "Checks", "Source"] as const;
-export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Calibration" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Scenarios";
+export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Calibration" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Scenarios" | "Response";
 export type Selection = { path: string; wire?: string };
 export type Revision = { book: Book; release?: string; message?: string };
 export type StudioState = {
@@ -17,6 +17,8 @@ export type StudioState = {
   exercise: string; rehearse:(id:string) => void;
   session?:import("./library").Session;
   record?:import("@/domain/studio/release").StudyRecord;
+  response?: import("./response").ResponseSession;
+  reportResponse: (result?:import("./response").ResponseSession)=>void;
   decision?: import("@/domain/studio/decision/record").Session;
   decide: (record?:import("@/domain/studio/decision/record").Session)=>void;
   study?: Study; remember: (s?: Study, record?:import("@/domain/studio/release").StudyRecord) => void;

@@ -19,7 +19,12 @@ import type { IntegrationMethod, Problem, SystemGraph, TablePoint } from "./type
  * accepted in a model file or serialized across the application boundary. */
 export type Sampler = (time:number, index:number, observe:(inputs:StepInputs)=>StepOutputs) => StepInputs;
 
+/** External change of visible stocks at one grid boundary. The baseline
+ * state, hidden delay stores and controller history stay independent. */
+export type Impulse = { step: number; changes: Record<string, number> };
+
 export type SimulateOptions = {
+  impulse?: Impulse;
   sample?: Sampler;
   /** Optional sensor projection for an internal event controller. */
   sensors?: readonly string[];
@@ -172,19 +177,36 @@ function prepare(c: Compiled, opts: StepperOptions) {
     ids, indices, operations, connections, initial, delaySources, seed: opts.seed ?? c.graph.seed };
 }
 
-function delayOutput(d: Runtime["delays"][number], state: ArrayLike<number>, pipes: Pipes, t: number, initialInput: number): number {
+// Greatest timestamp at or before an observation. At a jump this index is
+// the right limit. Older history is sorted and can be long for transport lags.
+function latest(h: Pipes[number], at: number): number {
+  let low = 0, high = h.length;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (h[mid][0] <= at) low = mid + 1;
+    else high = mid;
+  }
+  return low - 1;
+}
+
+function delayOutput(d: Runtime["delays"][number], state: ArrayLike<number>, pipes: Pipes, t: number, initialInput: number, closing: boolean): number {
   if (d.order === "pipeline") {
     const at = t - d.time;
     const h = pipes[d.pipe] ?? [];
-    if (!h.length || at <= h[0][0]) return h.length ? h[0][1] : initialInput;
-    for (let i = h.length - 1; i > 0; i--) {
-      if (h[i - 1][0] <= at) {
-        const [t0, v0] = h[i - 1];
-        const [t1, v1] = h[i];
-        return at >= t1 ? v1 : v0 + ((v1 - v0) * (at - t0)) / (t1 - t0 || 1);
-      }
-    }
-    return h[h.length - 1][1];
+    if (!h.length) return initialInput;
+    const i = latest(h, at);
+    // At a discontinuity, RK4 closes the preceding interval on the left.
+    // The next observation reads the right. Check both neighbors because
+    // decimal subtraction can land on either side (0.5 - 0.4 < 0.1).
+    const eps = 8 * Number.EPSILON * Math.max(Math.abs(t), d.time, Math.abs(at));
+    if (i > 0 && h[i - 1][0] === h[i][0] && at - h[i][0] <= eps)
+      return h[closing ? i - 1 : i][1];
+    if (i + 2 < h.length && h[i + 1][0] === h[i + 2][0] && h[i + 1][0] - at <= eps)
+      return h[closing ? i + 1 : i + 2][1];
+    if (i < 0) return h[0][1];
+    if (i + 1 === h.length) return h[i][1];
+    const [t0, v0] = h[i], [t1, v1] = h[i + 1];
+    return v0 + ((v1 - v0) * (at - t0)) / (t1 - t0);
   }
   const last = state[d.offset + d.stages - 1];
   return d.kind === "material" ? last / (d.time / d.stages) : last;
@@ -196,13 +218,13 @@ const NONE: StepInputs = {};
 
 /** Per-stage numbers stay local to the step. Only observation and output
  * boundaries materialize a named record, which a caller can safely retain. */
-function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: number, step: number, dt: number, inputs: StepInputs, initialInputs: Record<string, number>): Evaluated {
+function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: number, step: number, dt: number, inputs: StepInputs, initialInputs: Record<string, number>, closing = false): Evaluated {
   const slots = rt.initial.slice();
   const given = inputs.values;
   const delayOut: Record<string, number> = {};
   for (let i = 0; i < rt.delays.length; i++) {
     const d = rt.delays[i];
-    slots[rt.ids.length + i] = delayOut[d.edgeId] = delayOutput(d, state, pipes, t, initialInputs[d.edgeId] ?? 0);
+    slots[rt.ids.length + i] = delayOut[d.edgeId] = delayOutput(d, state, pipes, t, initialInputs[d.edgeId] ?? 0, closing);
   }
   if (given) for (let i=0; i<rt.constants.size; i++) {
     const id=rt.ids[i];
@@ -313,20 +335,16 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
     return { values, delayed: ev.delayOut };
   };
 
-  function advance(state:StepState, inputs:StepInputs, dt:number) {
+  function advance(state:StepState, inputs:StepInputs, dt:number, jump = false) {
     const k = state.step;
     const t = start + k * dt;
     const ev = observeAt(state, inputs, dt);
     // The pipeline histories gain this step's input, and drop what no later look back can reach.
     let pipes = state.pipes;
-    if (k > 0 && pipelines.length) {
+    if ((k > 0 || jump) && pipelines.length) {
       pipes = state.pipes.map((h, j) => {
         const d = pipelines[j];
-        let from = 0;
-        for (let i = h.length - 1; i > 0; i--) if (h[i][0] <= t - d.time) {
-          from = i;
-          break;
-        }
+        const from = Math.max(0, latest(h, t - d.time));
         return [...h.slice(from), [t, ev.slots[rt.indices.get(d.from)!]] as const];
       });
     }
@@ -351,7 +369,7 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       const stage3 = evaluateAll(rt, s3, pipes, t + dt / 2, k, dt, inputs, noInitial);
       const k3 = derivative(rt, s3, stage3, inputs);
       const s4 = at(k3, dt);
-      const stage4 = evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial);
+      const stage4 = evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial, true);
       const k4 = derivative(rt, s4, stage4, inputs);
       if (transfer && ledger) for (const f of ledger) {
         const v1 = ev.delayOut[f.id] ?? ev.slots[f.slot];
@@ -388,7 +406,20 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       return net;
     }
   };
-  return { publicStep, advance, observeAt, indices:rt.indices };
+  function perturb(state: StepState, changes: Record<string, number>, previous: StepInputs): StepState {
+    const stocks = state.stocks.slice();
+    for (const [id, delta] of Object.entries(changes)) stocks[rt.stockIndex.get(id)!] += delta;
+    // Duplicate the timestamp, first the left limit and then (in advance)
+    // the right limit. A pipeline must not interpolate a future shock into
+    // the history before it arrives. At t0 the left limit is already there.
+    if (!pipelines.length || !state.step) return { ...state, stocks };
+    const t = start + state.step * dt0;
+    const before = observeAt(state, previous, dt0);
+    const pipes = state.pipes.map((h, j) =>
+      [...h, [t, before.slots[rt.indices.get(pipelines[j].from)!]] as const]);
+    return { ...state, stocks, pipes };
+  }
+  return { publicStep, advance, observeAt, perturb, indices:rt.indices };
 }
 
 export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): SimulationResult {
@@ -402,7 +433,15 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   const steps = Math.round((stop - start) / dt);
   if (steps > 20000 || steps < 1) return { ok: false, status: "refused", problems: [...problems, { code: "steps", severity: "error", message: "A run takes 1 to 20000 steps." }], ...empty };
 
-  const { publicStep:stepper, observeAt, advance, indices } = stepperOf(compiled, { ...opts, method, dt });
+  const jump = opts.impulse;
+  if (jump && (!Number.isInteger(jump.step) || jump.step < 0 || jump.step >= steps ||
+    !Object.keys(jump.changes).length || Object.entries(jump.changes).some(([id, n]) =>
+      !compiled.stocks.includes(id) || !Number.isFinite(n)))) {
+    return { ok: false, status: "refused", problems: [...problems, {
+      code: "impulse", severity: "error", message: "Choose finite changes to visible stocks at a step before the end."
+    }], ...empty };
+  }
+  const { publicStep:stepper, observeAt, advance, perturb, indices } = stepperOf(compiled, { ...opts, method, dt });
   const transfers: Record<string, number> | undefined = opts.account ? {} : undefined;
   const recorded = compiled.graph.nodes.filter((n) => n.kind !== "cloud" && n.kind !== "system").map((n) => n.id);
   const delayIds = compiled.delays.map((d) => d.edgeId);
@@ -435,14 +474,17 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   };
 
   let state = stepper.initial;
+  let prior = NONE;
   for (let k = 0; k <= steps; k++) {
     const t = start + k * dt;
+    if (jump?.step === k) state = perturb(state, jump.changes, prior);
     const inputs = opts.sample?.(t, k, (given) => observe(state,given)) ?? NONE;
+    prior = inputs;
     if (k === steps) {
       record(observeAt(state, inputs, dt), t, state);
       break;
     }
-    const { next, ev, transfer } = advance(state, inputs, dt);
+    const { next, ev, transfer } = advance(state, inputs, dt, jump?.step === k);
     record(ev, t, state);
     if (transfers && transfer) for (const [key, v] of Object.entries(transfer)) transfers[key] = (transfers[key] ?? 0) + v;
     if (next.stocks.some((v) => !Number.isFinite(v))) {

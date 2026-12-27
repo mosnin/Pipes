@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["transients", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -116,6 +116,14 @@ export const platform: Capability[] = [
     routes: [["Search designs", "/studio?view=architecture"], ["Pump alternatives", "/studio?example=pumping&view=architecture"]],
     sample: "/studio?example=pumping&view=architecture", next: ["studio", "reliability", "experiments", "study-history"],
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
+  },
+  {
+    group: "Evidence", id: "transients", title: "Shock response", guide: "transients",
+    description: "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
+    boundary: "Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested.",
+    routes: [["Shock response", "/studio?view=response"], ["Replenishment network", "/studio?example=supply&view=response"]],
+    sample: "/studio?example=supply&view=response", next: ["studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
+    tools: ["inspect_assembly", "simulate_assembly"], skills: ["measure-transients"]
   },
   {
     group: "Evidence", id: "decisions", title: "Measurement planning", guide: "decisions",

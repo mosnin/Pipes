@@ -70,6 +70,7 @@ export function Feedback() {
       detail={report?.feedback.truncated ? "Enumeration reached its limit. The loops shown are a subset." :
         "Loops touching " + scope.name + " · " + loops.filter((l) => l.hasDelay).length + " delayed"}>
       {toggleList(["All", "Balancing", "Reinforcing", "Delayed"], kind, mode, "Feedback filters")}
+      <Action onClick={()=>change("Response")}>Shock response</Action>
     </Head>
     <div className="st-two">
       <div>

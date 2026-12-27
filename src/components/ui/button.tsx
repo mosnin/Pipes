@@ -224,6 +224,7 @@ const surfaces = {
   studioDesignPoint: "arch-point focus-ring",
   studioDesignRow: "arch-row focus-ring",
   studioDesignScope: "arch-scope focus-ring",
+  studioResponseRow: "rp-strip focus-ring",
   studioFailureRow: "rf-line focus-ring",
   studioRoot: "st-root focus-ring",
   studioMode: "st-muted st-read-mode focus-ring",

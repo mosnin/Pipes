@@ -12,6 +12,7 @@ import { authorize } from "@/domain/cloud/catalog";
 import { invalid, parse } from "@/domain/cloud/plan";
 import { checkTransfer } from "@/domain/cloud/shared-text";
 import { createModelService } from "@/domain/dynamics/service";
+import { responseSummary } from "@/domain/studio/response/agent";
 import { inspect, inspectArgs, page, simulateSummary, windowArgs } from "@/domain/studio/agent";
 import { assemble, type Assembly } from "@/domain/studio/assemble";
 import { applySettings, extract, isolate, nest } from "@/domain/studio/composition";
@@ -141,10 +142,14 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
-  tool("simulate_assembly", "Simulate a nested system", "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log.", false,
+  tool("simulate_assembly", "Simulate a nested system", "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log. Pass response:{} for a shock test or response:{view:'plan'} to inspect scales.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
-      samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit },
-    async ({ source, patch, ...params }, tc) => simulateSummary(await revise(tc, await open(tc, source), patch), params)),
+      samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
+    async ({ source, patch, response, ...params }, tc) => {
+      const a = await revise(tc, await open(tc, source), patch);
+      return response ? responseSummary(a, {...params, response}) : simulateSummary(a, params);
+    }),
   tool("plan_measurements","Choose the next measurement","Find a common action or a test under a worst-case budget. Pass [test,value] readings. Omit spec for the cooling example. See plan-measurements.",false,
     { source,spec:z.record(z.string(),z.unknown()).optional(),study:z.string().max(64).optional(),
       readings:z.array(z.array(z.number()).length(2)).max(12).optional(),view:z.enum(planViews).default("next"),

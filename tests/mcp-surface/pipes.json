@@ -266,6 +266,11 @@
     },
     {
       "arguments": [],
+      "description": "Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations.",
+      "name": "measure-transients"
+    },
+    {
+      "arguments": [],
       "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
       "name": "model-a-system"
     },
@@ -2567,7 +2572,7 @@
       "name": "search_memory"
     },
     {
-      "description": "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log.",
+      "description": "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log. Pass response:{} for a shock test or response:{view:'plan'} to inspect scales.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2602,6 +2607,14 @@
           "path": {
             "maxLength": 2200,
             "type": "string"
+          },
+          "response": {
+            "additionalProperties": {},
+            "description": "Optional {view,spec,expected,sign,index}. See measure-transients.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "samples": {
             "maximum": 256,

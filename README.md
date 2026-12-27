@@ -1,6 +1,6 @@
 # Fabric1 (Pipes)
 
-[Public workflow lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
+[Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
 The release branch adds reusable system versions, supervised projects, worker
 leases, answer tests and observed outcomes to the existing workflow editor.
