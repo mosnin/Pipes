@@ -166,7 +166,7 @@ export async function recheck(workspace:string,source:Release,record:StudyRecord
     if (!equal(fresh.spec,previous.spec)) issues.push("expanded design");
     if (!equal(challengeInfo(fresh),record.challenge)) issues.push("challenge summary");
   }
-  for(const key of ["candidates","search","fit","resilience","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
+  for(const key of ["candidates","search","fit","resilience","reducedTiming","verification","comparison","largestDrift","selected","confirmed","safe","improved"] as const)
     if(!equal(fresh[key],previous[key])) issues.push(key);
   if(record.trials!==fresh.trials.length || record.candidates!==fresh.candidates.length ||
     record.selected!==fresh.selected || record.confirmed!==fresh.confirmed || record.safe!==fresh.safe || record.improved!==fresh.improved ||

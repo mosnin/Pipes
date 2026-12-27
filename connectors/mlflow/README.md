@@ -70,6 +70,20 @@ Use **Checks → Resilience → Run search → Export evidence → Study**. The 
 - In the included replenishment example, design 2 passed the original conditions but failed a new direction at 2.008×. Design 3 passed that pair, a fresh challenge and a reserved direction at both signs. A local MLflow 3.19.0 trace import produced 58 case traces and 464 spans across the nested scope tree. The other 60 runs informed the challenge search and are counted separately. Repeating the import reused the prior result.
 - A clear search describes the tested scenarios. It gives no bound on untested inputs, continuous time between samples or field performance. The export cannot verify the origin of the numbers or the behavior of undisclosed equations.
 
+## Reconstruct timing requirements
+
+Use `examples/transfers.json` for the selected design that kept its transfer coverage. Compare `examples/suppressed.json`, where the candidate passed each sampled rule but the controller exercised fewer conditions.
+
+```sh
+.venv/bin/python connectors/mlflow/import_evidence.py examples/transfers.json --traces
+.venv/bin/python connectors/mlflow/import_evidence.py examples/suppressed.json --traces
+```
+
+- Version seven adds a timing section around the underlying v1 through v6 study. The rule table lists owning scope, row count and implication count. The private name index stays with the operator.
+- In each case, read `timing0.passed`, `timing0.misses`, `timing0.activations` and `timing0.critical_tick`. A missed trigger can coexist with a passing disjunction. The verdict covers the full expression. Inactive requirements, open intervals and failed expressions do not qualify as passes.
+- The top-level `timing_reduced_conditions` counts fewer activations per rule and implication on the same phase, condition and clock. The second study has six such comparisons across two deadlines. Inspect the `timing.t0` evaluator span under the owning system. Traces represent the reported calculations, never connected devices.
+- The importer checks scope references, time indices, trigger totals, signed boundaries, rankings, pass counts and the coverage gate. A null margin means that side is unbounded. The string `"-0"` distinguishes strict failure at equality. Numerical summaries alone cannot verify signal provenance or reproduce individual samples. Use the exact saved release and its case in Fabric1 to reconstruct them.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

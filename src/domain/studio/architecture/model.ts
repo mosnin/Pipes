@@ -25,7 +25,7 @@ function requirements(a:Assembly) {
     s.definition.protocol ? [{path:s.path,control:s.definition.protocol}]:[]);
   const measures=a.goals.map(g=>({scope:g.scope,path:g.path,name:g.name,min:g.min,max:g.max,
     reading:g.reading,from:g.from,until:g.until,unit:unitOf(a,g.variable)}));
-  return {measures,protocols,pools:a.book.pools,basis:a.root.definition.faults?.basis,limit:a.root.definition.faults?.limit};
+  return {measures,protocols,...(a.timing ? {timing:a.timing.map(({path,contract})=>[path,contract])}:{}),pools:a.book.pools,basis:a.root.definition.faults?.basis,limit:a.root.definition.faults?.limit};
 }
 
 /** Compile all replacements at once. Rebuilding only changed ancestors

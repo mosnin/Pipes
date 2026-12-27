@@ -131,6 +131,24 @@ export type FailureModel=z.output<typeof faultSchema>;
 export type FailureEvent=z.output<typeof eventSchema>;
 export type FailureGate=z.output<typeof gateSchema>;
 
+// Programs are acyclic lists. A row can read only named earlier rows.
+// Times are durations on the model clock. Signal paths are definition local.
+const interval = { from: z.number().nonnegative(), to: z.number().nonnegative() };
+export const timingRow = z.discriminatedUnion("op", [
+  z.strictObject({ id:identifier, op:z.enum(["gte","lte"]), path:address, unit:z.string().max(80),
+    limit:z.number(), scale:z.number().positive() }),
+  z.strictObject({ id:identifier, op:z.enum(["not","rise"]), input:identifier }),
+  z.strictObject({ id:identifier, op:z.enum(["and","or","implies"]), left:identifier, right:identifier }),
+  z.strictObject({ id:identifier, op:z.enum(["always","eventually"]), input:identifier, ...interval }),
+  z.strictObject({ id:identifier, op:z.literal("until"), left:identifier, right:identifier, ...interval })
+]);
+export const contractSchema = z.strictObject({
+  id:identifier, name, timeUnit:z.string().regex(/^[a-z][a-z_]{0,31}$/),
+  rows:z.array(timingRow).min(1).max(40)
+});
+export type TimingRow = z.output<typeof timingRow>;
+export type TimingContract = z.output<typeof contractSchema>;
+
 const definitionSchema = z.strictObject({
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),
@@ -138,6 +156,7 @@ const definitionSchema = z.strictObject({
   measures: z.array(measureSchema).max(128).default([]),
   reservations: z.array(reservation).max(16).optional(),
   protocol: protocolSchema.optional(),
+  contracts: z.array(contractSchema).max(32).optional(),
   faults:faultSchema.optional(),
   order: z.array(identifier).max(LIMITS.nodes).optional(),
   annotations: z.array(z.discriminatedUnion("kind", [

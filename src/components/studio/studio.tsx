@@ -29,8 +29,8 @@ import "./studio.css";
 
 const subscribe = () => () => undefined;
 const browser = () => true, server = () => false;
-function run(a: Assembly) {
-  try { return { report: analyze(a), error: "" }; }
+function run(a: Assembly, exercise?:string) {
+  try { return { report: analyze(a,{},exercise || undefined), error: "" }; }
   catch (e) { return { error: message(e), report: undefined }; }
 }
 function defaultPlot(a: Assembly, path: string, selected: string) {
@@ -71,7 +71,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? (record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => record ? (record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement", "Timing"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [placement, keepPlacement] = useState<StudioState["placement"]>();
   const [response,reportResponse]=useState<StudioState["response"]>();
   const [decision,decide]=useState<StudioState["decision"]>();
@@ -82,7 +82,9 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     setStudy(next);
     setRecord(receipt);
   }
-  const [exercise,rehearse] = useState(record?.study.spec.exercise ?? params.get("exercise") ?? "");
+  const [timingPath,focusTiming] = useState(params.get("contract") ?? "");
+  const [exercise,rehearse] = useState(record ? record.study.spec.exercise ?? "" :
+    params.get("exercise") ?? (params.get("example")==="transfers" ? "recurring" : ""));
   const [where, visit] = useState(params.get("scope") ?? "");
   const [item, pick] = useState<Selection>({ path: where });
   const [tab, choose] = useState<"overview" | "outline" | "properties">("overview");
@@ -95,7 +97,9 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const [libraryMode, openLibrary] = useState<"open" | "insert">("open");
   const lib = useLibrary(session);
   const a = useMemo(() => assemble(current.book), [current.book]);
-  const { report, error } = useMemo(() => run(a), [a]);
+  const activeScenario = a.book.scenarios?.find((s) => s.id===exercise);
+  const timedExercise = a.timing?.length ? activeScenario?.id : undefined;
+  const { report, error } = useMemo(() => run(a,timedExercise), [a,timedExercise]);
   const scope = a.scopes.get(where) ?? a.root;
   const selected = a.variables.has(item.path) || a.scopes.has(item.path) ? item : { path: scope.path };
   const step = Math.min(cursor, (report?.run.times.length ?? 1) - 1);
@@ -145,12 +149,12 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     if (!source.length) return;
     (next ? undo : redo)((items) => [...items, current]);
     (next ? redo : undo)(source.slice(0, -1));
-    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Calibration" || mode === "Resilience" || mode === "Decisions" || mode === "Response" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
+    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Calibration" || mode === "Resilience" || mode === "Decisions" || mode === "Response" || mode === "Timing" || mode === "Placement" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
   }
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
     commit({ book: next, release });
-    enter("", "Map"); notify(""); pin(undefined); rehearse("");
+    enter("", "Map"); notify(""); pin(undefined); focusTiming(""); rehearse("");
   };
   const update: StudioState["update"] = (fn, note = "Updated system", view, path) => {
     try {
@@ -176,11 +180,11 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const library = () => { openLibrary("insert"); change("Library"); };
   const model: StudioState = {
     a, scope, selected, report, error, step, time, active, enter, select, edit, choose, plot, dirty,
-    exercise:a.book.scenarios?.some((s) => s.id===exercise) ? exercise : "", rehearse,
+    exercise:activeScenario?.id ?? "", rehearse, timingPath, focusTiming,
     session,record:recorded,study, remember,decision,decide,response,reportResponse,placement,keepPlacement, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Evidence", "Placement"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {
@@ -246,6 +250,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
       </div>
       <div className="st-foot"><span>{a.book.method.toUpperCase()} · {a.book.time.start}–{a.book.time.stop} {a.book.time.unit} · Δt {a.book.time.dt}</span>
         <span>{report ? report.run.times.length.toLocaleString("en-US") + " samples" : "Simulation unavailable"}</span>
+        {timedExercise && <span title={activeScenario?.name}>{timedExercise}</span>}
         <span className="grow" />
         <CloudLink href="/systems">Agent systems</CloudLink>
         <CloudLink href="/dashboard">Workflows</CloudLink>

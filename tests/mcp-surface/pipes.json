@@ -226,6 +226,11 @@
     },
     {
       "arguments": [],
+      "description": "Add time limits to nested systems, find the first response to a trigger, explain a missed deadline or reconstruct a timed experiment.",
+      "name": "check-timing"
+    },
+    {
+      "arguments": [],
       "description": "Pick where a run goes next when a step has more than one route, and use Pipes' suggestion well.",
       "name": "choose-a-route"
     },
@@ -1685,7 +1690,7 @@
       "name": "import_workflow"
     },
     {
-      "description": "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.",
+      "description": "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1752,6 +1757,7 @@
               "architecture",
               "book",
               "checks",
+              "contracts",
               "controls",
               "definition",
               "impact",
@@ -1776,7 +1782,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use resolution for a third step or replay to verify.",
+      "description": "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1831,12 +1837,20 @@
             "pattern": "^sx_[0-9a-f]{32}$",
             "type": "string"
           },
+          "timing": {
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "view": {
             "default": "cases",
             "enum": [
               "candidates",
               "cases",
               "challenges",
+              "coverage",
               "events",
               "fit",
               "frontier",
@@ -1845,7 +1859,8 @@
               "replay",
               "resolution",
               "screen",
-              "spec"
+              "spec",
+              "timing"
             ],
             "type": "string"
           }
@@ -2653,7 +2668,7 @@
       "name": "search_memory"
     },
     {
-      "description": "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log. Pass response:{} for a shock test or response:{view:'plan'} to inspect scales.",
+      "description": "Simulate a patch. Pick one path, exercise for events, timing:{} for deadlines or response:{} for shocks. See check-timing or measure-transients.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2728,6 +2743,14 @@
               }
             ],
             "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "timing": {
+            "additionalProperties": {},
+            "description": "{view,contract?,row?,through?,expected?}. See check-timing.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [

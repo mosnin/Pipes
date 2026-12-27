@@ -18,9 +18,17 @@ import { describe } from "@/domain/studio/projection";
 import { CheckTabs } from "./checks";
 import { Field, Head, Menu, useChoices } from "./controls";
 import { message, number, reading, Tool, useStudio } from "./context";
+import { TimingReplay } from "./timing-inspect";
+import { missedTiming } from "@/domain/studio/temporal/summary";
 import { Status } from "./inspector";
 
 function suggestion(a: Assembly): StudyInput {
+  const contact = "primary.cooling.pack.contact";
+  if (a.timing?.some(p=>p.path==="recovery") && a.controls.has(contact) && a.controls.has("primary.cooling.fan")
+      && a.book.scenarios?.some(s=>s.id==="recurring")) {
+    return { exercise:"recurring", paired:true, axes:[{path:contact,values:[a.controls.get(contact)===14 ? 11 : 14]}],
+      validation:[{"primary.cooling.fan":a.controls.get("primary.cooling.fan")===23 ? 24 : 23}] };
+  }
   if (a.controls.has("reverse") && a.controls.has("primary.motor.armature.r") &&
       a.controls.has("shaft.load") && a.book.scenarios?.some((s)=>s.id==="recurring")) {
     const condition=(load:number)=>({"primary.motor.armature.r":.53,"shaft.load":load});
@@ -239,6 +247,7 @@ function ResolutionCheck({data,index}:{data:Study;index:number}) {
     <p>{reading(result.steps[1],a.book.time.unit)} compared with {reading(result.steps[2],a.book.time.unit)} · {result.samples} samples.
        {result.fixedSampling===false && " The controller also samples more often."}
        {result.period!==undefined && " The controller still samples every "+reading(result.period,a.book.time.unit)+"."}</p>
+    {result.timing && <p>Third step · {result.timing.missed} of {result.timing.total} timing contracts unresolved.</p>}
     {first && <p>First difference in the original pair at event {first.index+1}. {stamp(first.from)} → {stamp(first.to)}.</p>}
     <div className="st-strip"><strong>{current.ok ? "Within tolerance at finer steps" : "Still unresolved at finer steps"}</strong><Status value={current.ok} /></div>
     {current.reading!==undefined && current.drift!==undefined && <div className="st-result">
@@ -294,7 +303,7 @@ function TrialRows({ data, active, open }: { data: Study; active: Trial; open: (
             <small>{Object.entries(controls(row)).map(([k, x]) => describe(a, k) + " " + number(x)).join(" · ") || "Nominal"}</small></span>
           <span>{number(row.observations[Number(metric)], true)}</span>
           <span>{row.passed}/{row.tested}</span>
-          <span>{row.error ? "Error" : row.unsafe + row.budgets + row.missing + row.breaches.length +
+          <span>{row.error ? "Error" : row.unsafe + row.budgets + row.missing + row.breaches.length + missedTiming(row) +
             (row.events?.misses.length ?? 0) + (row.events?.violations ?? 0) +
             (row.pair?.reasons.filter(x=>x!=="criteria").length ?? 0)}</span>
           <Status value={row.pair?.ok ?? row.complete} />
@@ -323,6 +332,14 @@ function Results({ data }: { data: Study }) {
   return <div>
     <div className="st-block st-list">
       <div className="st-strip"><h3>{verdict}</h3><Action onClick={() => change("Evidence")}>Export evidence</Action></div>
+      {!!data.reducedTiming?.length && <details open>
+        <summary>Confirmation withheld · fewer activations</summary>
+        <p>The selected design exercised a condition less often than the baseline. Check both signals and replay the missing cases.</p>
+        {data.reducedTiming.slice(0,8).map((v,i)=><div className="st-result" key={i}><div>
+          {a.timing?.[v.contract].path} · {a.timing?.[v.contract].contract.rows.filter(r=>r.op==="implies")[v.condition]?.id}
+          <small>{v.phase} · case {v.scenario+1}</small></div><strong>{v.before} → {v.after}</strong></div>)}
+        {data.reducedTiming.length > 8 && <p>First eight shown. Export evidence for all conditions.</p>}
+      </details>}
       {data.fit && <Action onClick={()=>change("Calibration")}>Inspect signal fit</Action>}
       {data.search && <Action onClick={()=>change("Architecture")}>Inspect architectures</Action>}
       <p>{candidateLabel(a, data.candidates[data.selected])} ranked first on design cases. {data.spec.validation.length ?
@@ -345,6 +362,12 @@ function Results({ data }: { data: Study }) {
         {row.breaches.map((k) => <p key={k}>{metricName(data,a,k)} outside target · {reading(row.observations[k], report?.readings[k]?.unit)}</p>)}
         {row.reserves.map((r, i) => <p key={i}>{a.book.pools?.[i]?.name} · {r.peak} / {r.limit} {a.book.pools?.[i]?.unit}</p>)}
         {row.negatives.map((path) => <p key={path}>{path} went below zero.</p>)}
+        {row.timing && <details open><summary>Timing · {row.timing.length-missedTiming(row)} of {row.timing.length} passed</summary>
+          {row.timing.map(([state,tick,count,failed,,,inactive],k)=><div key={k} className="st-result" data-issue={state!=="pass"}>
+            <div>{a.timing?.[k]?.path}<small>{count} activations · {failed} missed · {inactive} inactive
+              {tick!==null && " · critical tick "+tick}</small></div><strong>{state}</strong></div>)}
+        </details>}
+        {row.timing && <TimingReplay key={data.trials.indexOf(row)} study={data} index={data.trials.indexOf(row)}/>}
         {row.events && <details><summary>{row.events.fired} events · {row.events.blocked} blocked · {row.events.misses.length} unmet expectations · {row.events.violations} safety violations</summary>
           {row.events.steps.map(([id,outcome,time],i) => <div className="st-result" key={i}>
             <div>{a.book.scenarios?.find((s) => s.id===data.spec.exercise)?.commands[id]?.event ?? id}
@@ -404,6 +427,14 @@ export function Experiment() {
         <p>When comparing every candidate at both steps, prefer the fewest failed pairs. Then use the same ranking across both steps.</p>
         <p>First avoid simulation errors, then minimize the worst and total number of violations. Break ties by the size of the shortfalls, then by the chosen objective. Prefer smaller relative changes on a tie. Confirmation needs held-out cases without regressions and a half-step replay within the drift limit.</p>
         <p>Confirmation requires a change, defined targets, complete resource declarations and at least one held-out condition. With a scenario, the controller must pass all state checks and replay the same events within the timing tolerance. Each selected run must pass, including any half-step checks. The held-out comparison must be at least as good as the original.</p>
+        {!!a.timing?.length && <>
+          <h3>Timing requirements</h3>
+          <p>Every selected case must pass. A missed deadline, an open window or an inactive condition blocks confirmation.
+            Each sampled condition must fire at least as often as it did for the same baseline case and step.</p>
+          {a.timing.map(p=><div key={p.path} className="st-result">
+            <div>{p.contract.name}<small>{p.path}</small></div><span>{p.horizon} ticks</span>
+          </div>)}
+        </>}
         <h3>Baseline · {a.root.name}</h3>
         {a.goals.filter((m) => m.min !== undefined || m.max !== undefined).map((m, i) => <div key={i} className="st-result"><div>{m.name}<small>{m.variable}</small></div>
           <span>{m.min !== undefined && "≥ " + number(m.min)} {m.max !== undefined && "≤ " + number(m.max)}</span></div>)}

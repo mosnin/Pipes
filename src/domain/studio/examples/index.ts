@@ -1,3 +1,4 @@
+import { transferTiming } from "./transfers";
 import type { Book } from "../format";
 import { assemble } from "../assemble";
 import { extract } from "../composition";
@@ -20,6 +21,7 @@ export const EXAMPLES = [
   { id: "water", label: "Water distribution", domain: "Engineering", build: waterNetwork },
   { id: "research", label: "Research program", domain: "Research", build: researchProgram },
   { id: "regulated", label:"Current-limited drivetrain", domain:"Control", build:regulatedDrive },
+  { id: "transfers", label:"Drive transfer timing", domain:"Timing", build:transferTiming },
   { id: "standby", label:"Standby drivetrain", domain:"Resilience", build:standbyDrive },
   { id: "support", label: "Customer support", domain: "Operations", build: () => extract(assemble(serviceCompany()), "support") },
   { id: "sales", label: "Sales pipeline", domain: "Sales", build: () => extract(assemble(serviceCompany()), "sales") },

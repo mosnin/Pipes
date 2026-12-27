@@ -130,6 +130,8 @@ export function Evidence() {
       <div className="st-block st-list"><h3>Private index</h3>
         <p>Match codes to paths in this revision. The separate index contains names.</p>
         <Action onClick={() => saveFile("fabric1-private-index.json", JSON.stringify(names, null, 2))}>Download index</Action>
+        {names.timing && <details><summary>Timing · {names.timing.length}</summary>
+          <dl className="st-proof">{names.timing.map((text,j)=><div key={j}><dt>{j}</dt><dd>{text}</dd></div>)}</dl></details>}
         {names.scenarios?.map(({scenario,commands},i) => <details key={scenario}><summary>Scenario {i} · {scenario}</summary>
           <dl className="st-proof">{commands.map((text,j)=><div key={j}><dt>{j}</dt><dd>{text}</dd></div>)}</dl></details>)}
         {(["systems", "variables", "pools", "links", "signals"] as const).map((label, i) => <details key={label}>

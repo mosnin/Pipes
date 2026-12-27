@@ -9,11 +9,12 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "States", "Behavior", "Checks", "Source"] as const;
-export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Calibration" | "Resilience" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Scenarios" | "Response" | "Placement";
+export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Calibration" | "Resilience" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Scenarios" | "Response" | "Placement" | "Timing";
 export type Selection = { path: string; wire?: string };
 export type Revision = { book: Book; release?: string; message?: string };
 export type StudioState = {
   a: Assembly; scope: Scope; mode: Mode; selected: Selection; report?: Report; error: string;
+  timingPath: string; focusTiming: (path: string) => void;
   exercise: string; rehearse:(id:string) => void;
   session?:import("./library").Session;
   record?:import("@/domain/studio/release").StudyRecord;

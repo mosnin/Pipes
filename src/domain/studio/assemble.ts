@@ -1,4 +1,5 @@
 import { validateFamily } from "./architecture/declarations";
+import { timingPrograms } from "./temporal/resolve";
 import { validateScenarios } from "./scenario";
 import { compileFailures, type Network as FailureNetwork } from "./failure/network";
 import { compileProtocol, type Network } from "./protocol";
@@ -15,6 +16,7 @@ export type Scope = {
 };
 export type Goal = Measure & { scope: string; variable: string };
 export type Assembly = {
+  timing?: ReturnType<typeof timingPrograms>;
   faults?: FailureNetwork; network?: Network; book: Book; root: Scope; scopes: Map<string, Scope>; variables: Map<string, Variable>;
   controls: Map<string, number>; wires: Wire[]; goals: Goal[]; work: number;
 };
@@ -221,8 +223,13 @@ export function assemble(input: unknown): Assembly {
   const work = (Math.round(steps) + 1) * (variables.size + wires.length + goals.length + 1);
   const network = compileProtocol(root, scopes);
   const faults=compileFailures({scopes});
-  const result = { book, root, scopes, variables, controls, wires, goals, work, network, ...(faults ? {faults} : {}) };
+  const result: Assembly = { book, root, scopes, variables, controls, wires, goals, work, network, ...(faults ? {faults} : {}) };
   validateScenarios(result);
+  const programs = timingPrograms(result);
+  if (programs.length) {
+    result.timing = programs;
+    result.work += (Math.round(steps)+1) * programs.reduce((sum,p) => sum+p.contract.rows.length,0);
+  }
   if(book.family) validateFamily(result,book.family,assemble);
   return result;
 }

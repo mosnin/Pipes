@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["transients", "placement", "resilience", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["timing", "transients", "placement", "resilience", "states", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -124,6 +124,14 @@ export const platform: Capability[] = [
     routes: [["Shock response", "/studio?view=response"], ["Replenishment network", "/studio?example=supply&view=response"]],
     sample: "/studio?example=supply&view=response", next: ["placement", "resilience", "studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["measure-transients"]
+  },
+  {
+    group: "Evidence", id: "timing", title: "Timing contracts", guide: "timing",
+    description: "Check limits, deadlines and interlocks in every nested instance. Inspect a partial recording, replay the deciding sample and catch designs that suppress their triggers.",
+    boundary: "Bounded, uniformly sampled signals. No inference between samples or safety certification. An unobserved trigger cannot confirm a response.",
+    routes: [["Timing contracts", "/studio?view=timing"], ["Recurring drive transfers", "/studio?example=transfers&view=timing"]],
+    sample: "/studio?example=transfers&view=timing", next: ["studio", "scenarios", "transients", "experiments", "study-history", "calibration"],
+    tools: ["inspect_assembly", "simulate_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["check-timing"]
   },
   {
     group: "Evidence", id: "placement", title: "Channel placement", guide: "placement",

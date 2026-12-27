@@ -8,6 +8,8 @@
 
 [Activation review](../loops.md#check-what-changed-after-adoption) links a person’s decision to the first affected run. It compares the first admissions on the new pin with the final ones on the preceding activation, including [changes in trigger mix](review/delivery.json).
 
+[Timing contracts](timing.md) trace a missed deadline to a specific instance, window and sample. [Open the drive transfer example](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=timing) to compare recorded traces and selected designs on two clocks.
+
 [Channel placement](placement.md) tests which measurements distinguish the internal states of a nested model. [Open the twin tanks](https://docs.admetos.si/pipes/lab#/studio?example=tanks&view=placement), replay a hidden change and ask a team to review the installation budget, local rank and outage cases.
 
 [Resilience search](resilience.md) challenges the leading design, ranks every candidate against new failures and finds a minimum regression test. [Compare five designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience).
@@ -107,6 +109,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Evidence | [Shock response](https://docs.admetos.si/pipes/transients) | `/studio?view=response` | Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested. |
+| Evidence | [Timing contracts](https://docs.admetos.si/pipes/timing) | `/studio?view=timing` | Bounded, uniformly sampled signals. No inference between samples or safety certification. An unobserved trigger cannot confirm a response. |
 | Evidence | [Channel placement](https://docs.admetos.si/pipes/placement) | `/studio?view=placement` | Up to 48 continuous states. An integer certificate covers the graph assignment. Physical detection, control authority and safe operation require independent review. |
 | Evidence | [Resilience search](https://docs.admetos.si/pipes/resilience) | `/studio?view=resilience` | Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation. |
 | Evidence | [Measurement planning](https://docs.admetos.si/pipes/decisions) | `/studio?view=decisions` | Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized. |
@@ -160,13 +163,13 @@ Request `/api/mcp?profile=worker` or `?profile=designer`, `?profile=studio` or `
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 53,309 | 12,637 | 12,395 |
+| All 68 tools | 53,557 | 12,697 | 12,450 |
 | Worker | 5,330 | 1,277 | 1,241 |
 | Designer | 15,875 | 3,880 | 3,787 |
-| Studio | 9,311 | 2,282 | 2,221 |
+| Studio | 9,559 | 2,342 | 2,276 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 81.9% and worker discovery saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. Studio discovery saved 81.6% and worker discovery saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
@@ -180,6 +183,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Fleet capacity](capacity.md) estimates role limits, reservation prices and delays for concurrent projects. An independent scheduler checks 2,048 cases.
 - [Measurement projects](measurement-projects.md) matched independent thermal predictions on [4,096 synthetic projects](review/measurement-projects.json) across nested systems. A separate [private Worker check](review/observation-worker.json) used local R2.
 - [Measurement planning](decisions.md) matched exhaustive costs across [2,048 tables](review/decisions.json) and Information Pro across 1,719 action intersections. The adaptive rack plan costs three credits in the worst case. Its cheapest fixed panel costs five.
+- [Timing contracts](timing.md) cover 1,137,216 window comparisons, 145,248 bounds, 24 replayed cases and eight Lean results for the ordered kernel.
 - [Channel placement](placement.md) checks topology and cost on 650 graphs, compares 5,610 ranks by integer elimination and verifies 1,050 eigenvector cover problems with Structures Pro. Lean checked nine integer assignments and rejected two altered certificates in the [study](review/placement.json).
 - [Model calibration](calibration.md) recovered all nine parameter pairs at four noise levels and rejected all 36 shifted reserved runs in the [synthetic rack tests](review/calibration.json).
 - [Architecture search](architectures.md) selects compatible components at nested positions. A separate tank balance and a direct probability calculation checked 2,048 volumes and all 512 pass decisions in the [water network study](review/architectures.json).

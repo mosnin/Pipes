@@ -5,11 +5,13 @@ import { formatUnit, multiply, parseUnit } from "@/domain/dynamics/units";
 import { control, type Assembly, type Goal } from "./assemble";
 import { BOUNDS, fail, within } from "./format";
 import { controller, scenario, type CoupledRun } from "./scenario";
+import { inComponent, verifyTime, type TimingSummary } from "./temporal/summary";
 import { capacity, type Demand } from "./capacity";
 
 export type Settings = Record<string, number>;
 export type Reading = Goal & { value: number; at?: number; unit: string; pass?: boolean };
 export type Result = {
+  timing?: TimingSummary[];
   events?: CoupledRun; demands: Demand[]; run: SimulationResult; readings: Reading[]; passed: number; tested: number;
   negatives: { path: string; value: number; time: number }[];
 };
@@ -85,7 +87,10 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   }
   const readings = a.goals.map((m) => measure(a, run, m));
   const tested = readings.filter((r) => r.pass !== undefined);
-  return { ...(active ? { events:active.finish() } : {}), demands, run, negatives, readings, passed: tested.filter((r) => r.pass).length, tested: tested.length };
+  const timing = verifyTime(a.timing,run);
+  return { ...(active ? { events:active.finish() } : {}), demands, run, negatives, readings, ...(timing.length ? { timing } : {}),
+    passed: tested.filter((r) => r.pass).length + timing.filter((s)=>s.status==="pass").length,
+    tested: tested.length + timing.length };
 }
 
 export function analyze(a: Assembly, overrides: Settings = {}, exercise?:string): Report {
@@ -101,5 +106,6 @@ export function health(result: Result, path = "") {
   const tests = result.readings.filter((r) => r.pass !== undefined && within(r.variable, path));
   const misses = tests.filter((r) => !r.pass);
   const negatives = result.negatives.filter((r) => within(r.path, path));
-  return { tests, misses, negatives, ok: misses.length === 0 && negatives.length === 0 };
+  const timing = inComponent(result.timing,path);
+  return { tests, misses, negatives, timing, ok: misses.length === 0 && negatives.length === 0 && timing.every((s)=>s.status==="pass") };
 }

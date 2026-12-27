@@ -139,7 +139,19 @@ class Resilience(Record):
     status: Literal["fixed", "clear", "review", "exhausted", "repeated", "infeasible"]
 
 
+Bound = Scalar | Literal["-0"] | None
+ActivationCount = Annotated[int, Field(ge=0, le=4_000_000)]
+TimingRecord = tuple[Literal["pass", "fail", "open", "untested"], Ordinal | None, ActivationCount,
+                     ActivationCount, Bound, Bound, Ordinal, Annotated[list[Ordinal], Field(max_length=39)]]
+
+
+class Timing(Record):
+    base: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6"]
+    rules: list[tuple[Ordinal, Ordinal, Ordinal]] = Field(min_length=1, max_length=128)
+
+
 class Case(Record):
+    timing: list[TimingRecord] | None = Field(default=None, min_length=1, max_length=128)
     stress: Stress | None = None
     predicted: list[Scalar] | None = Field(default=None, min_length=1, max_length=2048)
     events: EventLog | None = None
@@ -209,7 +221,8 @@ class Packet(Record):
     resilience: Resilience | None = None
     calibration: Calibration | None = None
     architecture: Architecture | None = None
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6"]
+    timing: Timing | None = None
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v7"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -366,6 +379,10 @@ def rank(data, rows):
             if peak > cap:
                 n += 1
                 penalty += (peak - cap) / (cap or 1)
+        for state, _, _, _, _, high, _, _ in case.timing or ():
+            if state != "pass":
+                n += 1
+                penalty += min(1e12, abs(float(high))) if state == "fail" else 1
         if data.calibration:
             peak = measurement_fit(data.calibration, case)["peak_residual"]
             if peak > 1:
@@ -709,18 +726,83 @@ def validate_comparison(data, design, reserved, base, refined):
                     for pair, c in refined.items() if c.model == data.selected))
 
 
+def timing_status(row):
+    state, _, _, _, low, high, inactive, _ = row
+    # Signed zero encodes whether an inclusive boundary was negated. JSON
+    # numbers lose this information, so failed zero has a separate spelling.
+    def order(x, fallback):
+        return (fallback, 0) if x is None else (float(x), -1 if x == "-0" else 0)
+    lower, upper = order(low, -math.inf), order(high, math.inf)
+    require(lower <= upper)
+    status = "fail" if upper < (0, 0) else "open" if lower < (0, 0) else "untested" if inactive else "pass"
+    require(state == status)
+    return status
+
+
+def verify_timing(data):
+    timing = data.timing
+    require(bool(timing) == (data.format == "fabric1.evidence.v7"))
+    if timing:
+        require(sum(n for _, n, _ in timing.rules) <= 1600)
+        require(all(scope < len(data.models[0].scopes) and 0 <= k < n <= 40 for scope, n, k in timing.rules))
+    for c in data.cases:
+        require((c.timing is not None) == bool(timing and not c.error))
+        if c.timing is None:
+            continue
+        require(len(c.timing) == len(timing.rules) and c.model < len(data.models))
+        indices = {scope[4] for scope in data.models[c.model].scopes}
+        require(all(scope in indices for scope, _, _ in timing.rules))
+        for (_, _, length), row in zip(timing.rules, c.timing, strict=True):
+            _, tick, total, failures, _, _, inactive, counts = row
+            require(len(counts) == length and all(n <= c.samples for n in counts))
+            require(failures <= total == sum(counts) and inactive == counts.count(0))
+            require(tick is None or tick < c.samples)
+            timing_status(row)
+    if timing and data.confirmed:
+        require(not lost_conditions(data))
+
+
+def lost_conditions(data):
+    references = {(c.phase, c.condition): c.timing for c in data.cases if c.model == 0}
+    dropped = 0
+    for case in data.cases:
+        old = references.get((case.phase, case.condition))
+        if case.model == data.selected and case.timing and old:
+            for x, y in zip(old, case.timing, strict=True):
+                dropped += sum(a > b for a, b in zip(x[7], y[7], strict=True))
+    return dropped
+
+
+def timing_metrics(case):
+    if not case.timing:
+        return {}
+    result = {"timing_passed": sum(r[0] == "pass" for r in case.timing),
+              "timing_activations": sum(r[2] for r in case.timing),
+              "timing_failures": sum(r[3] for r in case.timing),
+              "timing_inactive": sum(r[6] for r in case.timing)}
+    for i, (state, tick, total, missed, low, high, inactive, counts) in enumerate(case.timing):
+        readings = {"passed": state == "pass", "failed": state == "fail", "open": state == "open",
+                    "untested": state == "untested", "critical_tick": tick, "activations": total,
+                    "misses": missed, "inactive": inactive, "low": low, "high": high,
+                    **{f"condition{j}": n for j, n in enumerate(counts)}}
+        result.update({f"timing{i}.{name}": float(v) for name, v in readings.items() if v is not None})
+    return result
+
+
 def load(path):
     with path.open("rb") as src:
         raw = src.read(2_000_001)
     require(len(raw) <= 2_000_000)
     data = Packet.model_validate_json(raw)
-    require((data.paired is not None) == (data.format in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6")))
-    require((data.architecture is not None) == (data.format == "fabric1.evidence.v4"))
-    require((data.calibration is not None) == (data.format == "fabric1.evidence.v5"))
-    require((data.resilience is not None) == (data.format == "fabric1.evidence.v6"))
+    verify_timing(data)
+    edition = data.timing.base if data.timing else data.format
+    require((data.paired is not None) == (edition in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6")))
+    require((data.architecture is not None) == (edition == "fabric1.evidence.v4"))
+    require((data.calibration is not None) == (edition == "fabric1.evidence.v5"))
+    require((data.resilience is not None) == (edition == "fabric1.evidence.v6"))
     require(all(bool(c.stress) == bool(data.resilience and not c.error) for c in data.cases))
     if not data.paired:
-        require((data.protocol is not None) == (data.format == "fabric1.evidence.v2"))
+        require((data.protocol is not None) == (edition == "fabric1.evidence.v2"))
     require(data.selected < len(data.models) and data.models[0].scopes)
     require(data.largestDrift is None or 0 <= data.largestDrift <= 2)
     if data.protocol:
@@ -818,7 +900,8 @@ def load(path):
             require(missed == c.events.misses)
             event_failure = bool(missed or c.events.violations)
         missed = measurement_fit(data.calibration, c).get("outside_tolerance", 0)
-        require(c.ok == (not (failed or missed or c.negativeStocks or exceeds or c.incomplete or event_failure)))
+        timing_failure = any(r[0] != "pass" for r in c.timing or ())
+        require(c.ok == (not (failed or missed or c.negativeStocks or exceeds or c.incomplete or event_failure or timing_failure)))
     if data.protocol and data.protocol.verification:
         selected = [c for c in data.cases if c.model == data.selected]
         base = {c.condition: c for c in selected if c.phase != "finer"}
@@ -967,6 +1050,15 @@ def trace_case(mlflow, data, case, job):
                 visit(child)
             part.set_outputs({f"m{k}": case.values[k] for k in metrics[index] if k < len(case.values)})
             part.set_attribute("fabric1.breaches", sum(k in failed for k in metrics[index]))
+            if data.timing and case.timing:
+                for k, (scope, length, triggers) in enumerate(data.timing.rules):
+                    if scope != index:
+                        continue
+                    state, tick, total, missed, _, _, inactive, _ = case.timing[k]
+                    with mlflow.start_span(f"timing.t{k}", span_type="EVALUATOR") as check:
+                        check.set_inputs({"rows": length, "conditions": triggers})
+                        check.set_outputs({"state": state, "critical_tick": tick, "activations": total,
+                                           "missed": missed, "inactive": inactive})
 
     failed = set(case.breaches)
     with mlflow.start_span("fabric1.simulation_summary", span_type="CHAIN", run_id=job) as root:
@@ -982,9 +1074,9 @@ def trace_case(mlflow, data, case, job):
         root.set_outputs({"meets_checks": case.ok, "simulation_error": case.error})
         mlflow.update_current_trace(tags={"fabric1.phase": case.phase, "fabric1.kind": "reconstructed"})
     saved = mlflow.get_trace(trace)
-    require(saved and len(saved.data.spans) == len(model.scopes) + 1)
+    require(saved and len(saved.data.spans) == len(model.scopes) + 1 + len(case.timing or ()))
     require(all(saved.info.trace_metadata.get(k) == "fabric1" for k in redact))
-    if case.events or case.capacity or case.error or any(k.min is not None or k.max is not None for k in data.checks):
+    if case.timing or case.events or case.capacity or case.error or any(k.min is not None or k.max is not None for k in data.checks):
         mlflow.log_feedback(trace_id=trace, name="fabric1_checks", value=case.ok,
                             source=AssessmentSource(source_type="CODE", source_id=data.format))
     return trace
@@ -1009,6 +1101,13 @@ def push(mlflow, data, digest, experiment_name, traces):
     tested = sum(k.min is not None or k.max is not None for k in data.checks)
     with run(client, experiment, "System study " + digest[:8], None, tags) as root:
         totals = {"models": len(data.models), "cases": len(data.cases), "checked_metrics": tested}
+        if data.timing:
+            rows = [r for c in data.cases for r in c.timing or ()]
+            totals.update({"timing_contracts": len(data.timing.rules), "timing_verdicts": len(rows),
+                           "timing_passed": sum(r[0] == "pass" for r in rows),
+                           "timing_reduced_conditions": lost_conditions(data),
+                           "timing_activations": sum(r[2] for r in rows),
+                           "timing_failures": sum(r[3] for r in rows)})
         if data.calibration:
             fit = data.calibration
             validation = {c.condition for c in data.cases if c.phase == "validation"}
@@ -1091,6 +1190,7 @@ def push(mlflow, data, digest, experiment_name, traces):
                             **(pairs.get((number, case.condition), {}) if case.phase == "finer" else {}),
                             **measurement_fit(data.calibration, case),
                             **channel_metrics(data.calibration, case),
+                            **timing_metrics(case),
                             "satisfied": case.ok, "simulation_error": case.error,
                             "breaches": len(case.breaches), "negative_stocks": case.negativeStocks,
                             "incomplete_pools": case.incomplete, "samples": case.samples,

@@ -4,6 +4,7 @@ import { evaluate } from "./evaluate";
 import { fail } from "./format";
 import { matchTrace } from "./calibration/observations";
 import { riskReading } from "./architecture/analysis";
+import { missedTiming } from "./temporal/summary";
 import { compareSteps } from "./pairs";
 import { materialize, trial, type Study, type Trial } from "./study";
 
@@ -60,6 +61,8 @@ export function diagnose(a: Assembly, data: Study, caseIndex:number) {
     ...(data.spec.exercise ? {fixedSampling:period!==undefined, ...(period!==undefined ? {period} : {})} : {}),
     original:describe(base,fine), refined:describe(fine,extra), breaches:extra.breaches.slice(0,8),
     totalBreaches:extra.breaches.length, negativeStocks:extra.unsafe, overBudget:extra.budgets,
+    ...(extra.timing ? { timing:{missed:missedTiming(extra),total:extra.timing.length,
+      verdicts:extra.timing.map(([state])=>state)} } : {}),
     eventMisses:extra.events?.misses.length ?? 0, violations:extra.events?.violations ?? 0,
     recordedConfirmation:data.confirmed
   };

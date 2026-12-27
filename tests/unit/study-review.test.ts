@@ -149,3 +149,19 @@ it("checks measurement provenance and whether the data distinguish the parameter
   expect(again.reviewing).toMatchObject({action:"replicate",coverage:{traces:{reused:1,seenInDesign:1}}});
   expect((await library.version(ctx,review.id)).reviewing?.action).toBe("review");
 },38000);
+
+it("separates trigger coverage from timing reconstruction before a shared signoff",async()=>{
+  const {studio,library}=setup();
+  const source=await studio.save(ctx,example("transfers"));
+  const receipt=await studio.run(ctx,source.id,{exercise:"recurring",paired:true,
+    axes:[{path:"primary.cooling.pack.contact",values:[13]}],validation:[{"primary.cooling.fan":23}]});
+  expect(receipt).toMatchObject({confirmed:false,selected:1,safe:true});
+  const draft=await library.commission(writer,receipt.id);
+  expect(draft.reviewing?.issues).toContain("triggers");
+  expect(draft.reviewing?.action).toBe("investigate");
+  const checks=draft.plan.tasks.filter(t=>["timing","triggers"].includes(t.id));
+  expect(checks).toHaveLength(2);
+  expect(checks.every(t=>t.effect==="read" && !t.needs.length)).toBe(true);
+  expect(draft.plan.tasks.at(-2)?.needs).toEqual(expect.arrayContaining(["timing","triggers"]));
+  expect(draft.plan.tasks.at(-1)?.kind).toBe("approval");
+},30000);

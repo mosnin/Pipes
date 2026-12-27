@@ -7,6 +7,7 @@ import type { Stress } from "./resilience/run";
 import { warnings } from "./response/run";
 import type { Result } from "./evaluate";
 
+export const TIMING_EVIDENCE = "fabric1.evidence.v7";
 export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
 export const PAIRED_EVIDENCE = "fabric1.evidence.v3";
@@ -20,6 +21,7 @@ export function legend(a: Assembly) {
   return {
     signals:[...a.variables.keys()], systems: [...a.scopes.keys()], variables: [...a.controls.keys()], links: a.wires.map((w) => w.id),
     scenarios: a.book.scenarios?.map((s) => ({scenario:s.id,commands:s.commands.map((c) => c.event)})),
+    ...(a.timing ? { timing:a.timing.map((p)=>p.path+" · "+p.contract.name) } : {}),
     criteria: a.goals.map((g) => g.variable + " · " + g.name), pools: a.book.pools?.map((p) => p.name) ?? []
   };
 }
@@ -123,17 +125,22 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     model: r.candidate, phase: r.phase,
     condition: r.scenario + (r.phase === "validation" ? study?.spec.design.length ?? 0 : 0),
     ok: r.complete, error: !!r.error, negativeStocks: r.unsafe, samples: r.samples,
+    ...(r.timing ? { timing:r.timing } : {}),
     ...(r.fit?{predicted:r.fit.predicted}:{}),
     ...(r.stress?{stress:stressReport(r.stress)}:{}),
     values: r.observations, breaches: r.breaches, incomplete: r.missing,
     ...(r.events ? { events:{ steps:r.events.steps,misses:r.events.misses,violations:r.events.violations } } : {}),
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
+  const base = resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE;
   const packet = {
+    ...(a.timing ? { timing: {base, rules:a.timing.map(({scope,contract})=>[
+      names.systems.indexOf(scope),contract.rows.length,contract.rows.filter((x)=>x.op==="implies").length
+    ])} } : {}),
     ...(architecture?{architecture}:{}),
     ...(calibration?{calibration}:{}),
     ...(resilience?{resilience}:{}),
-    format: resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
+    format: a.timing ? TIMING_EVIDENCE : base, source: "simulation", method: a.book.method, dt: study ? a.book.time.dt : report.run.dt, seed: a.book.seed,
     kernel: a.book.pools?.length ? kernel.wasm : null,
     ...(a.book.sampledForcing ? {sampledForcing:true} : {}),
     selected: study?.selected ?? 0, confirmed: study?.confirmed ?? false, largestDrift: study?.largestDrift ?? null,

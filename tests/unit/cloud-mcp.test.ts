@@ -1106,3 +1106,46 @@ it("reproduces a placement by system ID, tests the blind direction and isolates 
   const inner = await rpc(reader,"inspect_assembly",{view:"placement",placement:{system:nested.work.placementSystem}});
   expect(inner.expected).toBe(pin.expected);
 }, 60_000);
+
+it("replays one pinned timed case with read scope and distinguishes loss of exposure from success",async()=>{
+  const {ctx,token,services}=await setup();
+  const read=(await services.protocol.createToken(ctx,{name:"Timing",capabilities:["systems:read"]})).secret;
+  const source="transfers", exercise="recurring", contract="recovery";
+  expect((await rpc(read,"inspect_assembly",{source,view:"contracts",path:"primary"})).items[0]).toMatchObject({
+    path:"primary.ceiling",scope:"primary",signals:1
+  });
+  const call=(timing:object,q:object={},refused=false)=>rpc(read,"simulate_assembly",{source,exercise,timing,...q},refused);
+  const report=await call({view:"summary"});
+  expect(report).toMatchObject({passed:3,total:4,origin:"simulated",expected:expect.stringMatching(/^ft_[a-f0-9]{64}$/)});
+  await call({view:"activations"},{},true);
+  await call({view:"summary"},{loop:true},true);
+  await call({view:"summary",through:450,expected:report.expected},{},true);
+  const times=await call({view:"activations",contract,expected:report.expected},{limit:1,offset:1});
+  expect(times).toMatchObject({total:3,next:2,items:[{row:"response",state:"pass",tick:671,observed:745}]});
+  expect((await call({view:"explain",contract})).items.at(-1)).toMatchObject({tick:483,unit:"k"});
+  expect((await call({view:"conditions",contract,through:482})).items[0]).toMatchObject({activated:1,open:1});
+  expect((await call({view:"program",contract})).contract.rows).toHaveLength(6);
+  expect((await call({view:"rows",contract,tick:403})).items[1]).toMatchObject({id:"transfer",state:"pass"});
+  expect((await call({view:"runs",contract,row:"transfer"})).items).toHaveLength(7);
+  expect(await call({view:"samples",contract,through:500},{offset:500})).toMatchObject({total:501,items:[{tick:500}]});
+  const {id:release}=await rpc(token,"save_assembly",{source});
+  const spec={exercise,axes:[{path:"primary.cooling.pack.contact",values:[13]}],validation:[{"primary.cooling.fan":23}],paired:true};
+  await rpc(read,"run_experiment",{release,spec},true);
+  const result=await rpc(token,"run_experiment",{release,spec});
+  expect(result).toMatchObject({confirmed:false,selected:1,totalFailed:0});
+  expect(result.reducedTiming[0]).toMatchObject({before:3,after:2});
+  const inspect=(view:string,args:object={},error=false)=>rpc(read,"inspect_experiment",{study:result.id,view,...args},error);
+  expect(await inspect("coverage")).toMatchObject({total:6,possiblyTruncated:false});
+  const selected=await inspect("cases",{candidate:1,phase:"design"});
+  const index=selected.items[0].index;
+  expect(selected.items[0].timing).toMatchObject({passed:4,contracts:4,activations:4});
+  expect(await inspect("timing",{index,timing:{view:"activations",contract}})).toMatchObject({
+    matched:"timing",phase:"design",candidate:1,fine:false,total:2
+  });
+  await inspect("timing",{index,timing:{finer:true}},true);
+  await inspect("timing",{index,timing:{trace:{}}},true);
+  await inspect("timing",{},true);
+  await inspect("timing",{index:717},true);
+  await inspect("cases",{index,timing:{}},true);
+  await rpc(token,"derive_assembly",{study:result.id},true);
+},30000);

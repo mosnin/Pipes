@@ -13,7 +13,7 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals","placement"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals","placement","contracts"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
@@ -60,6 +60,9 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
     case "ports": return take(s.ports);
     case "instances": return take(occurrences(a, d.id).map((p) => p.path));
     case "controls": return take([...a.controls].filter(([k]) => within(k, path)).map(([k,v]) => [k,v,unitOf(a, k)]));
+    case "contracts": return take((a.timing ?? []).filter(p=>within(p.scope,path)).map(({path,scope,contract,horizon,inputs})=>({
+      path,scope,name:contract.name,rows:contract.rows.length,signals:inputs.length,horizon,unit:"ticks"
+    })));
     case "signals": return {time:a.book.time,...take([...a.variables.values()]
       .filter(v=>within(v.path,path) && v.part.kind!=="constant" && v.part.kind!=="cloud")
       .map(v=>[v.path,v.part.kind,unitOf(a,v.path)]))};
@@ -68,6 +71,7 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
     case "mermaid": return { diagram: diagram(a, path, 1) };
     case "summary": return {
       path, name: s.name, definition: d.id, instances: occurrences(a, d.id).length, parts: d.parts.length,
+      ...(a.timing ? {timing:a.timing.filter(p=>within(p.scope,path)).length} : {}),
       links: s.wires.length, ports: s.ports.length, checks: d.measures.length, pools: a.book.pools?.length ?? 0,
       ...(a.network ? { machines:a.network.regions.length, rules:a.network.rules.length, scenarios:(a.book.scenarios ?? []).map((v) => v.id) } : {}),
       ...(path ? {} : { time: a.book.time, method:a.book.method, ...(a.book.sampledForcing ? {sampledForcing:true} : {}), systems: a.scopes.size, variables: a.variables.size, allLinks: a.wires.length, allChecks: a.goals.length }),
@@ -101,6 +105,8 @@ export function simulateSummary(a: Assembly, args: {
   const { minimum, maximum } = extremes(values ?? []);
   const n = samples ? Math.min(samples, run.times.length) : 0;
   return {
+    ...(result.timing ? { timing:{ count:result.timing.length, passed:result.timing.filter((v)=>v.status==="pass").length,
+      first:result.timing.find((v)=>v.status!=="pass")?.path } } : {}),
     ...(result.events ? { exercise:{
       id:result.events.id,period:a.book.scenarios?.find(s=>s.id===exercise)?.period ?? run.dt,ok:result.events.ok,fired:result.events.fired,blocked:result.events.blocked,
       missed:result.events.missed,violations:result.events.violations.length,firstViolation:result.events.violations[0],

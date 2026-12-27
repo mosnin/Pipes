@@ -46,6 +46,9 @@ function Overview() {
       <div className="st-strip"><h3>Measurements</h3>
         <SurfaceButton onClick={() => go("Checks")}>{tests.tests.length ? (tests.tests.length - tests.misses.length) + " / " + tests.tests.length + " passed" : "Add a check"} <ChevronRight /></SurfaceButton>
       </div>
+      {!!tests.timing.length && <div className="st-strip"><h3>Timing</h3>
+        <SurfaceButton onClick={()=>go("Timing")}>{tests.timing.filter(r=>r.status==="pass").length} / {tests.timing.length} passed <ChevronRight /></SurfaceButton>
+      </div>}
       <Results items={direct.slice(0, 8)} />
       {!direct.length && <p>Choose a variable and set a target in Checks.</p>}
     </div>}

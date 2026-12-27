@@ -13,6 +13,8 @@ export const reviewActions = {
 export const reviewConcerns = {
   challenge: "The disturbance challenge is unresolved",
   calculation: "Some selected cases could not run",
+  timing: "A timing contract failed, remains open or has no trigger evidence",
+  triggers: "The selected design exercised fewer timing conditions",
   acceptance: "The selection missed acceptance criteria",
   baseline: "The baseline was retained",
   rules: "Protocol checks failed or remain incomplete",
@@ -66,6 +68,8 @@ export async function prepareReview(record: StudyRecord, replay: Recheck, histor
     drift:Math.max(0,...chosen.map(x=>x.pair?.signal?.drift??0))};
   const issues: Concern[] = [];
   if (errors) issues.push("calculation");
+  if (chosen.some(row=>row.timing?.some(([state])=>state!=="pass"))) issues.push("timing");
+  if (s.reducedTiming?.length) issues.push("triggers");
   if (s.resilience && !["fixed","clear"].includes(s.resilience.status)) issues.push("challenge");
   if (!s.safe) issues.push("acceptance");
   if (v && (!v.complete || !v.ok)) issues.push("rules");
@@ -116,6 +120,14 @@ export async function prepareReview(record: StudyRecord, replay: Recheck, histor
     "Candidate " + s.selected + " of " + s.candidates.length + " options (0 is baseline). " +
     incomplete + " of " + chosen.length + " selected cases incomplete, including " + errors + " calculation errors. Compare to the unchanged baseline on the reserved cases.",
     "Cite the weakest case or the missing evidence. Include test counts and any acceptance failures.");
+  if (chosen.some(row=>row.timing)) {
+    check("timing","Reconstruct timing failures","Temporal verification",
+      "Use inspect_experiment with view timing for each affected case. Trace the deciding row and sample on each clock. Separate unobserved windows from missed deadlines.",
+      "Record the condition, start, due time, deciding sample, margin and any unresolved or inactive requirements.");
+    check("triggers","Challenge trigger coverage","Scenario design",
+      "Compare activations per instance against the baseline for the same case and clock. Check the coverage view for losses. Propose independent cases for suppressed or missing triggers.",
+      "Identify any reductions and test the original triggers again before crediting a timing improvement.");
+  }
   check("conditions", "Check validation independence", "Study design",
     spec.design.length + " design and " + spec.validation.length + " validation conditions. " +
     (coverage ? "Across " + recent.length + " recent records for this version, " + coverage.reused +

@@ -15,7 +15,7 @@ import { Status } from "./inspector";
 
 export function CheckTabs() {
   const { mode, change } = useStudio();
-  const modes = ["Checks", "Capacity", "Experiment", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Calibration", "Decisions"] as const;
+  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Calibration", "Decisions"] as const;
   return toggleList(modes, mode as typeof modes[number], change, "Evaluation tools");
 }
 
@@ -71,6 +71,9 @@ export function Checks() {
   const [filter, query] = useState("");
   const [misses, show] = useState(false);
   const counts = new Map<string, number>();
+  const { focusTiming, exercise } = useStudio();
+  const timing = report?.timing?.filter((r,i)=>(!misses || r.status!=="pass") &&
+    (r.path+" "+a.timing?.[i].contract.name).toLowerCase().includes(filter.toLowerCase()));
   const priority = (pass?: boolean) => pass === false ? 0 : pass === true ? 1 : 2;
   const measures = a.goals.map((g, i) => {
     const owner = a.scopes.get(g.scope)!;
@@ -103,6 +106,15 @@ export function Checks() {
       <div className="st-block">
         <div className="st-strip"><Filter label="Find a measurement" value={filter} change={query} />
           <SurfaceButton aria-pressed={misses} onClick={() => show(!misses)}>{misses ? "All measurements" : "Misses only"}</SurfaceButton></div>
+        {!!timing?.length && <>
+          <h3>Timing contracts · {exercise || "No scenario"}</h3>
+          {timing.map((r)=><div key={r.path} className="st-result" data-issue={r.status!=="pass"}>
+            <div>{a.timing?.find((p)=>p.path===r.path)?.contract.name}<small>{r.path} · {r.status}
+              {r.counts.length ? " · "+r.activated+" activations" : ""}</small></div>
+            <Action aria-label={"Inspect "+r.path} onClick={()=>{ focusTiming(r.path); change("Timing"); }}>Inspect<ChevronRight/></Action>
+          </div>)}
+          <h3>Measurements</h3>
+        </>}
         {!measures.length && <p>{a.goals.length ? "No matching measurements." : "Add a limit or a reading to track behavior."}</p>}
         {measures.map(({ i, g, owner, r, prior, index }) => <div className="st-result st-measure" key={i} data-issue={r?.pass === false}>
           <div><strong>{g.name}</strong><small>{owner.name} · {readings[g.reading]}{g.from !== undefined || g.until !== undefined ? " · " + (g.from ?? a.book.time.start) + "–" + (g.until ?? a.book.time.stop) : ""}</small></div>

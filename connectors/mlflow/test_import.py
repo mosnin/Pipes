@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 
-from import_evidence import load, channel_metrics, measurement_fit
+from import_evidence import load, channel_metrics, measurement_fit, timing_metrics, lost_conditions
 
 
 def example():
@@ -43,6 +43,70 @@ class Contract(TestCase):
             driftLimit=.01, eventLimit=.5, baseline=[[1, 4]], objective=[0, -1], regressions=[], uncertain=[]))
         p["cases"].extend([dict(copy.deepcopy(c), phase="finer", samples=5) for c in p["cases"] if c["model"] == 0])
         return p
+
+    def timed(self):
+        p = self.paired()
+        p.update(format="fabric1.evidence.v7", timing=dict(base=p["format"], rules=[[0, 6, 1], [0, 3, 0]]))
+        for case in p["cases"]:
+            case["timing"] = [["pass", 2, 2, 0, 0, .3, 0, [2]], ["pass", 0, 0, 0, 1, 1, 0, []]]
+        return p
+
+    def test_timing_requires_valid_coverage_clock_and_model(self):
+        d = self.ingest(self.timed())
+        self.assertEqual(timing_metrics(d.cases[0])["timing0.critical_tick"], 2)
+        self.assertEqual(timing_metrics(d.cases[0])["timing_passed"], 2)
+        for change in [
+            lambda p: p.update(format="fabric1.evidence.v3"),
+            lambda p: p["timing"].update(base="fabric1.evidence.v7"),
+            lambda p: p["timing"].update(base="fabric1.evidence.v2"),
+            lambda p: p["timing"]["rules"][0].__setitem__(0, 1),
+            lambda p: p["timing"]["rules"][0].__setitem__(2, 2),
+            lambda p: p["cases"][0].pop("timing"),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(0, "open"),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(1, 3),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(2, 4),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(3, 3),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(4, "-0"),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(5, -1),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(6, 1),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(7, [1, 1]),
+            lambda p: p["cases"][0]["timing"][0].__setitem__(7, [True]),
+        ]:
+            p = self.timed()
+            change(p)
+            with self.assertRaises(ValueError):
+                self.ingest(p)
+        old = self.paired()
+        old["cases"][0]["timing"] = self.timed()["cases"][0]["timing"]
+        with self.assertRaises(ValueError):
+            self.ingest(old)
+
+    def test_deny_confirmation_when_selected_model_drops_an_activation(self):
+        for i, case in enumerate(self.timed()["cases"]):
+            if case["model"] != 1:
+                continue
+            p = self.timed()
+            p["cases"][i]["timing"][0] = ["pass", 2, 1, 0, 0, .3, 0, [1]]
+            with self.assertRaises(ValueError):
+                self.ingest(p)
+            p["confirmed"] = False
+            self.assertEqual(lost_conditions(self.ingest(p)), 1)
+
+    def test_failed_boundary_unobserved_and_never_triggered_are_not_passes(self):
+        for result in [["fail", 1, 2, 1, "-0", "-0", 0, [2]],
+                       ["open", None, 2, 0, None, 0, 0, [2]],
+                       ["untested", 0, 0, 0, 0, None, 1, [0]]]:
+            p = self.timed()
+            for case in p["cases"]:
+                if case["model"] == 0:
+                    case["timing"][0] = result
+            with self.assertRaises(ValueError):
+                self.ingest(p)
+            for case in p["cases"]:
+                if case["model"] == 0:
+                    case["ok"] = False
+            d = self.ingest(p)
+            self.assertEqual(timing_metrics(d.cases[0])["timing_passed"], 1)
 
     def challenged(self):
         p = self.paired()

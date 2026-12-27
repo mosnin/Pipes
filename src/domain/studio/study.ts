@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { timingRecord, missedTiming, reducedExposure, type TimingRecord } from "./temporal/summary";
 import { assemble, control, type Assembly } from "./assemble";
 import { addResponse, applySettings } from "./composition";
 import { evaluate, type Result, type Settings } from "./evaluate";
@@ -35,6 +36,7 @@ export type Candidate = {
   id: number; settings: Settings; response?: { link: string; time: number; initial: number };
 };
 export type Trial = {
+  timing?: TimingRecord[];
   candidate: number; phase: "design" | "validation" | "finer"; scenario: number;
   passed: number; tested: number; unsafe: number; budgets: number; missing: number; samples: number;
   observations: number[]; breaches: number[]; negatives: string[]; cost: number; complete: boolean;
@@ -47,6 +49,7 @@ export type Trial = {
 };
 type Score = { failed: number; breaches: number; worst: number; loss: number; objective: number };
 export type Study = {
+  reducedTiming?: ReturnType<typeof reducedExposure>;
   fit?:FitProfile;
   /** Requested spec precedes any generated design cases. The effective spec
    * below describes the actual trial table, including those new cases. */
@@ -135,12 +138,17 @@ function summarize(r: Result): Omit<Trial, "phase" | "candidate" | "scenario"> {
   const budgets = r.demands.filter((x) => !x.fits);
   for (const item of budgets) cost += (item.peak - item.limit) / (item.limit || 1);
   const negatives = r.negatives.map((x) => x.path);
+  for (const check of r.timing ?? []) {
+    if (check.status !== "pass") cost += check.status === "fail" ?
+      Math.min(1e12, Math.abs(check.result.high ?? 0)) : 1;
+  }
   const events = r.events;
   const steps:[number,number,number][] = events?.attempts.map((s) =>
     [s.command,s.result==="fired" ? 1 : s.result==="blocked" ? 0 : -1,s.time]) ?? [];
   return {
     ...(events ? { events:{active:events.active,misses:events.missed,violations:events.violations.length,
       fired:events.fired,blocked:events.blocked,steps} } : {}),
+    ...(r.timing ? { timing:r.timing.map(timingRecord) } : {}),
     passed: r.passed, tested: r.tested, unsafe: negatives.length, budgets: budgets.length, missing,
     observations: r.readings.map((m) => m.value), cost, reserves, negatives, samples: r.run.times.length,
     breaches, complete: r.passed === r.tested && !budgets.length && !negatives.length && !missing && (!events || events.ok)
@@ -152,7 +160,7 @@ export function trial(result: Result): Trial {
 
 function score(trials: Trial[], objective?: StudySpec["objective"]): Score {
   const invalid = trials.filter((t) => !!t.error);
-  const issues = trials.map((t) => Number(!!t.fit?.missed) + t.breaches.length + t.unsafe + t.budgets + t.missing + (t.events?.misses.length ?? 0) + (t.events?.violations ?? 0));
+  const issues = trials.map((t) => Number(!!t.fit?.missed) + t.breaches.length + missedTiming(t) + t.unsafe + t.budgets + t.missing + (t.events?.misses.length ?? 0) + (t.events?.violations ?? 0));
   const direction = objective?.direction === "max" ? -1 : 1;
   return {
     failed: invalid.length, worst: Math.max(...issues), breaches: issues.reduce((sum, x) => sum + x, 0),
@@ -416,10 +424,11 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
     (!verification || verification.ok);
   const stable=!verification || !exercise || verification.sameSequence && (verification.maxShift ?? Infinity)<=verification.tolerance+1e-10;
   const improved = selected !== 0;
-  const confirmed = !!(safe && stable && improved && confirm.length && spec.finer && (largestDrift ?? 0) <= spec.maxDrift
+  const reducedTiming = a.timing ? reducedExposure(trials, selected) : [];
+  const confirmed = !!(!reducedTiming.length && safe && stable && improved && confirm.length && spec.finer && (largestDrift ?? 0) <= spec.maxDrift
     && (!comparison || (!comparison.uncertain.length && !comparison.regressions.length && !comparison.repeatedTraces?.length && refined.every(r=>r.pair?.ok)))
     && original.every((r, i) => !r.error && compare(score([confirm[i]], spec.objective), score([r], spec.objective)) <= 0));
-  return { spec, ...(review?{request,resilience:review}:{}), candidates: choices, trials, selected, safe, improved, confirmed, largestDrift, ...(fit?{fit}:{}), ...(discoveryReport?{search:discoveryReport}:{}), ...(comparison ? {comparison} : {}), ...(verification ? {verification} : {}) };
+  return { spec, ...(reducedTiming.length ? {reducedTiming} : {}), ...(review?{request,resilience:review}:{}), candidates: choices, trials, selected, safe, improved, confirmed, largestDrift, ...(fit?{fit}:{}), ...(discoveryReport?{search:discoveryReport}:{}), ...(comparison ? {comparison} : {}), ...(verification ? {verification} : {}) };
 }
 
 export function study(a: Assembly, input: StudyInput) {

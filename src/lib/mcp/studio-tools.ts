@@ -8,6 +8,8 @@ import { diagnose } from "@/domain/studio/resolution";
 import { compareSignals, fitFacts } from "@/domain/studio/calibration/profile";
 import { screening } from "@/domain/studio/pairs";
 import { z } from "zod";
+import { replayTimedCase, timingCounts } from "@/domain/studio/temporal/case";
+import { inspectTiming } from "@/domain/studio/temporal/agent";
 import { inspectPlacement, placementQuery } from "@/domain/studio/placement/agent";
 import { authorize, catalog } from "@/domain/cloud/catalog";
 import { invalid, parse } from "@/domain/cloud/plan";
@@ -144,7 +146,7 @@ async function resolveStudy(a:Assembly, release:string, spec:Record<string,unkno
 }
 
 export const STUDIO_TOOLS: McpTool[] = [
-  tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Request a path or one page. For impact, path is the origin and target selects a shortest route.", false,
+  tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.", false,
     { source: source.optional(), ...inspectArgs.shape },
     async ({ source, ...options }, tc) => {
       if (options.view === "placement") {
@@ -176,12 +178,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
-  tool("simulate_assembly", "Simulate a nested system", "Evaluate a patch without saving. Request one path for sampled [time,value] pairs. Set exercise to a scenario ID and events for the event log. Pass response:{} for a shock test or response:{view:'plan'} to inspect scales.", false,
+  tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, timing:{} for deadlines or response:{} for shocks. See check-timing or measure-transients.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, ...params }, tc) => {
+    async ({ source, patch, response, timing, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if (timing) {
+        if ([response,params.events,params.path,params.loop,params.samples].some((x)=>x!==undefined))
+          invalid("Use timing separately from series, events, loops or shock response.");
+        return inspectTiming(a,{timing,...params});
+      }
       return response ? responseSummary(a, {...params, response}) : simulateSummary(a, params);
     }),
   tool("plan_measurements","Choose the next measurement","Find a common action or a test under a worst-case budget. Pass [test,value] readings. Omit spec for the cooling example. See plan-measurements.",false,
@@ -224,14 +232,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       const { candidates, trials, largestDrift } = result.study;
       const selected = candidates[result.selected];
       const failures = trials.map((t, i) => t.candidate === selected.id && (!t.complete || t.pair?.ok === false) ? i : -1).filter((i) => i >= 0);
-      return { ...studyInfo(result), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
+      return { ...studyInfo(result), ...(result.study.reducedTiming?.length ? {reducedTiming:result.study.reducedTiming.slice(0,4)} : {}), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use resolution for a third step or replay to verify.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Plan a resilience search with view plan, release and spec. Read cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage"]).default("cases"),
+      timing:z.record(z.string(),z.unknown()).optional(),
       spec:z.record(z.string(),z.unknown()).optional(),
       index: z.number().int().nonnegative().optional(),
       candidate: z.number().int().nonnegative().optional(), phase: z.enum(["design", "validation", "finer"]).optional(), offset, limit },
-    async ({ study, release, view, index, candidate, phase, offset, limit, spec:input }, { ctx, repositories }) => {
+    async ({ study, release, view, index, candidate, phase, offset, limit, spec:input, timing }, { ctx, repositories }) => {
+      if (timing && view!=="timing") return invalid("Use a timing query in the timing view.");
+      if ((view==="timing" || view==="coverage") && (!study || candidate!==undefined || phase))
+        return invalid("Choose a study without candidate or phase filters.");
       const api = studioService(repositories);
       if (view==="plan") {
         if (!release || !input || study || index!==undefined || phase || candidate!==undefined)
@@ -253,6 +265,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
       if(view==="replay") return api.replay(ctx,record.id);
+      if(view==="coverage") {
+        const reduced=record.study.reducedTiming ?? [];
+        return {study,selected:record.selected,confirmed:record.confirmed,possiblyTruncated:reduced.length===128,
+          ...page(reduced,offset,limit)};
+      }
+      if(view==="timing") {
+        if (index===undefined) return invalid("Choose a recorded case index.");
+        const original=await api.version(ctx,record.release);
+        const {model,result,phase,condition,fine,candidate}=replayTimedCase(assemble(original.book),record.study,index);
+        const facts=await inspectTiming(model,{timing:timing ?? {},offset,limit},result);
+        return {study,index,phase,condition,fine,candidate,matched:"timing",...facts};
+      }
       if (view==="resolution") {
         if(index===undefined) return invalid("Choose a case index.");
         const original=await api.version(ctx,record.release);
@@ -317,7 +341,8 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {steps,...events}=trials[index].events;
         return { study, index, exercise:spec.exercise, ...events, ...page(steps,offset,limit) };
       }
-      return { ...info, ...page(trials.map(({events,fit,...v},i) => ({ ...v, index: i,
+      return { ...info, ...page(trials.map(({events,fit,timing,...v},i) => ({ ...v, index: i,
+        ...(timing?{timing:timingCounts(timing)}:{}),
         ...(fit?{fit:{rmse:fit.rmse,peak:fit.peak,missed:fit.missed,worst:fit.worst,readings:fit.predicted.length}}:{}), ...(events ? {events:{
         attempts:events.steps.length, fired:events.fired, blocked:events.blocked, misses:events.misses, violations:events.violations
       }} : {}) })).filter((v) =>
