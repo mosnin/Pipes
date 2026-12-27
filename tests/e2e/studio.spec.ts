@@ -67,6 +67,9 @@ test("creates a stock, material transfer and output, then undoes and redoes the 
   const choose = async (label: string, name: string) => {
     await field(label).click();
     await page.getByRole("menuitemradio", { name, exact: true }).click();
+    // The source and sink menus can offer the same stock. Wait until the
+    // closing menu unmounts before opening the next selector.
+    await expect(page.getByRole("menuitemradio")).toHaveCount(0);
   };
   async function create(kind: string, name: string, inputs: Record<string, string>) {
     if (kind !== "Parameter") await choose("Part type", kind);
