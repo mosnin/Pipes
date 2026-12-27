@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Plan agent permissions](https://docs.admetos.si/pipes/lab#/settings?view=access) · [Run an evaluation with two tools](docs/product/agent-permissions.md)
+
 [Compare five nested designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience) · [Search, replay and Lean verification](docs/product/resilience.md)
 
 [Coordinate two labs](https://docs.admetos.si/pipes/lab#/studio?example=fleet&view=states&panel=progress) · [Inspect the service model](docs/product/cycles.md)

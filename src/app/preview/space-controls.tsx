@@ -5,6 +5,8 @@ import { useTheme } from "next-themes";
 import { Mark } from "@/components/brand/logo";
 import { Button, SurfaceButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { SampleAccess } from "@/components/settings/AccessPlanner";
+import type { ToolAccess } from "@/lib/protocol/access";
 import { CheckRow } from "@/components/settings/check-row";
 import { Add, Checkmark, ChevronUpDown, Options, Saved } from "@/components/ui/icon";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@/components/ui/dialog";
@@ -105,14 +107,22 @@ export function SampleNotifications({ space, update }: Options) {
     data={data && activityFeed(data.projects.filter((p) => !p.trial), data.runs, data.reports, data.versions, 16)} />;
 }
 
-export function SampleSettings({ directory, create, items }: { directory: Directory; create: () => void; items: NavItem[] }) {
+export function SampleSettings({ directory, create, items, catalog, access }: { directory: Directory; create: () => void; items: NavItem[]; catalog:ToolAccess[]; access:boolean }) {
   const { space, update, reset } = directory;
   const { settings } = space;
   const { theme, setTheme } = useTheme();
   const [confirm, ask] = useState(false);
   const sounds = useSoundsEnabled();
+  if(access)return <>
+    <CloudTitle title="Agent access" subline="Preview a workspace grant. No token is created.">
+      <Jump href="/settings">Settings</Jump>
+      <Jump href="/map?view=product&area=grants">Product map</Jump>
+    </CloudTitle>
+    <Section title="Tool permissions"><SampleAccess catalog={catalog}/></Section>
+  </>;
   return <>
     <CloudTitle title="Settings" subline={space.name + " / Sample workspace"}>
+      <Jump href="/settings?view=access">Agent access</Jump>
       <Jump href="/map?view=product&area=workspace">Product map</Jump>
       {directory.spaces.length < maxWorkspaces && <Action primary onClick={create}>New workspace</Action>}
     </CloudTitle>

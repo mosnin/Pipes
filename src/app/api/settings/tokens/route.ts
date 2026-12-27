@@ -20,6 +20,7 @@ export async function POST(request: Request) {
     const created = await services.protocol.createToken(ctx, {
       name: body.name,
       capabilities: body.capabilities ?? [],
+      mcpTools: body.mcpTools,
       expiresInDays: body.expiresInDays,
       systemId: body.systemId
     });

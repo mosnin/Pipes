@@ -1,3 +1,4 @@
+import { WORK_ACCESS, type CommitAccess } from "../../domain/cloud/design-access";
 import type { MutationCtx } from "../../../convex/_generated/server";
 import { applyCommand, context, writes, type DispatchRequest, type DispatchResult, type Principal } from "../../domain/cloud/transaction";
 import { advanceClock, commandSchema, type Project } from "../../domain/cloud/runtime";
@@ -13,7 +14,7 @@ function lookup(ctx: MutationCtx, kind: string, id: string) {
 }
 
 /** Recheck revocable grants at the storage boundary, including a queue wait or concurrent removal. */
-export async function checkAccess(ctx: MutationCtx, request: Principal, requiresOpen: boolean, capability: "runs:write" | "systems:write" = "runs:write") {
+export async function checkAccess(ctx: MutationCtx, request: Principal, requiresOpen: boolean, access: CommitAccess = WORK_ACCESS) {
   const { db } = ctx;
   const workspaceId = db.normalizeId("workspaces", request.workspaceId);
   const userId = db.normalizeId("users", request.userId);
@@ -30,7 +31,7 @@ export async function checkAccess(ctx: MutationCtx, request: Principal, requires
     q.eq("orgId", orgId).eq("agentId", request.actorId.slice("admetos:".length))).first() : false;
   requireAccess(request, { workspace, role: membership?.role, stop, blocked,
     issuer: membership ? { id: membership._id, createdAt: membership.createdAt } : undefined,
-    token: tokenId && await db.get("agent_tokens", tokenId) }, capability);
+    token: tokenId && await db.get("agent_tokens", tokenId) }, access);
   return workspaceId;
 }
 

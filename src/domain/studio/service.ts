@@ -13,8 +13,7 @@ import { snapshot, summary, type Release, type IndexEntry, type StudyRecord } fr
 import { INDEX,LOG,subjectId,engineFor,experimentId,recheck,summarizeStudy,catalog,type LogEntry } from "./ledger";
 export { STUDY_ENGINE } from "./ledger";
 
-const ASSEMBLY = "studio_assembly";
-const STUDY = "studio_experiment";
+import { ASSEMBLY_KIND as ASSEMBLY, STUDY_KIND as STUDY, designGuard } from "@/domain/cloud/design-access";
 export const releaseKey = z.string().regex(/^fs_[0-9a-f]{64}$/);
 export const studioId = z.union([releaseKey, z.string().regex(/^sr_[0-9a-f]{32}$/)]);
 export const studyId = z.string().regex(/^sx_[0-9a-f]{32}$/);
@@ -44,7 +43,7 @@ export function studioService(repos: RepositorySet) {
   }
 
   async function save(ctx: AppContext, value: unknown, parent?: string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     let a;
     try { a = assemble(value); } catch (error) { return asRequestError(error); }
     checkTransfer(a.book);
@@ -59,6 +58,7 @@ export function studioService(repos: RepositorySet) {
       data: { systems: info.systems, linksCount: info.links, variables: info.variables, measurements: a.goals.length }
     };
     const result = await repos.documents.commit({
+      ...designGuard(ctx),
       put: { kind: ASSEMBLY, workspaceId, id, data: release, expectedRev: -1 },
       inserts: [{ kind: INDEX, workspaceId, id, data: info }], events: [event]
     });
@@ -87,7 +87,7 @@ export function studioService(repos: RepositorySet) {
   /** Persist only server-computed evidence. Idempotency covers the exact
    * engine, model, grid, design split, objective and validation cases. */
   async function run(ctx: AppContext, release: string, input: unknown, expected?:string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const source = await version(ctx, release);
     const spec = parse(studySchema, input);
     const engine = engineFor(spec), workspaceId = ctx.workspaceId, refId = await keyFor(ctx, source.id);
@@ -108,6 +108,7 @@ export function studioService(repos: RepositorySet) {
     if (new TextEncoder().encode(JSON.stringify(data)).length > 2 * BOUNDS.bytes)
       invalid("Reduce the experiment size to store the complete results.");
     const committed = await repos.documents.commit({
+      ...designGuard(ctx),
       put: { kind: STUDY, id, refId, workspaceId, data, expectedRev: -1 },
       inserts: [{ kind: LOG, workspaceId, id, refId, data: log }],
       events: [{

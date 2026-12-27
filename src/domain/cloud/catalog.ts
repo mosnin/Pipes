@@ -41,6 +41,8 @@ const settingsSchema = z.strictObject({
   trials: z.number().int().min(24).max(512).optional(), rounds: z.number().int().min(1).max(16).optional()
 });
 
+import { designGuard } from "./design-access";
+
 export const absent = () => new RunError("not_found", "This record is unavailable in the current workspace.");
 export const conflict = (message: string) => new RunError("conflict", message);
 export const uniqueId = async (prefix: string, parts: unknown) => prefix + "_" + (await sha256Hex(canonicalJson(parts))).slice(0, 32);
@@ -120,12 +122,12 @@ export function catalog({ repos, runs, now }: Runtime) {
     return {
       guard: { kind: RELEASE_KIND, id: parent.id, expectedRev: parent.rev, authority,
         releases: { kind: VERSION_SUMMARY, versions } },
-      dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId, actorType: ctx.actorType, actorId: ctx.actorId, requiresOpen }
+      dispatch: { workspaceId: ctx.workspaceId, userId: ctx.userId, actorType: ctx.actorType, actorId: ctx.actorId, ...(ctx.mcpTool?{mcpTool:ctx.mcpTool}:{}), requiresOpen }
     };
   }
 
   async function upgrade(ctx: AppContext, raw: unknown) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const { review, ...input } = parse(saveChangeSchema, raw);
     const analysis = await inspect(ctx, input);
     const upgrade = verifyChange(analysis, review);
@@ -137,7 +139,7 @@ export function catalog({ repos, runs, now }: Runtime) {
 
   async function draft(ctx: AppContext, input: { plan?: unknown; brief?: unknown; parent?: string },
     origin?: { pins: Record<string, string>; upgrade?: Version["upgrade"]; placement?: Version["placement"]; pool?:Version["pool"]; reviewing?:Version["reviewing"]; turns?:Version["turns"]; measuring?:Version["measuring"]; measurementSpec?:Version["measurementSpec"]; sources?: string[]; hierarchy?:Hierarchy; study?: Study; replay?: ReplayOrigin; voting?: Version["voting"]; cutoff?: Version["cutoff"]; threshold?: Version["threshold"] }, reviewed?: ProjectionStudy) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
     checkSharedText(plan);
@@ -174,7 +176,7 @@ export function catalog({ repos, runs, now }: Runtime) {
       createdAt: now(), createdBy: ctx.actorId, rev: 0, state: "draft" };
     const committed = await repos.documents.commit({
       put: { kind: RELEASE_KIND, id, workspaceId: ctx.workspaceId, data: value, expectedRev: -1 },
-      ...(reviewed ? await changeGuard(ctx, reviewed, false) : {}),
+      ...(reviewed ? await changeGuard(ctx, reviewed, false) : designGuard(ctx)),
       inserts: [...inserts, ...mounts(ctx.workspaceId, value), { kind: VERSION_SUMMARY, id, workspaceId: ctx.workspaceId, data: versionInfo(value) }]
     });
     if (!committed.ok) {
@@ -186,7 +188,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function evaluateVersion(ctx: AppContext, id: string, options: unknown = {}) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const current = await version(ctx, id);
     const settings = parse(settingsSchema, options);
     const key = await uniqueId("ev", [ctx.workspaceId, id, routeModel(current.plan), settings]);
@@ -194,6 +196,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     if (saved?.workspaceId === ctx.workspaceId) return saved.data;
     const data: Report = { id: key, version: id, createdAt: now(), report: evaluate(current.plan, settings), rev: 0 };
     const committed = await repos.documents.commit({
+      ...designGuard(ctx),
       put: { kind: EVAL_KIND, id: key, workspaceId: ctx.workspaceId, refId: id, data, expectedRev: -1 },
       inserts: [{ kind: REPORT_SUMMARY, id: key, workspaceId: ctx.workspaceId, refId: id, data: reportInfo(data) }],
       events: [evaluationEvent(key, id, data.report, data.createdAt)]
@@ -204,7 +207,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function feedback(ctx: AppContext, input: unknown, parent?: string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     authorize(ctx);
     const spec = readRefinement(input);
     const refs = [...new Set([spec.feedback.build.version, spec.feedback.review.version])];
@@ -214,7 +217,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function combine(ctx:AppContext,input:unknown,parent?:string) {
-    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx,"workflows.edit","systems:design");
     const spec=parseComposition(input);
     const refs=[...new Set(spec.wiring.parts.map(part=>part.version))];
     const versions=await Promise.all(refs.map(id=>version(ctx,id)));
@@ -223,7 +226,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function design(ctx: AppContext, intent: unknown) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const spec = parse(challenge, intent);
     checkSharedText(spec);
     const modules = await Promise.all((spec.systems ?? []).map((id) => version(ctx, id)));
@@ -247,7 +250,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function reprioritize(ctx: AppContext, id: string, snapshot: string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const { source, study, proposal } = await replay(ctx, id);
     if (!proposal || !study.origin || study.origin.snapshot !== snapshot) {
       throw conflict("This replay has changed or no longer qualifies. Check the latest timings.");
@@ -259,7 +262,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function refine(ctx: AppContext, evaluationId: string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     const run = await report(ctx, evaluationId);
     const original = await version(ctx, run.version);
     if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
@@ -352,7 +355,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function commission(ctx: AppContext, experiment: string, policy?: unknown) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     authorize(ctx);
     if (policy !== undefined) parse(policySchema.partial(), policy);
     const { studioService } = await import("@/domain/studio/service");
@@ -365,7 +368,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function turns(ctx:AppContext,raw:unknown,policy?:unknown) {
-    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx,"workflows.edit","systems:design");
     authorize(ctx);
     const {turnSpec,compileTurns}=await import("./turn-plan");
     const {studioService,asRequestError}=await import("@/domain/studio/service");
@@ -381,7 +384,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function measurements(ctx:AppContext,raw:unknown,policy?:unknown) {
-    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx,"workflows.edit","systems:design");
     authorize(ctx);
     const {dispatchPlan,dispatchSpec}=await import("./measurement-plan");
     const {studioService,asRequestError}=await import("@/domain/studio/service");
@@ -397,7 +400,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function placement(ctx: AppContext, raw: unknown, policy?: unknown) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     authorize(ctx);
     const { request } = await import("@/domain/studio/placement/record");
     const { placementPlan } = await import("./placement-plan");
@@ -412,7 +415,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function coordinate(ctx:AppContext,raw:unknown) {
-    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx,"workflows.edit","systems:design");
     authorize(ctx);
     const {coordinateSchema,coordinateVersion}=await import("./coordinated/draft");
     const request=parse(coordinateSchema,raw);
@@ -422,7 +425,7 @@ export function catalog({ repos, runs, now }: Runtime) {
   }
 
   async function reserve(ctx:AppContext,raw:unknown) {
-    authorize(ctx,"workflows.edit","systems:write");
+    authorize(ctx,"workflows.edit","systems:design");
     authorize(ctx);
     const request=parse(reservationSchema,raw);
     const parent=await version(ctx,request.version);

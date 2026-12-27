@@ -25,8 +25,8 @@ type Inserts = NonNullable<Parameters<DocumentsRepository["commit"]>[0]["inserts
 const keySchema = z.string().trim().min(1).max(160);
 const inputSchema = z.string().max(CLOUD_LIMITS.inputs);
 const MAX_ATTEMPTS = 8;
-function dispatchGuard({ actorId, actorType, userId, workspaceId }: AppContext, requiresOpen: boolean) {
-  return { actorId, actorType, userId, workspaceId, requiresOpen };
+function dispatchGuard({ actorId, actorType, userId, workspaceId, mcpTool }: AppContext, requiresOpen: boolean) {
+  return { actorId, actorType, userId, workspaceId, requiresOpen, ...(mcpTool ? {mcpTool} : {}) };
 }
 
 export function projects(runtime: Runtime) {
@@ -103,7 +103,7 @@ export function projects(runtime: Runtime) {
     const digest = await uniqueId("cmd", cmd);
     if (repos.documents.applyProject) {
       const { actorId, actorType, workspaceId, userId } = ctx;
-      const applied = await repos.documents.applyProject({ actorId, actorType, workspaceId, userId, project: id, cmd, digest, receiptId, at: now() });
+      const applied = await repos.documents.applyProject({ actorId, actorType, workspaceId, userId, ...(ctx.mcpTool ? {mcpTool:ctx.mcpTool} : {}), project: id, cmd, digest, receiptId, at: now() });
       if ("error" in applied) throw new RunError(applied.code, applied.error);
       if ("result" in applied) return applied.result;
       // A pinned child workflow also requires the run service and its execution rails.

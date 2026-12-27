@@ -301,6 +301,11 @@
     },
     {
       "arguments": [],
+      "description": "Evaluate a known system version using only two MCP tools. Record paired simulations and report regressions without drafting or starting a project.",
+      "name": "evaluate-without-launch"
+    },
+    {
+      "arguments": [],
       "description": "Calibrate nested parameters from time series, check residuals and omitted conditions, and challenge the frozen choice on independent data.",
       "name": "fit-a-model"
     },

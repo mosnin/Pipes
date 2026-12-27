@@ -105,6 +105,7 @@ export default defineSchema({
     workspaceId: v.id("workspaces"),
     name: v.string(),
     capabilities: v.array(v.string()),
+    mcp: v.optional(v.object({ tools: v.array(v.string()), capabilities: v.array(v.string()) })),
     systemId: v.optional(v.id("systems")),
     tokenHash: v.string(),
     tokenPreview: v.string(),

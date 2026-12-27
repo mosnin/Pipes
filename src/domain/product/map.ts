@@ -427,13 +427,21 @@ export const platform: Capability[] = [
     description: "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
     boundary: "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions.",
     routes: [["Connect an agent", "/settings/agents"], ["Skills", "/agents?tab=skills"], ["API tokens", "/settings/tokens"]],
-    sample: "/agents?tab=skills", next: ["fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
+    sample: "/agents?tab=skills", next: ["grants", "fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
+  },
+  {
+    group: "Administration", id: "grants", title: "Agent permissions", guide: "agent-permissions",
+    description: "Choose a role or specific MCP tools for an agent. Compare discovery size and effective permissions. Export a plan, then issue or review a grant.",
+    boundary: "The preview issues no token. Restricted grants use direct MCP only. Current membership and workspace rules still apply. Admetos mandates are managed separately.",
+    routes: [["API tokens", "/settings/tokens"], ["Connect an agent", "/settings/agents"]],
+    sample: "/settings?view=access", next: ["protocol", "access", "governance", "fleet", "simulations"],
+    tools: ["evaluate_system", "get_evaluation"], skills: ["evaluate-without-launch"]
   },
   {
     group: "Administration", id: "access", title: "Organization and identity", guide: "access",
     description: "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
     boundary: "The signed organization and current membership determine access. Account migration requires proof of both identities.",
-    routes: [["Account", "/settings/account"], ["Security", "/settings/security"], ["Members", "/settings/collaboration"]], next: ["governance", "protocol"], tools: [], skills: []
+    routes: [["Account", "/settings/account"], ["Security", "/settings/security"], ["Members", "/settings/collaboration"]], next: ["governance", "protocol", "grants"], tools: [], skills: []
   },
   {
     group: "Administration", id: "governance", title: "Policies and audit", guide: "audit",
@@ -447,7 +455,7 @@ export const platform: Capability[] = [
     description: "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
     boundary: "Preferences are personal to this browser and workspace. Plan changes require billing access.",
     routes: [["Settings", "/settings"], ["Preferences", "/settings/preferences"], ["Billing", "/settings/billing"], ["Feedback", "/settings/feedback"], ["Setup", "/onboarding"]],
-    sample: "/settings", next: ["access", "protocol"], tools: [], skills: []
+    sample: "/settings", next: ["access", "grants", "protocol"], tools: [], skills: []
   },
   {
     group: "Administration", id: "operator", title: "Operator console", guide: "deployment",

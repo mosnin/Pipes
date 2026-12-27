@@ -13,7 +13,12 @@ export type GrantState = {
   reviewDueAt?: string;
 };
 
+/** A tool-limited grant stores no ordinary capabilities. A client or
+ * server that cannot read its MCP restrictions gets no permissions. */
+export type ToolGrant = { tools: string[]; capabilities: string[] };
+
 export type TokenSummary = GrantState & {
+  mcp?: ToolGrant;
   membershipId?: string;
   id: string; name: string; capabilities: string[]; systemId?: string;
   createdByUserId: string; createdAt: string; lastUsedAt?: string; tokenPreview: string;

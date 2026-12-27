@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { accessCatalog } from "@/lib/mcp/tools";
 import { listSkills } from "@/lib/skills/catalog";
 import { PublicWorkspace } from "./workspace";
 import "./sample.css";
@@ -9,5 +10,5 @@ export const metadata: Metadata = {
 };
 
 export default function PreviewPage() {
-  return <PublicWorkspace skills={listSkills().map(({ name, description }) => ({ name, description }))} />;
+  return <PublicWorkspace catalog={accessCatalog()} skills={listSkills().map(({ name, description }) => ({ name, description }))} />;
 }

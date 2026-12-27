@@ -59,7 +59,15 @@ async function setup(provider = false) {
   const version = await publish("Revised");
   const spec: BenchmarkSpec = { name: "Case review", version, output: "decide", grader: "label",
     cases: [{ input: "x", expected: "Sensitive reference" }, { input: "y", expected: "No" }], repetitions: 2 };
-  return { repos, owner, other, library, jobs, tests, publish, spec, advance: (ms: number) => { clock += ms; } };
+  async function reviewer() {
+    const capabilities = ["systems:design", "systems:read", "runs:read"];
+    const mcpTools = ["refine_system", "get_benchmark", "get_system"];
+    const token = await repos.agentTokens.create({ workspaceId: owner.workspaceId, createdByUserId: owner.userId,
+      name: "Decision reviewer", capabilities: [], mcp: {tools: mcpTools, capabilities},
+      tokenHash: "review-" + crypto.randomUUID(), tokenPreview: "review" });
+    return { ...owner, actorType: "agent" as const, actorId: token.id, mcpTools, mcpTool: "refine_system", capabilities };
+  }
+  return { repos, owner, other, library, jobs, tests, publish, spec, reviewer, advance: (ms: number) => { clock += ms; } };
 }
 
 it("grades immutable paired trials on the actual Convex write path, excludes trials from live metrics and keeps references private", async () => {
@@ -167,7 +175,7 @@ it("scores the chosen route, keeps the key private and separates execution failu
 }, 30000);
 
 it("replays frozen route answers on Convex and saves the same new draft on every retry", async () => {
-  const { owner, other, library, tests, jobs } = await setup();
+  const { owner, other, library, tests, jobs, reviewer } = await setup();
   const original = await library.draft(owner, { plan: { name: "Intake", goal: "Classify", tasks: [
     { id: "route", title: "Choose", routes: ["billing", "support"], costMicros: 12, failureRate: 0 },
     { id: "a", title: "A", needs: ["route"], when: { task: "route", route: "billing" }, failureRate: 0 },
@@ -203,8 +211,10 @@ it("replays frozen route answers on Convex and saves the same new draft on every
   expect(JSON.stringify(result)).not.toContain("confidential-case");
   await expect(tests.proposePanel(other, info.id)).rejects.toThrow();
   await expect(tests.proposePanel({ ...owner, actorType: "agent", capabilities: ["systems:write"] }, info.id)).rejects.toThrow(/explicit/);
-  const agent = { ...owner, actorType: "agent" as const, capabilities: ["systems:write", "systems:read", "runs:read"] as const };
-  const next = await tests.proposePanel({ ...agent, capabilities: [...agent.capabilities] }, info.id);
+  const agent = await reviewer();
+  await expect(tests.proposePanel({ ...agent, actorId:owner.userId }, info.id)).rejects.toThrow(/access changed/);
+  await expect(tests.proposePanel({ ...agent, mcpTool:"get_benchmark" }, info.id)).rejects.toThrow(/access changed/);
+  const next = await tests.proposePanel(agent, info.id);
   expect(next.version).toMatchObject({ state: "draft", parent: original.id, voting: result.voting?.origin });
   expect((await tests.proposePanel(owner, info.id)).version.id).toBe(next.version.id);
   expect(next.evaluation.trials).toBe(256);
@@ -301,7 +311,7 @@ it("bounds concurrent trials across tests on the same approval and charges each 
 for (const mode of ["convex", "local"]) it.skipIf(mode === "local" && process.env.FABRIC1_LOAD !== "local")(
   "derives only a draft from a registered threshold test, compares parent decisions and checks overlap / " + mode, async () => {
   const { invoicePlan, invoiceCases, invoiceThresholds, invoiceChoice } = await import("@/app/preview/invoice-fixture");
-  const { repos, owner, other, library, tests, jobs } = await setup(mode === "local");
+  const { repos, owner, other, library, tests, jobs, reviewer } = await setup(mode === "local");
   const v = await library.draft(owner, { plan: invoicePlan });
   await library.review(owner, v.id, "publish", (await library.evaluateVersion(owner, v.id)).id);
   const spec = { name: "Amount checks", version: v.id, grader: "route", output: "threshold", repetitions: 1,
@@ -328,7 +338,7 @@ for (const mode of ["convex", "local"]) it.skipIf(mode === "local" && process.en
   const analysis = await tests.result(owner, info.id);
   expect(analysis.threshold?.decision).toEqual({ calls: 24, costMicros: 168, tokens: 480 });
   expect(JSON.stringify(analysis)).not.toContain("private ticket");
-  const agent = { ...owner, actorType: "agent" as const, capabilities: ["systems:write", "systems:read", "runs:read"] };
+  const agent = await reviewer();
   await expect(tests.proposeDecision(other, info.id)).rejects.toThrow();
   await expect(tests.proposeDecision({ ...agent, capabilities: ["systems:write", "runs:read"] }, info.id)).rejects.toThrow(/explicit/);
   const next = await tests.proposeDecision(agent, info.id);
@@ -336,7 +346,7 @@ for (const mode of ["convex", "local"]) it.skipIf(mode === "local" && process.en
   expect(next.evaluation.trials).toBe(256);
   expect((await tests.proposeDecision(owner, info.id)).version.id).toBe(next.version.id);
   expect((await library.version(owner, v.id)).plan.tasks[0].kind).toBe("agent");
-  expect(await compareDecision(repos, agent, next.version.id)).toMatchObject({ scanned: 0, compared: 0 });
+  expect(await compareDecision(repos, { ...agent, mcpTool: "get_system" }, next.version.id)).toMatchObject({ scanned: 0, compared: 0 });
   await expect(compareDecision(repos, other, next.version.id)).rejects.toThrow(/unavailable/);
   await expect(compareDecision(repos, { ...agent, capabilities: ["runs:read", "systems:write"] }, next.version.id)).rejects.toThrow();
   for (let i = 0; i < 3; i++) {

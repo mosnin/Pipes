@@ -50,6 +50,7 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 | Capability | Tools |
 | --- | --- |
 | `systems:read` | `list_workflows`, `get_workflow`, `list_skills`, `get_skill`, `list_loops`, `get_loop`, `get_observed_map`, `get_replay`, the system model reads (below) (and MCP prompts) |
+| `systems:design` with workspace `systems:read` | `draft_system`, `design_system`, `evaluate_system`, `refine_system`, `save_assembly`, `derive_assembly`, `run_experiment` |
 | `systems:write` | `create_loop`, `propose_loop_version` (drafts only; a person activates a loop), `replay_workflow_version`, `create_model`, `update_model`, `delete_model` |
 | `runs:read` | `get_current_step`, `get_run`, `list_runs` |
 | `runs:write` | `start_run`, `complete_step`, `cancel_run`, `start_loop_run` |
@@ -65,7 +66,7 @@ claude mcp add --transport http pipes https://<your-pipes-host>/api/mcp
 | `memory:write` | `remember`, `forget_memory`, and `remember` on `complete_step` |
 | `memory:private` | the token's creator's own private memories, in every memory tool (never implied by another capability) |
 
-A token scoped to one workflow only sees that workflow.
+A token scoped to one workflow only sees that workflow. [Named tool grants](product/agent-permissions.md) restrict the exact direct MCP methods allowed across profiles and disable REST. A profile alone affects discovery. A limited grant must include `list_skills` for prompt discovery and `get_skill` for prompt retrieval.
 
 ## The run loop
 

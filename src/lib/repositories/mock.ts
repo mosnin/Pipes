@@ -1,4 +1,4 @@
-import { RELEASE_KIND } from "@/domain/cloud/kinds";
+import { documentAccess, type CommitAccess } from "@/domain/cloud/design-access";
 import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
 import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
@@ -130,7 +130,7 @@ function authority(db: DbShape, workspaceId: string, level: Authority["level"], 
   return authorityFor(workspace, member, level, userId);
 }
 
-function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string, kind: string) {
+function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: boolean }, workspaceId: string, access: CommitAccess) {
   const { userId, actorId, requiresOpen } = request;
   if (request.workspaceId !== workspaceId) throw denied();
   const workspace = db.workspaces.find((w) => w.id === workspaceId);
@@ -140,7 +140,7 @@ function checkProjectAccess(db: DbShape, request: Principal & { requiresOpen: bo
     token: db.agentTokens.find((t) => t.id === actorId),
     blocked: (db.admetosAgentBlocks ?? []).some((row) => row.orgId === workspace?.admetosOrgId && "admetos:" + row.agentId === actorId),
     stop: requiresOpen ? db.documents.find((d) => d.kind === "rail_switch" && d.id === "ws:" + workspaceId) : null
-  }, kind === RELEASE_KIND ? "systems:write" : "runs:write");
+  }, access);
 }
 
 async function metrics(request: MetricRequest): Promise<MetricResult> {
@@ -236,7 +236,7 @@ export function createMockRepositories(): RepositorySet {
         const currentRev = existing ? Number((existing.data as { rev?: number } | undefined)?.rev ?? 0) : -1;
         if (currentRev !== input.put.expectedRev) return { ok: false as const, currentRev };
         if (input.put.kind === DIRECTORY && (input.put.data as { enabled: boolean }).enabled && !admetosBusConfig()) return { ok: false as const, currentRev };
-        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId, input.put.kind);
+        if (input.dispatch) checkProjectAccess(db, input.dispatch, input.put.workspaceId, documentAccess(input.put));
         if (input.guard) {
           const guard = input.guard;
           if (guard.notAfter !== undefined && Date.now() >= guard.notAfter) return { ok: false as const, currentRev };
@@ -618,7 +618,8 @@ export function createMockRepositories(): RepositorySet {
           id, membershipId: member.id,
           workspaceId: input.workspaceId,
           name: input.name,
-          capabilities: input.capabilities,
+          capabilities: input.mcp ? [] : input.capabilities,
+          mcp: input.mcp,
           systemId: input.systemId,
           tokenHash: input.tokenHash,
           tokenPreview: input.tokenPreview,
@@ -637,7 +638,7 @@ export function createMockRepositories(): RepositorySet {
           .map((token) => ({
             id: token.id,
             name: token.name,
-            capabilities: token.capabilities,
+            capabilities: token.capabilities, mcp: token.mcp,
             systemId: token.systemId,
             tokenPreview: token.tokenPreview,
             issuerDetached: !issuerMatches(token, issuers.get(token.createdByUserId)),
@@ -667,7 +668,7 @@ export function createMockRepositories(): RepositorySet {
           id: token.id,
           workspaceId: token.workspaceId,
           name: token.name,
-          capabilities: token.capabilities,
+          capabilities: token.capabilities, mcp: token.mcp,
           systemId: token.systemId,
           createdByUserId: token.createdByUserId,
           pausedAt: token.pausedAt,
@@ -708,7 +709,7 @@ export function createMockRepositories(): RepositorySet {
           token.lastUsedAt = new Date(at).toISOString();
           store.writeDb(db);
         }
-        return { id, workspaceId, capabilities, systemId, createdByUserId, role: member.role };
+        return { id, workspaceId, capabilities, mcp:token.mcp, systemId, createdByUserId, role: member.role };
       }
     },
     audits: {

@@ -10,7 +10,7 @@ import { invalid, type Plan } from "./plan";
 import { projectInfo, type response } from "./records";
 import { finalize, transition, type Change, type Command, type Context, type Project } from "./runtime";
 
-export type Principal = Pick<AppContext, "workspaceId" | "userId" | "actorId" | "actorType">;
+export type Principal = Pick<AppContext, "workspaceId" | "userId" | "actorId" | "actorType" | "mcpTool">;
 export type DispatchRequest = Principal & { project: string; cmd: Command; receiptId: string; digest: string; at: number };
 export type DispatchResult = { result: ReturnType<typeof response> } | { error: string; code: string } | { workflow: true };
 

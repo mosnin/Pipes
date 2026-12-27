@@ -1,6 +1,7 @@
 // @ts-nocheck
 import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
+import { documentAccess } from "../src/domain/cloud/design-access";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
 import { ADMISSION_LIMIT, MAX_REVIEWED_RELEASES, matchesAuthority, stillReviewed, sameRelease } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
@@ -229,7 +230,7 @@ export const automationAuthority = query({
 });
 
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
-const principal = { actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
+const principal = { mcpTool: v.optional(v.string()), actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
 
 async function commitBatch(ctx, args) {
   const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();
@@ -239,7 +240,7 @@ async function commitBatch(ctx, args) {
   if (args.put.kind === DIRECTORY && args.put.data.enabled && !admetosBusConfig()) return { ok: false, currentRev };
   if (args.dispatch) {
     if (args.dispatch.workspaceId !== args.put.workspaceId) throw new Error("workspace_mismatch");
-    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen, args.put.kind === RELEASE_KIND ? "systems:write" : "runs:write");
+    await checkAccess(ctx, args.dispatch, args.dispatch.requiresOpen, documentAccess(args.put));
   }
   if (args.guard) {
     if (args.guard.notAfter !== undefined && Date.now() >= args.guard.notAfter) return { ok: false, currentRev };

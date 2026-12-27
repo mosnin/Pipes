@@ -48,6 +48,7 @@ function facts(row: AuditRecord) {
     before: state(meta.before), after: state(meta.after),
     revision: Number.isSafeInteger(meta.revision) ? meta.revision : undefined,
     reviewDueAt: date(meta.reviewDueAt), expiresAt: date(meta.expiresAt),
+    mcpToolCount: Array.isArray(meta.mcpTools) && meta.mcpTools.length<=128 ? meta.mcpTools.length : undefined,
     capabilities: Array.isArray(meta.capabilities) ? AGENT_CAPABILITIES.filter((c) => meta.capabilities.includes(c)) : undefined
   };
 }

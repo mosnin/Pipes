@@ -376,6 +376,7 @@ export const createAgentToken = mutation({
     workspaceId: v.id("workspaces"),
     name: v.string(),
     capabilities: v.array(v.string()),
+    mcp: v.optional(v.object({ tools: v.array(v.string()), capabilities: v.array(v.string()) })),
     systemId: v.optional(v.id("systems")),
     tokenHash: v.string(),
     tokenPreview: v.string(),
@@ -391,7 +392,8 @@ export const createAgentToken = mutation({
       membershipId: member.id,
       workspaceId: args.workspaceId,
       name: args.name,
-      capabilities: args.capabilities,
+      capabilities: args.mcp ? [] : args.capabilities,
+      mcp: args.mcp,
       systemId: args.systemId,
       tokenHash: args.tokenHash,
       tokenPreview: args.tokenPreview,
@@ -477,7 +479,7 @@ export const authenticateAgentToken = mutation({
     // Avoid contending on a busy shared grant for every concurrent fleet request.
     if (!token.lastUsedAt || at - Date.parse(token.lastUsedAt) >= 1000)
       await ctx.db.patch(token._id, { lastUsedAt: new Date(at).toISOString() });
-    return { id: token._id, workspaceId, createdByUserId, capabilities, systemId, role: issuer.role };
+    return { id: token._id, workspaceId, createdByUserId, capabilities, mcp:token.mcp, systemId, role: issuer.role };
   }
 });
 

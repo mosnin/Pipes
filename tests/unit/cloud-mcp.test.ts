@@ -109,6 +109,88 @@ it("runs answer trials using compact agent calls, without returning a key to the
   expect((await rpc(token, "get_benchmark", { benchmark: pair.id })).started).toBe(0);
 }, 20_000);
 
+it("pins exact MCP tool names per grant across profiles, batches, REST and revocation",async()=>{
+  const {ctx,token,services,repos}=await setup();
+  const {hashAgentToken}=await import("@/lib/protocol/tokens");
+  const {getProtocolContext}=await import("@/lib/protocol/auth");
+  const {version}=await rpc(token,"draft_system",{name:"Pinned",goal:"Evaluate",steps:"Observe -> Record"});
+  const allowed=["evaluate_system","get_evaluation"];
+  const request={name:"Evaluation",capabilities:["systems:read","systems:design"] as ("systems:read"|"systems:design")[],mcpTools:allowed};
+  const grant=await services.protocol.createToken(ctx,request);
+  const key=grant.secret;
+  const saved=await repos.agentTokens.authenticate(hashAgentToken(key));
+  expect(saved).toMatchObject({capabilities:[],mcp:{tools:allowed,capabilities:request.capabilities}});
+  await expect(getProtocolContext(new Request(url,{headers:headers(key)}))).rejects.toMatchObject({status:403});
+  const list=async (suffix="")=>(await (await send(key,message("tools/list"),suffix)).json()).result.tools.map((t:{name:string})=>t.name);
+  expect(await list()).toEqual(allowed);
+  expect(await list("?profile=guide")).toEqual([]);
+  const titles=await (await send(key,message("prompts/list"))).json();
+  expect(titles.result.prompts).toEqual([]);
+  expect((await (await send(key,message("prompts/get",{name:"walk-a-run"}))).json()).error).toBeDefined();
+  const score=await rpc(key,"evaluate_system",{version,seed:18,trials:256});
+  const calls=[
+    {name:"draft_system",arguments:{name:"Denied",goal:"Do not save",steps:"Read -> Record"}},
+    {name:"get_evaluation",arguments:{report:score.id}},
+    {name:"get_system",arguments:{version}}
+  ];
+  const batch=await send(key,calls.map((params,id)=>({...message("tools/call",params),id})),"?profile=guide");
+  const records=await batch.json();
+  expect(records.map((r:{result:{isError?:boolean}})=>!!r.result.isError)).toEqual([true,false,true]);
+  expect(records[1].result.structuredContent.version).toBe(version);
+  const summary=(await services.protocol.listTokens(ctx)).find(t=>t.id===grant.id);
+  expect(summary).toMatchObject({capabilities:request.capabilities,mcp:{tools:allowed}});
+  expect(summary!.usageCount).toBeGreaterThanOrEqual(2);
+  for(const mcpTools of [[],["not_a_tool"],["launch_project"],["pipes_evaluate_system"],["evaluate_system","evaluate_system"]]){
+    await expect(services.protocol.createToken(ctx,{...request,mcpTools})).rejects.toThrow();
+  }
+  await services.protocol.changeGrant(ctx,grant.id,{action:"pause",revision:0});
+  expect((await send(key,message("tools/list"))).status).toBe(401);
+  await services.protocol.changeGrant(ctx,grant.id,{action:"resume",revision:1});
+  expect(await list()).toEqual(allowed);
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(key,message("tools/list"))).status).toBe(401);
+  expect(JSON.stringify(summary)).not.toContain(key);
+});
+
+it("lets a designer build and simulate without granting project, workflow, memory or publication writes",async()=>{
+  const {ctx,services,repos,token}=await setup();
+  const caps=["systems:read","systems:design"] as const;
+  const grant=await services.protocol.createToken(ctx,{name:"Designer",capabilities:[...caps],expiresInDays:7});
+  const key=grant.secret;
+  const list=async (auth:string,suffix="")=>(await (await send(auth,message("tools/list"),suffix)).json()).result.tools as {name:string}[];
+  const names=(await list(key)).map(t=>t.name);
+  const see=await services.protocol.createToken(ctx,{name:"Reader",capabilities:["systems:read"]});
+  const read=(await list(see.secret)).map(t=>t.name);
+  expect(names.filter(n=>!read.includes(n)).sort()).toEqual([
+    "derive_assembly","design_system","draft_system","evaluate_system","refine_system","run_experiment","save_assembly"
+  ]);
+  expect((await list(key,"?profile=designer")).map(t=>t.name)).toContain("draft_system");
+  expect((await list(key,"?profile=worker")).map(t=>t.name)).not.toContain("work_project");
+  const draft=await rpc(key,"draft_system",{name:"Survey",goal:"Compare notes",steps:"Read + Verify -> Combine"});
+  expect(draft.state).toBe("draft");
+  const score=await rpc(key,"evaluate_system",{version:draft.version,seed:11,trials:256});
+  expect((await rpc(key,"get_evaluation",{report:score.id})).version).toBe(draft.version);
+  const lib=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const designer={...ctx,actorType:"agent" as const,actorId:grant.id,capabilities:[...caps]};
+  await expect(lib.review(designer,draft.version,"publish",score.id)).rejects.toThrow();
+  await lib.review(ctx,draft.version,"publish",score.id);
+  const request={version:draft.version,key:"only-operator"};
+  await rpc(key,"launch_project",request,true);
+  const p=await rpc(token,"launch_project",request);
+  for(const [name,body] of [
+    ["list_projects",{}],["get_project",{project:p.id}],["work_project",{project:p.id,key:"try",op:"claim"}],
+    ["register_benchmark",{}],["edit_workflow_graph",{}],["start_run",{}],["create_model",{}],["create_loop",{}]
+  ] as const){
+    expect(names).not.toContain(name);
+    const res=await (await send(key,message("tools/call",{name,arguments:body}),"?profile=designer")).json();
+    expect(res.result.isError).toBe(true);
+    expect(res.result.content[0].text).toMatch(/capability/);
+  }
+  await expect(services.protocol.createToken(ctx,{name:"Ambiguous",capabilities:["systems:design"]})).rejects.toThrow(/systems:read/);
+  const systemId=await services.systems.create(ctx,{name:"Scoped",description:"Fixture"});
+  await expect(services.protocol.createToken(ctx,{name:"Wrong",capabilities:[...caps],systemId})).rejects.toThrow(/workspace/);
+});
+
 it("minimizes discovery, isolates workflow-scoped tokens and rejects oversized batches", async () => {
   const { services, ctx, token, issue } = await setup();
   const system = await services.systems.create(ctx, { name: "Private", description: "Scoped" });

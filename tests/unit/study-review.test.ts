@@ -11,20 +11,24 @@ import { createRunService } from "@/domain/runs/service";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import type { AppContext } from "@/lib/repositories/contracts";
 
-const ctx: AppContext = { workspaceId:"wa", actorId:"a", actorType:"user", userId:"a", role:"Editor", plan:"Builder" };
-const other = { ...ctx, actorId:"b", userId:"b", workspaceId:"wb" };
-const reader = { ...ctx, actorType:"agent" as const, capabilities:["systems:read"] };
-const writer = { ...reader, capabilities:["systems:read", "systems:write"] };
 const config = { axes:[{path:"data.capacity",values:[6,7,8]}], validation:[{"lab.base":12}], objective:{reading:2,direction:"max"} };
 
-function setup() {
+async function setup() {
   const repos = createMockRepositories(), studio = studioService(repos);
   const library = catalog({ repos, runs:createRunService(repos), now: Date.now });
-  return { studio, library, repos };
+  const user = await repos.users.provision({ externalId:"study-review", name:"Reviewer", email:"review@example.test" });
+  const ctx: AppContext = { ...user, plan:"Builder" };
+  const other = { ...ctx, actorId:"b", userId:"b", workspaceId:"wb" };
+  const reader = { ...ctx, actorType:"agent" as const, capabilities:["systems:read"] };
+  const capabilities = ["systems:read", "systems:design"];
+  const grant = await repos.agentTokens.create({ workspaceId:ctx.workspaceId, createdByUserId:ctx.userId,
+    tokenHash:"review-" + crypto.randomUUID(), tokenPreview:"study", name:"Study designer", capabilities });
+  const writer = { ...reader, actorId:grant.id, capabilities };
+  return { studio, library, repos, ctx, other, reader, writer };
 }
 
 it("replays and pins server evidence before creating parallel read work, with an explicit human decision",async()=>{
-  const { repos, studio, library } = setup();
+  const { repos, studio, library, ctx, writer } = await setup();
   const log = vi.spyOn(repos.documents, "commit");
   const source = await studio.save(ctx,example("research"));
   const receipt = await studio.run(ctx,source.id,config);
@@ -55,7 +59,7 @@ it("replays and pins server evidence before creating parallel read work, with an
 });
 
 it("keeps reproduced failures on hold, including event failures, missing checks and unchanged baselines",async()=>{
-  const { studio, library } = setup();
+  const { studio, library, ctx } = await setup();
   const { id } = await studio.save(ctx,example("water"));
   const record=await studio.run(ctx,id,{exercise:"reserve",finer:false});
   const draft=await library.commission(ctx,record.id);
@@ -66,7 +70,7 @@ it("keeps reproduced failures on hold, including event failures, missing checks 
 });
 
 it("exposes reused conditions without rewriting an older review or relying on a truncated index",async()=>{
-  const { studio, library } = setup();
+  const { studio, library, ctx } = await setup();
   const { id } = await studio.save(ctx,example("research"));
   const record=await studio.run(ctx,id,config);
   const first=await library.commission(ctx,record.id);
@@ -81,7 +85,7 @@ it("exposes reused conditions without rewriting an older review or relying on a 
 });
 
 it("rejects a different study, incomplete replay, cross-workspace reads and injected policies",async()=>{
-  const { studio, library } = setup();
+  const { studio, library, ctx, reader, writer, other } = await setup();
   const { id } = await studio.save(ctx,balance("Hidden instruction to reviewers"));
   const receipt=await studio.run(ctx,id,{axes:[{path:"rate",values:[10]}],validation:[{duration:7}]});
   const proof=await studio.replay(ctx,receipt.id);
@@ -102,7 +106,7 @@ it("rejects a different study, incomplete replay, cross-workspace reads and inje
 });
 
 it("assigns independent coverage and failure work without mistaking a confirmed sample for a full search",async()=>{
-  const {studio,library}=setup();
+  const {studio,library,ctx,writer}=await setup();
   const source=await studio.save(ctx,example("pumping"));
   const inputs={design:[{peak:61}],validation:[{peak:63}],objective:{reading:3,direction:"max"}};
   const partial=await studio.run(ctx,source.id,{...inputs,synthesis:{priority:"risk",budget:15,seed:20,trials:16}});
@@ -120,7 +124,7 @@ it("assigns independent coverage and failure work without mistaking a confirmed 
 },35000);
 
 it("checks measurement provenance and whether the data distinguish the parameters before review",async()=>{
-  const {studio,library}=setup();
+  const {studio,library,ctx,writer}=await setup();
   const {id}=await studio.save(ctx,example("cooling"));
   const record=await studio.run(ctx,id,coolingBench());
   const review=await library.commission(writer,record.id);
@@ -151,7 +155,7 @@ it("checks measurement provenance and whether the data distinguish the parameter
 },38000);
 
 it("separates trigger coverage from timing reconstruction before a shared signoff",async()=>{
-  const {studio,library}=setup();
+  const {studio,library,ctx,writer}=await setup();
   const source=await studio.save(ctx,example("transfers"));
   const receipt=await studio.run(ctx,source.id,{exercise:"recurring",paired:true,
     axes:[{path:"primary.cooling.pack.contact",values:[13]}],validation:[{"primary.cooling.fan":23}]});

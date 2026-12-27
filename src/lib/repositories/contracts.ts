@@ -1,4 +1,4 @@
-import type { GrantRequest, GrantResult, GrantState, TokenSummary } from "@/domain/permissions/grants";
+import type { GrantRequest, GrantResult, GrantState, TokenSummary, ToolGrant } from "@/domain/permissions/grants";
 import type { Plan, Role } from "@/domain/pipes_schema_v1/schema";
 import type { RecordChange } from "@/lib/admetos/events-contract";
 import type { InviteAcceptor } from "@/lib/invites/accept";
@@ -21,6 +21,9 @@ export type AppContext = {
   actorType: "user" | "agent";
   actorId: string;
   capabilities?: string[];
+  /** Server-issued restriction and the tool selected by the MCP adapter. */
+  mcpTools?: string[];
+  mcpTool?: string;
   systemScope?: string;
 };
 export type BillingStatus = "active" | "canceled" | "past_due" | "trialing";
@@ -259,13 +262,13 @@ export type RepositorySet = {
   entitlements: EntitlementsRepository;
   feedback: FeedbackRepository;
   agentTokens: {
-    create(input: { workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; expiresAt?: string }): Promise<{ id: string }>;
+    create(input: { workspaceId: string; name: string; capabilities: string[]; mcp?: ToolGrant; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; expiresAt?: string }): Promise<{ id: string }>;
     list(workspaceId: string): Promise<TokenSummary[]>;
     change(request: GrantRequest): Promise<GrantResult>;
     revoke(id: string): Promise<void>;
-    findByHash(tokenHash: string): Promise<GrantState & { id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; createdByUserId: string } | null>;
+    findByHash(tokenHash: string): Promise<GrantState & { id: string; workspaceId: string; name: string; capabilities: string[]; mcp?: ToolGrant; systemId?: string; createdByUserId: string } | null>;
     authenticate(tokenHash: string): Promise<{
-      id: string; workspaceId: string; role: Role; capabilities: string[]; systemId?: string; createdByUserId: string;
+      id: string; workspaceId: string; role: Role; capabilities: string[]; mcp?: ToolGrant; systemId?: string; createdByUserId: string;
     } | null>;
   };
   audits: {

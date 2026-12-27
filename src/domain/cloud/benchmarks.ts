@@ -1,3 +1,4 @@
+import { designGuard } from "./design-access";
 import { z } from "zod";
 import { canonicalJson } from "@/domain/runs/version";
 import { objectUrn } from "@/lib/admetos/events-contract";
@@ -44,6 +45,7 @@ export function benchmarks(runtime: Runtime) {
     const { info } = suite;
     const base = { id, workspaceId: ctx.workspaceId, refId: spec.version };
     const saved = await repos.documents.commit({
+      ...designGuard(ctx),
       put: { ...base, kind: BENCHMARK_KIND, data: suite, expectedRev: -1 },
       inserts: [{ ...base, kind: BENCHMARK_SUMMARY, data: info }],
       events: [{ change: "benchmark.registered", kind: "benchmark", id, at: info.createdAt,
@@ -91,7 +93,7 @@ export function benchmarks(runtime: Runtime) {
   /** The server rederives the recommendation from completed observations.
    * The caller supplies no weights, labels, role changes or approval. */
   async function proposeDecision(ctx: AppContext, id: string) {
-    authorize(ctx, "workflows.edit", "systems:write");
+    authorize(ctx, "workflows.edit", "systems:design");
     if (ctx.actorType === "agent" && (!ctx.capabilities?.includes("runs:read") || !ctx.capabilities.includes("systems:read"))) {
       throw new RunError("not_allowed", "Decision replay needs explicit runs:read and systems:read grants.");
     }

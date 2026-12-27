@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import type { ToolAccess } from "@/lib/protocol/access";
+import { AccessPlanner } from "./AccessPlanner";
 import { AGENT_CAPABILITIES, hasCapability } from "@/lib/protocol/capabilities";
 import { grantStatus, reviewDue, type GrantChange, type TokenSummary } from "@/domain/permissions/grants";
 import { Dialog, DialogBody, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -13,7 +15,8 @@ import { useToast } from "@/components/ui/toast";
 export type GrantRow = TokenSummary & { usageCount: number; creatorName?: string; reviewerName?: string };
 const date = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function TokenReview({ token, now, stale, close, refresh }: {
+export function TokenReview({ token, now, stale, close, refresh, catalog }: {
+  catalog: ToolAccess[];
   token: GrantRow; now: number; stale: boolean; close: () => void; refresh: () => Promise<void>;
 }) {
   const [days, setDays] = useState<7 | 30 | 90>(30);
@@ -29,6 +32,7 @@ export function TokenReview({ token, now, stale, close, refresh }: {
     ["Created", date(token.createdAt)],
     ["Creator", token.creatorName || token.createdByUserId],
     ["Scope", token.systemId ? "Workflow " + token.systemId : "Workspace"],
+    ["Interface", token.mcp ? "MCP only · "+token.mcp.tools.length+" tools" : "REST and MCP"],
     ["Expires", token.expiresAt ? date(token.expiresAt) : "No expiration"],
     ["Last used", token.lastUsedAt ? date(token.lastUsedAt) : "Never"],
     ["Recent calls", token.usageCount.toLocaleString()],
@@ -75,8 +79,12 @@ export function TokenReview({ token, now, stale, close, refresh }: {
           {effective.length > token.capabilities.length && <p className="mt-2 t-caption text-ink-2">
             Including permissions granted by systems:write, this token has {effective.length} capabilities. Private memory and stored secrets require explicit grants.
           </p>}
-          <p className="mt-2 t-caption text-ink-3">Calls count the latest 500 protocol events across this workspace. The creator’s current role limits access.</p>
+          <p className="mt-2 t-caption text-ink-3">Calls count the latest 500 REST and MCP events across this workspace. The creator’s current role limits access.</p>
         </div>
+        <details>
+          <summary className="cursor-pointer t-caption-medium text-ink">Inspect tool access when active</summary>
+          <div className="pt-3"><AccessPlanner catalog={catalog} capabilities={token.capabilities} workflow={token.systemId} tools={token.mcp?.tools}/></div>
+        </details>
         {open && <div className="flex flex-col gap-2">
           <h3 className="t-caption-medium text-ink">Access review</h3>
           <p className="t-caption text-ink-3">Confirm the owner, scope and capabilities are still appropriate. Recording a review leaves access and expiration unchanged.</p>

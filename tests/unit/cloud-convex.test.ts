@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Id } from "../../convex/_generated/dataModel";
-import { convexWorld } from "../support/convex-world";
+import { convexWorld, localProvider } from "../support/convex-world";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
 import { activity, overview, queue, reviews } from "@/domain/cloud/overview";
@@ -12,7 +12,11 @@ import { createRunService } from "@/domain/runs/service";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 const fixture = async () => {
-  const { repos, owner, other, t } = await convexWorld();
+  const state = await convexWorld();
+  return {...state, ...await testProject(state)};
+};
+
+async function testProject({repos, owner}: Pick<Awaited<ReturnType<typeof convexWorld>>, "repos" | "owner">) {
   let clock = Date.now();
   const runtime = { repos, runs: createRunService(repos), now: () => clock };
   const library = catalog(runtime);
@@ -24,8 +28,8 @@ const fixture = async () => {
   const report = await library.evaluateVersion(owner, version.id);
   await library.review(owner, version.id, "publish", report.id);
   const { id } = await jobs.start(owner, version.id, "Restricted text", "launch");
-  return { id, owner, other, jobs, repos, t, now: () => clock, tick: (ms: number) => { clock += ms; } };
-};
+  return { id, jobs, now: () => clock, tick: (ms: number) => { clock += ms; } };
+}
 
 describe("Convex fleet", () => {
   it("dispatches once, exposes expired leases, and removes completed work from all active queues", async () => {
@@ -212,6 +216,89 @@ it("keeps inter-line choices, evidence and reviews separate through transactiona
   for(const taskId of info.reviews)await jobs.execute(owner,id,{op:"decide",approve:true,taskId,result:"Checked"},taskId);
   expect((await jobs.detail(owner,id)).project.state).toBe("completed");
 },45000);
+
+it("checks a designer at commit and prevents writes after pause, revocation or a change of scope",async()=>{
+  const {repos,owner}=await convexWorld();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const library=catalog(runtime),studio=(await import("@/domain/studio/service")).studioService(repos);
+  const {example}=await import("@/domain/studio/examples");
+  const workspaceId=owner.workspaceId as Id<"workspaces">;
+  const capabilities=["systems:read","systems:design"];
+  const token=await repos.agentTokens.create({workspaceId,name:"Designer",createdByUserId:owner.userId,
+    tokenHash:"designer-test",tokenPreview:"test",capabilities});
+  const agent={...owner,actorType:"agent" as const,actorId:token.id,capabilities};
+  const grant={workspaceId,userId:owner.userId,tokenId:token.id};
+  const spec={brief:{name:"Compare",goal:"Study",steps:"Collect + Compare -> Record"}};
+  const version=await library.draft(agent,spec);
+  const assembly=await studio.save(agent,example("drive"));
+  // The agent context is deliberately stale for all calls below.
+  expect(await repos.agentTokens.change({...grant,change:{action:"pause",revision:0}})).toBe("changed");
+  await expect(library.evaluateVersion(agent,version.id,{seed:7})).rejects.toThrow(/access changed/);
+  await expect(studio.run(agent,assembly.id,{})).rejects.toThrow(/access changed/);
+  await expect(studio.save(agent,example("water"))).rejects.toThrow(/access changed/);
+  await expect(library.draft(agent,{brief:{...spec.brief,name:"Blocked draft"}})).rejects.toThrow(/access changed/);
+  expect(await repos.agentTokens.change({...grant,change:{action:"resume",revision:1}})).toBe("changed");
+  const score=await library.evaluateVersion(agent,version.id,{seed:7});
+  expect(score.version).toBe(version.id);
+  const study=await studio.run(agent,assembly.id,{});
+  expect(study).toBeDefined();
+  // A stale caller cannot turn an insert into an update or authorize work.
+  const dispatch={workspaceId,userId:agent.userId,actorType:agent.actorType,actorId:agent.actorId,requiresOpen:false};
+  const commit=(state:string)=>repos.documents.commit({dispatch,put:{workspaceId,kind:"cloud_release",
+    id:version.id,expectedRev:0,data:{...version,state,rev:1}}});
+  await expect(commit("published")).rejects.toThrow(/access changed/);
+  await expect(commit("draft")).rejects.toThrow(/access changed/);
+  expect((await library.version(owner,version.id)).state).toBe("draft");
+  await repos.agentTokens.revoke(token.id);
+  await expect(library.evaluateVersion(agent,version.id,{seed:8})).rejects.toThrow(/access changed/);
+},45000);
+
+for (const provider of ["fixture","local"]) it.skipIf(provider==="local" && process.env.FABRIC1_LOAD!=="local")(
+  "binds an exact MCP grant to its storage action and rechecks it for each project transition on "+provider, async () => {
+  const {repos, owner} = provider==="local" ? await localProvider() : await convexWorld();
+  const {id, jobs} = await testProject({repos, owner});
+  const {createBoundedServices} = await import("@/domain/services/bounded");
+  const {hashAgentToken} = await import("@/lib/protocol/tokens");
+  const library = catalog({repos, runs: createRunService(repos), now: Date.now});
+  const {protocol} = createBoundedServices(repos);
+  const issue = async (mcpTools: string[]) => {
+    // Even a wildcard account is restricted to the chosen tools.
+    const capabilities = ["systems:write" as const];
+    const grant = await protocol.createToken(owner, {name: "Check", capabilities, mcpTools, expiresInDays: 7});
+    const stored = await repos.agentTokens.authenticate(hashAgentToken(grant.secret));
+    expect(stored?.capabilities).toEqual([]);
+    expect(stored?.mcp).toEqual({capabilities, tools: [...mcpTools].sort()});
+    return {...owner, capabilities, actorId: grant.id, actorType: "agent" as const, mcpTools};
+  };
+  const version = (await jobs.detail(owner, id)).project.version;
+  const evaluation = await issue(["get_evaluation", "evaluate_system"]);
+  const review = {...evaluation, mcpTool: "get_evaluation"};
+  const assess = {...evaluation, mcpTool: "evaluate_system"};
+  const score = (ctx: typeof evaluation & {mcpTool?:string}) => library.evaluateVersion(ctx, version, {seed: 173});
+  await expect(score(evaluation)).rejects.toThrow(/access changed/);
+  await expect(score(review)).rejects.toThrow(/access changed/);
+  await expect(score({...evaluation, mcpTool:"design_system"})).rejects.toThrow(/access changed/);
+  expect((await score(assess)).version).toBe(version);
+  await expect(library.draft(assess, {brief:{name:"New",goal:"Study",steps:"A -> B"}})).rejects.toThrow(/access changed/);
+  await expect(jobs.start(assess,version,"","new-start")).rejects.toThrow(/access changed/);
+  const op = await issue(["work_project","launch_project"]);
+  const worker = {...op, mcpTool:"work_project"};
+  const launcher = {...op, mcpTool:"launch_project"};
+  await expect(jobs.start(worker, version, "", "another")).rejects.toThrow(/access changed/);
+  const launched = await jobs.start(launcher, version, "", "another");
+  const take = (ctx: typeof worker) => jobs.execute(ctx, launched.id, {op:"claim"}, "take");
+  await expect(take(launcher)).rejects.toThrow(/access changed/);
+  expect((await take(worker)).work?.taskId).toBe("look");
+  await protocol.changeGrant(owner, op.actorId, {action:"pause",revision:0});
+  const report = () => jobs.execute(worker, launched.id, {op:"report", taskId:"look", attempt:1, success:true, costMicros:0, result:"Checked"}, "submit");
+  await expect(report()).rejects.toThrow(/access changed/);
+  expect((await jobs.detail(owner, launched.id)).info.reviews).toEqual([]);
+  await protocol.changeGrant(owner, op.actorId, {action:"resume",revision:1});
+  await report();
+  expect((await jobs.detail(owner, launched.id)).info.reviews).toEqual(["check"]);
+  await protocol.revokeToken(owner, op.actorId);
+  await expect(jobs.start(launcher, version, "", "closed")).rejects.toThrow(/access changed/);
+}, 45000);
 
 it("checks a grant again inside a lease transaction and journals replay exactly once", async () => {
   const { id, repos, t, owner, jobs } = await fixture();

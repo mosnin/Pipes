@@ -59,8 +59,10 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
       return result(id, {});
     // Skills (docs/skills.md) are offered as prompts too, so clients with a prompt picker show them.
     case "prompts/list":
+      if(auth.ctx.mcpTools&&!auth.ctx.mcpTools.includes("list_skills")) return result(id,{prompts:[]});
       return result(id, { prompts: listSkills().map((s) => ({ name: s.name, title: s.name.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), description: s.description, arguments: [] })) });
     case "prompts/get": {
+      if(auth.ctx.mcpTools&&!auth.ctx.mcpTools.includes("get_skill")) return rpcError(id,-32602,"This grant cannot load prompts.");
       const skill = getSkill(String(params?.name ?? ""));
       if (!skill) return rpcError(id, -32602, `Unknown prompt: ${params?.name}`);
       return result(id, { description: skill.description, messages: [{ role: "user", content: { type: "text", text: renderSkill(skill) } }] });
@@ -73,6 +75,9 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
       const finish = timeOperation(auth.repositories.documents, auth.ctx.workspaceId, "mcp");
       const workflow = createWorkflowServices(auth.repositories);
       try {
+        if (auth.ctx.mcpTools && !auth.ctx.mcpTools.includes(tool.name)) {
+          throw new ProtocolError("PERMISSION_DENIED","This tool is outside the token’s allowed list.",403);
+        }
         if (auth.ctx.actorType === "agent" && !hasCapability(auth.ctx.capabilities, tool.capability)) {
           throw new ProtocolError("PERMISSION_DENIED", `This token is missing the ${tool.capability} capability.`, 403);
         }
@@ -101,7 +106,8 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         }
         // Only calls that are allowed to run count as usage.
         await workflow.usage.record(auth.ctx.workspaceId, "mcp_call", { actorType: auth.ctx.actorType });
-        const value = await tool.handler(params?.arguments ?? {}, { ctx: auth.ctx, services: auth.services, workflow, repositories: auth.repositories });
+        const ctx=auth.ctx.mcpTools?{...auth.ctx,mcpTool:tool.name}:auth.ctx;
+        const value = await tool.handler(params?.arguments ?? {}, { ctx, services: auth.services, workflow, repositories: auth.repositories });
         await auth.repositories.audits
           .add({ actorType: auth.ctx.actorType, actorId: auth.ctx.actorId, workspaceId: auth.ctx.workspaceId, action: `mcp.${tool.name}`, targetType: "tool", targetId: tool.name, outcome: "success", metadata: JSON.stringify({ transport: "mcp" }) })
           .catch(() => undefined);
@@ -132,7 +138,7 @@ async function handlePost(request: Request) {
   if (!/^bearer\s+\S/i.test(request.headers.get("authorization") ?? "")) return unauthorized(request);
   let auth: Awaited<ReturnType<typeof getProtocolContext>>;
   try {
-    auth = await getProtocolContext(request);
+    auth = await getProtocolContext(request, "mcp");
   } catch (error) {
     // A bearer that fails counts against the caller's address (ADR 0062); past the limit the failure is
     // answered with the wait. A valid bearer is never refused for its address, which is often shared.

@@ -159,6 +159,8 @@ role capped at Editor, within the capabilities granted, under per-token limits
 and the kill switches ([rails.md](rails.md), [rbac.md](rbac.md)). Tokens stop
 working when their creator leaves the workspace.
 
+[Named grants](product/agent-permissions.md) store the effective capabilities inside a separate MCP-only record. The ordinary capability array stays empty so an older capability reader cannot grant wider access. Tool checks apply at discovery, direct invocation, prompts and every batch entry. The storage layer derives the required capability from the proposed project, design or benchmark write and rechecks the current grant, membership and allowed MCP entry point. The browser's access plan has no authority. Named tools can operate on eligible data across their workspace. Use separate workspaces to isolate data.
+
 ## Settings
 
 | Variable | Meaning |

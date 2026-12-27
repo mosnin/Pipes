@@ -4,6 +4,10 @@
 
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
 
+## Evaluate with two tools
+
+Use [Agent permissions](https://docs.admetos.si/pipes/agent-permissions) for a direct MCP grant. In Settings → API tokens, choose **System designer → Evaluations only**. Use the installed `evaluate-without-launch` skill. Set `FABRIC_PROFILE=full` and supply the direct endpoint and token through the client environment. `node client.mjs doctor` should find two tools and one write. Other names in the catalog are intentionally unavailable. The default Guide profile lists neither tool. A profile changes discovery. A named server grant enforces the restriction across all profiles. Its scope is the workspace. Keep organization mandates separate.
+
 ## Choose a connection
 
 - **Organization**. Copy the Admetos MCP address from Settings → Agents. In a native HTTP client, use that URL, authenticate with Admetos and choose the intended organization. Use `admetos_search` with `app` set to `pipes`. Invoke returned names such as `pipes_list_systems` through `admetos_call`. To configure the plugin directory for your organization, set `FABRIC_MCP_URL` to the copied URL and run `node client.mjs config > .mcp.json` from the unpacked directory. Inspect it before loading. The command prints no credential.

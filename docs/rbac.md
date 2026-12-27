@@ -79,6 +79,8 @@ need the Editor role or higher to start runs, complete steps and cancel runs."
 
 ## Local client access
 
+The [agent permissions guide](product/agent-permissions.md) describes capability and named MCP grants. A workspace client with `systems:read` and `systems:design` may create drafts, evaluations, nested assemblies and experiments. It needs the present issuer's editor rights. Launch, publication, editing workflows and reading stored credentials require separate authority. An MCP tool restriction further narrows the grant. Issuing one disables REST for that token. Use a dedicated grant per identity.
+
 An active Admin or Owner can use **Settings → API tokens** to pause or resume a client, record a review or revoke its grant. The action requires a person. A review records the decision time, reviewer and a date 7, 30 or 90 days ahead. It cannot extend an expiration or restore access. Grant changes and their audit records commit together. A second administrator must reopen a changed grant before deciding.
 
 The form defaults to 30 days. The API accepts `expiresInDays` of 1, 7, 30, 90 or 365. Omitting it preserves the existing open-ended token behavior. Review existing tokens individually. The legacy `systems:write` capability includes other capabilities except private memory and connection secrets. Prefer smaller grants.

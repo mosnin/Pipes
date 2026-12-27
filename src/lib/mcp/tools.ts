@@ -1,4 +1,4 @@
-import toolProfiles from "./profiles.json";
+import { inProfile, requirements, type ToolAccess } from "@/lib/protocol/access";
 import { publicFact, type MemoryScope } from "@/domain/memory/service";
 import { getSkill, listSkills, renderSkill } from "@/lib/skills/catalog";
 import { RunError } from "@/domain/runs/engine";
@@ -563,13 +563,20 @@ export function toolDescriptors() {
 }
 
 const workspaceOnly = new Set([...CLOUD_TOOLS, ...STUDIO_TOOLS].map((t) => t.name));
-const profiles = Object.fromEntries(Object.entries(toolProfiles).map(([name, tools]) => [name, new Set(tools)]));
+
+/** Only public discovery metadata goes to the access planner. Do not
+ * serialize tool handlers or fetch workspace data to estimate exposure. */
+export function accessCatalog():ToolAccess[] {
+  const encoder=new TextEncoder();
+  return toolDescriptors().map((descriptor,i)=>{
+    const {name,capability,effect}=MCP_TOOLS[i];
+    return {name,capability,effect,workspace:workspaceOnly.has(name),bytes:encoder.encode(JSON.stringify(descriptor)).length};
+  });
+}
 
 /** Optional discovery hints reduce tool tokens. They never grant a capability. */
 export function availableTools(ctx: AppContext, profile?: string | null) {
-  const selected = profile && Object.hasOwn(profiles, profile) ? profiles[profile] : undefined;
   return toolDescriptors().filter(({ name }, index) =>
-    (!selected || selected.has(name)) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
-    (ctx.actorType === "user" || (hasCapability(ctx.capabilities, MCP_TOOLS[index].capability) &&
-      (!["get_work_graph", "measure_system", "measure_loop", "get_benchmark", "launch_trials"].includes(name) || hasCapability(ctx.capabilities, "systems:read")))));
+    (!ctx.mcpTools || ctx.mcpTools.includes(name)) && inProfile(name,profile) && (!ctx.systemScope || !workspaceOnly.has(name)) &&
+    (ctx.actorType === "user" || requirements(MCP_TOOLS[index]).every(cap=>hasCapability(ctx.capabilities,cap))));
 }

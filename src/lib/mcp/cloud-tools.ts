@@ -169,13 +169,13 @@ export const CLOUD_TOOLS: McpTool[] = [
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
   tool("design_system", "Design and test a system", "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
-    "systems:write", challenge.shape, async (spec, { ctx, versions }) => {
+    "systems:design", challenge.shape, async (spec, { ctx, versions }) => {
       const { version, evaluation, study } = await versions.design(ctx, spec);
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
   tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, upgrade. Only a person can publish.",
-    "systems:write", {
+    "systems:design", {
       feedback: z.record(z.string(), z.unknown()).optional().describe("{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal."),
       placement: z.record(z.string(), z.unknown()).optional().describe("{source,spec?,expected} from inspect_assembly placement"),
       upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
@@ -259,7 +259,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: v.id, state: v.state, tasks: v.plan.tasks.length, pins: v.pins };
     }),
   tool("evaluate_system", "Simulate a system", "Compare scheduling policies on held-out simulations. Returns modeled reliability, latency and cost. No project is launched.",
-    "systems:write", { version, trials: z.number().int().min(24).max(512).optional(), seed: z.number().int().nonnegative().max(4294967295).optional(),
+    "systems:design", { version, trials: z.number().int().min(24).max(512).optional(), seed: z.number().int().nonnegative().max(4294967295).optional(),
       objective: z.enum(objectives).optional(), rounds: z.number().int().min(1).max(16).optional() },
     async ({ version, ...options }, { ctx, versions }) => scorecard(await versions.evaluateVersion(ctx, version, options))),
   tool("get_evaluation", "Read an evaluation", "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
@@ -319,7 +319,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { ...summary, ...(compact ? { cutoffs: compact } : {}), next: trials.find((t) => !t.project)?.slot ?? null };
     }),
   tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
-    "systems:write", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
+    "systems:design", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional() },
     async ({ report, version, snapshot, benchmark }, { ctx, versions, tests }) => {
       if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {
         invalid("Send a benchmark, a report or a version and snapshot together.");

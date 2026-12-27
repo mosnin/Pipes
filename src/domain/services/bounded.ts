@@ -17,6 +17,7 @@ import { EMAIL_UNVERIFIED, INVITE_INVALID, INVITE_TTL_MS, inviteAcceptable, norm
 import { getAiService } from "@/lib/ai";
 import { starterTemplates } from "@/domain/templates/catalog";
 import { validateGraph } from "@/domain/validation";
+import { accessFor, validDesignGrant } from "@/lib/protocol/access";
 import { hashAgentToken, issueAgentTokenSecret, parseCapabilityList, type AgentCapability } from "@/lib/protocol/tokens";
 import { ProtocolError } from "@/lib/protocol/errors";
 import { configuration } from "@/lib/admin/configuration";
@@ -291,14 +292,28 @@ export class ProtocolService {
     if (ctx.actorType !== "user" || ctx.actorId !== ctx.userId || ctx.systemScope) throw new RequestIssue("Agent tokens cannot manage tokens.", 403);
     this.access.ensure(ctx, "tokens.manage");
   }
-  async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; systemId?: string; expiresInDays?: number }) {
+  async createToken(ctx: AppContext, input: { name: string; capabilities: AgentCapability[]; mcpTools?: string[]; systemId?: string; expiresInDays?: number }) {
     this.ensureCanManageTokens(ctx);
     if (input.systemId) await requireSystemInWorkspace(this.repos, ctx, input.systemId);
     if (!getEntitlements(ctx.plan).apiMcpAccess) throw new RequestIssue("API and MCP access start on the Pro plan. Upgrade to create tokens.");
     if (typeof input.name !== "string" || !input.name.trim() || input.name.length > 128 || !Array.isArray(input.capabilities))
       throw new RequestIssue("Choose a token name of up to 128 characters and a list of capabilities.");
+    if (!validDesignGrant(input.capabilities, input.systemId))
+      throw new RequestIssue("System design needs systems:read and a workspace grant.");
     if (input.expiresInDays !== undefined && !durations.some((d) => d === input.expiresInDays))
       throw new RequestIssue("Choose an available expiration period.");
+    const capabilities=[...new Set(parseCapabilityList(input.capabilities))];
+    let mcp;
+    if(input.mcpTools!==undefined){
+      const tools=input.mcpTools;
+      if(!Array.isArray(tools)||!tools.length||tools.length>128||tools.some(t=>typeof t!=="string"||t.length>80)||
+        new Set(tools).size!==tools.length||input.capabilities.length!==capabilities.length)
+        throw new RequestIssue("Select distinct MCP tools and valid capabilities.");
+      const {accessCatalog}=await import("@/lib/mcp/tools");
+      const allowed=new Set(accessCatalog().filter(t=>!accessFor(t,capabilities,input.systemId)).map(t=>t.name));
+      if(tools.some(t=>!allowed.has(t)))throw new RequestIssue("Each selected tool needs its own permissions and scope.");
+      mcp={tools:[...tools].sort(),capabilities};
+    }
     const expiresAt = input.expiresInDays === undefined ? undefined : afterDays(Date.now(), input.expiresInDays);
     const secret = issueAgentTokenSecret();
     const tokenHash = hashAgentToken(secret);
@@ -306,7 +321,8 @@ export class ProtocolService {
     const created = await this.repos.agentTokens.create({
       workspaceId: ctx.workspaceId,
       name: input.name.trim(),
-      capabilities: [...new Set(parseCapabilityList(input.capabilities))],
+      capabilities:mcp?[]:capabilities,
+      ...(mcp?{mcp}:{}),
       expiresAt,
       systemId: input.systemId,
       tokenHash,
@@ -318,7 +334,7 @@ export class ProtocolService {
       actorId: ctx.actorId,
       workspaceId: ctx.workspaceId,
       action: "token.create",
-      metadata: expiresAt ? JSON.stringify({ expiresAt }) : undefined,
+      metadata: JSON.stringify({ expiresAt, capabilities, ...(mcp?{mcpTools:mcp.tools}:{}) }),
       targetType: "agent_token",
       targetId: created.id,
       outcome: "success",
@@ -338,16 +354,17 @@ export class ProtocolService {
   }
   async listTokens(ctx: AppContext) {
     this.ensureCanManageTokens(ctx);
-    const [tokens, audits, members] = await Promise.all([
+    const [tokens, audits, members, mcp] = await Promise.all([
       this.repos.agentTokens.list(ctx.workspaceId),
       this.repos.audits.list(ctx.workspaceId, { actionPrefix: "protocol." }),
-      this.repos.memberships.list(ctx.workspaceId)
+      this.repos.memberships.list(ctx.workspaceId),
+      this.repos.audits.list(ctx.workspaceId, { actionPrefix: "mcp." })
     ]);
     const names = new Map(members.map((m) => [m.userId, m.name]));
     const counts = new Map<string, number>();
-    for (const a of audits) if (a.actorType === "agent") counts.set(a.actorId, (counts.get(a.actorId) ?? 0) + 1);
+    for (const a of [...audits,...mcp].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,500)) if (a.actorType === "agent") counts.set(a.actorId, (counts.get(a.actorId) ?? 0) + 1);
     return tokens.map((token) => ({
-      ...token, usageCount: counts.get(token.id) ?? 0,
+      ...token, capabilities:token.mcp?.capabilities??token.capabilities, usageCount: counts.get(token.id) ?? 0,
       creatorName: names.get(token.createdByUserId), reviewerName: token.reviewedBy ? names.get(token.reviewedBy) : undefined
     }));
   }

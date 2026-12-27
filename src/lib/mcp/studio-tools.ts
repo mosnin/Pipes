@@ -142,7 +142,7 @@ function tool<T extends z.ZodRawShape>(name: string, title: string, description:
   shape: T, run: (input: z.infer<z.ZodObject<T>>, tc: ToolContext) => Promise<unknown>): McpTool {
   const schema = z.strictObject(shape);
   const { properties, required } = z.toJSONSchema(schema, { io: "input", target: "draft-7" });
-  const capability = write ? "systems:write" : "systems:read";
+  const capability = write ? "systems:design" : "systems:read";
   return {
     name, title, description, capability, effect: write ? "write" : "read",
     inputSchema: { type: "object", properties: properties ?? {}, required: required ?? [], additionalProperties: false },

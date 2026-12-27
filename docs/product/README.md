@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Agent permissions](agent-permissions.md) shows how to separate design, study and execution, check an MCP grant before issuing it, and compare discovery cost. [Try a grant](https://docs.admetos.si/pipes/lab#/settings?view=access) without connecting a client.
+
 [Paired review](../observed.md#rehearse-a-change-against-one-activation) checks a proposal against recent starts, exposes individual regressions and binds sign-off to the exact evidence. The [Poggle interoperability check](review/paired.json) uses its pinned evaluation engine offline.
 
 [Activation review](../loops.md#check-what-changed-after-adoption) links a person’s decision to the first affected run. It compares the first admissions on the new pin with the final ones on the preceding activation, including [changes in trigger mix](review/delivery.json).
@@ -171,6 +173,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
 | Operations | [Schedules and webhooks](https://docs.admetos.si/pipes/triggers) | `/systems/{workflow}/triggers` | The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material. |
 | Operations | [Admetos MCP and skills](https://docs.admetos.si/pipes/mcp) | `/settings/agents` | The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions. |
+| Administration | [Agent permissions](https://docs.admetos.si/pipes/agent-permissions) | `/settings/tokens` | The preview issues no token. Restricted grants use direct MCP only. Current membership and workspace rules still apply. Admetos mandates are managed separately. |
 | Administration | [Organization and identity](https://docs.admetos.si/pipes/access) | `/settings/account` | The signed organization and current membership determine access. Account migration requires proof of both identities. |
 | Administration | [Policies and audit](https://docs.admetos.si/pipes/audit) | `/settings/trust` | Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence. |
 | Administration | [Workspace and plans](https://docs.admetos.si/pipes/customize) | `/settings` | Preferences are personal to this browser and workspace. Plan changes require billing access. |
@@ -199,7 +202,9 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 | All 68 tools | 57,017 | 13,572 | 13,297 |
 | Worker | 5,732 | 1,383 | 1,342 |
 | Feedback | 10,517 | 2,652 | 2,580 |
-| Designer | 17,132 | 4,179 | 4,079 |
+| Designer profile | 17,132 | 4,179 | 4,079 |
+| System designer grant, all profiles | 30,052 | 7,257 | 7,106 |
+| Evaluations only grant, all profiles | 988 | 234 | 228 |
 | States | 6,499 | 1,611 | 1,561 |
 | Studio | 11,360 | 2,812 | 2,730 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |

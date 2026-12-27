@@ -18,7 +18,7 @@ function readBearer(request: Request) {
   return header.slice(7).trim();
 }
 
-export async function getProtocolContext(request: Request): Promise<{ ctx: AppContext; services: ReturnType<typeof createBoundedServices>; repositories: RepositorySet }> {
+export async function getProtocolContext(request: Request, transport:"rest"|"mcp"="rest"): Promise<{ ctx: AppContext; services: ReturnType<typeof createBoundedServices>; repositories: RepositorySet }> {
   const bearer = readBearer(request);
   if (!bearer) {
     return getServerApp();
@@ -27,6 +27,9 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
   if (looksLikeJwt(bearer)) return { ctx: await admetosBearerContext(bearer, repositories), services: createBoundedServices(repositories), repositories };
   const token = await repositories.agentTokens.authenticate(hashAgentToken(bearer));
   if (!token) throw new ProtocolError("AUTH_INVALID", "Invalid protocol token.", 401);
+  if (token.mcp && (transport !== "mcp" || token.capabilities.length || !token.mcp.tools.length)) {
+    throw new ProtocolError("PERMISSION_DENIED", "Use this restricted grant on its allowed MCP tools.", 403);
+  }
   // A grant never acts above the creator's current role or above Editor.
   const role = (ROLE_RANK[token.role] ?? 0) < ROLE_RANK.Editor ? token.role : "Editor";
   // Meter token-authenticated calls (the MCP endpoint meters its own tool calls separately).
@@ -42,7 +45,8 @@ export async function getProtocolContext(request: Request): Promise<{ ctx: AppCo
     plan,
     actorType: "agent",
     actorId: token.id,
-    capabilities: token.capabilities,
+    capabilities: token.mcp?.capabilities ?? token.capabilities,
+    ...(token.mcp ? {mcpTools:token.mcp.tools} : {}),
     systemScope: token.systemId
   };
   return { ctx, services: createBoundedServices(repositories), repositories };

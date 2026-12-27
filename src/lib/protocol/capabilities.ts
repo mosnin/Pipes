@@ -6,6 +6,7 @@
 
 export const AGENT_CAPABILITIES = [
   "systems:read",
+  "systems:design",
   "systems:write",
   "schema:read",
   "templates:read",
@@ -35,6 +36,9 @@ export function parseCapabilityList(input: string[]) {
 }
 
 export function hasCapability(capabilities: string[] | undefined, required: AgentCapability) {
-  if (capabilities?.includes(required)) return true;
+  if (capabilities?.includes(required)) {
+    if (required === "systems:design") return capabilities.includes("systems:read") || capabilities.includes("systems:write");
+    return true;
+  }
   return !EXPLICIT_ONLY.has(required) && Boolean(capabilities?.includes("systems:write"));
 }

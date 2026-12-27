@@ -1,4 +1,5 @@
-import { grantStatus, issuerMatches, type GrantState } from "../../domain/permissions/grants";
+import type { CommitAccess } from "../../domain/cloud/design-access";
+import { grantStatus, issuerMatches, type GrantState, type ToolGrant } from "../../domain/permissions/grants";
 import type { Principal } from "../../domain/cloud/transaction";
 import { RunError } from "../../domain/runs/engine";
 import { hasCapability } from "../protocol/capabilities";
@@ -10,7 +11,7 @@ type Author = {
   token?: GrantState & {
     createdAt: string; membershipId?: string;
     workspaceId: string; systemId?: string;
-    createdByUserId: string; capabilities: string[];
+    createdByUserId: string; capabilities: string[]; mcp?: ToolGrant;
   } | null;
   blocked?: boolean;
   stop?: { workspaceId: string; data: unknown } | null;
@@ -27,7 +28,7 @@ export function identity({ actorId, actorType }: Principal) {
 /** Use the same live predicates on the local server and inside durable storage.
  * Callers select the membership by request workspace and acting user ID.
  */
-export function requireAccess(request: Principal, { workspace, role, token, issuer, blocked, stop }: Author, capability: "runs:write" | "systems:write" = "runs:write") {
+export function requireAccess(request: Principal, { workspace, role, token, issuer, blocked, stop }: Author, {capability, tools}: CommitAccess) {
   const { workspaceId, userId, actorId } = request;
   if (!workspace || workspace.admetosEndedAt != null || !role || !["Editor", "Admin", "Owner"].includes(role)) throw denied();
   switch (identity(request)) {
@@ -42,7 +43,10 @@ export function requireAccess(request: Principal, { workspace, role, token, issu
       break;
     case "token":
       if (!token || !issuerMatches(token, issuer) || grantStatus(token, Date.now()) !== "active" || token.workspaceId !== workspaceId || token.systemId ||
-        userId !== token.createdByUserId || !hasCapability(token.capabilities, capability)) throw denied();
+        userId !== token.createdByUserId) throw denied();
+      if (token.mcp && (token.capabilities.length || !request.mcpTool || !token.mcp.tools.includes(request.mcpTool) || !tools.includes(request.mcpTool)))
+        throw denied();
+      if (!hasCapability(token.mcp?.capabilities ?? token.capabilities, capability)) throw denied();
   }
   if (stop && (stop.workspaceId !== workspaceId || (stop.data as { mode?: string } | null)?.mode !== "off")) {
     throw new RunError("kill_switch", "Workspace dispatch is stopped.");
