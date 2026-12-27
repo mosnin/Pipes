@@ -7,7 +7,7 @@ import {checkPackage} from "../../scripts/server-package";
 
 const routes=["api/mcp/route","api/skills/route","api/runs/[runId]/route","preview/page","(app)/agents/page",
   "(app)/loops/[loopId]/page","(app)/settings/agents/page"];
-const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs"];
+const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/study.mjs"];
 const runtime=[".next/server/chunks/app.js","node_modules/library/index.js"];
 const skills=["src/skills/alpha/SKILL.md","src/skills/beta/SKILL.md"];
 
@@ -30,7 +30,8 @@ describe("Production function packaging",()=>{
   afterEach(()=>rmSync(root,{recursive:true,force:true}));
 
   it("counts shared dependencies exactly once",()=>{
-    expect(checkPackage(root)).toMatchObject({ok:true,routes:8,skills:2,skillRoutes:7,files:6,bytes:6,unrelated:0});
+    const files=new Set([...skills,...runtime,...client]).size;
+    expect(checkPackage(root)).toMatchObject({ok:true,routes:8,skills:2,skillRoutes:7,files,bytes:files,unrelated:0});
   });
 
   it("rejects local state and development assets without exposing their names or contents",()=>{
@@ -43,7 +44,7 @@ describe("Production function packaging",()=>{
   });
 
   it("reports partial skills and a missing client asset on the affected routes",()=>{
-    trace("api/skills/route",[...runtime,...skills,client[1]]);
+    trace("api/skills/route",[...runtime,...skills,client[1],client[2]]);
     trace("api/mcp/route",[...runtime,skills[0]]);
     trace("health/route",[...runtime,skills[0]]);
     const report=checkPackage(root);

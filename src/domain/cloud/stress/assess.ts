@@ -65,7 +65,21 @@ export async function evidence(study:Workload,limits:Limits) {
   return {engine:study.engine,source:study.source,report:study.report,mix,shift,expected,
     seed:study.seed,trials:study.trials,cells:study.cells,...summary};
 }
-export type StressEvidence=Awaited<ReturnType<typeof evidence>>;
+export type StressEvidence=Awaited<ReturnType<typeof evidence>>&{
+  retest?:Pick<import("../evaluation").Evaluation,"seed"|"trials"|"objective">
+};
+export function decisionReceipt(proof:StressEvidence,
+  version:Pick<import("../records").Version,"state"|"parent"|"stress">,
+  report:import("../records").Report) {
+  const {mix,shift,expected,report:id,verdict}=proof;
+  const {trials,seed,objective}=report.report;
+  const origin=version.stress;
+  const from=origin&&version.parent===origin.source?
+    {version:version.parent,report:origin.report,expected:origin.expected}:undefined;
+  return {...proof,versionState:version.state,schedule:{trials,seed,objective},...(from?{from}:{}),
+    reason:describeDecision(verdict),perCell:proof.trials,
+    ...(verdict==="review"?{proposal:{report:id,stress:{mix,shift,expected}}}:{})};
+}
 export const describeDecision = (verdict:Assessment["verdict"])=>{
   switch(verdict){
     case "previous_hold":return "The scheduling evaluation is on hold.";

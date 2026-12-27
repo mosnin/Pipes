@@ -9,7 +9,8 @@ import { simultaneousLower } from "@/domain/cloud/stress/binomial";
 import { adverse, checkMix, distance, mean, neighborhood, region, tolerance, type Triple } from "@/domain/cloud/stress/geometry";
 import { challenge, earlier, revisit } from "@/domain/cloud/stress/trials";
 import { assess, defaultLimits, evidence } from "@/domain/cloud/stress/assess";
-import { inspectStress, verifyStress } from "@/domain/cloud/stress/server";
+import { inspectStress, verifyStress, verifyRetest } from "@/domain/cloud/stress/server";
+import { assignedReport,checkRetest } from "@/domain/cloud/stress/retest";
 
 async function example(){
   const app=createSample();
@@ -134,6 +135,20 @@ it("holds an uncertain estimate, binds the reviewed range and independently rete
   expect(confirmation.report.seed).toBe((report.report.seed+0x9e3779b9)>>>0);
   expect(confirmation.report.seed).not.toBe(study.seed);
   expect(source.stress).toBeUndefined();
+  expect(draft.stress?.retest).toEqual({objective:report.report.objective,seed:confirmation.report.seed,trials:report.report.trials});
+  const fresh=await evidence(await challenge(draft,confirmation),limits);
+  expect(assignedReport(draft,confirmation)).toBe(true);
+  expect(checkRetest(draft,confirmation,fresh)).toBeUndefined();
+  expect(checkRetest(draft,confirmation,{...fresh,source:source.id})).toMatch(/assigned/);
+  expect(checkRetest(draft,confirmation,{...fresh,shift:fresh.shift-1})).toMatch(/assigned/);
+  expect(checkRetest(draft,confirmation,{...fresh,losses:1})).toMatch(/missed/);
+  expect(checkRetest(draft,confirmation,{...fresh,current:{...fresh.current,least:.2}})).toMatch(/missed/);
+  await expect(verifyRetest(draft,report)).rejects.toThrow(/assigned/);
+  const other=await app.write({action:"evaluate",version:draft.id,options:{...draft.stress!.retest,seed:101,rounds:1}}) as Report;
+  const release={action:"review",decision:"publish",version:draft.id} as const;
+  await expect(app.write({...release,report:other.id})).rejects.toThrow(/assigned/);
+  await app.write({...release,report:confirmation.id});
+  expect((await app.read("?version="+draft.id) as Version).state).toBe("published");
 });
 
 it("offers the same evidence as a compact answer, a single nested route, a region or a path table",async()=>{

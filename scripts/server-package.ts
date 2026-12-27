@@ -8,7 +8,7 @@ const catalogRoutes = [
   "api/skills/route", "api/mcp/route", "api/runs/[runId]/route", "preview/page",
   "(app)/agents/page", "(app)/loops/[loopId]/page", "(app)/settings/agents/page"
 ];
-const clientFiles = ["integrations/fabric1/client.mjs", "integrations/fabric1/README.md"];
+const clientFiles = ["integrations/fabric1/client.mjs", "integrations/fabric1/study.mjs", "integrations/fabric1/README.md"];
 
 export function auditRoutes(traces: Map<string,Set<string>>, skills:string[]) {
   const allowed = new Set([...skills, ...clientFiles]);

@@ -8,6 +8,7 @@ import { canonicalJson } from "@/domain/runs/version";
 import { shadow } from "@/domain/cloud/shadow";
 import { invoiceCases, invoiceChoice, invoicePlan, invoiceThresholds } from "./invoice-fixture";
 import { decisionChange } from "@/domain/cloud/decision-change";
+import { registerRetest } from "@/domain/cloud/stress/retest";
 import { ticketChoice, tickets } from "./vote-fixture";
 import { authorizeStart, testWindow, type TestRequest } from "@/domain/cloud/testing";
 import { assignment, benchmarkResult, observeTrial, prepareBenchmark, retestSource, trialOf, validateBenchmark, type Benchmark, type Trial } from "@/domain/cloud/benchmark";
@@ -585,6 +586,8 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
           if (JSON.stringify(result.proposal?.tasks.map((t) => t.priorityMs)) !== JSON.stringify(v.plan.tasks.map((t) => t.priorityMs)))
             throw new Error("The latest projects no longer support this schedule.");
         }
+        if(body.decision!=="retire"&&body.report&&v.stress?.retest)
+          await (await import("@/domain/cloud/stress/server")).verifyRetest(v,report(body.report));
         return review(body.version, body.decision, body.report, body.testing);
       }
       case "decisionDraft":
@@ -640,7 +643,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const plan = previous.plan;
         const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version,previous.pins);
         next.sources=previous.sources;
-        if(stress)next.stress=stress;
+        if(stress)next.stress=registerRetest(stress,entry);
         if (previous.reviewing) next.reviewing=previous.reviewing;
         next.hierarchy=previous.hierarchy;
         const grade = test(next.id, { seed: (seed + 0x9e3779b9) >>> 0, trials, objective, rounds: 1 });

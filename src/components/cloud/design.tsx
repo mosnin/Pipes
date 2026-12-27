@@ -12,7 +12,7 @@ import { Limits } from "./composer";
 import { Action, CloudLink, CloudTitle, cost, duration, InputGroup, Jump, Notice, percent, Quiet, Section, short } from "./ui";
 
 type Choice = { label: string; value: string };
-function Components({ label, options, chosen, change }: {
+export function Components({ label, options, chosen, change }: {
   label: string; options: Choice[]; chosen: string[]; change: (value: string[]) => void;
 }) {
   const available = options.filter((c) => !chosen.includes(c.value));

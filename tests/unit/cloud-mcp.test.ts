@@ -289,6 +289,21 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
       return {version:draft.id,input:id,output:id};
     };
     const build=await publish("Proposal"),review=await publish("Test");
+    // Exercise the distributed controller through the actual Admetos
+    // catalog, signed exchange, policy check and Fabric1 call handler.
+    const studyClient=client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"designer",FABRIC_TOKEN:"managed-fixture-token"},
+      (input:URL,init:RequestInit)=>gateway.fetch(new Request(input,init)));
+    const run=await studyClient.study({format:"fabric1.study.v1",source:{assembly:{
+      name:"Pair of checks",goal:"Check the proposal",policy:{target:.8},
+      wiring:{parts:[{id:"writing",version:build.version},{id:"review",version:review.version}],
+        links:[{from:"writing",to:"review",mode:"results"}]}}},
+      options:{objective:"balanced",trials:128,seed:32987},mix:[70,20,10],shift:15});
+    expect(run.steps.map((s:{tool:string})=>s.tool),JSON.stringify(run)).toEqual(["draft_system","evaluate_system","get_evaluation"]);
+    expect(run.status,JSON.stringify(run)).not.toBe("stopped");
+    expect(run.initial).toMatchObject({paths:1,target:.8});
+    const viaGateway=await library.version(owner,run.initial!.version);
+    expect(viaGateway.state).toBe("draft");
+    expect(viaGateway.hierarchy?.frames.map(f=>f.path)).toEqual(["writing","review"]);
     const loop=await feedback.call("draft_system",{name:"Commissioning",goal:"Check a proposal",
       feedback:{build,review,rounds:2,accept:{op:"gte",value:80,field:"score"}}});
     expect(loop.isError,JSON.stringify(loop)).toBeFalsy();
@@ -2012,10 +2027,43 @@ it("rechecks a nested scheduling claim at the tool boundary and keeps publicatio
   expect((await rpc(constructor.secret,"refine_system",range.proposal)).version).toBe(draft.version);
   expect(await rpc(constructor.secret,"get_system",{version:draft.version})).toMatchObject({
     parent:source.id,stress:{expected:range.expected,report,proposed:{path:2}}});
+  const {runStudy,toolOutput}=await import("../../integrations/fabric1/study.mjs");
+  const {client}=await import(/* @vite-ignore */ path.resolve("integrations/fabric1/client.mjs"));
+  const profiles = (await import("@/lib/mcp/profiles.json")).default;
+  const gateway = (token:string) => client({profiles,tools:manifest.mcp.tools},
+    {FABRIC_MCP_URL:url,FABRIC_PROFILE:"full",FABRIC_TOKEN:token},
+    (input:URL,init:RequestInit)=>POST(new Request(input,init)));
+  const recipe={format:"fabric1.study.v1",source:{version:source.id,report},mix:[70,20,10],shift:10};
+  const only=gateway(read);
+  const planned=await runStudy(recipe,async(name,args)=>toolOutput(await only.call(name,args)));
+  expect(planned.status,JSON.stringify(planned)).toBe("proposal");
+  expect(planned.steps).toEqual([{tool:"get_evaluation",ok:true}]);
+  const interrupted=await runStudy(planned.resume,async(name,args)=>toolOutput(await only.call(name,args)),{draft:true});
+  expect(interrupted.status).toBe("stopped");
+  expect(interrupted.resume).toEqual(planned.resume);
+  const analyst=await services.protocol.createToken(ctx,{name:"Retest",capabilities:[...caps],mcpTools:["refine_system","get_evaluation"]});
+  const retest=gateway(analyst.secret);
+  const refused=await only.study(planned.resume,{draft:true});
+  expect(refused).toMatchObject({status:"stopped",reason:"check_workspace_and_grant",steps:[],missing:["refine_system"]});
+  const run=await retest.study(planned.resume,{draft:true});
+  expect(run.status,JSON.stringify(run)).toBe("confirmed");
+  expect(run.steps.every((s:{ok:boolean})=>s.ok)).toBe(true);
+  expect(run.steps).toHaveLength(3);
+  expect(run.confirmation?.version).toBe(draft.version);
+  expect((await versions.version(ctx,draft.version)).state).toBe("draft");
   const result=await versions.version(ctx,draft.version);
   expect(result.hierarchy).toEqual(source.hierarchy);
   expect(result.sources).toEqual(source.sources);
   expect((await versions.report(ctx,draft.evaluation.id)).report.seed).toBe((73231+0x9e3779b9)>>>0);
   await expect(versions.review({...ctx,actorType:"agent",actorId:constructor.id,capabilities:[...caps]},draft.version,"publish",draft.evaluation.id)).rejects.toThrow();
   expect((await versions.version(ctx,draft.version)).state).toBe("draft");
+  // A separate, favorable evaluation must not replace the registered
+  // holdout during either limited testing or full publication.
+  const other=await versions.evaluateVersion(ctx,draft.version,{seed:101,trials:256,rounds:1});
+  expect(other.report.control.interval.lower).toBeGreaterThanOrEqual(.9);
+  expect(other.report.byPath?.every(v=>v.control.meets)).toBe(true);
+  for(const op of ["test","publish"] as const)
+    await expect(versions.review(ctx,draft.version,op,other.id)).rejects.toThrow(/assigned retest/);
+  expect((await versions.version(ctx,draft.version)).state).toBe("draft");
+  expect((await versions.review(ctx,draft.version,"publish",draft.evaluation.id)).state).toBe("published");
 },60000);

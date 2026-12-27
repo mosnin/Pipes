@@ -1,0 +1,65 @@
+{
+  "format": "fabric1.study.v1",
+  "source": {
+    "assembly": {
+      "name": "Field work",
+      "goal": "Review the work order, check a crew and a replacement part independently, then reconcile the evidence.",
+      "wiring": {
+        "parts": [
+          {
+            "id": "desk",
+            "version": "<published intake version>"
+          },
+          {
+            "id": "crew",
+            "version": "<published staffing version>"
+          },
+          {
+            "id": "part",
+            "version": "<published inventory version>"
+          },
+          {
+            "id": "review",
+            "version": "<published handoff version>"
+          }
+        ],
+        "links": [
+          {
+            "from": "desk",
+            "to": "crew",
+            "mode": "results"
+          },
+          {
+            "from": "desk",
+            "to": "part",
+            "mode": "results"
+          },
+          {
+            "from": "crew",
+            "to": "review",
+            "mode": "results"
+          },
+          {
+            "from": "part",
+            "to": "review",
+            "mode": "results"
+          }
+        ]
+      },
+      "policy": {
+        "target": 0.95
+      }
+    }
+  },
+  "mix": [
+    70,
+    20,
+    10
+  ],
+  "shift": 10,
+  "options": {
+    "trials": 256,
+    "objective": "latency",
+    "seed": 34891
+  }
+}

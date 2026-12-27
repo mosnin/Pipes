@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { registerRetest } from "./stress/retest";
 import { retainedPool, retainedTurns } from "./records";
 import { checkSharedText } from "./shared-text";
 import { assertCan, type Permission } from "@/domain/permissions";
@@ -267,7 +268,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     const original = await version(ctx, run.version);
     if (run.report.verdict !== "review") throw new RunError("release_gate", "The candidate missed the reliability target or regressed on held-out cases.");
     const stress = claim===undefined ? undefined :
-      await (await import("./stress/server")).verifyStress(original,run,claim);
+      registerRetest(await (await import("./stress/server")).verifyStress(original,run,claim),run);
     const plan = { ...original.plan, policy: { ...original.plan.policy, ...run.report.selected } };
     const candidate = await draft(ctx, { plan, parent: original.id }, { pins: original.pins, sources: original.sources, hierarchy:original.hierarchy, reviewing: original.reviewing, stress });
     if (canonicalJson(candidate.pins) !== canonicalJson(original.pins)) throw conflict("A workflow changed. Inspect and evaluate the new draft.");
@@ -302,6 +303,7 @@ export function catalog({ repos, runs, now }: Runtime) {
           (previous.plan.tasks.some((t) => t.routes) && (!run.report.byPath?.length || run.report.byPath.some((p) => !p.control.meets)))) {
         throw new RunError("release_gate", "The simulation for this version does not meet its reliability target.");
       }
+      if(previous.stress?.retest)await (await import("./stress/server")).verifyRetest(previous,run);
     }
     let checked: ProjectionStudy | undefined;
     if (state !== "retired" && previous.upgrade) {

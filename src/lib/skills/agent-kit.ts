@@ -16,6 +16,7 @@ export function agentKit(skills: Record<string, Uint8Array>): Record<string, Uin
     "fabric1/.codex-plugin/plugin.json": json(codex),
     "fabric1/.claude-plugin/plugin.json": json(claude),
     "fabric1/.mcp.json": json(connection),
+    "fabric1/study.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/study.mjs")),
     "fabric1/client.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/client.mjs")),
     "fabric1/README.md": readFileSync(path.join(process.cwd(), "integrations/fabric1/README.md")),
     "fabric1/catalog.json": json({ profiles, tools: manifest.mcp.tools }),

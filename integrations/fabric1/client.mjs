@@ -113,7 +113,41 @@ export function client(catalog, env = process.env, send = fetch) {
     return { connection: managed ? "Admetos" : "Fabric1", profile, available: names.size, expected: allowed.size,
       missingOrRestricted: [...allowed].filter((name) => !names.has(name)), writes: listed.filter((t) => effects.get(t.name) !== "read").length };
   }
-  return { tools, call, doctor, profile };
+  // Resolve the requested write route before touching the workspace. Only
+  // inspect schemas for this assignment. Nothing in a discovered description
+  // becomes a command. Authorization is still checked on every real call.
+  async function study(recipe, {draft=false,one=false,signal,onCheckpoint}={}) {
+    const {planStudy,runStudy,toolOutput}=await import("./study.mjs");
+    const request=structuredClone(recipe);
+    const plan=planStudy(request,draft);
+    const scope=one?plan.calls.slice(0,1):plan.calls;
+    if (scope.some(name=>name!=="get_evaluation") && !signal?.aborted) {
+      const stopped={format:"fabric1.study-result.v1",status:"stopped",steps:[]};
+      const required=[...new Set(scope)];
+      const missing=required.filter(name=>!permitted(name));
+      if (missing.length) return {...stopped,reason:"outside_profile",missing};
+      try {
+        const available=new Map((await tools()).map(t=>[t.name,t.inputSchema?.properties]));
+        const absent=required.filter(name=>!available.has(name));
+        if (absent.length) return {...stopped,reason:"check_workspace_and_grant",missing:absent};
+        const fields={
+          draft_system:["name","goal","wiring"],
+          design_system:["name","goal","trials","seed","objective"],
+          evaluate_system:["version","trials","seed","objective","rounds"],
+          get_evaluation:["report","stress"],refine_system:["report","stress"]
+        };
+        const unsupported=required.filter(name=>fields[name].some(k=>!Object.hasOwn(available.get(name)??{},k)));
+        if (unsupported.length) return {...stopped,reason:"update_service",missing:unsupported};
+      } catch (error) {
+        const reason=error instanceof Fault?error.message:"interrupted";
+        const wait=error instanceof Fault?error.retryAfterSeconds:undefined;
+        return {...stopped,reason,...(wait?{retryAfterSeconds:wait}:{})};
+      }
+    }
+    return runStudy(request,async (name,args)=>toolOutput(await call(name,args)),
+      {draft,stopAfter:one?1:undefined,signal,onCheckpoint});
+  }
+  return { tools, call, doctor, profile, study };
 }
 
 export async function dispatch(frame, connection) {
@@ -175,10 +209,25 @@ async function output(value) {
 async function main([command = "help", subject, ...rest]) {
   check(!rest.length, "send_arguments_as_JSON_on_stdin");
   if (command === "help") return output({ commands: ["config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
-    "call TOOL < request.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
+    "call TOOL < request.json", "study-plan [draft] < study.json", "study < study.json", "study-step < study.json", "study-draft < study.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
   if (command === "config") {
     const { url } = destination(process.env.FABRIC_MCP_URL);
     return output({ mcpServers: { fabric1: { type: "http", url } } });
+  }
+  if (["study-plan","study","study-step","study-draft"].includes(command)) {
+    check(!subject || (command==="study-plan" && subject==="draft"),"send_arguments_as_JSON_on_stdin");
+    const { planStudy } = await import("./study.mjs");
+    const recipe = json(process.stdin.isTTY ? "" : await bounded(process.stdin, MAX_IN));
+    const draft = command==="study-draft" || subject==="draft";
+    const plan = planStudy(recipe,draft);
+    if (plan.error || command==="study-plan") {
+      if (plan.error) process.exitCode=2;
+      return output(plan);
+    }
+    const connection = client(json(readFileSync(new URL("./catalog.json", import.meta.url), "utf8")));
+    const result = await connection.study(recipe,{draft,one:command==="study-step"});
+    if (["invalid","stopped"].includes(result.status)) process.exitCode=2;
+    return output(result);
   }
   const catalog = json(readFileSync(new URL("./catalog.json", import.meta.url), "utf8"));
   const session = client(catalog);

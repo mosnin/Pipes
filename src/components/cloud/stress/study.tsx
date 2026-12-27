@@ -3,6 +3,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {Input} from "@/components/ui/input";
 import {Select} from "@/components/ui/select";
+import {linkToStudy} from "./study-form";
 import {ReplayCase} from "./replay-case";
 import {pathsOf} from "@/domain/cloud/paths";
 import {assess,defaultLimits,describeDecision,evidence,type Limits,type StressEvidence} from "@/domain/cloud/stress/assess";
@@ -36,7 +37,7 @@ export function ChallengeSource({value:v}:{value?:StressEvidence}){
   if(!v)return null;
   const url=reportLink(v.report)+"&view=stress&mix="+v.mix.join(",")+"&shift="+v.shift+"&expected="+v.expected;
   return <div className="mix-proof">
-    <div><strong>Operating range checked</strong><small>Source mix {mixText(v.mix)} · {v.shift} pp shift · {percent(v.proposed.least)} lower bound · {v.paths} {v.paths===1?"path":"paths"}</small></div>
+    <div><strong>Parent proposal checked</strong><small>Source mix {mixText(v.mix)} · {v.shift} pp shift · {percent(v.proposed.least)} lower bound · {v.paths} {v.paths===1?"path":"paths"}</small></div>
     <Jump href={url}>Recheck source study</Jump>
   </div>;
 }
@@ -137,6 +138,7 @@ function Panel({source,entry,edit,study}:Props&{study:Workload}){
     <CloudTitle title={source.plan.name} subline={"Operating range / Simulation / "+short(source.id)+" / "+source.plan.policy.deadlineMs/1000+" s deadline"}>
       <Jump href={reportLink(entry.id)}>Scheduling report</Jump>
       <Jump href={"/systems?version="+source.id}>Open version</Jump>
+      <Jump href={linkToStudy(entry.id,limits)}>Agent study</Jump>
       <Action disabled={working} onClick={()=>finish("file")}>Export study</Action>
     </CloudTitle>
     {expected&&<div className="mix-proof" role="status">

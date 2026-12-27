@@ -4,6 +4,23 @@
 
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
 
+## Run a bounded study
+
+Open [Agent studies](https://docs.admetos.si/pipes/agent-studies) or use **Evaluations → Agent study**. Assign a goal with checks, an assembly of pinned publications, a version or a scheduling report. Fix the service mix and allowable shift first. **Save request** can include a private goal. Use only IDs and grants from your current workspace. Keep `study.mjs` beside `client.mjs`.
+
+```sh
+node client.mjs study-plan < request.json
+node client.mjs study-plan draft < request.json
+```
+
+Both commands work offline and disclose only a maximum and method names. Check access to those methods before work. A saved report needs only `get_evaluation` and `systems:read`. A version adds `evaluate_system`. Goals and assemblies create drafts and require design access. Use `FABRIC_PROFILE=designer` with a matching grant, or `full` with a restricted list of allowed names. A file never supplies access. Before the first write, the client checks discovery for the assigned route and required fields. For a one-step assignment it checks only the first method. An existing report read needs no discovery call. The server enforces authorization on each operation.
+
+```sh
+node client.mjs study-step < request.json > step.json
+```
+
+Inspect the receipt. For a paused step, review and extract its `resume` object, for example with `jq -e .resume step.json > checkpoint.json`. **Save checkpoint** in the UI produces the same request format. Use `node client.mjs study < checkpoint.json` to finish the report. Only an explicitly assigned designer may run `node client.mjs study-draft < checkpoint.json` to recheck and retest a proposed change. Stop at the first hold, changed evidence, error or unsupported path. Respect retry intervals and use identical inputs when recovering an interrupted write. A separate authorized person reviews the resulting draft. The client cannot publish it or launch a project through these commands.
+
 ## Inspect a scheduling decision
 
 Use [Stress test a policy](https://docs.admetos.si/pipes/operating-range) on an existing report with only `get_evaluation` and `systems:read`. Pass `{"report":"<id>","stress":{"mix":[70,20,10],"shift":15}}` with the authorized percentages. Request one path and incident for a trace. Keep the original limits and require independent confirmation and human approval. The named designer grant can add `evaluate_system` and `refine_system`.

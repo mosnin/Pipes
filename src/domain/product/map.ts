@@ -347,7 +347,7 @@ export const platform: Capability[] = [
     group: "Evidence", id: "simulations", title: "Scheduling simulations", guide: "evaluate",
     description: "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
     boundary: "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality.",
-    routes: [["Evaluations", "/evaluations"]], sample: "/evaluations", next: ["operating-range", "answers", "outcomes", "systems"],
+    routes: [["Evaluations", "/evaluations"]], sample: "/evaluations", next: ["agent-studies", "operating-range", "answers", "outcomes", "systems"],
     tools: ["evaluate_system", "get_evaluation", "refine_system"], skills: ["evaluate-a-system"]
   },
   {
@@ -355,8 +355,16 @@ export const platform: Capability[] = [
     description: "Vary the service mix on every path, locate a missed deadline in a nested component and retest a scheduling proposal under the reviewed limits.",
     boundary: "Paired synthetic trials and single-case probes. The confidence bounds assume a fixed pair of schedules and independent trials within each condition.",
     routes: [["Scheduling reports", "/evaluations"], ["Stress test", "/evaluations?report={report}&view=stress"]],
-    sample: "/evaluations?example=recovery&view=stress", next: ["simulations", "limits", "replay", "systems", "grants"],
+    sample: "/evaluations?example=recovery&view=stress", next: ["agent-studies", "limits", "replay", "systems", "grants"],
     tools: ["evaluate_system", "get_evaluation", "refine_system"], skills: ["stress-test-a-policy"]
+  },
+  {
+    group: "Evidence", id: "agent-studies", title: "Agent studies", guide: "agent-studies",
+    description: "Start from a goal, pinned components, a version or a report. Plan the calls, pause at a checkpoint and retest one qualified change.",
+    boundary: "Up to five tool calls per invocation. A checkpoint carries no authority. Simulation and draft checks leave publication and live work separate.",
+    routes: [["New study", "/evaluations?view=agent"], ["Study a report", "/evaluations?report={report}&view=agent"]],
+    sample: "/evaluations?example=recovery&view=agent", next: ["operating-range", "simulations", "composition", "grants", "outcomes"],
+    tools: ["design_system", "draft_system", "evaluate_system", "get_evaluation", "refine_system"], skills: ["run-a-study"]
   },
   {
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",

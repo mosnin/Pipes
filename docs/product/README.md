@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Agent studies](studies/README.md) can design, compose, test and retest a proposed schedule in up to five calls. Operators can inspect each step, pause and hand it to another agent with the original limits.
+
 [Operating range](operating-range.md) tests how much the service mix can shift before any required path misses its target. Inspect a nested timeline, explore a single-task intervention and carry verified assumptions into a fresh evaluation. [Try the repair desk](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=stress).
 
 [Agent permissions](agent-permissions.md) shows how to separate design, study and execution, check an MCP grant before issuing it, and compare discovery cost. [Try a grant](https://docs.admetos.si/pipes/lab#/settings?view=access) without connecting a client.
@@ -163,6 +165,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
 | Evidence | [Activation review](https://docs.admetos.si/pipes/adoption) | `/agents?tab=loops` | Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up. |
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
+| Evidence | [Agent studies](https://docs.admetos.si/pipes/agent-studies) | `/evaluations?view=agent` | Up to five tool calls per invocation. A checkpoint carries no authority. Simulation and draft checks leave publication and live work separate. |
 | Evidence | [Operating range](https://docs.admetos.si/pipes/operating-range) | `/evaluations?report={report}&view=stress` | Paired synthetic trials and single-case probes. The confidence bounds assume a fixed pair of schedules and independent trials within each condition. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |

@@ -27,7 +27,7 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
   expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools });
@@ -40,9 +40,15 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   const dir = mkdtempSync(join(tmpdir(), "kit-"));
   try {
     writeFileSync(join(dir, "client.mjs"), read("client.mjs"));
+    writeFileSync(join(dir, "study.mjs"), read("study.mjs"));
     writeFileSync(join(dir, "catalog.json"), read("catalog.json"));
     const run = (action: string, input = "") => spawnSync(process.execPath, ["client.mjs", action], { cwd: dir, encoding: "utf8", input,
       env: { NODE_ENV: "test", FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "disposable-test-token" } });
+    const plan=run("study-plan",JSON.stringify({format:"fabric1.study.v1",mix:[70,20,10],shift:15,
+      source:{report:"ev_"+"0".repeat(32),version:"bp_"+"0".repeat(32)}}));
+    expect(plan.status).toBe(0);
+    expect(JSON.parse(plan.stdout)).toEqual({mode:"report",calls:["get_evaluation"],maximum:1});
+    expect(run("study-plan",JSON.stringify({execute:true})).status).toBe(2);
     const config = run("config");
     expect(config.status).toBe(0);
     expect(JSON.parse(config.stdout)).toEqual({ mcpServers: { fabric1: { type: "http", url: "https://admetos.si/mcp/acme" } } });
@@ -81,6 +87,40 @@ it("uses a live Fabric1 MCP handler, narrows each profile and refuses calls outs
   expect((await worker.doctor()).missingOrRestricted).toContain("work_project");
   expect((await worker.call("work_project", {})).isError).toBe(true);
   expect((await worker.call("get_skill", { name: "work-a-project" })).structuredContent.name).toBe("work-a-project");
+});
+
+it("checks the full assigned write route, honors a deliberate one-step grant and leaves pure reads at one call",async()=>{
+  const {client}=await import(/* @vite-ignore */ resolve("integrations/fabric1/client.mjs"));
+  const version="bp_"+"1".repeat(32),report="ev_"+"2".repeat(32);
+  const scope={format:"fabric1.study.v1",mix:[70,20,10],shift:15};
+  const source={design:{name:"Panel review",goal:"Check dependencies"}};
+  const payload={...scope,options:{trials:192,seed:67,objective:"latency"},source};
+  const listed=[{name:"design_system",inputSchema:{properties:{name:{},goal:{},trials:{},seed:{},objective:{}}}}];
+  const token="disposable-transport-token";
+  const sent:string[]=[];
+  const api=client({profiles,tools:manifest.mcp.tools},
+    {FABRIC_MCP_URL:manifest.mcp.url,FABRIC_TOKEN:token,FABRIC_PROFILE:"designer"},
+    async (_url:URL,init:RequestInit)=>{
+      const m=JSON.parse(String(init.body));
+      sent.push(m.method==="tools/list"?"list":m.params.name);
+      return Response.json({jsonrpc:"2.0",id:m.id,result:m.method==="tools/list"?{tools:listed}:
+        m.params.name==="design_system"?{structuredContent:{version,state:"draft",report,warnings:[]}}:{isError:true,content:[]}});
+    });
+  expect(await api.study(payload)).toMatchObject({status:"stopped",steps:[],missing:["get_evaluation"]});
+  expect(sent.splice(0)).toEqual(["list"]);
+  expect(await api.study(payload,{one:true})).toMatchObject({status:"paused",resume:{source:{version,report}}});
+  expect(sent.splice(0)).toEqual(["list","design_system"]);
+  expect(await api.study({...scope,source:{version,report}})).toMatchObject({status:"stopped",reason:"request_refused"});
+  expect(sent.splice(0)).toEqual(["get_evaluation"]);
+  const legacy={name:"get_evaluation",inputSchema:{properties:{report:{}}}};
+  (listed as unknown[]).push(legacy);
+  expect(await api.study(payload)).toMatchObject({status:"stopped",reason:"update_service",missing:["get_evaluation"]});
+  expect(sent.splice(0)).toEqual(["list"]);
+  Object.assign(legacy.inputSchema.properties,{stress:{}});
+  expect(await api.study(payload,{draft:true})).toMatchObject({status:"stopped",missing:["refine_system"]});
+  expect(sent.splice(0)).toEqual(["list"]);
+  expect(await api.study({...payload,publish:true})).toMatchObject({status:"invalid",steps:[]});
+  expect(sent).toEqual([]);
 });
 
 it("filters other gateway applications and handles paginated discovery on the approved path", async () => {

@@ -2,6 +2,9 @@
 
 import useSWR from "swr";
 import { StressStudy, ChallengeSource } from "./stress/study";
+import { AgentStudy } from "./stress/agent-study";
+import { inWorker } from "./stress/study-bridge";
+import { assignedReport,checkRetest } from "@/domain/cloud/stress/retest";
 import { CutoffSource } from "./cutoff-source";
 
 import { testable } from "@/domain/cloud/benchmark";
@@ -42,6 +45,10 @@ export function EvaluationsView() {
   const data = workspace.data;
   if (demo && !id) return <Loading error={lab.error} retry={lab.mutate} />;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
+  if (view === "agent") {
+    if (id && !result.data) return <Loading error={result.error} retry={result.mutate} />;
+    return <AgentStudy key={data.workspace.id+id+params.toString()} data={data} report={result.data} />;
+  }
   if (benchmark) return <AnswerReport key={benchmark} id={benchmark} edit={canEdit(data.workspace.role)} />;
   if (params.get("new") === "test") {
     const target = params.get("candidate") ?? undefined;
@@ -59,6 +66,7 @@ export function EvaluationsView() {
   const target = selected || data.versions[0]?.id;
   return <>
     <CloudTitle title="Evaluations" subline="Compare scheduling policies, grade answers and replay workflows.">
+      <Jump href="/evaluations?view=agent">Agent study</Jump>
       {guest && exampleStress && <Jump href="/evaluations?example=recovery&view=stress">Try a stress test</Jump>}
       <Jump href="/systems">Systems</Jump>
     </CloudTitle>
@@ -129,6 +137,19 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   const target = plan.policy.target;
   const held = r.byPath?.filter((p) => !p.control.meets) ?? [];
   const currentPasses = r.control.interval.lower >= target && r.control.passed > 0 && !held.length;
+  const registered=version.stress?.retest;
+  const scope=version.stress;
+  const matches=assignedReport(version,result);
+  const fresh=useSWR(registered&&matches?["retest",data.workspace.id,version.id,result.id,scope?.expected]:null,
+    ()=>inWorker(version,result,{mix:scope!.mix,shift:scope!.shift}),{shouldRetryOnError:false,revalidateOnFocus:false});
+  const issue=registered&&fresh.data?checkRetest(version,result,fresh.data):undefined;
+  const reviewed=!registered||!!(matches&&fresh.data&&!fresh.error&&!issue);
+  const canRelease=currentPasses&&reviewed&&version.state!=="retired";
+  const recheck=async()=>{
+    if(!registered)return;
+    const next=await submit("evaluate",{version:version.id,options:{...registered,rounds:1}});
+    if(next)go("/evaluations?report="+next.id);
+  };
   const change = r.baseline.parallelism !== r.selected.parallelism || r.baseline.attempts !== r.selected.attempts;
   const canApply = r.verdict === "review" && change;
   const comparison: [string, (s: Metrics) => string | number][] = [
@@ -216,8 +237,19 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
       </div>
       <div className="cloud-panel">
         <h2>Release decision</h2>
-        <State value={!currentPasses || mismatch ? "hold" : "passed"}
-          label={!currentPasses ? "Below target" : mismatch ? "Review changed decisions" : version.threshold || version.cutoff ? "Simulation passed" : "Eligible for review"} />
+        <State value={!canRelease || mismatch ? "hold" : "passed"}
+          label={version.state==="retired"?"Retired":!currentPasses ? "Below target" : !reviewed?"Check assigned range":mismatch ? "Review changed decisions" : version.threshold || version.cutoff ? "Simulation passed" : "Eligible for review"} />
+        {registered&&scope&&<div className="cloud-form" aria-label="Draft confirmation" role="region">
+          <strong>Draft confirmation</strong>
+          <p>Same {scope.mix.join(" / ")} mix · {scope.shift} pp shift · {registered.trials} holdout trials · Seed {registered.seed}</p>
+          {!matches?<><Notice>This report uses a different evaluation. Open the assigned retest before release.</Notice>
+            {canEdit(data.workspace.role)&&version.state!=="retired"&&<Action disabled={!!busy} onClick={recheck}>Run assigned retest</Action>}</>:
+          fresh.error?<><Notice>Could not verify the range.</Notice><Action onClick={()=>void fresh.mutate()}>Check again</Action></>:
+          !fresh.data?<Notice role="status">Rechecking every path under the assigned conditions…</Notice>:<>
+            {issue?<Notice>{issue}</Notice>:<p>Every path clears the target. The lowest bound is {percent(fresh.data.current.least)} on path {fresh.data.current.path}.</p>}
+            <Jump href={"/evaluations?report="+result.id+"&view=stress&mix="+scope.mix.join(",")+"&shift="+scope.shift+"&expected="+fresh.data.expected}>Inspect draft evidence</Jump>
+          </>}
+        </div>}
         {version.threshold && <Notice role="status">{decisions.error ? "The comparison with the parent is unavailable. Refresh it before release."
           : !decisions.data ? "Reading the parent decisions…"
           : !decisions.data.compared ? "No parent decisions to compare yet. Run a test with fresh cases before release."
@@ -237,11 +269,11 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
         <p className="quiet">This simulation estimates scheduling reliability. It does not measure answer quality, tool correctness or deployed performance.</p>
         {version.state === "testing" && <TestAccess data={data} version={version} edit={canEdit(data.workspace.role)} />}
         {canEdit(data.workspace.role) && <>
-          {currentPasses && !confirm && version.state !== "published" && version.state !== "testing" && testable(plan) &&
+          {canRelease && !confirm && version.state !== "published" && version.state !== "testing" && testable(plan) &&
             (testing ? <TestApproval version={version} report={result.id} cancel={() => setTesting(false)} />
               : <Action onClick={() => setTesting(true)}>Allow tests only</Action>)}
           {version.state === "published" ? <Jump primary href={"/systems?version=" + version.id + "&launch=1"}>Start a project</Jump>
-            : currentPasses && !testing && (confirm ? <>
+            : canRelease && !testing && (confirm ? <>
               <p>Publishing permits authorized people and agents to start projects using this version and its pinned workflows.
                 {version.testing && " This ends test-only access. Finish registered tests first."}</p>
               <div className="cloud-actions"><Action onClick={() => setConfirm(false)}>Cancel</Action><Action primary disabled={!!busy} onClick={publish}>Confirm publication</Action></div>
