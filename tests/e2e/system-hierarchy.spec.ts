@@ -71,6 +71,7 @@ for (const width of [1440,390]) {
     await page.getByPlaceholder("Objective, constraints or a reference…").fill("Evaluate both proposed approaches.");
     await by("Start project").click();
     await by("Simulate team").click();
+    await expect(level.getByRole("button",{name:"Whole system",exact:true})).toHaveAttribute("aria-current","page");
     await expect(level).toContainText("27 complete");
     await by("Open instance delivery.review.replica").click();
     await expect(level).toContainText("4 complete");

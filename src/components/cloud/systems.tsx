@@ -58,7 +58,7 @@ export function SystemsView() {
   if (edit && (params.has("from") || params.has("new") || params.has("workflow") || (!data.versions.length && !id && !params.has("library")))) {
     return <Composer key={params.toString()} from={version.data} data={data} workflow={params.get("workflow") ?? undefined} />;
   }
-  if (version.data && id) return <SystemVersion key={id} value={version.data} data={data} />;
+  if (version.data && id) return <SystemVersion key={id+":"+(params.get("task")??"")} value={version.data} data={data} />;
   const list = data.versions.filter((v) => (state === "all" || v.state === state) &&
     (v.name + " " + v.id + " " + v.goal).toLowerCase().includes(filter.toLowerCase()));
   return <>
@@ -187,7 +187,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} version={id} pool={value.pool} editPool={edit&&value.state!=="retired"}
+        <PlanGraph plan={plan} version={id} initialTask={params.get("task")??undefined} pool={value.pool} editPool={edit&&value.state!=="retired"}
           poolView={params.get("view")==="pool"} onPoolChange={showPool} examplePool={guest&&params.get("network")==="plants"&&!params.has("version")}
           limits={params.get("view")==="limits"} hierarchy={value.hierarchy} selected={task} choose={choose}
           probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
