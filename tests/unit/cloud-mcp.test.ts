@@ -663,3 +663,37 @@ it("reuses pinned releases at multiple depths and returns only each instance's i
   const runner=await services.protocol.createToken(ctx,{name:"Status",capabilities:["runs:read"]});
   await rpc(runner.secret,"get_project",{project,scope:""},true);
 },60000);
+
+it("commissions an experiment review from an ID alone, preserving the human gate and scope",async()=>{
+  const { ctx, token, repos, services, issue } = await setup();
+  const source = await rpc(token, "save_assembly", { source:"research" });
+  const record = await rpc(token, "run_experiment", { release:source.id, spec:{
+    axes:[{path:"data.capacity",values:[6,7,8]}],validation:[{"lab.base":12}],objective:{reading:2,direction:"max"}
+  }});
+  const body = {experiment:record.id};
+  const reader = (await services.protocol.createToken(ctx,{name:"Studies",capabilities:["systems:read"]})).secret;
+  const scoped = await issue("One model", await services.systems.create(ctx, { name: "Project", description:"Local" }));
+  await rpc(reader, "draft_system", body, true);
+  await rpc(scoped, "draft_system", body, true);
+  await rpc(token, "draft_system", {...body, steps:"override",name:"override",goal:"override"}, true);
+  await rpc(token, "draft_system", { steps:"no name" }, true);
+  await rpc(token, "draft_system", {...body,assist:false}, true);
+  const receipt = await rpc(token,"draft_system",body);
+  expect(receipt).toMatchObject({state:"draft",tasks:7,reviewing:{id:record.id,confirmed:true,action:"review"}});
+  expect(JSON.stringify(receipt)).not.toMatch(/lab.base|data.capacity/);
+  expect(await rpc(token,"draft_system",body)).toEqual(receipt);
+  const version = receipt.version;
+  const system=await rpc(reader,"get_system",{version});
+  expect(system.reviewing.digest).toBe(receipt.reviewing.digest);
+  expect((await rpc(reader,"get_system",{version,portable:true})).reviewing).toBeUndefined();
+  const graph=await rpc(token,"get_work_graph",{focus:"experiment:"+record.id});
+  expect(graph.links).toContainEqual({from:"system:"+version,to:"experiment:"+record.id,relation:"reviews"});
+  const report=await rpc(token,"evaluate_system",{version,trials:128,seed:42});
+  await rpc(token,"launch_project",{version,key:"wait-first"},true);
+  await catalog({ repos, runs: createRunService(repos), now: Date.now }).review(ctx,version,"publish",report.id);
+  const launched=await rpc(token,"launch_project",{version,key:"review-test"});
+  const project=launched.project ?? launched.id;
+  expect((await rpc(token,"get_project",{project})).reviewing?.id).toEqual(record.id);
+  const limited = (await services.protocol.createToken(ctx,{name:"Runs only",capabilities:["runs:read"]})).secret;
+  expect((await rpc(limited,"get_project",{project})).reviewing).toBeUndefined();
+});

@@ -92,6 +92,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         }
         // Read-only simulation and deterministic replay use solver capacity too.
         if (["design_system","evaluate_system","refine_system","simulate_assembly","run_experiment","check_states"].includes(tool.name)
+          || tool.name==="draft_system" && params?.arguments?.experiment!==undefined
           || tool.name==="inspect_experiment" && params?.arguments?.view==="replay") {
           const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now:new Date().toISOString() });
           if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429, { retryAfterSeconds: sims.retryAfterSeconds });

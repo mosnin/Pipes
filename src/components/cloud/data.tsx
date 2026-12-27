@@ -23,6 +23,7 @@ import { callApi } from "@/components/runs/run-format";
 
 export type ProjectDetail = Awaited<ReturnType<ReturnType<typeof projects>["detail"]>>;
 export type Operations = {
+  commission: [{experiment:string;policy?:PlanInput["policy"]},Version];
   combine: [{spec:import("@/domain/cloud/hierarchy").CompositionInput;parent?:string},Version];
   register: [ { spec: BenchmarkSpec }, BenchmarkInfo ];
   trials: [ { batch: { benchmark: string; start: number; count: number; maxCostMicros: number } }, { benchmark: string; items: { slot: number; project: string; state: string }[] } ];

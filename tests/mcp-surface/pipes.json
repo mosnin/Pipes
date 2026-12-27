@@ -218,6 +218,11 @@
     },
     {
       "arguments": [],
+      "description": "Turn a saved simulation study into a reproducible team review with independent checks and a final human decision.",
+      "name": "commission-review"
+    },
+    {
+      "arguments": [],
       "description": "Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.",
       "name": "compose-a-system"
     },
@@ -836,7 +841,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from steps, tasks, source (Fabric1, Poggle, Everest SOP) or wiring of published versions. See nest-systems.",
+      "description": "Give name and goal with steps, tasks, source or wiring. Or pass experiment alone to replay it and draft a human-gated review.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -853,6 +858,10 @@
               "type": "string"
             },
             "type": "object"
+          },
+          "experiment": {
+            "pattern": "^sx_[a-f0-9]{32}$",
+            "type": "string"
           },
           "goal": {
             "maxLength": 1200,
@@ -949,10 +958,7 @@
             "type": "object"
           }
         },
-        "required": [
-          "goal",
-          "name"
-        ],
+        "required": [],
         "type": "object"
       },
       "name": "draft_system"

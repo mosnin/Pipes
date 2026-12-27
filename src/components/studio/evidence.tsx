@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useSWRConfig } from "swr";
 import type { Recheck } from "@/domain/studio/ledger";
 import { Action, canEdit, CloudLink } from "@/components/cloud/ui";
-import { useCloud } from "@/components/cloud/data";
+import { useAction, useCloud } from "@/components/cloud/data";
 import { useShell } from "@/components/shell/preferences";
 import { callApi } from "@/components/runs/run-format";
 import type { StudyRecord } from "@/domain/studio/release";
@@ -15,7 +15,8 @@ import { message, useStudio } from "./context";
 
 export function Evidence() {
   const { a, report, study, session, record, remember, change, notify, saved, dirty, save } = useStudio();
-  const { guest, params } = useCloud();
+  const { guest, params, go } = useCloud();
+  const review = useAction();
   const { role,workspaceId } = useShell();
   const {mutate}=useSWRConfig();
   const [check,show]=useState<Recheck>();
@@ -42,6 +43,11 @@ export function Evidence() {
       }
     } catch (error) { notify(message(error), true); }
     finally { wait(false); }
+  }
+  async function commission() {
+    if (!record || dirty || busy || review.busy) return;
+    const draft = await review.submit("commission", { experiment:record.id });
+    if (draft && current.current) go("/systems?version=" + draft.id);
   }
   async function compare() {
     if(!record || busy) return;
@@ -77,7 +83,7 @@ export function Evidence() {
           {record ? <>
             <p>{record.engine} · {record.trials} runs · {record.selected ? "Candidate "+record.selected : "Baseline"} · {record.confirmed ? "Confirmed" : "Unconfirmed"}</p>
             <div className="st-actions">
-              <Action primary disabled={busy} onClick={compare}>Recheck results</Action>
+              <Action primary disabled={busy || !!review.busy} onClick={compare}>Recheck results</Action>
               <CloudLink className="ref" href={"/map?focus="+encodeURIComponent("experiment:"+record.id)}>View evidence in graph</CloudLink>
             </div>
             {check && check.id===record.id && (check.status==="matched" ?
@@ -85,6 +91,12 @@ export function Evidence() {
               <p role="alert">{check.status==="unsupported"?"This solver version is unavailable.":"Results differ in "+check.issues.join(", ")+"."}
               {check.first!==undefined && " First difference at case "+(check.first+1)+"."}</p>)}
             <CloudLink className="ref" href={"/studio?study=" + record.id} onClick={e=>{ if(params.get("study")===record.id && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); change("Experiment"); } }}>Open the recorded experiment</CloudLink>
+            {(guest || canEdit(role)) && !dirty && <>
+              <h3>Independent review</h3>
+              <p>Replay the recorded cases and draft parallel checks for a team. A person reviews the findings. Nothing starts automatically.</p>
+              <Action onClick={commission} disabled={busy || !!review.busy}>{review.busy ? "Checking evidence…" : "Create review system"}</Action>
+              {review.error && <p role="alert">{review.error}</p>}
+            </>}
           </> : <>
             <p>{guest ? "Save this version and repeat the experiment in this tab. Download evidence before reloading." :
               "Save this version and have the server repeat the experiment. The library keeps the conditions and results together."}</p>

@@ -11,6 +11,7 @@ import { status, type Project, type Change } from "./runtime";
 // Pure projections shared by the service, workers and isolated interactive samples.
 export type Version = {
   hierarchy?:Hierarchy;
+  reviewing?: import("./study-review").ReviewOrigin;
   id: string; plan: Plan; pins: Record<string, string>; parent?: string; voting?: VoteOrigin; threshold?: ThresholdOrigin; replay?: ReplayOrigin; study?: Study; sources?: string[];
   state: "draft" | "testing" | "published" | "retired"; rev: number;
   testing?: import("./testing").TestWindow;

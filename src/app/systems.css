@@ -138,6 +138,10 @@
 .plan-node[data-compact=true] > span { gap:4px; }
 .plan-node[data-compact=true] b { -webkit-line-clamp:3; font-size:11.5px; line-height:14px; }
 .plan-node[data-compact=true] .cloud-state { font-size:9.5px; }
+.plan-node[data-folded=true] > span { font-size:10px; }
+.plan-node[data-folded=true] > span:has(.cloud-state) > .truncate { display:none; }
+.plan-node[data-folded=true] .cloud-state { margin-left:0; }
+.plan-node[data-folded=true] b { overflow-wrap:anywhere; }
 .plan-node[aria-pressed=true] { border-color:var(--text-secondary); }
 .plan-node > span { font-size:10.5px; color:var(--text-secondary); display:flex; align-items:center; gap:6px; }
 .plan-node > span > i { display:block; width:6px; height:6px; flex:none; border-radius:1.5px; background:var(--workflow-agent); }
@@ -307,3 +311,9 @@
   .capacity-results :is(th,td):nth-child(4) { display:none; }
   .capacity-results :is(th,td) { padding-inline:8px; font-size:11.5px; }
 }
+
+.study-origin { min-width: 0; }
+.study-conditions { padding: 0 var(--gutter, 24px) 12px; font-size: 12px; color: var(--text-secondary); }
+.study-conditions ul { margin-bottom: 6px; list-style: disc; padding-left: 1rem; }
+.study-conditions p { margin-top: 4px; overflow-wrap: anywhere; }
+.study-origin .cloud-actions { min-width: 0; gap: 9px; }

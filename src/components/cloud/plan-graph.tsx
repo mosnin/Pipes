@@ -60,23 +60,27 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
   const rows = useMemo(() => levels(plan), [plan]);
   const maxWidth = Math.max(...rows.map((row) => row.length));
   const critical = Math.max(...rankTasks(plan).values());
-  const horizontal = rows.length * 200 <= width && maxWidth < 7 && rows.length >= 3;
   const narrow = width < 460;
-  const compact = narrow && paths.length > 1 && maxWidth === 3;
-  const card = compact ? Math.max(116, Math.floor((width - 40) / 3)) : horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
+  // A short fan-in fits on a phone when the independent checks stack on
+  // the left. Keep longer paths vertical and preserve route labels.
+  const folded = width < 620 && rows.length <= 3 && rows.length >= 2 && maxWidth >= 3 && paths.length === 1;
+  const horizontal = folded || (rows.length * 200 <= width && maxWidth < 7 && rows.length >= 3);
+  const compact = folded || (narrow && paths.length > 1 && maxWidth === 3);
+  const lane = folded ? 21 : 48, inset = folded ? 10 : 20, spacing = folded ? 11 : 32;
+  const card = folded ? Math.max(102, Math.min(176, Math.floor((width - inset*2 + lane) / rows.length) - lane)) : compact ? Math.max(116, Math.floor((width - 40) / 3)) : horizontal ? Math.min(192, Math.floor((width - 40 + 48) / rows.length - 48))
     : narrow ? Math.min(174, Math.max(134, Math.floor((width - 36) / 2))) : 190;
   const routed = paths.length > 1;
-  const height = compact ? 99 : routed ? 89 : 72;
+  const height = folded ? 86 : compact ? 99 : routed ? 89 : 72;
   const gap = compact ? 8 : narrow ? 12 : 25;
-  const w = horizontal ? 40 + rows.length * (card + 48) - 48 : 24 + maxWidth * (card + gap) - gap;
-  const h = horizontal ? 48 + maxWidth * (height + 32) - 32 : 52 + rows.length * (height + 36) - 36;
+  const w = horizontal ? inset * 2 + rows.length * (card + lane) - lane : 24 + maxWidth * (card + gap) - gap;
+  const h = horizontal ? (folded ? 26 : 48) + maxWidth * (height + spacing) - spacing : 52 + rows.length * (height + 36) - 36;
   const fit = Math.min(1, Math.max(0.4, Math.floor(100 * width / w) / 100));
-  const scale = zoom ?? (routed ? fit : 1);
+  const scale = zoom ?? (routed || folded ? fit : 1);
   const positions = new Map(rows.flatMap((row, i) => row.map((task, k) => {
     const shift = k - (row.length - 1) / 2;
     return [task.id, {
-      x: horizontal ? 20 + i * (card + 48) : (w - card) / 2 + shift * (card + gap),
-      y: horizontal ? (h - height) / 2 + shift * (height + 32) : 26 + i * (height + 36)
+      x: horizontal ? inset + i * (card + lane) : (w - card) / 2 + shift * (card + gap),
+      y: horizontal ? (h - height) / 2 + shift * (height + spacing) : 26 + i * (height + 36)
     }] as const;
   })));
   const draw = (source: string, target: string) => {
@@ -84,7 +88,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
     const b = positions.get(target)!;
     if (horizontal) {
       const x = a.x + card, y = a.y + height / 2, end = b.y + height / 2;
-      return "M" + x + " " + y + " C" + (x + 26) + " " + y + " " + (b.x - 26) + " " + end + " " + b.x + " " + end;
+      return "M" + x + " " + y + " C" + (x + lane * .54) + " " + y + " " + (b.x - lane * .54) + " " + end + " " + b.x + " " + end;
     }
     const x = a.x + card / 2, y = a.y + height, end = b.x + card / 2;
     if (b.y - y > 42) {
@@ -139,7 +143,7 @@ export function PlanGraph({ plan, selected, choose, project, hierarchy, version,
               const detail = task.routes ? (route ? "Chose " + route : rule || task.routes.length + " routes") :
                 task.when ? "If " + task.when.route : task.merge ? "Merge 1 of " + task.merge.length : "";
               return <SurfaceButton type="button" key={task.id} onClick={() => pick(task.id)} title={task.title + " / " + (task.needs.join(", ") || "Starts immediately")}
-                data-compact={compact} data-inactive={skipped.has(task.id)} aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
+                data-folded={folded} data-compact={compact} data-inactive={skipped.has(task.id)} aria-pressed={selected === task.id} surface="task" data-kind={task.effect === "external" ? "external" : task.kind}
                 style={{ left: pos.x, top: pos.y, width: card, height }}>
                 <span><i aria-hidden /><span className="truncate">{taskType(task)}</span>{state && <State value={state} />}</span>
                 <b>{task.title}</b>

@@ -5,7 +5,7 @@ import type { StudyInfo } from "@/domain/studio/release";
 
 export type WorkKind = "assembly" | "experiment" | "workflow" | "system" | "project" | "run" | "evaluation" | "benchmark" | "loop";
 export type WorkObject = { key: string; kind: WorkKind; ref: string; title: string; href: string; state?: string; evidence?: Exposure; study?:StudyInfo };
-export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" | "compares" | "tests" | "selects" };
+export type WorkLink = { from: string; to: string; relation: "uses" | "derived from" | "launches" | "evaluates" | "executes" | "pursues" | "child of" | "compares" | "tests" | "selects" | "reviews" };
 export type WorkGraph = { nodes: WorkObject[]; links: WorkLink[] };
 
 /** A projection of records the caller can already see. References outside this window are omitted. */
@@ -20,6 +20,7 @@ export function workGraph(data: Overview): WorkGraph {
   const names = new Map(data.versions.map((v) => [v.id, v.name]));
   for (const v of data.versions) {
     const from = add("system", v.id, v.name, "/systems?version=" + v.id, v.state);
+    if (v.reviewing) links.push({ from, to: "experiment:" + v.reviewing.id, relation: "reviews" });
     if (v.parent) links.push({ from, to: "system:" + v.parent, relation: "derived from" });
     for (const source of v.sources ?? []) links.push({ from, to: "system:" + source, relation: "uses" });
     for (const id of Object.keys(v.pins)) links.push({ from, to: "workflow:" + id, relation: "uses" });

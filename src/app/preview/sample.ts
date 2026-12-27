@@ -1,3 +1,6 @@
+import { prepareReview } from "@/domain/cloud/study-review";
+import type { Session } from "@/components/studio/library";
+import { canonicalJson } from "@/domain/runs/version";
 import { shadow } from "@/domain/cloud/shadow";
 import { invoiceCases, invoiceChoice, invoicePlan, invoiceThresholds } from "./invoice-fixture";
 import { thresholdPlan } from "@/domain/cloud/threshold-study";
@@ -51,7 +54,7 @@ const uid = (prefix: string) => prefix + "_" + crypto.randomUUID().replaceAll("-
 
 /** Self-contained and disposable. No network transport, secrets, identities or browser storage. */
 export type Seed = "support" | "research" | "empty";
-export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow()) {
+export function createSample(options: { id: string; name: string; seed: Seed } = { id: "demo", name: "Sample workspace", seed: "support" }, workflow = createWorkflow(), studio?: Pick<Session, "study" | "catalog" | "check">) {
   const runs = new Map<string, Simulation>();
   const suites = new Map<string, Benchmark>();
   const classifiers = new Map<string, (input: string) => string>();
@@ -335,6 +338,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     switch (body.action) {
       case "register": return register(body.spec);
       case "trials": return trials(body.batch.benchmark, body.batch.start, body.batch.count, body.batch.maxCostMicros);
+      case "commission": {
+        const record = studio?.study(body.experiment);
+        if (!record || !studio) throw new Error("Save the experiment in this workspace first.");
+        const checked = await studio.check(record.id);
+        const { reviewing, plan } = await prepareReview(record, checked, studio.catalog().experiments, body.policy);
+        const repeat = Array.from(versions.values()).find(v => !v.parent && v.reviewing &&
+          canonicalJson([v.reviewing, v.plan]) === canonicalJson([reviewing, plan]));
+        if (repeat) return repeat;
+        const next = draft(plan);
+        next.reviewing = reviewing;
+        return next;
+      }
       case "combine": {
         if(body.parent) version(body.parent);
         const data=parseComposition(body.spec);
@@ -392,6 +407,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const next = draft(proposal, body.version,previous.pins);
         next.hierarchy=revisedHierarchy(previous,next.plan);
         next.sources=previous.sources;
+        if (previous.reviewing) next.reviewing=previous.reviewing;
         next.replay = study.origin;
         const grade = test(next.id, replayCheck(body.snapshot));
         replayed.set(body.snapshot, { version: next.id, report: grade.id });
@@ -407,6 +423,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const plan = previous.plan;
         const next = draft({ ...plan, policy: { ...plan.policy, ...selected } }, entry.version,previous.pins);
         next.sources=previous.sources;
+        if (previous.reviewing) next.reviewing=previous.reviewing;
         next.hierarchy=previous.hierarchy;
         const grade = test(next.id, { seed: (seed + 0x9e3779b9) >>> 0, trials, objective, rounds: 1 });
         return { version: versionInfo(next), evaluation: reportInfo(grade) };
@@ -439,7 +456,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       if (q.has("project")) {
         const p = project(q.get("project")!);
         const plan = version(p.version).plan;
-        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, events: log.get(p.id) ?? [] };
+        return { info: projectInfo(p, plan, Date.now()), project: p, plan, hierarchy:version(p.version).hierarchy, reviewing:version(p.version).reviewing, events: log.get(p.id) ?? [] };
       }
       return snapshot();
     },

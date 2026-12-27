@@ -117,7 +117,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (operate) return operateProcess(v, operate);
       if (transfer) return portable(v.plan);
       const evaluations = await recent<ReturnType<typeof reportInfo>>(repos, ctx, REPORT_SUMMARY, 5, version);
-      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
+      return { version, name: v.plan.name, state: v.state, ...(v.testing ? { testing: v.testing } : {}), goal: v.plan.goal, parent: v.parent, pins: v.pins, sources: v.sources, ...(v.reviewing ? { reviewing:v.reviewing } : {}), voting: v.voting, threshold: v.threshold, ...(v.hierarchy ? {structure:shape(v.hierarchy)}:{}), ...(full ? { study: v.study, wiring:v.hierarchy?.wiring } : {}), policy: v.plan.policy,
         tasks: full ? v.plan.tasks : v.plan.tasks.map(({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly }) => ({ id, title, kind, needs, role, routes, voteLimit, rule, when, merge, waitOnly })),
         evaluations: evaluations.map(({ data: e }) => ({ id: e.id, lower95: e.lower, verdict: e.verdict })) };
     }),
@@ -127,14 +127,22 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from steps, tasks, source (Fabric1, Poggle, Everest SOP) or wiring of published versions. See nest-systems.",
+  tool("draft_system", "Draft a system", "Give name and goal with steps, tasks, source or wiring. Or pass experiment alone to replay it and draft a human-gated review.",
     "systems:write", {
-      name: z.string().min(1).max(100), goal: z.string().min(1).max(1200), steps: z.string().max(24000).optional(),
+      experiment: z.string().regex(/^sx_[a-f0-9]{32}$/).optional(),
+      name: z.string().min(1).max(100).optional(), goal: z.string().min(1).max(1200).optional(), steps: z.string().max(24000).optional(),
       tasks: z.array(z.looseObject({ id: key, title: z.string().min(1).max(120) })).max(128).optional(),
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if (experiment) {
+        if ([name, goal, steps, tasks, parent, wiring, source, includeText, assist, bindings].some(arg => arg !== undefined))
+          invalid("Use experiment on its own with an optional policy.");
+        const v = await versions.commission(ctx, experiment, policy);
+        return { version:v.id, state:v.state, tasks:v.plan.tasks.length, reviewing:v.reviewing };
+      }
+      if (!name || !goal) invalid("Provide a name and goal.");
       if(wiring) {
         if(steps!==undefined || tasks || source || includeText!==undefined || assist!==undefined || bindings)
           invalid("Use wiring on its own with a name, goal and optional policy and parent.");
@@ -234,7 +242,7 @@ export const CLOUD_TOOLS: McpTool[] = [
         return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(votes ? { votesReceived: votes.length } : {}) };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
-      return { ...progress(detail.info), children };
+      return { ...progress(detail.info), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
     }),
   tool("project_queue", "Find available work", "Oldest ready projects for a role plus due syncs. Set readOnly to find only agent reads, then pass readOnly on the claim too.",
     "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), limit }, async ({ role, limit, readOnly }, { ctx, repos }) => {

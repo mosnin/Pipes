@@ -10,6 +10,7 @@ import type { Objective } from "@/domain/cloud/evaluation";
 import type { Version } from "@/domain/cloud/catalog";
 import type { Overview } from "@/domain/cloud/overview";
 import { Add } from "@/components/ui/icon";
+import { ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord } from "./data";
 import { ExportSystem, OperateHandoff } from "./system-exchange";
 import { Combination } from "./combine";
@@ -142,6 +143,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
     </div>
     <div className="cloud-split">
       <div>
+        {value.reviewing && <ReviewSource origin={value.reviewing} />}
         {(value.voting || value.threshold) && <div className="cloud-bar">
           {value.threshold ? <span>Field rule · <code>{shortRule(value.threshold)}</code> on <code>{value.threshold.task}</code></span> :
             value.voting && <span>Route voting · {Math.ceil(value.voting.limit / 2)} of {value.voting.limit} votes on <code>{value.voting.task}</code></span>}

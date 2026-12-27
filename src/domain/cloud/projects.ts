@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { hasCapability } from "@/lib/protocol/capabilities";
 import { createSwitchService } from "@/domain/rails/switches";
 import { eventId, RUN_EVENT_KIND } from "@/domain/rails/journal";
 import { RunError } from "@/domain/runs/engine";
@@ -193,7 +194,7 @@ export function projects(runtime: Runtime) {
         ? await repos.documents.recent<ProjectEvent>(EVENT_KIND, ctx.workspaceId, 100, id)
         : await repos.documents.list<ProjectEvent>(EVENT_KIND, { workspaceId: ctx.workspaceId, refId: id }))
         .filter((row) => row.workspaceId === ctx.workspaceId).map((r) => r.data).sort((a, b) => b.rev - a.rev).slice(0, 100) : [];
-      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), events };
+      return { info: projectInfo(p, version.plan, now()), project: p, plan: version.plan, ...(version.hierarchy?{hierarchy:version.hierarchy}:{}), ...(version.reviewing && (ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read")) ? { reviewing:version.reviewing } : {}), events };
     }
   };
 }

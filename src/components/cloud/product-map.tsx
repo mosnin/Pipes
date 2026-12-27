@@ -25,7 +25,13 @@ function Details({ item, data }: { item: Capability; data: Overview }) {
   const [gateway, setGateway] = useState(false);
   const [workflow, setWorkflow] = useState(data.workflows[0]?.id ?? "");
   const { data: models } = useSWR<{ models: { id: string }[] }>(!guest && item.id === "models" ? "/api/models" : null);
-  const ids: Record<string, string | undefined> = { workflow, model: models?.models[0]?.id,
+  const experiments = data.studio?.experiments ?? [];
+  const [study,setStudy] = useState("");
+  const experiment = experiments.find(s => s.id === study)?.id ?? experiments[0]?.id;
+  const candidates = item.id === "study-review" ? data.versions.filter(v => v.reviewing?.id === experiment && v.reviewing) : data.versions;
+  const [system,setSystem] = useState("");
+  const version = candidates.find(v => v.id === system)?.id ?? candidates[0]?.id;
+  const ids: Record<string, string | undefined> = { workflow, experiment, version, model: models?.models[0]?.id,
     loop: data.loops[0]?.id, project: data.projects[0]?.id, run: data.runs[0]?.id };
   function bind(path: string) {
     const key = path.match(/\{([a-z]+)\}/)?.[1];
@@ -57,6 +63,15 @@ function Details({ item, data }: { item: Capability; data: Overview }) {
         <a className="cloud-action" target="_blank" rel="noreferrer" href={docs + "/pipes/" + item.guide}>Read guide</a>
       </div>
       {!allowed && !sample && <small>{item.id === "operator" ? "Operator access required." : "Available in the signed-in workspace."}</small>}
+      {allowed && item.id === "study-review" && (experiments.length ?
+        <label className="cloud-field"><span>Recorded experiment</span>
+          <Select aria-label="Recorded experiment" size="sm" value={experiment} onValueChange={setStudy}
+            options={experiments.map(s => ({value:s.id,label:s.id.slice(3,11)+" · "+s.trials+" cases · "+(s.confirmed ? "Confirmed":"Unconfirmed")}))} /></label>
+        : <CloudLink className="ref" href="/studio?view=experiment">Record an experiment first</CloudLink>)}
+      {allowed && version && item.routes.some(([, path]) => path.includes("{version}")) &&
+        <label className="cloud-field"><span>System for these links</span>
+          <Select aria-label="System for these links" size="sm" value={version} onValueChange={setSystem}
+            options={candidates.map(v => ({value:v.id,label:v.name+" · "+v.id.slice(3,11)}))} /></label>}
       {allowed && item.routes.some(([, path]) => path.includes("{workflow}")) && (data.workflows.length ?
         <label className="cloud-field"><span>Workflow for these links</span>
           <Select aria-label="Workflow for these links" size="sm" value={workflow} onValueChange={setWorkflow}

@@ -10,6 +10,7 @@ import type { ProjectInfo } from "@/domain/cloud/projects";
 import type { Command } from "@/domain/cloud/runtime";
 import type { Task } from "@/domain/cloud/plan";
 import { Add } from "@/components/ui/icon";
+import { ReviewSource } from "./review-origin";
 import { useAction, useCloud, useRecord, type ProjectDetail } from "./data";
 import { ProjectSharing } from "./directory";
 import { Assessment } from "./outcomes";
@@ -214,6 +215,7 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
           {params.has("slot") && !linked && <Quiet>This task reference is no longer shared. Showing the project instead.</Quiet>}
           <ProjectSharing project={project.id} slot={plan.tasks.indexOf(task)} />
         </>}
+        {data.reviewing && <ReviewSource origin={data.reviewing} />}
         <PlanGraph hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
           <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>

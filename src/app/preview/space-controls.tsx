@@ -24,8 +24,8 @@ const maxWorkspaces = 8;
 const seeds = { support: "Support team", research: "Research team", empty: "Blank workspace" } as const;
 export function makeSpace(id: string, name: string, seed: Seed) {
   let data: ReturnType<typeof createSample> | undefined;
-  const workflow = createWorkflow();
-  return { id, name, seed, settings: defaults, studio: newSession(id), workflow, sample: () => data ??= createSample({ id, name, seed }, workflow) };
+  const workflow = createWorkflow(), studio = newSession(id);
+  return { id, name, seed, settings: defaults, studio, workflow, sample: () => data ??= createSample({ id, name, seed }, workflow, studio) };
 }
 export type Space = ReturnType<typeof makeSpace>;
 type Options = { space: Space; update: (patch: Partial<Preferences>) => void };

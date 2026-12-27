@@ -106,7 +106,7 @@ export const platform: Capability[] = [
     description: "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck the selected model at half the time step.",
     boundary: "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
     routes: [["Compare designs", "/studio?view=experiment"], ["Evidence", "/studio?view=evidence"], ["Resource limits", "/studio?view=capacity"]],
-    sample: "/studio?example=research&view=experiment", next: ["scenarios", "study-history", "studio", "simulations", "outcomes", "answers"],
+    sample: "/studio?example=research&view=experiment", next: ["scenarios", "study-history", "study-review", "studio", "simulations", "outcomes", "answers"],
     tools: ["run_experiment", "inspect_experiment", "derive_assembly"], skills: ["verify-a-design"]
   },
   {
@@ -223,8 +223,16 @@ export const platform: Capability[] = [
     description:"Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
     boundary:"A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario.",
     routes:[["Standby comparison","/studio?example=standby&view=experiment"],["System library","/studio?view=library"],["Graph of work","/map"]],
-    sample:"/studio?example=standby&view=scenarios",next:["graph","experiments","scenarios","studio"],
+    sample:"/studio?example=standby&view=scenarios",next:["study-review","graph","experiments","scenarios","studio"],
     tools:["inspect_experiment","get_work_graph","inspect_assembly"],skills:["review-experiment"]
+  },
+  {
+    group: "Evidence", id:"study-review", title:"Independent experiment reviews", guide:"study-review",
+    description:"Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+    boundary:"A matched replay can still fail its criteria. Review approval covers the report only. Changes to the model and deployment stay separate.",
+    routes:[["Recorded experiment","/studio?study={experiment}"],["Experiment library","/studio?view=library"],["Review system","/systems?version={version}"]],
+    sample:"/studio?example=drive&view=experiment", next:["study-history","simulations","projects","composition","graph"],
+    tools:["draft_system","get_system","evaluate_system","get_work_graph"],skills:["commission-review"]
   },
   {
     group: "Operations", id: "monitoring", title: "Telemetry and traces", guide: "traces",

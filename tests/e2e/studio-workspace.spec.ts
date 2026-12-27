@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("saves a private release, replays a study server-side and opens its deep links", async ({ page, baseURL }) => {
   test.skip(!process.env.FABRIC1_DISPOSABLE || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? ""), "Uses an isolated workspace.");
-  test.setTimeout(150000);
+  test.setTimeout(210000);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
@@ -40,6 +40,20 @@ test("saves a private release, replays a study server-side and opens its deep li
   await expect(button("Export evidence")).toBeVisible({ timeout: 30000 });
   await page.reload();
   await expect(button("Export evidence")).toBeVisible({ timeout: 30000 });
+  await button("Export evidence").click();
+  const creating=page.waitForResponse(r=>new URL(r.url()).pathname==="/api/cloud" && r.request().method()==="POST");
+  await button("Create review system").click();
+  const created=await creating;
+  expect(created.status()).toBe(200);
+  expect(created.request().postDataJSON()).toEqual({action:"commission",experiment:study.id});
+  const {data:version}=await created.json();
+  expect(version.reviewing).toMatchObject({id:study.id,release:release.id,cases:study.trials});
+  await expect(page).toHaveURL(new RegExp("version="+version.id),{timeout:35000});
+  const review=page.getByRole("region",{name:"Review evidence"});
+  await expect(review).toContainText(study.trials+" cases replayed",{timeout:40000});
+  await page.reload();
+  await review.getByRole("link",{name:"Inspect experiment"}).click({timeout:40000});
+  await expect(page).toHaveURL(new RegExp("study="+study.id));
   await page.goto("/studio?id=" + release.id);
   await expect(button("Choose system, Research program")).toBeVisible({ timeout: 30000 });
   await button("System library").click();
