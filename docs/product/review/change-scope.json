@@ -1,33 +1,37 @@
 {
   "base": "88f079db8059844064a5842f092f9744f1389d0e",
-  "head": "64f8257a7c27d0f9d93a00a50c7803e46668a987",
+  "head": "0e13f17332e177bea5e2533b08d9b9fb91a39b29",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 708,
-  "direct": 70,
-  "supplemental": 638,
+  "files": 788,
+  "direct": 83,
+  "supplemental": 705,
   "withoutOutcome": [],
   "retest": [
     "challenge",
     "compose",
+    "deadline",
     "delegate",
     "design_trade",
     "dispatch",
     "first_run",
     "govern",
     "handoffs",
+    "instrument",
     "interchange",
     "load_review",
     "measure",
     "modeling",
     "observe",
     "recover",
+    "replace",
     "respond",
     "rollout",
     "routing_review",
     "share",
-    "tracking"
+    "tracking",
+    "verify_loop"
   ],
   "controls": {
     "entry": {
@@ -45,7 +49,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 60
+      "files": 62
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -54,7 +58,7 @@
         "compose",
         "govern"
       ],
-      "files": 86
+      "files": 89
     },
     "standing": {
       "review": "repeat work under triggers and stop authority",
@@ -62,7 +66,7 @@
         "load_review",
         "recover"
       ],
-      "files": 26
+      "files": 31
     },
     "operations": {
       "review": "trace a receipt, retry a delivery, withdraw a link and recover",
@@ -72,7 +76,7 @@
         "respond",
         "share"
       ],
-      "files": 186
+      "files": 207
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -89,7 +93,17 @@
         "routing_review",
         "interchange"
       ],
-      "files": 103
+      "files": 108
+    },
+    "review": {
+      "review": "verify hidden changes, timing, activation records and nested replacements",
+      "journeys": [
+        "instrument",
+        "deadline",
+        "replace",
+        "verify_loop"
+      ],
+      "files": 84
     },
     "model": {
       "review": "reproduce alternative designs, state interlocks and resource limits",
@@ -98,7 +112,7 @@
         "design_trade",
         "challenge"
       ],
-      "files": 198
+      "files": 230
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
@@ -107,7 +121,7 @@
         "tracking",
         "challenge"
       ],
-      "files": 111
+      "files": 134
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -124,7 +138,7 @@
         "dispatch",
         "rollout"
       ],
-      "files": 136
+      "files": 143
     }
   },
   "directCitations": {
@@ -134,8 +148,14 @@
     "docs/product/review/measurement-projects.json": [
       "after/source/model_limit"
     ],
+    "docs/product/review/placement.json": [
+      "after/source/hidden_mode"
+    ],
     "docs/product/review/resilience.json": [
       "after/source/adverse_case"
+    ],
+    "docs/product/review/upgrades.json": [
+      "after/source/mutable_parent"
     ],
     "kernels/resource/README.md": [
       "after/source/impl_resource_proof"
@@ -206,6 +226,9 @@
     "src/domain/cloud/paths.ts": [
       "after/source/impl_routing"
     ],
+    "src/domain/cloud/placement-plan.ts": [
+      "after/source/impl_review_channels"
+    ],
     "src/domain/cloud/procedures.ts": [
       "after/source/impl_procedures"
     ],
@@ -243,14 +266,27 @@
     "src/domain/cloud/transaction.ts": [
       "after/source/impl_fleet"
     ],
+    "src/domain/cloud/upgrade.ts": [
+      "after/source/impl_upgrades",
+      "after/support/revision"
+    ],
     "src/domain/cloud/vote-study.ts": [
       "after/source/impl_votes"
+    ],
+    "src/domain/evals/delivery.ts": [
+      "after/support/revision"
+    ],
+    "src/domain/loops/follow-up.ts": [
+      "after/source/impl_adoption"
     ],
     "src/domain/loops/service.ts": [
       "after/source/impl_loops"
     ],
     "src/domain/memory/service.ts": [
       "after/source/impl_memory"
+    ],
+    "src/domain/observed/replay.ts": [
+      "after/source/impl_replay"
     ],
     "src/domain/permissions/grants.ts": [
       "after/source/impl_governance",
@@ -289,6 +325,12 @@
     "src/domain/studio/pairs.ts": [
       "after/support/assurance"
     ],
+    "src/domain/studio/placement/rank.ts": [
+      "after/support/revision"
+    ],
+    "src/domain/studio/placement/search.ts": [
+      "after/source/impl_placement"
+    ],
     "src/domain/studio/release.ts": [
       "after/support/assurance"
     ],
@@ -316,6 +358,12 @@
     "src/domain/studio/study.ts": [
       "after/source/impl_experiments"
     ],
+    "src/domain/studio/temporal/case.ts": [
+      "after/support/revision"
+    ],
+    "src/domain/studio/temporal/monitor.ts": [
+      "after/source/impl_timing"
+    ],
     "src/domain/triggers/authority.ts": [
       "after/source/impl_schedules",
       "after/support/delivery"
@@ -336,11 +384,17 @@
     "tests/unit/cloud-load.test.ts": [
       "after/source/lease_race"
     ],
+    "tests/unit/loop-adoption.test.ts": [
+      "after/source/mixed_runs"
+    ],
     "tests/unit/measurement-project.test.ts": [
       "after/source/nested_check"
     ],
     "tests/unit/server-package.test.ts": [
       "after/source/trace_scope"
+    ],
+    "tests/unit/system-studio-timing.test.ts": [
+      "after/source/trigger_loss"
     ],
     "workers/fleet/index.ts": [
       "after/source/impl_edge"
@@ -385,6 +439,11 @@
     "connectors/mlflow/test_import.py": [
       "A",
       "evidence"
+    ],
+    "connectors/poggle/activation-suite.json": [
+      "A",
+      "change",
+      "review"
     ],
     "convex/_generated/api.d.ts": [
       "M",
@@ -444,6 +503,10 @@
     "docs/mcp.md": [
       "M",
       "client"
+    ],
+    "docs/observed.md": [
+      "M",
+      "operations"
     ],
     "docs/product/ACTIVE.md": [
       "A",
@@ -547,6 +610,12 @@
       "model",
       "delivery"
     ],
+    "docs/product/placement.md": [
+      "A",
+      "review",
+      "evidence",
+      "delivery"
+    ],
     "docs/product/procedures.md": [
       "A",
       "change",
@@ -621,6 +690,12 @@
       "evidence",
       "delivery"
     ],
+    "docs/product/review/delivery.json": [
+      "A",
+      "operations",
+      "review",
+      "delivery"
+    ],
     "docs/product/review/diagnostic.json": [
       "A",
       "model",
@@ -659,6 +734,16 @@
     ],
     "docs/product/review/observation-worker.json": [
       "A",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/review/paired.json": [
+      "A",
+      "delivery"
+    ],
+    "docs/product/review/placement.json": [
+      "A",
+      "review",
       "evidence",
       "delivery"
     ],
@@ -728,6 +813,11 @@
       "change",
       "delivery"
     ],
+    "docs/product/review/upgrades.json": [
+      "A",
+      "review",
+      "delivery"
+    ],
     "docs/product/review/verification.json": [
       "A",
       "delivery"
@@ -794,8 +884,18 @@
       "change",
       "delivery"
     ],
+    "docs/product/timing.md": [
+      "A",
+      "review",
+      "delivery"
+    ],
     "docs/product/transients.md": [
       "A",
+      "delivery"
+    ],
+    "docs/product/upgrades.md": [
+      "A",
+      "review",
       "delivery"
     ],
     "docs/product/voting.md": [
@@ -873,6 +973,11 @@
       "A",
       "model"
     ],
+    "kernels/timing/Timing.lean": [
+      "A",
+      "review",
+      "model"
+    ],
     "lint/design-system-baseline.json": [
       "M",
       "delivery"
@@ -917,6 +1022,11 @@
       "A",
       "delivery"
     ],
+    "scripts/delivery-oracle.py": [
+      "A",
+      "operations",
+      "review"
+    ],
     "scripts/diagnose-regenerative.mjs": [
       "A",
       "model"
@@ -928,6 +1038,11 @@
     "scripts/interface-paths.mjs": [
       "A",
       "delivery"
+    ],
+    "scripts/placement-oracle.py": [
+      "A",
+      "review",
+      "evidence"
     ],
     "scripts/record-product.py": [
       "A",
@@ -962,6 +1077,10 @@
       "M",
       "delivery"
     ],
+    "scripts/timing-oracle.py": [
+      "A",
+      "review"
+    ],
     "scripts/verify-architectures.mjs": [
       "A",
       "model"
@@ -973,6 +1092,11 @@
     "scripts/verify-decisions.mjs": [
       "A",
       "evidence"
+    ],
+    "scripts/verify-delivery.mjs": [
+      "A",
+      "operations",
+      "review"
     ],
     "scripts/verify-dynamics.mjs": [
       "A",
@@ -994,6 +1118,15 @@
     "scripts/verify-obligations.mjs": [
       "A",
       "model"
+    ],
+    "scripts/verify-paired.mjs": [
+      "A",
+      "review"
+    ],
+    "scripts/verify-placement.mjs": [
+      "A",
+      "review",
+      "evidence"
     ],
     "scripts/verify-regenerative.mjs": [
       "A",
@@ -1023,6 +1156,14 @@
       "A",
       "model"
     ],
+    "scripts/verify-timing.mjs": [
+      "A",
+      "review"
+    ],
+    "scripts/verify-upgrade.mjs": [
+      "A",
+      "review"
+    ],
     "src/app/(app)/admin/release/page.tsx": [
       "M",
       "entry",
@@ -1038,7 +1179,8 @@
     ],
     "src/app/(app)/loops/[loopId]/page.tsx": [
       "M",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/app/(app)/map/page.tsx": [
       "M",
@@ -1095,6 +1237,12 @@
       "A",
       "editor",
       "model"
+    ],
+    "src/app/(app)/systems/[systemId]/observed/page.tsx": [
+      "M",
+      "editor",
+      "operations",
+      "review"
     ],
     "src/app/(app)/systems/[systemId]/page.tsx": [
       "M",
@@ -1231,12 +1379,14 @@
     "src/app/api/loops/[loopId]/route.ts": [
       "M",
       "standing",
-      "change"
+      "change",
+      "review"
     ],
     "src/app/api/loops/route.ts": [
       "A",
       "standing",
-      "change"
+      "change",
+      "review"
     ],
     "src/app/api/mcp/route.ts": [
       "M",
@@ -1301,6 +1451,11 @@
       "model"
     ],
     "src/app/api/systems/[systemId]/graph/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/systems/[systemId]/replays/route.ts": [
       "M",
       "editor",
       "change"
@@ -1456,6 +1611,11 @@
       "A",
       "operations"
     ],
+    "src/components/cloud/delivery.tsx": [
+      "A",
+      "operations",
+      "review"
+    ],
     "src/components/cloud/design.tsx": [
       "A",
       "operations"
@@ -1568,6 +1728,16 @@
       "A",
       "operations"
     ],
+    "src/components/cloud/upgrade.css": [
+      "A",
+      "operations",
+      "review"
+    ],
+    "src/components/cloud/upgrade.tsx": [
+      "A",
+      "operations",
+      "review"
+    ],
     "src/components/cloud/work-map.tsx": [
       "A",
       "operations",
@@ -1637,13 +1807,25 @@
       "entry",
       "editor"
     ],
+    "src/components/loops/follow-up.tsx": [
+      "A",
+      "standing",
+      "review"
+    ],
     "src/components/loops/loop-view.tsx": [
       "M",
-      "standing"
+      "standing",
+      "review"
+    ],
+    "src/components/loops/rehearse.tsx": [
+      "A",
+      "standing",
+      "review"
     ],
     "src/components/loops/version-fields.tsx": [
       "A",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/components/onboarding/OnboardingClient.tsx": [
       "M",
@@ -1875,6 +2057,36 @@
       "A",
       "model"
     ],
+    "src/components/studio/placement-chart.tsx": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/placement-matrix.tsx": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/placement-setup.tsx": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/placement.css": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/placement.tsx": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
     "src/components/studio/plot.tsx": [
       "A",
       "model"
@@ -1967,6 +2179,31 @@
       "A",
       "model"
     ],
+    "src/components/studio/timing-chart.tsx": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/components/studio/timing-editor.tsx": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/components/studio/timing-inspect.tsx": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/components/studio/timing.css": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/components/studio/timing.tsx": [
+      "A",
+      "review",
+      "model"
+    ],
     "src/components/triggers/triggers-view.tsx": [
       "M",
       "standing"
@@ -2001,6 +2238,7 @@
     ],
     "src/components/usage/usage-view.tsx": [
       "M",
+      "review",
       "settings"
     ],
     "src/domain/agent_builder/policy.ts": [
@@ -2121,6 +2359,10 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/mounts.ts": [
+      "A",
+      "operations"
+    ],
     "src/domain/cloud/operate.ts": [
       "A",
       "operations"
@@ -2133,6 +2375,12 @@
       "A",
       "editor",
       "operations"
+    ],
+    "src/domain/cloud/placement-plan.ts": [
+      "A",
+      "operations",
+      "review",
+      "evidence"
     ],
     "src/domain/cloud/plan.ts": [
       "A",
@@ -2152,6 +2400,10 @@
       "A",
       "operations",
       "dispatch"
+    ],
+    "src/domain/cloud/reach.ts": [
+      "A",
+      "operations"
     ],
     "src/domain/cloud/records.ts": [
       "A",
@@ -2211,6 +2463,11 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/upgrade.ts": [
+      "A",
+      "operations",
+      "review"
+    ],
     "src/domain/cloud/vote-study.ts": [
       "A",
       "operations",
@@ -2242,25 +2499,40 @@
       "M",
       "model"
     ],
+    "src/domain/evals/delivery.ts": [
+      "A",
+      "operations",
+      "review"
+    ],
+    "src/domain/loops/follow-up.ts": [
+      "A",
+      "standing",
+      "review"
+    ],
     "src/domain/loops/kinds.ts": [
       "A",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/domain/loops/measure.ts": [
       "A",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/domain/loops/service.ts": [
       "M",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/domain/loops/timers.ts": [
       "A",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/domain/loops/types.ts": [
       "M",
-      "standing"
+      "standing",
+      "review"
     ],
     "src/domain/memory/secret-patterns.ts": [
       "A",
@@ -2270,9 +2542,31 @@
       "M",
       "editor"
     ],
+    "src/domain/observed/grade.ts": [
+      "M",
+      "operations",
+      "review"
+    ],
     "src/domain/observed/graph.ts": [
       "M",
-      "operations"
+      "operations",
+      "review"
+    ],
+    "src/domain/observed/practice.ts": [
+      "A",
+      "operations",
+      "review"
+    ],
+    "src/domain/observed/replay.ts": [
+      "M",
+      "operations",
+      "change",
+      "review"
+    ],
+    "src/domain/observed/service.ts": [
+      "M",
+      "operations",
+      "review"
     ],
     "src/domain/permissions/grants.ts": [
       "A",
@@ -2534,6 +2828,14 @@
       "A",
       "model"
     ],
+    "src/domain/studio/examples/tanks.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/transfers.ts": [
+      "A",
+      "model"
+    ],
     "src/domain/studio/examples/water.ts": [
       "A",
       "model"
@@ -2572,6 +2874,7 @@
     ],
     "src/domain/studio/impact.ts": [
       "A",
+      "review",
       "model"
     ],
     "src/domain/studio/layout.ts": [
@@ -2586,6 +2889,67 @@
     "src/domain/studio/pairs.ts": [
       "A",
       "model"
+    ],
+    "src/domain/studio/placement/agent.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/assignment.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/model.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/proof.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/rank.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/record.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/replay.ts": [
+      "A",
+      "change",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/search.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/spec.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/placement/structure.ts": [
+      "A",
+      "review",
+      "model",
+      "evidence"
     ],
     "src/domain/studio/projection.ts": [
       "A",
@@ -2685,6 +3049,47 @@
       "model",
       "evidence"
     ],
+    "src/domain/studio/temporal/agent.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/case.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/monitor.ts": [
+      "A",
+      "operations",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/resolve.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/summary.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/telemetry.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/window.ts": [
+      "A",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/temporal/witness.ts": [
+      "A",
+      "review",
+      "model"
+    ],
     "src/domain/systemgraph/from-workflow.ts": [
       "A",
       "editor"
@@ -2701,7 +3106,8 @@
     "src/domain/triggers/delivery.ts": [
       "A",
       "standing",
-      "operations"
+      "operations",
+      "review"
     ],
     "src/domain/triggers/service.ts": [
       "M",
@@ -2714,6 +3120,10 @@
       "settings"
     ],
     "src/domain/validation/index.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/workflow/index.ts": [
       "M",
       "editor"
     ],
@@ -2912,6 +3322,10 @@
       "M",
       "entry"
     ],
+    "src/lib/poggle.ts": [
+      "M",
+      "change"
+    ],
     "src/lib/protocol/auth.ts": [
       "M",
       "entry",
@@ -2981,6 +3395,11 @@
       "client",
       "model"
     ],
+    "src/skills/check-timing/SKILL.md": [
+      "A",
+      "client",
+      "review"
+    ],
     "src/skills/collect-measurements/SKILL.md": [
       "A",
       "client",
@@ -3026,6 +3445,12 @@
     "src/skills/operate-a-loop/SKILL.md": [
       "A",
       "client"
+    ],
+    "src/skills/place-channels/SKILL.md": [
+      "A",
+      "client",
+      "review",
+      "evidence"
     ],
     "src/skills/plan-measurements/SKILL.md": [
       "A",
@@ -3118,6 +3543,11 @@
       "entry",
       "settings"
     ],
+    "tests/e2e/loop-activation.spec.ts": [
+      "A",
+      "standing",
+      "review"
+    ],
     "tests/e2e/measurement-project.spec.ts": [
       "A",
       "dispatch",
@@ -3130,6 +3560,11 @@
     "tests/e2e/paired-study.spec.ts": [
       "A",
       "change",
+      "evidence"
+    ],
+    "tests/e2e/placement.spec.ts": [
+      "A",
+      "review",
       "evidence"
     ],
     "tests/e2e/preview-workflow.spec.ts": [
@@ -3210,10 +3645,18 @@
       "A",
       "change"
     ],
+    "tests/e2e/system-upgrade.spec.ts": [
+      "A",
+      "review"
+    ],
     "tests/e2e/threshold-study.spec.ts": [
       "A",
       "change",
       "evidence"
+    ],
+    "tests/e2e/timing.spec.ts": [
+      "A",
+      "review"
     ],
     "tests/mcp-surface/pipes.json": [
       "M",
@@ -3330,6 +3773,11 @@
       "operations",
       "change"
     ],
+    "tests/unit/cloud-upgrades.test.ts": [
+      "A",
+      "operations",
+      "review"
+    ],
     "tests/unit/connected-accounts.test.ts": [
       "A",
       "entry"
@@ -3337,6 +3785,11 @@
     "tests/unit/cron.test.ts": [
       "M",
       "standing"
+    ],
+    "tests/unit/delivery-windows.test.ts": [
+      "A",
+      "operations",
+      "review"
     ],
     "tests/unit/dynamics/engine.test.ts": [
       "M",
@@ -3367,6 +3820,11 @@
       "entry",
       "settings"
     ],
+    "tests/unit/loop-adoption.test.ts": [
+      "A",
+      "standing",
+      "review"
+    ],
     "tests/unit/loops.test.ts": [
       "M",
       "standing"
@@ -3396,6 +3854,10 @@
       "A",
       "evidence"
     ],
+    "tests/unit/observed.test.ts": [
+      "M",
+      "operations"
+    ],
     "tests/unit/paths.test.ts": [
       "A",
       "editor"
@@ -3404,6 +3866,15 @@
       "M",
       "client",
       "settings"
+    ],
+    "tests/unit/placement.test.ts": [
+      "A",
+      "review",
+      "evidence"
+    ],
+    "tests/unit/practice.test.ts": [
+      "A",
+      "review"
     ],
     "tests/unit/preview-workflow.test.ts": [
       "A",
@@ -3497,6 +3968,11 @@
       "A",
       "model",
       "evidence"
+    ],
+    "tests/unit/system-studio-timing.test.ts": [
+      "A",
+      "review",
+      "model"
     ],
     "tests/unit/system-studio.test.ts": [
       "A",

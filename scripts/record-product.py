@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
 BASE = "88f079db8059844064a5842f092f9744f1389d0e"
-REV = "64f8257a7c27d0f9d93a00a50c7803e46668a987"
+REV = "0e13f17332e177bea5e2533b08d9b9fb91a39b29"
 DATE = "2026-12-27"
 OWNER = "mosnin/Pipes"
 
@@ -431,6 +431,87 @@ def challenges():
              ("trace_package", "Release", "scripts/server-package.ts", "Check every server file trace and bundled skill", "local build")])
 
 
+def revision_control():
+    revise("A passing headline can conceal an unobserved failure, a suppressed obligation or a change in who receives a result.",
+           "Version impact, loop activation, hidden-state and timed-response evidence at " + REV,
+           "Separate sensing from response and a proposed change from the outcomes actually observed after release.",
+           "Compare two occurrences, reproduce a missed obligation, verify the recipient set and recover an interrupted cohort.")
+    area("upgrades", "src/domain/cloud/upgrade.ts", "composition limits",
+         "The reviewer can identify the changed occurrence and the parent that would be drafted.",
+         "A stale review, changed pin or missing port blocks the change.")
+    area("adoption", "src/domain/loops/follow-up.ts", "loops replay",
+         "Before and after cohorts follow the recorded activation at a common trigger mix.",
+         "Incomplete admissions or unresolved outcomes limit the comparison.")
+    area("placement", "src/domain/studio/placement/search.ts", "studio transients",
+         "Compare a certified graph assignment with the local numerical test and channel outages.",
+         "A hidden mode or untested loss precludes a robustness claim.")
+    area("timing", "src/domain/studio/temporal/monitor.ts", "studio scenarios",
+         "Trace one response to its triggering occurrence, deadline and deciding samples.",
+         "Keep an unfinished deadline open. A silent condition cannot count as tested.")
+    part("review_channels", "Channel review team", "Evidence", "context",
+         "Delegate model, placement, numerical and operating checks against the pinned source.",
+         "Each specialist can find the original instance and identify the scope of the result.",
+         "A proposed channel is not permission to install it.", "src/domain/cloud/placement-plan.ts", "placement projects")
+    for key, node, path, finding, test, consequence in [
+        ("mutable_parent", "upgrades", "docs/product/review/upgrades.json",
+         "Across 81 replacements, the modeled result pairs agreed with the simulated deliveries.",
+         "Separate wait edges, result edges, branch exclusions and automatic merges.",
+         "Inspect the root context and publish one parent at a time."),
+        ("mixed_runs", "adoption", "tests/unit/loop-adoption.test.ts",
+         "A correction after review can change an admission journal.",
+         "Correct a reviewed run before approval and check that the activation is refused.",
+         "Repeat the paired rehearsal with current evidence."),
+        ("hidden_mode", "placement", "docs/product/review/placement.json",
+         "Checking reachability alone can miss a cancelling pair of tank levels.",
+         "Compare structural price, exact rank and replay of a hidden displacement.",
+         "Keep graph and local physical conclusions separate."),
+        ("trigger_loss", "timing", "tests/unit/system-studio-timing.test.ts",
+         "Meeting every displayed deadline can coincide with fewer triggering samples.",
+         "Compare a revised drive with its source at both sampling resolutions.",
+         "Hold confirmation when exposure falls and retain the original counterexample.")
+    ]:
+        fact(key, path, finding, challenged="impl_" + node, test=test, consequence=consequence)
+        board["nodes"][node]["facts"].append(key)
+
+    journey("instrument", "Instrumentation lead", "Several nested stocks share a single reading.",
+            "Identify a hidden change and commission a channel review.", "studio transients placement review_channels projects approval",
+            "State order, channel costs, matching, local rank, replay, outages and model revision.",
+            "Retain the hidden direction and its conditions.", "Reopen the same model and repeat the affected channel tests.",
+            "Does the proposed panel justify further review?",
+            "The required graph, numerical and outage checks support a proposal.", "Commission an independent review.",
+            "An invisible direction remains or the search is incomplete.", "Keep the witness and revise the allowed locations.")
+    journey("deadline", "Test engineer", "Aggregate limits pass despite a late recovery.",
+            "Propose a change without hiding the original timing failure.", "studio scenarios timing experiments study_history study_review",
+            "Per-instance signals, clock, trace origin, deciding samples and exposure in both designs.",
+            "Keep inconclusive prefixes separate from violations.", "Extend the trace or rerun the same trial and clock.",
+            "Can the reviewer repeat the timing improvement?",
+            "Independent cases and clock checks agree without lost activation.", "Request review of the candidate.",
+            "A response fails, a trigger disappears or the clock changes the decision.", "Retain the counterexample and hold the design.")
+    journey("replace", "System owner", "A released child changes which teams can receive a finding.",
+            "Upgrade just one occurrence while protecting sibling projects.", "composition upgrades limits evals answers approval projects",
+            "Old and new pin, root projections, result routes, limits and parent evaluations.",
+            "Keep the existing parent and active projects pinned.", "Rerun impact on current versions and recheck the selected ports.",
+            "Does this parent qualify for publication?",
+            "Responsibilities, permitted results, answers and limits have been reviewed.", "Submit the immediate parent for a human decision.",
+            "A recipient, test, resource limit or revision is unresolved.", "Hold the change at this boundary.")
+    journey("verify_loop", "Operations owner", "A standing procedure has a proposed replacement.",
+            "Compare matched starts and follow the admitted work.", "loops replay adoption run outcomes telemetry",
+            "Rehearsal pair, approval, immutable activation, trigger mix, costs and recorded outcomes.",
+            "Keep the activated cohort separate from later runs.", "Resume with the activation identifier and check missing outcomes.",
+            "Is the observed comparison interpretable?",
+            "Both windows are complete with comparable triggers.", "Review the observed difference with its limitations.",
+            "The cohort is incomplete or the trigger mix has no support.", "Withhold a performance conclusion.")
+    support("revision", "Release reviewer", "Workspace owner", "An operator proposes a correction",
+            "The reviewer can reproduce the baseline, change and limits of a claim.",
+            "The replacement alters exposure, ownership or evidence.", "Return to the pinned source and request a fresh comparison.",
+            "Proposals and operational evidence need distinct controls.", "instrument deadline replace verify_loop",
+            "placement timing upgrades adoption review_channels",
+            [("rank_panel", "Studio", "src/domain/studio/placement/rank.ts", "Test local channel rank", "operating point"),
+             ("trace_deadline", "Study", "src/domain/studio/temporal/case.ts", "Recompute one stored case", "one clock"),
+             ("scope_change", "Library", "src/domain/cloud/upgrade.ts", "Project a replacement to the root", "one path"),
+             ("compare_cohorts", "Loop", "src/domain/evals/delivery.ts", "Compare delivery at common weights", "observational")])
+
+
 def product(name, rec, *, baseline=False):
     """Create a comparison view, marked retrospective for the older record."""
     c = rec["current"]
@@ -509,6 +590,7 @@ def records():
     models()
     connected()
     challenges()
+    revision_control()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -544,6 +626,8 @@ CHECKS = {
                  r"(^convex/|workers/fleet|/lib/(convex|repositories)|/projects/|/agents/|capacity|fleet-|/dispatch|/work-|project|cloud-(load|convex|hierarchy|envelope)|/convex-world|/limits|hierarchy|/answer|/combine|/system-levels|/composition|/envelope|/agency)"),
     "change": ("routing_review interchange", "verify routes, approvals, score and fresh cases on a reviewed change",
                r"((rule|replay|route|routing|vote|score|voting|benchmark|evaluat|test-access|threshold|answer|exchange|procedur|/tests|/testing|/handoff|poggle|/system-files|schedule-replay|system-limits|/shadow|/priorit|/learning|/import|/paired-study))"),
+    "review": ("instrument deadline replace verify_loop", "verify hidden changes, timing, activation records and nested replacements",
+               r"(practice|verify-paired|upgrade|impact|activation|adoption|rehears|timing|temporal|placement|delivery|follow-up|where-used|usage|place-channels|review-channels|loop-|/loops/|/observed/)"),
     "model": ("modeling design_trade challenge", "reproduce alternative designs, state interlocks and resource limits",
               r"(^kernels/|studio|state(s|-)|dynamics|regenerative|standby|architectur|scenario|reliability|reserve-|resolution|obligation|simulation|nested-|failure-|/model|/route-limits|/diagnostic|design-validation|system-hierarchy)"),
     "evidence": ("measure tracking challenge", "replay studies and inspect withheld or rejected evidence",
@@ -591,6 +675,8 @@ TESTS = {
     "routing": "routing route-votes", "rules": "field-rule threshold-study",
     "exchange": "system-exchange", "procedures": "procedures",
     "builder": "agent-builder cloud-projects", "studio": "system-studio",
+    "placement": "placement", "timing": "system-studio-timing",
+    "upgrades": "cloud-upgrades", "adoption": "loop-adoption delivery-windows",
     "transients": "system-studio-response", "resilience": "system-studio-resilience",
     "states": "system-studio-states", "scenarios": "system-studio-hybrid",
     "reliability": "system-studio-reliability", "architecture": "system-studio-architecture",
@@ -672,8 +758,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "391889c495c27d6e3d1e8830178fbecc5f9660b1",
-            "docs": "b681e53d1cbfe084d8d41e74edf4ef0134e3f5bd",
+    return {"source": REV, "review": DATE, "preview": "0600aa3356d89f822b93dc7675af50f1217ecb74",
+            "docs": "dca4825fa9d11f400f1d7f325bc2de0c73f6b7d7",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "organization": {"status": "hold", "decision": "Owner decision pending",
@@ -726,6 +812,18 @@ def outputs():
     for name in ["guide", "decisions"]:
         path = controls["artifacts"][name]
         payload[path] = (OUT / path).read_text(encoding="utf8")
+    summary = controls["blueprint"]
+    guide = payload[controls["artifacts"]["guide"]]
+    for number, label in [(len(LINKS), "areas"), (INDEX["tools"], "tool names"), (INDEX["skills"], "skills"),
+                          (summary["nodes"], "components"), (summary["journeys"], "paths. Read"),
+                          (summary["facts"], "facts"), (summary["operations"], "support operations"),
+                          (changes["files"], "paths from"), (changes["direct"], "with direct citations"),
+                          (sum(audit["attempts"].values()), "deliberate map defects"),
+                          (observed["connected"]["passed"], "checks across"), (len(observed["connected"]["files"]), "files with"),
+                          (observed["browsers"]["passedPerTarget"], "browser cases")]:
+        check(f"{number:,} {label}" in guide, "Update the engineering guide for " + label)
+    for reference in [REV, controls["docs"], controls["preview"], summary["engine"]]:
+        check(reference in guide, "Missing pinned reference in guide " + reference)
     controls["digests"] = {p: hashlib.sha256(content.encode()).hexdigest() for p, content in payload.items()}
     payload["review/" + DATE + "/release.json"] = rendered(controls)
     return payload

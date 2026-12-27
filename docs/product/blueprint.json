@@ -2165,7 +2165,7 @@
           "replay": {
             "name": "Observed paths and replay",
             "owner": "Fabric1",
-            "job": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+            "job": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
             "acceptance": "A recorded decision can be compared without replaying effects.",
             "failure": "Unobserved paths stay unknown.",
             "placement": "context",
@@ -2180,8 +2180,8 @@
             ],
             "horizon": "Now",
             "area": "Evidence",
-            "requirement": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
-            "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree."
+            "requirement": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+            "boundary": "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests."
           },
           "settings": {
             "name": "Workspace and personal settings",
@@ -2597,8 +2597,8 @@
             ],
             "name": "Standing objectives",
             "area": "Execution",
-            "job": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
-            "requirement": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+            "job": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+            "requirement": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
             "owner": "Fabric1",
             "needs": [
               "run"
@@ -3257,12 +3257,12 @@
         "open": [],
         "response": {
           "critique": "The first map treats the system planner, queue, graph and evaluator as future work.",
-          "reference": "Pipes 64f8257a7c27d0f9d93a00a50c7803e46668a987 and the compiled product map",
+          "reference": "Pipes 0e13f17332e177bea5e2533b08d9b9fb91a39b29 and the compiled product map",
           "change": "Trace designs into a versioned project, test-only grants, observed outcomes and reviewable changes.",
           "recheck": "Compare original workflow editing with nested composition, including hold and recovery paths."
         }
       },
-      "research": "3d74053f5bf0dcae1204cb4d5fe27ef32fd26236b64e5800005587a5d8affaf6",
+      "research": "9f73ee65554653dd9dbf9fa358d25217103383232c71a3e1133bf0e4063b1a27",
       "operations": [
         "capacity_check",
         "export",
@@ -3335,7 +3335,7 @@
     },
     {
       "map": {
-        "parent": "e9bf796787f058c9c23447a41089af373f23003708300b0e73cf09ac6006a7e1",
+        "parent": "fbe94b266b30cf0e4b29ce74a75771526cd4c706533c1786beac4893435bf3b3",
         "question": "How can people and agents model a system, test a change and reuse a reviewed result?",
         "control": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
         "risk": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
@@ -3483,7 +3483,7 @@
           "replay": {
             "name": "Observed paths and replay",
             "owner": "Fabric1",
-            "job": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+            "job": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
             "acceptance": "A recorded decision can be compared without replaying effects.",
             "failure": "Unobserved paths stay unknown.",
             "placement": "context",
@@ -3498,8 +3498,8 @@
             ],
             "horizon": "Now",
             "area": "Evidence",
-            "requirement": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
-            "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree."
+            "requirement": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+            "boundary": "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests."
           },
           "settings": {
             "name": "Workspace and personal settings",
@@ -3916,8 +3916,8 @@
             ],
             "name": "Standing objectives",
             "area": "Execution",
-            "job": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
-            "requirement": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+            "job": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+            "requirement": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
             "owner": "Fabric1",
             "needs": [
               "run"
@@ -5024,12 +5024,12 @@
         "open": [],
         "response": {
           "critique": "A procedure map omits nested physical systems and the difference between simulation and measurement.",
-          "reference": "System Studio, the decision engine and the measurement project checks at 64f8257a7c27d0f9d93a00a50c7803e46668a987",
+          "reference": "System Studio, the decision engine and the measurement project checks at 0e13f17332e177bea5e2533b08d9b9fb91a39b29",
           "change": "Map model assembly, numerical and discrete checks, alternative designs, and the return of a reviewed finding.",
           "recheck": "Confirm the calibration hold, explain two conflicting observations and trace the result across two boundaries."
         }
       },
-      "research": "67ef94556058160dd2edbb063580c98a795d6dc994b7d52211b59984a8fa92a5",
+      "research": "f2af2f49348d066afb9ffd5ae584838f5f7f7ce6adf6497a076830ad9f67e9d2",
       "operations": [
         "capacity_check",
         "check_measurement",
@@ -5125,7 +5125,7 @@
     },
     {
       "map": {
-        "parent": "6de6df469052bd6448b4b5017f8d07d79afa42bea59bc604c85586f63350c1a5",
+        "parent": "c8ada40758201472ddc85f1935df634bffdfc2b394e89b8c2ac35bc2f367d6d5",
         "question": "How can people and agents model a system, test a change and reuse a reviewed result?",
         "control": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
         "risk": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
@@ -5276,7 +5276,7 @@
           "replay": {
             "name": "Observed paths and replay",
             "owner": "Fabric1",
-            "job": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+            "job": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
             "acceptance": "A recorded decision can be compared without replaying effects.",
             "failure": "Unobserved paths stay unknown.",
             "placement": "context",
@@ -5291,8 +5291,8 @@
             ],
             "horizon": "Now",
             "area": "Evidence",
-            "requirement": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
-            "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree."
+            "requirement": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+            "boundary": "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests."
           },
           "settings": {
             "name": "Workspace and plans",
@@ -5722,8 +5722,8 @@
             ],
             "name": "Standing objectives",
             "area": "Execution",
-            "job": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
-            "requirement": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+            "job": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+            "requirement": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
             "owner": "Fabric1",
             "needs": [
               "run"
@@ -7074,12 +7074,12 @@
         "open": [],
         "response": {
           "critique": "A public example can be mistaken for proof that an organization is connected.",
-          "reference": "Pipes operator checks, account handoffs, grant lifecycle and delivery receipts at 64f8257a7c27d0f9d93a00a50c7803e46668a987",
+          "reference": "Pipes operator checks, account handoffs, grant lifecycle and delivery receipts at 0e13f17332e177bea5e2533b08d9b9fb91a39b29",
           "change": "Distinguish the workspace, shared references, private projections and operator checks.",
           "recheck": "Hold the rollout on differences. Exercise a changed grant, an unavailable projection and a rejected receipt."
         }
       },
-      "research": "0a041a10ac0569b26134157a02dc6ec17c34d82f16c10f4c9c057cb2cec8c9c8",
+      "research": "d87c8a67b95c0f0a28ecdb00fe06652e15274bdcd4e5637a0d2f3ad13b78f6c0",
       "operations": [
         "access_check",
         "capacity_check",
@@ -7194,10 +7194,2200 @@
         "request",
         "runtime"
       ]
+    },
+    {
+      "map": {
+        "parent": "9e230f34f7a48f5e981f3ac80bef5dde4cc762f0d216ce0069c03c3124f3e17a",
+        "question": "How can people and agents model a system, test a change and reuse a reviewed result?",
+        "control": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
+        "risk": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
+        "nodes": {
+          "account": {
+            "name": "Organization and identity",
+            "owner": "Admetos Accounts",
+            "job": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+            "acceptance": "Issuer, session and selected organization agree.",
+            "failure": "A revoked membership requires a new sign-in.",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "account",
+              "account_switch",
+              "request",
+              "impl_account"
+            ],
+            "needs": [],
+            "horizon": "Now",
+            "area": "Administration",
+            "requirement": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+            "boundary": "The signed organization and current membership determine access. Account migration requires proof of both identities."
+          },
+          "library": {
+            "name": "Templates and exchange",
+            "owner": "Fabric1",
+            "job": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+            "acceptance": "A template creates a separately editable draft.",
+            "failure": "Missing bindings prevent a safe run.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "library",
+              "controls",
+              "impl_library"
+            ],
+            "needs": [
+              "account"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+            "boundary": "Check the imported graph and restore its connections in the receiving workspace."
+          },
+          "editor": {
+            "name": "Workflow editor",
+            "owner": "Fabric1",
+            "job": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+            "acceptance": "Graph and table agree on the saved steps.",
+            "failure": "Invalid edges or stale saves need correction.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "editor",
+              "impl_editor"
+            ],
+            "needs": [
+              "library"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+            "boundary": "Validate ports and branches. Save an explicit version before handing work to a team."
+          },
+          "agents": {
+            "name": "Agent builder",
+            "owner": "Fabric1",
+            "job": "Plan edits and review proposals before applying them.",
+            "acceptance": "The operator can compare the change.",
+            "failure": "A conflict leaves the source intact.",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "builder",
+              "impl_agents"
+            ],
+            "needs": [
+              "editor"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Plan edits and review proposals before applying them."
+          },
+          "system": {
+            "name": "Reusable systems",
+            "owner": "Fabric1",
+            "job": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+            "acceptance": "Published references pin the reviewed plan and workflow versions.",
+            "failure": "An untested or conflicting version is held.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "models",
+              "impl_system"
+            ],
+            "needs": [
+              "library"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+            "boundary": "A person must publish the exact evaluated version. A revision starts as a new draft."
+          },
+          "run": {
+            "name": "Workflow runs",
+            "owner": "Fabric1",
+            "job": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+            "acceptance": "A run replays the selected graph version.",
+            "failure": "An invalid receipt cannot advance the run.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "runtime",
+              "participation",
+              "impl_run"
+            ],
+            "needs": [
+              "editor"
+            ],
+            "horizon": "Now",
+            "area": "Execution",
+            "requirement": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+            "boundary": "An active performer supplies the work. Approvals pause execution until a person decides."
+          },
+          "approval": {
+            "name": "Approvals and recovery",
+            "owner": "Fabric1",
+            "job": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+            "acceptance": "Only a permitted person can authorize or reconcile the task.",
+            "failure": "A rejection stops downstream work.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "policy",
+              "participation",
+              "impl_approval"
+            ],
+            "needs": [
+              "run",
+              "projects"
+            ],
+            "horizon": "Now",
+            "area": "Execution",
+            "requirement": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+            "boundary": "Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent."
+          },
+          "replay": {
+            "name": "Observed paths and replay",
+            "owner": "Fabric1",
+            "job": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+            "acceptance": "A recorded decision can be compared without replaying effects.",
+            "failure": "Unobserved paths stay unknown.",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "replay",
+              "eval",
+              "impl_replay"
+            ],
+            "needs": [
+              "run"
+            ],
+            "horizon": "Now",
+            "area": "Evidence",
+            "requirement": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+            "boundary": "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests."
+          },
+          "settings": {
+            "name": "Workspace and plans",
+            "owner": "Fabric1",
+            "job": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+            "acceptance": "The active organization and its settings are visible.",
+            "failure": "Account selection is incomplete.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "controls",
+              "policy",
+              "impl_settings"
+            ],
+            "needs": [
+              "account"
+            ],
+            "horizon": "Now",
+            "area": "Administration",
+            "requirement": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+            "boundary": "Preferences are personal to this browser and workspace. Plan changes require billing access."
+          },
+          "models": {
+            "name": "System models",
+            "owner": "Fabric1",
+            "job": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+            "acceptance": "A version resolves its component references.",
+            "failure": "Invalid structure prevents publication.",
+            "placement": "specialist",
+            "basis": "source",
+            "facts": [
+              "models",
+              "other",
+              "impl_models"
+            ],
+            "needs": [
+              "account"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+            "boundary": "Model behavior depends on the supplied assumptions and starting conditions."
+          },
+          "controls": {
+            "name": "Workflow controls",
+            "owner": "Fabric1",
+            "job": "Check workflow policy, limits and stops.",
+            "acceptance": "The current policy is checked before dispatch.",
+            "failure": "A stop switch prevents the next action.",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "other",
+              "policy",
+              "impl_controls"
+            ],
+            "needs": [
+              "editor"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Check workflow policy, limits and stops."
+          },
+          "handoff": {
+            "name": "Reviewed handoff",
+            "owner": "Fabric1",
+            "job": "Transfer a reviewed design for implementation.",
+            "acceptance": "The recipient sees the reviewed revision.",
+            "failure": "Missing bindings must be resolved by the recipient.",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "portability",
+              "impl_handoff"
+            ],
+            "needs": [
+              "editor"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Transfer a reviewed design for implementation."
+          },
+          "gateway": {
+            "name": "MCP gateway",
+            "owner": "Admetos",
+            "job": "Delegate an authorized call through the installed application identity.",
+            "acceptance": "The grant covers the organization, operation and effect.",
+            "failure": "Missing authority stops the call.",
+            "placement": "elsewhere",
+            "basis": "source",
+            "facts": [
+              "gateway",
+              "guide",
+              "impl_gateway"
+            ],
+            "needs": [
+              "account"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Delegate an authorized call through the installed application identity."
+          },
+          "skills": {
+            "name": "Admetos MCP and skills",
+            "owner": "Fabric1",
+            "job": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+            "acceptance": "A scoped request returns one authorized result.",
+            "failure": "A role or a discovered tool alone conveys no authority.",
+            "placement": "agent",
+            "basis": "source",
+            "facts": [
+              "guide",
+              "impl_skills",
+              "trace_scope"
+            ],
+            "needs": [
+              "gateway"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+            "boundary": "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions."
+          },
+          "telemetry": {
+            "name": "Telemetry and traces",
+            "owner": "Fabric1",
+            "job": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+            "acceptance": "The trace and delivery history can be correlated.",
+            "failure": "A local event is not a remote receipt.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "ops",
+              "events",
+              "impl_telemetry"
+            ],
+            "needs": [
+              "run"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+            "boundary": "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials."
+          },
+          "plan": {
+            "name": "Agent design",
+            "owner": "Fabric1",
+            "job": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+            "acceptance": "A bounded candidate has named roles and testable acceptance conditions.",
+            "failure": "Unreviewed proposals cannot run.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "request",
+              "planner",
+              "impl_plan"
+            ],
+            "needs": [
+              "system"
+            ],
+            "horizon": "Now",
+            "area": "Design",
+            "requirement": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+            "boundary": "The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules."
+          },
+          "evals": {
+            "name": "Scheduling simulations",
+            "owner": "Fabric1",
+            "job": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+            "acceptance": "The held-out comparison retains counterexamples and uncertainty.",
+            "failure": "The control or a reachable route misses the target.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "eval",
+              "request",
+              "impl_evals"
+            ],
+            "needs": [
+              "plan"
+            ],
+            "horizon": "Now",
+            "area": "Evidence",
+            "requirement": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+            "boundary": "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality."
+          },
+          "fleet": {
+            "name": "Fleet dispatch",
+            "owner": "Fabric1",
+            "job": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+            "acceptance": "Claims respect role, remaining budget and parallelism.",
+            "failure": "A lost external receipt stays uncertain.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "request",
+              "participation",
+              "runtime",
+              "impl_fleet",
+              "lease_race"
+            ],
+            "needs": [
+              "projects"
+            ],
+            "horizon": "Now",
+            "area": "Execution",
+            "requirement": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+            "boundary": "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks."
+          },
+          "map": {
+            "name": "Graph of work",
+            "owner": "Fabric1",
+            "job": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+            "acceptance": "A selected version resolves to its scoped dependencies.",
+            "failure": "Recent history can be incomplete.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "history",
+              "events",
+              "impl_map"
+            ],
+            "needs": [
+              "run"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+            "boundary": "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate."
+          },
+          "reconcile": {
+            "name": "Reconcile interrupted work",
+            "owner": "Fabric1",
+            "job": "Match a receipt to its attempt without repeating an effect.",
+            "acceptance": "One reconciliation is recorded.",
+            "failure": "Unconfirmed external work stays on hold.",
+            "placement": "context",
+            "basis": "source",
+            "facts": [
+              "runtime",
+              "participation",
+              "impl_reconcile"
+            ],
+            "needs": [
+              "fleet"
+            ],
+            "horizon": "Now",
+            "area": "Execution",
+            "requirement": "Match a receipt to its attempt without repeating an effect."
+          },
+          "projection": {
+            "name": "Private graph projection",
+            "owner": "Fabric1",
+            "job": "Project scoped opaque links for optional Neo4j traversal.",
+            "acceptance": "Only authorized topology is synchronized.",
+            "failure": "Use the authoritative workspace graph during an outage.",
+            "placement": "specialist",
+            "basis": "source",
+            "facts": [
+              "history",
+              "ops",
+              "impl_projection"
+            ],
+            "needs": [
+              "map"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Project scoped opaque links for optional Neo4j traversal."
+          },
+          "updates": {
+            "name": "Live updates and notifications",
+            "owner": "Fabric1",
+            "job": "Surface the selected workspace activity using the operator preferences.",
+            "acceptance": "A quiet preference suppresses sound.",
+            "failure": "Refresh on connection loss.",
+            "placement": "direct",
+            "basis": "source",
+            "facts": [
+              "controls",
+              "request",
+              "impl_updates"
+            ],
+            "needs": [
+              "settings"
+            ],
+            "horizon": "Now",
+            "area": "Operations",
+            "requirement": "Surface the selected workspace activity using the operator preferences."
+          },
+          "routing": {
+            "facts": [
+              "impl_routing"
+            ],
+            "name": "Decisions and routes",
+            "area": "Design",
+            "job": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+            "requirement": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+            "owner": "Fabric1",
+            "needs": [
+              "system"
+            ],
+            "acceptance": "Every reachable path has unambiguous inputs.",
+            "failure": "Competing inputs or an unguarded action block drafting.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path."
+          },
+          "rules": {
+            "facts": [
+              "impl_rules"
+            ],
+            "name": "Field rules",
+            "area": "Design",
+            "job": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+            "requirement": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+            "owner": "Fabric1",
+            "needs": [
+              "routing"
+            ],
+            "acceptance": "Typed values take their declared branch without a worker.",
+            "failure": "A missing or mistyped value stops the rule.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access."
+          },
+          "exchange": {
+            "facts": [
+              "impl_exchange"
+            ],
+            "name": "System import and export",
+            "area": "Design",
+            "job": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+            "requirement": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+            "owner": "Fabric1",
+            "needs": [
+              "system"
+            ],
+            "acceptance": "The receiving workspace reviews a fresh draft.",
+            "failure": "Unsupported effects and unbound references require repair.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source."
+          },
+          "procedures": {
+            "facts": [
+              "impl_procedures"
+            ],
+            "name": "Checklists and approvals",
+            "area": "Design",
+            "job": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+            "requirement": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+            "owner": "Fabric1",
+            "needs": [
+              "exchange"
+            ],
+            "acceptance": "Human checkpoints survive the translation.",
+            "failure": "Incompatible procedure semantics block import.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission."
+          },
+          "memory": {
+            "facts": [
+              "impl_memory"
+            ],
+            "name": "Memory and decisions",
+            "area": "Design",
+            "job": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+            "requirement": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+            "owner": "Fabric1",
+            "needs": [
+              "editor"
+            ],
+            "acceptance": "Reusable context follows workspace permissions.",
+            "failure": "Review stale context and sensitive strings before reuse.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Limit access by memory scope. Put credentials in connections and use references in shared instructions."
+          },
+          "composition": {
+            "facts": [
+              "impl_composition"
+            ],
+            "name": "Nested execution",
+            "area": "Design",
+            "job": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+            "requirement": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+            "owner": "Fabric1",
+            "needs": [
+              "system",
+              "routing"
+            ],
+            "acceptance": "Instance measurements retain local task identity and pinned sources.",
+            "failure": "References, limits or boundary ports conflict.",
+            "placement": "direct",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared."
+          },
+          "projects": {
+            "facts": [
+              "impl_projects"
+            ],
+            "name": "Projects and tasks",
+            "area": "Execution",
+            "job": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+            "requirement": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+            "owner": "Fabric1",
+            "needs": [
+              "system"
+            ],
+            "acceptance": "One launch key identifies one project and one immutable version.",
+            "failure": "Stale revisions and exhausted budgets block work.",
+            "placement": "direct",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry."
+          },
+          "loops": {
+            "facts": [
+              "impl_loops"
+            ],
+            "name": "Standing objectives",
+            "area": "Execution",
+            "job": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+            "requirement": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+            "owner": "Fabric1",
+            "needs": [
+              "run"
+            ],
+            "acceptance": "The objective advances within its limits.",
+            "failure": "A stopped or exhausted objective remains on hold.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts."
+          },
+          "limits": {
+            "facts": [
+              "impl_limits"
+            ],
+            "name": "Route limits",
+            "area": "Evidence",
+            "job": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+            "requirement": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+            "owner": "Fabric1",
+            "needs": [
+              "composition"
+            ],
+            "acceptance": "Shared prerequisites are counted once on each reachable route.",
+            "failure": "A shortfall lists the limiting resources.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Static estimates use declared prices and do not reserve funds, set policy or approve work."
+          },
+          "answers": {
+            "facts": [
+              "impl_answers"
+            ],
+            "name": "Answer tests",
+            "area": "Evidence",
+            "job": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+            "requirement": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+            "owner": "Fabric1",
+            "needs": [
+              "evals"
+            ],
+            "acceptance": "Trials retain separate baseline and candidate scores.",
+            "failure": "Retuned or reused evidence cannot count as fresh.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context."
+          },
+          "priorities": {
+            "facts": [
+              "impl_priorities"
+            ],
+            "name": "Schedule replay",
+            "area": "Evidence",
+            "job": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+            "requirement": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+            "owner": "Fabric1",
+            "needs": [
+              "projects"
+            ],
+            "acceptance": "Fresh evidence justifies a scheduling proposal.",
+            "failure": "Changed timings invalidate an earlier suggestion.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks."
+          },
+          "outcomes": {
+            "facts": [
+              "impl_outcomes"
+            ],
+            "name": "Observed outcomes",
+            "area": "Evidence",
+            "job": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+            "requirement": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+            "owner": "Fabric1",
+            "needs": [
+              "projects"
+            ],
+            "acceptance": "The observed review is separate from a simulation.",
+            "failure": "Missing participation records cannot demonstrate independence.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown."
+          },
+          "schedules": {
+            "facts": [
+              "impl_schedules"
+            ],
+            "name": "Schedules and webhooks",
+            "area": "Operations",
+            "job": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+            "requirement": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+            "owner": "Fabric1",
+            "needs": [
+              "editor"
+            ],
+            "acceptance": "A scheduled start rechecks authority.",
+            "failure": "Withdrawal or expiry blocks future work.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material."
+          },
+          "capacity": {
+            "facts": [
+              "impl_capacity"
+            ],
+            "name": "Fleet sizing",
+            "area": "Evidence",
+            "job": "Estimate shared role capacity under arrival bursts and retries.",
+            "requirement": "Estimate shared role capacity under arrival bursts and retries.",
+            "owner": "Fabric1",
+            "needs": [
+              "fleet",
+              "evals"
+            ],
+            "acceptance": "Record the proposed pool sizes and failed deadlines.",
+            "failure": "A modeled forecast cannot guarantee throughput.",
+            "placement": "specialist",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "tests": {
+            "facts": [
+              "impl_tests"
+            ],
+            "name": "Bounded test access",
+            "area": "Execution",
+            "job": "Allow only the reviewed test window and project count.",
+            "requirement": "Allow only the reviewed test window and project count.",
+            "owner": "Fabric1",
+            "needs": [
+              "answers"
+            ],
+            "acceptance": "A consumed or expired allowance stops new trials.",
+            "failure": "A test-only grant cannot start an ordinary project.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "forecast": {
+            "facts": [
+              "impl_forecast"
+            ],
+            "name": "Evaluate rule changes",
+            "area": "Evidence",
+            "job": "Compare recent routing choices with a proposed field rule.",
+            "requirement": "Compare recent routing choices with a proposed field rule.",
+            "owner": "Fabric1",
+            "needs": [
+              "rules",
+              "answers"
+            ],
+            "acceptance": "Show differences, errors and uncovered cases.",
+            "failure": "Data reused for tuning requires new evidence.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "votes": {
+            "facts": [
+              "impl_votes"
+            ],
+            "name": "Repeated decisions",
+            "area": "Evidence",
+            "job": "Compare one or several samples under the same budget.",
+            "requirement": "Compare one or several samples under the same budget.",
+            "owner": "Fabric1",
+            "needs": [
+              "answers"
+            ],
+            "acceptance": "The vote policy retains a strict majority threshold.",
+            "failure": "Repeated mistakes can be correlated.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "studio": {
+            "facts": [
+              "impl_studio"
+            ],
+            "name": "System studio",
+            "area": "Design",
+            "job": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+            "requirement": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+            "owner": "Fabric1",
+            "needs": [
+              "account"
+            ],
+            "acceptance": "The same component can be reused with an independent instance path.",
+            "failure": "Unresolved symbols or invalid units prevent execution.",
+            "placement": "direct",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe."
+          },
+          "states": {
+            "facts": [
+              "impl_states"
+            ],
+            "name": "State machines",
+            "area": "Evidence",
+            "job": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+            "requirement": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "The check returns a bounded result or a trace of the violation.",
+            "failure": "A truncated search is inconclusive.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only."
+          },
+          "scenarios": {
+            "facts": [
+              "impl_scenarios"
+            ],
+            "name": "System scenarios",
+            "area": "Evidence",
+            "job": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+            "requirement": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+            "owner": "Fabric1",
+            "needs": [
+              "states"
+            ],
+            "acceptance": "An event trace and the continuous response share a clock.",
+            "failure": "Unresolved event order requires a finer run.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks."
+          },
+          "reliability": {
+            "facts": [
+              "impl_reliability"
+            ],
+            "name": "System reliability",
+            "area": "Evidence",
+            "job": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+            "requirement": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "Repeated references to one cause are counted together.",
+            "failure": "Check common causes and independence assumptions.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum."
+          },
+          "architecture": {
+            "facts": [
+              "impl_architecture"
+            ],
+            "name": "Architecture search",
+            "area": "Evidence",
+            "job": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+            "requirement": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+            "owner": "Fabric1",
+            "needs": [
+              "reliability"
+            ],
+            "acceptance": "The selected architecture is challenged under reserved conditions.",
+            "failure": "A failing holdout leaves the design on hold.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment."
+          },
+          "calibration": {
+            "facts": [
+              "impl_calibration"
+            ],
+            "name": "Model calibration",
+            "area": "Evidence",
+            "job": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+            "requirement": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "Retain admitted parameters and separate validation records.",
+            "failure": "An ambiguous fit cannot establish one true parameter set.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence."
+          },
+          "experiments": {
+            "facts": [
+              "impl_experiments"
+            ],
+            "name": "Simulation studies",
+            "area": "Evidence",
+            "job": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+            "requirement": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "A study can be replayed against the stored version.",
+            "failure": "A failed refinement or drift check remains visible.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data."
+          },
+          "decisions": {
+            "facts": [
+              "impl_decisions",
+              "model_limit"
+            ],
+            "name": "Measurement planning",
+            "area": "Evidence",
+            "job": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+            "requirement": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "Choose a common action or identify the worst-case cost of more information.",
+            "failure": "If the budget or model set fails, hold.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized."
+          },
+          "measurement_projects": {
+            "facts": [
+              "impl_measurement_projects"
+            ],
+            "name": "Measurement projects",
+            "area": "Execution",
+            "job": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+            "requirement": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+            "owner": "Fabric1",
+            "needs": [
+              "decisions",
+              "projects"
+            ],
+            "acceptance": "One verified review exits each funded path.",
+            "failure": "Unexplained readings stop the project.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment."
+          },
+          "study_history": {
+            "facts": [
+              "impl_study_history"
+            ],
+            "name": "Experiment history",
+            "area": "Evidence",
+            "job": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+            "requirement": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+            "owner": "Fabric1",
+            "needs": [
+              "experiments"
+            ],
+            "acceptance": "The study links to the exact source and any derived copy.",
+            "failure": "A replay mismatch prevents reuse.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario."
+          },
+          "study_review": {
+            "facts": [
+              "impl_study_review"
+            ],
+            "name": "Independent experiment reviews",
+            "area": "Evidence",
+            "job": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+            "requirement": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+            "owner": "Fabric1",
+            "needs": [
+              "study_history",
+              "projects"
+            ],
+            "acceptance": "An unconfirmed test retains its qualification in the review.",
+            "failure": "Review alone cannot clear a failed holdout.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "A matched replay can still fail its criteria. Review approval covers the report only. Changes to the model and deployment stay separate."
+          },
+          "resource_proof": {
+            "facts": [
+              "impl_resource_proof"
+            ],
+            "name": "Resource proof",
+            "area": "Evidence",
+            "job": "Check additive resource obligations against the reference kernel.",
+            "requirement": "Check additive resource obligations against the reference kernel.",
+            "owner": "Fabric1",
+            "needs": [
+              "limits"
+            ],
+            "acceptance": "The calculation matches the declared demands.",
+            "failure": "The proof excludes physical accuracy and authorization.",
+            "placement": "specialist",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "experiment_export": {
+            "facts": [
+              "impl_experiment_export"
+            ],
+            "name": "MLflow study export",
+            "area": "Evidence",
+            "job": "Import reviewed numerical records into a selected tracking store.",
+            "requirement": "Import reviewed numerical records into a selected tracking store.",
+            "owner": "Tracking operator",
+            "needs": [
+              "experiments"
+            ],
+            "acceptance": "Local identifiers connect accepted rows to a study.",
+            "failure": "An untrusted endpoint or unreliable record must be rejected.",
+            "placement": "elsewhere",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "trial_reader": {
+            "facts": [
+              "impl_trial_reader"
+            ],
+            "name": "Private trial reader",
+            "area": "Execution",
+            "job": "Match the assigned conditions to a tenant-specific R2 object.",
+            "requirement": "Match the assigned conditions to a tenant-specific R2 object.",
+            "owner": "Workspace evidence owner",
+            "needs": [
+              "measurement_projects"
+            ],
+            "acceptance": "The reading carries an object version.",
+            "failure": "A missing, malformed or mismatched object supplies no reading.",
+            "placement": "elsewhere",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "merge": {
+            "facts": [
+              "impl_merge",
+              "nested_check"
+            ],
+            "name": "Result merge",
+            "area": "Execution",
+            "job": "Pass one mutually exclusive result to a consuming system.",
+            "requirement": "Pass one mutually exclusive result to a consuming system.",
+            "owner": "Fabric1",
+            "needs": [
+              "routing"
+            ],
+            "acceptance": "Record the selected source with zero extra leases.",
+            "failure": "Competing inputs cannot be merged.",
+            "placement": "automatic",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "governance": {
+            "facts": [
+              "impl_governance"
+            ],
+            "name": "Policies and audit",
+            "area": "Administration",
+            "job": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+            "requirement": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+            "owner": "Fabric1",
+            "needs": [
+              "account"
+            ],
+            "acceptance": "Each grant has bounded authority and can be withdrawn.",
+            "failure": "Expired or paused grants stop future work.",
+            "placement": "direct",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence."
+          },
+          "operator": {
+            "facts": [
+              "impl_operator",
+              "public_check"
+            ],
+            "name": "Operator console",
+            "area": "Administration",
+            "job": "Review support activity, product signals, deployment checks and open issues.",
+            "requirement": "Review support activity, product signals, deployment checks and open issues.",
+            "owner": "Fabric1",
+            "needs": [
+              "settings",
+              "governance"
+            ],
+            "acceptance": "The release review reports configured, unavailable or withheld evidence.",
+            "failure": "Missing evidence keeps the integration unverified.",
+            "placement": "specialist",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Restricted to designated application operators. Workspace ownership alone does not grant platform support access."
+          },
+          "sharing": {
+            "facts": [
+              "impl_sharing"
+            ],
+            "name": "Admetos work sharing",
+            "area": "Operations",
+            "job": "Grant and withdraw external references to project tasks.",
+            "requirement": "Grant and withdraw external references to project tasks.",
+            "owner": "Fabric1",
+            "needs": [
+              "map",
+              "projects"
+            ],
+            "acceptance": "The shared reference is scoped to the current generation.",
+            "failure": "A withdrawn reference must no longer identify the task.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "delivery": {
+            "facts": [
+              "impl_delivery"
+            ],
+            "name": "Admetos event delivery",
+            "area": "Operations",
+            "job": "Track published metadata through outbox and acknowledgment.",
+            "requirement": "Track published metadata through outbox and acknowledgment.",
+            "owner": "Fabric1",
+            "needs": [
+              "telemetry"
+            ],
+            "acceptance": "A delivered event has a destination receipt.",
+            "failure": "The consumer is offline or the record remains pending.",
+            "placement": "automatic",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "audit": {
+            "facts": [
+              "impl_audit"
+            ],
+            "name": "Audit export",
+            "area": "Administration",
+            "job": "Verify a signed, filtered activity record with the pinned key.",
+            "requirement": "Verify a signed, filtered activity record with the pinned key.",
+            "owner": "Fabric1",
+            "needs": [
+              "governance"
+            ],
+            "acceptance": "The reviewer can independently check the export.",
+            "failure": "An absent signing key cannot establish authenticity.",
+            "placement": "specialist",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "edge": {
+            "facts": [
+              "impl_edge"
+            ],
+            "name": "Dedicated fleet worker",
+            "area": "Execution",
+            "job": "Claim read-only tasks through the assigned workspace identity.",
+            "requirement": "Claim read-only tasks through the assigned workspace identity.",
+            "owner": "Fabric1",
+            "needs": [
+              "fleet",
+              "skills"
+            ],
+            "acceptance": "The receipt acknowledges the leased attempt.",
+            "failure": "Ambiguous receipts require reconciliation.",
+            "placement": "agent",
+            "basis": "source",
+            "horizon": "Now"
+          },
+          "transients": {
+            "facts": [
+              "impl_transients"
+            ],
+            "name": "Shock response",
+            "area": "Evidence",
+            "job": "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
+            "requirement": "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
+            "owner": "Fabric1",
+            "needs": [
+              "studio"
+            ],
+            "acceptance": "Test both signs of a disturbance in physical units.",
+            "failure": "A small observed response can conceal a large internal excursion.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested."
+          },
+          "resilience": {
+            "facts": [
+              "impl_resilience",
+              "adverse_case"
+            ],
+            "name": "Resilience search",
+            "area": "Evidence",
+            "job": "Compare parameter changes under signed disturbances. Challenge the leader, rerank against new failures and test a frozen choice on separate cases.",
+            "requirement": "Compare parameter changes under signed disturbances. Challenge the leader, rerank against new failures and test a frozen choice on separate cases.",
+            "owner": "Fabric1",
+            "needs": [
+              "transients",
+              "experiments"
+            ],
+            "acceptance": "Repeat selection on the same expanded cases for every design.",
+            "failure": "Keep a failure on a reserved case separate from tuning.",
+            "placement": "context",
+            "basis": "source",
+            "horizon": "Now",
+            "boundary": "Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation."
+          },
+          "regression": {
+            "facts": [
+              "impl_regression"
+            ],
+            "name": "Regression proof",
+            "area": "Evidence",
+            "job": "Reproduce all known rejections with the fewest tested cases.",
+            "requirement": "Reproduce all known rejections with the fewest tested cases.",
+            "owner": "Fabric1",
+            "needs": [
+              "resilience"
+            ],
+            "acceptance": "The kernel checks the selected cover and all smaller subsets.",
+            "failure": "A screen cannot replace independent tests or prove a physical model.",
+            "placement": "specialist",
+            "basis": "source",
+            "horizon": "Now"
+          }
+        },
+        "flows": {
+          "first_run": {
+            "steps": [
+              "account",
+              "library",
+              "editor",
+              "controls",
+              "run",
+              "approval",
+              "replay"
+            ],
+            "role": "Workflow owner",
+            "trigger": "A procedure needs a repeatable result.",
+            "goal": "Record and replay a reviewed run.",
+            "proof": "The run retains its input, version and decision.",
+            "interruption": "A reviewer goes offline.",
+            "stop": "Wait at the approval.",
+            "resume": "Return to the same run from the inbox.",
+            "choice": "Did the reviewer approve?",
+            "branches": {
+              "Yes": {
+                "evidence": "An approved event names the run",
+                "action": "Continue the selected branch"
+              },
+              "No": {
+                "evidence": "A rejection or no decision",
+                "action": "Stop or return for changes"
+              }
+            },
+            "transfers": [
+              {
+                "step": "account",
+                "owner": "Admetos Accounts",
+                "carry": "PKCE, state and a local return path",
+                "return_to": "Workflows",
+                "fallback": "Sign in again through Accounts."
+              }
+            ]
+          },
+          "compose": {
+            "steps": [
+              "library",
+              "agents",
+              "editor",
+              "system",
+              "plan",
+              "evals"
+            ],
+            "role": "Builder",
+            "trigger": "A team wants to turn an existing procedure into a system.",
+            "goal": "Reuse a working graph across jobs.",
+            "proof": "A tested candidate references the right sources.",
+            "interruption": "A referenced version changes.",
+            "stop": "Keep the original version.",
+            "resume": "Review the change and run the suite again.",
+            "choice": "Do all required tests have evidence?",
+            "branches": {
+              "Yes": {
+                "evidence": "Held-out checks and budgets pass",
+                "action": "Offer the candidate for review"
+              },
+              "No": {
+                "evidence": "A regression, unknown answer or overspend",
+                "action": "Inspect failing cases and keep the baseline"
+              }
+            },
+            "transfers": []
+          },
+          "delegate": {
+            "steps": [
+              "gateway",
+              "skills",
+              "plan",
+              "fleet",
+              "run",
+              "approval"
+            ],
+            "role": "External agent",
+            "trigger": "An authenticated client asks for the next task.",
+            "goal": "Complete work within a scoped grant.",
+            "proof": "A receipt records the task and its effects.",
+            "interruption": "A request times out.",
+            "stop": "Do not repeat the external action.",
+            "resume": "Read the committed task and reconcile its receipt.",
+            "choice": "Is this performer still authorized?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current lease and valid workspace grant",
+                "action": "Complete the task once"
+              },
+              "No": {
+                "evidence": "Revocation or a stale attempt",
+                "action": "Return control to the operator"
+              }
+            },
+            "transfers": [
+              {
+                "step": "gateway",
+                "owner": "Admetos",
+                "carry": "Organization, agent token and tool name",
+                "return_to": "Project status",
+                "fallback": "Check the installed manifest and scopes."
+              }
+            ]
+          },
+          "observe": {
+            "steps": [
+              "models",
+              "telemetry",
+              "map",
+              "replay",
+              "evals"
+            ],
+            "role": "Operator",
+            "trigger": "A team sees a changed success rate.",
+            "goal": "Distinguish measured outcomes from predictions.",
+            "proof": "Comparable versions, coverage and unknowns are visible.",
+            "interruption": "A trace arrives late.",
+            "stop": "Hold conclusions on incomplete data.",
+            "resume": "Reopen the run from its recorded id.",
+            "choice": "Are the cohorts comparable?",
+            "branches": {
+              "Yes": {
+                "evidence": "Matching versions and case definitions",
+                "action": "Inspect the outcome change"
+              },
+              "No": {
+                "evidence": "Different inputs or missing data",
+                "action": "Gather matching evidence first"
+              }
+            },
+            "transfers": []
+          },
+          "govern": {
+            "steps": [
+              "settings",
+              "controls",
+              "agents",
+              "handoff"
+            ],
+            "role": "Workspace administrator",
+            "trigger": "A new team needs a safe operating envelope.",
+            "goal": "Set the limits and share a reviewed design.",
+            "proof": "The chosen role and policy restrict changes.",
+            "interruption": "A package changes after review.",
+            "stop": "Invalidate the decision.",
+            "resume": "Compare and export the current reviewed package.",
+            "choice": "Does this role permit the action?",
+            "branches": {
+              "Yes": {
+                "evidence": "Current role and a matching review",
+                "action": "Export the handoff"
+              },
+              "No": {
+                "evidence": "An expired grant or superseded version",
+                "action": "Request a new review"
+              }
+            },
+            "transfers": []
+          },
+          "recover": {
+            "steps": [
+              "fleet",
+              "reconcile",
+              "telemetry",
+              "approval"
+            ],
+            "role": "Operator",
+            "trigger": "A worker stopped returning updates.",
+            "goal": "Recover a task without repeating an action.",
+            "proof": "One committed result per attempt and an attributed review.",
+            "interruption": "The lease expires.",
+            "stop": "Hold uncertain work.",
+            "resume": "Confirm whether an external effect occurred.",
+            "choice": "Is there a receipt?",
+            "branches": {
+              "Yes": {
+                "evidence": "The provider confirms the effect",
+                "action": "Record its reference and continue"
+              },
+              "No": {
+                "evidence": "No reliable outcome",
+                "action": "Hold until a person verifies"
+              }
+            },
+            "transfers": []
+          },
+          "respond": {
+            "steps": [
+              "updates",
+              "telemetry",
+              "map",
+              "projection",
+              "run"
+            ],
+            "role": "On-call operator",
+            "trigger": "A new interruption needs attention.",
+            "goal": "Recover the source run even if the projection is unavailable.",
+            "proof": "State and version are confirmed from the authoritative store.",
+            "interruption": "The projection lags.",
+            "stop": "Ignore stale derived state.",
+            "resume": "Reopen from the native record.",
+            "choice": "Is the displayed information current?",
+            "branches": {
+              "Yes": {
+                "evidence": "Source record and revision match",
+                "action": "Inspect the run and respond"
+              },
+              "No": {
+                "evidence": "A stale or absent projection",
+                "action": "Refresh from the workspace"
+              }
+            },
+            "transfers": []
+          },
+          "handoffs": {
+            "role": "System designer",
+            "trigger": "Two services depend on the same reviewed result.",
+            "goal": "Reuse a published component and control which result crosses its boundary.",
+            "steps": [
+              "system",
+              "composition",
+              "routing",
+              "limits",
+              "projects",
+              "approval"
+            ],
+            "proof": "Pinned versions, exact ports and per-instance costs.",
+            "interruption": "An exit is ambiguous or exceeds a cap.",
+            "stop": "Do not substitute the most recent draft.",
+            "resume": "Resolve the port or budget conflict and evaluate a new composition.",
+            "choice": "Can both instances finish inside the limit?",
+            "branches": {
+              "Yes": {
+                "evidence": "All active paths have compatible ports and budget.",
+                "action": "Submit the composed version for review."
+              },
+              "No": {
+                "evidence": "An exit is ambiguous or exceeds a cap.",
+                "action": "Keep the old release in use."
+              }
+            },
+            "transfers": []
+          },
+          "routing_review": {
+            "role": "Service lead",
+            "trigger": "A classification agent disagrees with reviewed outcomes.",
+            "goal": "Choose between an agent, a majority and a typed rule.",
+            "steps": [
+              "system",
+              "routing",
+              "rules",
+              "answers",
+              "tests",
+              "votes",
+              "forecast",
+              "outcomes",
+              "evals"
+            ],
+            "proof": "Held-back score and a separate fresh-case result.",
+            "interruption": "A policy changed while testing or an important group regressed.",
+            "stop": "Stop when a grant expires.",
+            "resume": "Get a new test decision and use independent cases.",
+            "choice": "Does the change improve the service?",
+            "branches": {
+              "Yes": {
+                "evidence": "Fresh gains cover regressions and added cost.",
+                "action": "Request a release decision."
+              },
+              "No": {
+                "evidence": "A policy changed while testing or an important group regressed.",
+                "action": "Retain the control and isolate the affected cases."
+              }
+            },
+            "transfers": []
+          },
+          "load_review": {
+            "role": "Fleet operator",
+            "trigger": "A team has a queue of repeated objectives.",
+            "goal": "Check that a schedule fits role limits.",
+            "steps": [
+              "memory",
+              "schedules",
+              "loops",
+              "projects",
+              "fleet",
+              "capacity",
+              "priorities",
+              "outcomes"
+            ],
+            "proof": "A repeatable workload, pool settings, limitations and observed outcomes.",
+            "interruption": "A burst lacks enough reviewers.",
+            "stop": "Pause future dispatch.",
+            "resume": "Check stale leases, reproduce the workloads and confirm the new timing evidence.",
+            "choice": "Can the team meet its deadline?",
+            "branches": {
+              "Yes": {
+                "evidence": "The modeled pool fits the target and cost ceiling.",
+                "action": "Pilot a limited release and measure it."
+              },
+              "No": {
+                "evidence": "A burst lacks enough reviewers.",
+                "action": "Reduce concurrency or reschedule the work."
+              }
+            },
+            "transfers": []
+          },
+          "interchange": {
+            "role": "Procedure owner",
+            "trigger": "A procedure exists in another tool.",
+            "goal": "Rebuild a reviewed draft in the receiving workspace.",
+            "steps": [
+              "procedures",
+              "exchange",
+              "handoff",
+              "system",
+              "evals",
+              "approval"
+            ],
+            "proof": "A validated plan, mapped bindings and human review.",
+            "interruption": "A step has no supported equivalent.",
+            "stop": "Never execute an imported claim of approval.",
+            "resume": "Check references and re-evaluate in the receiving workspace.",
+            "choice": "Did the translation preserve the intended controls?",
+            "branches": {
+              "Yes": {
+                "evidence": "The task owner verifies all gates and inputs.",
+                "action": "Publish only after evaluation."
+              },
+              "No": {
+                "evidence": "A step has no supported equivalent.",
+                "action": "Map it to a manual step or leave it outside the system."
+              }
+            },
+            "transfers": []
+          },
+          "modeling": {
+            "role": "System engineer",
+            "trigger": "A coupled process has unexplained transitions.",
+            "goal": "Follow a component through continuous and discrete changes.",
+            "steps": [
+              "studio",
+              "states",
+              "scenarios",
+              "experiments",
+              "study_history",
+              "study_review"
+            ],
+            "proof": "Versions, units, traces, reserved cases and the original failed assertions.",
+            "interruption": "The design fails a reserved condition.",
+            "stop": "Keep the last validated design.",
+            "resume": "Replay both steps, isolate the first divergence and commission review.",
+            "choice": "Can the proposed change be defended?",
+            "branches": {
+              "Yes": {
+                "evidence": "The reserved conditions and both step sizes agree.",
+                "action": "Derive a candidate for review."
+              },
+              "No": {
+                "evidence": "The design fails a reserved condition.",
+                "action": "Retain the event and its counterexample."
+              }
+            },
+            "transfers": []
+          },
+          "design_trade": {
+            "role": "Architect",
+            "trigger": "Several installations share a capacity limit.",
+            "goal": "Choose an architecture and price shared obligations.",
+            "steps": [
+              "studio",
+              "reliability",
+              "architecture",
+              "experiments",
+              "composition",
+              "limits",
+              "resource_proof"
+            ],
+            "proof": "Named shared causes, selected design, reserve totals and risk assumptions.",
+            "interruption": "One cause or coupled obligation exceeds its limit.",
+            "stop": "Do not substitute an unvalidated design.",
+            "resume": "Recheck the fixed selection against reserved demand.",
+            "choice": "Does the proposal fit?",
+            "branches": {
+              "Yes": {
+                "evidence": "Reliability and resource checks both clear their declared limits.",
+                "action": "Record a candidate and its operating assumptions."
+              },
+              "No": {
+                "evidence": "One cause or coupled obligation exceeds its limit.",
+                "action": "Find the limiting route or rework the design."
+              }
+            },
+            "transfers": []
+          },
+          "measure": {
+            "role": "Trial reviewer",
+            "trigger": "Several explanations fit the same observations.",
+            "goal": "Identify one action every remaining model can support.",
+            "steps": [
+              "studio",
+              "calibration",
+              "decisions",
+              "measurement_projects",
+              "fleet",
+              "trial_reader",
+              "approval",
+              "merge",
+              "composition"
+            ],
+            "proof": "Digest, conditions, original trial references and a separately reviewed note.",
+            "interruption": "No model explains a reading or a trial cannot be verified.",
+            "stop": "Keep conflicting evidence in the ledger.",
+            "resume": "Validate resets and units before considering a new project.",
+            "choice": "Is the reading explained and verified?",
+            "branches": {
+              "Yes": {
+                "evidence": "An admissible action remains and a person accepts the original records.",
+                "action": "Return the note to the parent."
+              },
+              "No": {
+                "evidence": "No model explains a reading or a trial cannot be verified.",
+                "action": "Stop without changing equipment."
+              }
+            },
+            "transfers": [
+              {
+                "step": "trial_reader",
+                "owner": "Workspace evidence owner",
+                "carry": "Assigned request, project slot and conditions",
+                "return_to": "project observation receipt",
+                "fallback": "Report missing evidence or use a separately authorized manual record."
+              }
+            ]
+          },
+          "tracking": {
+            "role": "Experiment owner",
+            "trigger": "An independent reviewer needs study measurements.",
+            "goal": "Transfer a chosen run without exporting the whole project.",
+            "steps": [
+              "experiments",
+              "study_history",
+              "experiment_export",
+              "study_review"
+            ],
+            "proof": "One source version, reviewed numerical export and import receipt.",
+            "interruption": "The destination or data classification is unclear.",
+            "stop": "Withhold unapproved fields.",
+            "resume": "Check the source, destination and row counts before another import.",
+            "choice": "May this evidence leave the workspace?",
+            "branches": {
+              "Yes": {
+                "evidence": "An authorized recipient and permitted data are identified.",
+                "action": "Use the selected local connector."
+              },
+              "No": {
+                "evidence": "The destination or data classification is unclear.",
+                "action": "Keep the original record local."
+              }
+            },
+            "transfers": [
+              {
+                "step": "experiment_export",
+                "owner": "Tracking operator",
+                "carry": "Reviewed evidence file and local manifest",
+                "return_to": "experiment comparison",
+                "fallback": "Use the original study and review the recipient."
+              }
+            ]
+          },
+          "rollout": {
+            "role": "Organization administrator",
+            "trigger": "A workspace asks to enable dispatch.",
+            "goal": "Confirm the identity boundary and operational evidence.",
+            "steps": [
+              "account",
+              "settings",
+              "governance",
+              "audit",
+              "operator",
+              "delivery"
+            ],
+            "proof": "Organization selection, grant limits, operator report and delivery receipt.",
+            "interruption": "The public or authenticated evidence is incomplete.",
+            "stop": "Keep new dispatch disabled on a mismatch.",
+            "resume": "Repeat the operator review on the intended deployment.",
+            "choice": "Can this workspace safely enable service?",
+            "branches": {
+              "Yes": {
+                "evidence": "Accounts, grants, storage and delivery are verified.",
+                "action": "Record the owner decision for the exact deployment."
+              },
+              "No": {
+                "evidence": "The public or authenticated evidence is incomplete.",
+                "action": "Retain the last known working configuration."
+              }
+            },
+            "transfers": [
+              {
+                "step": "account",
+                "owner": "Admetos Accounts",
+                "carry": "Organization choice and validated sign-in response",
+                "return_to": "selected workspace release review",
+                "fallback": "End the session and restart at Accounts."
+              }
+            ]
+          },
+          "share": {
+            "role": "Workspace owner",
+            "trigger": "A partner needs to inspect a task.",
+            "goal": "Check a shared task and withdraw the reference.",
+            "steps": [
+              "projects",
+              "sharing",
+              "map",
+              "delivery",
+              "telemetry",
+              "projection"
+            ],
+            "proof": "Allowed metadata, destination acknowledgment and withdrawal state.",
+            "interruption": "The reference was withdrawn or delivery is incomplete.",
+            "stop": "Suspend publication on a scope difference.",
+            "resume": "Reconcile the original task and the latest generation.",
+            "choice": "Does a current grant allow this relationship?",
+            "branches": {
+              "Yes": {
+                "evidence": "The target and source agree on the allowed reference.",
+                "action": "Use the scoped link."
+              },
+              "No": {
+                "evidence": "The reference was withdrawn or delivery is incomplete.",
+                "action": "Return to the authoritative project."
+              }
+            },
+            "transfers": []
+          },
+          "dispatch": {
+            "role": "Fleet lead",
+            "trigger": "An external agent needs one assignment.",
+            "goal": "Limit the agent context and honor a revoked grant.",
+            "steps": [
+              "gateway",
+              "skills",
+              "governance",
+              "fleet",
+              "edge",
+              "reconcile"
+            ],
+            "proof": "The assignment, current lease and one receipt.",
+            "interruption": "No lease is available or the grant expired.",
+            "stop": "Stop on a failed authorization.",
+            "resume": "Check the grant, original key and ledger before retrying.",
+            "choice": "Can the caller claim the task?",
+            "branches": {
+              "Yes": {
+                "evidence": "The worker is authorized and the lease is current.",
+                "action": "Return the current packet only."
+              },
+              "No": {
+                "evidence": "No lease is available or the grant expired.",
+                "action": "Back off or ask the operator to review access."
+              }
+            },
+            "transfers": [
+              {
+                "step": "gateway",
+                "owner": "Admetos",
+                "carry": "Installed application, exact tool and mandate when required",
+                "return_to": "claim response in the assigned project",
+                "fallback": "Return an authorization or capacity hold."
+              }
+            ]
+          },
+          "challenge": {
+            "role": "Reliability engineer",
+            "trigger": "One disturbance changes many internal states.",
+            "goal": "Find the smallest acceptable change among the ranked designs.",
+            "steps": [
+              "studio",
+              "transients",
+              "resilience",
+              "regression",
+              "study_history",
+              "study_review"
+            ],
+            "proof": "Version, targets, test signs, rejected set, confirmation results and the exact finite proof.",
+            "interruption": "The choice fails on a new case or the check is incomplete.",
+            "stop": "Keep newly discovered failures.",
+            "resume": "Reopen the pinned study, run every candidate on the same cases and reserve a fresh combination.",
+            "choice": "Does the final choice survive confirmation?",
+            "branches": {
+              "Yes": {
+                "evidence": "Independent combinations and numerical step checks agree.",
+                "action": "Submit the evidence for separate review."
+              },
+              "No": {
+                "evidence": "The choice fails on a new case or the check is incomplete.",
+                "action": "Hold the design and preserve the failed case."
+              }
+            },
+            "transfers": []
+          }
+        },
+        "support": {
+          "access": {
+            "role": "Administrator",
+            "owner": "Accounts and Fabric1",
+            "start": "Account or workspace change",
+            "finish": "The selected org opens with current permissions",
+            "failure": "A callback fails or membership ends",
+            "resume": "Reauthenticate through the issuer",
+            "reason": "Prevent session and workspace confusion",
+            "flows": [
+              "first_run",
+              "govern"
+            ],
+            "nodes": [
+              "account",
+              "settings"
+            ],
+            "operations": [
+              "login",
+              "membership",
+              "preferences"
+            ]
+          },
+          "recovery": {
+            "role": "Reviewer",
+            "owner": "Fabric1",
+            "start": "Interrupted work",
+            "finish": "Resume a specific revision or stop safely",
+            "failure": "A completion may already have landed",
+            "resume": "Read the run and journal before retry",
+            "reason": "Avoid repeating external work",
+            "flows": [
+              "first_run",
+              "delegate"
+            ],
+            "nodes": [
+              "run",
+              "approval",
+              "fleet"
+            ],
+            "operations": [
+              "step",
+              "review",
+              "guard"
+            ]
+          },
+          "lifecycle": {
+            "role": "Builder",
+            "owner": "Fabric1",
+            "start": "New or changing procedure",
+            "finish": "The validated version can be reviewed or exported",
+            "failure": "A draft no longer matches its source",
+            "resume": "Return to its editor and compare the new version",
+            "reason": "Preserve the editable direct path",
+            "flows": [
+              "compose",
+              "govern"
+            ],
+            "nodes": [
+              "library",
+              "editor",
+              "system",
+              "handoff"
+            ],
+            "operations": [
+              "template",
+              "review_edit",
+              "export"
+            ]
+          },
+          "ops": {
+            "role": "Operator",
+            "owner": "Fabric1",
+            "start": "Unexpected run or provider behavior",
+            "finish": "An incident has an attributable source",
+            "failure": "Events or provider records are delayed",
+            "resume": "Inspect authoritative run and retry delivery",
+            "reason": "Avoid reporting a false success",
+            "flows": [
+              "observe",
+              "delegate"
+            ],
+            "nodes": [
+              "map",
+              "telemetry",
+              "gateway"
+            ],
+            "operations": [
+              "traces",
+              "outbox",
+              "skills"
+            ]
+          },
+          "delivery": {
+            "role": "System operator",
+            "owner": "Fabric1",
+            "start": "A source or schedule changes",
+            "finish": "A replacement remains traceable to its prior version.",
+            "failure": "An estimate is stale or a receipt is missing.",
+            "resume": "Compare the original version and recover the current lease.",
+            "reason": "A running service has ongoing capacity and change decisions.",
+            "flows": [
+              "handoffs",
+              "routing_review",
+              "load_review",
+              "interchange"
+            ],
+            "nodes": [
+              "tests",
+              "votes",
+              "forecast",
+              "capacity",
+              "composition"
+            ],
+            "operations": [
+              "pin_component",
+              "trigger_policy",
+              "test_grant",
+              "capacity_check"
+            ]
+          },
+          "assurance": {
+            "role": "Reviewer",
+            "owner": "Workspace evidence owner",
+            "start": "A new trial or study arrives",
+            "finish": "The recipient can explain the source and uncertainty.",
+            "failure": "A record cannot be independently confirmed.",
+            "resume": "Reopen the original evidence and keep the hold.",
+            "reason": "Calibration, planning and observation require distinct checks.",
+            "flows": [
+              "modeling",
+              "measure",
+              "tracking",
+              "design_trade"
+            ],
+            "nodes": [
+              "studio",
+              "calibration",
+              "trial_reader",
+              "measurement_projects",
+              "resource_proof"
+            ],
+            "operations": [
+              "pin_source",
+              "match_record",
+              "check_measurement",
+              "compare_steps",
+              "verify_reserve"
+            ]
+          },
+          "trust": {
+            "role": "Administrator",
+            "owner": "Admetos and Fabric1",
+            "start": "An operator checks a production rollout",
+            "finish": "Access and delivery are independently verified.",
+            "failure": "A valid manifest coexists with an unconfigured service.",
+            "resume": "Review identity, deployment flags, storage, grants and event receipts separately.",
+            "reason": "A public sample cannot carry workspace authority.",
+            "flows": [
+              "rollout",
+              "share",
+              "dispatch"
+            ],
+            "nodes": [
+              "audit",
+              "delivery",
+              "operator",
+              "sharing",
+              "edge"
+            ],
+            "operations": [
+              "access_check",
+              "check_grant",
+              "share_reference",
+              "sign_history"
+            ]
+          },
+          "repeat": {
+            "role": "Reviewer",
+            "owner": "Fabric1",
+            "start": "A second operator reproduces a claim",
+            "finish": "The recorded cases, release and skill package can be identified.",
+            "failure": "An omitted test or asset changes the review.",
+            "resume": "Rebuild from the named version and compare before repeating the test.",
+            "reason": "Reviewers need the exact inputs and the right instructions.",
+            "flows": [
+              "challenge",
+              "dispatch",
+              "rollout"
+            ],
+            "nodes": [
+              "resilience",
+              "regression",
+              "skills"
+            ],
+            "operations": [
+              "cover_case",
+              "trace_package"
+            ]
+          }
+        },
+        "alternatives": {
+          "direct": {
+            "flow": "compose",
+            "mechanism": "Instantiate a template, edit the graph and inspect a run directly.",
+            "tradeoff": "Fewest steps for one procedure, manual coordination across many.",
+            "reject": "Repeated handoffs lose ownership or version context."
+          },
+          "composed": {
+            "flow": "compose",
+            "mechanism": "Compile a dependency graph with reusable tasks, evaluate and dispatch under limits.",
+            "tradeoff": "Extra planning and review are justified by independent tasks and re-use.",
+            "reject": "A single workflow would accomplish the same result with fewer decisions."
+          }
+        },
+        "deferred": {},
+        "open": [],
+        "response": {
+          "critique": "A design that clears named cases can still amplify an unexpected combination of changes.",
+          "reference": "Nested response studies and the production package review at 0e13f17332e177bea5e2533b08d9b9fb91a39b29",
+          "change": "Trace a new failure through design selection, a separate confirmation and an exact regression check.",
+          "recheck": "Reproduce the failing shock, verify minimality and compare isolated skill files to the source package."
+        }
+      },
+      "research": "c4b7598236de16609c0e1f4ccecb2d9a9cddde2d6c691c744e31f0dbba02bb1d",
+      "operations": [
+        "access_check",
+        "capacity_check",
+        "check_grant",
+        "check_measurement",
+        "compare_steps",
+        "cover_case",
+        "export",
+        "guard",
+        "login",
+        "match_record",
+        "membership",
+        "outbox",
+        "pin_component",
+        "pin_source",
+        "preferences",
+        "review",
+        "review_edit",
+        "share_reference",
+        "sign_history",
+        "skills",
+        "step",
+        "template",
+        "test_grant",
+        "trace_package",
+        "traces",
+        "trigger_policy",
+        "verify_reserve"
+      ],
+      "facts": [
+        "account",
+        "account_switch",
+        "adverse_case",
+        "builder",
+        "controls",
+        "editor",
+        "eval",
+        "events",
+        "gateway",
+        "guide",
+        "history",
+        "impl_account",
+        "impl_agents",
+        "impl_answers",
+        "impl_approval",
+        "impl_architecture",
+        "impl_audit",
+        "impl_calibration",
+        "impl_capacity",
+        "impl_composition",
+        "impl_controls",
+        "impl_decisions",
+        "impl_delivery",
+        "impl_edge",
+        "impl_editor",
+        "impl_evals",
+        "impl_exchange",
+        "impl_experiment_export",
+        "impl_experiments",
+        "impl_fleet",
+        "impl_forecast",
+        "impl_gateway",
+        "impl_governance",
+        "impl_handoff",
+        "impl_library",
+        "impl_limits",
+        "impl_loops",
+        "impl_map",
+        "impl_measurement_projects",
+        "impl_memory",
+        "impl_merge",
+        "impl_models",
+        "impl_operator",
+        "impl_outcomes",
+        "impl_plan",
+        "impl_priorities",
+        "impl_procedures",
+        "impl_projection",
+        "impl_projects",
+        "impl_reconcile",
+        "impl_regression",
+        "impl_reliability",
+        "impl_replay",
+        "impl_resilience",
+        "impl_resource_proof",
+        "impl_routing",
+        "impl_rules",
+        "impl_run",
+        "impl_scenarios",
+        "impl_schedules",
+        "impl_settings",
+        "impl_sharing",
+        "impl_skills",
+        "impl_states",
+        "impl_studio",
+        "impl_study_history",
+        "impl_study_review",
+        "impl_system",
+        "impl_telemetry",
+        "impl_tests",
+        "impl_transients",
+        "impl_trial_reader",
+        "impl_updates",
+        "impl_votes",
+        "lease_race",
+        "library",
+        "model_limit",
+        "models",
+        "nested_check",
+        "ops",
+        "other",
+        "participation",
+        "planner",
+        "policy",
+        "portability",
+        "public_check",
+        "replay",
+        "request",
+        "runtime",
+        "trace_scope"
+      ]
     }
   ],
   "current": {
-    "parent": "de6cab52bae4277e036e11f612454327e2fa3971f179b3d498488b7fe8013bcf",
+    "parent": "e4d3450bc46c79caa9ef0d9a5943bef726041897ec885c6f00dda3b6a52aa362",
     "question": "How can people and agents model a system, test a change and reuse a reviewed result?",
     "control": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
     "risk": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
@@ -7348,7 +9538,7 @@
       "replay": {
         "name": "Observed paths and replay",
         "owner": "Fabric1",
-        "job": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+        "job": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
         "acceptance": "A recorded decision can be compared without replaying effects.",
         "failure": "Unobserved paths stay unknown.",
         "placement": "context",
@@ -7363,8 +9553,8 @@
         ],
         "horizon": "Now",
         "area": "Evidence",
-        "requirement": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
-        "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree."
+        "requirement": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+        "boundary": "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests."
       },
       "settings": {
         "name": "Workspace and plans",
@@ -7795,8 +9985,8 @@
         ],
         "name": "Standing objectives",
         "area": "Execution",
-        "job": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
-        "requirement": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+        "job": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
+        "requirement": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
         "owner": "Fabric1",
         "needs": [
           "run"
@@ -8433,6 +10623,109 @@
         "placement": "specialist",
         "basis": "source",
         "horizon": "Now"
+      },
+      "upgrades": {
+        "facts": [
+          "impl_upgrades",
+          "mutable_parent"
+        ],
+        "name": "Component change impact",
+        "area": "Design",
+        "job": "Find every indexed use of a component. Replace one nested instance, compare result access by route and review resource limits at each parent.",
+        "requirement": "Find every indexed use of a component. Replace one nested instance, compare result access by route and review resource limits at each parent.",
+        "owner": "Fabric1",
+        "needs": [
+          "composition",
+          "limits"
+        ],
+        "acceptance": "The reviewer can identify the changed occurrence and the parent that would be drafted.",
+        "failure": "A stale review, changed pin or missing port blocks the change.",
+        "placement": "context",
+        "basis": "source",
+        "horizon": "Now",
+        "boundary": "One parent draft at a time. Each level needs human publication. Existing projects keep their versions."
+      },
+      "adoption": {
+        "facts": [
+          "impl_adoption",
+          "mixed_runs"
+        ],
+        "name": "Activation review",
+        "area": "Evidence",
+        "job": "Compare existing and proposed procedures on the same recorded starts. Inspect the decision and follow real delivery before and after activation.",
+        "requirement": "Compare existing and proposed procedures on the same recorded starts. Inspect the decision and follow real delivery before and after activation.",
+        "owner": "Fabric1",
+        "needs": [
+          "loops",
+          "replay"
+        ],
+        "acceptance": "Before and after cohorts follow the recorded activation at a common trigger mix.",
+        "failure": "Incomplete admissions or unresolved outcomes limit the comparison.",
+        "placement": "context",
+        "basis": "source",
+        "horizon": "Now",
+        "boundary": "Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up."
+      },
+      "placement": {
+        "facts": [
+          "impl_placement",
+          "hidden_mode"
+        ],
+        "name": "Channel placement",
+        "area": "Evidence",
+        "job": "Choose sensor and actuator sites across nested stocks. Compare structural coverage with local observability or controllability, replay hidden changes and remove channels one at a time.",
+        "requirement": "Choose sensor and actuator sites across nested stocks. Compare structural coverage with local observability or controllability, replay hidden changes and remove channels one at a time.",
+        "owner": "Fabric1",
+        "needs": [
+          "studio",
+          "transients"
+        ],
+        "acceptance": "Compare a certified graph assignment with the local numerical test and channel outages.",
+        "failure": "A hidden mode or untested loss precludes a robustness claim.",
+        "placement": "context",
+        "basis": "source",
+        "horizon": "Now",
+        "boundary": "Up to 48 continuous states. An integer certificate covers the graph assignment. Physical detection, control authority and safe operation require independent review."
+      },
+      "timing": {
+        "facts": [
+          "impl_timing",
+          "trigger_loss"
+        ],
+        "name": "Timing contracts",
+        "area": "Evidence",
+        "job": "Check limits, deadlines and interlocks in every nested instance. Inspect a partial recording, replay the deciding sample and catch designs that suppress their triggers.",
+        "requirement": "Check limits, deadlines and interlocks in every nested instance. Inspect a partial recording, replay the deciding sample and catch designs that suppress their triggers.",
+        "owner": "Fabric1",
+        "needs": [
+          "studio",
+          "scenarios"
+        ],
+        "acceptance": "Trace one response to its triggering occurrence, deadline and deciding samples.",
+        "failure": "Keep an unfinished deadline open. A silent condition cannot count as tested.",
+        "placement": "context",
+        "basis": "source",
+        "horizon": "Now",
+        "boundary": "Bounded, uniformly sampled signals. No inference between samples or safety certification. An unobserved trigger cannot confirm a response."
+      },
+      "review_channels": {
+        "facts": [
+          "impl_review_channels"
+        ],
+        "name": "Channel review team",
+        "area": "Evidence",
+        "job": "Delegate model, placement, numerical and operating checks against the pinned source.",
+        "requirement": "Delegate model, placement, numerical and operating checks against the pinned source.",
+        "owner": "Fabric1",
+        "needs": [
+          "placement",
+          "projects"
+        ],
+        "acceptance": "Each specialist can find the original instance and identify the scope of the result.",
+        "failure": "A proposed channel is not permission to install it.",
+        "placement": "context",
+        "basis": "source",
+        "horizon": "Now"
       }
     },
     "flows": {
@@ -9036,6 +11329,123 @@
           }
         },
         "transfers": []
+      },
+      "instrument": {
+        "role": "Instrumentation lead",
+        "trigger": "Several nested stocks share a single reading.",
+        "goal": "Identify a hidden change and commission a channel review.",
+        "steps": [
+          "studio",
+          "transients",
+          "placement",
+          "review_channels",
+          "projects",
+          "approval"
+        ],
+        "proof": "State order, channel costs, matching, local rank, replay, outages and model revision.",
+        "interruption": "An invisible direction remains or the search is incomplete.",
+        "stop": "Retain the hidden direction and its conditions.",
+        "resume": "Reopen the same model and repeat the affected channel tests.",
+        "choice": "Does the proposed panel justify further review?",
+        "branches": {
+          "Yes": {
+            "evidence": "The required graph, numerical and outage checks support a proposal.",
+            "action": "Commission an independent review."
+          },
+          "No": {
+            "evidence": "An invisible direction remains or the search is incomplete.",
+            "action": "Keep the witness and revise the allowed locations."
+          }
+        },
+        "transfers": []
+      },
+      "deadline": {
+        "role": "Test engineer",
+        "trigger": "Aggregate limits pass despite a late recovery.",
+        "goal": "Propose a change without hiding the original timing failure.",
+        "steps": [
+          "studio",
+          "scenarios",
+          "timing",
+          "experiments",
+          "study_history",
+          "study_review"
+        ],
+        "proof": "Per-instance signals, clock, trace origin, deciding samples and exposure in both designs.",
+        "interruption": "A response fails, a trigger disappears or the clock changes the decision.",
+        "stop": "Keep inconclusive prefixes separate from violations.",
+        "resume": "Extend the trace or rerun the same trial and clock.",
+        "choice": "Can the reviewer repeat the timing improvement?",
+        "branches": {
+          "Yes": {
+            "evidence": "Independent cases and clock checks agree without lost activation.",
+            "action": "Request review of the candidate."
+          },
+          "No": {
+            "evidence": "A response fails, a trigger disappears or the clock changes the decision.",
+            "action": "Retain the counterexample and hold the design."
+          }
+        },
+        "transfers": []
+      },
+      "replace": {
+        "role": "System owner",
+        "trigger": "A released child changes which teams can receive a finding.",
+        "goal": "Upgrade just one occurrence while protecting sibling projects.",
+        "steps": [
+          "composition",
+          "upgrades",
+          "limits",
+          "evals",
+          "answers",
+          "approval",
+          "projects"
+        ],
+        "proof": "Old and new pin, root projections, result routes, limits and parent evaluations.",
+        "interruption": "A recipient, test, resource limit or revision is unresolved.",
+        "stop": "Keep the existing parent and active projects pinned.",
+        "resume": "Rerun impact on current versions and recheck the selected ports.",
+        "choice": "Does this parent qualify for publication?",
+        "branches": {
+          "Yes": {
+            "evidence": "Responsibilities, permitted results, answers and limits have been reviewed.",
+            "action": "Submit the immediate parent for a human decision."
+          },
+          "No": {
+            "evidence": "A recipient, test, resource limit or revision is unresolved.",
+            "action": "Hold the change at this boundary."
+          }
+        },
+        "transfers": []
+      },
+      "verify_loop": {
+        "role": "Operations owner",
+        "trigger": "A standing procedure has a proposed replacement.",
+        "goal": "Compare matched starts and follow the admitted work.",
+        "steps": [
+          "loops",
+          "replay",
+          "adoption",
+          "run",
+          "outcomes",
+          "telemetry"
+        ],
+        "proof": "Rehearsal pair, approval, immutable activation, trigger mix, costs and recorded outcomes.",
+        "interruption": "The cohort is incomplete or the trigger mix has no support.",
+        "stop": "Keep the activated cohort separate from later runs.",
+        "resume": "Resume with the activation identifier and check missing outcomes.",
+        "choice": "Is the observed comparison interpretable?",
+        "branches": {
+          "Yes": {
+            "evidence": "Both windows are complete with comparable triggers.",
+            "action": "Review the observed difference with its limitations."
+          },
+          "No": {
+            "evidence": "The cohort is incomplete or the trigger mix has no support.",
+            "action": "Withhold a performance conclusion."
+          }
+        },
+        "transfers": []
       }
     },
     "support": {
@@ -9237,6 +11647,34 @@
           "cover_case",
           "trace_package"
         ]
+      },
+      "revision": {
+        "role": "Release reviewer",
+        "owner": "Workspace owner",
+        "start": "An operator proposes a correction",
+        "finish": "The reviewer can reproduce the baseline, change and limits of a claim.",
+        "failure": "The replacement alters exposure, ownership or evidence.",
+        "resume": "Return to the pinned source and request a fresh comparison.",
+        "reason": "Proposals and operational evidence need distinct controls.",
+        "flows": [
+          "instrument",
+          "deadline",
+          "replace",
+          "verify_loop"
+        ],
+        "nodes": [
+          "placement",
+          "timing",
+          "upgrades",
+          "adoption",
+          "review_channels"
+        ],
+        "operations": [
+          "rank_panel",
+          "trace_deadline",
+          "scope_change",
+          "compare_cohorts"
+        ]
       }
     },
     "alternatives": {
@@ -9256,10 +11694,10 @@
     "deferred": {},
     "open": [],
     "response": {
-      "critique": "A design that clears named cases can still amplify an unexpected combination of changes.",
-      "reference": "Nested response studies and the production package review at 64f8257a7c27d0f9d93a00a50c7803e46668a987",
-      "change": "Trace a new failure through design selection, a separate confirmation and an exact regression check.",
-      "recheck": "Reproduce the failing shock, verify minimality and compare isolated skill files to the source package."
+      "critique": "A passing headline can conceal an unobserved failure, a suppressed obligation or a change in who receives a result.",
+      "reference": "Version impact, loop activation, hidden-state and timed-response evidence at 0e13f17332e177bea5e2533b08d9b9fb91a39b29",
+      "change": "Separate sensing from response and a proposed change from the outcomes actually observed after release.",
+      "recheck": "Compare two occurrences, reproduce a missed obligation, verify the recipient set and recover an interrupted cohort."
     }
   }
 }

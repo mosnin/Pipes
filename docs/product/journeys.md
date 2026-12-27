@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 7
+# Fabric1 · blueprint 8
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -590,6 +590,128 @@ flowchart TD
 
 **No** · The choice fails on a new case or the check is incomplete. → Hold the design and preserve the failed case.
 
+## Identify a hidden change and commission a channel review. · Instrumentation lead
+
+**instrument** · Several nested stocks share a single reading.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shock response"]
+  n0 --> n1
+  n2["Fabric1 · Channel placement"]
+  n1 --> n2
+  n3["Fabric1 · Channel review team"]
+  n2 --> n3
+  n4["Fabric1 · Projects and tasks"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n5 --> q{"Does the proposed panel justify further review?"}
+  q -->|"Yes"| b0["Commission an independent review."]
+  q -->|"No"| b1["Keep the witness and revise the allowed locations."]
+~~~
+
+**Interruption** · An invisible direction remains or the search is incomplete. Retain the hidden direction and its conditions. Reopen the same model and repeat the affected channel tests.
+
+**Proof** · State order, channel costs, matching, local rank, replay, outages and model revision.
+
+**Yes** · The required graph, numerical and outage checks support a proposal. → Commission an independent review.
+
+**No** · An invisible direction remains or the search is incomplete. → Keep the witness and revise the allowed locations.
+
+## Propose a change without hiding the original timing failure. · Test engineer
+
+**deadline** · Aggregate limits pass despite a late recovery.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System scenarios"]
+  n0 --> n1
+  n2["Fabric1 · Timing contracts"]
+  n1 --> n2
+  n3["Fabric1 · Simulation studies"]
+  n2 --> n3
+  n4["Fabric1 · Experiment history"]
+  n3 --> n4
+  n5["Fabric1 · Independent experiment reviews"]
+  n4 --> n5
+  n5 --> q{"Can the reviewer repeat the timing improvement?"}
+  q -->|"Yes"| b0["Request review of the candidate."]
+  q -->|"No"| b1["Retain the counterexample and hold the design."]
+~~~
+
+**Interruption** · A response fails, a trigger disappears or the clock changes the decision. Keep inconclusive prefixes separate from violations. Extend the trace or rerun the same trial and clock.
+
+**Proof** · Per-instance signals, clock, trace origin, deciding samples and exposure in both designs.
+
+**Yes** · Independent cases and clock checks agree without lost activation. → Request review of the candidate.
+
+**No** · A response fails, a trigger disappears or the clock changes the decision. → Retain the counterexample and hold the design.
+
+## Upgrade just one occurrence while protecting sibling projects. · System owner
+
+**replace** · A released child changes which teams can receive a finding.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Nested execution"]
+  n1["Fabric1 · Component change impact"]
+  n0 --> n1
+  n2["Fabric1 · Route limits"]
+  n1 --> n2
+  n3["Fabric1 · Scheduling simulations"]
+  n2 --> n3
+  n4["Fabric1 · Answer tests"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n6["Fabric1 · Projects and tasks"]
+  n5 --> n6
+  n6 --> q{"Does this parent qualify for publication?"}
+  q -->|"Yes"| b0["Submit the immediate parent for a human decision."]
+  q -->|"No"| b1["Hold the change at this boundary."]
+~~~
+
+**Interruption** · A recipient, test, resource limit or revision is unresolved. Keep the existing parent and active projects pinned. Rerun impact on current versions and recheck the selected ports.
+
+**Proof** · Old and new pin, root projections, result routes, limits and parent evaluations.
+
+**Yes** · Responsibilities, permitted results, answers and limits have been reviewed. → Submit the immediate parent for a human decision.
+
+**No** · A recipient, test, resource limit or revision is unresolved. → Hold the change at this boundary.
+
+## Compare matched starts and follow the admitted work. · Operations owner
+
+**verify_loop** · A standing procedure has a proposed replacement.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Standing objectives"]
+  n1["Fabric1 · Observed paths and replay"]
+  n0 --> n1
+  n2["Fabric1 · Activation review"]
+  n1 --> n2
+  n3["Fabric1 · Workflow runs"]
+  n2 --> n3
+  n4["Fabric1 · Observed outcomes"]
+  n3 --> n4
+  n5["Fabric1 · Telemetry and traces"]
+  n4 --> n5
+  n5 --> q{"Is the observed comparison interpretable?"}
+  q -->|"Yes"| b0["Review the observed difference with its limitations."]
+  q -->|"No"| b1["Withhold a performance conclusion."]
+~~~
+
+**Interruption** · The cohort is incomplete or the trigger mix has no support. Keep the activated cohort separate from later runs. Resume with the activation identifier and check missing outcomes.
+
+**Proof** · Rehearsal pair, approval, immutable activation, trigger mix, costs and recorded outcomes.
+
+**Yes** · Both windows are complete with comparable triggers. → Review the observed difference with its limitations.
+
+**No** · The cohort is incomplete or the trigger mix has no support. → Withhold a performance conclusion.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -707,5 +829,20 @@ flowchart TD
   b -->|"Confirmed"| c["The recorded cases, release and skill package can be identified."]
   b -->|"Interrupted"| d["An omitted test or asset changes the review."]
   d --> e["Rebuild from the named version and compare before repeating the test."]
+  e --> b
+~~~
+
+## An operator proposes a correction · Release reviewer
+
+**revision** · instrument, deadline, replace, verify_loop · 4 entries
+
+Proposals and operational evidence need distinct controls.
+
+~~~mermaid
+flowchart TD
+  a["An operator proposes a correction"] --> b{"Workspace owner"}
+  b -->|"Confirmed"| c["The reviewer can reproduce the baseline, change and limits of a claim."]
+  b -->|"Interrupted"| d["The replacement alters exposure, ownership or evidence."]
+  d --> e["Return to the pinned source and request a fresh comparison."]
   e --> b
 ~~~
