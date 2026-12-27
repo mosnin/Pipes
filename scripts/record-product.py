@@ -1,0 +1,731 @@
+"""Rebuild the Fabric1 engineering map with a reviewed Product Pro checkout.
+
+From the repository root run PRODUCT_PRO=/path/to/product-pro python3
+scripts/record-product.py [--write]. The input is a reviewed Git revision.
+Never use this to infer production identity, owner approval or field success.
+"""
+import copy
+import hashlib
+import json
+import os
+import pathlib
+import subprocess
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+OUT = ROOT / "docs/product"
+BASE = "88f079db8059844064a5842f092f9744f1389d0e"
+REV = "8ade1e9000719fb7e0971b7857d8b927fa850053"
+DATE = "2026-12-27"
+OWNER = "mosnin/Pipes"
+
+
+def git(*args, root=ROOT):
+    return subprocess.check_output(["git", "-C", str(root), *args])
+
+
+def at(commit, path):
+    return git("show", f"{commit}:{path}")
+
+
+def read(path):
+    return json.loads(at(BASE, "docs/product/" + path + ".json"))
+
+
+def rendered(value):
+    return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+
+
+def catalog():
+    # platformIndex is the same executable contract as map discovery and export.
+    source = at(REV, "src/domain/product/map.ts")
+    body = source + b"\nconsole.log(JSON.stringify(platformIndex()));\n"
+    return json.loads(subprocess.check_output(["node", "--input-type=module-typescript"], input=body))
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def repo_link(path):
+    check(path in TRACKED, "Unresolved source at " + REV + " " + path)
+    return f"https://github.com/{OWNER}/blob/{REV}/{path}"
+
+
+def revise(critique, source, change, recheck):
+    global book, board
+    book = bp.revise(book, research)
+    board = book["current"]
+    board["response"] = dict(critique=critique, reference=source, change=change, recheck=recheck)
+
+
+def fact(key, path, finding, *, test=None, challenged=None, consequence=None):
+    entry = {"kind": "source", "pass": "first", "revision": REV,
+             "reference": repo_link(path), "finding": finding}
+    if challenged:
+        entry.update({"pass": "deep", "challenges": challenged, "test": test, "consequence": consequence})
+    research["facts"][key] = entry
+
+
+def part(key, name, area, placement, job, acceptance, failure, path, needs, owner="Fabric1"):
+    marker = "impl_" + key
+    fact(marker, path, job)
+    n = board["nodes"].setdefault(key, {"facts": []})
+    n.update(name=name, area=area, job=job, requirement=job, owner=owner, needs=needs.split(),
+             acceptance=acceptance, failure=failure, placement=placement, basis="source", horizon="Now")
+    n["facts"].append(marker)
+    if key not in research["required_nodes"]:
+        research["required_nodes"].append(key)
+
+
+def area(slug, path, needs, acceptance, failure, key=None, where="context", owner="Fabric1"):
+    row = AREAS[slug]
+    node = key or slug.replace("-", "_")
+    check(slug not in LINKS, "Duplicate area " + slug)
+    LINKS[slug] = node
+    part(node, row["title"], row["group"], where, row["description"], acceptance, failure, path, needs, owner)
+    board["nodes"][node]["boundary"] = row["boundary"]
+
+
+def journey(key, role, trigger, goal, path, proof, stop, resume, question, yes, advance, no, hold,
+            transfers=()):
+    flow = dict(role=role, trigger=trigger, goal=goal, steps=path.split(), proof=proof, interruption=no,
+                stop=stop, resume=resume, choice=question, branches={
+                    "Yes": dict(evidence=yes, action=advance), "No": dict(evidence=no, action=hold)})
+    flow["transfers"] = [dict(step=k, owner=board["nodes"][k]["owner"], carry=data,
+                              return_to=target, fallback=fallback) for k, data, target, fallback in transfers]
+    board["flows"][key] = flow
+    if key not in research["required_flows"]:
+        research["required_flows"].append(key)
+
+
+def support(key, role, owner, start, finish, failure, resume, reason, flows, nodes, operations):
+    board["support"][key] = dict(role=role, owner=owner, start=start, finish=finish, failure=failure,
+                                 resume=resume, reason=reason, flows=flows.split(), nodes=nodes.split(),
+                                 operations=[o[0] for o in operations])
+    for name, surface, path, operation, state in operations:
+        research["operations"][name] = dict(surface=surface, reference=repo_link(path), revision=REV,
+                                             operation=operation, state=state)
+
+
+def platform():
+    revise("The first map treats the system planner, queue, graph and evaluator as future work.",
+           "Pipes " + REV + " and the compiled product map",
+           "Trace designs into a versioned project, test-only grants, observed outcomes and reviewable changes.",
+           "Compare original workflow editing with nested composition, including hold and recovery paths.")
+    board.update(question="How can people and agents model a system, test a change and reuse a reviewed result?",
+                 control="Start with an isolated model or a single procedure. Keep the original result as a reference.",
+                 risk="An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.")
+    for key, node in board["nodes"].items():
+        node.update(horizon="Now", area="Operations", requirement=node["job"])
+    area("workflows", "src/components/editor/EditorCanvas.tsx", "library",
+         "Graph and table agree on the saved steps.", "Invalid edges or stale saves need correction.", "editor", "direct")
+    area("templates", "src/domain/templates/catalog.ts", "account",
+         "A template creates a separately editable draft.", "Missing bindings prevent a safe run.", "library", "direct")
+    area("systems", "src/domain/cloud/catalog.ts", "library",
+         "Published references pin the reviewed plan and workflow versions.", "An untested or conflicting version is held.", "system", "direct")
+    area("routing", "src/domain/cloud/paths.ts", "system",
+         "Every reachable path has unambiguous inputs.", "Competing inputs or an unguarded action block drafting.")
+    area("rules", "src/domain/cloud/rule.ts", "routing",
+         "Typed values take their declared branch without a worker.", "A missing or mistyped value stops the rule.")
+    area("exchange", "src/domain/cloud/exchange.ts", "system",
+         "The receiving workspace reviews a fresh draft.", "Unsupported effects and unbound references require repair.")
+    area("procedures", "src/domain/cloud/procedures.ts", "exchange",
+         "Human checkpoints survive the translation.", "Incompatible procedure semantics block import.")
+    area("builder", "src/domain/cloud/synthesis.ts", "system",
+         "A bounded candidate has named roles and testable acceptance conditions.", "Unreviewed proposals cannot run.", "plan", "direct")
+    area("models", "src/domain/services/system_graph.ts", "account",
+         "A version resolves its component references.", "Invalid structure prevents publication.", "models", "specialist")
+    area("memory", "src/domain/memory/service.ts", "editor",
+         "Reusable context follows workspace permissions.", "Review stale context and sensitive strings before reuse.")
+    area("composition", "src/domain/cloud/hierarchy.ts", "system routing",
+         "Instance measurements retain local task identity and pinned sources.", "References, limits or boundary ports conflict.", where="direct")
+    area("projects", "src/domain/cloud/projects.ts", "system",
+         "One launch key identifies one project and one immutable version.", "Stale revisions and exhausted budgets block work.", where="direct")
+    area("runs", "src/domain/runs/service.ts", "editor",
+         "A run replays the selected graph version.", "An invalid receipt cannot advance the run.", "run", "direct")
+    area("reviews", "src/domain/cloud/runtime.ts", "run projects",
+         "Only a permitted person can authorize or reconcile the task.", "A rejection stops downstream work.", "approval", "direct")
+    area("loops", "src/domain/loops/service.ts", "run",
+         "The objective advances within its limits.", "A stopped or exhausted objective remains on hold.")
+    area("limits", "src/domain/cloud/envelope.ts", "composition",
+         "Shared prerequisites are counted once on each reachable route.", "A shortfall lists the limiting resources.")
+    area("simulations", "src/domain/cloud/evaluation.ts", "plan",
+         "The held-out comparison retains counterexamples and uncertainty.", "The control or a reachable route misses the target.", "evals", "direct")
+    area("answers", "src/domain/cloud/benchmark.ts", "evals",
+         "Trials retain separate baseline and candidate scores.", "Retuned or reused evidence cannot count as fresh.")
+    area("replay", "src/domain/observed/replay.ts", "run",
+         "A recorded decision can be compared without replaying effects.", "Unobserved paths stay unknown.", "replay")
+    area("priorities", "src/domain/cloud/learning.ts", "projects",
+         "Fresh evidence justifies a scheduling proposal.", "Changed timings invalidate an earlier suggestion.")
+    area("outcomes", "src/domain/cloud/evidence.ts", "projects",
+         "The observed review is separate from a simulation.", "Missing participation records cannot demonstrate independence.")
+    area("schedules", "src/domain/triggers/authority.ts", "editor",
+         "A scheduled start rechecks authority.", "Withdrawal or expiry blocks future work.")
+    area("fleet", "src/domain/cloud/transaction.ts", "projects",
+         "Claims respect role, remaining budget and parallelism.", "A lost external receipt stays uncertain.", "fleet", "direct")
+    part("reconcile", "Reconcile interrupted work", "Execution", "context",
+         "Match a receipt to its attempt without repeating an effect.", "One reconciliation is recorded.",
+         "Unconfirmed external work stays on hold.", "src/domain/cloud/runtime.ts", "fleet")
+    part("capacity", "Fleet sizing", "Evidence", "specialist",
+         "Estimate shared role capacity under arrival bursts and retries.", "Record the proposed pool sizes and failed deadlines.",
+         "A modeled forecast cannot guarantee throughput.", "src/domain/cloud/capacity.ts", "fleet evals")
+    part("tests", "Bounded test access", "Execution", "context",
+         "Allow only the reviewed test window and project count.", "A consumed or expired allowance stops new trials.",
+         "A test-only grant cannot start an ordinary project.", "src/domain/cloud/testing.ts", "answers")
+    part("forecast", "Evaluate rule changes", "Evidence", "context",
+         "Compare recent routing choices with a proposed field rule.", "Show differences, errors and uncovered cases.",
+         "Data reused for tuning requires new evidence.", "src/domain/cloud/shadow.ts", "rules answers")
+    part("votes", "Repeated decisions", "Evidence", "context",
+         "Compare one or several samples under the same budget.", "The vote policy retains a strict majority threshold.",
+         "Repeated mistakes can be correlated.", "src/domain/cloud/vote-study.ts", "answers")
+
+    journey("handoffs", "System designer", "Two services depend on the same reviewed result.",
+            "Reuse a published component and control which result crosses its boundary.",
+            "system composition routing limits projects approval",
+            "Pinned versions, exact ports and per-instance costs.", "Do not substitute the most recent draft.",
+            "Resolve the port or budget conflict and evaluate a new composition.",
+            "Can both instances finish inside the limit?", "All active paths have compatible ports and budget.",
+            "Submit the composed version for review.", "An exit is ambiguous or exceeds a cap.", "Keep the old release in use.")
+    journey("routing_review", "Service lead", "A classification agent disagrees with reviewed outcomes.",
+            "Choose between an agent, a majority and a typed rule.",
+            "system routing rules answers tests votes forecast outcomes evals",
+            "Held-back score and a separate fresh-case result.", "Stop when a grant expires.",
+            "Get a new test decision and use independent cases.", "Does the change improve the service?",
+            "Fresh gains cover regressions and added cost.", "Request a release decision.",
+            "A policy changed while testing or an important group regressed.", "Retain the control and isolate the affected cases.")
+    journey("load_review", "Fleet operator", "A team has a queue of repeated objectives.",
+            "Check that a schedule fits role limits.", "memory schedules loops projects fleet capacity priorities outcomes",
+            "A repeatable workload, pool settings, limitations and observed outcomes.", "Pause future dispatch.",
+            "Check stale leases, reproduce the workloads and confirm the new timing evidence.",
+            "Can the team meet its deadline?", "The modeled pool fits the target and cost ceiling.",
+            "Pilot a limited release and measure it.", "A burst lacks enough reviewers.", "Reduce concurrency or reschedule the work.")
+    journey("interchange", "Procedure owner", "A procedure exists in another tool.",
+            "Rebuild a reviewed draft in the receiving workspace.", "procedures exchange handoff system evals approval",
+            "A validated plan, mapped bindings and human review.", "Never execute an imported claim of approval.",
+            "Check references and re-evaluate in the receiving workspace.", "Did the translation preserve the intended controls?",
+            "The task owner verifies all gates and inputs.", "Publish only after evaluation.",
+            "A step has no supported equivalent.", "Map it to a manual step or leave it outside the system.")
+    support("delivery", "System operator", "Fabric1", "A source or schedule changes",
+            "A replacement remains traceable to its prior version.", "An estimate is stale or a receipt is missing.",
+            "Compare the original version and recover the current lease.", "A running service has ongoing capacity and change decisions.",
+            "handoffs routing_review load_review interchange", "tests votes forecast capacity composition",
+            [("pin_component", "Systems", "src/domain/cloud/hierarchy.ts", "Pin component versions and ports", "versioned"),
+             ("trigger_policy", "Schedules", "src/domain/triggers/authority.ts", "Check the trigger principal", "conditional"),
+             ("test_grant", "Evaluations", "src/domain/cloud/testing.ts", "Limit trial authority", "reviewed"),
+             ("capacity_check", "Agents", "src/domain/cloud/capacity-calendar.ts", "Recheck burst capacity", "modeled")])
+
+
+def models():
+    revise("A procedure map omits nested physical systems and the difference between simulation and measurement.",
+           "System Studio, the decision engine and the measurement project checks at " + REV,
+           "Map model assembly, numerical and discrete checks, alternative designs, and the return of a reviewed finding.",
+           "Confirm the calibration hold, explain two conflicting observations and trace the result across two boundaries.")
+    area("studio", "src/domain/studio/assemble.ts", "account",
+         "The same component can be reused with an independent instance path.", "Unresolved symbols or invalid units prevent execution.", where="direct")
+    area("states", "src/domain/studio/states.ts", "studio",
+         "The check returns a bounded result or a trace of the violation.", "A truncated search is inconclusive.")
+    area("scenarios", "src/domain/studio/scenario.ts", "states",
+         "An event trace and the continuous response share a clock.", "Unresolved event order requires a finer run.")
+    area("reliability", "src/domain/studio/failure/network.ts", "studio",
+         "Repeated references to one cause are counted together.", "Check common causes and independence assumptions.")
+    area("architecture", "src/domain/studio/architecture/analysis.ts", "reliability",
+         "The selected architecture is challenged under reserved conditions.", "A failing holdout leaves the design on hold.")
+    area("calibration", "src/domain/studio/calibration/profile.ts", "studio",
+         "Retain admitted parameters and separate validation records.", "An ambiguous fit cannot establish one true parameter set.")
+    area("experiments", "src/domain/studio/study.ts", "studio",
+         "A study can be replayed against the stored version.", "A failed refinement or drift check remains visible.")
+    area("decisions", "src/domain/studio/decision/policy.ts", "studio",
+         "Choose a common action or identify the worst-case cost of more information.", "If the budget or model set fails, hold.")
+    area("measurement-projects", "src/domain/cloud/measurement-plan.ts", "decisions projects",
+         "One verified review exits each funded path.", "Unexplained readings stop the project.", where="context")
+    area("study-history", "src/domain/studio/service.ts", "experiments",
+         "The study links to the exact source and any derived copy.", "A replay mismatch prevents reuse.")
+    area("study-review", "src/domain/cloud/study-review.ts", "study_history projects",
+         "An unconfirmed test retains its qualification in the review.", "Review alone cannot clear a failed holdout.")
+    part("resource_proof", "Resource proof", "Evidence", "specialist",
+         "Check additive resource obligations against the reference kernel.", "The calculation matches the declared demands.",
+         "The proof excludes physical accuracy and authorization.", "kernels/resource/README.md", "limits")
+    part("experiment_export", "MLflow study export", "Evidence", "elsewhere",
+         "Import reviewed numerical records into a selected tracking store.", "Local identifiers connect accepted rows to a study.",
+         "An untrusted endpoint or unreliable record must be rejected.", "connectors/mlflow/README.md", "experiments", "Tracking operator")
+    part("trial_reader", "Private trial reader", "Execution", "elsewhere",
+         "Match the assigned conditions to a tenant-specific R2 object.", "The reading carries an object version.",
+         "A missing, malformed or mismatched object supplies no reading.", "workers/observations/index.ts", "measurement_projects", "Workspace evidence owner")
+    part("merge", "Result merge", "Execution", "automatic",
+         "Pass one mutually exclusive result to a consuming system.", "Record the selected source with zero extra leases.",
+         "Competing inputs cannot be merged.", "src/domain/cloud/runtime.ts", "routing")
+    fact("nested_check", "tests/unit/measurement-project.test.ts",
+         "A result link passes a note. A wait-only link withholds it. Neither grants permission for an external action.",
+         challenged="impl_merge", test="Mount twice and reject before the result is joined.",
+         consequence="Keep independent approvals for effects.")
+    board["nodes"]["merge"]["facts"].append("nested_check")
+    fact("lease_race", "tests/unit/cloud-load.test.ts",
+         "Eight competing readers receive one eligible lease and three duplicate reports produce one charge.",
+         challenged="impl_fleet", test="Use disposable local Convex and separate tenants.",
+         consequence="Separate observation offers in both queue selection and claim handling.")
+    board["nodes"]["fleet"]["facts"].append("lease_race")
+    fact("model_limit", "docs/product/review/measurement-projects.json",
+         "All eight example paths were reached. A discrepancy stops the project even with retry budget.",
+         challenged="impl_decisions", test="Check closed boundaries, gaps and analytical rack traces.",
+         consequence="Treat numerical consistency as evidence within the declared model only.")
+    board["nodes"]["decisions"]["facts"].append("model_limit")
+
+    journey("modeling", "System engineer", "A coupled process has unexplained transitions.",
+            "Follow a component through continuous and discrete changes.", "studio states scenarios experiments study_history study_review",
+            "Versions, units, traces, reserved cases and the original failed assertions.", "Keep the last validated design.",
+            "Replay both steps, isolate the first divergence and commission review.", "Can the proposed change be defended?",
+            "The reserved conditions and both step sizes agree.", "Derive a candidate for review.",
+            "The design fails a reserved condition.", "Retain the event and its counterexample.")
+    journey("design_trade", "Architect", "Several installations share a capacity limit.",
+            "Choose an architecture and price shared obligations.", "studio reliability architecture experiments composition limits resource_proof",
+            "Named shared causes, selected design, reserve totals and risk assumptions.", "Do not substitute an unvalidated design.",
+            "Recheck the fixed selection against reserved demand.", "Does the proposal fit?",
+            "Reliability and resource checks both clear their declared limits.", "Record a candidate and its operating assumptions.",
+            "One cause or coupled obligation exceeds its limit.", "Find the limiting route or rework the design.")
+    journey("measure", "Trial reviewer", "Several explanations fit the same observations.",
+            "Identify one action every remaining model can support.", "studio calibration decisions measurement_projects fleet trial_reader approval merge composition",
+            "Digest, conditions, original trial references and a separately reviewed note.", "Keep conflicting evidence in the ledger.",
+            "Validate resets and units before considering a new project.", "Is the reading explained and verified?",
+            "An admissible action remains and a person accepts the original records.", "Return the note to the parent.",
+            "No model explains a reading or a trial cannot be verified.", "Stop without changing equipment.",
+            [("trial_reader", "Assigned request, project slot and conditions", "project observation receipt", "Report missing evidence or use a separately authorized manual record.")])
+    journey("tracking", "Experiment owner", "An independent reviewer needs study measurements.",
+            "Transfer a chosen run without exporting the whole project.", "experiments study_history experiment_export study_review",
+            "One source version, reviewed numerical export and import receipt.", "Withhold unapproved fields.",
+            "Check the source, destination and row counts before another import.", "May this evidence leave the workspace?",
+            "An authorized recipient and permitted data are identified.", "Use the selected local connector.",
+            "The destination or data classification is unclear.", "Keep the original record local.",
+            [("experiment_export", "Reviewed evidence file and local manifest", "experiment comparison", "Use the original study and review the recipient.")])
+    support("assurance", "Reviewer", "Workspace evidence owner", "A new trial or study arrives",
+            "The recipient can explain the source and uncertainty.", "A record cannot be independently confirmed.",
+            "Reopen the original evidence and keep the hold.", "Calibration, planning and observation require distinct checks.",
+            "modeling measure tracking design_trade", "studio calibration trial_reader measurement_projects resource_proof",
+            [("pin_source", "Studio", "src/domain/studio/release.ts", "Freeze assembly content", "versioned"),
+             ("match_record", "Private worker", "workers/observations/index.ts", "Check a trial against the assigned conditions", "optional"),
+             ("check_measurement", "Project", "src/domain/cloud/measurement.ts", "Compute compatible models", "local decision"),
+             ("compare_steps", "Experiment", "src/domain/studio/pairs.ts", "Repeat at a second resolution", "diagnostic"),
+             ("verify_reserve", "Route limits", "src/domain/cloud/envelope.ts", "Combine active resource obligations", "per route")])
+
+
+def connected():
+    revise("A public example can be mistaken for proof that an organization is connected.",
+           "Pipes operator checks, account handoffs, grant lifecycle and delivery receipts at " + REV,
+           "Distinguish the workspace, shared references, private projections and operator checks.",
+           "Hold the rollout on differences. Exercise a changed grant, an unavailable projection and a rejected receipt.")
+    part("gateway", "MCP gateway", "Operations", "elsewhere",
+         "Delegate an authorized call through the installed application identity.",
+         "The grant covers the organization, operation and effect.", "Missing authority stops the call.",
+         "public/.well-known/admetos-app.json", "account", "Admetos")
+    part("agents", "Agent builder", "Design", "context",
+         "Plan edits and review proposals before applying them.", "The operator can compare the change.",
+         "A conflict leaves the source intact.", "src/domain/services/agent_builder.ts", "editor")
+    part("handoff", "Reviewed handoff", "Design", "context",
+         "Transfer a reviewed design for implementation.", "The recipient sees the reviewed revision.",
+         "Missing bindings must be resolved by the recipient.", "src/domain/services/handoff_export.ts", "editor")
+    part("controls", "Workflow controls", "Design", "context",
+         "Check workflow policy, limits and stops.", "The current policy is checked before dispatch.",
+         "A stop switch prevents the next action.", "src/domain/rails/gate.ts", "editor")
+    area("access", "src/lib/admetos/flow.ts", "", "Issuer, session and selected organization agree.",
+         "A revoked membership requires a new sign-in.", "account", "elsewhere", "Admetos Accounts")
+    area("workspace", "src/components/shell/workspace-menu.tsx", "account",
+         "The active organization and its settings are visible.", "Account selection is incomplete.", "settings", "direct")
+    area("governance", "src/domain/permissions/grants.ts", "account",
+         "Each grant has bounded authority and can be withdrawn.", "Expired or paused grants stop future work.", where="direct")
+    area("protocol", "src/lib/mcp/cloud-tools.ts", "account",
+         "A scoped request returns one authorized result.", "A role or a discovered tool alone conveys no authority.", "skills", "agent")
+    area("operator", "src/app/api/admin/release/route.ts", "settings governance",
+         "The release review reports configured, unavailable or withheld evidence.", "Missing evidence keeps the integration unverified.", where="specialist")
+    area("graph", "src/domain/cloud/topology.ts", "run",
+         "A selected version resolves to its scoped dependencies.", "Recent history can be incomplete.", "map", "direct")
+    area("monitoring", "src/domain/cloud/metrics.ts", "run",
+         "The trace and delivery history can be correlated.", "A local event is not a remote receipt.", "telemetry", "direct")
+    part("updates", "Live updates and notifications", "Operations", "direct",
+         "Surface the selected workspace activity using the operator preferences.",
+         "A quiet preference suppresses sound.", "Refresh on connection loss.", "src/components/shell/activity.tsx", "settings")
+    part("projection", "Private graph projection", "Operations", "specialist",
+         "Project scoped opaque links for optional Neo4j traversal.", "Only authorized topology is synchronized.",
+         "Use the authoritative workspace graph during an outage.", "src/lib/admetos/graph.ts", "map")
+    part("sharing", "Admetos work sharing", "Operations", "context",
+         "Grant and withdraw external references to project tasks.", "The shared reference is scoped to the current generation.",
+         "A withdrawn reference must no longer identify the task.", "src/domain/cloud/sharing.ts", "map projects")
+    part("delivery", "Admetos event delivery", "Operations", "automatic",
+         "Track published metadata through outbox and acknowledgment.", "A delivered event has a destination receipt.",
+         "The consumer is offline or the record remains pending.", "src/lib/admetos/outbox.ts", "telemetry")
+    part("audit", "Audit export", "Administration", "specialist",
+         "Verify a signed, filtered activity record with the pinned key.", "The reviewer can independently check the export.",
+         "An absent signing key cannot establish authenticity.", "src/lib/audit/signing.ts", "governance")
+    part("edge", "Dedicated fleet worker", "Execution", "agent",
+         "Claim read-only tasks through the assigned workspace identity.", "The receipt acknowledges the leased attempt.",
+         "Ambiguous receipts require reconciliation.", "workers/fleet/index.ts", "fleet skills")
+    board["nodes"]["skills"]["needs"] = ["gateway"]
+    fact("public_check", "scripts/check-deployment.mjs",
+         "Anonymous discovery and a matching registration do not establish a configured session provider or event delivery.",
+         challenged="impl_operator", test="Compare public contracts with the installation report.",
+         consequence="Keep preview and organization rollout evidence separate.")
+    board["nodes"]["operator"]["facts"].append("public_check")
+    journey("rollout", "Organization administrator", "A workspace asks to enable dispatch.",
+            "Confirm the identity boundary and operational evidence.", "account settings governance audit operator delivery",
+            "Organization selection, grant limits, operator report and delivery receipt.", "Keep new dispatch disabled on a mismatch.",
+            "Repeat the operator review on the intended deployment.", "Can this workspace safely enable service?",
+            "Accounts, grants, storage and delivery are verified.", "Record the owner decision for the exact deployment.",
+            "The public or authenticated evidence is incomplete.", "Retain the last known working configuration.",
+            [("account", "Organization choice and validated sign-in response", "selected workspace release review", "End the session and restart at Accounts.")])
+    journey("share", "Workspace owner", "A partner needs to inspect a task.",
+            "Check a shared task and withdraw the reference.", "projects sharing map delivery telemetry projection",
+            "Allowed metadata, destination acknowledgment and withdrawal state.", "Suspend publication on a scope difference.",
+            "Reconcile the original task and the latest generation.", "Does a current grant allow this relationship?",
+            "The target and source agree on the allowed reference.", "Use the scoped link.",
+            "The reference was withdrawn or delivery is incomplete.", "Return to the authoritative project.")
+    journey("dispatch", "Fleet lead", "An external agent needs one assignment.",
+            "Limit the agent context and honor a revoked grant.", "gateway skills governance fleet edge reconcile",
+            "The assignment, current lease and one receipt.", "Stop on a failed authorization.",
+            "Check the grant, original key and ledger before retrying.", "Can the caller claim the task?",
+            "The worker is authorized and the lease is current.", "Return the current packet only.",
+            "No lease is available or the grant expired.", "Back off or ask the operator to review access.",
+            [("gateway", "Installed application, exact tool and mandate when required", "claim response in the assigned project", "Return an authorization or capacity hold.")])
+    support("trust", "Administrator", "Admetos and Fabric1", "An operator checks a production rollout",
+            "Access and delivery are independently verified.", "A valid manifest coexists with an unconfigured service.",
+            "Review identity, deployment flags, storage, grants and event receipts separately.",
+            "A public sample cannot carry workspace authority.", "rollout share dispatch", "audit delivery operator sharing edge",
+            [("access_check", "Release", "scripts/check-deployment.mjs", "Compare deployed capabilities", "operator check"),
+             ("check_grant", "Settings", "src/domain/permissions/grants.ts", "Recheck the current membership", "workspace scoped"),
+             ("share_reference", "Graph", "src/domain/cloud/sharing.ts", "Publish or withdraw a task reference", "opt in"),
+             ("sign_history", "Audit", "src/lib/audit/signing.ts", "Sign redacted activity", "key required")])
+
+
+def product(name, rec, *, baseline=False):
+    """Create a comparison view, marked retrospective for the older record."""
+    c = rec["current"]
+    reg = first_inventory if baseline else research
+    version = BASE if baseline else REV
+    view = {k: copy.deepcopy(v) for k, v in c["nodes"].items()}
+    for item in view.values():
+        item.setdefault("area", "Original scope")
+        item.setdefault("horizon", "Next" if item["basis"] == "proposed" else "Now")
+        item.setdefault("requirement", item["job"])
+    brand = dict(future="People and agents can carry a verified component between systems.",
+                 stakes=c["risk"], tension="Common execution and local control have to coexist.",
+                 choice="Make each transfer and decision visible.", responsibility="The workspace owner controls live authority.",
+                 family_behavior="Use the same organization, role and source identity across Admetos.",
+                 betrayal="A simulation grants permission for an external effect.", outcome=c["question"])
+    concepts = dict(
+        direct=dict(mechanism="A person edits one workflow and inspects its run.",
+                    moment="The run stops at its first human gate.", sacrifice="Cross-team handoffs are manual.",
+                    kill="The same component has to be rebuilt in another project."),
+        composed=dict(mechanism="Pin components with explicit data and wait edges, then evaluate the assembly.",
+                      moment="A reviewed result travels across a boundary.", sacrifice="The team must define owners and limits.",
+                      kill="Ownership or result sharing is lost after composition."),
+        evidence=dict(mechanism="Test a model first and create work only for unresolved evidence.",
+                      moment="The next request depends on the observed result.", sacrifice="Trustworthy observations require preparation.",
+                      kill="The system cannot explain when it needs to stop."))
+    d = dict(schema="product.discovery.v1", brand=brand, sources={}, outcomes={},
+             tradeoffs={k: dict(gain=o["moment"], learn=o["kill"]) for k, o in concepts.items()})
+    m = dict(id="fabric1", record=name, revision=version, promise=c["question"],
+             audience="System designers, people on review duty, operators and delegated agents.",
+             workaround=c["control"], insight="A receipt and an independently verified outcome answer different questions.",
+             outcome="Reproduce a result and determine exactly what can pass to the next component.",
+             boundary="No authority transfers through an exported plan, simulation or worker role.",
+             distribution="Signed Admetos workspace, delegated MCP clients and a separate public sample.",
+             scale="Start with one component. Measure queues before adding parallelism.",
+             harm=c["risk"], concepts=concepts, direction="composed",
+             rationale="Pinned versions let a reviewer reconstruct both normal execution and interrupted work.",
+             experiment="Compare a single workflow with a two-level system and reject one review on each.",
+             map=view, journeys={k: row["steps"] for k, row in c["flows"].items()}, evidence={}, discovery=d)
+    for k, f in reg["facts"].items():
+        reference = f["reference"]
+        rows = [i for i, node in view.items() if k in node["facts"]]
+        src = dict(source=reference, revision=f["revision"], finding=f["finding"],
+                   stage={"customer": "intent", "observation": "isolated",
+                          "simulation": "isolated"}.get(f["kind"], "source"), supports=rows)
+        if k in c["deferred"]:
+            src["defer"] = c["deferred"][k]
+        d["sources"][k] = src
+    for k, f in c["flows"].items():
+        steps = f["steps"]
+        placement = {i: view[i]["placement"] for i in steps}
+        outcome = dict(role=f["role"], gain=f["goal"], journey=k, subject=view[steps[-1]]["job"],
+                       test=f["proof"], falsifier=f["interruption"], stop=f["stop"], resume=f["resume"],
+                       method="interaction", placement=placement)
+        if "elsewhere" in placement.values():
+            outcome["decision"] = {"owner": f["role"], "reason": f["transfers"][0]["carry"],
+                                   "reopen": f["transfers"][0]["fallback"]}
+        d["outcomes"][k] = outcome
+    for k, v in view.items():
+        if v["basis"] == "proposed" or baseline:
+            continue
+        # Presence in source is distinct from verification and deployment.
+        if "impl_" + k not in reg["facts"]:
+            continue
+        m["evidence"][k] = dict(spec=pro.fingerprint(m, k), commit=version)
+    pro.validate(m)
+    return m
+
+
+def records():
+    previous = product("Retrospective index of the third map. No verification claimed.", first_book, baseline=True)
+    # A comparison-only view adds the three Product Pro fields absent from
+    # revision 3. The original document and its history remain in Git.
+    annotated = copy.deepcopy(first_book)
+    annotated["current"]["nodes"] = previous["map"]
+    platform()
+    models()
+    connected()
+    check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
+    now = product("Engineering review for " + DATE, book)
+    verify_features(now)
+    audit = bp.audit(book, research)
+    paired = bp.review(book, research, product=now)
+    release_only = [{"code": "owner_decision_pending", "subject": "blueprint"}]
+    check(paired["issues"] == release_only, "Product and blueprint disagree " + rendered(paired))
+    check(audit["misses"] == [], "Uncovered obligations " + str(audit["misses"]))
+    changed = impact.read_diff(git("diff", "--no-renames", "--name-only", "-z", BASE, REV, "--"))
+    report = impact.inspect_range((annotated, first_inventory, previous), (book, research, now),
+                                  OWNER, changed)
+    check(all(v["issues"] == release_only for v in report["gates"].values()),
+          "Source review found a discrepancy")
+    return now, audit, report
+
+
+
+# Each rule covers an independently reviewable portion of the no-renames
+# diff. More than one rule may call for a regression check. These are review
+# assignments, never substitutes for direct citations or passed tests.
+CHECKS = {
+    "entry": ("first_run rollout", "login, membership, organization changes and empty state",
+              r"((^|/)(auth|onboarding|swr|admin|security|accounts|access|workspace|installation|marketing)|\(marketing\)|/admetos/(cookies|config|flow|legacy|core|person|oidc|store|server)|/workspaces/|connected-accounts|admetos-members|check-deployment|/admetos\.test)"),
+    "client": ("delegate dispatch govern", "tool discovery, permissions, limited context and grant withdrawal",
+               r"(/(protocol|mcp|skills|connections)(/|-|\.)|agent-token|agent-grants|agent-kit|well-known/|/permissions/|/integrations/|^integrations/|agent-policy|person-grader|/tokens/|admetos-app)"),
+    "editor": ("first_run compose govern", "edit, validate, save, undo, share and approve",
+               r"(/(editor|dashboard|decisions|memory|validation|systemgraph|agent_builder|simulation|systems)([./-]|$)|/services/(agent|sandbox|handoff|system_graph|bounded)|/ai/|/composition/|/workflow|/agent/|/agent-|/graph/|flow-wrap|/api/workflow|/paths\.|/agentRecords|/architecture\.)"),
+    "standing": ("load_review recover", "repeat work under triggers and stop authority",
+                 r"(/(loops|triggers|cron|hooks|schedules|trigger-grants)([/.-]|$)|loop-|/rails/)"),
+    "operations": ("recover observe respond share", "trace a receipt, retry a delivery, withdraw a link and recover",
+                   r"(/(cloud|observed|runs|observability|observations|monitor|shell|project-|notify|live|traces|admetos[/\.])|directory|sharing|audit|service-health|trace|metrics|monitoring|/api/search|/map/|/product/map|/admetos|/lib/api/|/request-issue|/feedback|/product-map|/(api-failures|verify-audit)|delivery)"),
+    "dispatch": ("dispatch load_review handoffs", "reserve capacity, contend on claims, recover receipts and release boundaries",
+                 r"(^convex/|workers/fleet|/lib/(convex|repositories)|/projects/|/agents/|capacity|fleet-|/dispatch|/work-|project|cloud-(load|convex|hierarchy|envelope)|/convex-world|/limits|hierarchy|/answer|/combine|/system-levels|/composition|/envelope|/agency)"),
+    "change": ("routing_review interchange", "verify routes, approvals, score and fresh cases on a reviewed change",
+               r"((rule|replay|route|routing|vote|score|voting|benchmark|evaluat|test-access|threshold|answer|exchange|procedur|/tests|/testing|/handoff|poggle|/system-files|schedule-replay|system-limits|/shadow|/priorit|/learning|/import|/paired-study))"),
+    "model": ("modeling design_trade", "reproduce alternative designs, state interlocks and resource limits",
+              r"(^kernels/|studio|state(s|-)|dynamics|regenerative|standby|architectur|scenario|reliability|reserve-|resolution|obligation|simulation|nested-|failure-|/model|/route-limits|/diagnostic|design-validation|system-hierarchy)"),
+    "evidence": ("measure tracking", "replay studies and inspect withheld or rejected evidence",
+                 r"(measurement|observation|experiment|study|calibration|evidence|/decision|verify-decisions|mlflow|/review-origin|/trial|/paired-|/commission|/fit-a-model|/verify-a-design)"),
+    "settings": ("govern rollout", "preferences, account policy, usage and administrative readiness",
+                 r"(/settings|/billing|/usage|rbac|/operator|/configuration|/cutover|/local_development|/audit|install|\.env\.example|app/api/admin|diagnostic|/feedback|/person-|/swr|/admin/|/governance|trust)"),
+    "delivery": ("first_run dispatch rollout", "isolated sample, client packaging, shell, build data and publication",
+                 r"(^\.|^README|^package|^next\.config|^jiggicons|^lint/|^public/|/interface-paths|/preview|/sample-workspace|/guest-cloud|/sync-jiggicons|/export-preview|/fabric\.css|/globals\.css|/systems\.css|/layout\.|/components/(AppShell|Providers|ui/)|/sounds\.|/framework|/agent-|/README|/docs/)")
+}
+
+
+def change_index(companion):
+    import re
+    delta = git("diff", "--no-renames", "--name-status", "-z", BASE, REV, "--").decode().split("\0")[:-1]
+    status = dict(zip(delta[1::2], delta[::2], strict=True))
+    check(len(status) == companion["files"], "Incomplete range")
+    direct = companion["by_file"]
+    unclassified = []
+    entries = {}
+    for path, kind in sorted(status.items()):
+        tags = [k for k, (_, _, regex) in CHECKS.items() if re.search(regex, path)]
+        if not tags and path not in direct:
+            unclassified.append(path)
+        entries[path] = [kind, *tags]
+    check(not unclassified, "Needs an explicit reviewer path " + repr(unclassified))
+    controls = {}
+    for k, (flows, job, _) in CHECKS.items():
+        check(set(flows.split()) <= set(board["flows"]), "Unknown journey in " + k)
+        controls[k] = {"review": job, "journeys": flows.split(),
+                       "files": sum(k in v[1:] for v in entries.values())}
+    return {"base": BASE, "head": REV, "repository": OWNER, "status": companion["status"],
+            "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
+            "files": len(entries), "direct": len(direct), "supplemental": len(companion["unassigned"]),
+            "withoutOutcome": companion["without_outcome"], "retest": companion["retest"],
+            "controls": controls, "directCitations": {k: v["links"] for k, v in direct.items()},
+            "columns": ["git status", "review groups"], "paths": entries}
+
+
+# Explicit release checks, bound to one source identity. These are focused
+# checks of a user action or boundary, not production service guarantees.
+TESTS = {
+    "workflows": "preview-workflow pipe-semantics",
+    "templates": "template-comparison-detail template-usecase-navigation",
+    "systems": "cloud-projects cloud-routes",
+    "routing": "routing route-votes", "rules": "field-rule threshold-study",
+    "exchange": "system-exchange", "procedures": "procedures",
+    "builder": "agent-builder cloud-projects", "studio": "system-studio",
+    "states": "system-studio-states", "scenarios": "system-studio-hybrid",
+    "reliability": "system-studio-reliability", "architecture": "system-studio-architecture",
+    "decisions": "system-studio-decision", "measurement-projects": "measurement-project observation-worker cloud-load cloud-mcp",
+    "calibration": "system-studio-calibration", "experiments": "system-studio-study system-studio-pairs",
+    "models": "systemgraph-version systemgraph-ports", "memory": "memory recall",
+    "projects": "cloud-projects cloud-convex", "composition": "cloud-hierarchy",
+    "fleet": "cloud-dispatch fleet-worker fleet-capacity", "runs": "run-engine run-version",
+    "reviews": "run-corrections cloud-projects", "loops": "loops",
+    "limits": "cloud-envelope", "simulations": "simulation cloud-projects",
+    "answers": "answer-benchmark route-votes", "replay": "observed",
+    "priorities": "schedule-replay", "outcomes": "cloud-projects answer-benchmark",
+    "graph": "project-directory cloud-mcp", "study-history": "system-studio-service",
+    "study-review": "study-review", "monitoring": "monitoring observability-trace",
+    "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit",
+    "access": "connected-accounts admetos-members workspace-identity",
+    "governance": "agent-grants audit-evidence governance-rules",
+    "workspace": "workspace-identity governance-auth-settings",
+    "operator": "installation-review release-review"
+}
+
+
+def capture_evidence(results, stage, public, contracts):
+    """Summarize local output without storing private paths, stdout, URLs or tokens."""
+    import re
+    from collections import Counter
+    doc = json.loads(results.read_text())
+    check(doc["success"] and doc["numFailedTests"] == doc["numPendingTests"] == 0, "Incomplete connected run")
+    checks = {}
+    for suite in doc["testResults"]:
+        path = pathlib.Path(suite["name"]).relative_to(ROOT).as_posix()
+        cases = suite["assertionResults"]
+        check(suite["status"] == "passed" and cases and all(r["status"] == "passed" for r in cases),
+              "Unverified tests in " + path)
+        check(path not in checks, "Repeated test source")
+        checks[path] = len(cases)
+    expected = [f for f in TRACKED if re.fullmatch(r"tests/unit/.+\.test\.tsx?", f)]
+    check(sorted(checks) == sorted(expected) and sum(checks.values()) == doc["numPassedTests"] == doc["numTotalTests"],
+          "The report does not contain exactly one result for every unit suite.")
+    def browser(log):
+        body = log.read_text()
+        files = Counter(re.findall(r"✓\s+\d+\s+(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):\d+:", body))
+        check(files and set(files) <= TRACKED and re.search(rf"\b{sum(files.values())} passed \([^\n]+\)\s*$", body)
+              and not re.search(r"\d+ (failed|skipped|interrupted|flaky|did not run)", body),
+              "Incomplete browser run")
+        return dict(sorted(files.items()))
+    previews = browser(stage)
+    check(previews == browser(public), "Staged and public tests differ")
+    probes = json.loads(contracts.read_text())
+    check(probes["target"] == "public" and not probes["ok"], "Review the new deployment before changing this record")
+    status = {probe["key"]: probe["status"] for probe in probes["rows"]}
+    check(status == {"issuer": "matched", "registration": "matched", "auth": "different", "events": "different",
+                     "tools": "different"}, "Reassess launch state")
+    return {"source": REV, "date": DATE, "organizationAuthorized": False,
+            "scope": "Internal engineering record. Counts describe the tested release. No end-user records or raw logs.",
+            "connected": {"scope": "Local tests including isolated Convex, load cases and repository contracts. No production traffic.",
+                          "passed": sum(checks.values()), "files": dict(sorted(checks.items()))},
+            "browsers": {"scope": "Chromium on the staged and public sample with tab-local state.",
+                         "targets": ["staged", "public"], "passedPerTarget": sum(previews.values()), "files": previews},
+            "contracts": {"scope": "Anonymous HTTP contract comparison on the organization host.", "public": status}}
+
+
+def reviewed_files(area):
+    return ["tests/unit/" + key + ".test.ts" for key in TESTS[area].split()]
+
+
+def verify_features(model):
+    files = observed["connected"]["files"]
+    check(observed["source"] == REV and observed["date"] == DATE and not observed["organizationAuthorized"],
+          "Verification belongs to a different release")
+    for area, node in LINKS.items():
+        paths = reviewed_files(area)
+        check(paths and all(f in files and files[f] > 0 for f in paths), "No focused checks for " + area)
+        total = sum(files[f] for f in paths)
+        model["evidence"][node]["verified"] = dict(
+            report="review/verification.json", commit=REV,
+            observation=f"{total} passing checks in {', '.join(paths)}. Limited to local tests, including shared cases.")
+    pro.validate(model)
+
+
+def publication():
+    return {"source": REV, "review": DATE, "preview": "339c11331862db22d9d93f25ac1274617ee39326",
+            "docs": "81c2d89e0c0eb553cc62aaaf79c01ce0a3909186",
+            "public": "https://docs.admetos.si/pipes/lab",
+            "publicScope": "Isolated browser example. Changes remain in the current tab.",
+            "organization": {"status": "hold", "decision": "Owner decision pending",
+                             "matched": ["Accounts discovery", "client registration"],
+                             "different": ["sign-in mode", "event contract", "tool inventory"],
+                             "unverified": ["production workspace", "live event delivery", "Cloudflare deployment", "ongoing Neo4j projection"],
+                             "recheck": "npm run -s check:deployment -- --public"},
+            "blueprint": {"review": "Product Pro", "revision": 1+len(book["history"]),
+                          "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
+                          "nodes": len(board["nodes"]), "journeys": len(board["flows"]),
+                          "operations": len(research["operations"]), "facts": len(research["facts"])},
+            "areas": len(LINKS), "tools": INDEX["tools"], "skills": INDEX["skills"]}
+
+
+def trace():
+    check(TESTS.keys() == AREAS.keys(), "Every area needs a review assignment")
+    rows = []
+    for key, feature in AREAS.items():
+        k = LINKS[key]
+        node = board["nodes"][k]
+        tests = reviewed_files(key)
+        owners = [name for name, path in board["flows"].items() if k in path["steps"]]
+        check(owners, "No owning flow for " + key)
+        rows.append({**feature, "component": k, "owner": node["owner"], "journeys": owners,
+                     "acceptance": node["acceptance"], "stop": node["failure"],
+                     "implementation": research["facts"]["impl_" + k]["reference"],
+                     "checks": [repo_link(path) for path in tests],
+                     "checksPassed": sum(observed["connected"]["files"][path] for path in tests)})
+    return {**publication(), "catalog": rows}
+
+
+def outputs():
+    records = trace()
+    check(not changes["withoutOutcome"], "Unmapped changed files")
+    rendered_flows = "\n\n".join(bp.draw(book)) + "\n"
+    rendered_flows = rendered_flows.replace("# fabric1 · blueprint", "# Fabric1 · blueprint", 1)
+    rendered_flows = rendered_flows.replace("flowchart TD\n", 'flowchart TD\n  scope["Engineering review · Organization rollout pending"]\n  scope -.-> n0\n', 1)
+    controls = {"product": "Fabric1", "service": "pipes", **publication(),
+                "previous": {"source": BASE, **read("blueprint-audit")["blueprint"]},
+                "artifacts": {"blueprint": "blueprint.json", "research": "inventory.json",
+                              "product": "product.json", "current": "current.json",
+                              "changes": "review/change-scope.json", "mermaid": "journeys.md",
+                              "evidence": "review/verification.json",
+                              "decisions": "review/" + DATE + "/decisions.md", "guide": "ACTIVE.md"}}
+    files = {"blueprint.json": book, "inventory.json": research, "product.json": candidate,
+             "blueprint-audit.json": audit, "current.json": records, "review/change-scope.json": changes,
+             "review/verification.json": observed}
+    payload = {name: rendered(document) for name, document in files.items()}
+    payload["journeys.md"] = rendered_flows
+    for name in ["guide", "decisions"]:
+        path = controls["artifacts"][name]
+        payload[path] = (OUT / path).read_text(encoding="utf8")
+    controls["digests"] = {p: hashlib.sha256(content.encode()).hexdigest() for p, content in payload.items()}
+    payload["review/" + DATE + "/release.json"] = rendered(controls)
+    return payload
+
+if __name__ == "__main__":
+    check("PRODUCT_PRO" in os.environ, "Set PRODUCT_PRO to a reviewed Product Pro checkout.")
+    tool = pathlib.Path(os.environ["PRODUCT_PRO"]).resolve()
+    check(git("rev-parse", "HEAD", root=tool).decode().strip().startswith("ff9daea449bf6222bc8fed14958ffe89ae942582"), "Expected Product Pro ff9daea")
+    sys.path.insert(0, str(tool))
+    import blueprint as bp
+    import blueprint_change as impact
+    import pro
+    TRACKED = set(git("ls-tree", "-r", "--name-only", REV).decode().splitlines())
+    first_book, first_inventory = read("blueprint"), read("inventory")
+    book = copy.deepcopy(first_book)
+    research = copy.deepcopy(first_inventory)
+    LINKS = {}
+    INDEX = catalog()
+    AREAS = {x["id"]: x for x in INDEX["capabilities"]}
+    args = sys.argv[1:]
+    if args[:2] == ["--write", "--capture"] and len(args) == 6:
+        check(git("rev-parse", "HEAD").decode().strip() == REV, "Capture at the pinned application revision")
+        observed = capture_evidence(*map(pathlib.Path, args[2:]))
+    else:
+        check(args in ([], ["--write"]), "Expected [--write [--capture VITEST_JSON STAGED_LOG PUBLIC_LOG CHECK_JSON]]")
+        observed = json.loads((OUT / "review/verification.json").read_text())
+    candidate, audit, report = records()
+    changes = change_index(report)
+    print(rendered(audit))
+    print("Areas", len(LINKS), "change set", changes["files"], "direct citations", changes["direct"],
+          "supplemental review", changes["supplemental"])
+
+    files = outputs()
+    for name, body in files.items():
+        path = OUT / name
+        if "--write" in sys.argv:
+            path.parent.mkdir(exist_ok=True, parents=True)
+            path.write_text(body, encoding="utf8")
+        else:
+            check(path.read_text(encoding="utf8") == body, "Record drift in " + name)
+    print("Projected areas and paths agree with the reviewed checkout.")

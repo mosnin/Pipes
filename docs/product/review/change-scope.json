@@ -1,0 +1,3264 @@
+{
+  "base": "88f079db8059844064a5842f092f9744f1389d0e",
+  "head": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+  "repository": "mosnin/Pipes",
+  "status": "hold",
+  "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
+  "files": 659,
+  "direct": 63,
+  "supplemental": 596,
+  "withoutOutcome": [],
+  "retest": [
+    "compose",
+    "delegate",
+    "design_trade",
+    "dispatch",
+    "first_run",
+    "govern",
+    "handoffs",
+    "interchange",
+    "load_review",
+    "measure",
+    "modeling",
+    "observe",
+    "recover",
+    "respond",
+    "rollout",
+    "routing_review",
+    "share",
+    "tracking"
+  ],
+  "controls": {
+    "entry": {
+      "review": "login, membership, organization changes and empty state",
+      "journeys": [
+        "first_run",
+        "rollout"
+      ],
+      "files": 47
+    },
+    "client": {
+      "review": "tool discovery, permissions, limited context and grant withdrawal",
+      "journeys": [
+        "delegate",
+        "dispatch",
+        "govern"
+      ],
+      "files": 58
+    },
+    "editor": {
+      "review": "edit, validate, save, undo, share and approve",
+      "journeys": [
+        "first_run",
+        "compose",
+        "govern"
+      ],
+      "files": 85
+    },
+    "standing": {
+      "review": "repeat work under triggers and stop authority",
+      "journeys": [
+        "load_review",
+        "recover"
+      ],
+      "files": 26
+    },
+    "operations": {
+      "review": "trace a receipt, retry a delivery, withdraw a link and recover",
+      "journeys": [
+        "recover",
+        "observe",
+        "respond",
+        "share"
+      ],
+      "files": 185
+    },
+    "dispatch": {
+      "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
+      "journeys": [
+        "dispatch",
+        "load_review",
+        "handoffs"
+      ],
+      "files": 81
+    },
+    "change": {
+      "review": "verify routes, approvals, score and fresh cases on a reviewed change",
+      "journeys": [
+        "routing_review",
+        "interchange"
+      ],
+      "files": 103
+    },
+    "model": {
+      "review": "reproduce alternative designs, state interlocks and resource limits",
+      "journeys": [
+        "modeling",
+        "design_trade"
+      ],
+      "files": 177
+    },
+    "evidence": {
+      "review": "replay studies and inspect withheld or rejected evidence",
+      "journeys": [
+        "measure",
+        "tracking"
+      ],
+      "files": 80
+    },
+    "settings": {
+      "review": "preferences, account policy, usage and administrative readiness",
+      "journeys": [
+        "govern",
+        "rollout"
+      ],
+      "files": 47
+    },
+    "delivery": {
+      "review": "isolated sample, client packaging, shell, build data and publication",
+      "journeys": [
+        "first_run",
+        "dispatch",
+        "rollout"
+      ],
+      "files": 63
+    }
+  },
+  "directCitations": {
+    "connectors/mlflow/README.md": [
+      "after/source/impl_experiment_export"
+    ],
+    "docs/product/review/measurement-projects.json": [
+      "after/source/model_limit"
+    ],
+    "kernels/resource/README.md": [
+      "after/source/impl_resource_proof"
+    ],
+    "public/.well-known/admetos-app.json": [
+      "after/source/impl_gateway"
+    ],
+    "scripts/check-deployment.mjs": [
+      "after/source/public_check",
+      "after/support/trust"
+    ],
+    "src/app/api/admin/release/route.ts": [
+      "after/source/impl_operator"
+    ],
+    "src/components/editor/EditorCanvas.tsx": [
+      "after/source/impl_editor"
+    ],
+    "src/components/shell/activity.tsx": [
+      "after/source/impl_updates"
+    ],
+    "src/components/shell/workspace-menu.tsx": [
+      "after/source/impl_settings"
+    ],
+    "src/domain/cloud/benchmark.ts": [
+      "after/source/impl_answers"
+    ],
+    "src/domain/cloud/capacity-calendar.ts": [
+      "after/support/delivery"
+    ],
+    "src/domain/cloud/capacity.ts": [
+      "after/source/impl_capacity"
+    ],
+    "src/domain/cloud/catalog.ts": [
+      "after/source/impl_system"
+    ],
+    "src/domain/cloud/envelope.ts": [
+      "after/source/impl_limits",
+      "after/support/assurance"
+    ],
+    "src/domain/cloud/evaluation.ts": [
+      "after/source/impl_evals"
+    ],
+    "src/domain/cloud/evidence.ts": [
+      "after/source/impl_outcomes"
+    ],
+    "src/domain/cloud/exchange.ts": [
+      "after/source/impl_exchange"
+    ],
+    "src/domain/cloud/hierarchy.ts": [
+      "after/source/impl_composition",
+      "after/support/delivery"
+    ],
+    "src/domain/cloud/learning.ts": [
+      "after/source/impl_priorities"
+    ],
+    "src/domain/cloud/measurement-plan.ts": [
+      "after/source/impl_measurement_projects"
+    ],
+    "src/domain/cloud/measurement.ts": [
+      "after/support/assurance"
+    ],
+    "src/domain/cloud/metrics.ts": [
+      "after/source/impl_telemetry"
+    ],
+    "src/domain/cloud/paths.ts": [
+      "after/source/impl_routing"
+    ],
+    "src/domain/cloud/procedures.ts": [
+      "after/source/impl_procedures"
+    ],
+    "src/domain/cloud/projects.ts": [
+      "after/source/impl_projects"
+    ],
+    "src/domain/cloud/rule.ts": [
+      "after/source/impl_rules"
+    ],
+    "src/domain/cloud/runtime.ts": [
+      "after/source/impl_approval",
+      "after/source/impl_merge",
+      "after/source/impl_reconcile"
+    ],
+    "src/domain/cloud/shadow.ts": [
+      "after/source/impl_forecast"
+    ],
+    "src/domain/cloud/sharing.ts": [
+      "after/source/impl_sharing",
+      "after/support/trust"
+    ],
+    "src/domain/cloud/study-review.ts": [
+      "after/source/impl_study_review"
+    ],
+    "src/domain/cloud/synthesis.ts": [
+      "after/source/impl_plan"
+    ],
+    "src/domain/cloud/testing.ts": [
+      "after/source/impl_tests",
+      "after/support/delivery"
+    ],
+    "src/domain/cloud/topology.ts": [
+      "after/source/impl_map"
+    ],
+    "src/domain/cloud/transaction.ts": [
+      "after/source/impl_fleet"
+    ],
+    "src/domain/cloud/vote-study.ts": [
+      "after/source/impl_votes"
+    ],
+    "src/domain/loops/service.ts": [
+      "after/source/impl_loops"
+    ],
+    "src/domain/memory/service.ts": [
+      "after/source/impl_memory"
+    ],
+    "src/domain/permissions/grants.ts": [
+      "after/source/impl_governance",
+      "after/support/trust"
+    ],
+    "src/domain/rails/gate.ts": [
+      "after/source/impl_controls"
+    ],
+    "src/domain/runs/service.ts": [
+      "after/source/impl_run"
+    ],
+    "src/domain/services/agent_builder.ts": [
+      "after/source/impl_agents"
+    ],
+    "src/domain/services/handoff_export.ts": [
+      "after/source/impl_handoff"
+    ],
+    "src/domain/services/system_graph.ts": [
+      "after/source/impl_models"
+    ],
+    "src/domain/studio/architecture/analysis.ts": [
+      "after/source/impl_architecture"
+    ],
+    "src/domain/studio/assemble.ts": [
+      "after/source/impl_studio"
+    ],
+    "src/domain/studio/calibration/profile.ts": [
+      "after/source/impl_calibration"
+    ],
+    "src/domain/studio/decision/policy.ts": [
+      "after/source/impl_decisions"
+    ],
+    "src/domain/studio/failure/network.ts": [
+      "after/source/impl_reliability"
+    ],
+    "src/domain/studio/pairs.ts": [
+      "after/support/assurance"
+    ],
+    "src/domain/studio/release.ts": [
+      "after/support/assurance"
+    ],
+    "src/domain/studio/scenario.ts": [
+      "after/source/impl_scenarios"
+    ],
+    "src/domain/studio/service.ts": [
+      "after/source/impl_study_history"
+    ],
+    "src/domain/studio/states.ts": [
+      "after/source/impl_states"
+    ],
+    "src/domain/studio/study.ts": [
+      "after/source/impl_experiments"
+    ],
+    "src/domain/triggers/authority.ts": [
+      "after/source/impl_schedules",
+      "after/support/delivery"
+    ],
+    "src/lib/admetos/flow.ts": [
+      "after/source/impl_account"
+    ],
+    "src/lib/admetos/graph.ts": [
+      "after/source/impl_projection"
+    ],
+    "src/lib/audit/signing.ts": [
+      "after/source/impl_audit",
+      "after/support/trust"
+    ],
+    "src/lib/mcp/cloud-tools.ts": [
+      "after/source/impl_skills"
+    ],
+    "tests/unit/cloud-load.test.ts": [
+      "after/source/lease_race"
+    ],
+    "tests/unit/measurement-project.test.ts": [
+      "after/source/nested_check"
+    ],
+    "workers/fleet/index.ts": [
+      "after/source/impl_edge"
+    ],
+    "workers/observations/index.ts": [
+      "after/source/impl_trial_reader",
+      "after/support/assurance"
+    ]
+  },
+  "columns": [
+    "git status",
+    "review groups"
+  ],
+  "paths": {
+    ".env.example": [
+      "M",
+      "settings",
+      "delivery"
+    ],
+    ".gitignore": [
+      "M",
+      "delivery"
+    ],
+    "README.md": [
+      "M",
+      "delivery"
+    ],
+    "connectors/mlflow/README.md": [
+      "A",
+      "evidence",
+      "delivery"
+    ],
+    "connectors/mlflow/import_evidence.py": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/requirements.txt": [
+      "A",
+      "evidence"
+    ],
+    "connectors/mlflow/test_import.py": [
+      "A",
+      "evidence"
+    ],
+    "convex/_generated/api.d.ts": [
+      "M",
+      "dispatch"
+    ],
+    "convex/admetos.ts": [
+      "M",
+      "operations",
+      "dispatch"
+    ],
+    "convex/admetosOutbox.ts": [
+      "M",
+      "operations",
+      "dispatch"
+    ],
+    "convex/agentRecords.ts": [
+      "A",
+      "editor",
+      "dispatch"
+    ],
+    "convex/app.ts": [
+      "M",
+      "dispatch"
+    ],
+    "convex/documents.ts": [
+      "M",
+      "dispatch"
+    ],
+    "convex/lib.ts": [
+      "M",
+      "dispatch"
+    ],
+    "convex/schema.ts": [
+      "M",
+      "dispatch"
+    ],
+    "convex/transfer.ts": [
+      "A",
+      "dispatch"
+    ],
+    "convex/tsconfig.json": [
+      "M",
+      "dispatch"
+    ],
+    "docs/admetos.md": [
+      "M",
+      "operations"
+    ],
+    "docs/local_development.md": [
+      "M",
+      "settings"
+    ],
+    "docs/loops.md": [
+      "M",
+      "standing"
+    ],
+    "docs/mcp.md": [
+      "M",
+      "client"
+    ],
+    "docs/product/README.md": [
+      "A",
+      "delivery"
+    ],
+    "docs/product/architectures.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/audit.md": [
+      "A",
+      "operations",
+      "settings"
+    ],
+    "docs/product/calibration.md": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/capacity.md": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/cutover.md": [
+      "A",
+      "settings"
+    ],
+    "docs/product/decisions.md": [
+      "A",
+      "editor",
+      "evidence"
+    ],
+    "docs/product/design-validation.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/directory.md": [
+      "A",
+      "operations"
+    ],
+    "docs/product/dispatch.md": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/evidence.md": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/field-rules.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/measurement-projects.md": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "docs/product/monitoring.md": [
+      "A",
+      "operations"
+    ],
+    "docs/product/nested-execution.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/procedures.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/reliability.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/agent-result.json": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "docs/product/review/agent-workflows.json": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "docs/product/review/architectures.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/calibration.json": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/review/capacity-calendar.json": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/review/capacity-result.json": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/review/capacity.json": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/review/decisions.json": [
+      "A",
+      "editor",
+      "evidence"
+    ],
+    "docs/product/review/diagnostic.json": [
+      "A",
+      "model",
+      "settings"
+    ],
+    "docs/product/review/dynamics.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/failure-sets.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/framework.json": [
+      "A",
+      "delivery"
+    ],
+    "docs/product/review/hierarchy.json": [
+      "A",
+      "dispatch"
+    ],
+    "docs/product/review/measurement-projects.json": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "docs/product/review/obligations.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/observation-worker.json": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/review/regenerative.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/reserve-1.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/reserve-2.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/reserve-result-1.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/reserve-result-2.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/resolution.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/scenarios.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/simulation-times.json": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "docs/product/review/standby.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/state-machines.json": [
+      "A",
+      "model"
+    ],
+    "docs/product/review/thresholds.json": [
+      "A",
+      "change"
+    ],
+    "docs/product/review/vote-study.json": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "docs/product/route-limits.md": [
+      "A",
+      "change",
+      "model"
+    ],
+    "docs/product/routing.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/scenarios.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/schedule-replay.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/state-machines.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/studio.md": [
+      "A",
+      "model"
+    ],
+    "docs/product/study-history.md": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/study-review.md": [
+      "A",
+      "evidence"
+    ],
+    "docs/product/system-files.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/test-access.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/thresholds.md": [
+      "A",
+      "change"
+    ],
+    "docs/product/voting.md": [
+      "A",
+      "change"
+    ],
+    "docs/rbac.md": [
+      "M",
+      "settings"
+    ],
+    "docs/skills.md": [
+      "M",
+      "client"
+    ],
+    "integrations/fabric1/.claude-plugin/plugin.json": [
+      "A",
+      "client"
+    ],
+    "integrations/fabric1/.codex-plugin/plugin.json": [
+      "A",
+      "client"
+    ],
+    "integrations/fabric1/.mcp.json": [
+      "A",
+      "client"
+    ],
+    "integrations/fabric1/README.md": [
+      "A",
+      "client",
+      "delivery"
+    ],
+    "integrations/fabric1/client.mjs": [
+      "A",
+      "client"
+    ],
+    "jiggicons.icons.json": [
+      "M",
+      "delivery"
+    ],
+    "kernels/resource/PION-LICENSE": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/README.md": [
+      "A",
+      "model",
+      "delivery"
+    ],
+    "kernels/resource/artifact.mjs": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/check_native.py": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/pion.toml": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/proof/Capacity.lean": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/src/lib.pion": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/src/lib_test.pion": [
+      "A",
+      "model"
+    ],
+    "kernels/resource/verify.sh": [
+      "A",
+      "model"
+    ],
+    "lint/design-system-baseline.json": [
+      "M",
+      "delivery"
+    ],
+    "next.config.ts": [
+      "M",
+      "delivery"
+    ],
+    "package-lock.json": [
+      "M",
+      "delivery"
+    ],
+    "package.json": [
+      "M",
+      "delivery"
+    ],
+    "public/.well-known/admetos-app.json": [
+      "M",
+      "client",
+      "operations",
+      "delivery"
+    ],
+    "public/verify-audit.mjs": [
+      "A",
+      "operations",
+      "delivery"
+    ],
+    "scripts/benchmark-dynamics.mjs": [
+      "A",
+      "change",
+      "model"
+    ],
+    "scripts/check-deployment.mjs": [
+      "A",
+      "entry"
+    ],
+    "scripts/check-observation-worker.mjs": [
+      "A",
+      "evidence"
+    ],
+    "scripts/diagnose-regenerative.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/export-preview.mjs": [
+      "M",
+      "delivery"
+    ],
+    "scripts/interface-paths.mjs": [
+      "A",
+      "delivery"
+    ],
+    "scripts/replay-thresholds.mjs": [
+      "A",
+      "change"
+    ],
+    "scripts/replay-votes.mjs": [
+      "A",
+      "change"
+    ],
+    "scripts/study-capacity.mjs": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "scripts/sync-jiggicons.mjs": [
+      "M",
+      "delivery"
+    ],
+    "scripts/verify-architectures.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-calibration.mjs": [
+      "A",
+      "evidence"
+    ],
+    "scripts/verify-decisions.mjs": [
+      "A",
+      "evidence"
+    ],
+    "scripts/verify-dynamics.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-failure-sets.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-hierarchy.mjs": [
+      "A",
+      "dispatch"
+    ],
+    "scripts/verify-measurement-projects.mjs": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "scripts/verify-obligations.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-regenerative.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-resolution.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-scenarios.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-standby.mjs": [
+      "A",
+      "model"
+    ],
+    "scripts/verify-states.mjs": [
+      "A",
+      "model"
+    ],
+    "src/app/(app)/admin/release/page.tsx": [
+      "M",
+      "entry",
+      "settings"
+    ],
+    "src/app/(app)/agents/page.tsx": [
+      "A",
+      "dispatch"
+    ],
+    "src/app/(app)/evaluations/page.tsx": [
+      "A",
+      "change"
+    ],
+    "src/app/(app)/loops/[loopId]/page.tsx": [
+      "M",
+      "standing"
+    ],
+    "src/app/(app)/map/page.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/app/(app)/monitor/page.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/app/(app)/projects/[projectId]/page.tsx": [
+      "A",
+      "dispatch"
+    ],
+    "src/app/(app)/projects/page.tsx": [
+      "A",
+      "dispatch"
+    ],
+    "src/app/(app)/settings/agents/page.tsx": [
+      "M",
+      "dispatch",
+      "settings"
+    ],
+    "src/app/(app)/settings/audit/page.tsx": [
+      "M",
+      "operations",
+      "settings"
+    ],
+    "src/app/(app)/settings/billing/page.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/app/(app)/settings/operations/page.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/app/(app)/settings/preferences/page.tsx": [
+      "A",
+      "settings"
+    ],
+    "src/app/(app)/settings/tokens/page.tsx": [
+      "M",
+      "client",
+      "settings"
+    ],
+    "src/app/(app)/settings/trust/page.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/app/(app)/studio/page.tsx": [
+      "A",
+      "model"
+    ],
+    "src/app/(app)/systems/[systemId]/architecture/page.tsx": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "src/app/(app)/systems/[systemId]/page.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/app/(app)/systems/page.tsx": [
+      "A",
+      "editor"
+    ],
+    "src/app/(marketing)/forgot-password/page.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/app/(marketing)/login/page.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/app/(marketing)/reset-password/page.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/app/(marketing)/signup/page.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/app/api/admin/insights/route.ts": [
+      "M",
+      "entry",
+      "change",
+      "settings"
+    ],
+    "src/app/api/admin/issues/route.ts": [
+      "M",
+      "entry",
+      "change",
+      "settings"
+    ],
+    "src/app/api/admin/release/route.ts": [
+      "M",
+      "entry",
+      "change",
+      "settings"
+    ],
+    "src/app/api/admin/support/route.ts": [
+      "M",
+      "entry",
+      "change",
+      "settings"
+    ],
+    "src/app/api/agent/collaboration/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/agent/policy/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/agent/presets/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/agent/review-comments/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/auth/admetos/callback/route.ts": [
+      "M",
+      "entry",
+      "operations",
+      "change"
+    ],
+    "src/app/api/auth/admetos/login/route.ts": [
+      "M",
+      "entry",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/directory/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/graph/route.ts": [
+      "A",
+      "editor",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/health/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/live/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/metrics/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/related/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cloud/route.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/app/api/cron/schedules/route.ts": [
+      "M",
+      "standing",
+      "change"
+    ],
+    "src/app/api/feedback/route.ts": [
+      "M",
+      "operations",
+      "change",
+      "settings"
+    ],
+    "src/app/api/hooks/[systemId]/route.ts": [
+      "M",
+      "standing",
+      "change"
+    ],
+    "src/app/api/loops/[loopId]/route.ts": [
+      "M",
+      "standing",
+      "change"
+    ],
+    "src/app/api/loops/route.ts": [
+      "A",
+      "standing",
+      "change"
+    ],
+    "src/app/api/mcp/route.ts": [
+      "M",
+      "client",
+      "change"
+    ],
+    "src/app/api/observations/route.ts": [
+      "M",
+      "operations",
+      "change",
+      "evidence"
+    ],
+    "src/app/api/protocol/systems/[systemId]/validation/route.ts": [
+      "M",
+      "client",
+      "editor",
+      "change"
+    ],
+    "src/app/api/runs/[runId]/decide/route.ts": [
+      "M",
+      "operations",
+      "change"
+    ],
+    "src/app/api/search/route.ts": [
+      "M",
+      "operations",
+      "change"
+    ],
+    "src/app/api/settings/audit/evidence/route.ts": [
+      "A",
+      "operations",
+      "change",
+      "evidence",
+      "settings"
+    ],
+    "src/app/api/settings/audit/route.ts": [
+      "M",
+      "operations",
+      "change",
+      "settings"
+    ],
+    "src/app/api/settings/tokens/[tokenId]/route.ts": [
+      "A",
+      "client",
+      "change",
+      "settings"
+    ],
+    "src/app/api/settings/tokens/route.ts": [
+      "M",
+      "client",
+      "change",
+      "settings"
+    ],
+    "src/app/api/skills/route.ts": [
+      "A",
+      "client",
+      "change"
+    ],
+    "src/app/api/studio/route.ts": [
+      "A",
+      "change",
+      "model"
+    ],
+    "src/app/api/systems/[systemId]/graph/route.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/app/api/systems/[systemId]/triggers/route.ts": [
+      "M",
+      "editor",
+      "standing",
+      "change"
+    ],
+    "src/app/api/workspaces/route.ts": [
+      "A",
+      "entry",
+      "change"
+    ],
+    "src/app/fabric.css": [
+      "A",
+      "delivery"
+    ],
+    "src/app/globals.css": [
+      "M",
+      "delivery"
+    ],
+    "src/app/layout.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/app/preview/invoice-fixture.ts": [
+      "A",
+      "delivery"
+    ],
+    "src/app/preview/page.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/app/preview/replay-example.ts": [
+      "A",
+      "change",
+      "delivery"
+    ],
+    "src/app/preview/research.ts": [
+      "A",
+      "delivery"
+    ],
+    "src/app/preview/sample.css": [
+      "A",
+      "delivery"
+    ],
+    "src/app/preview/sample.ts": [
+      "A",
+      "delivery"
+    ],
+    "src/app/preview/space-controls.tsx": [
+      "A",
+      "delivery"
+    ],
+    "src/app/preview/vote-fixture.ts": [
+      "A",
+      "change",
+      "delivery"
+    ],
+    "src/app/preview/workflow-preview.tsx": [
+      "M",
+      "editor",
+      "delivery"
+    ],
+    "src/app/preview/workflow-tools.tsx": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "src/app/preview/workflow.ts": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "src/app/preview/workspace.tsx": [
+      "A",
+      "entry",
+      "delivery"
+    ],
+    "src/app/systems.css": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "src/components/AppShell.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/Providers.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/admin/installation-review.tsx": [
+      "A",
+      "entry",
+      "settings"
+    ],
+    "src/components/cloud/agent-records.tsx": [
+      "A",
+      "editor",
+      "operations",
+      "delivery"
+    ],
+    "src/components/cloud/agents.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/answer-report.tsx": [
+      "A",
+      "operations",
+      "dispatch",
+      "change"
+    ],
+    "src/components/cloud/answer-tests.tsx": [
+      "A",
+      "operations",
+      "dispatch",
+      "change"
+    ],
+    "src/components/cloud/architecture.tsx": [
+      "A",
+      "editor",
+      "operations",
+      "model"
+    ],
+    "src/components/cloud/capacity-chart.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/capacity.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/combine.css": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/combine.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/composer.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/data.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/design.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/directory.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/envelope.css": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/envelope.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/evaluations.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/field-rule.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/measurements.css": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/measurements.tsx": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/monitor.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/outcomes.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/plan-graph.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/product-map.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/projects.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/review-origin.tsx": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/route-editor.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/schedule-replay.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/service-health.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/shadow.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/system-exchange.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/system-levels.css": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/system-levels.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/cloud/systems.tsx": [
+      "A",
+      "editor",
+      "operations"
+    ],
+    "src/components/cloud/test-access.tsx": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/ui.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/work-map.tsx": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/connections/connect-agent-view.tsx": [
+      "M",
+      "client"
+    ],
+    "src/components/connections/request.ts": [
+      "M",
+      "client"
+    ],
+    "src/components/dashboard/DashboardClient.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/components/decisions/decision-ui.tsx": [
+      "M",
+      "editor",
+      "evidence"
+    ],
+    "src/components/decisions/decisions-view.tsx": [
+      "M",
+      "editor",
+      "evidence"
+    ],
+    "src/components/editor/AgentChatPanel.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/AgentStepPanel.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/EditorCanvas.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/EditorWorkspace.tsx": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/flow-wrap.ts": [
+      "A",
+      "editor"
+    ],
+    "src/components/editor/path-review.tsx": [
+      "A",
+      "editor"
+    ],
+    "src/components/editor/pipe_semantics.ts": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/routing.ts": [
+      "A",
+      "editor",
+      "change"
+    ],
+    "src/components/editor/structure_model.ts": [
+      "M",
+      "editor"
+    ],
+    "src/components/editor/workspace-view.tsx": [
+      "M",
+      "entry",
+      "editor"
+    ],
+    "src/components/loops/loop-view.tsx": [
+      "M",
+      "standing"
+    ],
+    "src/components/loops/version-fields.tsx": [
+      "A",
+      "standing"
+    ],
+    "src/components/onboarding/OnboardingClient.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/components/runs/ApprovalsClient.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/runs/RunDetailClient.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/runs/run-format.ts": [
+      "M",
+      "operations"
+    ],
+    "src/components/security/account-security.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/components/settings/AuditDownload.tsx": [
+      "A",
+      "settings"
+    ],
+    "src/components/settings/TokenReview.tsx": [
+      "A",
+      "settings"
+    ],
+    "src/components/settings/account-view.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/components/settings/assistant-policy.tsx": [
+      "A",
+      "settings"
+    ],
+    "src/components/settings/members-view.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/components/settings/preferences-view.tsx": [
+      "A",
+      "settings"
+    ],
+    "src/components/shell/activity.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/shell/app-shell.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/intro.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/nav-config.ts": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/nav-sidebar.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/preferences.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/shell/search-dialog.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/side-resizer.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/shell/topbar.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/shell/workspace-menu.tsx": [
+      "A",
+      "entry",
+      "operations"
+    ],
+    "src/components/studio/architecture-library.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/architecture-results.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/architecture.css": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/architecture.tsx": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/atlas.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/behavior.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/budget.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/build.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/calibration-chart.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/calibration-results.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/calibration.css": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/calibration.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/checks.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/conditions.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/context.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/controls.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/decision-charts.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/decision-dispatch.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/decision-setup.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/decisions.css": [
+      "A",
+      "editor",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/decisions.tsx": [
+      "A",
+      "editor",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/evidence.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/experiment.tsx": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/failure-editor.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/failure-panel.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/fault-graph.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/feedback.tsx": [
+      "A",
+      "operations",
+      "model",
+      "settings"
+    ],
+    "src/components/studio/inspector.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/library.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/matrix.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/mobile.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/pages.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/plot.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/reliability.css": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/reliability.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/scenario-chart.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/scenario-editor.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/scenarios.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/schematic.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/source.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/state-builder.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/state-chart.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/states.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/studio.css": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/studio.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/triggers/triggers-view.tsx": [
+      "M",
+      "standing"
+    ],
+    "src/components/ui/button.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/ui/dialog.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/ui/dropdown-menu.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/ui/icon.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/ui/input.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/ui/overlay-layer.ts": [
+      "A",
+      "delivery"
+    ],
+    "src/components/ui/page-header.tsx": [
+      "M",
+      "delivery"
+    ],
+    "src/components/usage/usage-view.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/domain/agent_builder/policy.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/agent_builder/presets.ts": [
+      "A",
+      "editor"
+    ],
+    "src/domain/auth/security.ts": [
+      "M",
+      "entry"
+    ],
+    "src/domain/cloud/activity.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/benchmark.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/benchmarks.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/branch.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/capacity-calendar.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/capacity.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/catalog.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/connected.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/directory.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/dispatch.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/envelope.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/evaluation.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/events.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/evidence.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/exchange.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/hierarchy.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/kinds.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/learning.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/majority.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/measurement-layout.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/measurement-plan.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/measurement.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/metrics.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/operate.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/overview.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/paths.ts": [
+      "A",
+      "editor",
+      "operations"
+    ],
+    "src/domain/cloud/plan.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/poggle.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/procedures.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/projects.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/records.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/rule.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/runtime.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/search.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/shadow.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/shared-text.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/sharing.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/study-review.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "src/domain/cloud/synthesis.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/testing.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/threshold-study.ts": [
+      "A",
+      "operations",
+      "change",
+      "evidence"
+    ],
+    "src/domain/cloud/topology.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/transaction.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/cloud/vote-study.ts": [
+      "A",
+      "operations",
+      "change",
+      "evidence"
+    ],
+    "src/domain/cloud/window.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/connections/service.ts": [
+      "M",
+      "client"
+    ],
+    "src/domain/dynamics/expr.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/dynamics/loops.ts": [
+      "M",
+      "standing",
+      "model"
+    ],
+    "src/domain/dynamics/modes.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/dynamics/simulate.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/loops/kinds.ts": [
+      "A",
+      "standing"
+    ],
+    "src/domain/loops/measure.ts": [
+      "A",
+      "standing"
+    ],
+    "src/domain/loops/service.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/loops/timers.ts": [
+      "A",
+      "standing"
+    ],
+    "src/domain/loops/types.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/memory/secret-patterns.ts": [
+      "A",
+      "editor"
+    ],
+    "src/domain/memory/service.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/observed/graph.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/permissions/grants.ts": [
+      "A",
+      "client"
+    ],
+    "src/domain/product/map.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/rails/effective.ts": [
+      "A",
+      "standing"
+    ],
+    "src/domain/rails/gate.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/rails/journal.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/request-issue.ts": [
+      "A",
+      "operations"
+    ],
+    "src/domain/runs/engine.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/runs/service.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/runs/types.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/services/agent_builder.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_collaboration.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_evaluation.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/domain/services/agent_operations.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_policy.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_review.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_runtime.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/agent_tools.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/bounded.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/handoff_export.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/domain/services/handoff_generation.ts": [
+      "M",
+      "editor",
+      "change"
+    ],
+    "src/domain/services/observability.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/services/sandbox_artifact.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/sandbox_session.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/services/system_graph.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/simulation/index.ts": [
+      "M",
+      "editor",
+      "model"
+    ],
+    "src/domain/simulation/paths.ts": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "src/domain/studio/agent.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/analysis.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/architecture/analysis.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/architecture/declarations.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/architecture/model.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/architecture/space.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/assemble.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/calibration/bench.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/calibration/observations.ts": [
+      "A",
+      "operations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/calibration/profile.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/calibration/table.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/capacity.generated.ts": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/capacity.ts": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/composition.ts": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/decision/bench.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/decision/policy.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/decision/record.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/decision/review.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/decision/simulate.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/editing.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/evaluate.ts": [
+      "A",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/evidence.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/examples/company.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/cooling.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/drive.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/helpers.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/index.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/inference.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/modes.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/pumping.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/regen.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/research.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/standby.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/water.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/exchange.ts": [
+      "A",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/failure/agent.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/failure/decisions.ts": [
+      "A",
+      "editor",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/failure/editor.ts": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "src/domain/studio/failure/network.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/failure/risk.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/format.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/impact.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/layout.ts": [
+      "A",
+      "model",
+      "delivery"
+    ],
+    "src/domain/studio/ledger.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/pairs.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/projection.ts": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/protocol.ts": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/domain/studio/release.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/resolution.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/routing.ts": [
+      "A",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/scenario.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/service.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/state-agent.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/state-export.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/states.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/study.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "src/domain/systemgraph/from-workflow.ts": [
+      "A",
+      "editor"
+    ],
+    "src/domain/triggers/authority.ts": [
+      "A",
+      "entry",
+      "standing"
+    ],
+    "src/domain/triggers/cron.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/triggers/delivery.ts": [
+      "A",
+      "standing",
+      "operations"
+    ],
+    "src/domain/triggers/service.ts": [
+      "M",
+      "standing"
+    ],
+    "src/domain/validation/feedback.ts": [
+      "A",
+      "editor",
+      "operations",
+      "settings"
+    ],
+    "src/domain/validation/index.ts": [
+      "M",
+      "editor"
+    ],
+    "src/lib/admetos/agent-token.ts": [
+      "M",
+      "client",
+      "editor",
+      "operations",
+      "delivery"
+    ],
+    "src/lib/admetos/bus.ts": [
+      "M",
+      "operations"
+    ],
+    "src/lib/admetos/config.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/cookies.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/core.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/events-contract.ts": [
+      "M",
+      "operations"
+    ],
+    "src/lib/admetos/events.ts": [
+      "M",
+      "operations"
+    ],
+    "src/lib/admetos/flow.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/graph.ts": [
+      "M",
+      "operations"
+    ],
+    "src/lib/admetos/legacy.ts": [
+      "A",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/oidc.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/person-access.ts": [
+      "A",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/lib/admetos/server.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admetos/store.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "src/lib/admin/access.ts": [
+      "M",
+      "entry",
+      "settings"
+    ],
+    "src/lib/admin/configuration.ts": [
+      "A",
+      "entry",
+      "settings"
+    ],
+    "src/lib/admin/installation.ts": [
+      "A",
+      "entry",
+      "settings"
+    ],
+    "src/lib/ai/agent_stream.ts": [
+      "M",
+      "editor"
+    ],
+    "src/lib/api/body.ts": [
+      "A",
+      "operations"
+    ],
+    "src/lib/api/errors.ts": [
+      "M",
+      "operations"
+    ],
+    "src/lib/api/workflow.ts": [
+      "M",
+      "editor",
+      "operations"
+    ],
+    "src/lib/audit/csv.ts": [
+      "A",
+      "operations",
+      "settings"
+    ],
+    "src/lib/audit/evidence.ts": [
+      "A",
+      "operations",
+      "evidence",
+      "settings"
+    ],
+    "src/lib/audit/signing.ts": [
+      "A",
+      "operations",
+      "settings"
+    ],
+    "src/lib/auth/index.ts": [
+      "M",
+      "entry"
+    ],
+    "src/lib/auth/workspace.ts": [
+      "A",
+      "entry"
+    ],
+    "src/lib/billing/index.ts": [
+      "M",
+      "settings"
+    ],
+    "src/lib/cloud/aura.ts": [
+      "A",
+      "operations"
+    ],
+    "src/lib/cloud/live.ts": [
+      "A",
+      "operations"
+    ],
+    "src/lib/cloud/local-changes.ts": [
+      "A",
+      "operations"
+    ],
+    "src/lib/cloud/monitoring.ts": [
+      "A",
+      "operations"
+    ],
+    "src/lib/composition/server.ts": [
+      "M",
+      "editor",
+      "dispatch"
+    ],
+    "src/lib/convex/authority.ts": [
+      "A",
+      "entry",
+      "dispatch"
+    ],
+    "src/lib/convex/project-access.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/lib/convex/project-mutation.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "src/lib/convex/store.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/convex/workOffers.ts": [
+      "A",
+      "dispatch"
+    ],
+    "src/lib/mcp/cloud-tools.ts": [
+      "A",
+      "client",
+      "operations"
+    ],
+    "src/lib/mcp/profiles.json": [
+      "A",
+      "client"
+    ],
+    "src/lib/mcp/studio-tools.ts": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/lib/mcp/tools.ts": [
+      "M",
+      "client"
+    ],
+    "src/lib/onboarding.tsx": [
+      "M",
+      "entry"
+    ],
+    "src/lib/protocol/auth.ts": [
+      "M",
+      "entry",
+      "client"
+    ],
+    "src/lib/protocol/errors.ts": [
+      "M",
+      "client"
+    ],
+    "src/lib/repositories/agent-records.ts": [
+      "A",
+      "editor",
+      "dispatch",
+      "delivery"
+    ],
+    "src/lib/repositories/contracts.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/repositories/convex.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/repositories/mock.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/skills/agent-kit.ts": [
+      "A",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "src/lib/skills/catalog.ts": [
+      "M",
+      "client"
+    ],
+    "src/lib/sounds.ts": [
+      "M",
+      "delivery"
+    ],
+    "src/lib/swr.ts": [
+      "M",
+      "entry",
+      "settings"
+    ],
+    "src/lib/workspace-request.ts": [
+      "A",
+      "entry"
+    ],
+    "src/skills/analyze-reliability/SKILL.md": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/skills/check-project-limits/SKILL.md": [
+      "A",
+      "client",
+      "dispatch"
+    ],
+    "src/skills/check-system-states/SKILL.md": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/skills/collect-measurements/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/commission-review/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/compose-a-system/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/design-a-workflow/SKILL.md": [
+      "M",
+      "client"
+    ],
+    "src/skills/evaluate-a-system/SKILL.md": [
+      "A",
+      "client",
+      "change"
+    ],
+    "src/skills/fit-a-model/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/model-a-system/SKILL.md": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/skills/nest-systems/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/operate-a-loop/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/plan-measurements/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/replay-a-schedule/SKILL.md": [
+      "A",
+      "client",
+      "change"
+    ],
+    "src/skills/review-experiment/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/search-architectures/SKILL.md": [
+      "A",
+      "client",
+      "model"
+    ],
+    "src/skills/simulate-events/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/test-system-answers/SKILL.md": [
+      "A",
+      "client",
+      "change"
+    ],
+    "src/skills/trace-a-project/SKILL.md": [
+      "A",
+      "client",
+      "operations",
+      "dispatch"
+    ],
+    "src/skills/transfer-a-system/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/verify-a-design/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/work-a-project/SKILL.md": [
+      "A",
+      "client",
+      "dispatch"
+    ],
+    "tests/e2e/agent-grants.spec.ts": [
+      "A",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "tests/e2e/architecture.spec.ts": [
+      "A",
+      "editor",
+      "model"
+    ],
+    "tests/e2e/audit-export.spec.ts": [
+      "A",
+      "operations",
+      "settings"
+    ],
+    "tests/e2e/calibration.spec.ts": [
+      "A",
+      "evidence"
+    ],
+    "tests/e2e/decisions.spec.ts": [
+      "A",
+      "editor",
+      "evidence"
+    ],
+    "tests/e2e/editor.spec.ts": [
+      "M",
+      "editor"
+    ],
+    "tests/e2e/field-rule.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/fleet-capacity.spec.ts": [
+      "A",
+      "dispatch"
+    ],
+    "tests/e2e/installation-review.spec.ts": [
+      "A",
+      "entry",
+      "settings"
+    ],
+    "tests/e2e/measurement-project.spec.ts": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "tests/e2e/monitoring.spec.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/e2e/paired-study.spec.ts": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "tests/e2e/preview-workflow.spec.ts": [
+      "A",
+      "delivery"
+    ],
+    "tests/e2e/procedure-exchange.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/product-map.spec.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/e2e/project-sharing.spec.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/e2e/reliability.spec.ts": [
+      "A",
+      "model"
+    ],
+    "tests/e2e/route-votes.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/routing.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/sample-workspace.spec.ts": [
+      "A",
+      "delivery"
+    ],
+    "tests/e2e/schedule-replay.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/studio-scenarios.spec.ts": [
+      "A",
+      "model"
+    ],
+    "tests/e2e/studio-states.spec.ts": [
+      "A",
+      "model"
+    ],
+    "tests/e2e/studio-workspace.spec.ts": [
+      "A",
+      "model"
+    ],
+    "tests/e2e/studio.spec.ts": [
+      "A",
+      "model"
+    ],
+    "tests/e2e/study-review.spec.ts": [
+      "A",
+      "evidence"
+    ],
+    "tests/e2e/system-exchange.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/system-hierarchy.spec.ts": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "tests/e2e/system-limits.spec.ts": [
+      "A",
+      "change"
+    ],
+    "tests/e2e/threshold-study.spec.ts": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "tests/mcp-surface/pipes.json": [
+      "M",
+      "client"
+    ],
+    "tests/support/convex-world.ts": [
+      "A",
+      "dispatch"
+    ],
+    "tests/unit/admetos-events.test.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/unit/admetos-mcp-manifest.test.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/unit/admetos-members.test.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "tests/unit/admetos-transfer.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/admetos.test.ts": [
+      "M",
+      "entry",
+      "operations"
+    ],
+    "tests/unit/admin-access.test.ts": [
+      "M",
+      "entry"
+    ],
+    "tests/unit/agent-grants.test.ts": [
+      "A",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/agent-kit.test.ts": [
+      "A",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/agent-operations.test.ts": [
+      "M",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/agent-policy.test.ts": [
+      "M",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/agent-storage.test.ts": [
+      "A",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/answer-benchmark.test.ts": [
+      "A",
+      "dispatch",
+      "change"
+    ],
+    "tests/unit/api-failures.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/audit-evidence.test.ts": [
+      "A",
+      "operations",
+      "evidence",
+      "settings"
+    ],
+    "tests/unit/cloud-convex.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/cloud-dispatch.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/cloud-envelope.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/cloud-hierarchy.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/cloud-load.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/cloud-mcp.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/cloud-projects.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/cloud-routes.test.ts": [
+      "A",
+      "operations",
+      "change"
+    ],
+    "tests/unit/connected-accounts.test.ts": [
+      "A",
+      "entry"
+    ],
+    "tests/unit/cron.test.ts": [
+      "M",
+      "standing"
+    ],
+    "tests/unit/dynamics/engine.test.ts": [
+      "M",
+      "model"
+    ],
+    "tests/unit/field-rule.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/fleet-capacity.test.ts": [
+      "A",
+      "dispatch"
+    ],
+    "tests/unit/fleet-worker.test.ts": [
+      "A",
+      "dispatch"
+    ],
+    "tests/unit/flow-wrap.test.ts": [
+      "A",
+      "editor"
+    ],
+    "tests/unit/guest-cloud.test.ts": [
+      "A",
+      "delivery"
+    ],
+    "tests/unit/installation-review.test.ts": [
+      "A",
+      "entry",
+      "settings"
+    ],
+    "tests/unit/loops.test.ts": [
+      "M",
+      "standing"
+    ],
+    "tests/unit/mcp-check.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/mcp-design-tools.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/measurement-project.test.ts": [
+      "A",
+      "dispatch",
+      "evidence"
+    ],
+    "tests/unit/monitoring.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/observability-store.test.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/unit/observation-worker.test.ts": [
+      "A",
+      "evidence"
+    ],
+    "tests/unit/paths.test.ts": [
+      "A",
+      "editor"
+    ],
+    "tests/unit/person-grader.test.ts": [
+      "M",
+      "client",
+      "settings"
+    ],
+    "tests/unit/preview-workflow.test.ts": [
+      "A",
+      "delivery"
+    ],
+    "tests/unit/procedures.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/product-map.test.ts": [
+      "A",
+      "operations"
+    ],
+    "tests/unit/project-directory.test.ts": [
+      "A",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/route-votes.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/routing.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/schedule-replay.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/study-review.test.ts": [
+      "A",
+      "evidence"
+    ],
+    "tests/unit/system-exchange.test.ts": [
+      "A",
+      "change"
+    ],
+    "tests/unit/system-studio-architecture.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-calibration.test.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "tests/unit/system-studio-decision.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-hybrid.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-pairs.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-reliability.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-service.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-states.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/system-studio-study.test.ts": [
+      "A",
+      "model",
+      "evidence"
+    ],
+    "tests/unit/system-studio.test.ts": [
+      "A",
+      "model"
+    ],
+    "tests/unit/systemgraph-version.test.ts": [
+      "M",
+      "editor"
+    ],
+    "tests/unit/threshold-study.test.ts": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "tests/unit/trigger-grants.test.ts": [
+      "A",
+      "standing"
+    ],
+    "tests/unit/workspace-identity.test.ts": [
+      "A",
+      "entry"
+    ],
+    "workers/fleet/README.md": [
+      "A",
+      "dispatch",
+      "delivery"
+    ],
+    "workers/fleet/index.ts": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/perform.ts": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/transport.ts": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/wrangler.jsonc": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/wrangler.observer.jsonc": [
+      "A",
+      "dispatch"
+    ],
+    "workers/observations/README.md": [
+      "A",
+      "operations",
+      "evidence",
+      "delivery"
+    ],
+    "workers/observations/index.ts": [
+      "A",
+      "operations",
+      "evidence"
+    ],
+    "workers/observations/wrangler.jsonc": [
+      "A",
+      "operations",
+      "evidence"
+    ]
+  }
+}

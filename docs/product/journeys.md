@@ -1,6 +1,6 @@
-# fabric1 · blueprint 3
+# Fabric1 · blueprint 6
 
-Can a team or a fleet take a procedure from draft to a measured result, recover from interruptions and reuse the exact work safely?
+How can people and agents model a system, test a change and reuse a reviewed result?
 
 ## Record and replay a reviewed run. · Workflow owner
 
@@ -8,18 +8,20 @@ Can a team or a fleet take a procedure from draft to a measured result, recover 
 
 ~~~mermaid
 flowchart TD
-  n0["Admetos Accounts · Sign in and choose a workspace"]
-  n1["Fabric1 · Workflows and templates"]
+  scope["Engineering review · Organization rollout pending"]
+  scope -.-> n0
+  n0["Admetos Accounts · Organization and identity"]
+  n1["Fabric1 · Templates and exchange"]
   n0 --> n1
   n2["Fabric1 · Workflow editor"]
   n1 --> n2
-  n3["Fabric1 · Memory, decisions, rails, loops and triggers"]
+  n3["Fabric1 · Workflow controls"]
   n2 --> n3
-  n4["Fabric1 · Run journal"]
+  n4["Fabric1 · Workflow runs"]
   n3 --> n4
-  n5["Fabric1 · Approval inbox"]
+  n5["Fabric1 · Approvals and recovery"]
   n4 --> n5
-  n6["Fabric1 · Replay and compare"]
+  n6["Fabric1 · Observed paths and replay"]
   n5 --> n6
   n6 --> q{"Did the reviewer approve?"}
   q -->|"Yes"| b0["Continue the selected branch"]
@@ -42,16 +44,16 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  n0["Fabric1 · Workflows and templates"]
+  n0["Fabric1 · Templates and exchange"]
   n1["Fabric1 · Agent builder"]
   n0 --> n1
   n2["Fabric1 · Workflow editor"]
   n1 --> n2
-  n3["Fabric1 · Reusable system"]
+  n3["Fabric1 · Reusable systems"]
   n2 --> n3
-  n4["Fabric1 · System planner"]
+  n4["Fabric1 · Agent design"]
   n3 --> n4
-  n5["Fabric1 · Evaluations"]
+  n5["Fabric1 · Scheduling simulations"]
   n4 --> n5
   n5 --> q{"Do all required tests have evidence?"}
   q -->|"Yes"| b0["Offer the candidate for review"]
@@ -73,15 +75,15 @@ flowchart TD
 ~~~mermaid
 flowchart TD
   n0["Admetos · MCP gateway"]
-  n1["Fabric1 · Agent procedures"]
+  n1["Fabric1 · Admetos MCP and skills"]
   n0 --> n1
-  n2["Fabric1 · System planner"]
+  n2["Fabric1 · Agent design"]
   n1 --> n2
-  n3["Fabric1 · Project dispatch"]
+  n3["Fabric1 · Fleet dispatch"]
   n2 --> n3
-  n4["Fabric1 · Run journal"]
+  n4["Fabric1 · Workflow runs"]
   n3 --> n4
-  n5["Fabric1 · Approval inbox"]
+  n5["Fabric1 · Approvals and recovery"]
   n4 --> n5
   n5 --> q{"Is this performer still authorized?"}
   q -->|"Yes"| b0["Complete the task once"]
@@ -104,14 +106,14 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  n0["Fabric1 · Models and simulations"]
-  n1["Fabric1 · Trace and delivery history"]
+  n0["Fabric1 · System models"]
+  n1["Fabric1 · Telemetry and traces"]
   n0 --> n1
   n2["Fabric1 · Graph of work"]
   n1 --> n2
-  n3["Fabric1 · Replay and compare"]
+  n3["Fabric1 · Observed paths and replay"]
   n2 --> n3
-  n4["Fabric1 · Evaluations"]
+  n4["Fabric1 · Scheduling simulations"]
   n3 --> n4
   n4 --> q{"Are the cohorts comparable?"}
   q -->|"Yes"| b0["Inspect the outcome change"]
@@ -132,8 +134,8 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  n0["Fabric1 · Workspace and personal settings"]
-  n1["Fabric1 · Memory, decisions, rails, loops and triggers"]
+  n0["Fabric1 · Workspace and plans"]
+  n1["Fabric1 · Workflow controls"]
   n0 --> n1
   n2["Fabric1 · Agent builder"]
   n1 --> n2
@@ -158,12 +160,12 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  n0["Fabric1 · Project dispatch"]
-  n1["Fabric1 · Recovery and evidence"]
+  n0["Fabric1 · Fleet dispatch"]
+  n1["Fabric1 · Reconcile interrupted work"]
   n0 --> n1
-  n2["Fabric1 · Trace and delivery history"]
+  n2["Fabric1 · Telemetry and traces"]
   n1 --> n2
-  n3["Fabric1 · Approval inbox"]
+  n3["Fabric1 · Approvals and recovery"]
   n2 --> n3
   n3 --> q{"Is there a receipt?"}
   q -->|"Yes"| b0["Record its reference and continue"]
@@ -184,14 +186,14 @@ flowchart TD
 
 ~~~mermaid
 flowchart TD
-  n0["Fabric1 · Activity and notification preferences"]
-  n1["Fabric1 · Trace and delivery history"]
+  n0["Fabric1 · Live updates and notifications"]
+  n1["Fabric1 · Telemetry and traces"]
   n0 --> n1
   n2["Fabric1 · Graph of work"]
   n1 --> n2
-  n3["Fabric1 · Optional graph projection"]
+  n3["Fabric1 · Private graph projection"]
   n2 --> n3
-  n4["Fabric1 · Run journal"]
+  n4["Fabric1 · Workflow runs"]
   n3 --> n4
   n4 --> q{"Is the displayed information current?"}
   q -->|"Yes"| b0["Inspect the run and respond"]
@@ -205,6 +207,358 @@ flowchart TD
 **Yes** · Source record and revision match → Inspect the run and respond
 
 **No** · A stale or absent projection → Refresh from the workspace
+
+## Reuse a published component and control which result crosses its boundary. · System designer
+
+**handoffs** · Two services depend on the same reviewed result.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Reusable systems"]
+  n1["Fabric1 · Nested execution"]
+  n0 --> n1
+  n2["Fabric1 · Decisions and routes"]
+  n1 --> n2
+  n3["Fabric1 · Route limits"]
+  n2 --> n3
+  n4["Fabric1 · Projects and tasks"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n5 --> q{"Can both instances finish inside the limit?"}
+  q -->|"Yes"| b0["Submit the composed version for review."]
+  q -->|"No"| b1["Keep the old release in use."]
+~~~
+
+**Interruption** · An exit is ambiguous or exceeds a cap. Do not substitute the most recent draft. Resolve the port or budget conflict and evaluate a new composition.
+
+**Proof** · Pinned versions, exact ports and per-instance costs.
+
+**Yes** · All active paths have compatible ports and budget. → Submit the composed version for review.
+
+**No** · An exit is ambiguous or exceeds a cap. → Keep the old release in use.
+
+## Choose between an agent, a majority and a typed rule. · Service lead
+
+**routing_review** · A classification agent disagrees with reviewed outcomes.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Reusable systems"]
+  n1["Fabric1 · Decisions and routes"]
+  n0 --> n1
+  n2["Fabric1 · Field rules"]
+  n1 --> n2
+  n3["Fabric1 · Answer tests"]
+  n2 --> n3
+  n4["Fabric1 · Bounded test access"]
+  n3 --> n4
+  n5["Fabric1 · Repeated decisions"]
+  n4 --> n5
+  n6["Fabric1 · Evaluate rule changes"]
+  n5 --> n6
+  n7["Fabric1 · Observed outcomes"]
+  n6 --> n7
+  n8["Fabric1 · Scheduling simulations"]
+  n7 --> n8
+  n8 --> q{"Does the change improve the service?"}
+  q -->|"Yes"| b0["Request a release decision."]
+  q -->|"No"| b1["Retain the control and isolate the affected cases."]
+~~~
+
+**Interruption** · A policy changed while testing or an important group regressed. Stop when a grant expires. Get a new test decision and use independent cases.
+
+**Proof** · Held-back score and a separate fresh-case result.
+
+**Yes** · Fresh gains cover regressions and added cost. → Request a release decision.
+
+**No** · A policy changed while testing or an important group regressed. → Retain the control and isolate the affected cases.
+
+## Check that a schedule fits role limits. · Fleet operator
+
+**load_review** · A team has a queue of repeated objectives.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Memory and decisions"]
+  n1["Fabric1 · Schedules and webhooks"]
+  n0 --> n1
+  n2["Fabric1 · Standing objectives"]
+  n1 --> n2
+  n3["Fabric1 · Projects and tasks"]
+  n2 --> n3
+  n4["Fabric1 · Fleet dispatch"]
+  n3 --> n4
+  n5["Fabric1 · Fleet sizing"]
+  n4 --> n5
+  n6["Fabric1 · Schedule replay"]
+  n5 --> n6
+  n7["Fabric1 · Observed outcomes"]
+  n6 --> n7
+  n7 --> q{"Can the team meet its deadline?"}
+  q -->|"Yes"| b0["Pilot a limited release and measure it."]
+  q -->|"No"| b1["Reduce concurrency or reschedule the work."]
+~~~
+
+**Interruption** · A burst lacks enough reviewers. Pause future dispatch. Check stale leases, reproduce the workloads and confirm the new timing evidence.
+
+**Proof** · A repeatable workload, pool settings, limitations and observed outcomes.
+
+**Yes** · The modeled pool fits the target and cost ceiling. → Pilot a limited release and measure it.
+
+**No** · A burst lacks enough reviewers. → Reduce concurrency or reschedule the work.
+
+## Rebuild a reviewed draft in the receiving workspace. · Procedure owner
+
+**interchange** · A procedure exists in another tool.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Checklists and approvals"]
+  n1["Fabric1 · System import and export"]
+  n0 --> n1
+  n2["Fabric1 · Reviewed handoff"]
+  n1 --> n2
+  n3["Fabric1 · Reusable systems"]
+  n2 --> n3
+  n4["Fabric1 · Scheduling simulations"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n5 --> q{"Did the translation preserve the intended controls?"}
+  q -->|"Yes"| b0["Publish only after evaluation."]
+  q -->|"No"| b1["Map it to a manual step or leave it outside the system."]
+~~~
+
+**Interruption** · A step has no supported equivalent. Never execute an imported claim of approval. Check references and re-evaluate in the receiving workspace.
+
+**Proof** · A validated plan, mapped bindings and human review.
+
+**Yes** · The task owner verifies all gates and inputs. → Publish only after evaluation.
+
+**No** · A step has no supported equivalent. → Map it to a manual step or leave it outside the system.
+
+## Follow a component through continuous and discrete changes. · System engineer
+
+**modeling** · A coupled process has unexplained transitions.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · State machines"]
+  n0 --> n1
+  n2["Fabric1 · System scenarios"]
+  n1 --> n2
+  n3["Fabric1 · Simulation studies"]
+  n2 --> n3
+  n4["Fabric1 · Experiment history"]
+  n3 --> n4
+  n5["Fabric1 · Independent experiment reviews"]
+  n4 --> n5
+  n5 --> q{"Can the proposed change be defended?"}
+  q -->|"Yes"| b0["Derive a candidate for review."]
+  q -->|"No"| b1["Retain the event and its counterexample."]
+~~~
+
+**Interruption** · The design fails a reserved condition. Keep the last validated design. Replay both steps, isolate the first divergence and commission review.
+
+**Proof** · Versions, units, traces, reserved cases and the original failed assertions.
+
+**Yes** · The reserved conditions and both step sizes agree. → Derive a candidate for review.
+
+**No** · The design fails a reserved condition. → Retain the event and its counterexample.
+
+## Choose an architecture and price shared obligations. · Architect
+
+**design_trade** · Several installations share a capacity limit.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System reliability"]
+  n0 --> n1
+  n2["Fabric1 · Architecture search"]
+  n1 --> n2
+  n3["Fabric1 · Simulation studies"]
+  n2 --> n3
+  n4["Fabric1 · Nested execution"]
+  n3 --> n4
+  n5["Fabric1 · Route limits"]
+  n4 --> n5
+  n6["Fabric1 · Resource proof"]
+  n5 --> n6
+  n6 --> q{"Does the proposal fit?"}
+  q -->|"Yes"| b0["Record a candidate and its operating assumptions."]
+  q -->|"No"| b1["Find the limiting route or rework the design."]
+~~~
+
+**Interruption** · One cause or coupled obligation exceeds its limit. Do not substitute an unvalidated design. Recheck the fixed selection against reserved demand.
+
+**Proof** · Named shared causes, selected design, reserve totals and risk assumptions.
+
+**Yes** · Reliability and resource checks both clear their declared limits. → Record a candidate and its operating assumptions.
+
+**No** · One cause or coupled obligation exceeds its limit. → Find the limiting route or rework the design.
+
+## Identify one action every remaining model can support. · Trial reviewer
+
+**measure** · Several explanations fit the same observations.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Model calibration"]
+  n0 --> n1
+  n2["Fabric1 · Measurement planning"]
+  n1 --> n2
+  n3["Fabric1 · Measurement projects"]
+  n2 --> n3
+  n4["Fabric1 · Fleet dispatch"]
+  n3 --> n4
+  n5["Workspace evidence owner · Private trial reader"]
+  n4 --> n5
+  n6["Fabric1 · Approvals and recovery"]
+  n5 --> n6
+  n7["Fabric1 · Result merge"]
+  n6 --> n7
+  n8["Fabric1 · Nested execution"]
+  n7 --> n8
+  n8 --> q{"Is the reading explained and verified?"}
+  q -->|"Yes"| b0["Return the note to the parent."]
+  q -->|"No"| b1["Stop without changing equipment."]
+~~~
+
+**Interruption** · No model explains a reading or a trial cannot be verified. Keep conflicting evidence in the ledger. Validate resets and units before considering a new project.
+
+**Proof** · Digest, conditions, original trial references and a separately reviewed note.
+
+**Yes** · An admissible action remains and a person accepts the original records. → Return the note to the parent.
+
+**No** · No model explains a reading or a trial cannot be verified. → Stop without changing equipment.
+
+**Workspace evidence owner** · Assigned request, project slot and conditions → project observation receipt. Report missing evidence or use a separately authorized manual record.
+
+## Transfer a chosen run without exporting the whole project. · Experiment owner
+
+**tracking** · An independent reviewer needs study measurements.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Simulation studies"]
+  n1["Fabric1 · Experiment history"]
+  n0 --> n1
+  n2["Tracking operator · MLflow study export"]
+  n1 --> n2
+  n3["Fabric1 · Independent experiment reviews"]
+  n2 --> n3
+  n3 --> q{"May this evidence leave the workspace?"}
+  q -->|"Yes"| b0["Use the selected local connector."]
+  q -->|"No"| b1["Keep the original record local."]
+~~~
+
+**Interruption** · The destination or data classification is unclear. Withhold unapproved fields. Check the source, destination and row counts before another import.
+
+**Proof** · One source version, reviewed numerical export and import receipt.
+
+**Yes** · An authorized recipient and permitted data are identified. → Use the selected local connector.
+
+**No** · The destination or data classification is unclear. → Keep the original record local.
+
+**Tracking operator** · Reviewed evidence file and local manifest → experiment comparison. Use the original study and review the recipient.
+
+## Confirm the identity boundary and operational evidence. · Organization administrator
+
+**rollout** · A workspace asks to enable dispatch.
+
+~~~mermaid
+flowchart TD
+  n0["Admetos Accounts · Organization and identity"]
+  n1["Fabric1 · Workspace and plans"]
+  n0 --> n1
+  n2["Fabric1 · Policies and audit"]
+  n1 --> n2
+  n3["Fabric1 · Audit export"]
+  n2 --> n3
+  n4["Fabric1 · Operator console"]
+  n3 --> n4
+  n5["Fabric1 · Admetos event delivery"]
+  n4 --> n5
+  n5 --> q{"Can this workspace safely enable service?"}
+  q -->|"Yes"| b0["Record the owner decision for the exact deployment."]
+  q -->|"No"| b1["Retain the last known working configuration."]
+~~~
+
+**Interruption** · The public or authenticated evidence is incomplete. Keep new dispatch disabled on a mismatch. Repeat the operator review on the intended deployment.
+
+**Proof** · Organization selection, grant limits, operator report and delivery receipt.
+
+**Yes** · Accounts, grants, storage and delivery are verified. → Record the owner decision for the exact deployment.
+
+**No** · The public or authenticated evidence is incomplete. → Retain the last known working configuration.
+
+**Admetos Accounts** · Organization choice and validated sign-in response → selected workspace release review. End the session and restart at Accounts.
+
+## Check a shared task and withdraw the reference. · Workspace owner
+
+**share** · A partner needs to inspect a task.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Projects and tasks"]
+  n1["Fabric1 · Admetos work sharing"]
+  n0 --> n1
+  n2["Fabric1 · Graph of work"]
+  n1 --> n2
+  n3["Fabric1 · Admetos event delivery"]
+  n2 --> n3
+  n4["Fabric1 · Telemetry and traces"]
+  n3 --> n4
+  n5["Fabric1 · Private graph projection"]
+  n4 --> n5
+  n5 --> q{"Does a current grant allow this relationship?"}
+  q -->|"Yes"| b0["Use the scoped link."]
+  q -->|"No"| b1["Return to the authoritative project."]
+~~~
+
+**Interruption** · The reference was withdrawn or delivery is incomplete. Suspend publication on a scope difference. Reconcile the original task and the latest generation.
+
+**Proof** · Allowed metadata, destination acknowledgment and withdrawal state.
+
+**Yes** · The target and source agree on the allowed reference. → Use the scoped link.
+
+**No** · The reference was withdrawn or delivery is incomplete. → Return to the authoritative project.
+
+## Limit the agent context and honor a revoked grant. · Fleet lead
+
+**dispatch** · An external agent needs one assignment.
+
+~~~mermaid
+flowchart TD
+  n0["Admetos · MCP gateway"]
+  n1["Fabric1 · Admetos MCP and skills"]
+  n0 --> n1
+  n2["Fabric1 · Policies and audit"]
+  n1 --> n2
+  n3["Fabric1 · Fleet dispatch"]
+  n2 --> n3
+  n4["Fabric1 · Dedicated fleet worker"]
+  n3 --> n4
+  n5["Fabric1 · Reconcile interrupted work"]
+  n4 --> n5
+  n5 --> q{"Can the caller claim the task?"}
+  q -->|"Yes"| b0["Return the current packet only."]
+  q -->|"No"| b1["Back off or ask the operator to review access."]
+~~~
+
+**Interruption** · No lease is available or the grant expired. Stop on a failed authorization. Check the grant, original key and ledger before retrying.
+
+**Proof** · The assignment, current lease and one receipt.
+
+**Yes** · The worker is authorized and the lease is current. → Return the current packet only.
+
+**No** · No lease is available or the grant expired. → Back off or ask the operator to review access.
+
+**Admetos** · Installed application, exact tool and mandate when required → claim response in the assigned project. Return an authorization or capacity hold.
 
 ## Account or workspace change · Administrator
 
@@ -263,5 +617,50 @@ flowchart TD
   b -->|"Confirmed"| c["An incident has an attributable source"]
   b -->|"Interrupted"| d["Events or provider records are delayed"]
   d --> e["Inspect authoritative run and retry delivery"]
+  e --> b
+~~~
+
+## A source or schedule changes · System operator
+
+**delivery** · handoffs, routing_review, load_review, interchange · 4 entries
+
+A running service has ongoing capacity and change decisions.
+
+~~~mermaid
+flowchart TD
+  a["A source or schedule changes"] --> b{"Fabric1"}
+  b -->|"Confirmed"| c["A replacement remains traceable to its prior version."]
+  b -->|"Interrupted"| d["An estimate is stale or a receipt is missing."]
+  d --> e["Compare the original version and recover the current lease."]
+  e --> b
+~~~
+
+## A new trial or study arrives · Reviewer
+
+**assurance** · modeling, measure, tracking, design_trade · 5 entries
+
+Calibration, planning and observation require distinct checks.
+
+~~~mermaid
+flowchart TD
+  a["A new trial or study arrives"] --> b{"Workspace evidence owner"}
+  b -->|"Confirmed"| c["The recipient can explain the source and uncertainty."]
+  b -->|"Interrupted"| d["A record cannot be independently confirmed."]
+  d --> e["Reopen the original evidence and keep the hold."]
+  e --> b
+~~~
+
+## An operator checks a production rollout · Administrator
+
+**trust** · rollout, share, dispatch · 4 entries
+
+A public sample cannot carry workspace authority.
+
+~~~mermaid
+flowchart TD
+  a["An operator checks a production rollout"] --> b{"Admetos and Fabric1"}
+  b -->|"Confirmed"| c["Access and delivery are independently verified."]
+  b -->|"Interrupted"| d["A valid manifest coexists with an unconfigured service."]
+  d --> e["Review identity, deployment flags, storage, grants and event receipts separately."]
   e --> b
 ~~~

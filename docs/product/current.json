@@ -1,0 +1,2098 @@
+{
+  "source": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+  "review": "2026-12-27",
+  "preview": "339c11331862db22d9d93f25ac1274617ee39326",
+  "docs": "81c2d89e0c0eb553cc62aaaf79c01ce0a3909186",
+  "public": "https://docs.admetos.si/pipes/lab",
+  "publicScope": "Isolated browser example. Changes remain in the current tab.",
+  "organization": {
+    "status": "hold",
+    "decision": "Owner decision pending",
+    "matched": [
+      "Accounts discovery",
+      "client registration"
+    ],
+    "different": [
+      "sign-in mode",
+      "event contract",
+      "tool inventory"
+    ],
+    "unverified": [
+      "production workspace",
+      "live event delivery",
+      "Cloudflare deployment",
+      "ongoing Neo4j projection"
+    ],
+    "recheck": "npm run -s check:deployment -- --public"
+  },
+  "blueprint": {
+    "review": "Product Pro",
+    "revision": 6,
+    "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
+    "nodes": 60,
+    "journeys": 18,
+    "operations": 25,
+    "facts": 85
+  },
+  "areas": 41,
+  "tools": 68,
+  "skills": 34,
+  "catalog": [
+    {
+      "group": "Design",
+      "id": "workflows",
+      "title": "Workflow editor",
+      "guide": "editor",
+      "description": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+      "boundary": "Validate ports and branches. Save an explicit version before handing work to a team.",
+      "routes": [
+        [
+          "Workflows",
+          "/dashboard"
+        ],
+        [
+          "Editor",
+          "/systems/{workflow}"
+        ],
+        [
+          "Architecture",
+          "/systems/{workflow}/architecture"
+        ],
+        [
+          "Handoff",
+          "/systems/{workflow}/handoff"
+        ]
+      ],
+      "sample": "/dashboard",
+      "next": [
+        "studio",
+        "systems",
+        "runs",
+        "memory",
+        "schedules"
+      ],
+      "tools": [
+        "list_workflows",
+        "get_workflow",
+        "edit_workflow_graph",
+        "validate_workflow",
+        "create_workflow_version",
+        "add_comment"
+      ],
+      "skills": [
+        "design-a-workflow",
+        "write-step-instructions",
+        "choose-a-route"
+      ],
+      "component": "editor",
+      "owner": "Fabric1",
+      "journeys": [
+        "first_run",
+        "compose"
+      ],
+      "acceptance": "Graph and table agree on the saved steps.",
+      "stop": "Invalid edges or stale saves need correction.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/components/editor/EditorCanvas.tsx",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/preview-workflow.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/pipe-semantics.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Design",
+      "id": "templates",
+      "title": "Templates and exchange",
+      "guide": "templates",
+      "description": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+      "boundary": "Check the imported graph and restore its connections in the receiving workspace.",
+      "routes": [
+        [
+          "Templates",
+          "/templates"
+        ],
+        [
+          "Workflows",
+          "/dashboard"
+        ]
+      ],
+      "next": [
+        "workflows",
+        "access"
+      ],
+      "tools": [
+        "list_templates",
+        "create_workflow_from_template",
+        "export_workflow",
+        "import_workflow"
+      ],
+      "skills": [
+        "design-a-workflow"
+      ],
+      "component": "library",
+      "owner": "Fabric1",
+      "journeys": [
+        "first_run",
+        "compose"
+      ],
+      "acceptance": "A template creates a separately editable draft.",
+      "stop": "Missing bindings prevent a safe run.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/templates/catalog.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/template-comparison-detail.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/template-usecase-navigation.test.ts"
+      ],
+      "checksPassed": 2
+    },
+    {
+      "group": "Design",
+      "id": "systems",
+      "title": "Reusable systems",
+      "guide": "compose",
+      "description": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+      "boundary": "A person must publish the exact evaluated version. A revision starts as a new draft.",
+      "routes": [
+        [
+          "Systems",
+          "/systems"
+        ],
+        [
+          "New system",
+          "/systems?new=1"
+        ],
+        [
+          "Published versions",
+          "/systems?library=1"
+        ]
+      ],
+      "sample": "/systems",
+      "next": [
+        "composition",
+        "routing",
+        "exchange",
+        "simulations",
+        "projects",
+        "graph"
+      ],
+      "tools": [
+        "list_systems",
+        "get_system",
+        "draft_system"
+      ],
+      "skills": [
+        "compose-a-system"
+      ],
+      "component": "system",
+      "owner": "Fabric1",
+      "journeys": [
+        "compose",
+        "handoffs",
+        "routing_review",
+        "interchange"
+      ],
+      "acceptance": "Published references pin the reviewed plan and workflow versions.",
+      "stop": "An untested or conflicting version is held.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/catalog.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-routes.test.ts"
+      ],
+      "checksPassed": 20
+    },
+    {
+      "group": "Design",
+      "id": "routing",
+      "title": "Decisions and routes",
+      "guide": "routing",
+      "description": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+      "boundary": "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path.",
+      "routes": [
+        [
+          "Build a routing system",
+          "/systems?new=1&example=routing"
+        ],
+        [
+          "Test decisions",
+          "/evaluations?new=test"
+        ],
+        [
+          "Compare thresholds",
+          "/evaluations?view=answers"
+        ]
+      ],
+      "sample": "/systems?new=1&example=routing",
+      "next": [
+        "rules",
+        "systems",
+        "simulations",
+        "answers",
+        "outcomes"
+      ],
+      "tools": [
+        "draft_system",
+        "evaluate_system",
+        "get_evaluation",
+        "work_project",
+        "register_benchmark",
+        "measure_system",
+        "refine_system"
+      ],
+      "skills": [
+        "compose-a-system",
+        "work-a-project",
+        "evaluate-a-system",
+        "test-system-answers"
+      ],
+      "component": "routing",
+      "owner": "Fabric1",
+      "journeys": [
+        "handoffs",
+        "routing_review"
+      ],
+      "acceptance": "Every reachable path has unambiguous inputs.",
+      "stop": "Competing inputs or an unguarded action block drafting.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/paths.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/routing.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/route-votes.test.ts"
+      ],
+      "checksPassed": 9
+    },
+    {
+      "group": "Design",
+      "id": "rules",
+      "title": "Field rules",
+      "guide": "field-rules",
+      "description": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+      "boundary": "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access.",
+      "routes": [
+        [
+          "Invoice policy",
+          "/systems?new=1&example=rule"
+        ],
+        [
+          "Test decisions",
+          "/evaluations?new=test"
+        ],
+        [
+          "Compare thresholds",
+          "/evaluations?view=answers"
+        ]
+      ],
+      "sample": "/systems?new=1&example=rule",
+      "next": [
+        "routing",
+        "answers",
+        "exchange"
+      ],
+      "tools": [
+        "draft_system",
+        "get_system",
+        "evaluate_system",
+        "register_benchmark",
+        "get_benchmark",
+        "refine_system",
+        "measure_system"
+      ],
+      "skills": [
+        "compose-a-system",
+        "test-system-answers"
+      ],
+      "component": "rules",
+      "owner": "Fabric1",
+      "journeys": [
+        "routing_review"
+      ],
+      "acceptance": "Typed values take their declared branch without a worker.",
+      "stop": "A missing or mistyped value stops the rule.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/rule.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/field-rule.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/threshold-study.test.ts"
+      ],
+      "checksPassed": 13
+    },
+    {
+      "group": "Design",
+      "id": "exchange",
+      "title": "System import and export",
+      "guide": "system-files",
+      "description": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+      "boundary": "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source.",
+      "routes": [
+        [
+          "Import system",
+          "/systems?new=1&import=1"
+        ],
+        [
+          "Systems",
+          "/systems?library=1"
+        ]
+      ],
+      "sample": "/systems?new=1&import=1",
+      "next": [
+        "systems",
+        "procedures",
+        "access",
+        "simulations"
+      ],
+      "tools": [
+        "get_system",
+        "draft_system",
+        "list_workflows"
+      ],
+      "skills": [
+        "transfer-a-system"
+      ],
+      "component": "exchange",
+      "owner": "Fabric1",
+      "journeys": [
+        "interchange"
+      ],
+      "acceptance": "The receiving workspace reviews a fresh draft.",
+      "stop": "Unsupported effects and unbound references require repair.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/exchange.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-exchange.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Design",
+      "id": "procedures",
+      "title": "Checklists and approvals",
+      "guide": "procedures",
+      "description": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+      "boundary": "Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission.",
+      "routes": [
+        [
+          "Review a checklist",
+          "/systems?new=1&import=1&example=sop"
+        ],
+        [
+          "Published versions",
+          "/systems?library=1"
+        ]
+      ],
+      "sample": "/systems?new=1&import=1&example=sop",
+      "next": [
+        "exchange",
+        "simulations",
+        "reviews",
+        "projects"
+      ],
+      "tools": [
+        "draft_system",
+        "evaluate_system",
+        "get_system"
+      ],
+      "skills": [
+        "transfer-a-system",
+        "evaluate-a-system"
+      ],
+      "component": "procedures",
+      "owner": "Fabric1",
+      "journeys": [
+        "interchange"
+      ],
+      "acceptance": "Human checkpoints survive the translation.",
+      "stop": "Incompatible procedure semantics block import.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/procedures.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/procedures.test.ts"
+      ],
+      "checksPassed": 6
+    },
+    {
+      "group": "Design",
+      "id": "builder",
+      "title": "Agent design",
+      "guide": "build-from-goal",
+      "description": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+      "boundary": "The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules.",
+      "routes": [
+        [
+          "Build from a goal",
+          "/systems?design=1"
+        ],
+        [
+          "Builder",
+          "/agents?tab=builder"
+        ],
+        [
+          "Assistant settings",
+          "/settings/operations"
+        ]
+      ],
+      "sample": "/systems?design=1",
+      "next": [
+        "systems",
+        "simulations",
+        "governance"
+      ],
+      "tools": [
+        "design_system",
+        "draft_system",
+        "refine_system"
+      ],
+      "skills": [
+        "compose-a-system",
+        "evaluate-a-system"
+      ],
+      "component": "plan",
+      "owner": "Fabric1",
+      "journeys": [
+        "compose",
+        "delegate"
+      ],
+      "acceptance": "A bounded candidate has named roles and testable acceptance conditions.",
+      "stop": "Unreviewed proposals cannot run.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/synthesis.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/agent-builder.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts"
+      ],
+      "checksPassed": 21
+    },
+    {
+      "group": "Design",
+      "id": "studio",
+      "title": "System studio",
+      "guide": "studio",
+      "description": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+      "boundary": "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
+      "routes": [
+        [
+          "System studio",
+          "/studio"
+        ],
+        [
+          "Saved versions",
+          "/studio?view=library"
+        ],
+        [
+          "Schematic",
+          "/studio?view=schematic"
+        ],
+        [
+          "Source",
+          "/studio?view=source"
+        ]
+      ],
+      "sample": "/studio",
+      "next": [
+        "states",
+        "scenarios",
+        "reliability",
+        "architecture",
+        "calibration",
+        "decisions",
+        "experiments",
+        "models",
+        "systems",
+        "graph"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "model-a-system"
+      ],
+      "component": "studio",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling",
+        "design_trade",
+        "measure"
+      ],
+      "acceptance": "The same component can be reused with an independent instance path.",
+      "stop": "Unresolved symbols or invalid units prevent execution.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/assemble.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio.test.ts"
+      ],
+      "checksPassed": 14
+    },
+    {
+      "group": "Evidence",
+      "id": "states",
+      "title": "State machines",
+      "guide": "states",
+      "description": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+      "boundary": "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
+      "routes": [
+        [
+          "State machines",
+          "/studio?view=states"
+        ],
+        [
+          "Thermal trip",
+          "/studio?example=drive&view=states"
+        ],
+        [
+          "Peer review",
+          "/studio?example=research&view=states"
+        ]
+      ],
+      "sample": "/studio?example=drive&view=states",
+      "next": [
+        "scenarios",
+        "studio",
+        "experiments",
+        "simulations"
+      ],
+      "tools": [
+        "check_states",
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "check-system-states"
+      ],
+      "component": "states",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling"
+      ],
+      "acceptance": "The check returns a bounded result or a trace of the violation.",
+      "stop": "A truncated search is inconclusive.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/states.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-states.test.ts"
+      ],
+      "checksPassed": 8
+    },
+    {
+      "group": "Evidence",
+      "id": "scenarios",
+      "title": "System scenarios",
+      "guide": "scenarios",
+      "description": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+      "boundary": "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks.",
+      "routes": [
+        [
+          "Current limiter",
+          "/studio?example=regulated&view=scenarios"
+        ],
+        [
+          "Standby drivetrain",
+          "/studio?example=standby&view=scenarios"
+        ],
+        [
+          "Water reserve",
+          "/studio?example=water&view=scenarios"
+        ],
+        [
+          "Unsafe restart",
+          "/studio?example=drive&view=scenarios"
+        ]
+      ],
+      "sample": "/studio?example=regulated&view=scenarios",
+      "next": [
+        "states",
+        "studio",
+        "experiments",
+        "study-history"
+      ],
+      "tools": [
+        "simulate_assembly",
+        "inspect_assembly",
+        "save_assembly",
+        "check_states",
+        "run_experiment",
+        "inspect_experiment"
+      ],
+      "skills": [
+        "simulate-events"
+      ],
+      "component": "scenarios",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling"
+      ],
+      "acceptance": "An event trace and the continuous response share a clock.",
+      "stop": "Unresolved event order requires a finer run.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/scenario.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-hybrid.test.ts"
+      ],
+      "checksPassed": 14
+    },
+    {
+      "group": "Evidence",
+      "id": "reliability",
+      "title": "System reliability",
+      "guide": "reliability",
+      "description": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+      "boundary": "The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum.",
+      "routes": [
+        [
+          "Failure analysis",
+          "/studio?view=reliability"
+        ],
+        [
+          "Replicated service",
+          "/studio?example=inference&view=reliability"
+        ]
+      ],
+      "sample": "/studio?example=inference&view=reliability",
+      "next": [
+        "states",
+        "scenarios",
+        "studio",
+        "experiments"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "analyze-reliability"
+      ],
+      "component": "reliability",
+      "owner": "Fabric1",
+      "journeys": [
+        "design_trade"
+      ],
+      "acceptance": "Repeated references to one cause are counted together.",
+      "stop": "Check common causes and independence assumptions.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/failure/network.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-reliability.test.ts"
+      ],
+      "checksPassed": 9
+    },
+    {
+      "group": "Evidence",
+      "id": "architecture",
+      "title": "Architecture search",
+      "guide": "architectures",
+      "description": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+      "boundary": "Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment.",
+      "routes": [
+        [
+          "Search designs",
+          "/studio?view=architecture"
+        ],
+        [
+          "Pump alternatives",
+          "/studio?example=pumping&view=architecture"
+        ]
+      ],
+      "sample": "/studio?example=pumping&view=architecture",
+      "next": [
+        "studio",
+        "reliability",
+        "experiments",
+        "study-history"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "run_experiment",
+        "inspect_experiment",
+        "derive_assembly"
+      ],
+      "skills": [
+        "search-architectures"
+      ],
+      "component": "architecture",
+      "owner": "Fabric1",
+      "journeys": [
+        "design_trade"
+      ],
+      "acceptance": "The selected architecture is challenged under reserved conditions.",
+      "stop": "A failing holdout leaves the design on hold.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/architecture/analysis.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-architecture.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Evidence",
+      "id": "decisions",
+      "title": "Measurement planning",
+      "guide": "decisions",
+      "description": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+      "boundary": "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized.",
+      "routes": [
+        [
+          "Measurement plan",
+          "/studio?view=decisions"
+        ],
+        [
+          "Commission a rack",
+          "/studio?example=cooling&view=decisions"
+        ]
+      ],
+      "sample": "/studio?example=cooling&view=decisions",
+      "next": [
+        "measurement-projects",
+        "calibration",
+        "experiments",
+        "studio",
+        "study-review",
+        "reliability"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "plan_measurements",
+        "inspect_experiment"
+      ],
+      "skills": [
+        "plan-measurements"
+      ],
+      "component": "decisions",
+      "owner": "Fabric1",
+      "journeys": [
+        "measure"
+      ],
+      "acceptance": "Choose a common action or identify the worst-case cost of more information.",
+      "stop": "If the budget or model set fails, hold.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/decision/policy.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-decision.test.ts"
+      ],
+      "checksPassed": 13
+    },
+    {
+      "group": "Execution",
+      "id": "measurement-projects",
+      "title": "Measurement projects",
+      "guide": "measurement-projects",
+      "description": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+      "boundary": "The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment.",
+      "routes": [
+        [
+          "Create measurement system",
+          "/studio?example=cooling&view=decisions"
+        ],
+        [
+          "Fleet",
+          "/agents"
+        ],
+        [
+          "Reviews",
+          "/projects?review=1"
+        ]
+      ],
+      "sample": "/studio?example=cooling&view=decisions",
+      "next": [
+        "decisions",
+        "composition",
+        "fleet",
+        "limits",
+        "reviews",
+        "governance"
+      ],
+      "tools": [
+        "save_assembly",
+        "plan_measurements",
+        "draft_system",
+        "evaluate_system",
+        "project_queue",
+        "work_project",
+        "get_project"
+      ],
+      "skills": [
+        "collect-measurements",
+        "work-a-project"
+      ],
+      "component": "measurement_projects",
+      "owner": "Fabric1",
+      "journeys": [
+        "measure"
+      ],
+      "acceptance": "One verified review exits each funded path.",
+      "stop": "Unexplained readings stop the project.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/measurement-plan.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/measurement-project.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/observation-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-load.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 43
+    },
+    {
+      "group": "Evidence",
+      "id": "calibration",
+      "title": "Model calibration",
+      "guide": "calibration",
+      "description": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+      "boundary": "Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence.",
+      "routes": [
+        [
+          "Fit parameters",
+          "/studio?view=calibration"
+        ],
+        [
+          "Rack cooling",
+          "/studio?example=cooling&view=calibration"
+        ]
+      ],
+      "sample": "/studio?example=cooling&view=calibration",
+      "next": [
+        "decisions",
+        "experiments",
+        "studio",
+        "study-review",
+        "study-history",
+        "architecture"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "run_experiment",
+        "inspect_experiment",
+        "derive_assembly"
+      ],
+      "skills": [
+        "fit-a-model"
+      ],
+      "component": "calibration",
+      "owner": "Fabric1",
+      "journeys": [
+        "measure"
+      ],
+      "acceptance": "Retain admitted parameters and separate validation records.",
+      "stop": "An ambiguous fit cannot establish one true parameter set.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/calibration/profile.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-calibration.test.ts"
+      ],
+      "checksPassed": 9
+    },
+    {
+      "group": "Evidence",
+      "id": "experiments",
+      "title": "Simulation studies",
+      "guide": "experiments",
+      "description": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+      "boundary": "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data.",
+      "routes": [
+        [
+          "Compare designs",
+          "/studio?view=experiment"
+        ],
+        [
+          "Two-step comparison",
+          "/studio?example=regen&view=experiment"
+        ],
+        [
+          "Evidence",
+          "/studio?view=evidence"
+        ],
+        [
+          "Resource limits",
+          "/studio?view=capacity"
+        ]
+      ],
+      "sample": "/studio?example=research&view=experiment",
+      "next": [
+        "scenarios",
+        "calibration",
+        "study-history",
+        "study-review",
+        "studio",
+        "simulations",
+        "outcomes",
+        "answers"
+      ],
+      "tools": [
+        "run_experiment",
+        "inspect_experiment",
+        "derive_assembly"
+      ],
+      "skills": [
+        "verify-a-design"
+      ],
+      "component": "experiments",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling",
+        "design_trade",
+        "tracking"
+      ],
+      "acceptance": "A study can be replayed against the stored version.",
+      "stop": "A failed refinement or drift check remains visible.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-study.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-pairs.test.ts"
+      ],
+      "checksPassed": 10
+    },
+    {
+      "group": "Design",
+      "id": "models",
+      "title": "System models",
+      "guide": "models",
+      "description": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+      "boundary": "Model behavior depends on the supplied assumptions and starting conditions.",
+      "routes": [
+        [
+          "Models",
+          "/models"
+        ],
+        [
+          "Model editor",
+          "/models/{model}"
+        ]
+      ],
+      "next": [
+        "systems",
+        "loops"
+      ],
+      "tools": [
+        "get_glossary",
+        "list_model_templates",
+        "list_models",
+        "get_model",
+        "check_model",
+        "simulate_model",
+        "explain_model",
+        "get_agent_observation",
+        "create_model",
+        "update_model",
+        "delete_model"
+      ],
+      "skills": [],
+      "component": "models",
+      "owner": "Fabric1",
+      "journeys": [
+        "observe"
+      ],
+      "acceptance": "A version resolves its component references.",
+      "stop": "Invalid structure prevents publication.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/services/system_graph.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/systemgraph-version.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/systemgraph-ports.test.ts"
+      ],
+      "checksPassed": 19
+    },
+    {
+      "group": "Design",
+      "id": "memory",
+      "title": "Memory and decisions",
+      "guide": "memory",
+      "description": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+      "boundary": "Limit access by memory scope. Put credentials in connections and use references in shared instructions.",
+      "routes": [
+        [
+          "Workflow memory",
+          "/systems/{workflow}/memory"
+        ],
+        [
+          "Decisions",
+          "/settings/decisions"
+        ],
+        [
+          "Connections",
+          "/settings/connections"
+        ]
+      ],
+      "next": [
+        "workflows",
+        "governance"
+      ],
+      "tools": [
+        "search_memory",
+        "remember",
+        "forget_memory"
+      ],
+      "skills": [
+        "remember-what-matters",
+        "choose-a-route"
+      ],
+      "component": "memory",
+      "owner": "Fabric1",
+      "journeys": [
+        "load_review"
+      ],
+      "acceptance": "Reusable context follows workspace permissions.",
+      "stop": "Review stale context and sensitive strings before reuse.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/memory/service.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/memory.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/recall.test.ts"
+      ],
+      "checksPassed": 19
+    },
+    {
+      "group": "Execution",
+      "id": "projects",
+      "title": "Projects and tasks",
+      "guide": "launch",
+      "description": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+      "boundary": "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry.",
+      "routes": [
+        [
+          "Projects",
+          "/projects"
+        ],
+        [
+          "Project",
+          "/projects/{project}"
+        ]
+      ],
+      "sample": "/projects",
+      "next": [
+        "fleet",
+        "reviews",
+        "outcomes"
+      ],
+      "tools": [
+        "list_projects",
+        "launch_project",
+        "get_project",
+        "work_project"
+      ],
+      "skills": [
+        "work-a-project",
+        "trace-a-project"
+      ],
+      "component": "projects",
+      "owner": "Fabric1",
+      "journeys": [
+        "handoffs",
+        "load_review",
+        "share"
+      ],
+      "acceptance": "One launch key identifies one project and one immutable version.",
+      "stop": "Stale revisions and exhausted budgets block work.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/projects.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-convex.test.ts"
+      ],
+      "checksPassed": 22
+    },
+    {
+      "group": "Design",
+      "id": "composition",
+      "title": "Nested execution",
+      "guide": "nested-execution",
+      "description": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+      "boundary": "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared.",
+      "routes": [
+        [
+          "Combine systems",
+          "/systems?compose=1"
+        ],
+        [
+          "Published versions",
+          "/systems?library=1&state=published"
+        ]
+      ],
+      "sample": "/systems?network=research",
+      "next": [
+        "measurement-projects",
+        "limits",
+        "systems",
+        "projects",
+        "simulations",
+        "answers",
+        "fleet"
+      ],
+      "tools": [
+        "draft_system",
+        "get_system",
+        "get_project"
+      ],
+      "skills": [
+        "nest-systems"
+      ],
+      "component": "composition",
+      "owner": "Fabric1",
+      "journeys": [
+        "handoffs",
+        "design_trade",
+        "measure"
+      ],
+      "acceptance": "Instance measurements retain local task identity and pinned sources.",
+      "stop": "References, limits or boundary ports conflict.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/hierarchy.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-hierarchy.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Execution",
+      "id": "fleet",
+      "title": "Fleet dispatch",
+      "guide": "fleet",
+      "description": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+      "boundary": "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
+      "routes": [
+        [
+          "Fleet",
+          "/agents"
+        ],
+        [
+          "Capacity",
+          "/agents?tab=capacity"
+        ],
+        [
+          "Connect a worker",
+          "/settings/agents"
+        ]
+      ],
+      "sample": "/agents",
+      "next": [
+        "measurement-projects",
+        "projects",
+        "monitoring",
+        "protocol"
+      ],
+      "tools": [
+        "project_queue",
+        "work_project",
+        "get_project",
+        "get_skill",
+        "measure_system"
+      ],
+      "skills": [
+        "work-a-project",
+        "resume-after-a-disconnect",
+        "evaluate-a-system"
+      ],
+      "component": "fleet",
+      "owner": "Fabric1",
+      "journeys": [
+        "delegate",
+        "recover",
+        "load_review",
+        "measure",
+        "dispatch"
+      ],
+      "acceptance": "Claims respect role, remaining budget and parallelism.",
+      "stop": "A lost external receipt stays uncertain.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/transaction.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-dispatch.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/fleet-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/fleet-capacity.test.ts"
+      ],
+      "checksPassed": 23
+    },
+    {
+      "group": "Execution",
+      "id": "runs",
+      "title": "Workflow runs",
+      "guide": "run",
+      "description": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+      "boundary": "An active performer supplies the work. Approvals pause execution until a person decides.",
+      "routes": [
+        [
+          "All runs",
+          "/runs"
+        ],
+        [
+          "Workflow history",
+          "/systems/{workflow}/runs"
+        ],
+        [
+          "Run journal",
+          "/runs/{run}"
+        ]
+      ],
+      "sample": "/systems/{workflow}/runs",
+      "next": [
+        "reviews",
+        "replay",
+        "monitoring"
+      ],
+      "tools": [
+        "start_run",
+        "get_current_step",
+        "complete_step",
+        "get_run",
+        "get_run_events",
+        "list_runs",
+        "cancel_run"
+      ],
+      "skills": [
+        "walk-a-run",
+        "report-a-step",
+        "hand-off-a-run",
+        "debug-a-failed-run",
+        "resume-after-a-disconnect"
+      ],
+      "component": "run",
+      "owner": "Fabric1",
+      "journeys": [
+        "first_run",
+        "delegate",
+        "respond"
+      ],
+      "acceptance": "A run replays the selected graph version.",
+      "stop": "An invalid receipt cannot advance the run.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/runs/service.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/run-engine.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/run-version.test.ts"
+      ],
+      "checksPassed": 14
+    },
+    {
+      "group": "Execution",
+      "id": "reviews",
+      "title": "Approvals and recovery",
+      "guide": "approvals",
+      "description": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+      "boundary": "Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent.",
+      "routes": [
+        [
+          "Approvals",
+          "/approvals"
+        ],
+        [
+          "Project reviews",
+          "/projects?review=1"
+        ]
+      ],
+      "sample": "/projects?review=1",
+      "next": [
+        "projects",
+        "runs",
+        "outcomes"
+      ],
+      "tools": [
+        "get_project",
+        "get_run",
+        "get_current_step"
+      ],
+      "skills": [
+        "wait-for-approval",
+        "recover-from-a-refusal",
+        "review-a-run"
+      ],
+      "component": "approval",
+      "owner": "Fabric1",
+      "journeys": [
+        "first_run",
+        "delegate",
+        "recover",
+        "handoffs",
+        "interchange",
+        "measure"
+      ],
+      "acceptance": "Only a permitted person can authorize or reconcile the task.",
+      "stop": "A rejection stops downstream work.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/runtime.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/run-corrections.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts"
+      ],
+      "checksPassed": 23
+    },
+    {
+      "group": "Execution",
+      "id": "loops",
+      "title": "Standing objectives",
+      "guide": "loops",
+      "description": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+      "boundary": "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts.",
+      "routes": [
+        [
+          "Loops",
+          "/agents?tab=loops"
+        ],
+        [
+          "Loop versions",
+          "/loops/{loop}"
+        ]
+      ],
+      "next": [
+        "replay",
+        "schedules",
+        "monitoring"
+      ],
+      "tools": [
+        "list_loops",
+        "get_loop",
+        "create_loop",
+        "propose_loop_version",
+        "start_loop_run",
+        "measure_loop"
+      ],
+      "skills": [
+        "operate-a-loop"
+      ],
+      "component": "loops",
+      "owner": "Fabric1",
+      "journeys": [
+        "load_review"
+      ],
+      "acceptance": "The objective advances within its limits.",
+      "stop": "A stopped or exhausted objective remains on hold.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/loops/service.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/loops.test.ts"
+      ],
+      "checksPassed": 37
+    },
+    {
+      "group": "Evidence",
+      "id": "limits",
+      "title": "Route limits",
+      "guide": "route-limits",
+      "description": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+      "boundary": "Static estimates use declared prices and do not reserve funds, set policy or approve work.",
+      "routes": [
+        [
+          "Inspect a version",
+          "/systems?version={version}&view=limits"
+        ],
+        [
+          "Choose a system",
+          "/systems?library=1"
+        ]
+      ],
+      "sample": "/systems?network=research&view=limits",
+      "next": [
+        "composition",
+        "simulations",
+        "fleet",
+        "outcomes"
+      ],
+      "tools": [
+        "get_system"
+      ],
+      "skills": [
+        "check-project-limits"
+      ],
+      "component": "limits",
+      "owner": "Fabric1",
+      "journeys": [
+        "handoffs",
+        "design_trade"
+      ],
+      "acceptance": "Shared prerequisites are counted once on each reachable route.",
+      "stop": "A shortfall lists the limiting resources.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/envelope.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-envelope.test.ts"
+      ],
+      "checksPassed": 5
+    },
+    {
+      "group": "Evidence",
+      "id": "simulations",
+      "title": "Scheduling simulations",
+      "guide": "evaluate",
+      "description": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+      "boundary": "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality.",
+      "routes": [
+        [
+          "Evaluations",
+          "/evaluations"
+        ]
+      ],
+      "sample": "/evaluations",
+      "next": [
+        "answers",
+        "outcomes",
+        "systems"
+      ],
+      "tools": [
+        "evaluate_system",
+        "get_evaluation",
+        "refine_system"
+      ],
+      "skills": [
+        "evaluate-a-system"
+      ],
+      "component": "evals",
+      "owner": "Fabric1",
+      "journeys": [
+        "compose",
+        "observe",
+        "routing_review",
+        "interchange"
+      ],
+      "acceptance": "The held-out comparison retains counterexamples and uncertainty.",
+      "stop": "The control or a reachable route misses the target.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/evaluation.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/simulation.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts"
+      ],
+      "checksPassed": 17
+    },
+    {
+      "group": "Evidence",
+      "id": "answers",
+      "title": "Answer tests",
+      "guide": "answers",
+      "description": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+      "boundary": "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
+      "routes": [
+        [
+          "Answer tests",
+          "/evaluations?view=answers"
+        ]
+      ],
+      "sample": "/evaluations?view=answers",
+      "next": [
+        "systems",
+        "fleet",
+        "outcomes"
+      ],
+      "tools": [
+        "register_benchmark",
+        "launch_trials",
+        "get_benchmark",
+        "refine_system"
+      ],
+      "skills": [
+        "test-system-answers"
+      ],
+      "component": "answers",
+      "owner": "Fabric1",
+      "journeys": [
+        "routing_review"
+      ],
+      "acceptance": "Trials retain separate baseline and candidate scores.",
+      "stop": "Retuned or reused evidence cannot count as fresh.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/benchmark.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/answer-benchmark.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/route-votes.test.ts"
+      ],
+      "checksPassed": 31
+    },
+    {
+      "group": "Evidence",
+      "id": "replay",
+      "title": "Observed paths and replay",
+      "guide": "replay",
+      "description": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+      "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree.",
+      "routes": [
+        [
+          "Replay a workflow",
+          "/evaluations?view=observed"
+        ],
+        [
+          "Observed paths",
+          "/systems/{workflow}/observed"
+        ]
+      ],
+      "next": [
+        "workflows",
+        "loops",
+        "monitoring"
+      ],
+      "tools": [
+        "get_observed_map",
+        "replay_workflow_version",
+        "get_replay"
+      ],
+      "skills": [
+        "evaluate-a-system",
+        "review-a-run"
+      ],
+      "component": "replay",
+      "owner": "Fabric1",
+      "journeys": [
+        "first_run",
+        "observe"
+      ],
+      "acceptance": "A recorded decision can be compared without replaying effects.",
+      "stop": "Unobserved paths stay unknown.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/observed/replay.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/observed.test.ts"
+      ],
+      "checksPassed": 30
+    },
+    {
+      "group": "Evidence",
+      "id": "priorities",
+      "title": "Schedule replay",
+      "guide": "schedule-replay",
+      "description": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+      "boundary": "Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks.",
+      "routes": [
+        [
+          "Schedule replay",
+          "/evaluations?view=schedule"
+        ]
+      ],
+      "sample": "/evaluations?view=schedule",
+      "next": [
+        "outcomes",
+        "simulations",
+        "answers"
+      ],
+      "tools": [
+        "measure_system",
+        "refine_system",
+        "get_evaluation",
+        "get_system"
+      ],
+      "skills": [
+        "replay-a-schedule"
+      ],
+      "component": "priorities",
+      "owner": "Fabric1",
+      "journeys": [
+        "load_review"
+      ],
+      "acceptance": "Fresh evidence justifies a scheduling proposal.",
+      "stop": "Changed timings invalidate an earlier suggestion.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/learning.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/schedule-replay.test.ts"
+      ],
+      "checksPassed": 5
+    },
+    {
+      "group": "Evidence",
+      "id": "outcomes",
+      "title": "Observed outcomes",
+      "guide": "outcomes",
+      "description": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+      "boundary": "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown.",
+      "routes": [
+        [
+          "Published versions",
+          "/systems"
+        ],
+        [
+          "Project reports",
+          "/projects"
+        ]
+      ],
+      "sample": "/systems",
+      "next": [
+        "systems",
+        "answers",
+        "priorities",
+        "monitoring"
+      ],
+      "tools": [
+        "measure_system",
+        "measure_loop"
+      ],
+      "skills": [
+        "evaluate-a-system",
+        "review-a-run"
+      ],
+      "component": "outcomes",
+      "owner": "Fabric1",
+      "journeys": [
+        "routing_review",
+        "load_review"
+      ],
+      "acceptance": "The observed review is separate from a simulation.",
+      "stop": "Missing participation records cannot demonstrate independence.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/evidence.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/answer-benchmark.test.ts"
+      ],
+      "checksPassed": 41
+    },
+    {
+      "group": "Operations",
+      "id": "graph",
+      "title": "Graph of work",
+      "guide": "graph",
+      "description": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+      "boundary": "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate.",
+      "routes": [
+        [
+          "Graph of work",
+          "/map"
+        ],
+        [
+          "Task sharing",
+          "/projects/{project}?sharing=1"
+        ]
+      ],
+      "sample": "/map",
+      "next": [
+        "projects",
+        "systems",
+        "study-history",
+        "monitoring"
+      ],
+      "tools": [
+        "get_work_graph"
+      ],
+      "skills": [
+        "trace-a-project"
+      ],
+      "component": "map",
+      "owner": "Fabric1",
+      "journeys": [
+        "observe",
+        "respond",
+        "share"
+      ],
+      "acceptance": "A selected version resolves to its scoped dependencies.",
+      "stop": "Recent history can be incomplete.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/topology.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/project-directory.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 33
+    },
+    {
+      "group": "Evidence",
+      "id": "study-history",
+      "title": "Experiment history",
+      "guide": "study-history",
+      "description": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+      "boundary": "A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario.",
+      "routes": [
+        [
+          "Standby comparison",
+          "/studio?example=standby&view=experiment"
+        ],
+        [
+          "System library",
+          "/studio?view=library"
+        ],
+        [
+          "Graph of work",
+          "/map"
+        ]
+      ],
+      "sample": "/studio?example=standby&view=scenarios",
+      "next": [
+        "study-review",
+        "graph",
+        "experiments",
+        "scenarios",
+        "studio"
+      ],
+      "tools": [
+        "inspect_experiment",
+        "get_work_graph",
+        "inspect_assembly"
+      ],
+      "skills": [
+        "review-experiment"
+      ],
+      "component": "study_history",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling",
+        "tracking"
+      ],
+      "acceptance": "The study links to the exact source and any derived copy.",
+      "stop": "A replay mismatch prevents reuse.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/service.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/system-studio-service.test.ts"
+      ],
+      "checksPassed": 6
+    },
+    {
+      "group": "Evidence",
+      "id": "study-review",
+      "title": "Independent experiment reviews",
+      "guide": "study-review",
+      "description": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+      "boundary": "A matched replay can still fail its criteria. Review approval covers the report only. Changes to the model and deployment stay separate.",
+      "routes": [
+        [
+          "Recorded experiment",
+          "/studio?study={experiment}"
+        ],
+        [
+          "Experiment library",
+          "/studio?view=library"
+        ],
+        [
+          "Review system",
+          "/systems?version={version}"
+        ]
+      ],
+      "sample": "/studio?example=drive&view=experiment",
+      "next": [
+        "study-history",
+        "simulations",
+        "projects",
+        "composition",
+        "graph"
+      ],
+      "tools": [
+        "draft_system",
+        "get_system",
+        "evaluate_system",
+        "get_work_graph"
+      ],
+      "skills": [
+        "commission-review"
+      ],
+      "component": "study_review",
+      "owner": "Fabric1",
+      "journeys": [
+        "modeling",
+        "tracking"
+      ],
+      "acceptance": "An unconfirmed test retains its qualification in the review.",
+      "stop": "Review alone cannot clear a failed holdout.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/study-review.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/study-review.test.ts"
+      ],
+      "checksPassed": 6
+    },
+    {
+      "group": "Operations",
+      "id": "monitoring",
+      "title": "Telemetry and traces",
+      "guide": "traces",
+      "description": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+      "boundary": "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials.",
+      "routes": [
+        [
+          "Monitoring",
+          "/monitor"
+        ],
+        [
+          "Service",
+          "/monitor?tab=service"
+        ],
+        [
+          "Traces",
+          "/monitor?tab=traces"
+        ],
+        [
+          "Admetos and usage",
+          "/monitor?tab=delivery"
+        ],
+        [
+          "Usage",
+          "/settings/usage"
+        ]
+      ],
+      "sample": "/monitor",
+      "next": [
+        "graph",
+        "outcomes",
+        "governance"
+      ],
+      "tools": [
+        "get_run_events",
+        "measure_system"
+      ],
+      "skills": [
+        "debug-a-failed-run",
+        "trace-a-project"
+      ],
+      "component": "telemetry",
+      "owner": "Fabric1",
+      "journeys": [
+        "observe",
+        "recover",
+        "respond",
+        "share"
+      ],
+      "acceptance": "The trace and delivery history can be correlated.",
+      "stop": "A local event is not a remote receipt.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/metrics.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/monitoring.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/observability-trace.test.ts"
+      ],
+      "checksPassed": 22
+    },
+    {
+      "group": "Operations",
+      "id": "schedules",
+      "title": "Schedules and webhooks",
+      "guide": "triggers",
+      "description": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+      "boundary": "The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material.",
+      "routes": [
+        [
+          "Triggers",
+          "/systems/{workflow}/triggers"
+        ]
+      ],
+      "next": [
+        "runs",
+        "loops",
+        "access"
+      ],
+      "tools": [
+        "list_runs"
+      ],
+      "skills": [
+        "stay-inside-the-rails"
+      ],
+      "component": "schedules",
+      "owner": "Fabric1",
+      "journeys": [
+        "load_review"
+      ],
+      "acceptance": "A scheduled start rechecks authority.",
+      "stop": "Withdrawal or expiry blocks future work.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/triggers/authority.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/trigger-grants.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cron.test.ts"
+      ],
+      "checksPassed": 9
+    },
+    {
+      "group": "Operations",
+      "id": "protocol",
+      "title": "Admetos MCP and skills",
+      "guide": "mcp",
+      "description": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+      "boundary": "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions.",
+      "routes": [
+        [
+          "Connect an agent",
+          "/settings/agents"
+        ],
+        [
+          "Skills",
+          "/agents?tab=skills"
+        ],
+        [
+          "API tokens",
+          "/settings/tokens"
+        ]
+      ],
+      "sample": "/agents?tab=skills",
+      "next": [
+        "fleet",
+        "builder",
+        "access"
+      ],
+      "tools": [
+        "get_product_map",
+        "list_skills",
+        "get_skill"
+      ],
+      "skills": [
+        "walk-a-run",
+        "work-a-project"
+      ],
+      "component": "skills",
+      "owner": "Fabric1",
+      "journeys": [
+        "delegate",
+        "dispatch"
+      ],
+      "acceptance": "A scoped request returns one authorized result.",
+      "stop": "A role or a discovered tool alone conveys no authority.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/mcp/cloud-tools.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/mcp-check.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-mcp.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/agent-kit.test.ts"
+      ],
+      "checksPassed": 30
+    },
+    {
+      "group": "Administration",
+      "id": "access",
+      "title": "Organization and identity",
+      "guide": "access",
+      "description": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+      "boundary": "The signed organization and current membership determine access. Account migration requires proof of both identities.",
+      "routes": [
+        [
+          "Account",
+          "/settings/account"
+        ],
+        [
+          "Security",
+          "/settings/security"
+        ],
+        [
+          "Members",
+          "/settings/collaboration"
+        ]
+      ],
+      "next": [
+        "governance",
+        "protocol"
+      ],
+      "tools": [],
+      "skills": [],
+      "component": "account",
+      "owner": "Admetos Accounts",
+      "journeys": [
+        "first_run",
+        "rollout"
+      ],
+      "acceptance": "Issuer, session and selected organization agree.",
+      "stop": "A revoked membership requires a new sign-in.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/admetos/flow.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/connected-accounts.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/admetos-members.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/workspace-identity.test.ts"
+      ],
+      "checksPassed": 33
+    },
+    {
+      "group": "Administration",
+      "id": "governance",
+      "title": "Policies and audit",
+      "guide": "audit",
+      "description": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+      "boundary": "Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence.",
+      "routes": [
+        [
+          "Trust",
+          "/settings/trust"
+        ],
+        [
+          "Client reviews",
+          "/settings/tokens"
+        ],
+        [
+          "Execution rails",
+          "/settings/rails"
+        ],
+        [
+          "Workflow rails",
+          "/systems/{workflow}/rails"
+        ],
+        [
+          "Audit",
+          "/settings/audit"
+        ]
+      ],
+      "next": [
+        "fleet",
+        "reviews",
+        "access"
+      ],
+      "tools": [],
+      "skills": [
+        "stay-inside-the-rails"
+      ],
+      "component": "governance",
+      "owner": "Fabric1",
+      "journeys": [
+        "rollout",
+        "dispatch"
+      ],
+      "acceptance": "Each grant has bounded authority and can be withdrawn.",
+      "stop": "Expired or paused grants stop future work.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/permissions/grants.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/agent-grants.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/audit-evidence.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/governance-rules.test.ts"
+      ],
+      "checksPassed": 12
+    },
+    {
+      "group": "Administration",
+      "id": "workspace",
+      "title": "Workspace and plans",
+      "guide": "customize",
+      "description": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+      "boundary": "Preferences are personal to this browser and workspace. Plan changes require billing access.",
+      "routes": [
+        [
+          "Settings",
+          "/settings"
+        ],
+        [
+          "Preferences",
+          "/settings/preferences"
+        ],
+        [
+          "Billing",
+          "/settings/billing"
+        ],
+        [
+          "Feedback",
+          "/settings/feedback"
+        ],
+        [
+          "Setup",
+          "/onboarding"
+        ]
+      ],
+      "sample": "/settings",
+      "next": [
+        "access",
+        "protocol"
+      ],
+      "tools": [],
+      "skills": [],
+      "component": "settings",
+      "owner": "Fabric1",
+      "journeys": [
+        "govern",
+        "rollout"
+      ],
+      "acceptance": "The active organization and its settings are visible.",
+      "stop": "Account selection is incomplete.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/components/shell/workspace-menu.tsx",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/workspace-identity.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/governance-auth-settings.test.ts"
+      ],
+      "checksPassed": 4
+    },
+    {
+      "group": "Administration",
+      "id": "operator",
+      "title": "Operator console",
+      "guide": "deployment",
+      "description": "Review support activity, product signals, deployment checks and open issues.",
+      "boundary": "Restricted to designated application operators. Workspace ownership alone does not grant platform support access.",
+      "routes": [
+        [
+          "Support",
+          "/admin"
+        ],
+        [
+          "Insights",
+          "/admin/insights"
+        ],
+        [
+          "Release",
+          "/admin/release"
+        ],
+        [
+          "Issues",
+          "/admin/issues"
+        ]
+      ],
+      "next": [
+        "monitoring",
+        "governance"
+      ],
+      "tools": [],
+      "skills": [],
+      "component": "operator",
+      "owner": "Fabric1",
+      "journeys": [
+        "rollout"
+      ],
+      "acceptance": "The release review reports configured, unavailable or withheld evidence.",
+      "stop": "Missing evidence keeps the integration unverified.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/app/api/admin/release/route.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/installation-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/release-review.test.ts"
+      ],
+      "checksPassed": 6
+    }
+  ]
+}

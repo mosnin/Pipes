@@ -1,0 +1,2997 @@
+{
+  "id": "fabric1",
+  "record": "Engineering review for 2026-12-27",
+  "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+  "promise": "How can people and agents model a system, test a change and reuse a reviewed result?",
+  "audience": "System designers, people on review duty, operators and delegated agents.",
+  "workaround": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
+  "insight": "A receipt and an independently verified outcome answer different questions.",
+  "outcome": "Reproduce a result and determine exactly what can pass to the next component.",
+  "boundary": "No authority transfers through an exported plan, simulation or worker role.",
+  "distribution": "Signed Admetos workspace, delegated MCP clients and a separate public sample.",
+  "scale": "Start with one component. Measure queues before adding parallelism.",
+  "harm": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
+  "concepts": {
+    "direct": {
+      "mechanism": "A person edits one workflow and inspects its run.",
+      "moment": "The run stops at its first human gate.",
+      "sacrifice": "Cross-team handoffs are manual.",
+      "kill": "The same component has to be rebuilt in another project."
+    },
+    "composed": {
+      "mechanism": "Pin components with explicit data and wait edges, then evaluate the assembly.",
+      "moment": "A reviewed result travels across a boundary.",
+      "sacrifice": "The team must define owners and limits.",
+      "kill": "Ownership or result sharing is lost after composition."
+    },
+    "evidence": {
+      "mechanism": "Test a model first and create work only for unresolved evidence.",
+      "moment": "The next request depends on the observed result.",
+      "sacrifice": "Trustworthy observations require preparation.",
+      "kill": "The system cannot explain when it needs to stop."
+    }
+  },
+  "direction": "composed",
+  "rationale": "Pinned versions let a reviewer reconstruct both normal execution and interrupted work.",
+  "experiment": "Compare a single workflow with a two-level system and reject one review on each.",
+  "map": {
+    "account": {
+      "name": "Organization and identity",
+      "owner": "Admetos Accounts",
+      "job": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+      "acceptance": "Issuer, session and selected organization agree.",
+      "failure": "A revoked membership requires a new sign-in.",
+      "placement": "elsewhere",
+      "basis": "source",
+      "facts": [
+        "account",
+        "account_switch",
+        "request",
+        "impl_account"
+      ],
+      "needs": [],
+      "horizon": "Now",
+      "area": "Administration",
+      "requirement": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+      "boundary": "The signed organization and current membership determine access. Account migration requires proof of both identities."
+    },
+    "library": {
+      "name": "Templates and exchange",
+      "owner": "Fabric1",
+      "job": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+      "acceptance": "A template creates a separately editable draft.",
+      "failure": "Missing bindings prevent a safe run.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "library",
+        "controls",
+        "impl_library"
+      ],
+      "needs": [
+        "account"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+      "boundary": "Check the imported graph and restore its connections in the receiving workspace."
+    },
+    "editor": {
+      "name": "Workflow editor",
+      "owner": "Fabric1",
+      "job": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+      "acceptance": "Graph and table agree on the saved steps.",
+      "failure": "Invalid edges or stale saves need correction.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "editor",
+        "impl_editor"
+      ],
+      "needs": [
+        "library"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+      "boundary": "Validate ports and branches. Save an explicit version before handing work to a team."
+    },
+    "agents": {
+      "name": "Agent builder",
+      "owner": "Fabric1",
+      "job": "Plan edits and review proposals before applying them.",
+      "acceptance": "The operator can compare the change.",
+      "failure": "A conflict leaves the source intact.",
+      "placement": "context",
+      "basis": "source",
+      "facts": [
+        "builder",
+        "impl_agents"
+      ],
+      "needs": [
+        "editor"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Plan edits and review proposals before applying them."
+    },
+    "system": {
+      "name": "Reusable systems",
+      "owner": "Fabric1",
+      "job": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+      "acceptance": "Published references pin the reviewed plan and workflow versions.",
+      "failure": "An untested or conflicting version is held.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "models",
+        "impl_system"
+      ],
+      "needs": [
+        "library"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+      "boundary": "A person must publish the exact evaluated version. A revision starts as a new draft."
+    },
+    "run": {
+      "name": "Workflow runs",
+      "owner": "Fabric1",
+      "job": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+      "acceptance": "A run replays the selected graph version.",
+      "failure": "An invalid receipt cannot advance the run.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "runtime",
+        "participation",
+        "impl_run"
+      ],
+      "needs": [
+        "editor"
+      ],
+      "horizon": "Now",
+      "area": "Execution",
+      "requirement": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+      "boundary": "An active performer supplies the work. Approvals pause execution until a person decides."
+    },
+    "approval": {
+      "name": "Approvals and recovery",
+      "owner": "Fabric1",
+      "job": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+      "acceptance": "Only a permitted person can authorize or reconcile the task.",
+      "failure": "A rejection stops downstream work.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "policy",
+        "participation",
+        "impl_approval"
+      ],
+      "needs": [
+        "run",
+        "projects"
+      ],
+      "horizon": "Now",
+      "area": "Execution",
+      "requirement": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+      "boundary": "Only authorized people decide, reconcile or assess outcomes. A delegated human token is still an agent."
+    },
+    "replay": {
+      "name": "Observed paths and replay",
+      "owner": "Fabric1",
+      "job": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+      "acceptance": "A recorded decision can be compared without replaying effects.",
+      "failure": "Unobserved paths stay unknown.",
+      "placement": "context",
+      "basis": "source",
+      "facts": [
+        "replay",
+        "eval",
+        "impl_replay"
+      ],
+      "needs": [
+        "run"
+      ],
+      "horizon": "Now",
+      "area": "Evidence",
+      "requirement": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+      "boundary": "Check coverage. A new branch can lack observations even when recorded paths agree."
+    },
+    "settings": {
+      "name": "Workspace and plans",
+      "owner": "Fabric1",
+      "job": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+      "acceptance": "The active organization and its settings are visible.",
+      "failure": "Account selection is incomplete.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "controls",
+        "policy",
+        "impl_settings"
+      ],
+      "needs": [
+        "account"
+      ],
+      "horizon": "Now",
+      "area": "Administration",
+      "requirement": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+      "boundary": "Preferences are personal to this browser and workspace. Plan changes require billing access."
+    },
+    "models": {
+      "name": "System models",
+      "owner": "Fabric1",
+      "job": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+      "acceptance": "A version resolves its component references.",
+      "failure": "Invalid structure prevents publication.",
+      "placement": "specialist",
+      "basis": "source",
+      "facts": [
+        "models",
+        "other",
+        "impl_models"
+      ],
+      "needs": [
+        "account"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+      "boundary": "Model behavior depends on the supplied assumptions and starting conditions."
+    },
+    "controls": {
+      "name": "Workflow controls",
+      "owner": "Fabric1",
+      "job": "Check workflow policy, limits and stops.",
+      "acceptance": "The current policy is checked before dispatch.",
+      "failure": "A stop switch prevents the next action.",
+      "placement": "context",
+      "basis": "source",
+      "facts": [
+        "other",
+        "policy",
+        "impl_controls"
+      ],
+      "needs": [
+        "editor"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Check workflow policy, limits and stops."
+    },
+    "handoff": {
+      "name": "Reviewed handoff",
+      "owner": "Fabric1",
+      "job": "Transfer a reviewed design for implementation.",
+      "acceptance": "The recipient sees the reviewed revision.",
+      "failure": "Missing bindings must be resolved by the recipient.",
+      "placement": "context",
+      "basis": "source",
+      "facts": [
+        "portability",
+        "impl_handoff"
+      ],
+      "needs": [
+        "editor"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Transfer a reviewed design for implementation."
+    },
+    "gateway": {
+      "name": "MCP gateway",
+      "owner": "Admetos",
+      "job": "Delegate an authorized call through the installed application identity.",
+      "acceptance": "The grant covers the organization, operation and effect.",
+      "failure": "Missing authority stops the call.",
+      "placement": "elsewhere",
+      "basis": "source",
+      "facts": [
+        "gateway",
+        "guide",
+        "impl_gateway"
+      ],
+      "needs": [
+        "account"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Delegate an authorized call through the installed application identity."
+    },
+    "skills": {
+      "name": "Admetos MCP and skills",
+      "owner": "Fabric1",
+      "job": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+      "acceptance": "A scoped request returns one authorized result.",
+      "failure": "A role or a discovered tool alone conveys no authority.",
+      "placement": "agent",
+      "basis": "source",
+      "facts": [
+        "guide",
+        "impl_skills"
+      ],
+      "needs": [
+        "gateway"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+      "boundary": "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions."
+    },
+    "telemetry": {
+      "name": "Telemetry and traces",
+      "owner": "Fabric1",
+      "job": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+      "acceptance": "The trace and delivery history can be correlated.",
+      "failure": "A local event is not a remote receipt.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "ops",
+        "events",
+        "impl_telemetry"
+      ],
+      "needs": [
+        "run"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+      "boundary": "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials."
+    },
+    "plan": {
+      "name": "Agent design",
+      "owner": "Fabric1",
+      "job": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+      "acceptance": "A bounded candidate has named roles and testable acceptance conditions.",
+      "failure": "Unreviewed proposals cannot run.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "request",
+        "planner",
+        "impl_plan"
+      ],
+      "needs": [
+        "system"
+      ],
+      "horizon": "Now",
+      "area": "Design",
+      "requirement": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+      "boundary": "The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules."
+    },
+    "evals": {
+      "name": "Scheduling simulations",
+      "owner": "Fabric1",
+      "job": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+      "acceptance": "The held-out comparison retains counterexamples and uncertainty.",
+      "failure": "The control or a reachable route misses the target.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "eval",
+        "request",
+        "impl_evals"
+      ],
+      "needs": [
+        "plan"
+      ],
+      "horizon": "Now",
+      "area": "Evidence",
+      "requirement": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+      "boundary": "Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality."
+    },
+    "fleet": {
+      "name": "Fleet dispatch",
+      "owner": "Fabric1",
+      "job": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+      "acceptance": "Claims respect role, remaining budget and parallelism.",
+      "failure": "A lost external receipt stays uncertain.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "request",
+        "participation",
+        "runtime",
+        "impl_fleet",
+        "lease_race"
+      ],
+      "needs": [
+        "projects"
+      ],
+      "horizon": "Now",
+      "area": "Execution",
+      "requirement": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+      "boundary": "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks."
+    },
+    "map": {
+      "name": "Graph of work",
+      "owner": "Fabric1",
+      "job": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+      "acceptance": "A selected version resolves to its scoped dependencies.",
+      "failure": "Recent history can be incomplete.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "history",
+        "events",
+        "impl_map"
+      ],
+      "needs": [
+        "run"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+      "boundary": "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate."
+    },
+    "reconcile": {
+      "name": "Reconcile interrupted work",
+      "owner": "Fabric1",
+      "job": "Match a receipt to its attempt without repeating an effect.",
+      "acceptance": "One reconciliation is recorded.",
+      "failure": "Unconfirmed external work stays on hold.",
+      "placement": "context",
+      "basis": "source",
+      "facts": [
+        "runtime",
+        "participation",
+        "impl_reconcile"
+      ],
+      "needs": [
+        "fleet"
+      ],
+      "horizon": "Now",
+      "area": "Execution",
+      "requirement": "Match a receipt to its attempt without repeating an effect."
+    },
+    "projection": {
+      "name": "Private graph projection",
+      "owner": "Fabric1",
+      "job": "Project scoped opaque links for optional Neo4j traversal.",
+      "acceptance": "Only authorized topology is synchronized.",
+      "failure": "Use the authoritative workspace graph during an outage.",
+      "placement": "specialist",
+      "basis": "source",
+      "facts": [
+        "history",
+        "ops",
+        "impl_projection"
+      ],
+      "needs": [
+        "map"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Project scoped opaque links for optional Neo4j traversal."
+    },
+    "updates": {
+      "name": "Live updates and notifications",
+      "owner": "Fabric1",
+      "job": "Surface the selected workspace activity using the operator preferences.",
+      "acceptance": "A quiet preference suppresses sound.",
+      "failure": "Refresh on connection loss.",
+      "placement": "direct",
+      "basis": "source",
+      "facts": [
+        "controls",
+        "request",
+        "impl_updates"
+      ],
+      "needs": [
+        "settings"
+      ],
+      "horizon": "Now",
+      "area": "Operations",
+      "requirement": "Surface the selected workspace activity using the operator preferences."
+    },
+    "routing": {
+      "facts": [
+        "impl_routing"
+      ],
+      "name": "Decisions and routes",
+      "area": "Design",
+      "job": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+      "requirement": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+      "owner": "Fabric1",
+      "needs": [
+        "system"
+      ],
+      "acceptance": "Every reachable path has unambiguous inputs.",
+      "failure": "Competing inputs or an unguarded action block drafting.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Up to 32 reachable paths per version. Choose with a read-only agent or a typed field rule. External actions require direct human approval on every active path."
+    },
+    "rules": {
+      "facts": [
+        "impl_rules"
+      ],
+      "name": "Field rules",
+      "area": "Design",
+      "job": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+      "requirement": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+      "owner": "Fabric1",
+      "needs": [
+        "routing"
+      ],
+      "acceptance": "Typed values take their declared branch without a worker.",
+      "failure": "A missing or mistyped value stops the rule.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Exactly two branches. Missing or mistyped input stops the project. Rules never grant access."
+    },
+    "exchange": {
+      "facts": [
+        "impl_exchange"
+      ],
+      "name": "System import and export",
+      "area": "Design",
+      "job": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+      "requirement": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+      "owner": "Fabric1",
+      "needs": [
+        "system"
+      ],
+      "acceptance": "The receiving workspace reviews a fresh draft.",
+      "failure": "Unsupported effects and unbound references require repair.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Only the plan travels. Imported graphs need a new evaluation and human publication. Poggle provider settings and grants stay in the source."
+    },
+    "procedures": {
+      "facts": [
+        "impl_procedures"
+      ],
+      "name": "Checklists and approvals",
+      "area": "Design",
+      "job": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+      "requirement": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+      "owner": "Fabric1",
+      "needs": [
+        "exchange"
+      ],
+      "acceptance": "Human checkpoints survive the translation.",
+      "failure": "Incompatible procedure semantics block import.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission."
+    },
+    "memory": {
+      "facts": [
+        "impl_memory"
+      ],
+      "name": "Memory and decisions",
+      "area": "Design",
+      "job": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+      "requirement": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+      "owner": "Fabric1",
+      "needs": [
+        "editor"
+      ],
+      "acceptance": "Reusable context follows workspace permissions.",
+      "failure": "Review stale context and sensitive strings before reuse.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Limit access by memory scope. Put credentials in connections and use references in shared instructions."
+    },
+    "composition": {
+      "facts": [
+        "impl_composition"
+      ],
+      "name": "Nested execution",
+      "area": "Design",
+      "job": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+      "requirement": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+      "owner": "Fabric1",
+      "needs": [
+        "system",
+        "routing"
+      ],
+      "acceptance": "Instance measurements retain local task identity and pinned sources.",
+      "failure": "References, limits or boundary ports conflict.",
+      "placement": "direct",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "One project policy covers up to 128 tasks across 16 levels. A wait shares no task results. The project input is shared."
+    },
+    "projects": {
+      "facts": [
+        "impl_projects"
+      ],
+      "name": "Projects and tasks",
+      "area": "Execution",
+      "job": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+      "requirement": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+      "owner": "Fabric1",
+      "needs": [
+        "system"
+      ],
+      "acceptance": "One launch key identifies one project and one immutable version.",
+      "failure": "Stale revisions and exhausted budgets block work.",
+      "placement": "direct",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry."
+    },
+    "loops": {
+      "facts": [
+        "impl_loops"
+      ],
+      "name": "Standing objectives",
+      "area": "Execution",
+      "job": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+      "requirement": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+      "owner": "Fabric1",
+      "needs": [
+        "run"
+      ],
+      "acceptance": "The objective advances within its limits.",
+      "failure": "A stopped or exhausted objective remains on hold.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts."
+    },
+    "limits": {
+      "facts": [
+        "impl_limits"
+      ],
+      "name": "Route limits",
+      "area": "Evidence",
+      "job": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+      "requirement": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+      "owner": "Fabric1",
+      "needs": [
+        "composition"
+      ],
+      "acceptance": "Shared prerequisites are counted once on each reachable route.",
+      "failure": "A shortfall lists the limiting resources.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Static estimates use declared prices and do not reserve funds, set policy or approve work."
+    },
+    "answers": {
+      "facts": [
+        "impl_answers"
+      ],
+      "name": "Answer tests",
+      "area": "Evidence",
+      "job": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+      "requirement": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+      "owner": "Fabric1",
+      "needs": [
+        "evals"
+      ],
+      "acceptance": "Trials retain separate baseline and candidate scores.",
+      "failure": "Retuned or reused evidence cannot count as fresh.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context."
+    },
+    "priorities": {
+      "facts": [
+        "impl_priorities"
+      ],
+      "name": "Schedule replay",
+      "area": "Evidence",
+      "job": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+      "requirement": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+      "owner": "Fabric1",
+      "needs": [
+        "projects"
+      ],
+      "acceptance": "Fresh evidence justifies a scheduling proposal.",
+      "failure": "Changed timings invalidate an earlier suggestion.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks."
+    },
+    "outcomes": {
+      "facts": [
+        "impl_outcomes"
+      ],
+      "name": "Observed outcomes",
+      "area": "Evidence",
+      "job": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+      "requirement": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+      "owner": "Fabric1",
+      "needs": [
+        "projects"
+      ],
+      "acceptance": "The observed review is separate from a simulation.",
+      "failure": "Missing participation records cannot demonstrate independence.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown."
+    },
+    "schedules": {
+      "facts": [
+        "impl_schedules"
+      ],
+      "name": "Schedules and webhooks",
+      "area": "Operations",
+      "job": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+      "requirement": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+      "owner": "Fabric1",
+      "needs": [
+        "editor"
+      ],
+      "acceptance": "A scheduled start rechecks authority.",
+      "failure": "Withdrawal or expiry blocks future work.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material."
+    },
+    "capacity": {
+      "facts": [
+        "impl_capacity"
+      ],
+      "name": "Fleet sizing",
+      "area": "Evidence",
+      "job": "Estimate shared role capacity under arrival bursts and retries.",
+      "requirement": "Estimate shared role capacity under arrival bursts and retries.",
+      "owner": "Fabric1",
+      "needs": [
+        "fleet",
+        "evals"
+      ],
+      "acceptance": "Record the proposed pool sizes and failed deadlines.",
+      "failure": "A modeled forecast cannot guarantee throughput.",
+      "placement": "specialist",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "tests": {
+      "facts": [
+        "impl_tests"
+      ],
+      "name": "Bounded test access",
+      "area": "Execution",
+      "job": "Allow only the reviewed test window and project count.",
+      "requirement": "Allow only the reviewed test window and project count.",
+      "owner": "Fabric1",
+      "needs": [
+        "answers"
+      ],
+      "acceptance": "A consumed or expired allowance stops new trials.",
+      "failure": "A test-only grant cannot start an ordinary project.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "forecast": {
+      "facts": [
+        "impl_forecast"
+      ],
+      "name": "Evaluate rule changes",
+      "area": "Evidence",
+      "job": "Compare recent routing choices with a proposed field rule.",
+      "requirement": "Compare recent routing choices with a proposed field rule.",
+      "owner": "Fabric1",
+      "needs": [
+        "rules",
+        "answers"
+      ],
+      "acceptance": "Show differences, errors and uncovered cases.",
+      "failure": "Data reused for tuning requires new evidence.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "votes": {
+      "facts": [
+        "impl_votes"
+      ],
+      "name": "Repeated decisions",
+      "area": "Evidence",
+      "job": "Compare one or several samples under the same budget.",
+      "requirement": "Compare one or several samples under the same budget.",
+      "owner": "Fabric1",
+      "needs": [
+        "answers"
+      ],
+      "acceptance": "The vote policy retains a strict majority threshold.",
+      "failure": "Repeated mistakes can be correlated.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "studio": {
+      "facts": [
+        "impl_studio"
+      ],
+      "name": "System studio",
+      "area": "Design",
+      "job": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+      "requirement": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+      "owner": "Fabric1",
+      "needs": [
+        "account"
+      ],
+      "acceptance": "The same component can be reused with an independent instance path.",
+      "failure": "Unresolved symbols or invalid units prevent execution.",
+      "placement": "direct",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe."
+    },
+    "states": {
+      "facts": [
+        "impl_states"
+      ],
+      "name": "State machines",
+      "area": "Evidence",
+      "job": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+      "requirement": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio"
+      ],
+      "acceptance": "The check returns a bounded result or a trace of the violation.",
+      "failure": "A truncated search is inconclusive.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only."
+    },
+    "scenarios": {
+      "facts": [
+        "impl_scenarios"
+      ],
+      "name": "System scenarios",
+      "area": "Evidence",
+      "job": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+      "requirement": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+      "owner": "Fabric1",
+      "needs": [
+        "states"
+      ],
+      "acceptance": "An event trace and the continuous response share a clock.",
+      "failure": "Unresolved event order requires a finer run.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks."
+    },
+    "reliability": {
+      "facts": [
+        "impl_reliability"
+      ],
+      "name": "System reliability",
+      "area": "Evidence",
+      "job": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+      "requirement": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio"
+      ],
+      "acceptance": "Repeated references to one cause are counted together.",
+      "failure": "Check common causes and independence assumptions.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum."
+    },
+    "architecture": {
+      "facts": [
+        "impl_architecture"
+      ],
+      "name": "Architecture search",
+      "area": "Evidence",
+      "job": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+      "requirement": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+      "owner": "Fabric1",
+      "needs": [
+        "reliability"
+      ],
+      "acceptance": "The selected architecture is challenged under reserved conditions.",
+      "failure": "A failing holdout leaves the design on hold.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment."
+    },
+    "calibration": {
+      "facts": [
+        "impl_calibration"
+      ],
+      "name": "Model calibration",
+      "area": "Evidence",
+      "job": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+      "requirement": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio"
+      ],
+      "acceptance": "Retain admitted parameters and separate validation records.",
+      "failure": "An ambiguous fit cannot establish one true parameter set.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence."
+    },
+    "experiments": {
+      "facts": [
+        "impl_experiments"
+      ],
+      "name": "Simulation studies",
+      "area": "Evidence",
+      "job": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+      "requirement": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio"
+      ],
+      "acceptance": "A study can be replayed against the stored version.",
+      "failure": "A failed refinement or drift check remains visible.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Save a version before recording a server replay. Only a confirmed selection can be derived by default. An MLflow export is optional and can contain sensitive numeric data."
+    },
+    "decisions": {
+      "facts": [
+        "impl_decisions",
+        "model_limit"
+      ],
+      "name": "Measurement planning",
+      "area": "Evidence",
+      "job": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+      "requirement": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio"
+      ],
+      "acceptance": "Choose a common action or identify the worst-case cost of more information.",
+      "failure": "If the budget or model set fails, hold.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized."
+    },
+    "measurement_projects": {
+      "facts": [
+        "impl_measurement_projects"
+      ],
+      "name": "Measurement projects",
+      "area": "Execution",
+      "job": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+      "requirement": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+      "owner": "Fabric1",
+      "needs": [
+        "decisions",
+        "projects"
+      ],
+      "acceptance": "One verified review exits each funded path.",
+      "failure": "Unexplained readings stop the project.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment."
+    },
+    "study_history": {
+      "facts": [
+        "impl_study_history"
+      ],
+      "name": "Experiment history",
+      "area": "Evidence",
+      "job": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+      "requirement": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+      "owner": "Fabric1",
+      "needs": [
+        "experiments"
+      ],
+      "acceptance": "The study links to the exact source and any derived copy.",
+      "failure": "A replay mismatch prevents reuse.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "A match means the computations agree. Tests on reused cases give weaker evidence of generalization. Counts cover recent studies of the same version and scenario."
+    },
+    "study_review": {
+      "facts": [
+        "impl_study_review"
+      ],
+      "name": "Independent experiment reviews",
+      "area": "Evidence",
+      "job": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+      "requirement": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+      "owner": "Fabric1",
+      "needs": [
+        "study_history",
+        "projects"
+      ],
+      "acceptance": "An unconfirmed test retains its qualification in the review.",
+      "failure": "Review alone cannot clear a failed holdout.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "A matched replay can still fail its criteria. Review approval covers the report only. Changes to the model and deployment stay separate."
+    },
+    "resource_proof": {
+      "facts": [
+        "impl_resource_proof"
+      ],
+      "name": "Resource proof",
+      "area": "Evidence",
+      "job": "Check additive resource obligations against the reference kernel.",
+      "requirement": "Check additive resource obligations against the reference kernel.",
+      "owner": "Fabric1",
+      "needs": [
+        "limits"
+      ],
+      "acceptance": "The calculation matches the declared demands.",
+      "failure": "The proof excludes physical accuracy and authorization.",
+      "placement": "specialist",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "experiment_export": {
+      "facts": [
+        "impl_experiment_export"
+      ],
+      "name": "MLflow study export",
+      "area": "Evidence",
+      "job": "Import reviewed numerical records into a selected tracking store.",
+      "requirement": "Import reviewed numerical records into a selected tracking store.",
+      "owner": "Tracking operator",
+      "needs": [
+        "experiments"
+      ],
+      "acceptance": "Local identifiers connect accepted rows to a study.",
+      "failure": "An untrusted endpoint or unreliable record must be rejected.",
+      "placement": "elsewhere",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "trial_reader": {
+      "facts": [
+        "impl_trial_reader"
+      ],
+      "name": "Private trial reader",
+      "area": "Execution",
+      "job": "Match the assigned conditions to a tenant-specific R2 object.",
+      "requirement": "Match the assigned conditions to a tenant-specific R2 object.",
+      "owner": "Workspace evidence owner",
+      "needs": [
+        "measurement_projects"
+      ],
+      "acceptance": "The reading carries an object version.",
+      "failure": "A missing, malformed or mismatched object supplies no reading.",
+      "placement": "elsewhere",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "merge": {
+      "facts": [
+        "impl_merge",
+        "nested_check"
+      ],
+      "name": "Result merge",
+      "area": "Execution",
+      "job": "Pass one mutually exclusive result to a consuming system.",
+      "requirement": "Pass one mutually exclusive result to a consuming system.",
+      "owner": "Fabric1",
+      "needs": [
+        "routing"
+      ],
+      "acceptance": "Record the selected source with zero extra leases.",
+      "failure": "Competing inputs cannot be merged.",
+      "placement": "automatic",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "governance": {
+      "facts": [
+        "impl_governance"
+      ],
+      "name": "Policies and audit",
+      "area": "Administration",
+      "job": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+      "requirement": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+      "owner": "Fabric1",
+      "needs": [
+        "account"
+      ],
+      "acceptance": "Each grant has bounded authority and can be withdrawn.",
+      "failure": "Expired or paused grants stop future work.",
+      "placement": "direct",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence."
+    },
+    "operator": {
+      "facts": [
+        "impl_operator",
+        "public_check"
+      ],
+      "name": "Operator console",
+      "area": "Administration",
+      "job": "Review support activity, product signals, deployment checks and open issues.",
+      "requirement": "Review support activity, product signals, deployment checks and open issues.",
+      "owner": "Fabric1",
+      "needs": [
+        "settings",
+        "governance"
+      ],
+      "acceptance": "The release review reports configured, unavailable or withheld evidence.",
+      "failure": "Missing evidence keeps the integration unverified.",
+      "placement": "specialist",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Restricted to designated application operators. Workspace ownership alone does not grant platform support access."
+    },
+    "sharing": {
+      "facts": [
+        "impl_sharing"
+      ],
+      "name": "Admetos work sharing",
+      "area": "Operations",
+      "job": "Grant and withdraw external references to project tasks.",
+      "requirement": "Grant and withdraw external references to project tasks.",
+      "owner": "Fabric1",
+      "needs": [
+        "map",
+        "projects"
+      ],
+      "acceptance": "The shared reference is scoped to the current generation.",
+      "failure": "A withdrawn reference must no longer identify the task.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "delivery": {
+      "facts": [
+        "impl_delivery"
+      ],
+      "name": "Admetos event delivery",
+      "area": "Operations",
+      "job": "Track published metadata through outbox and acknowledgment.",
+      "requirement": "Track published metadata through outbox and acknowledgment.",
+      "owner": "Fabric1",
+      "needs": [
+        "telemetry"
+      ],
+      "acceptance": "A delivered event has a destination receipt.",
+      "failure": "The consumer is offline or the record remains pending.",
+      "placement": "automatic",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "audit": {
+      "facts": [
+        "impl_audit"
+      ],
+      "name": "Audit export",
+      "area": "Administration",
+      "job": "Verify a signed, filtered activity record with the pinned key.",
+      "requirement": "Verify a signed, filtered activity record with the pinned key.",
+      "owner": "Fabric1",
+      "needs": [
+        "governance"
+      ],
+      "acceptance": "The reviewer can independently check the export.",
+      "failure": "An absent signing key cannot establish authenticity.",
+      "placement": "specialist",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "edge": {
+      "facts": [
+        "impl_edge"
+      ],
+      "name": "Dedicated fleet worker",
+      "area": "Execution",
+      "job": "Claim read-only tasks through the assigned workspace identity.",
+      "requirement": "Claim read-only tasks through the assigned workspace identity.",
+      "owner": "Fabric1",
+      "needs": [
+        "fleet",
+        "skills"
+      ],
+      "acceptance": "The receipt acknowledges the leased attempt.",
+      "failure": "Ambiguous receipts require reconciliation.",
+      "placement": "agent",
+      "basis": "source",
+      "horizon": "Now"
+    }
+  },
+  "journeys": {
+    "first_run": [
+      "account",
+      "library",
+      "editor",
+      "controls",
+      "run",
+      "approval",
+      "replay"
+    ],
+    "compose": [
+      "library",
+      "agents",
+      "editor",
+      "system",
+      "plan",
+      "evals"
+    ],
+    "delegate": [
+      "gateway",
+      "skills",
+      "plan",
+      "fleet",
+      "run",
+      "approval"
+    ],
+    "observe": [
+      "models",
+      "telemetry",
+      "map",
+      "replay",
+      "evals"
+    ],
+    "govern": [
+      "settings",
+      "controls",
+      "agents",
+      "handoff"
+    ],
+    "recover": [
+      "fleet",
+      "reconcile",
+      "telemetry",
+      "approval"
+    ],
+    "respond": [
+      "updates",
+      "telemetry",
+      "map",
+      "projection",
+      "run"
+    ],
+    "handoffs": [
+      "system",
+      "composition",
+      "routing",
+      "limits",
+      "projects",
+      "approval"
+    ],
+    "routing_review": [
+      "system",
+      "routing",
+      "rules",
+      "answers",
+      "tests",
+      "votes",
+      "forecast",
+      "outcomes",
+      "evals"
+    ],
+    "load_review": [
+      "memory",
+      "schedules",
+      "loops",
+      "projects",
+      "fleet",
+      "capacity",
+      "priorities",
+      "outcomes"
+    ],
+    "interchange": [
+      "procedures",
+      "exchange",
+      "handoff",
+      "system",
+      "evals",
+      "approval"
+    ],
+    "modeling": [
+      "studio",
+      "states",
+      "scenarios",
+      "experiments",
+      "study_history",
+      "study_review"
+    ],
+    "design_trade": [
+      "studio",
+      "reliability",
+      "architecture",
+      "experiments",
+      "composition",
+      "limits",
+      "resource_proof"
+    ],
+    "measure": [
+      "studio",
+      "calibration",
+      "decisions",
+      "measurement_projects",
+      "fleet",
+      "trial_reader",
+      "approval",
+      "merge",
+      "composition"
+    ],
+    "tracking": [
+      "experiments",
+      "study_history",
+      "experiment_export",
+      "study_review"
+    ],
+    "rollout": [
+      "account",
+      "settings",
+      "governance",
+      "audit",
+      "operator",
+      "delivery"
+    ],
+    "share": [
+      "projects",
+      "sharing",
+      "map",
+      "delivery",
+      "telemetry",
+      "projection"
+    ],
+    "dispatch": [
+      "gateway",
+      "skills",
+      "governance",
+      "fleet",
+      "edge",
+      "reconcile"
+    ]
+  },
+  "evidence": {
+    "account": {
+      "spec": "cceab885e49eb8107d8e51ef413d12aa977102c2056da838589d68042d5f1ed2",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "33 passing checks in tests/unit/connected-accounts.test.ts, tests/unit/admetos-members.test.ts, tests/unit/workspace-identity.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "library": {
+      "spec": "64b484cbbf7cd4b7262b1181e8b01d8777e2315c112739f91ea768817748431d",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "2 passing checks in tests/unit/template-comparison-detail.test.ts, tests/unit/template-usecase-navigation.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "editor": {
+      "spec": "a43006df0926f782e6bf63396ec7911dc9f8be0a9357a5fdfd8653dead3d5b01",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "7 passing checks in tests/unit/preview-workflow.test.ts, tests/unit/pipe-semantics.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "agents": {
+      "spec": "7e41e252ff2b2d462aa1317d3290a1e95eb324721f77799adadaed03a61a5aa1",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "system": {
+      "spec": "0b028fd0015526f5346887cceeb2a8fa9e406085f59f95b55a04256318f0895c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "20 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/cloud-routes.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "run": {
+      "spec": "b6b3de8abaee4cc2aa415599e3299cbfb32364009265edcfc0409e1140d29094",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "14 passing checks in tests/unit/run-engine.test.ts, tests/unit/run-version.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "approval": {
+      "spec": "62c612d28985c614b5dcf90f59e6e9ac03b4b1ad9cd92b5f40abc929dd553904",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "23 passing checks in tests/unit/run-corrections.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "replay": {
+      "spec": "7ca2ff7f7d060c6a08b3cca57a2af69c8ffe04859c778bdbeb521d8a57300269",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "30 passing checks in tests/unit/observed.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "settings": {
+      "spec": "f6b8621091f72a8a75d854cba3a0dba03fec98b76204f33d615fd115e540f194",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "4 passing checks in tests/unit/workspace-identity.test.ts, tests/unit/governance-auth-settings.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "models": {
+      "spec": "7a3e5e37be15123fd742d5e8f20dda4ea6e0056d79ad08e00bd77e54668970bc",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "19 passing checks in tests/unit/systemgraph-version.test.ts, tests/unit/systemgraph-ports.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "controls": {
+      "spec": "6e95b85525f5e2fbe40381a66547ca49db6ad8d1c6fcc55d479f6d85bf3f4e53",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "handoff": {
+      "spec": "827ab93f2ec9a8e3abd3e2871ba06ad289a098a94d7ca7946d7606f08493b5bf",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "gateway": {
+      "spec": "b8641cfe96644a6bd05e723c5934110a175ec2cd5899d28bd2849ae79922c107",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "skills": {
+      "spec": "574a4c3ecacc6df3245d68ec426113e79d3fc29f4d91ba5f2cb6e200f33e427c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "30 passing checks in tests/unit/mcp-check.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/agent-kit.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "telemetry": {
+      "spec": "177feb024bf1e4c1e97a2b3a4bf8211afbe42e768d7f4e9317d6946284643fc5",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "22 passing checks in tests/unit/monitoring.test.ts, tests/unit/observability-trace.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "plan": {
+      "spec": "bf7561a37a85b592c1eea75afef424972747616355da60d1a33b9dde752a75a3",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "21 passing checks in tests/unit/agent-builder.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "evals": {
+      "spec": "d3cb333017b89c05f228406fce83ef559cebdd68269b7c9a04f7e855185824f0",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "17 passing checks in tests/unit/simulation.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "fleet": {
+      "spec": "09dec761318e68f36dc2d64032d75f65974c56cbe62e0e3f73429c380fdb9660",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "23 passing checks in tests/unit/cloud-dispatch.test.ts, tests/unit/fleet-worker.test.ts, tests/unit/fleet-capacity.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "map": {
+      "spec": "565c7420b9b840ae402036cc61f7dcb36e2769fa2122bafa6467ac91a7a4c197",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "33 passing checks in tests/unit/project-directory.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "reconcile": {
+      "spec": "1bbf655b359c01a21874383f3f73c75b807eee62daade086057f71ba4cab820b",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "projection": {
+      "spec": "d43f519bc0a637253434c55c516ac174434c91eb96f5c3d6c4bcd17fd36db0ef",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "updates": {
+      "spec": "f918bf51eb05e58015d610491876fdad5e89c4d5eeb3718b71a7f9bffccc870c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "routing": {
+      "spec": "21427fe75b4cd8a96b88fbeb68452e47b72d3cf4a0ae0d7700961c987c1806c7",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "9 passing checks in tests/unit/routing.test.ts, tests/unit/route-votes.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "rules": {
+      "spec": "3bbaad005a87ef75122cbc35b1b027ba0c3b6d3a24c63adaa91f0a2fb8d51221",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "13 passing checks in tests/unit/field-rule.test.ts, tests/unit/threshold-study.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "exchange": {
+      "spec": "47dbfed657bf1c0d7478f559037220650e2460f1cb2184c73943519024d5ecd0",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "7 passing checks in tests/unit/system-exchange.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "procedures": {
+      "spec": "b8a6466f7ef4c668a6c6bf3111f6fbcc87a2206eb9003239cf5512f81793cdb8",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "6 passing checks in tests/unit/procedures.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "memory": {
+      "spec": "0ff85082350eca76516cb15d9397010c60569c9c5078cfe032b9534c1eec6e44",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "19 passing checks in tests/unit/memory.test.ts, tests/unit/recall.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "composition": {
+      "spec": "5acbb6ab4add770b7092e3ac408344245942f085285c29505076f8787255af7e",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "7 passing checks in tests/unit/cloud-hierarchy.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "projects": {
+      "spec": "299f5e2765ce15fad6bff8dfae29c4faf379bfbe9c9fe08b3996db94c5051d50",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "22 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/cloud-convex.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "loops": {
+      "spec": "98231039f3e6c4de2756b1382b196357d6b004319486adccd0c27f26fc062abf",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "37 passing checks in tests/unit/loops.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "limits": {
+      "spec": "79176bc806992f6dd2270a8b98e0db9f2ca5b74ee10b276be6a7daa161991bfd",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "5 passing checks in tests/unit/cloud-envelope.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "answers": {
+      "spec": "3b8dae1cce32a0279556b815eafaf55e08e5bba5fdf04d467bb54153613df7f1",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "31 passing checks in tests/unit/answer-benchmark.test.ts, tests/unit/route-votes.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "priorities": {
+      "spec": "f284314ec9297504f2219689db571be9d10cb42538ea6aed7c9221b9195aa570",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "5 passing checks in tests/unit/schedule-replay.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "outcomes": {
+      "spec": "39847ff6bc65b38dc0495cd0f66248041594301266a454fb4e8cdad64387786d",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "41 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/answer-benchmark.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "schedules": {
+      "spec": "02ef7f7647df4a6450d330fb2ba5ab32c384fc0aaffcdc6340e19a84c0785741",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "9 passing checks in tests/unit/trigger-grants.test.ts, tests/unit/cron.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "capacity": {
+      "spec": "d5f37ba8ed01e1a78cbc87b3ab5319085fe8cc21b247c1bdc7966b16dda3769d",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "tests": {
+      "spec": "a3fb9d95045061bafe3db736f4b7ef5b31b65a2f81b94596d14f566eba847ed6",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "forecast": {
+      "spec": "664e0a0d309ea54b42f97d2fce675883ff4e2a6acd7707621cfb66b62bcab509",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "votes": {
+      "spec": "0296ee853f26b90ebcf214448fe50933e01c7140f82884c6a43e7d61238eaf41",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "studio": {
+      "spec": "ada47b8c926623f294635badfbf226f1286eb92fc8c8ea90aeff542f24053ba0",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "14 passing checks in tests/unit/system-studio.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "states": {
+      "spec": "73f0b16920ddcaffa78df4238ff51ad0231b4b0520cff23582b1ff59c7e6f3d5",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "8 passing checks in tests/unit/system-studio-states.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "scenarios": {
+      "spec": "73b170a7ee59964304a5586583f21b8564cde8f1b033a2e377400d351ba20bf4",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "14 passing checks in tests/unit/system-studio-hybrid.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "reliability": {
+      "spec": "5c2782703db93e2c1415928166171c4b5ebc4527997e651038f14f9970b69f34",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "9 passing checks in tests/unit/system-studio-reliability.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "architecture": {
+      "spec": "ea04c0cc2a72034c542a48fdeec3ef61bcaa9100d3333f81fbff207b97c9ccb2",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "7 passing checks in tests/unit/system-studio-architecture.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "calibration": {
+      "spec": "1ba14b382e98aaee8ee06270d599c6ffe87e2206bf866e9e53f215e4bea085f3",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "9 passing checks in tests/unit/system-studio-calibration.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "experiments": {
+      "spec": "60f200c5e64f3473e9f6201c75b74f1c15b78280bd09290b9adb4ed38e5b66ee",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "10 passing checks in tests/unit/system-studio-study.test.ts, tests/unit/system-studio-pairs.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "decisions": {
+      "spec": "da2a472f63d0c86ab65933bd4c7dbbd58513f6b4d0752b0f19da327789a73bd0",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "13 passing checks in tests/unit/system-studio-decision.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "measurement_projects": {
+      "spec": "8cc3346969f59e8f3630b37da934eba53adcb6443a30208ece98de3fe244db1a",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "43 passing checks in tests/unit/measurement-project.test.ts, tests/unit/observation-worker.test.ts, tests/unit/cloud-load.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "study_history": {
+      "spec": "cfd533ad168c760af0e97c08a966fbd03eda0de0f78434463b50daa82b2cfc25",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "6 passing checks in tests/unit/system-studio-service.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "study_review": {
+      "spec": "2423bc985316637435248eefa6715d4c249618eacc7bebc3c7f0028e26c97f5c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "6 passing checks in tests/unit/study-review.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "resource_proof": {
+      "spec": "feb700d2744388e9093ef1eabd8d682a35f54952879ac6d14bcc3025207869aa",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "experiment_export": {
+      "spec": "f4c13f3aeb7ae7b5aa8ddc9d61fbca8a51446bd4c67399b4f57e6dd07dc13ffd",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "trial_reader": {
+      "spec": "923e2d885e2cfd4449b065792c06b5c5bcb8506b50e69226af0569e975afab0c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "merge": {
+      "spec": "9ca1cd47f6c5a7284ee8345b75030dc8aef35061675ce8cef3c161ba2624e060",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "governance": {
+      "spec": "9b8535feafb63ac7f6b5c289a5fa53cb8608354b2e8f375363ad1ff457916fb8",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "12 passing checks in tests/unit/agent-grants.test.ts, tests/unit/audit-evidence.test.ts, tests/unit/governance-rules.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "operator": {
+      "spec": "27c2b970e218f9a9fffcfbd70c59615414b6e056908fa6dafb3645c8dd08e995",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "observation": "6 passing checks in tests/unit/installation-review.test.ts, tests/unit/release-review.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "sharing": {
+      "spec": "c342adc8677e68e3591d78a2ee8929dfdbfc87f60c39b4b79e98b52b714e552d",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "delivery": {
+      "spec": "29a2d390289b53d24980978a92a47e018611a4041c3d068eb32a00b3ca8b494c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "audit": {
+      "spec": "cac40d0229a43cf1cca704b864f1a1d6fec71332bed563e443d3aadaf1b9ce3d",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    },
+    "edge": {
+      "spec": "9234787d9f84b709aded2cee1972a1514e79a52a5ef1612f5d96154147108c5c",
+      "commit": "8ade1e9000719fb7e0971b7857d8b927fa850053"
+    }
+  },
+  "discovery": {
+    "schema": "product.discovery.v1",
+    "brand": {
+      "future": "People and agents can carry a verified component between systems.",
+      "stakes": "An attractive simulation can hide broken evidence, an overloaded fleet or an unauthorized effect.",
+      "tension": "Common execution and local control have to coexist.",
+      "choice": "Make each transfer and decision visible.",
+      "responsibility": "The workspace owner controls live authority.",
+      "family_behavior": "Use the same organization, role and source identity across Admetos.",
+      "betrayal": "A simulation grants permission for an external effect.",
+      "outcome": "How can people and agents model a system, test a change and reuse a reviewed result?"
+    },
+    "sources": {
+      "request": {
+        "source": "Product brief, 26 December 2026",
+        "revision": "2026-12-26",
+        "finding": "A builder wants to compose, delegate, test and refine procedures without changing workspaces or giving agents more authority than necessary.",
+        "stage": "intent",
+        "supports": [
+          "account",
+          "plan",
+          "evals",
+          "fleet",
+          "updates"
+        ]
+      },
+      "account": {
+        "source": "src/lib/admetos/flow.ts",
+        "revision": "a7f62b6",
+        "finding": "Accounts supplies one verified organization with a session. A login request carries PKCE, state and nonce.",
+        "stage": "source",
+        "supports": [
+          "account"
+        ]
+      },
+      "account_switch": {
+        "source": "Admetos platform/apps/accounts/src/app.ts chooseOrg",
+        "revision": "7b600ce",
+        "finding": "The issuer owns workspace choice. A local workspace id cannot stand in for a new org claim.",
+        "stage": "source",
+        "supports": [
+          "account"
+        ]
+      },
+      "editor": {
+        "source": "src/components/editor/EditorCanvas.tsx",
+        "revision": "a7f62b6",
+        "finding": "The graph and table edit the same nodes, pipes and step design.",
+        "stage": "source",
+        "supports": [
+          "editor"
+        ]
+      },
+      "planner": {
+        "source": "src/app/api/build and src/app/api/compile on the Looper branch",
+        "revision": "713a5ab",
+        "finding": "Earlier code planned DAGs and compiled source documents. The current entry points and data contract differ.",
+        "stage": "source",
+        "supports": [
+          "plan"
+        ]
+      },
+      "runtime": {
+        "source": "src/domain/runs/service.ts",
+        "revision": "a7f62b6",
+        "finding": "Run starts freeze a snapshot. Completions commit the new revision and ordered events together.",
+        "stage": "source",
+        "supports": [
+          "run",
+          "fleet",
+          "reconcile"
+        ]
+      },
+      "participation": {
+        "source": "src/domain/runs/types.ts",
+        "revision": "a7f62b6",
+        "finding": "A performer executes instructions. Merely opening a run cannot finish the task.",
+        "stage": "source",
+        "supports": [
+          "run",
+          "approval",
+          "fleet",
+          "reconcile"
+        ]
+      },
+      "replay": {
+        "source": "src/domain/observed/replay.ts",
+        "revision": "a7f62b6",
+        "finding": "Historical replay is capped and can stop without an answer. A different route may have no evidence.",
+        "stage": "source",
+        "supports": [
+          "replay"
+        ]
+      },
+      "eval": {
+        "source": "src/domain/evals/definition.ts",
+        "revision": "a7f62b6",
+        "finding": "The metric library understands splits and uncertainty. It alone does not provide held-out outcomes.",
+        "stage": "source",
+        "supports": [
+          "replay",
+          "evals"
+        ]
+      },
+      "policy": {
+        "source": "src/domain/permissions/index.ts",
+        "revision": "a7f62b6",
+        "finding": "Role, scope, policy and ownership control access at the service boundary.",
+        "stage": "source",
+        "supports": [
+          "approval",
+          "settings",
+          "controls"
+        ]
+      },
+      "gateway": {
+        "source": "public/.well-known/admetos-app.json",
+        "revision": "a7f62b6",
+        "finding": "The external app id is pipes. The manifest names the gateway tools, event contract, human callback and scope.",
+        "stage": "source",
+        "supports": [
+          "gateway"
+        ]
+      },
+      "events": {
+        "source": "src/lib/admetos/outbox.ts",
+        "revision": "a7f62b6",
+        "finding": "Workspace changes can be delivered to the shared bus through a transactional outbox.",
+        "stage": "source",
+        "supports": [
+          "telemetry",
+          "map"
+        ]
+      },
+      "models": {
+        "source": "src/domain/services/system_graph.ts",
+        "revision": "a7f62b6",
+        "finding": "Validated hierarchical graphs have heads, drafts, history and published versions.",
+        "stage": "source",
+        "supports": [
+          "system",
+          "models"
+        ]
+      },
+      "history": {
+        "source": "src/app/(app)/map/page.tsx",
+        "revision": "a7f62b6",
+        "finding": "The map route redirects. It cannot answer which runs used a design.",
+        "stage": "source",
+        "supports": [
+          "map",
+          "projection"
+        ]
+      },
+      "ops": {
+        "source": "src/domain/services/observability.ts",
+        "revision": "a7f62b6",
+        "finding": "Trace ingest, rollups and retention are independent from the agent builder evaluation store.",
+        "stage": "source",
+        "supports": [
+          "telemetry",
+          "projection"
+        ]
+      },
+      "library": {
+        "source": "src/domain/templates/catalog.ts",
+        "revision": "a7f62b6",
+        "finding": "Templates can be instantiated. An instance is then independently editable.",
+        "stage": "source",
+        "supports": [
+          "library"
+        ]
+      },
+      "controls": {
+        "source": "src/components/shell/nav-config.ts",
+        "revision": "a7f62b6",
+        "finding": "The entry points for account, security, rails, billing, collaboration, connections and assistant policies are grouped under Settings.",
+        "stage": "source",
+        "supports": [
+          "library",
+          "settings",
+          "updates"
+        ]
+      },
+      "other": {
+        "source": "src/domain/workflow/index.ts",
+        "revision": "a7f62b6",
+        "finding": "Native services also cover triggers, decisions, memory, loops, models, usage, connections and observed behavior.",
+        "stage": "source",
+        "supports": [
+          "models",
+          "controls"
+        ]
+      },
+      "builder": {
+        "source": "src/domain/services/agent_builder.ts",
+        "revision": "a7f62b6",
+        "finding": "The assistant creates proposals and supports plans, revisions and review.",
+        "stage": "source",
+        "supports": [
+          "agents"
+        ]
+      },
+      "portability": {
+        "source": "src/domain/services/handoff_export.ts",
+        "revision": "a7f62b6",
+        "finding": "Implementation handoffs have their own package and export path.",
+        "stage": "source",
+        "supports": [
+          "handoff"
+        ]
+      },
+      "guide": {
+        "source": "src/skills",
+        "revision": "a7f62b6",
+        "finding": "The protocol exposes a catalog of task-specific procedures.",
+        "stage": "source",
+        "supports": [
+          "gateway",
+          "skills"
+        ]
+      },
+      "impl_editor": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/components/editor/EditorCanvas.tsx",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
+        "stage": "source",
+        "supports": [
+          "editor"
+        ]
+      },
+      "impl_library": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/templates/catalog.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Start from a template or transfer a workflow between workspaces with a portable definition.",
+        "stage": "source",
+        "supports": [
+          "library"
+        ]
+      },
+      "impl_system": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/catalog.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
+        "stage": "source",
+        "supports": [
+          "system"
+        ]
+      },
+      "impl_routing": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/paths.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
+        "stage": "source",
+        "supports": [
+          "routing"
+        ]
+      },
+      "impl_rules": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/rule.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
+        "stage": "source",
+        "supports": [
+          "rules"
+        ]
+      },
+      "impl_exchange": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/exchange.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
+        "stage": "source",
+        "supports": [
+          "exchange"
+        ]
+      },
+      "impl_procedures": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/procedures.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
+        "stage": "source",
+        "supports": [
+          "procedures"
+        ]
+      },
+      "impl_plan": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/synthesis.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
+        "stage": "source",
+        "supports": [
+          "plan"
+        ]
+      },
+      "impl_models": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/services/system_graph.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
+        "stage": "source",
+        "supports": [
+          "models"
+        ]
+      },
+      "impl_memory": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/memory/service.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
+        "stage": "source",
+        "supports": [
+          "memory"
+        ]
+      },
+      "impl_composition": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/hierarchy.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+        "stage": "source",
+        "supports": [
+          "composition"
+        ]
+      },
+      "impl_projects": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/projects.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
+        "stage": "source",
+        "supports": [
+          "projects"
+        ]
+      },
+      "impl_run": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/runs/service.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+        "stage": "source",
+        "supports": [
+          "run"
+        ]
+      },
+      "impl_approval": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/runtime.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+        "stage": "source",
+        "supports": [
+          "approval"
+        ]
+      },
+      "impl_loops": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/loops/service.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Set an objective and measures, pin a workflow and compare proposed revisions. Start manually or authorize a scheduled run.",
+        "stage": "source",
+        "supports": [
+          "loops"
+        ]
+      },
+      "impl_limits": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/envelope.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
+        "stage": "source",
+        "supports": [
+          "limits"
+        ]
+      },
+      "impl_evals": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/evaluation.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+        "stage": "source",
+        "supports": [
+          "evals"
+        ]
+      },
+      "impl_answers": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/benchmark.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
+        "stage": "source",
+        "supports": [
+          "answers"
+        ]
+      },
+      "impl_replay": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/observed/replay.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+        "stage": "source",
+        "supports": [
+          "replay"
+        ]
+      },
+      "impl_priorities": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/learning.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
+        "stage": "source",
+        "supports": [
+          "priorities"
+        ]
+      },
+      "impl_outcomes": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/evidence.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+        "stage": "source",
+        "supports": [
+          "outcomes"
+        ]
+      },
+      "impl_schedules": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/triggers/authority.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
+        "stage": "source",
+        "supports": [
+          "schedules"
+        ]
+      },
+      "impl_fleet": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/transaction.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
+        "stage": "source",
+        "supports": [
+          "fleet"
+        ]
+      },
+      "impl_reconcile": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/runtime.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Match a receipt to its attempt without repeating an effect.",
+        "stage": "source",
+        "supports": [
+          "reconcile"
+        ]
+      },
+      "impl_capacity": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/capacity.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Estimate shared role capacity under arrival bursts and retries.",
+        "stage": "source",
+        "supports": [
+          "capacity"
+        ]
+      },
+      "impl_tests": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/testing.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Allow only the reviewed test window and project count.",
+        "stage": "source",
+        "supports": [
+          "tests"
+        ]
+      },
+      "impl_forecast": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/shadow.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compare recent routing choices with a proposed field rule.",
+        "stage": "source",
+        "supports": [
+          "forecast"
+        ]
+      },
+      "impl_votes": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/vote-study.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Compare one or several samples under the same budget.",
+        "stage": "source",
+        "supports": [
+          "votes"
+        ]
+      },
+      "impl_studio": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/assemble.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
+        "stage": "source",
+        "supports": [
+          "studio"
+        ]
+      },
+      "impl_states": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/states.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
+        "stage": "source",
+        "supports": [
+          "states"
+        ]
+      },
+      "impl_scenarios": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/scenario.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
+        "stage": "source",
+        "supports": [
+          "scenarios"
+        ]
+      },
+      "impl_reliability": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/failure/network.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
+        "stage": "source",
+        "supports": [
+          "reliability"
+        ]
+      },
+      "impl_architecture": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/architecture/analysis.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
+        "stage": "source",
+        "supports": [
+          "architecture"
+        ]
+      },
+      "impl_calibration": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/calibration/profile.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
+        "stage": "source",
+        "supports": [
+          "calibration"
+        ]
+      },
+      "impl_experiments": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/study.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+        "stage": "source",
+        "supports": [
+          "experiments"
+        ]
+      },
+      "impl_decisions": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/decision/policy.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
+        "stage": "source",
+        "supports": [
+          "decisions"
+        ]
+      },
+      "impl_measurement_projects": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/measurement-plan.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
+        "stage": "source",
+        "supports": [
+          "measurement_projects"
+        ]
+      },
+      "impl_study_history": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/studio/service.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
+        "stage": "source",
+        "supports": [
+          "study_history"
+        ]
+      },
+      "impl_study_review": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/study-review.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+        "stage": "source",
+        "supports": [
+          "study_review"
+        ]
+      },
+      "impl_resource_proof": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/kernels/resource/README.md",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Check additive resource obligations against the reference kernel.",
+        "stage": "source",
+        "supports": [
+          "resource_proof"
+        ]
+      },
+      "impl_experiment_export": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/connectors/mlflow/README.md",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Import reviewed numerical records into a selected tracking store.",
+        "stage": "source",
+        "supports": [
+          "experiment_export"
+        ]
+      },
+      "impl_trial_reader": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/workers/observations/index.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Match the assigned conditions to a tenant-specific R2 object.",
+        "stage": "source",
+        "supports": [
+          "trial_reader"
+        ]
+      },
+      "impl_merge": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/runtime.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Pass one mutually exclusive result to a consuming system.",
+        "stage": "source",
+        "supports": [
+          "merge"
+        ]
+      },
+      "nested_check": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/measurement-project.test.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "A result link passes a note. A wait-only link withholds it. Neither grants permission for an external action.",
+        "stage": "source",
+        "supports": [
+          "merge"
+        ]
+      },
+      "lease_race": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/tests/unit/cloud-load.test.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Eight competing readers receive one eligible lease and three duplicate reports produce one charge.",
+        "stage": "source",
+        "supports": [
+          "fleet"
+        ]
+      },
+      "model_limit": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/docs/product/review/measurement-projects.json",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "All eight example paths were reached. A discrepancy stops the project even with retry budget.",
+        "stage": "source",
+        "supports": [
+          "decisions"
+        ]
+      },
+      "impl_gateway": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/public/.well-known/admetos-app.json",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Delegate an authorized call through the installed application identity.",
+        "stage": "source",
+        "supports": [
+          "gateway"
+        ]
+      },
+      "impl_agents": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/services/agent_builder.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Plan edits and review proposals before applying them.",
+        "stage": "source",
+        "supports": [
+          "agents"
+        ]
+      },
+      "impl_handoff": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/services/handoff_export.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Transfer a reviewed design for implementation.",
+        "stage": "source",
+        "supports": [
+          "handoff"
+        ]
+      },
+      "impl_controls": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/rails/gate.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Check workflow policy, limits and stops.",
+        "stage": "source",
+        "supports": [
+          "controls"
+        ]
+      },
+      "impl_account": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/admetos/flow.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
+        "stage": "source",
+        "supports": [
+          "account"
+        ]
+      },
+      "impl_settings": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/components/shell/workspace-menu.tsx",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
+        "stage": "source",
+        "supports": [
+          "settings"
+        ]
+      },
+      "impl_governance": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/permissions/grants.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
+        "stage": "source",
+        "supports": [
+          "governance"
+        ]
+      },
+      "impl_skills": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/mcp/cloud-tools.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
+        "stage": "source",
+        "supports": [
+          "skills"
+        ]
+      },
+      "impl_operator": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/app/api/admin/release/route.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Review support activity, product signals, deployment checks and open issues.",
+        "stage": "source",
+        "supports": [
+          "operator"
+        ]
+      },
+      "impl_map": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/topology.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
+        "stage": "source",
+        "supports": [
+          "map"
+        ]
+      },
+      "impl_telemetry": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/metrics.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+        "stage": "source",
+        "supports": [
+          "telemetry"
+        ]
+      },
+      "impl_updates": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/components/shell/activity.tsx",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Surface the selected workspace activity using the operator preferences.",
+        "stage": "source",
+        "supports": [
+          "updates"
+        ]
+      },
+      "impl_projection": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/admetos/graph.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Project scoped opaque links for optional Neo4j traversal.",
+        "stage": "source",
+        "supports": [
+          "projection"
+        ]
+      },
+      "impl_sharing": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/domain/cloud/sharing.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Grant and withdraw external references to project tasks.",
+        "stage": "source",
+        "supports": [
+          "sharing"
+        ]
+      },
+      "impl_delivery": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/admetos/outbox.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Track published metadata through outbox and acknowledgment.",
+        "stage": "source",
+        "supports": [
+          "delivery"
+        ]
+      },
+      "impl_audit": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/src/lib/audit/signing.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Verify a signed, filtered activity record with the pinned key.",
+        "stage": "source",
+        "supports": [
+          "audit"
+        ]
+      },
+      "impl_edge": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/workers/fleet/index.ts",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Claim read-only tasks through the assigned workspace identity.",
+        "stage": "source",
+        "supports": [
+          "edge"
+        ]
+      },
+      "public_check": {
+        "source": "https://github.com/mosnin/Pipes/blob/8ade1e9000719fb7e0971b7857d8b927fa850053/scripts/check-deployment.mjs",
+        "revision": "8ade1e9000719fb7e0971b7857d8b927fa850053",
+        "finding": "Anonymous discovery and a matching registration do not establish a configured session provider or event delivery.",
+        "stage": "source",
+        "supports": [
+          "operator"
+        ]
+      }
+    },
+    "outcomes": {
+      "first_run": {
+        "role": "Workflow owner",
+        "gain": "Record and replay a reviewed run.",
+        "journey": "first_run",
+        "subject": "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
+        "test": "The run retains its input, version and decision.",
+        "falsifier": "A reviewer goes offline.",
+        "stop": "Wait at the approval.",
+        "resume": "Return to the same run from the inbox.",
+        "method": "interaction",
+        "placement": {
+          "account": "elsewhere",
+          "library": "direct",
+          "editor": "direct",
+          "controls": "context",
+          "run": "direct",
+          "approval": "direct",
+          "replay": "context"
+        },
+        "decision": {
+          "owner": "Workflow owner",
+          "reason": "PKCE, state and a local return path",
+          "reopen": "Sign in again through Accounts."
+        }
+      },
+      "compose": {
+        "role": "Builder",
+        "gain": "Reuse a working graph across jobs.",
+        "journey": "compose",
+        "subject": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+        "test": "A tested candidate references the right sources.",
+        "falsifier": "A referenced version changes.",
+        "stop": "Keep the original version.",
+        "resume": "Review the change and run the suite again.",
+        "method": "interaction",
+        "placement": {
+          "library": "direct",
+          "agents": "context",
+          "editor": "direct",
+          "system": "direct",
+          "plan": "direct",
+          "evals": "direct"
+        }
+      },
+      "delegate": {
+        "role": "External agent",
+        "gain": "Complete work within a scoped grant.",
+        "journey": "delegate",
+        "subject": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+        "test": "A receipt records the task and its effects.",
+        "falsifier": "A request times out.",
+        "stop": "Do not repeat the external action.",
+        "resume": "Read the committed task and reconcile its receipt.",
+        "method": "interaction",
+        "placement": {
+          "gateway": "elsewhere",
+          "skills": "agent",
+          "plan": "direct",
+          "fleet": "direct",
+          "run": "direct",
+          "approval": "direct"
+        },
+        "decision": {
+          "owner": "External agent",
+          "reason": "Organization, agent token and tool name",
+          "reopen": "Check the installed manifest and scopes."
+        }
+      },
+      "observe": {
+        "role": "Operator",
+        "gain": "Distinguish measured outcomes from predictions.",
+        "journey": "observe",
+        "subject": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+        "test": "Comparable versions, coverage and unknowns are visible.",
+        "falsifier": "A trace arrives late.",
+        "stop": "Hold conclusions on incomplete data.",
+        "resume": "Reopen the run from its recorded id.",
+        "method": "interaction",
+        "placement": {
+          "models": "specialist",
+          "telemetry": "direct",
+          "map": "direct",
+          "replay": "context",
+          "evals": "direct"
+        }
+      },
+      "govern": {
+        "role": "Workspace administrator",
+        "gain": "Set the limits and share a reviewed design.",
+        "journey": "govern",
+        "subject": "Transfer a reviewed design for implementation.",
+        "test": "The chosen role and policy restrict changes.",
+        "falsifier": "A package changes after review.",
+        "stop": "Invalidate the decision.",
+        "resume": "Compare and export the current reviewed package.",
+        "method": "interaction",
+        "placement": {
+          "settings": "direct",
+          "controls": "context",
+          "agents": "context",
+          "handoff": "context"
+        }
+      },
+      "recover": {
+        "role": "Operator",
+        "gain": "Recover a task without repeating an action.",
+        "journey": "recover",
+        "subject": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+        "test": "One committed result per attempt and an attributed review.",
+        "falsifier": "The lease expires.",
+        "stop": "Hold uncertain work.",
+        "resume": "Confirm whether an external effect occurred.",
+        "method": "interaction",
+        "placement": {
+          "fleet": "direct",
+          "reconcile": "context",
+          "telemetry": "direct",
+          "approval": "direct"
+        }
+      },
+      "respond": {
+        "role": "On-call operator",
+        "gain": "Recover the source run even if the projection is unavailable.",
+        "journey": "respond",
+        "subject": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
+        "test": "State and version are confirmed from the authoritative store.",
+        "falsifier": "The projection lags.",
+        "stop": "Ignore stale derived state.",
+        "resume": "Reopen from the native record.",
+        "method": "interaction",
+        "placement": {
+          "updates": "direct",
+          "telemetry": "direct",
+          "map": "direct",
+          "projection": "specialist",
+          "run": "direct"
+        }
+      },
+      "handoffs": {
+        "role": "System designer",
+        "gain": "Reuse a published component and control which result crosses its boundary.",
+        "journey": "handoffs",
+        "subject": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+        "test": "Pinned versions, exact ports and per-instance costs.",
+        "falsifier": "An exit is ambiguous or exceeds a cap.",
+        "stop": "Do not substitute the most recent draft.",
+        "resume": "Resolve the port or budget conflict and evaluate a new composition.",
+        "method": "interaction",
+        "placement": {
+          "system": "direct",
+          "composition": "direct",
+          "routing": "context",
+          "limits": "context",
+          "projects": "direct",
+          "approval": "direct"
+        }
+      },
+      "routing_review": {
+        "role": "Service lead",
+        "gain": "Choose between an agent, a majority and a typed rule.",
+        "journey": "routing_review",
+        "subject": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
+        "test": "Held-back score and a separate fresh-case result.",
+        "falsifier": "A policy changed while testing or an important group regressed.",
+        "stop": "Stop when a grant expires.",
+        "resume": "Get a new test decision and use independent cases.",
+        "method": "interaction",
+        "placement": {
+          "system": "direct",
+          "routing": "context",
+          "rules": "context",
+          "answers": "context",
+          "tests": "context",
+          "votes": "context",
+          "forecast": "context",
+          "outcomes": "context",
+          "evals": "direct"
+        }
+      },
+      "load_review": {
+        "role": "Fleet operator",
+        "gain": "Check that a schedule fits role limits.",
+        "journey": "load_review",
+        "subject": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
+        "test": "A repeatable workload, pool settings, limitations and observed outcomes.",
+        "falsifier": "A burst lacks enough reviewers.",
+        "stop": "Pause future dispatch.",
+        "resume": "Check stale leases, reproduce the workloads and confirm the new timing evidence.",
+        "method": "interaction",
+        "placement": {
+          "memory": "context",
+          "schedules": "context",
+          "loops": "context",
+          "projects": "direct",
+          "fleet": "direct",
+          "capacity": "specialist",
+          "priorities": "context",
+          "outcomes": "context"
+        }
+      },
+      "interchange": {
+        "role": "Procedure owner",
+        "gain": "Rebuild a reviewed draft in the receiving workspace.",
+        "journey": "interchange",
+        "subject": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
+        "test": "A validated plan, mapped bindings and human review.",
+        "falsifier": "A step has no supported equivalent.",
+        "stop": "Never execute an imported claim of approval.",
+        "resume": "Check references and re-evaluate in the receiving workspace.",
+        "method": "interaction",
+        "placement": {
+          "procedures": "context",
+          "exchange": "context",
+          "handoff": "context",
+          "system": "direct",
+          "evals": "direct",
+          "approval": "direct"
+        }
+      },
+      "modeling": {
+        "role": "System engineer",
+        "gain": "Follow a component through continuous and discrete changes.",
+        "journey": "modeling",
+        "subject": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+        "test": "Versions, units, traces, reserved cases and the original failed assertions.",
+        "falsifier": "The design fails a reserved condition.",
+        "stop": "Keep the last validated design.",
+        "resume": "Replay both steps, isolate the first divergence and commission review.",
+        "method": "interaction",
+        "placement": {
+          "studio": "direct",
+          "states": "context",
+          "scenarios": "context",
+          "experiments": "context",
+          "study_history": "context",
+          "study_review": "context"
+        }
+      },
+      "design_trade": {
+        "role": "Architect",
+        "gain": "Choose an architecture and price shared obligations.",
+        "journey": "design_trade",
+        "subject": "Check additive resource obligations against the reference kernel.",
+        "test": "Named shared causes, selected design, reserve totals and risk assumptions.",
+        "falsifier": "One cause or coupled obligation exceeds its limit.",
+        "stop": "Do not substitute an unvalidated design.",
+        "resume": "Recheck the fixed selection against reserved demand.",
+        "method": "interaction",
+        "placement": {
+          "studio": "direct",
+          "reliability": "context",
+          "architecture": "context",
+          "experiments": "context",
+          "composition": "direct",
+          "limits": "context",
+          "resource_proof": "specialist"
+        }
+      },
+      "measure": {
+        "role": "Trial reviewer",
+        "gain": "Identify one action every remaining model can support.",
+        "journey": "measure",
+        "subject": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
+        "test": "Digest, conditions, original trial references and a separately reviewed note.",
+        "falsifier": "No model explains a reading or a trial cannot be verified.",
+        "stop": "Keep conflicting evidence in the ledger.",
+        "resume": "Validate resets and units before considering a new project.",
+        "method": "interaction",
+        "placement": {
+          "studio": "direct",
+          "calibration": "context",
+          "decisions": "context",
+          "measurement_projects": "context",
+          "fleet": "direct",
+          "trial_reader": "elsewhere",
+          "approval": "direct",
+          "merge": "automatic",
+          "composition": "direct"
+        },
+        "decision": {
+          "owner": "Trial reviewer",
+          "reason": "Assigned request, project slot and conditions",
+          "reopen": "Report missing evidence or use a separately authorized manual record."
+        }
+      },
+      "tracking": {
+        "role": "Experiment owner",
+        "gain": "Transfer a chosen run without exporting the whole project.",
+        "journey": "tracking",
+        "subject": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+        "test": "One source version, reviewed numerical export and import receipt.",
+        "falsifier": "The destination or data classification is unclear.",
+        "stop": "Withhold unapproved fields.",
+        "resume": "Check the source, destination and row counts before another import.",
+        "method": "interaction",
+        "placement": {
+          "experiments": "context",
+          "study_history": "context",
+          "experiment_export": "elsewhere",
+          "study_review": "context"
+        },
+        "decision": {
+          "owner": "Experiment owner",
+          "reason": "Reviewed evidence file and local manifest",
+          "reopen": "Use the original study and review the recipient."
+        }
+      },
+      "rollout": {
+        "role": "Organization administrator",
+        "gain": "Confirm the identity boundary and operational evidence.",
+        "journey": "rollout",
+        "subject": "Track published metadata through outbox and acknowledgment.",
+        "test": "Organization selection, grant limits, operator report and delivery receipt.",
+        "falsifier": "The public or authenticated evidence is incomplete.",
+        "stop": "Keep new dispatch disabled on a mismatch.",
+        "resume": "Repeat the operator review on the intended deployment.",
+        "method": "interaction",
+        "placement": {
+          "account": "elsewhere",
+          "settings": "direct",
+          "governance": "direct",
+          "audit": "specialist",
+          "operator": "specialist",
+          "delivery": "automatic"
+        },
+        "decision": {
+          "owner": "Organization administrator",
+          "reason": "Organization choice and validated sign-in response",
+          "reopen": "End the session and restart at Accounts."
+        }
+      },
+      "share": {
+        "role": "Workspace owner",
+        "gain": "Check a shared task and withdraw the reference.",
+        "journey": "share",
+        "subject": "Project scoped opaque links for optional Neo4j traversal.",
+        "test": "Allowed metadata, destination acknowledgment and withdrawal state.",
+        "falsifier": "The reference was withdrawn or delivery is incomplete.",
+        "stop": "Suspend publication on a scope difference.",
+        "resume": "Reconcile the original task and the latest generation.",
+        "method": "interaction",
+        "placement": {
+          "projects": "direct",
+          "sharing": "context",
+          "map": "direct",
+          "delivery": "automatic",
+          "telemetry": "direct",
+          "projection": "specialist"
+        }
+      },
+      "dispatch": {
+        "role": "Fleet lead",
+        "gain": "Limit the agent context and honor a revoked grant.",
+        "journey": "dispatch",
+        "subject": "Match a receipt to its attempt without repeating an effect.",
+        "test": "The assignment, current lease and one receipt.",
+        "falsifier": "No lease is available or the grant expired.",
+        "stop": "Stop on a failed authorization.",
+        "resume": "Check the grant, original key and ledger before retrying.",
+        "method": "interaction",
+        "placement": {
+          "gateway": "elsewhere",
+          "skills": "agent",
+          "governance": "direct",
+          "fleet": "direct",
+          "edge": "agent",
+          "reconcile": "context"
+        },
+        "decision": {
+          "owner": "Fleet lead",
+          "reason": "Installed application, exact tool and mandate when required",
+          "reopen": "Return an authorization or capacity hold."
+        }
+      }
+    },
+    "tradeoffs": {
+      "direct": {
+        "gain": "The run stops at its first human gate.",
+        "learn": "The same component has to be rebuilt in another project."
+      },
+      "composed": {
+        "gain": "A reviewed result travels across a boundary.",
+        "learn": "Ownership or result sharing is lost after composition."
+      },
+      "evidence": {
+        "gain": "The next request depends on the observed result.",
+        "learn": "The system cannot explain when it needs to stop."
+      }
+    }
+  }
+}
