@@ -2468,12 +2468,19 @@
       "name": "remember"
     },
     {
-      "description": "Before a new version releases, replay the workflow's finished runs through it and through the version running now, with each step's recorded outcome, cost and time, and compare: completed, failed, stuck, steps reached, throughput and cost. Nothing is executed. Pass loopVersionId to replay a loop version against the loop's active one, or versionId; neither replays the design as it stands. The same inputs return the stored replay.",
+      "description": "Rehearse a version against recorded outcomes without performing any work. Use scope activation with a proposed loopVersionId for the last 32 admissions and paired exceptions. Otherwise compare general history.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "loopVersionId": {
-            "description": "Optional. A loop version of this workflow to replay.",
+            "description": "Candidate loop version.",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Check the exact activation.",
+            "enum": [
+              "activation"
+            ],
             "type": "string"
           },
           "systemId": {
@@ -2481,7 +2488,7 @@
             "type": "string"
           },
           "versionId": {
-            "description": "Optional. A workflow version id (wfv_...) to replay.",
+            "description": "Workflow version ID.",
             "type": "string"
           }
         },

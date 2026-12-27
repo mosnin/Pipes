@@ -68,7 +68,7 @@ export function runSummaryRow(run: WorkflowRun, at: string) {
 }
 function loopSummary(run: WorkflowRun) {
   if (!run.loopId || !run.loopVersionId) return [];
-  const data = { id: run.id, loop: run.loopId, version: run.loopVersionId, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
+  const data = { id: run.id, rev: run.rev ?? 1, loop: run.loopId, version: run.loopVersionId, status: run.status, startedAt: run.startedAt, endedAt: run.endedAt,
     steps: run.steps.filter((s) => s.completedAt).length, costMicros: run.costMicros ?? 0, trigger: run.trigger,
     ...(run.markedWrong ? { corrected: true } : {}), ...(run.loopActivationId ? { activationId: run.loopActivationId } : {}) };
   const record = { kind: LOOP_RUN_KIND, id: run.id, workspaceId: run.workspaceId, refId: run.loopVersionId, data };

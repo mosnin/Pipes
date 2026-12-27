@@ -2,7 +2,7 @@
 import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
-import { matchesAuthority } from "../src/lib/convex/authority";
+import { ADMISSION_LIMIT, matchesAuthority, stillReviewed } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
 import { internalMutation } from "./_generated/server";
 import { internal } from "./_generated/api";
@@ -216,6 +216,13 @@ async function commitBatch(ctx, args) {
     if (args.guard.notAfter !== undefined && Date.now() >= args.guard.notAfter) return { ok: false, currentRev };
     const a = args.guard.authority;
     if (a && !matchesAuthority(await currentAuthority(ctx, args.put.workspaceId, a.level, a.userId), a)) return { ok: false, currentRev };
+    const admissions = args.guard.admissions;
+    if (admissions) {
+      const rows = await ctx.db.query("documents").withIndex("by_kind_workspace_ref", q =>
+        q.eq("kind", admissions.kind).eq("workspaceId", args.put.workspaceId).eq("refId", admissions.refId))
+        .order("desc").take(ADMISSION_LIMIT);
+      if (!stillReviewed(admissions.keys, rows.map(shape))) return { ok: false, currentRev };
+    }
     const parent = await find(args.guard.kind, args.guard.id);
     if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
   }
@@ -242,7 +249,9 @@ async function commitBatch(ctx, args) {
 export const commit = mutation({
   args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
     dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
-    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority) })) },
+    guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority),
+      admissions: v.optional(v.object({ kind: v.string(), refId: v.string(), keys: v.array(v.string()) }))
+    })) },
   handler: commitBatch
 });
 

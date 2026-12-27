@@ -88,7 +88,7 @@ export type LoopActivation = {
   by: { type: "user"; id: string };
   schedules: boolean;
   sample: number;
-  gate: "not_requested" | "same_workflow" | "passed";
+  gate: "not_requested" | "same_workflow" | "passed" | "paired";
   replayId?: string;
 };
 

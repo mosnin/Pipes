@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import useSWR from "swr";
+import { useHydrated } from "@/lib/hydrated";
 import { useCloud } from "@/components/cloud/data";
 import { Action, CloudLink, CloudTitle, cost, duration, Facts, InputGroup, Jump, Loading, Measures, Notice, percent,
   Quiet, Refresh, Section, short, State, time } from "@/components/cloud/ui";
@@ -10,6 +11,8 @@ import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { Loop, LoopMeasure, LoopVersion } from "@/domain/loops/types";
 import type { loopResults } from "@/domain/loops/measure";
+import type { ReplaySummary } from "@/domain/observed/service";
+import { Rehearsal } from "./rehearse";
 import { useVersionFields } from "./version-fields";
 
 type Results = ReturnType<typeof loopResults>;
@@ -84,6 +87,8 @@ function Proposal({ selected, skills, busy, save, close }: {
 
 export function LoopView(props: Props) {
   const { go, actor } = useCloud();
+  const ready = useHydrated();
+  const panel = useRef<HTMLDivElement>(null);
   const base = "/api/loops/" + encodeURIComponent(props.loop.id);
   const live = useSWR<{ loop: Loop; versions: LoopVersion[] }>(base, { fallbackData: props });
   const { loop, versions } = live.data ?? props;
@@ -96,7 +101,8 @@ export function LoopView(props: Props) {
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
   const [sample, setSample] = useState("20");
-  const [gate, setGate] = useState(false);
+  const [policy, setPolicy] = useState("");
+  const [checked, setChecked] = useState<{ revision: number; replay: ReplaySummary }>();
   const [consent, setConsent] = useState(false);
   const selected = versions.find((v) => v.id === (focus || loop.activeVersionId)) ?? versions.at(-1)!;
   const details = useSWR<Results>(base + "?measure=1&version=" + encodeURIComponent(selected.id), { shouldRetryOnError: false });
@@ -104,13 +110,32 @@ export function LoopView(props: Props) {
   const schedules = selected.content.triggers.filter((t) => t.type === "schedule");
   const open = loop.state !== "archived";
 
+  const prior = loop.activationId && !current && open ? versions.find((v) => v.id === loop.activeVersionId && v.id !== selected.id) : undefined;
+  const canPair = prior && props.edit;
+  const mode = policy || (canPair ? "paired" : "manual");
+  const proof = prior && checked?.revision === loop.rev && checked.replay.practice?.activationId === loop.activationId &&
+    checked.replay.candidate.loopVersionId === selected.id && checked.replay.baseline.loopVersionId === prior.id ? checked.replay : undefined;
+  async function rehearse() {
+    if (busy || !canPair) return;
+    setBusy(true); setPolicy("paired"); setError(""); setNote(""); setChecked(undefined);
+    try {
+      const result = await callApi<{ replay: ReplaySummary }>(`/api/systems/${loop.systemId}/replays`,
+        { method: "POST", body: { scope: "activation", loopVersionId: selected.id } });
+      if (!result.ok) return setError(result.message);
+      setChecked({ revision: loop.rev, replay: result.data.replay });
+    } catch { setError("The paired review could not finish. Check the connection and try again."); }
+    finally { setBusy(false); }
+  }
+
   function choose(id: string) {
-    setSample("20"); focusOn(id); propose(false); archive(false); setNote(""); setError(""); setGate(false);
+    setSample("20"); focusOn(id); propose(false); archive(false); setNote(""); setError(""); setPolicy(""); setChecked(undefined);
     setInput(""); startKey.current = undefined; setConsent(false);
+    if (panel.current && panel.current.getBoundingClientRect().top < 0) panel.current.scrollIntoView({ block: "start" });
   }
   async function act(body: object) {
     if (busy) return;
     setBusy(true); setError(""); setNote("");
+    if ("action" in body && body.action === "activate" && mode === "paired") setChecked(undefined);
     try {
       const result = await callApi<Change>(base, { method: "POST", body });
       if (!result.ok) return setError(result.message);
@@ -121,7 +146,7 @@ export function LoopView(props: Props) {
         choose(version.id);
         setNote(result.data.created ? "Proposal saved. The active version is unchanged." : "Identical content already exists. Showing that version.");
       } else {
-        archive(false); setConsent(false);
+        archive(false); setConsent(false); setPolicy(""); setChecked(undefined);
       }
     } catch { setError("Refresh to check the current state before retrying."); }
     finally { setBusy(false); }
@@ -135,23 +160,24 @@ export function LoopView(props: Props) {
       {props.canManage && loop.state === "active" && <Action disabled={busy} onClick={() => act({ action: "pause" })}>Pause</Action>}
     </CloudTitle>
     <div className="cloud-bar"><div className="cloud-actions">
-      <Select aria-label="Version" size="sm" value={selected.id} onValueChange={choose}
+      <Select aria-label="Version" size="sm" disabled={!ready || busy} value={selected.id} onValueChange={choose}
         options={[...versions].reverse().map((v) => ({ value: v.id, label: "Version " + v.seq + (v.id === loop.activeVersionId ? " / " + loop.state : "") }))} />
       <small>Proposed {time(selected.proposedAt)} by {actor === selected.proposedBy.id ? "you" : short(selected.proposedBy.id)}</small>
     </div>{props.edit && open && <Action disabled={busy || proposing} onClick={() => propose(true)}>Propose version</Action>}</div>
     {(note || error || live.error) && <div className="cloud-bar"><Notice role="status">{note}</Notice><Notice>{error || (live.error ? "Live version data is unavailable." : "")}</Notice></div>}
     <div className="cloud-split loop-editor">
-      <div>{details.data ? <Observations data={details.data} version={selected} refresh={() => void details.mutate()} /> : <Loading error={details.error} retry={details.mutate} />}
+      <div>
         <Section title="Version history">
-          <div className="cloud-table"><table><thead><tr><th>Version</th><th>Workflow pin</th><th>Autonomy</th><th>Proposed</th></tr></thead>
+          <div className="cloud-table max-h-60"><table><thead><tr><th>Version</th><th>Workflow pin</th><th>Autonomy</th><th>Proposed</th></tr></thead>
             <tbody>{[...versions].reverse().map((v) => <tr key={v.id}>
-              <td><Action className="ref" aria-pressed={v.id === selected.id} onClick={() => choose(v.id)}>Version {v.seq}</Action>
+              <td><Action className="ref" disabled={!ready || busy} aria-pressed={v.id === selected.id} onClick={() => choose(v.id)}>Version {v.seq}</Action>
                 {v.id === loop.activeVersionId && <small> / {loop.state}</small>}</td>
               <td><code>{short(v.content.workflow.versionId)}</code></td><td>{operation(v.content.autonomy)}</td><td>{time(v.proposedAt)}</td>
             </tr>)}</tbody></table></div>
         </Section>
+        {details.data ? <Observations data={details.data} version={selected} refresh={() => void details.mutate()} /> : <Loading error={details.error} retry={details.mutate} />}
       </div>
-      <div className="cloud-panel">
+      <div className="cloud-panel" ref={panel}>
         {proposing ? <Proposal key={selected.id} selected={selected} skills={props.skills} busy={busy} save={act} close={() => propose(false)} /> : <>
           <h2>Version {selected.seq}</h2>
           <Facts values={[[ "Workflow pin", short(selected.content.workflow.versionId) ], [ "Autonomy", operation(selected.content.autonomy) ],
@@ -164,6 +190,7 @@ export function LoopView(props: Props) {
           {selected.content.rails && <details><summary className="cursor-pointer">Additional limits</summary>
             <pre className="whitespace-pre-wrap break-all">{JSON.stringify(selected.content.rails, null, 2)}</pre></details>}
           <Jump href={"/systems/" + loop.systemId + "/observed"}>Replay evidence</Jump>
+          {prior && <Rehearsal previous={prior} selected={selected} review={proof} busy={busy} run={canPair ? rehearse : undefined} />}
           {current && props.operate && <>
             <InputGroup label="Run input"><Textarea density="compact" maxLength={16384} rows={4} value={input}
               onChange={(e) => { setInput(e.target.value); startKey.current = undefined; }} placeholder="Context for the performer" /></InputGroup>
@@ -173,14 +200,22 @@ export function LoopView(props: Props) {
             }}>Start run</Action>
           </>}
           {props.canManage && open && !current && <>
-            <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={gate} onChange={(e) => setGate(e.target.checked)} />Require replay evidence for a new pin</label>
+            {canPair || mode === "paired" ? <InputGroup label="Activation evidence"
+              description={mode === "paired" ? "Requires a passing paired review on the current starts." : mode === "aggregate" ? "Requires an improved replay when the workflow pin changes." : "You are approving this change without a replay requirement."}>
+              <Select aria-label="Activation evidence" size="sm" value={mode} onValueChange={setPolicy} disabled={busy}
+                options={[{ value: "paired", label: "Paired review" }, { value: "aggregate", label: "Aggregate replay" }, { value: "manual", label: "Manual approval" }]} />
+            </InputGroup> : <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={mode === "aggregate"} onChange={(e) => setPolicy(e.target.checked ? "aggregate" : "manual")} />Require replay evidence for a new pin</label>}
             {!!schedules.length && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Enable scheduled starts</label>}
             <InputGroup label="Follow-up window" description="Compare this many starts on each side of the change.">
               <Select aria-label="Follow-up window" size="sm" value={sample} onValueChange={setSample}
                 options={["5", "10", "20", "50", "100"].map((value) => ({ value, label: value + " starts" }))} />
             </InputGroup>
-            <Action primary disabled={busy} onClick={() => act({ action: "activate", versionId: selected.id, requireReplay: gate,
-              schedules: consent, sample: Number(sample), expectedRev: loop.rev })}>Activate</Action>
+            <Action primary disabled={busy || !!live.error || (mode === "paired" && !proof?.releasable)} onClick={() => {
+              if (mode === "paired" && !proof?.releasable) return;
+              void act({ action: "activate", versionId: selected.id,
+                ...(mode === "paired" ? { rehearsalId: proof!.id } : { requireReplay: mode === "aggregate" }),
+                schedules: consent, sample: Number(sample), expectedRev: loop.rev });
+            }}>{mode === "paired" ? "Activate with evidence" : "Activate"}</Action>
             <small>Activation replaces the version used by future runs. Scheduled starts also require a configured scheduler.</small>
           </>}
           {props.canManage && open && (retiring ? <>

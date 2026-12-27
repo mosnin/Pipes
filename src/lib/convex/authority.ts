@@ -3,7 +3,7 @@
 export type Authority = {
   userId: string; member: string; organization: string; level: "Admin" | "Editor";
 };
-export type DocumentGuard = { kind: string; id: string; expectedRev: number; notAfter?: number; authority?: Authority };
+export type DocumentGuard = { kind: string; id: string; expectedRev: number; notAfter?: number; authority?: Authority; admissions?: AdmissionWindow };
 
 export function authorityFor(
   workspace: { ownerId: string; admetosOrgId?: string; admetosEndedAt?: number } | null | undefined,
@@ -21,4 +21,19 @@ export function authorityFor(
 export function matchesAuthority(actual: Authority | null, expected: Authority): boolean {
   return !!actual && actual.userId === expected.userId && actual.member === expected.member &&
     actual.organization === expected.organization && actual.level === expected.level;
+}
+
+/** Read-set for a decision that depends on the latest admissions from one parent.
+ * The caller only obtains this through a trusted, workspace-scoped review.
+ * The transaction reads the same bounded index range and checks order and revisions.
+ */
+export const ADMISSION_LIMIT = 32;
+export type AdmissionWindow = { kind: string; refId: string; keys: string[] };
+export function admissionKey(row: { id: string; data: unknown; updatedAt: string }) {
+  return JSON.stringify([row.id, (row.data as { rev?: number } | null)?.rev ?? 0, row.updatedAt]);
+}
+
+export function stillReviewed(keys: string[], rows: Parameters<typeof admissionKey>[0][]) {
+  return rows.length <= ADMISSION_LIMIT && rows.length === keys.length &&
+    rows.every((row, i) => admissionKey(row) === keys[i]);
 }

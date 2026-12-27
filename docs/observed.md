@@ -86,6 +86,36 @@ the runs replayed, so the same request returns the stored replay instead of a
 second one. Replays are stored as `workflow_replay` documents (no migration).
 `GET /api/systems/{id}/replays` lists them; `get_replay` reads one over MCP.
 
+## Rehearse a change against one activation
+
+Select another version of a tracked loop. Choose **Rehearse version** to compare both frozen procedures and the limits on their respective loop versions. The comparison uses the latest 32 starts in creation order under the current activation. A paused activation is eligible. The window reports earlier omissions, open starts and cancellations. It pairs only completed and failed cases, by journal ID. An open case holds approval. Cancellations stay visible and excluded from the replay.
+
+For example, a proposal that recovers two failures and loses a previous success has one extra completion. The paired check still holds the proposal. **Review pairs** opens the captured actual status, both replay outcomes, cost changes and a reason per case. The first flagged case links to its journal. A previously completed case that now gets stuck counts as both lost and stuck. Counts can overlap.
+
+The strict replay stops on a new visit without a recorded answer, a task change, a missing or skipped approval, or a changed path, outcome or output leading into a decision. It tests limit changes with recorded times and costs. A different autonomy setting or skill set requires independent work. Baseline drift, corrected results, per-case cost increases, a lost completion or any stuck case also hold approval. The aggregate must improve. Reported costs can be partial. The check cannot establish quality, load capacity, future delivery rates or correctness on unseen paths.
+
+Call `replay_workflow_version` or send the same fields to `POST /api/systems/{systemId}/replays`, omitting `systemId` in the body. The compact reply includes `practice`, `releasable` and a replay ID. Request `get_replay` for the individual pairs only when needed.
+
+```json
+{ "systemId": "sys_example", "scope": "activation", "loopVersionId": "lv_candidate" }
+```
+
+A human administrator can bind the decision to this exact replay. Send the following to `POST /api/loops/{loopId}` with a fresh revision. The transaction checks membership, the current head and the reviewed admission IDs, revisions and times together. New starts and late updates inside the window invalidate stale approval. The version becomes the default for future starts. [Check delivery on independent runs](loops.md#check-what-changed-after-adoption) after adoption.
+
+```json
+{ "action": "activate", "versionId": "lv_candidate", "expectedRev": 4, "rehearsalId": "sys_example.rpl_example", "sample": 20, "schedules": false }
+```
+
+The editor preselects paired review for an alternative with a tracked baseline. Manual approval and the aggregate release gate remain explicit alternatives. The API uses the paired policy only with `rehearsalId`. A paired check never satisfies the legacy aggregate requirement.
+
+### Independent review
+
+The [Poggle suite](../connectors/poggle/activation-suite.json) is a create-suite request for `POST /api/v1/eval_suites` with `evals:write`. Register it once per controlled workspace. Set `POGGLE_ACTIVATION_SUITE` to its ID or slug, `POGGLE_URL` to the HTTPS endpoint and `POGGLE_API_TOKEN` in the server secret store. If no dedicated suite is set, the general replay suite applies. Without either suite, only the local checks run. Use a new suite ID or slug whenever the policy changes. Changing cases in place cannot invalidate an earlier receipt.
+
+The adapter checks the response subject, suite, verification ID and matching verdicts. The gate requires pass and go. A missing token with a configured suite, a timeout, malformed reply, hold or failure blocks paired sign-off. After an outage, use **Check again** at least 30 seconds later. A retry retains the earlier receipt. A graded verdict is final for those inputs. Neither the event nor the verification request contains journal bodies or user answers.
+
+Run `POGGLE_CHECKOUT=../poggle node scripts/verify-paired.mjs` against a clone holding Poggle revision `c26504cf6fb75df37db8e02bf52ec183a154f9e3`. It exercises the adapter, suite parser and Poggle verdict code offline. [The recorded check](product/review/paired.json) covers 1,536 combinations of policy inputs plus omitted evidence. It does not exercise production authorization or storage.
+
 ### Grading with Poggle
 
 When `POGGLE_URL`, `POGGLE_API_TOKEN` and `POGGLE_REPLAY_SUITE` are set
@@ -101,6 +131,7 @@ grading.
 | `POGGLE_URL` | Optional. Poggle's base URL; https, or http on localhost. |
 | `POGGLE_API_TOKEN` | Optional. A Poggle token with `evals:write`. |
 | `POGGLE_REPLAY_SUITE` | Optional. The Poggle suite that judges replays. |
+| `POGGLE_ACTIVATION_SUITE` | Optional. Overrides the suite for paired review. |
 
 ### Event
 
@@ -112,7 +143,7 @@ version, the loop version. Data is counts, the verdict and the grade; never a
 run's inputs, outputs or notes. `/o/simulation/<id>` opens the replay on the
 observed page.
 
-## The release gate (opt in)
+## The aggregate release gate (opt in)
 
 Activating a loop version (`POST /api/loops/{loopId}` with `action` `activate`)
 takes `requireReplay: true`. With it, a version whose workflow differs from the

@@ -31,27 +31,34 @@ const GATES = new Set(["go", "hold", "stop"]);
 
 export function poggleGrader(cfg: PoggleConfig, doFetch: typeof fetch = fetch): ReplayGrader {
   return {
+    policy: JSON.stringify([cfg.url, cfg.suite]),
     async grade({ subject, outputs }): Promise<ReplayGrade> {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
-      let res: Response;
+      let body: { data?: Record<string, unknown> } | null;
       try {
-        res = await doFetch(`${cfg.url}/api/v1/verify`, {
+        const res = await doFetch(`${cfg.url}/api/v1/verify`, {
           method: "POST",
           headers: { authorization: `Bearer ${cfg.token}`, "content-type": "application/json", accept: "application/json" },
           body: JSON.stringify({ urn: subject, suite: cfg.suite, outputs }),
           redirect: "manual",
           signal: controller.signal
         });
+        if (!res.ok) return { state: "ungraded", reason: `Poggle refused the grade (HTTP ${res.status}).` };
+        body = await res.json().catch(() => null);
       } catch {
         return { state: "ungraded", reason: "Poggle did not answer." };
       } finally {
         clearTimeout(timer);
       }
-      if (!res.ok) return { state: "ungraded", reason: `Poggle refused the grade (HTTP ${res.status}).` };
-      const body = (await res.json().catch(() => null)) as { data?: Record<string, unknown> } | null;
       const d = body?.data;
-      if (!d || !VERDICTS.has(String(d.verdict)) || !GATES.has(String(d.gate_verdict)) || typeof d.run_id !== "string") {
+      const paired = outputs.paired_runs !== undefined;
+      const suite = d?.suite as { id?: string; slug?: string } | undefined;
+      if (!d || typeof d.verdict !== "string" || !VERDICTS.has(d.verdict) || !GATES.has(String(d.gate_verdict)) ||
+          d.gate_verdict !== (d.verdict === "pass" ? "go" : d.verdict === "hold" ? "hold" : "stop") ||
+          typeof d.run_id !== "string" || !d.run_id.trim() || d.run_id.length > 200 ||
+          ((paired || d.subject !== undefined) && d.subject !== subject) ||
+          ((paired || suite !== undefined) && suite?.id !== cfg.suite && suite?.slug !== cfg.suite)) {
         return { state: "ungraded", reason: "Poggle answered in a shape Pipes could not read." };
       }
       return {
@@ -67,7 +74,12 @@ export function poggleGrader(cfg: PoggleConfig, doFetch: typeof fetch = fetch): 
   };
 }
 
-export function replayGraderFromEnv(source: EnvSource = process.env): ReplayGrader | null {
-  const cfg = poggleConfig(source);
-  return cfg ? poggleGrader(cfg) : null;
+export function replayGraderFromEnv(source: EnvSource = process.env, paired = false): ReplayGrader | null {
+  const activation = paired && source.POGGLE_ACTIVATION_SUITE?.trim();
+  const cfg = poggleConfig(activation ? { POGGLE_URL: source.POGGLE_URL, POGGLE_API_TOKEN: source.POGGLE_API_TOKEN, POGGLE_REPLAY_SUITE: activation } : source);
+  if (cfg) return poggleGrader(cfg);
+  if (paired && (activation || source.POGGLE_REPLAY_SUITE?.trim())) {
+    return { policy: "incomplete", async grade() { return { state: "ungraded", reason: "The Poggle replay suite is missing a usable endpoint or token." }; } };
+  }
+  return null;
 }

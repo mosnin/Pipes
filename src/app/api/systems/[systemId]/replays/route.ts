@@ -1,4 +1,11 @@
+import { z } from "zod";
+import { boundedJson } from "@/lib/api/body";
+import { parse } from "@/domain/cloud/plan";
+import { summarizeReplay } from "@/domain/observed/service";
 import { ensureSystemInWorkspace, getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
+
+const id = z.string().trim().min(1).max(160);
+const rehearsal = z.object({ loopVersionId: id.optional(), versionId: id.optional(), scope: z.literal("activation").optional() });
 
 type Params = { params: Promise<{ systemId: string }> };
 
@@ -23,12 +30,9 @@ export async function POST(request: Request, { params }: Params) {
     const { systemId } = await params;
     const { ctx, repositories, workflow } = await getWorkflowApp();
     await ensureSystemInWorkspace(repositories, ctx, systemId);
-    const body = (await request.json().catch(() => ({}))) as { loopVersionId?: unknown; versionId?: unknown };
-    const { replay, created } = await workflow.observed.replay(ctx, systemId, {
-      loopVersionId: typeof body.loopVersionId === "string" ? body.loopVersionId : undefined,
-      versionId: typeof body.versionId === "string" ? body.versionId : undefined
-    });
-    return ok({ replay, created }, created ? 201 : 200);
+    const body = request.body ? parse(rehearsal, await boundedJson(request, 8_192)) : {};
+    const { replay, created } = await workflow.observed.replay(ctx, systemId, body);
+    return ok({ replay: replay.practice ? summarizeReplay(replay) : replay, created }, created ? 201 : 200);
   } catch (error) {
     return workflowError(error);
   }

@@ -248,11 +248,11 @@ export const platform: Capability[] = [
   },
   {
     group: "Evidence", id: "replay", title: "Observed paths and replay", guide: "replay",
-    description: "Inspect recorded workflow paths and replay decisions against a proposed version without repeating external effects.",
-    boundary: "Check coverage. A new branch can lack observations even when recorded paths agree.",
+    description: "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
+    boundary: "Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests.",
     routes: [["Replay a workflow", "/evaluations?view=observed"], ["Observed paths", "/systems/{workflow}/observed"]],
     next: ["workflows", "loops", "monitoring"], tools: ["get_observed_map", "replay_workflow_version", "get_replay"],
-    skills: ["evaluate-a-system", "review-a-run"]
+    skills: ["evaluate-a-system", "review-a-run", "operate-a-loop"]
   },
   {
     group: "Evidence", id: "priorities", title: "Schedule replay", guide: "schedule-replay",

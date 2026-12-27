@@ -11,7 +11,7 @@ import { getWorkflowApp, ok, workflowError } from "@/lib/api/workflow";
 type Params = { params: Promise<{ loopId: string }> };
 const id = z.string().trim().min(1).max(160);
 const command = z.discriminatedUnion("action", [
-  z.strictObject({ action: z.literal("activate"), versionId: id.optional(), expectedRev: z.number().int().positive().optional(), sample: z.number().int().min(MIN_SAMPLE).max(MAX_SAMPLE).optional(), requireReplay: z.boolean().optional(), schedules: z.boolean().optional() }),
+  z.strictObject({ action: z.literal("activate"), versionId: id.optional(), expectedRev: z.number().int().positive().optional(), sample: z.number().int().min(MIN_SAMPLE).max(MAX_SAMPLE).optional(), requireReplay: z.boolean().optional(), rehearsalId: z.string().trim().min(1).max(250).optional(), schedules: z.boolean().optional() }),
   z.strictObject({ action: z.literal("propose"), version: z.record(z.string(), z.unknown()) }),
   z.strictObject({ action: z.literal("start"), versionId: id, activationId: id.optional(), key: id, input: z.string().max(16_384).optional() }),
   z.strictObject({ action: z.literal("pause") }),
@@ -56,8 +56,11 @@ export async function POST(request: Request, { params }: Params) {
       return ok({ runId: run.id, versionId: run.loopVersionId, activationId: run.loopActivationId });
     }
     if (body.action === "activate") {
-      const gate = body.requireReplay ? (systemId: string, question: ReleaseQuestion) => workflow.observed.gate(ctx, systemId, question) : undefined;
-      return ok({ loop: await workflow.loops.activate(ctx, loopId, body.versionId, { gate, schedules: body.schedules, expectedRev: body.expectedRev, sample: body.sample }) });
+      const proof = body.rehearsalId;
+      if (proof && (!body.versionId || !body.expectedRev)) throw new HttpError(400, "bad_request", "Include the reviewed version and head revision.");
+      const gate = proof ? (systemId: string, question: ReleaseQuestion) => workflow.observed.practiceGate(ctx, systemId, question, proof)
+        : body.requireReplay ? (systemId: string, question: ReleaseQuestion) => workflow.observed.gate(ctx, systemId, question) : undefined;
+      return ok({ loop: await workflow.loops.activate(ctx, loopId, body.versionId, { gate, paired: Boolean(proof), schedules: body.schedules, expectedRev: body.expectedRev, sample: body.sample }) });
     }
     return ok({ loop: body.action === "pause" ? await workflow.loops.pause(ctx, loopId) : await workflow.loops.archive(ctx, loopId) });
   } catch (error) {

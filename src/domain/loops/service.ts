@@ -3,7 +3,7 @@ import { assertCan } from "@/domain/permissions";
 import { RunError } from "@/domain/runs/engine";
 import type { createRunService } from "@/domain/runs/service";
 import { requireAuthority } from "@/domain/triggers/authority";
-import type { Authority } from "@/lib/convex/authority";
+import type { AdmissionWindow, Authority } from "@/lib/convex/authority";
 import type { Actor, WorkflowRun } from "@/domain/runs/types";
 import { canonicalJson, sha256Hex } from "@/domain/runs/version";
 import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-contract";
@@ -16,6 +16,7 @@ import { normalizeLoopVersion } from "./normalize";
 
 /** What a release gate is asked when a loop version is activated (src/domain/observed/service.ts). */
 export type ReleaseQuestion = {
+  activationId?: string;
   loopId: string;
   candidate: { loopVersionId: string; workflowVersionId: string };
   active?: { loopVersionId: string; workflowVersionId: string };
@@ -150,7 +151,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
     assertCan(ctx, "loops.manage");
   }
 
-  async function saveHead(ctx: AppContext, before: Loop, change: (loop: Loop) => Loop, extra: { inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>; events?: RecordChange[] } = {}, sponsor?: Authority): Promise<boolean> {
+  async function saveHead(ctx: AppContext, before: Loop, change: (loop: Loop) => Loop, extra: { inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>; events?: RecordChange[] } = {}, sponsor?: Authority, admissions?: AdmissionWindow): Promise<boolean> {
     const after = { ...change(before), rev: before.rev + 1, updatedAt: new Date().toISOString() };
     // Only a reviewed activation can create a visible timer. Publishing a new draft leaves it alone.
     const timer = after.state === "active" && after.schedulesEnabled;
@@ -159,7 +160,7 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       workspaceId: ctx.workspaceId, refId: timer ? "enabled" : "disabled",
       data: { version: after.activeVersionId, activatedAt: after.activatedAt, activationId: after.activationId, ...(timer && sponsor ? { sponsor } : {}) } }] : [];
     const result = await repos.documents.commit({ put: { kind: LOOP_KIND, id: before.id, workspaceId: ctx.workspaceId, refId: before.systemId, data: after, expectedRev: before.rev },
-      ...(sponsor ? { guard: { kind: LOOP_KIND, id: before.id, expectedRev: before.rev, authority: sponsor } } : {}),
+      ...(sponsor ? { guard: { kind: LOOP_KIND, id: before.id, expectedRev: before.rev, authority: sponsor, ...(admissions ? { admissions } : {}) } } : {}),
       ...extra, inserts: [...(extra.inserts ?? []), ...timers] });
     if (result.ok && extra.events?.length) void drainSoon();
     return result.ok;
@@ -223,8 +224,8 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
      * improved on the version running now and that no verification gate failed.
      */
     async activate(ctx: AppContext, loopId: string, versionId?: string, options: {
-      schedules?: boolean; expectedRev?: number; sample?: number;
-      gate?: (systemId: string, question: ReleaseQuestion) => Promise<{ ok: true; replayId?: string } | { ok: false; reason: string }>;
+      schedules?: boolean; expectedRev?: number; sample?: number; paired?: boolean;
+      gate?: (systemId: string, question: ReleaseQuestion) => Promise<{ ok: true; replayId?: string; admissions?: AdmissionWindow } | { ok: false; reason: string }>;
     } = {}): Promise<Loop> {
       ensureManager(ctx);
       const loop = await head(ctx, loopId);
@@ -253,18 +254,26 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
       const active = loop.activeVersionId ? await versionDoc(ctx, loop, loop.activeVersionId) : undefined;
       let gate: LoopActivation["gate"] = "not_requested";
       let replayId: string | undefined;
+      let admissions: AdmissionWindow | undefined;
+      if (options.paired && !options.gate) throw new RunError("release_gate", "Choose a paired rehearsal.");
       if (options.gate) {
-        if (version.content.workflow.versionId === active?.content.workflow.versionId) {
+        if (!options.paired && version.content.workflow.versionId === active?.content.workflow.versionId) {
           gate = "same_workflow";
         } else {
           const verdict = await options.gate(loop.systemId, {
-            loopId: loop.id,
+            loopId: loop.id, ...(options.paired ? { activationId: loop.activationId } : {}),
             candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
             ...(active ? { active: { loopVersionId: active.id, workflowVersionId: active.content.workflow.versionId } } : {})
           });
           if (!verdict.ok) throw new RunError("release_gate", verdict.reason);
           replayId = verdict.replayId;
-          gate = "passed";
+          if (options.paired) {
+            if (!verdict.admissions || !replayId || !loop.activationId || verdict.admissions.refId !== loop.activationId) {
+              throw new RunError("release_gate", "The paired rehearsal is missing its admission window.");
+            }
+            admissions = verdict.admissions;
+          }
+          gate = options.paired ? "paired" : "passed";
         }
       }
       const at = new Date().toISOString();
@@ -282,8 +291,9 @@ export function createLoopService(repos: RepositorySet, runs: RunService) {
         activationId, schedulesEnabled, activatedBy: decision.by, activatedAt: at }), {
         inserts: [{ kind: LOOP_ACTIVATION_KIND, id: activationId, workspaceId: ctx.workspaceId, refId: loop.id, data: decision }],
         events: [loopEvent("loop.activated", loop, version.id, Date.parse(at), activationId)]
-      }, sponsor);
-      if (!saved) throw new RunError("conflict", "The reviewed loop or membership changed. Review it again.");
+      }, sponsor, admissions);
+      if (!saved) throw new RunError("conflict", admissions ? "The loop, membership or reviewed admissions changed. Rehearse again." :
+        "The reviewed loop or membership changed. Review it again.");
       await audit(ctx, "loop.activated", loop, { versionId: version.id, schedulesEnabled, activationId, sample, gate,
         ...(replayId ? { replayId } : {}), ...(active ? { previousVersionId: active.id } : {}) });
       return head(ctx, loop.id);

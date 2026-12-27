@@ -34,7 +34,7 @@ export function createWorkflowServices(repos: RepositorySet) {
     triggers,
     runs,
     loops: createLoopService(repos, runs),
-    observed: createObservedService(repos, runs, { graph: (workspaceId) => graphReaderFor(workspaceId), grader: () => replayGraderFromEnv() }),
+    observed: createObservedService(repos, runs, { graph: (workspaceId) => graphReaderFor(workspaceId), grader: (paired) => replayGraderFromEnv(process.env, paired) }),
     systemGraphs: createSystemGraphService(repos),
     observability: createObservabilityService(repos),
     decisions,

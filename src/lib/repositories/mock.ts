@@ -3,7 +3,7 @@ import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
 import { denied, requireAccess } from "@/lib/convex/project-access";
 import type { Principal } from "@/domain/cloud/transaction";
-import { authorityFor, matchesAuthority, type Authority } from "@/lib/convex/authority";
+import { ADMISSION_LIMIT, authorityFor, matchesAuthority, stillReviewed, type Authority } from "@/lib/convex/authority";
 import { invalidateLocal } from "@/lib/cloud/local-changes";
 import { store, type DbShape } from "@/lib/convex/store";
 import { assertDocumentWorkspace, listWorkspace } from "@/lib/convex/documentScope";
@@ -241,6 +241,12 @@ export function createMockRepositories(): RepositorySet {
           if (guard.notAfter !== undefined && Date.now() >= guard.notAfter) return { ok: false as const, currentRev };
           const grant = guard.authority;
           if (grant && !matchesAuthority(authority(db, input.put.workspaceId, grant.level, grant.userId), grant)) return { ok: false as const, currentRev };
+          const admissions = guard.admissions;
+          if (admissions) {
+            const rows = db.documents.filter((d) => d.workspaceId === input.put.workspaceId && d.kind === admissions.kind &&
+              d.refId === admissions.refId).reverse().slice(0, ADMISSION_LIMIT);
+            if (!stillReviewed(admissions.keys, rows)) return { ok: false as const, currentRev };
+          }
           const parent = db.documents.find((d) => d.kind === guard.kind && d.id === guard.id);
           if (!parent || parent.workspaceId !== input.put.workspaceId || ((parent.data as { rev?: number }).rev ?? 0) !== guard.expectedRev) {
             return { ok: false as const, currentRev };

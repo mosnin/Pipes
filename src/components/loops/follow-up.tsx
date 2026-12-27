@@ -67,7 +67,7 @@ export function ActivationView({ loop, versions, id }: { loop: Loop; versions: L
           ["Version", version(c.versionId)], ["Workflow pin", short(c.workflowVersionId)],
           ...(c.previous ? [["Prior pin", short(c.previous.workflowVersionId)] as [string, string]] : []),
           ["Schedule", c.schedules ? "Enabled" : "Off"],
-          ["Replay gate", c.gate === "passed" ? "Passed" : c.gate === "same_workflow" ? "Same workflow" : "Optional, unused"],
+          ["Replay gate", c.gate === "paired" ? "Paired" : c.gate === "passed" ? "Passed" : c.gate === "same_workflow" ? "Same workflow" : "Optional, unused"],
           ["Window", c.sample + " starts"], ["As of", time(r.at)]
         ]} />
         {c.replayId && <Jump href={"/systems/" + loop.systemId + "/observed?replay=" + encodeURIComponent(c.replayId)}>Open replay evidence</Jump>}

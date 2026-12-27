@@ -20,6 +20,8 @@ export type ReplayGrade =
     };
 
 export interface ReplayGrader {
+  /** Non-secret verifier identity. Stored as a digest only. */
+  policy?: string;
   /** `subject` is the replay's URN; `outputs` the numbers a suite grades, by name. */
   grade(input: { subject: string; outputs: Record<string, number | string | boolean> }): Promise<ReplayGrade>;
 }

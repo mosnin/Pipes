@@ -4,6 +4,8 @@ import { createWorkflowServices } from "@/domain/workflow";
 import { createBoundedServices } from "@/domain/services/bounded";
 import { snapshotVersionId } from "@/domain/runs/version";
 import { replay } from "@/domain/rails/journal";
+import { createObservedService } from "@/domain/observed/service";
+import type { ReplayGrader } from "@/domain/observed/grade";
 import type { WorkflowSnapshot } from "@/domain/runs/types";
 import { LOOP_ACTIVATION_KIND, LOOP_COHORT_KIND, LOOP_TIMER_KIND } from "@/domain/loops/kinds";
 import { dispatchLoops } from "@/domain/loops/timers";
@@ -177,4 +179,117 @@ it("keeps the first admission available beyond the version history limit and ref
   expect(await review()).toMatchObject({ first: { id: first.id }, after: { count: 5, open: 1, delivered: 4, more: true } });
   const second = await loops.create(owner, { name: "Other", systemId: loop.systemId, version: input });
   await expect(loops.followUp(owner, second.loop.id, initial.activationId)).rejects.toMatchObject({ code: "not_found" });
+});
+
+async function pairFixture(local = false) {
+  const w = await world(local);
+  const { loops, owner, loop, runs, workflow: { observed } } = w;
+  const snap = await runs.snapshot(loop.systemId);
+  const duplicate: WorkflowSnapshot = {
+    ...snap.snapshot, nodes: [...snap.snapshot.nodes, { id: "duplicate", type: "Action", title: "Duplicate indexing" }],
+    pipes: [{ id: "p", fromNodeId: "work", toNodeId: "duplicate" }], routes: { p: { routeKind: "success" } }
+  };
+  vi.mocked(runs.snapshot).mockResolvedValue({ ...snap, snapshot: duplicate, versionId: await snapshotVersionId(duplicate) });
+  const prior = (await loops.publishVersion(owner, loop.id, input)).version;
+  const active = await loops.activate(owner, loop.id, prior.id);
+  const start = await w.admit("prior");
+  await runs.complete(owner, start.id, { nodeId: "work", costMicros: 200 });
+  await runs.complete(owner, start.id, { nodeId: "duplicate", costMicros: 100 });
+  const rehearse = (id = w.version.id) => observed.replay(owner, loop.systemId, { loopVersionId: id, scope: "activation" });
+  const sign = (replayId: string, intervene?: () => Promise<unknown>) =>
+    loops.activate(owner, loop.id, w.version.id, { paired: true, expectedRev: active.rev, gate: async (system, question) => {
+      const result = await observed.practiceGate(owner, system, question, replayId);
+      if (intervene) await intervene();
+      return result;
+    } });
+  return { ...w, prior, active, start, rehearse, sign };
+}
+
+for (const provider of ["fixture", "local"]) {
+  it.skipIf(provider === "local" && process.env.FABRIC1_LOAD !== "local")("guards current evidence while signing a paired rehearsal on " + provider, async () => {
+    const { loops, owner, loop, version, active, rehearse, sign, start, runs, admit, review, workflow, prior } = await pairFixture(provider === "local");
+    const { replay: initial } = await rehearse();
+    expect(initial).toMatchObject({ releasable: true, practice: { paired: 1, lost: 0, holds: [], activationId: active.activationId },
+      comparison: { verdict: "improved", delta: { costMicros: -100 } } });
+    expect((await rehearse()).created).toBe(false);
+    const question = { loopId: loop.id, candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
+      active: { loopVersionId: prior.id, workflowVersionId: prior.content.workflow.versionId } };
+    expect((await workflow.observed.gate(owner, loop.systemId, question)).ok).toBe(false);
+    expect((await workflow.observed.practiceGate(owner, loop.systemId, { ...question, activationId: "earlier" }, initial.id)).ok).toBe(false);
+    let racingRun: string | undefined;
+    await expect(sign(initial.id, async () => { racingRun = (await admit("new")).id; })).rejects.toMatchObject({ code: "conflict" });
+    const { replay: blocked } = await rehearse();
+    expect(blocked).toMatchObject({ releasable: false, practice: { paired: 1, open: 1 } });
+    expect(blocked.id).not.toBe(initial.id);
+    await expect(sign(blocked.id)).rejects.toMatchObject({ code: "release_gate" });
+    await runs.cancel(owner, racingRun!);
+    await expect(sign(initial.id)).rejects.toMatchObject({ code: "conflict" });
+    const { replay: updated } = await rehearse();
+    expect(updated).toMatchObject({ releasable: true, practice: { paired: 1, canceled: 1 } });
+    expect(updated.id).not.toBe(blocked.id);
+    const accepted = await sign(updated.id);
+    expect(accepted.activeVersionId).toBe(version.id);
+    expect((await review())?.change).toMatchObject({ gate: "paired", replayId: updated.id, previous: { activationId: active.activationId } });
+    const actual = await admit("independent");
+    expect(actual.snapshot.nodes).toHaveLength(1);
+    expect((await review())?.first?.id).toBe(actual.id);
+    expect((await review(active.activationId))?.first?.id).toBe(start.id);
+  }, 60_000);
+}
+
+it("refuses an approval when a late correction changes a reviewed journal", async () => {
+  const { sign, rehearse, runs, start, owner, prior, loop, loops } = await pairFixture();
+  const { replay } = await rehearse();
+  await expect(sign(replay.id, () => runs.markWrong(owner, start.id))).rejects.toMatchObject({ code: "conflict" });
+  const { replay: late } = await rehearse();
+  expect(late.id).not.toBe(replay.id);
+  expect(late).toMatchObject({ releasable: false, practice: { corrected: 1, example: { id: start.id, reason: "marked_wrong" } } });
+  expect((await loops.get(owner, loop.id)).activeVersionId).toBe(prior.id);
+});
+
+it("exercises candidate loop limits on the same workflow and requires a real alternative", async () => {
+  const { loops, owner, loop, active, rehearse } = await pairFixture();
+  await expect(rehearse(active.activeVersionId!)).rejects.toMatchObject({ code: "conflict" });
+  const tight = await loops.publishVersion(owner, loop.id, { ...input, rails: { budgets: { maxCostMicros: 250 } } });
+  const { replay } = await rehearse(tight.version.id);
+  expect(replay).toMatchObject({ releasable: false, practice: { paired: 1, lost: 1 } });
+  expect(replay.baseline.versionId).toEqual(replay.candidate.versionId);
+  expect(replay.results.candidate.completed).toBe(0);
+  expect(replay.results.baseline.completed).toBe(1);
+});
+
+it("retries a verifier outage without overwriting evidence, re-grading a verdict or accepting a different suite", async () => {
+  const { repos, runs, owner, loop, version, prior, active, rehearse } = await pairFixture();
+  const priorReview = await rehearse();
+  let online = false;
+  const grader: ReplayGrader = { policy: "suite", async grade({ outputs }) {
+    expect(outputs).toMatchObject({ paired_runs: 1, lost: 0, cost_increases: 0, open: 0 });
+    return !online ? { state: "ungraded", reason: "offline" } : { state: "graded", by: "poggle", gate: "go",
+      verificationId: "test", verdict: "pass", passRate: 1, reasons: [] };
+  } };
+  const observed = createObservedService(repos, runs, { grader: () => grader });
+  const run = () => observed.replay(owner, loop.systemId, { scope: "activation", loopVersionId: version.id });
+  const gate = (id: string) => observed.practiceGate(owner, loop.systemId, { loopId: loop.id,
+    candidate: { loopVersionId: version.id, workflowVersionId: version.content.workflow.versionId },
+    active: { loopVersionId: prior.id, workflowVersionId: prior.content.workflow.versionId },
+    activationId: active.activationId }, id);
+  expect((await gate(priorReview.replay.id)).ok).toBe(false);
+  const first = await run();
+  expect(first.replay).toMatchObject({ releasable: false, practice: { verifierConfigured: true }, grade: { state: "ungraded" } });
+  online = true;
+  expect((await run()).created).toBe(false);
+  vi.spyOn(Date, "now").mockReturnValue(Date.parse(first.replay.createdAt) + 40_000);
+  const retries = await Promise.all([run(), run()]);
+  expect(retries.map((r) => r.created).sort()).toEqual([false, true]);
+  const second = retries[0].replay;
+  expect(second.id).toBe(retries[1].replay.id);
+  expect(second.verification).toMatchObject({ attempt: 2, previous: first.replay.id });
+  expect((await observed.getReplay(owner, first.replay.id)).grade.state).toBe("ungraded");
+  expect((await gate(first.replay.id)).ok).toBe(false);
+  expect((await gate(second.id)).ok).toBe(true);
+  online = false;
+  expect((await run()).replay.id).toBe(second.id);
+  grader.policy = "changed-suite";
+  expect((await gate(second.id)).ok).toBe(false);
+  expect((await run()).replay.id).not.toBe(second.id);
 });

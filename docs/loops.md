@@ -93,6 +93,10 @@ clients use `/api/loops` and `/api/loops/[loopId]`. A read with
 Head changes emit audit records and queue Admetos events. Inspect external
 delivery separately.
 
+## Review a proposed version
+
+In Agents → Loops, select a different version and inspect the changed fields. **Rehearse version** tests the proposed and current rules against the latest 32 starts of the current activation. **Review pairs** shows the individual journals behind the comparison, including the strongest exception and any corrections. An improved aggregate can still hide a lost success. A human administrator chooses the required evidence and authorizes future starts. [Read the paired review contract](observed.md#rehearse-a-change-against-one-activation) before using the API.
+
 ## Check what changed after adoption
 
 An **activation** records one human decision. A version can be activated more than once. Even a restart on the same pin creates a new activation. Repeating a request for the already active configuration leaves it alone. Each admission carries the activation ID in its journal. Existing runs continue on the earlier pin.

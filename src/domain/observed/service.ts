@@ -21,10 +21,18 @@ import { cardTitle, objectUrn, type RecordChange } from "@/lib/admetos/events-co
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { GraphUnavailable, linksFrom, type GraphLayer, type GraphReader } from "./graph";
 import { UNGRADED_OFF, type ReplayGrade, type ReplayGrader } from "./grade";
+import { effectiveRails } from "@/domain/rails/effective";
+import type { AdmissionWindow } from "@/lib/convex/authority";
+import { LOOP_COHORT_KIND } from "@/domain/loops/kinds";
+import { pairedCases, pairedOutputs, practiceResult, practiceSource, type PracticeSource, type Practice } from "./practice";
 import { observedMap, type ObservedMap } from "./map";
 import { compareReplays, replayHistory, replayVersion, type ReplayComparison, type VersionReplay } from "./replay";
 
 export const REPLAY_KIND = "workflow_replay";
+const VERIFICATION_HEAD = "workflow_verification_head";
+type VerificationHead = { rev: number; latest: string };
+const verifierId = (grader: ReplayGrader | null) => grader ? sha256Hex(grader.policy ?? "injected") : null;
+const RETRY_AFTER_MS = 30_000;
 
 /** One side of a replay: a workflow version, and the loop version it came from when it came from a loop. */
 export type ReplaySide = { versionId: string; label: string; loopId?: string; loopVersionId?: string };
@@ -40,12 +48,17 @@ export type StoredReplay = {
   history: { runs: number; from?: string; to?: string };
   results: { baseline: VersionReplay; candidate: VersionReplay };
   comparison: ReplayComparison;
+  /** A paired check on one activation. Kept apart from general workflow replays. */
+  practice?: Practice;
+  admissions?: AdmissionWindow;
+  verification?: { policy: string | null; attempt: number; previous?: string };
+  sources?: { id: string; status: WorkflowRun["status"]; corrected: boolean }[];
   grade: ReplayGrade;
-  /** Improved, and no gate said fail. What an opt-in release gate asks for. */
+  /** Aggregate result or, for activation scope, whether all paired checks passed. */
   releasable: boolean;
 };
 
-export type ReplaySummary = Pick<StoredReplay, "id" | "systemId" | "createdAt" | "candidate" | "baseline" | "history" | "comparison" | "grade" | "releasable">;
+export type ReplaySummary = Pick<StoredReplay, "id" | "systemId" | "createdAt" | "candidate" | "baseline" | "history" | "comparison" | "grade" | "releasable" | "practice">;
 
 export type ObservedView = { systemId: string; systemName: string; versionId: string; map: ObservedMap; graph: GraphLayer };
 
@@ -54,7 +67,7 @@ type RunService = ReturnType<typeof createRunService>;
 const short = (versionId: string) => versionId.replace(/^wfv_/, "").slice(0, 7);
 
 export function summarizeReplay(r: StoredReplay): ReplaySummary {
-  return { id: r.id, systemId: r.systemId, createdAt: r.createdAt, candidate: r.candidate, baseline: r.baseline, history: r.history, comparison: r.comparison, grade: r.grade, releasable: r.releasable };
+  return { id: r.id, systemId: r.systemId, createdAt: r.createdAt, candidate: r.candidate, baseline: r.baseline, history: r.history, comparison: r.comparison, grade: r.grade, releasable: r.releasable, ...(r.practice ? { practice: r.practice } : {}) };
 }
 
 /** Improved and not failed: the only answer an opt-in release gate accepts. */
@@ -62,7 +75,7 @@ export function isReleasable(comparison: ReplayComparison, grade: ReplayGrade): 
   return comparison.verdict === "improved" && !(grade.state === "graded" && grade.verdict === "fail");
 }
 
-export function createObservedService(repos: RepositorySet, runs: RunService, deps: { graph?: (workspaceId: string) => Promise<GraphReader | null>; grader?: () => ReplayGrader | null } = {}) {
+export function createObservedService(repos: RepositorySet, runs: RunService, deps: { graph?: (workspaceId: string) => Promise<GraphReader | null>; grader?: (paired: boolean) => ReplayGrader | null } = {}) {
   async function systemRuns(ctx: Pick<AppContext, "workspaceId">, systemId: string): Promise<WorkflowRun[]> {
     const docs = await repos.documents.list<WorkflowRun>(RUN_KIND, { workspaceId: ctx.workspaceId, refId: systemId });
     return docs.filter((d) => d.workspaceId === ctx.workspaceId && d.data.systemId === systemId).map((d) => d.data);
@@ -116,11 +129,18 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
      * stands. Baseline: the loop's active version for a loop version, otherwise the version the
      * newest finished run used. The same inputs return the stored replay instead of a second one.
      */
-    async replay(ctx: AppContext, systemId: string, input: { loopVersionId?: string; versionId?: string } = {}): Promise<{ replay: StoredReplay; created: boolean }> {
+    async replay(ctx: AppContext, systemId: string, input: { loopVersionId?: string; versionId?: string; scope?: "activation" } = {}): Promise<{ replay: StoredReplay; created: boolean }> {
       assertCan(ctx, "workflows.edit");
       const now = await design(ctx, systemId);
-      const all = await systemRuns(ctx, systemId);
-      const history = replayHistory(all);
+      if (input.scope !== undefined && (input.scope !== "activation" || !input.loopVersionId || input.versionId)) {
+        throw new RunError("bad_request", "Rehearse one loop version against its current activation.");
+      }
+      const all = input.scope ? [] : await systemRuns(ctx, systemId);
+      let history = replayHistory(all);
+      let practice: PracticeSource | undefined;
+      let performerChanged = false;
+      let proposedRails: LoopVersion["content"]["rails"];
+      let priorRails: LoopVersion["content"]["rails"];
 
       let candidate: ReplaySide;
       let baselineId: string | undefined;
@@ -134,6 +154,16 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
           baselineId = active.version.content.workflow.versionId;
           baselineLabel = `${loop.name} version ${active.version.seq}`;
           baselineLoop = { loopId: loop.id, loopVersionId: active.version.id };
+          if (input.scope) {
+            practice = await practiceSource(repos.documents, ctx, loop, active.version);
+            history = practice.history;
+            performerChanged = version.content.autonomy !== active.version.content.autonomy ||
+              canonicalJson(version.content.skills) !== canonicalJson(active.version.content.skills);
+            proposedRails = version.content.rails;
+            priorRails = active.version.content.rails;
+          }
+        } else if (input.scope) {
+          throw new RunError("conflict", "Choose another version to compare with the current activation.");
         }
       } else if (input.versionId) {
         candidate = { versionId: input.versionId, label: input.versionId === now.versionId ? "The design now" : `Version ${short(input.versionId)}` };
@@ -145,14 +175,32 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
 
       const candidateSnapshot = await snapshotOf(ctx, systemId, candidate.versionId, all, now);
       const baselineSnapshot = await snapshotOf(ctx, systemId, baseline.versionId, all, now);
-      const id = `${systemId}.rpl_${(await sha256Hex(canonicalJson({ c: candidate.versionId, cl: candidate.loopVersionId ?? null, b: baseline.versionId, bl: baseline.loopVersionId ?? null, h: history.map((r) => r.id) }))).slice(0, 24)}`;
-      const existing = await repos.documents.get<StoredReplay>(REPLAY_KIND, id);
-      if (existing && existing.workspaceId === ctx.workspaceId) return { replay: existing.data, created: false };
+      const grader = deps.grader?.(!!practice) ?? null;
+      const policy = practice ? await verifierId(grader) : null;
+      const spec = { c: candidate.versionId, cl: candidate.loopVersionId ?? null, b: baseline.versionId,
+        bl: baseline.loopVersionId ?? null, h: history.map((r) => r.id),
+        ...(practice ? { policy: "activation.paired.v2", admissions: practice.admissions, verification: policy } : {}) };
+      const base = `${systemId}.rpl_${(await sha256Hex(canonicalJson(spec))).slice(0, 24)}`;
+      // A verifier outage must not permanently poison the only valid replay ID.
+      // Retry only ungraded attempts and keep each one immutable. A CAS on the
+      // pointer admits one winning receipt even when two callers retry at once.
+      const tracked = !!(practice && grader && history.length);
+      const head = tracked ? await repos.documents.get<VerificationHead>(VERIFICATION_HEAD, base) : null;
+      if (head && head.workspaceId !== ctx.workspaceId) throw new RunError("not_found", "Review not found.");
+      const attempt = (head?.data.rev ?? 0) + 1;
+      const existing = await repos.documents.get<StoredReplay>(REPLAY_KIND, head?.data.latest ?? base);
+      if (head && (!existing || existing.workspaceId !== ctx.workspaceId)) throw new RunError("conflict", "The verification record is unavailable.");
+      if (existing && existing.workspaceId === ctx.workspaceId && (!head || existing.data.grade.state === "graded" ||
+          Date.now() - Date.parse(existing.data.createdAt) < RETRY_AFTER_MS)) return { replay: existing.data, created: false };
+      const id = head ? base + "_" + attempt : base;
 
-      const results = { baseline: replayVersion(baselineSnapshot, baseline.versionId, history), candidate: replayVersion(candidateSnapshot, candidate.versionId, history) };
+      const results = {
+        baseline: replayVersion({ ...baselineSnapshot, rails: effectiveRails(baselineSnapshot.rails, priorRails) }, baseline.versionId, history, !!practice),
+        candidate: replayVersion({ ...candidateSnapshot, rails: effectiveRails(candidateSnapshot.rails, proposedRails) }, candidate.versionId, history, !!practice)
+      };
       const comparison = compareReplays(results.baseline, results.candidate);
+      const cases = practice ? pairedCases(history, results.baseline, results.candidate) : undefined;
       const subject = objectUrn("simulation", id);
-      const grader = deps.grader?.() ?? null;
       let grade: ReplayGrade = UNGRADED_OFF;
       if (grader && comparison.verdict !== "no_history") {
         grade = await grader
@@ -165,7 +213,8 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
               failed_delta: comparison.delta.failed,
               stuck_delta: comparison.delta.stuck,
               cost_delta_micros: comparison.delta.costMicros,
-              throughput_delta_per_week: comparison.delta.throughputPerWeek
+              throughput_delta_per_week: comparison.delta.throughputPerWeek,
+              ...(cases && practice ? pairedOutputs(cases, practice, performerChanged) : {})
             }
           })
           .catch((): ReplayGrade => ({ state: "ungraded", reason: "The verification gate failed." }));
@@ -174,6 +223,7 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
       }
 
       const at = new Date().toISOString();
+      const paired = practice && cases && practiceResult(practice, cases, comparison, grade, !!grader, performerChanged);
       const replay: StoredReplay = {
         id,
         systemId,
@@ -186,7 +236,10 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
         results,
         comparison,
         grade,
-        releasable: isReleasable(comparison, grade)
+        ...(paired && practice ? { practice: paired, admissions: practice.admissions,
+          verification: { policy, attempt, ...(head ? { previous: head.data.latest } : {}) },
+          sources: history.map((r) => ({ id: r.id, status: r.status, corrected: !!r.markedWrong })) } : {}),
+        releasable: paired ? !paired.holds.length : isReleasable(comparison, grade)
       };
       const event: RecordChange = {
         change: "simulation.result",
@@ -200,13 +253,19 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
         data: {
           verdict: comparison.verdict,
           releasable: replay.releasable,
+          ...(paired ? { paired: paired.paired, lost: paired.lost, recovered: paired.recovered,
+            corrected: paired.corrected, drift: paired.drift, costIncreases: paired.increasedCost, open: paired.open } : {}),
           runs: history.length,
           candidate: { versionId: candidate.versionId, completed: results.candidate.completed, failed: results.candidate.failed, stuck: results.candidate.stuck },
           baseline: { versionId: baseline.versionId, completed: results.baseline.completed, failed: results.baseline.failed, stuck: results.baseline.stuck },
           grade: grade.state === "graded" ? { by: grade.by, verdict: grade.verdict, verificationId: grade.verificationId } : { state: "ungraded" }
         }
       };
-      const saved = await repos.documents.commit({ put: { kind: REPLAY_KIND, id, workspaceId: ctx.workspaceId, refId: systemId, data: replay, expectedRev: -1 }, events: [event] });
+      const row = { kind: REPLAY_KIND, id, workspaceId: ctx.workspaceId, refId: systemId, data: replay };
+      const saved = tracked ? await repos.documents.commit({
+        put: { kind: VERIFICATION_HEAD, id: base, workspaceId: ctx.workspaceId, refId: systemId, expectedRev: head?.data.rev ?? -1,
+          data: { rev: attempt, latest: id } }, inserts: [row], events: [event]
+      }) : await repos.documents.commit({ put: { ...row, expectedRev: -1 }, events: [event] });
       if (!saved.ok) {
         const raced = await repos.documents.get<StoredReplay>(REPLAY_KIND, id);
         if (raced && raced.workspaceId === ctx.workspaceId) return { replay: raced.data, created: false };
@@ -235,6 +294,31 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
     },
 
+    /** An opt-in decision bound to one exact candidate and a frozen admission window.
+     * The accepting mutation rechecks the window in its own transaction. */
+    async practiceGate(ctx: AppContext, systemId: string, q: ReleaseQuestion, replayId: string): Promise<
+      { ok: true; replayId: string; admissions: AdmissionWindow } | { ok: false; reason: string }
+    > {
+      assertCan(ctx, "workflows.view");
+      const saved = await repos.documents.get<StoredReplay>(REPLAY_KIND, replayId);
+      const r = saved?.data;
+      if (!saved || saved.workspaceId !== ctx.workspaceId || saved.refId !== systemId || !r || r.workspaceId !== ctx.workspaceId ||
+          r.systemId !== systemId || r.id !== replayId || !r.practice || !r.admissions || !q.active || !q.activationId ||
+          r.admissions.kind !== LOOP_COHORT_KIND || r.admissions.refId !== q.activationId || r.practice.activationId !== q.activationId ||
+          r.candidate.loopId !== q.loopId || r.candidate.loopVersionId !== q.candidate.loopVersionId ||
+          r.candidate.versionId !== q.candidate.workflowVersionId || r.baseline.loopId !== q.loopId ||
+          r.baseline.loopVersionId !== q.active.loopVersionId || r.baseline.versionId !== q.active.workflowVersionId) {
+        return { ok: false, reason: "Rehearse this candidate against the current activation before proceeding." };
+      }
+      if (!r.releasable || r.practice.holds.length) return { ok: false, reason: r.practice.holds[0] ?? "The paired rehearsal is on hold." };
+      const verifier = deps.grader?.(true) ?? null;
+      if (r.verification?.policy !== await verifierId(verifier) ||
+          (verifier && (r.grade.state !== "graded" || r.grade.verdict !== "pass" || r.grade.gate !== "go"))) {
+        return { ok: false, reason: "Rehearse again with the current verification gate." };
+      }
+      return { ok: true, replayId, admissions: r.admissions };
+    },
+
     /**
      * The release gate for a loop version. Evidence counts only when it is about this loop's
      * candidate and was measured against what the loop runs now: its active version, or with
@@ -249,7 +333,7 @@ export function createObservedService(repos: RepositorySet, runs: RunService, de
         .filter((r): r is StoredReplay => r !== null)
         .filter(
           (r) =>
-            r.candidate.loopId === question.loopId &&
+            !r.practice && r.candidate.loopId === question.loopId &&
             r.candidate.loopVersionId === question.candidate.loopVersionId &&
             r.candidate.versionId === question.candidate.workflowVersionId &&
             r.baseline.versionId === expected.workflowVersionId &&

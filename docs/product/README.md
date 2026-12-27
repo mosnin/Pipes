@@ -4,6 +4,8 @@
 
 **Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Paired review](../observed.md#rehearse-a-change-against-one-activation) checks a proposal against recent starts, exposes individual regressions and binds sign-off to the exact evidence. The [Poggle interoperability check](review/paired.json) uses its pinned evaluation engine offline.
+
 [Activation review](../loops.md#check-what-changed-after-adoption) links a person’s decision to the first affected run. It compares the first admissions on the new pin with the final ones on the preceding activation, including [changes in trigger mix](review/delivery.json).
 
 [Resilience search](resilience.md) challenges the leading design, ranks every candidate against new failures and finds a minimum regression test. [Compare five designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience).
@@ -117,7 +119,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
 | Evidence | [Scheduling simulations](https://docs.admetos.si/pipes/evaluate) | `/evaluations` | Held-out simulations estimate scheduler behavior. Use answer tests or human assessments to judge output quality. |
 | Evidence | [Answer tests](https://docs.admetos.si/pipes/answers) | `/evaluations?view=answers` | A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context. |
-| Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Check coverage. A new branch can lack observations even when recorded paths agree. |
+| Evidence | [Observed paths and replay](https://docs.admetos.si/pipes/replay) | `/evaluations?view=observed` | Paired review checks up to 32 starts. Unobserved paths, quality and capacity need independent tests. |
 | Evidence | [Schedule replay](https://docs.admetos.si/pipes/schedule-replay) | `/evaluations?view=schedule` | Read-only systems with interchangeable workers. Replay estimates order effects. Production savings and answer quality require separate checks. |
 | Evidence | [Observed outcomes](https://docs.admetos.si/pipes/outcomes) | `/systems` | Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown. |
 | Operations | [Graph of work](https://docs.admetos.si/pipes/graph) | `/map` | Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate. |

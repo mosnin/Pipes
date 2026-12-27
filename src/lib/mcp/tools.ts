@@ -525,13 +525,13 @@ export const MCP_TOOLS: McpTool[] = [
     name: "replay_workflow_version",
     title: "Replay a workflow version",
     description:
-      "Before a new version releases, replay the workflow's finished runs through it and through the version running now, with each step's recorded outcome, cost and time, and compare: completed, failed, stuck, steps reached, throughput and cost. Nothing is executed. Pass loopVersionId to replay a loop version against the loop's active one, or versionId; neither replays the design as it stands. The same inputs return the stored replay.",
+      "Rehearse a version against recorded outcomes without performing any work. Use scope activation with a proposed loopVersionId for the last 32 admissions and paired exceptions. Otherwise compare general history.",
     capability: "systems:write",
     effect: "write",
-    inputSchema: obj({ systemId: str("The workflow id."), loopVersionId: str("Optional. A loop version of this workflow to replay."), versionId: str("Optional. A workflow version id (wfv_...) to replay.") }, ["systemId"]),
+    inputSchema: obj({ systemId: str("The workflow id."), loopVersionId: str("Candidate loop version."), versionId: str("Workflow version ID."), scope: { type: "string", enum: ["activation"], description: "Check the exact activation." } }, ["systemId"]),
     handler: async (args, tc) => {
       const systemId = await ownedSystem(tc, args.systemId);
-      const { replay, created } = await tc.workflow.observed.replay(tc.ctx, systemId, { loopVersionId: args.loopVersionId ? String(args.loopVersionId) : undefined, versionId: args.versionId ? String(args.versionId) : undefined });
+      const { replay, created } = await tc.workflow.observed.replay(tc.ctx, systemId, { scope: args.scope, loopVersionId: args.loopVersionId ? String(args.loopVersionId) : undefined, versionId: args.versionId ? String(args.versionId) : undefined });
       return { replay: summarizeReplay(replay), created };
     }
   },
@@ -546,7 +546,8 @@ export const MCP_TOOLS: McpTool[] = [
     handler: async (args, tc) => {
       const replay = await tc.workflow.observed.getReplay(tc.ctx, String(args.replayId ?? ""));
       scope(tc, replay.systemId);
-      return replay;
+      const { admissions: _reviewedKeys, ...view } = replay;
+      return view;
     }
   },
   ...MODEL_TOOLS,

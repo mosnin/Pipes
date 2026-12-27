@@ -230,7 +230,7 @@ export default async function ObservedPage({ params, searchParams }: Props) {
                     <TD className={cn("whitespace-nowrap", VERDICT[r.comparison.verdict].tone ?? "text-ink-2")}>{VERDICT[r.comparison.verdict].word}</TD>
                     <TD className="min-w-30 text-ink-2">{r.baseline.label}</TD>
                     <TD numeric>{r.history.runs}</TD>
-                    <TD className="whitespace-nowrap text-ink-2">{gradeWord(r.grade)}</TD>
+                    <TD className="whitespace-nowrap text-ink-2">{r.practice ? (r.releasable ? "Paired / passed" : "Paired / hold") : gradeWord(r.grade)}</TD>
                     <TD className="whitespace-nowrap text-ink-3">{date(r.createdAt)}</TD>
                   </TR>
                 ))
@@ -331,6 +331,46 @@ function ReplayDetail({ replay, close }: { replay: StoredReplay; close: string }
           </TBody>
         </Table>
       </DataTable>
+      <ReviewCases replay={replay} />
     </Card>
   );
+}
+
+function ReviewCases({ replay }: { replay: StoredReplay }) {
+  const p = replay.practice;
+  if (!p) return null;
+  const proposals = new Map(replay.results.candidate.results.map((entry) => [entry.runId, entry]));
+  const observed = new Map(replay.sources?.map((entry) => [entry.id, entry]));
+  const cost = (n: number) => n ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 6, signDisplay: "always" }).format(n / 1_000_000) : "—";
+  const entries = [...replay.results.baseline.results].sort((a, b) => Number(b.runId === p.example?.id) - Number(a.runId === p.example?.id));
+  return <div className="border-t border-hairline">
+    <div className="space-y-2 px-4 py-3 t-body text-ink-2">
+      <h3 className="t-title-3 text-ink">Paired review / {replay.releasable ? "Passed at review" : "On hold"}</h3>
+      <p>{p.more ? "Latest " : ""}{p.admitted} starts · {p.paired} paired · {p.open} open · {p.canceled} canceled</p>
+      <p>{p.recovered} recovered · {p.lost} lost · {p.stuck} stuck · {p.drift} baseline mismatches · {p.corrected} corrected · {p.increasedCost} cost increases</p>
+      {p.holds.length > 0 && <ul className="list-disc pl-4">{p.holds.map((h) => <li key={h}>{h}</li>)}</ul>}
+      <p>Recorded answers test control flow and limits. Measure answer quality on independent work. Sign-off checks for new starts and corrections.</p>
+      {replay.verification?.previous && <p>Verification attempt {replay.verification.attempt} · <Link href={"?replay=" + encodeURIComponent(replay.verification.previous)} className={LINK}>Prior attempt</Link></p>}
+      {replay.candidate.loopId && <div className="flex flex-wrap gap-4">
+        <Link className={LINK} href={"/loops/" + replay.candidate.loopId}>Loop overview</Link>
+        <Link className={LINK} href={"/loops/" + replay.candidate.loopId + "?activation=" + encodeURIComponent(p.activationId)}>Baseline activation</Link>
+        {p.example && <Link className={LINK} href={"/runs/" + p.example.id}>Inspect case</Link>}
+      </div>}
+    </div>
+    {!!entries.length && <DataTable density="compact" className="border-t border-hairline">
+      <Table>
+        <THead><TR><TH>Journal</TH><TH>Actual</TH><TH>Baseline</TH><TH>Proposal</TH><TH numeric>Cost change</TH><TH>Reason</TH></TR></THead>
+        <TBody>{entries.map((b) => {
+          const c = proposals.get(b.runId)!;
+          const run = observed.get(b.runId);
+          return <TR key={b.runId} selected={b.runId === p.example?.id}>
+            <TD><Link className={LINK} href={"/runs/" + b.runId}>{b.runId.slice(-10)}</Link></TD>
+            <TD>{run?.status ?? "—"}{run?.corrected && " / corrected"}</TD>
+            <TD>{b.status}</TD><TD>{c.status}</TD><TD numeric>{cost(c.costMicros - b.costMicros)}</TD>
+            <TD>{(c.reason ?? b.reason ?? "—").replaceAll("_", " ")}</TD>
+          </TR>;
+        })}</TBody>
+      </Table>
+    </DataTable>}
+  </div>;
 }
