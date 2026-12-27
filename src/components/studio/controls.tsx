@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useState, type ComponentProps, type ReactNode } from "react";
 import { Action, InputGroup } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -67,14 +67,18 @@ export function LinkTo({ view, children }: { view: Mode; children?: ReactNode })
 }
 export function usePanelFocus<T>() {
   const [current, set] = useState<T>();
-  const choose = (choice?: T) => {
-    set(choice);
-    if (choice !== undefined) requestAnimationFrame(() => {
-      const block = document.querySelector<HTMLElement>(".st-scroll [data-edit-focus]");
-      if (block && block.getBoundingClientRect().top > window.innerHeight * .58) block.scrollIntoView({ block: "start" });
-      block?.querySelector<HTMLInputElement>("input")?.focus({ preventScroll: true });
-    });
-  };
+  // Move focus during the commit. A deferred frame can take the next Enter
+  // away from a menu trigger and implicitly submit the form instead.
+  useLayoutEffect(() => {
+    if (current === undefined) return;
+    const block = document.querySelector<HTMLElement>(".st-scroll [data-edit-focus]");
+    if (!block || block.contains(document.activeElement)) return;
+    if (block.getBoundingClientRect().top > window.innerHeight * .58) block.scrollIntoView({ block: "start" });
+    block.querySelector<HTMLElement>(
+      'input:not([type="hidden"]):enabled, textarea:enabled, button[aria-haspopup="menu"]:enabled'
+    )?.focus({ preventScroll: true });
+  }, [current]);
+  const choose = (choice?: T) => set(choice);
   return { value: current, choose };
 }
 export function instanceLabel(scope: Scope) { return scope.name + (scope.path ? " · " + scope.path : " · root"); }

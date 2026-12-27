@@ -75,6 +75,7 @@ for (const width of [1440,390]) {
     await ui.getByLabel("Scenario name",{exact:true}).fill("On demand");
     await button("Create scenario").click();
     await button("Add command").click();
+    await expect(button("Event")).toBeFocused();
     await menu("Event","Reduce pumping · dispatch.throttle");
     await menu("Trigger","On a measurement");
     await menu("Observe","Depth · delivery.level");
@@ -82,6 +83,7 @@ for (const width of [1440,390]) {
     await shot("sensor");
     await button("Save command").click();
     await button("Add command").click();
+    await expect(button("Event")).toBeFocused();
     await menu("Event","Restore capacity · dispatch.boost");
     await menu("Trigger","After an event");
     await ui.getByLabel("Delay (hour)",{exact:true}).fill("2.5");
