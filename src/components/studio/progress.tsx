@@ -6,7 +6,10 @@ import { Action } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { ArrowLeft, ArrowRight, Download } from "@/components/ui/icon";
 import { prettyUnit } from "@/domain/studio/evaluate";
-import { progress, progressTrace, targets, type Progress, type ProgressPath, type Preference } from "@/domain/studio/progress";
+import { assess, eligible, serviceTrace, trackCycle, tracker } from "@/domain/studio/service-cycle";
+import { explore } from "@/domain/studio/states";
+import { CycleEditor, interleave, ServiceTimeline } from "./service-order";
+import { progressTrace, targets, type Progress, type ProgressPath, type Preference } from "@/domain/studio/progress";
 import { certificate, decision, progressBounds, progressTrial, type SolvedProgress } from "@/domain/studio/progress-review";
 import type { Exploration, Finding } from "@/domain/studio/states";
 import type { Rule } from "@/domain/studio/protocol";
@@ -34,52 +37,88 @@ function condition(g:Exploration,r:Rule) {
   }).join(" and ");
 }
 
-export function ProgressPanel({graph:g,go}:Panel) {
-  const {a,exercise}=useStudio();
+export function ProgressPanel({graph,go}:Panel) {
+  const {a:base,exercise}=useStudio();
   const {params}=useCloud();
-  const choices=useMemo(()=>targets(g),[g]);
+  const choices=useMemo(()=>targets(graph),[graph]);
+  const goals=useMemo(()=>eligible(graph),[graph]);
+  const tracked=base.root.definition.protocol?.rotation?.id;
+  const canStage=!tracked && goals.length>=2;
   const [target,changeTarget]=useState(params.get("rule"));
-  const rule=useMemo(()=>choices.find(r=>r.id===target) ?? choices.find(r=>r.kind==="recur") ?? choices[0],[choices,target]);
+  const [stage,enable]=useState(()=>canStage && !target && (params.has("cycle") || ["lab","fleet"].includes(base.book.root)));
+  const [editing,edit]=useState(false);
+  const [order,change]=useState(()=>{
+    const wanted=params.get("cycle");
+    const first=goals.slice(0,16).map(r=>r.id);
+    if(wanted && wanted!=="all" && wanted!=="alternate") {
+      const list=wanted.split(",",17);
+      if(list.length>=2 && list.length<=16 && new Set(list).size===list.length && list.every(id=>goals.some(r=>r.id===id))) return list;
+    }
+    return wanted==="alternate" || (!wanted && base.book.root==="fleet") ? interleave(first) : first;
+  });
+  const staging=stage && canStage;
   const [preference,prefer]=useState<Preference>("preserve");
-  const [test,pick]=useState(exercise || a.book.scenarios?.[0]?.id || "");
-  const scenarios=a.book.scenarios ?? [];
+  const [test,pick]=useState(exercise || base.book.scenarios?.[0]?.id || "");
+  const scenarios=base.book.scenarios ?? [];
   const selected=scenarios.find(s=>s.id===test);
-  const ruleId=rule?.id;
+  const modeRule=choices.find(r=>r.id===target) ?? choices.find(r=>r.id===tracked) ?? choices.find(r=>r.kind==="recur") ?? choices[0];
+  const {a,g,id,error:setup}=useMemo(()=>{
+    if(staging) {
+      try {
+        const c=trackCycle(base,order);
+        return {...c,g:explore(c.a)};
+      } catch(e) { return {error:message(e),a:base,g:graph,id:undefined}; }
+    }
+    return {a:base,g:graph,id:modeRule?.id};
+  },[base,graph,order,staging,modeRule]);
   const {review,error}=useMemo(()=>{
-    if(!ruleId) return {};
-    try { return {review:progress(a,g,ruleId,preference)}; }
+    if(!id) return {};
+    try { return {review:assess(a,g,id,preference,staging ? base : undefined)}; }
     catch(e) { return {error:message(e)}; }
-  },[a,g,ruleId,preference]);
+  },[a,g,id,preference,staging,base]);
   const exerciseId=selected?.id;
   const trial=useMemo<Trial>(()=>{
     if(!exerciseId || !review || !("next" in review)) return {};
-    try { return {result:progressTrial(a,review,exerciseId)}; }
+    try { return {result:progressTrial(base,review,exerciseId)}; }
     catch(e) { return {error:message(e)}; }
-  },[a,review,exerciseId]);
+  },[base,review,exerciseId]);
   const held=!!trial.error || trial.result?.after?.ok===false;
-  if(!rule) return <div className="st-block st-list">
+  if(!modeRule) return <div className="st-block st-list">
     <h3>Choose a recurring checkpoint</h3>
     <p>Add a rule for a state the system should reach, then check whether every path keeps returning to it.</p>
     <div><Action onClick={()=>go("Machines")}>Edit machines</Action></div>
   </div>;
+  const cycle=id ? tracker(g,id) : undefined;
+  const option="cycle:";
+  function select(value:string) {
+    enable(value===option);
+    edit(false);
+    if(value!==option) changeTarget(value);
+  }
   return <div className="pr">
-    <Head title="Recurring checkpoint" detail={condition(g,rule)}>
+    <Head title={cycle || staging ? "Service cycle" : "Recurring checkpoint"}
+      detail={cycle ? cycle.goals.length+" goals · "+(staging ? graph.nodes.length+" source states · "+g.nodes.length+" with memory" : "Tracking "+cycle.id) :
+        staging ? "Choose the conditions for each round." : condition(graph,modeRule)}>
       {review && <span role="status" className="pr-status" data-kind={held?"hold":review.status}>{held?"Scenario on hold":status[review.status]}</span>}
+      {canStage && (staging ? <Action aria-expanded={editing} onClick={()=>edit(!editing)}>{editing?"Done":"Edit order"}</Action> :
+        <Action onClick={()=>select(option)}>Service cycle</Action>)}
       {review && review.status!=="unknown" && <Action disabled={!!trial.error} onClick={()=>saveFile(a.book.root+"-progress.json",
-        JSON.stringify(certificate(a,g,review,trial.result?.before.id)))}><Download/>Proof JSON</Action>}
+        JSON.stringify(certificate(a,g,review,trial.result?.before.id,staging ? base : undefined)))}><Download/>Proof JSON</Action>}
     </Head>
     <div className="st-block pr-controls">
-      <Menu label="Checkpoint" value={rule.id} choose={changeTarget} options={choices.map(r=>({
-        value:r.id,label:r.name+" · "+r.id
-      }))}/>
+      <Menu label="Checkpoint" value={staging ? option : modeRule.id} choose={select} options={[
+        ...(canStage ? [{value:option,label:"Service cycle · "+order.length+" goals"}] : []),
+        ...choices.map(r=>({value:r.id,label:r.name+" · "+r.id}))
+      ]}/>
       <Menu label="Control policy" value={preference} choose={s=>prefer(s as Preference)}
         options={[{value:"preserve",label:"Keep optional steps"},{value:"direct",label:"Prioritize short returns"}]}/>
       {scenarios.length>0 && <Menu label="Scenario check" value={selected?.id ?? "off:"}
         options={[...scenarios.map(s=>({value:s.id,label:s.name})),{value:"off:",label:"State rules only"}]} choose={pick}/>}
     </div>
+    {staging && (editing || setup) && <CycleEditor order={order} change={change} choices={goals}/>}
     {(!review || review.status==="unknown") ?
-      <div className="st-block"><p role="alert">{error ?? review?.reason}</p></div> :
-      <Review key={rule.id+":"+preference} g={g} p={review} go={go} trial={trial}/>}
+      <div className="st-block"><p role="alert">{setup ?? error ?? review?.reason}</p></div> :
+      <Review key={id+":"+preference+":"+(staging ? order.join(",") : "")} g={g} p={review} go={go} trial={trial}/>}
   </div>;
 }
 
@@ -89,8 +128,8 @@ function Metrics({p,g}:Props) {
   const facts:[string,ReactNode][]=[
     ["Can force return",game.winning+" / "+g.nodes.length],
     ...(bounds ? [
-      ["States retained",bounds.reachable],["First visit",bounds.first+" events"],
-      ["Next visit",bounds.returnWithin ? bounds.returnWithin+" events" : "Terminal"],
+      ["States retained",bounds.reachable],[tracker(g,p.game.rule.id)?"First round":"First visit",bounds.first+" events"],
+      [tracker(g,p.game.rule.id)?"Next round":"Next visit",bounds.returnWithin ? bounds.returnWithin+" events" : "Terminal"],
       ["New controls",bounds.guards]
     ] as [string,ReactNode][] : [
       ["Safe return from S0",game.rank[0]>=0 ? "Yes" : "No"],["Search passes",game.passes],
@@ -105,10 +144,14 @@ function Metrics({p,g}:Props) {
 function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
   const [point,setPoint]=useState(0);
   const [cursor,seek]=useState(0);
-  const path=useMemo(()=>progressTrace(g,p.game,point),[g,p,point]);
-  const focus=path.moves[cursor-1]?.to ?? point;
-  function visit(i:number) { setPoint(i); seek(0); }
+  const [recipient,choose]=useState<string>();
+  const cycle=tracker(g,p.game.rule.id);
   const checked="next" in p ? p : undefined;
+  const path=useMemo(()=>recipient && cycle && checked ? serviceTrace(g,checked,cycle,recipient) :
+    progressTrace(g,p.game,point),[g,p,point,recipient,cycle,checked]);
+  const focus=path.moves[cursor-1]?.to ?? path.start;
+  function select(key?:string) { choose(key); setPoint(0); seek(0); }
+  function visit(i:number) { choose(undefined); setPoint(i); seek(0); }
   const result=checked?.projection;
   const won=p.game.rank[point]>=0;
   return <>
@@ -121,20 +164,22 @@ function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
       <Action onClick={()=>document.querySelector<HTMLElement>(".pr-check")?.focus()}>Review checks</Action>
     </div>}
     {p.reason && <div className="st-block pr-warning" role="status">{p.reason}</div>}
+    {cycle && <ServiceTimeline g={g} cycle={cycle} p={checked} path={path} cursor={cursor} seek={seek}
+      recipient={recipient} select={select}/>}
     <div className="pr-body">
       <div>
         <div className="st-block">
           <div className="st-strip">
             <h3>{won ? "Return paths" : "How progress can fail"}</h3>
             <div className="st-actions">
-              <Action disabled={point===0 && cursor===0} onClick={()=>visit(0)}>From S0</Action>
+              <Action disabled={!recipient && point===0 && cursor===0} onClick={()=>visit(0)}>From S0</Action>
               {result && result.returns>0 && <Action onClick={()=>visit(result.returnStart)}>Longest return</Action>}
             </div>
           </div>
           {checked && result?.reachable.has(point) && <ProgressMap p={checked} g={g} path={path} focus={focus} visit={visit}/>}
           {result && !result.reachable.has(point) && <p>This state is outside the proposed system. Showing the original search.</p>}
           {!won && <p>The scheduler can choose any enabled external event. This trace shows one response to an operator’s choices. The proof covers all of them.</p>}
-          <Route key={point} g={g} path={path} cursor={cursor} seek={seek}/>
+          <Route key={recipient ?? point} g={g} path={path} cursor={cursor} seek={seek}/>
         </div>
         <State key={focus} p={p} g={g} focus={focus} visit={visit}/>
       </div>
@@ -143,6 +188,7 @@ function Review({p,g,go,trial}:Props & {go:Panel["go"];trial:Trial}) {
         <div className="st-block st-list">
           <h3>What the guarantee covers</h3>
           <p>Every permitted path must respect safety rules and keep reaching this condition, or finish there. A checkpoint can stay true across steps.</p>
+          {cycle && <p>Each local event updates the remembered turn. The cycle can include extra visits. Every selected condition must hold at a terminal. Recheck the parent after combining systems.</p>}
           {p.game.rule.after && <p>The checkpoint applies from every state, even before the original trigger.</p>}
           <p>Only controlled decisions can be blocked. The bounds count events and assume the next event happens. A clock deadline needs a separate timing check.</p>
           <p>{p.game.preference==="direct" ? "Keep only rank-decreasing choices between visits. This may skip optional work." :

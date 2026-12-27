@@ -256,6 +256,11 @@
     },
     {
       "arguments": [],
+      "description": "Guarantee recurring service to multiple systems, diagnose starvation, compare orderings and preserve external events.",
+      "name": "coordinate-service"
+    },
+    {
+      "arguments": [],
       "description": "Find why a run failed or stalled, from its journal, and say what to change.",
       "name": "debug-a-failed-run"
     },
@@ -483,10 +488,19 @@
       "name": "check_model"
     },
     {
-      "description": "Check states, trace failures or propose interlocks. For recurring progress use view progress with rule. See ensure-progress.",
+      "description": "Check states, trace failures or propose interlocks. For recurring service use view progress with rule or cycle. See ensure-progress or coordinate-service.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "cycle": {
+            "items": {
+              "maxLength": 2145,
+              "type": "string"
+            },
+            "maxItems": 16,
+            "minItems": 2,
+            "type": "array"
+          },
           "events": {
             "items": {
               "maxLength": 2145,
@@ -529,6 +543,10 @@
             ],
             "type": "string"
           },
+          "recipient": {
+            "maxLength": 2145,
+            "type": "string"
+          },
           "rule": {
             "maxLength": 2145,
             "type": "string"
@@ -562,6 +580,7 @@
               "interlock",
               "progress_controls",
               "progress_events",
+              "progress_goals",
               "progress_states",
               "progress_trace",
               "progress",

@@ -223,6 +223,14 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
       (input:URL,init:RequestInit)=>gateway.fetch(new Request(input,init)));
     expect(await states.doctor()).toMatchObject({available:5,missingOrRestricted:[]});
     expect(JSON.stringify(await states.call("get_skill",{name:"ensure-progress"}))).toContain("Ensure progress");
+    const cycle=["language.served","vision.served","planning.served"];
+    const steps=await states.call("check_states",{source:"lab",cycle,view:"progress_goals",limit:1});
+    expect(steps.isError,JSON.stringify(steps)).toBeFalsy();
+    expect(JSON.stringify(steps)).toContain("language.served");
+    expect(JSON.stringify(await states.call("get_skill",{name:"coordinate-service"}))).toContain("Coordinate service");
+    const lab=await states.call("save_assembly",{source:"lab",patch:{progress:{cycle,exercise:"two_rounds"}}});
+    expect(lab.isError,JSON.stringify(lab)).toBeFalsy();
+    expect(JSON.stringify(lab)).toContain("fs_");
     const proposal=await states.call("check_states",{source:"line",view:"progress",rule:"pair",exercise:"two_pairs"});
     expect(proposal.isError,JSON.stringify(proposal)).toBeFalsy();
     expect(JSON.stringify(proposal)).toContain("returnWithin");
@@ -1336,3 +1344,42 @@ it("lets agents inspect one cutoff without the key, propose an exact revision an
   await rpc(token,"launch_project",{version:draft.version,key:"launch"},true);
   await rpc(token,"register_benchmark",{...spec,version:draft.version,key:"confirm-001"},true);
 },60_000);
+
+it("scopes service traces to the same order, checks commands and versions only a verified service cycle",async()=>{
+  const {token,ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Service checks",capabilities:["systems:read"]})).secret;
+  const original=await rpc(token,"save_assembly",{source:"lab"});
+  const source=original.id,cycle=["language.served","vision.served","planning.served"],exercise="two_rounds";
+  const read=(view:string,options:Record<string,unknown>={},fails=false)=>rpc(reader,"check_states",{source,cycle,view,...options},fails);
+  const p=await read("progress",{exercise});
+  expect(p).toMatchObject({canApply:true,rule:"service_cycle",goals:3,bounds:{first:8,returnWithin:9,guards:6},
+    scenario:{before:{missed:15},after:{fired:18,blocked:2}}});
+  expect(JSON.stringify(p).length).toBeLessThan(900);
+  expect(await read("progress_goals",{offset:1,limit:1})).toMatchObject({
+    total:3,next:2,items:[{rule:"vision.served",first:5,returnWithin:9,from:11}]
+  });
+  expect(await read("progress_events",{state:0,limit:1})).toMatchObject({due:"language.served",items:[{decision:"allow"}]});
+  expect(await read("progress_trace",{recipient:cycle[1],limit:1})).toMatchObject({
+    start:11,end:11,total:9,items:[[11,"return_vision",13,true]]
+  });
+  expect(await read("progress_trace",{recipient:cycle[1],state:0})).toMatchObject({total:5,start:0});
+  expect(await read("progress_states",{offset:18})).toMatchObject({items:[{due:"language.served",round:true}]});
+  expect(await read("progress",{exercise,cycle:[...cycle].reverse()})).toMatchObject({canApply:false,scenario:{after:{ok:false}}});
+  await read("progress",{rule:"language.served"},true);
+  await read("progress_trace",{recipient:"other"},true);
+  await read("progress_trace",{recipient:cycle[1],state:2},true);
+  await read("progress_events",{cycle:[cycle[1],cycle[1]]},true);
+  await read("progress_goals",{exercise},true);
+  const args={source,patch:{progress:{cycle,exercise}}};
+  await rpc(reader,"save_assembly",args,true);
+  for(const progress of [{cycle,rule:cycle[1]},{cycle:[...cycle].reverse(),exercise},{exercise}])
+    await rpc(token,"save_assembly",{source,patch:{progress}},true);
+  const saved=await rpc(token,"save_assembly",args);
+  expect(saved.parent).toBe(source);
+  expect(await rpc(reader,"check_states",{source:saved.id})).toMatchObject({ok:true,states:9,passed:7,rules:7});
+  expect(await rpc(reader,"check_states",{source:saved.id,rule:p.checkpoint,view:"progress",exercise})).toMatchObject({
+    status:"satisfied",canApply:false,scenario:{after:{ok:true}}
+  });
+  expect(await rpc(reader,"check_states",{source})).toMatchObject({ok:false,states:7});
+  await rpc(token,"save_assembly",{...args,source:saved.id},true);
+});

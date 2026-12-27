@@ -52,9 +52,16 @@ function verify(id,graph) {
       const output=check.stdout+"\n"+check.stderr;
       const actual=check.status===0 && output.includes("No error has been found") ? "pass" :
         check.status===12 && /Invariant Safe\d+ is violated/.test(output) ? "invariant" :
-        check.status===13 && /Temporal property Progress\d+ was violated/.test(output) ? "progress" :
+        check.status===13 && /Temporal propert(?:y|ies) Progress\d+(?:(?:, |,? and )Progress\d+)* (?:was|were) violated/.test(output) ? "progress" :
         check.status===11 && /Deadlock reached/.test(output) ? "deadlock" : "unexpected";
       assert.equal(actual,kind,id+" "+name+"\n"+output.slice(-1800));
+      if(kind==="progress") {
+        const reported=output.match(/Temporal propert[^\n]+ violated/)[0].match(/Progress\d+/g);
+        for(const label of reported) {
+          const rule=graph.network.rules[Number(label.slice(8))];
+          assert.equal(graph.findings.find(f=>f.rule.id===rule.id)?.verdict,"fail",id+" "+rule.id);
+        }
+      }
       const steps=[...output.matchAll(/^State \d+: <E(\d+) /gm)].map((m)=>graph.network.actions[Number(m[1])].id);
       const distinct=Number(output.match(/(\d+) distinct states found/)?.[1]);
       assert(Number.isSafeInteger(distinct));
@@ -78,7 +85,27 @@ const press=assemble(example("line")), raw=explore(press);
 const policy=progress(press,raw,"pair"), fast=progress(press,raw,"pair","direct");
 assert.equal(policy.status,"ready");
 assert.equal(fast.status,"ready");
+const {trackCycle}=load("@/domain/studio/service-cycle");
+const lab=assemble(example("lab")), keys=["language.served","vision.served","planning.served"];
+const {a:monitored,id}=trackCycle(lab,keys);
+const tracked=explore(monitored), balanced=progress(monitored,tracked,id);
+assert.equal(balanced.status,"ready");
+function finite(missing) {
+  const b=blank("Terminal");
+  b.definitions[0].protocol={initial:"start",states:[{id:"start",name:"Start"},{id:"end",name:"End",terminal:true}],
+    transitions:[{from:"start",to:"end",on:"finish"}],
+    rules:["alpha","beta"].map(id=>({id,kind:"reach",name:id,when:[{state:missing && id==="alpha"?"start":"end"}]}))};
+  return explore(trackCycle(assemble(b),["alpha","beta"]).a);
+}
+const fleet=assemble(example("fleet"));
+const goals=keys.flatMap(id=>["east."+id,"west."+id]);
+const multi=trackCycle(fleet,goals);
+const coordinated=progress(multi.a,explore(multi.a),multi.id);
+assert.equal(coordinated.status,"ready");
 const models=[
+  verify("lab",explore(lab)),verify("lab-tracked",tracked),verify("lab-rotating",balanced.next),
+  verify("fleet",explore(fleet)),verify("fleet-coordinated",coordinated.next),
+  verify("lab-terminal",finite(false)),verify("lab-missing",finite(true)),
   verify("line",raw),verify("line-safe-only",propose(press,raw).next),
   verify("line-return",policy.next),verify("line-shorter",fast.next),
   verify("drive",unsafe),verify("drive-interlocked",safe),verify("research",explore(assemble(example("research")))),

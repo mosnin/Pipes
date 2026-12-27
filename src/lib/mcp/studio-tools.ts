@@ -25,7 +25,7 @@ import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
 import { explore, propose } from "@/domain/studio/states";
-import { progress } from "@/domain/studio/progress";
+import { assess, trackCycle } from "@/domain/studio/service-cycle";
 import { progressDraft } from "@/domain/studio/progress-review";
 import { query, stateInspection } from "@/domain/studio/state-agent";
 import { releaseId, studyInfo, type StudyRecord } from "@/domain/studio/release";
@@ -43,7 +43,8 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
-  progress:z.strictObject({rule:address,preference:query.preference,exercise:identifier.optional()}).optional(),
+  progress:z.strictObject({rule:query.rule,cycle:query.cycle,preference:query.preference,exercise:query.exercise})
+    .refine(p=>!!p.rule!==!!p.cycle,"Select one rule or one service cycle.").optional(),
   family:z.strictObject({
     variants:z.array(z.strictObject({id:identifier,cost:z.number().int().min(0).max(1_000_000_000),
       source:source.optional(),path:address.optional()})).max(16),
@@ -79,7 +80,8 @@ async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   const { path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
   if (policy) {
     if (Object.keys(input).length!==1) invalid("Use a progress proposal as the only patch.");
-    const review=progress(a,explore(a),policy.rule,policy.preference);
+    const target=policy.cycle ? trackCycle(a,policy.cycle) : {a,id:policy.rule!};
+    const review=assess(target.a,explore(target.a),target.id,policy.preference,policy.cycle ? a : undefined);
     const book=progressDraft(review,policy.exercise);
     checkTransfer(book);
     return assemble(book);
@@ -226,7 +228,7 @@ export const STUDIO_TOOLS: McpTool[] = [
       const answer=planSummary(data,state,view,index);
       return view==="information"?answer:{plan,...answer};
     }),
-  tool("check_states", "Check state machines", "Check states, trace failures or propose interlocks. For recurring progress use view progress with rule. See ensure-progress.", false,
+  tool("check_states", "Check state machines", "Check states, trace failures or propose interlocks. For recurring service use view progress with rule or cycle. See ensure-progress or coordinate-service.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
   tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration or resilience. See verify-a-design or challenge-designs.", true,

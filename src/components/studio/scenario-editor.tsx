@@ -25,7 +25,7 @@ function Buttons({exists,cancel,remove,disabled,label}:{exists:boolean;cancel:()
 function ControlForm({current,submit,cancel,remove}:ModelForm<Control>) {
   const {a}=useStudio();
   const {controls}=useChoices();
-  const regions=a.network!.regions;
+  const regions=a.network!.regions.filter(r=>!r.rotation);
   const [parameter,choose]=useState(current?.parameter ?? controls[0]?.value ?? "");
   const [machine,select]=useState(current?.machine ?? regions[0].path);
   const region=regions.find((r) => r.path===machine)!;

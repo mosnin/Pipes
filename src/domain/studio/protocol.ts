@@ -1,17 +1,20 @@
+import { observe, bindRotations, registerRotations, type Rotation } from "./rotation";
 import type { Scope } from "./assemble";
 import { fail, join, type ModeRule, type Predicate, type Protocol } from "./format";
 
 export type Region = {
   path: string; name: string; index: number; initial: number;
+  rotation?:Rotation;
   states: Protocol["states"]; byId: Map<string, number>;
 };
 export type Test = { region: number; state: number; not: boolean };
 export type Clause = Test[];
-export type Rule = { path: string; id: string; name: string; kind: ModeRule["kind"]; when: Clause; after?: Clause };
+export type Rule = { derived?:boolean; path: string; id: string; name: string; kind: ModeRule["kind"]; when: Clause; after?: Clause };
 type Arc = { to: number; when: Clause };
 type Participant = { region: number; edges: Map<number, Arc> };
 export type Action = {
   id: string; name: string; external: boolean;
+  rotations?:Rotation[];
   moves: Participant[]; when: Clause; blocks: Clause[]; origins: string[];
 };
 export type Network = {
@@ -42,7 +45,12 @@ export function enabled(state: Uint8Array, action: Action) {
 export function advance(state: Uint8Array, action: Action) {
   const next = state.slice();
   for (const move of action.moves) next[move.region] = move.edges.get(state[move.region])!.to;
+  if(action.rotations) for(const r of action.rotations) next[r.index]=observe(r,state[r.index],next,matches);
   return next;
+}
+
+export function participants(a:Action) {
+  return a.rotations ? [...a.moves.map(m=>m.region),...a.rotations.map(r=>r.index)] : a.moves.map(m=>m.region);
 }
 
 /** Each occurrence gets its own finite state. A sync consumes whole exposed
@@ -77,11 +85,15 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
   }
   if (!present) return;
 
-  function tests(path: string, clause?: Predicate[]) {
+  const rotations=registerRotations(scopes,regions,owners,charge);
+  for(const r of rotations) possible*=BigInt(regions[r.index].states.length);
+
+  function tests(path: string, clause?: Predicate[], allowRotation=false) {
     charge(clause?.length ?? 0);
     return (clause ?? []).map((item) => {
       const key = item.path ? join(path, item.path) : path;
       const r = owners.get(key) ?? fail("There is no state machine at " + reserve(key) + ".");
+      if(r.rotation && !allowRotation) fail("Service memory can only condition a block on a controlled event.");
       const state = r.byId.get(item.state) ?? fail(reserve(key) + " has no state called " + item.state + ".");
       return { region: r.index, state, not: !!item.not };
     });
@@ -143,7 +155,7 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
       const id = join(path, block.event);
       const action = exposed.get(id) ?? fail("No available event at " + id + ".");
       if (action.external) fail("An interlock cannot disable the external event " + id + ".");
-      action.blocks.push(tests(path, block.when));
+      action.blocks.push(tests(path, block.when, true));
     }
     if (p?.rules.length) {
       const seen = new Set<string>();
@@ -163,5 +175,7 @@ export function compileProtocol(root: Scope, scopes: Map<string, Scope>): Networ
   const actions = [...exposed.values()];
   if (actions.length > 2048) fail("Check up to 2048 distinct expanded events at once.");
   if (!regions.length) return;
-  return { regions, actions, exports, rules, initial: Uint8Array.from(regions.map((r) => r.initial)), possible: possible.toString() };
+  const initial=Uint8Array.from(regions.map(r=>r.initial));
+  if(rotations.length) bindRotations(rotations,regions,rules,scopes,actions,initial,charge,matches);
+  return { regions, actions, exports, rules, initial, possible: possible.toString() };
 }

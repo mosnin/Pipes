@@ -4,6 +4,8 @@
 
 A controller can block every dangerous command and still let operators repeat an unproductive step forever. In **System studio → States → Progress policy**, select a condition that should keep coming back. The result is a proposed policy on the original hierarchical machines, a checked obstruction, or a stated limit. A selected scenario tests the proposal at the model's sampling rate before the editor or agent can apply the shortcut.
 
+For several independently recurring goals, [track a service cycle](cycles.md). This preserves the separate conditions and adds the memory needed to coordinate them.
+
 ## Two cells, one transfer
 
 [The example](../../src/domain/studio/examples/line.ts) mounts the same forming cell twice. Each owns a fixture and a ram. A limit switch and the arrival of a new blank are external events. A local handoff synchronizes ejection and reset, then the parent synchronizes both handoffs. One transfer moves four machines atomically. The cells have different motor ratings. The two holding requirements come from their shared definition.

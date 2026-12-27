@@ -12,6 +12,7 @@ const {assemble}=mod("assemble");
 const {explore,SEARCH}=mod("states");
 const {replayPartition}=mod("progress");
 const {progressBounds,progressTrial}=mod("progress-review");
+const {trackCycle,stagedCycle,serviceBounds,tracker,preservesSource}=mod("service-cycle");
 const {BOUNDS}=mod("format");
 
 function read(file) {
@@ -26,18 +27,27 @@ function witness(rows) {
 }
 function verify(file,expected) {
   if(!file) throw new Error("Usage: node scripts/check-progress.mjs proof.json [source.json]");
-  const {format,source,rule,rank,removed,preference,candidate,checkpoint,trial,...other}=read(file);
-  assert(format==="fabric1.progress.v1" && Object.keys(other).length===0,"Invalid proof format.");
+  const {format,source,rule,rank,removed,preference,candidate,checkpoint,trial,cycle,services,...other}=read(file);
+  assert(["fabric1.progress.v1","fabric1.progress.v2"].includes(format) && Object.keys(other).length===0,"Invalid proof format.");
   assert(["preserve","direct"].includes(preference),"Invalid preference metadata.");
   assert(JSON.stringify(source).length<=BOUNDS.bytes,"Source too large.");
-  const a=assemble(source);
-  if(expected) assert.deepEqual(a.book,assemble(read(expected)).book,"Different source.");
+  const original=assemble(source);
+  if(expected) assert.deepEqual(original.book,assemble(read(expected)).book,"Different source.");
+  const staged=cycle===undefined ? undefined : trackCycle(original,cycle);
+  if(staged) assert.equal(staged.id,rule,"Different service cycle.");
+  const a=staged?.a ?? original;
   const g=explore(a);
-  const p=replayPartition(a,g,rule,preference,witness(rank),witness(removed));
+  const r=tracker(g,rule);
+  assert.equal(format,r ? "fabric1.progress.v2" : "fabric1.progress.v1","Unexpected proof version.");
+  if(staged) assert(preservesSource(original,g,rule),"Service monitor changed the source.");
+  const base=replayPartition(a,g,rule,preference,witness(rank),witness(removed));
+  const p=staged ? stagedCycle(a,base) : base;
+  const bounds=r && "projection" in p ? serviceBounds(g,p,r) : undefined;
+  assert.deepEqual(services,bounds,"Different service bounds.");
   assert(p.status!=="unknown");
   if(trial!==undefined) {
     assert(typeof trial?.before?.id==="string","Invalid scenario ID.");
-    const actual=progressTrial(a,p,trial.before.id);
+    const actual=progressTrial(original,p,trial.before.id);
     assert.deepEqual(trial,JSON.parse(JSON.stringify(actual)),"Scenario replay differs.");
   }
   const ready=p.status==="ready" && (!trial || trial.after?.ok);
@@ -45,7 +55,7 @@ function verify(file,expected) {
   assert.equal(checkpoint,ready ? p.checkpoint : undefined,"Checkpoint differs.");
   console.log(JSON.stringify({rule,model:expected ? "matched":"embedded",valid:true,
     states:g.nodes.length,winning:p.game.winning,startWins:p.game.rank[0]>=0,
-    status:p.status,canApply:ready,scenario:trial?.after,reason:p.reason,bounds:progressBounds(p)}));
+    status:p.status,canApply:ready,scenario:trial?.after,reason:p.reason,bounds:progressBounds(p),services}));
 }
 try {
   verify(process.argv[2],process.argv[3]);

@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["timing", "transients", "placement", "resilience", "states", "progress", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -90,7 +90,7 @@ export const platform: Capability[] = [
     description: "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
     boundary: "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
     routes: [["State machines", "/studio?view=states"], ["Thermal trip", "/studio?example=drive&view=states"], ["Peer review", "/studio?example=research&view=states"]],
-    sample: "/studio?example=drive&view=states", next: ["progress", "scenarios", "studio", "experiments", "simulations"],
+    sample: "/studio?example=drive&view=states", next: ["progress", "cycles", "scenarios", "studio", "experiments", "simulations"],
     tools: ["check_states", "inspect_assembly", "save_assembly"], skills: ["check-system-states"]
   },
   {
@@ -98,8 +98,16 @@ export const platform: Capability[] = [
     description: "Guarantee repeated visits across nested state machines. Inspect return bounds, see where an external event can force a loop and test proposed controls under load.",
     boundary: "Finite states and fully observed events only. A bound counts events. Replay the scenario before saving. A model check does not certify equipment.",
     routes: [["Check returns", "/studio?view=states&panel=progress"], ["Paired press line", "/studio?example=line&view=states&panel=progress"], ["Review loop", "/studio?example=research&view=states&panel=progress"]],
-    sample: "/studio?example=line&view=states&panel=progress", next: ["states", "scenarios", "timing", "studio", "experiments"],
+    sample: "/studio?example=line&view=states&panel=progress", next: ["states", "cycles", "scenarios", "timing", "studio", "experiments"],
     tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["ensure-progress"]
+  },
+  {
+    group: "Evidence", id: "cycles", title: "Service cycles", guide: "cycles",
+    description: "Coordinate teams, machines and nested systems that share resources. Track who is due. Trace each longest wait and compare orders under load.",
+    boundary: "Each cycle tracks 2 to 16 positive conditions. Bounds count events. Local progress can fail in the parent. Check the composed model and replay planned commands.",
+    routes: [["Two sites", "/studio?example=fleet&view=states&panel=progress"], ["Shared evaluation lab", "/studio?example=lab&view=states&panel=progress"], ["Grouped order", "/studio?example=fleet&view=states&panel=progress&cycle=all"]],
+    sample: "/studio?example=fleet&view=states&panel=progress", next: ["progress", "states", "scenarios", "timing", "fleet"],
+    tools: ["check_states", "save_assembly", "simulate_assembly", "inspect_assembly"], skills: ["coordinate-service"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",

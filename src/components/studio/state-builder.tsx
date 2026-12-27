@@ -76,7 +76,7 @@ function Boundary({path}:{path:string}) {
   const type = sections[tabs.indexOf(tab)];
   const {value,choose} = usePanelFocus<Edit>();
   function save(next:Protocol) {
-    const empty = sections.every((key) => !next[key].length);
+    const empty = !next.rotation && sections.every((key) => !next[key].length);
     const ok = update(() => editDefinition(a,path,[{ op:"protocol",value:empty ? null : next }],local), "Updated " + s.name);
     if (ok) choose();
   }
@@ -89,6 +89,11 @@ function Boundary({path}:{path:string}) {
           <SurfaceButton onClick={() => choose({type,index:-1})}><Add />Add {labels[type].toLowerCase()}</SurfaceButton>
         </div>
         <p>{descriptions[type]}</p>
+        {p.rotation && type==="rules" && <div className="st-list">
+          <strong>Service cycle · {p.rotation.id}</strong>
+          <small>{p.rotation.goals.join(" → ")}</small>
+          <p>The cycle reads these rules in order. Check its bounds in Progress policy. Edit the source version to compare a different order.</p>
+        </div>}
         <div className="st-builder-list">
           {p[type].map((_,index) => {
             const [name,desc] = line(p,{type,index});
@@ -208,7 +213,7 @@ function BuilderForm({path,p,edit:{type,index},save,done}:Fields) {
       options={Object.entries(ruleNames).map(([value,label]) => ({value,label}))}
       help={rule === "eventually" ? "Every continuation must meet the goal. Leave the trigger empty to start at the initial state." : rule === "recur" ? "Every path from every reachable state must reach this checkpoint. A terminal stop must meet it." : undefined} />}
     {type === "blocks" && <Menu label="Controlled event" value={event} options={events} choose={block} help={!events.length ? "No controllable event is visible here." : undefined} />}
-    {type !== "states" && <Conditions title={type==="rules" ? "Target" : type==="blocks" ? "Block when" : "Guards"} path={path}
+    {type !== "states" && <Conditions memory={type==="blocks"} title={type==="rules" ? "Target" : type==="blocks" ? "Block when" : "Guards"} path={path}
       value={when} set={setWhen} required={type==="rules" || type==="blocks"} />}
     {type === "rules" && rule === "eventually" && <Conditions title="Trigger" path={path} value={after} set={setAfter} />}
     <div className="st-actions">
@@ -220,10 +225,10 @@ function BuilderForm({path,p,edit:{type,index},save,done}:Fields) {
   </form>;
 }
 
-function Conditions({title,path,value,set,required}:{title:string;path:string;value:Predicate[];set:(v:Predicate[])=>void;required?:boolean}) {
+function Conditions({title,path,value,set,required,memory}:{memory?:boolean;title:string;path:string;value:Predicate[];set:(v:Predicate[])=>void;required?:boolean}) {
   const { a } = useStudio();
-  const options = (a.network?.regions ?? []).filter((r) => within(r.path,path)).map((r) => ({
-    label:instanceLabel(a.scopes.get(r.path)!), value:unprefix(r.path,path), states:r.states.map((v) => ({value:v.id,label:v.name}))
+  const options = (a.network?.regions ?? []).filter((r) => (memory || !r.rotation) && within(r.path,path)).map((r) => ({
+    label:r.rotation ? "Service cycle · "+r.path : instanceLabel(a.scopes.get(r.path)!), value:unprefix(r.path,path), states:r.states.map((v) => ({value:v.id,label:v.name}))
   }));
   return <div className="st-list">
     <div className="st-strip"><h3>{title}{!required && " (optional)"}</h3>

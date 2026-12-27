@@ -1,7 +1,7 @@
 import { editDefinition } from "./editing";
 import { assemble, type Assembly } from "./assemble";
 import { fail, type Predicate, type Protocol } from "./format";
-import { advance, enabled, matches, type Network, type Rule } from "./protocol";
+import { advance, enabled, matches, participants, type Network, type Rule } from "./protocol";
 
 // Bound memory by both the number of markings and the size of each vector.
 // The graph is a reachable subset. A truncated search can report a concrete
@@ -39,7 +39,7 @@ export function values(graph: Graph, state: number) {
 }
 export function transitions(graph: Graph, step: Step) {
   const event = graph.network.actions[step.action];
-  return event.moves.map(({ region }) => {
+  return participants(event).map((region) => {
     const r = graph.network.regions[region];
     return { path: r.path, from: r.states[graph.nodes[step.from].state[region]].id, to: r.states[graph.nodes[step.to].state[region]].id };
   });
@@ -53,7 +53,7 @@ function graphOf(network: Network, maxStates: number): Graph {
   const deadlocks: number[] = [], terminals: number[] = [];
   const visits = regions.map(() => new Set<number>());
   function add(state: Uint8Array, parent?: Step) {
-    const terminal = regions.every((r) => r.states[state[r.index]].terminal);
+    const terminal = regions.every((r) => r.rotation || r.states[state[r.index]].terminal);
     if (terminal) terminals.push(nodes.length);
     for (let i = 0; i < state.length; i++) visits[i].add(state[i]);
     index.set(key(state), nodes.length);
@@ -71,6 +71,8 @@ function graphOf(network: Network, maxStates: number): Graph {
       if (work > SEARCH.work) { limit = "transition work"; break search; }
       if (!enabled(node.state, action)) continue;
       work += regions.length;
+      if(action.rotations) for(const r of action.rotations) work+=r.cost;
+      if(work>SEARCH.work) { limit="transition work"; break search; }
       const next = advance(node.state, action);
       const found = index.get(key(next));
       if (found === undefined && nodes.length >= max) { limit = "reachable states"; break search; }

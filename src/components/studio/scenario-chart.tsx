@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import type { Result } from "@/domain/studio/evaluate";
 import { unitOf } from "@/domain/studio/evaluate";
 import type { Attempt } from "@/domain/studio/scenario";
-import { advance, type Network } from "@/domain/studio/protocol";
+import { advance, participants, type Network } from "@/domain/studio/protocol";
 import { domain, poly } from "./plot";
 import { number, reading, useStudio, useSize } from "./context";
 
@@ -18,7 +18,13 @@ function labels(n:Network,pad:number) {
     const other=n.regions.filter(x=>x!==r);
     const compact=parts.find((p,j)=>!other.some(x=>x.path.split(".")[j]===p));
     const full=(!r.path ? "System" : other.some(x=>x.name===r.name) ? compact || r.path : r.name);
-    const tag=full.length>max ? full.slice(0,max-1)+"…" : full;
+    // When many repeated leaves share a parent, cutting the right
+    // side of a path erases the distinction between runner and log.
+    // Keep a prefix from each segment, with more space for the leaf.
+    const amount=Math.floor((max-parts.length+1)/parts.length);
+    const tag=full.length<=max ? full : full===r.path && amount>=2 ?
+      parts.map((key,j)=>key.slice(0,j===parts.length-1 ? max-(amount+1)*j : amount)).join(".") :
+      full.slice(0,max-1)+"…";
     const label=used.has(tag) ? (i+1)+" "+tag.slice(0,max-3) : tag;
     used.add(label);
     return label;
@@ -33,7 +39,7 @@ function lanes(n:Network, events:Attempt[], last:number) {
     if (item.result!=="fired") continue;
     const a=actions.get(item.event)!;
     const next=advance(state,a);
-    for (const {region:i} of a.moves) {
+    for (const i of participants(a)) {
       if (next[i]===state[i]) continue;
       rows[i].at(-1)!.end=item.step;
       rows[i].push({start:item.step,end:last,state:next[i]});
@@ -102,7 +108,7 @@ export function ScenarioChart({data,signal,step,seek}:{data:Result;signal:string
           {spans.map((s,j) => {
             const width=left(s.end)-left(s.start),label=n.regions[i].states[s.state].name;
             return <g key={j}>
-              <title>{label + " · " + number(run.times[s.start]) + " to " + reading(run.times[s.end],time)}</title>
+              <title>{(n.regions[i].path || "root")+" · "+label + " · " + number(run.times[s.start]) + " to " + reading(run.times[s.end],time)}</title>
               <rect x={left(s.start)} y={0} width={Math.max(0,width-1)} height={21} rx={2}
                 fill={s.state===n.regions[i].initial ? "var(--text-tertiary)" : "var(--info-text)"}
                 fillOpacity={s.state===n.regions[i].initial ? .12 : .16+(s.state%4)*.06} />

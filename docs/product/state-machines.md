@@ -61,3 +61,7 @@ Use the [state checking skill](../../src/skills/check-system-states/SKILL.md). T
 - [Leslie Lamport, The Temporal Logic of Actions](https://lamport.azurewebsites.net/pubs/lamport-actions.pdf), especially sections 5.1 and 5.3 on stuttering and fairness.
 - [Ramadge and Wonham, Supervisory Control of a Class of Discrete Event Processes](https://doi.org/10.1137/0325013) for the distinction between controlled and uncontrolled events.
 - [pstack statechart practice](https://github.com/backnotprop/pstack/tree/8b6f0a1f7f2bb11009816b76701f03ed5ebb56c7/skills/statechart) motivated executable checks and concrete counterexamples.
+
+## Nested service memory
+
+A definition can declare one `protocol.rotation` with an ID and 2 to 16 positive rule IDs relative to the occurrence. Each copy keeps independent phase memory. The passive register participates in local transitions and synchronized handoffs. It can condition a controlled block. It cannot alter source eligibility, positive predicates, external events or numerical parameters. See [service cycles](cycles.md) for the semantics, nested replay, read-only agent calls and proofs.

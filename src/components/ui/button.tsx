@@ -221,6 +221,7 @@ const surfaces = {
   studioChoice: "dm-choice focus-ring",
   studioFitCell: "fit-cell fit-row focus-ring",
   studioFitDatum: "fit-datum focus-ring",
+  studioService: "pr-name focus-ring",
   studioRank: "pr-rank focus-ring",
   studioTransition: "pr-edge focus-ring",
   studioActivation: "tt-event focus-ring",

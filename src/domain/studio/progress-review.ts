@@ -2,6 +2,7 @@ import { assemble, type Assembly } from "./assemble";
 import { evaluate, health } from "./evaluate";
 import { fail, type Book } from "./format";
 import { obstructs, retains, type Progress, type ProgressGame } from "./progress";
+import { serviceBounds, tracker } from "./service-cycle";
 import type { Exploration, Step } from "./states";
 
 export type SolvedProgress=Exclude<Progress,{status:"unknown"}>;
@@ -62,13 +63,18 @@ export function progressDraft(p:Progress,exercise?:string) {
 /** A portable game certificate, with no computed safety claims about a
  * real controller. State numbers follow the source's BFS enumeration.
  * Include the candidate only after an exact projection and full recheck. */
-export function certificate(a:Assembly,g:Exploration,p:SolvedProgress,exercise?:string) {
+export function certificate(a:Assembly,g:Exploration,p:SolvedProgress,exercise?:string,source?:Assembly) {
   if(g.network!==a.network) fail("Export from the same search.");
-  const trial=exercise ? progressTrial(a,p,exercise) : undefined;
+  const trial=exercise ? progressTrial(source ?? a,p,exercise) : undefined;
+  const r=tracker(g,p.game.rule.id);
+  const cycle=source ? a.root.definition.protocol?.rotation?.goals : undefined;
+  if(source && (!r || !cycle || r.owner!=="")) fail("Export the proposed root cycle.");
   return {
-    format:"fabric1.progress.v1",
+    format:r ? "fabric1.progress.v2" : "fabric1.progress.v1",
+    ...(cycle ? {cycle} : {}),
+    ...(r && "projection" in p ? {services:serviceBounds(g,p,r)} : {}),
     ...(trial ? {trial} : {}),
-    source:a.book,
+    source:(source ?? a).book,
     rule:p.game.rule.id,
     preference:p.game.preference,
     rank:Array.from(p.game.rank),

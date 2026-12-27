@@ -73,7 +73,9 @@ const guards = z.array(predicate).min(1).max(64);
 const transition = z.strictObject({
   from: identifier, to: identifier, on: identifier, name: name.optional(), external: z.boolean().optional(), when: guards.optional()
 });
+export const cycleGoals=z.array(address).min(2).max(16);
 export const protocolSchema = z.strictObject({
+  rotation:z.strictObject({id:identifier.refine(v=>v.length<=48),goals:cycleGoals}).optional(),
   initial: identifier.optional(),
   states: z.array(z.strictObject({ id: identifier, name, terminal: z.boolean().optional() })).max(64).default([]),
   transitions: z.array(transition).max(256).default([]),

@@ -23,6 +23,13 @@ export function machineDiagram(n: Network, index: number) {
     lines.push('  state "' + label(state.name) + '" as S' + i);
     if (state.terminal) lines.push("  S" + i + " --> [*]");
   }
+  if (r.rotation) {
+    const k=r.rotation.goals.length;
+    lines.push("  note right of S"+k,"    All conditions together also complete a round.","    The next local event starts another.","    A terminal needs every condition.","  end note");
+    for(const [i,goal] of r.rotation.goals.entries())
+      lines.push("  S"+i+" --> S"+(i+1)+" : "+label(goal.id));
+    lines.push("  S"+k+" --> S0 : waiting for first", "  S"+k+" --> S1 : first met");
+  }
   for (const action of n.actions) for (const move of action.moves) if (move.region === index) {
     for (const [from, edge] of move.edges) lines.push("  S" + from + " --> S" + edge.to + " : " + label(action.name));
   }
@@ -43,8 +50,23 @@ export function tla(n: Network) {
     ...n.regions.map((r, i) => "\\* " + (i+1) + " " + (r.path || "(root)") + "  " + r.states.map((s, j) => j + "=" + s.id).join(" ")),
     "Init == m = <<" + Array.from(n.initial).join(", ") + ">> /\\ tick = FALSE", ""
   ];
-  const terms = n.regions.map((r, i) => any(r.states.flatMap((s, j) => s.terminal ? ["m[" + (i+1) + "] = " + j] : [])));
+  const terms = n.regions.map((r, i) => r.rotation ? "TRUE" : any(r.states.flatMap((s, j) => s.terminal ? ["m[" + (i+1) + "] = " + j] : [])));
   lines.push("Terminal == " + all(terms), "");
+  // Use a LET-bound post-action vector. All trackers read only physical
+  // positions, so sibling and ancestor updates commute.
+  for(const region of n.regions) {
+    const r=region.rotation;
+    if(!r) continue;
+    const done=r.goals.length;
+    const hits=r.goals.map(g=>test(g.when).replaceAll("m[","v["));
+    const end=all(r.machines.map(m=>any(m.states.flatMap((s,j)=>s.terminal ? ["v["+(m.index+1)+"] = "+j] : []))));
+    const step=hits.map((c,i)=>"due = "+i+" -> (IF "+c+" THEN "+(i+1)+" ELSE "+i+")");
+    lines.push("Round"+r.index+"(old, v) ==",
+      "  LET due == IF old = "+done+" THEN 0 ELSE old",
+      "  IN IF "+all(hits)+" THEN "+done,
+      "     ELSE IF "+end+" THEN 0",
+      "     ELSE CASE "+step.join(" [] "),"");
+  }
   function action(a: Action, i: number) {
     const valid: string[] = [test(a.when), ...a.blocks.map((b) => "~" + test(b))];
     const changes: string[] = [];
@@ -56,9 +78,12 @@ export function tla(n: Network) {
         branches.map(([from, arc]) => "@ = " + from + " -> " + arc.to).join(" [] ") + " [] OTHER -> @)";
       changes.push("![" + ix + "] = " + assign);
     }
+    const updated="[m EXCEPT " + changes.join(", ") + "]";
+    const assignment=a.rotations?.length ? "LET plant == "+updated+" IN [plant EXCEPT "+
+      a.rotations.map(r=>"!["+(r.index+1)+"] = Round"+r.index+"(m["+(r.index+1)+"], plant)").join(", ")+"]" : updated;
     const id = "E" + i;
     lines.push("\\* " + a.id, id + " ==", "  /\\ " + all(valid),
-      "  /\\ m' = [m EXCEPT " + changes.join(", ") + "]",
+      "  /\\ m' = " + assignment,
       "  /\\ tick' = IF m' = m THEN ~tick ELSE FALSE", "");
     return id;
   }

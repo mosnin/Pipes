@@ -4,6 +4,8 @@
 
 [Compare five nested designs](https://docs.admetos.si/pipes/lab#/studio?example=supply&view=resilience) · [Search, replay and Lean verification](docs/product/resilience.md)
 
+[Coordinate two labs](https://docs.admetos.si/pipes/lab#/studio?example=fleet&view=states&panel=progress) · [Inspect the service model](docs/product/cycles.md)
+
 The release branch adds reusable system versions, supervised projects, worker
 leases, answer tests and observed outcomes to the existing workflow editor.
 The lab uses in-tab simulations. A managed installation requires Admetos

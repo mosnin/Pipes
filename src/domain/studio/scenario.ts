@@ -66,6 +66,7 @@ export function validateScenarios(a:Assembly) {
     const owners = new Map<string,string>(), pairs = new Set<string>();
     for (const {machine,state,parameter} of spec.couplings) {
       const r = net.regions.find((r) => r.path === machine);
+      if (r?.rotation) fail("A passive service cycle cannot set a scenario parameter.");
       if (!r?.byId.has(state)) fail(spec.name + " has no state " + state + " at " + (machine || "root") + ".");
       if (!a.controls.has(parameter)) fail("Adjust a free parameter instead of " + parameter + ".");
       if (reserved.has(parameter)) fail("Keep the reservation at " + parameter + " fixed for the run.");
@@ -201,6 +202,7 @@ export function controller(a:Assembly, spec:Scenario, dt:number, settings:Record
       attempts.push({ time,step,command:w.index,event:cmd.event,result:result==="enabled" ? "fired" : result,
         ...(observation===undefined ? {} : {observation,threshold}) });
       if (result==="enabled") {
+        if(w.action.rotations) for(const r of w.action.rotations) charge(r.cost);
         fired++;
         if (!firstFire.has(cmd.event)) firstFire.set(cmd.event,step);
         let log=firings.get(cmd.event);
