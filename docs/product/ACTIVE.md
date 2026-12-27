@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 25 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 28 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
 
-**27 December 2026 · Revision 9.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0cc60a7030878b8d2f0d366b220c3fd86915aafa), a released [sample build](https://github.com/mosnin/Pipes/tree/af95a4ffd25042a5a98b96b4e9b8accb686078b6) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/b2a08f2e34f36132c029f9c4de0e6008618aae0c). Organization rollout remains on hold.
+**27 December 2026 · Revision 10.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/b1490fef98a33e9a370f1d6e48acb2c6a06af916), a released [sample build](https://github.com/mosnin/Pipes/tree/16998334300af630412a8ca6153b434cad355ced) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/a47ec21609f72885186fb103e1416936ae6f9e16). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -40,9 +40,17 @@ flowchart TB
 | Repeat a procedure | [Workflow](https://docs.admetos.si/pipes/editor) with typed branches and gates | Saved graph, version and run journal | Open the failing step, preserve the initial input and review the proposed correction. |
 | Allocate responsibility | [System](nested-execution.md) of tasks and released children | Version pins, result edges, wait edges, owner and [limits](route-limits.md) | Trace the affected instance. A waiting parent cannot assume access to a private child result. |
 | Do the work | [Project](dispatch.md) launched against one version | Actor, lease, attempt, deadline, declared cost, receipt and result | Recover the existing attempt. Reconcile an uncertain effect before issuing more work. |
+| Coordinate competing requests | [Dispatch policy](turn-policies.md) built from a schedule study | Outside turns, permitted responses, original table and evidence per occurrence | Inspect the earliest losing choice. A rejected [turn transcript](turn-projects.md) cannot enter the enclosing review. |
 | Use findings in a second system | [Measurement project](measurement-projects.md) or reviewed handoff | Original source, policy, conditions, review and the chosen output | Preserve unexplained readings. A review that ends in refusal cannot release a result. |
 
 The same component can appear at multiple levels. Definitions supply common behavior. Instance paths separate local state and settings. A feedback edge can connect components without creating an infinite containment chain. A running project keeps its original definitions even if an author revises the library.
+
+## Trace the same decision through two plants
+
+1. In [Four production turns](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules), compare 16 possible orders. Select **Dispatch policy**. Of the eight passing orders, six can be guaranteed when intake chooses turns 1 and 4 and the dispatcher answers on 2 and 3. An earlier decision cannot depend on the last request.
+2. Inspect the [alternative assignments](turn-policies.md). Giving the dispatcher turn 4 as well keeps all eight passing orders, at the expense of an outside choice. Keep the two-turn agreement. Save the source, record the experiment and draft a [turn system](turn-projects.md). Evaluation and publication have separate decisions.
+3. Start the [two-plant shift](https://docs.admetos.si/pipes/lab#/systems?network=plants). Two plants share a design and each has two presses. In **Turns**, simulate the team. Each copy has its own receipts. Review the four orders. Follow the four approved transcripts to the shift lead. On another project decline one order and confirm that the shift stops.
+4. For longer histories, compare the [required shifts](requirements.md) of two evaluation labs. Identify which repeated state needs [event memory](event-memory.md). A separate count for each lab shortens the longest wait in one design, yet fails more [arrival orders](schedule-tests.md) than a shared count. Keep that tradeoff visible.
 
 ## Follow the cooling example
 
@@ -70,11 +78,11 @@ The same component can appear at multiple levels. Definitions supply common beha
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 51 areas, 68 tool names, 42 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 73 components along 25 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 109 facts and 35 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 838 paths from revision 3, including 95 with direct citations. The other 743 have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,210 checks across 173 files with a disposable local provider. 90 browser cases each on the staged and public sample. Product Pro detected 191 deliberate map defects. Shared suites count once in the total. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 56 areas, 68 tool names, 47 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 80 components along 28 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 123 facts and 41 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 923 paths from revision 3, including 115 with direct citations. The other 808 have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,278 checks across 179 files with a disposable local provider. 127 browser cases each on the staged and public sample. Product Pro detected 213 deliberate map defects. Shared suites count once in the total. |
 | Is the organization ready? | [Release manifest](review/2026-12-27/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic

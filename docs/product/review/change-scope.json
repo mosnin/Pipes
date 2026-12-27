@@ -1,12 +1,12 @@
 {
   "base": "88f079db8059844064a5842f092f9744f1389d0e",
-  "head": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+  "head": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 838,
-  "direct": 95,
-  "supplemental": 743,
+  "files": 923,
+  "direct": 115,
+  "supplemental": 808,
   "withoutOutcome": [],
   "retest": [
     "challenge",
@@ -17,6 +17,7 @@
     "delegate",
     "design_trade",
     "dispatch",
+    "distinguish_visits",
     "first_run",
     "govern",
     "handoffs",
@@ -28,21 +29,32 @@
     "observe",
     "recover",
     "replace",
+    "reserve_turns",
     "respond",
     "rollout",
     "routing_review",
+    "run_cells",
     "share",
     "tracking",
     "verify_loop"
   ],
   "controls": {
+    "orders": {
+      "review": "verify required visits, event memory, order coverage, turn authority and local approvals",
+      "journeys": [
+        "distinguish_visits",
+        "reserve_turns",
+        "run_cells"
+      ],
+      "files": 63
+    },
     "service": {
       "review": "compare adverse waits, missing reviews, repeated grants and independent paired grades",
       "journeys": [
         "coordinate",
         "challenge_cutoff"
       ],
-      "files": 49
+      "files": 52
     },
     "entry": {
       "review": "login, membership, organization changes and empty state",
@@ -50,7 +62,7 @@
         "first_run",
         "rollout"
       ],
-      "files": 47
+      "files": 48
     },
     "client": {
       "review": "tool discovery, permissions, limited context and grant withdrawal",
@@ -59,7 +71,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 67
+      "files": 72
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -68,7 +80,7 @@
         "compose",
         "govern"
       ],
-      "files": 89
+      "files": 90
     },
     "standing": {
       "review": "repeat work under triggers and stop authority",
@@ -76,7 +88,7 @@
         "load_review",
         "recover"
       ],
-      "files": 31
+      "files": 50
     },
     "operations": {
       "review": "trace a receipt, retry a delivery, withdraw a link and recover",
@@ -86,7 +98,7 @@
         "respond",
         "share"
       ],
-      "files": 224
+      "files": 231
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -95,7 +107,7 @@
         "load_review",
         "handoffs"
       ],
-      "files": 82
+      "files": 102
     },
     "change": {
       "review": "verify routes, approvals, score and fresh cases on a reviewed change",
@@ -113,7 +125,7 @@
         "replace",
         "verify_loop"
       ],
-      "files": 84
+      "files": 86
     },
     "model": {
       "review": "reproduce alternative designs, state interlocks and resource limits",
@@ -122,7 +134,7 @@
         "design_trade",
         "challenge"
       ],
-      "files": 246
+      "files": 293
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
@@ -131,7 +143,7 @@
         "tracking",
         "challenge"
       ],
-      "files": 137
+      "files": 138
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -148,7 +160,7 @@
         "dispatch",
         "rollout"
       ],
-      "files": 149
+      "files": 161
     }
   },
   "directCitations": {
@@ -158,6 +170,9 @@
     "docs/product/feedback.md": [
       "after/source/bad_review"
     ],
+    "docs/product/review/event-memory.json": [
+      "after/source/memory_limit"
+    ],
     "docs/product/review/measurement-projects.json": [
       "after/source/model_limit"
     ],
@@ -166,6 +181,9 @@
     ],
     "docs/product/review/resilience.json": [
       "after/source/adverse_case"
+    ],
+    "docs/product/review/schedule-tests.json": [
+      "after/source/reserved_order"
     ],
     "docs/product/review/upgrades.json": [
       "after/source/mutable_parent"
@@ -188,6 +206,18 @@
     ],
     "scripts/server-package.ts": [
       "after/support/repeat"
+    ],
+    "scripts/verify-dispatch.mjs": [
+      "after/source/least_authority"
+    ],
+    "scripts/verify-memory.mjs": [
+      "after/support/turn_review"
+    ],
+    "scripts/verify-requirements.mjs": [
+      "after/support/turn_review"
+    ],
+    "scripts/verify-turn-projects.mjs": [
+      "after/source/local_order"
     ],
     "src/app/api/admin/release/route.ts": [
       "after/source/impl_operator"
@@ -295,6 +325,15 @@
     "src/domain/cloud/transaction.ts": [
       "after/source/impl_fleet"
     ],
+    "src/domain/cloud/turn-decision.ts": [
+      "after/support/turn_review"
+    ],
+    "src/domain/cloud/turn-log.ts": [
+      "after/source/impl_turn_transcript"
+    ],
+    "src/domain/cloud/turns.ts": [
+      "after/source/impl_turn_projects"
+    ],
     "src/domain/cloud/upgrade.ts": [
       "after/source/impl_upgrades",
       "after/support/revision"
@@ -345,6 +384,9 @@
     "src/domain/studio/calibration/profile.ts": [
       "after/source/impl_calibration"
     ],
+    "src/domain/studio/counter.ts": [
+      "after/source/impl_event_memory"
+    ],
     "src/domain/studio/decision/policy.ts": [
       "after/source/impl_decisions"
     ],
@@ -366,6 +408,9 @@
     "src/domain/studio/release.ts": [
       "after/support/assurance"
     ],
+    "src/domain/studio/requirements.ts": [
+      "after/source/impl_requirements"
+    ],
     "src/domain/studio/resilience/proof.ts": [
       "after/source/impl_regression"
     ],
@@ -383,6 +428,21 @@
     ],
     "src/domain/studio/scenario.ts": [
       "after/source/impl_scenarios"
+    ],
+    "src/domain/studio/schedules/component.ts": [
+      "after/source/impl_policy_component"
+    ],
+    "src/domain/studio/schedules/dispatch.ts": [
+      "after/source/impl_turn_policies"
+    ],
+    "src/domain/studio/schedules/rehearse.ts": [
+      "after/support/turn_review"
+    ],
+    "src/domain/studio/schedules/run.ts": [
+      "after/source/impl_schedule_tests"
+    ],
+    "src/domain/studio/schedules/strategy.ts": [
+      "after/support/turn_review"
     ],
     "src/domain/studio/service-cycle.ts": [
       "after/source/impl_cycles",
@@ -435,14 +495,26 @@
     "tests/unit/server-package.test.ts": [
       "after/source/trace_scope"
     ],
+    "tests/unit/studio-dispatch.test.ts": [
+      "after/source/dispatch_reuse"
+    ],
     "tests/unit/system-studio-cycle.test.ts": [
       "after/source/starvation"
     ],
     "tests/unit/system-studio-progress.test.ts": [
       "after/source/unfair_path"
     ],
+    "tests/unit/system-studio-requirements.test.ts": [
+      "after/source/shift_conflict"
+    ],
     "tests/unit/system-studio-timing.test.ts": [
       "after/source/trigger_loss"
+    ],
+    "tests/unit/turn-projects.test.ts": [
+      "after/support/turn_review"
+    ],
+    "tests/unit/turn-worker.test.ts": [
+      "after/source/worker_role"
     ],
     "workers/fleet/index.ts": [
       "after/source/impl_edge"
@@ -482,6 +554,7 @@
     ],
     "connectors/mlflow/requirements.txt": [
       "A",
+      "orders",
       "evidence"
     ],
     "connectors/mlflow/test_import.py": [
@@ -629,6 +702,11 @@
       "dispatch",
       "delivery"
     ],
+    "docs/product/event-memory.md": [
+      "A",
+      "orders",
+      "delivery"
+    ],
     "docs/product/evidence.md": [
       "A",
       "evidence",
@@ -693,6 +771,11 @@
     "docs/product/reliability.md": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/requirements.md": [
+      "A",
+      "orders",
       "delivery"
     ],
     "docs/product/resilience.md": [
@@ -772,9 +855,19 @@
       "settings",
       "delivery"
     ],
+    "docs/product/review/dispatch.json": [
+      "A",
+      "dispatch",
+      "delivery"
+    ],
     "docs/product/review/dynamics.json": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/review/event-memory.json": [
+      "A",
+      "orders",
       "delivery"
     ],
     "docs/product/review/failure-sets.json": [
@@ -822,6 +915,16 @@
       "model",
       "delivery"
     ],
+    "docs/product/review/required-scenarios.json": [
+      "A",
+      "model",
+      "delivery"
+    ],
+    "docs/product/review/requirements-oracle.json": [
+      "A",
+      "orders",
+      "delivery"
+    ],
     "docs/product/review/reserve-1.json": [
       "A",
       "model",
@@ -862,6 +965,11 @@
       "model",
       "delivery"
     ],
+    "docs/product/review/schedule-tests.json": [
+      "A",
+      "orders",
+      "delivery"
+    ],
     "docs/product/review/service-cycles.json": [
       "A",
       "service",
@@ -886,6 +994,12 @@
     "docs/product/review/thresholds.json": [
       "A",
       "change",
+      "delivery"
+    ],
+    "docs/product/review/turn-projects.json": [
+      "A",
+      "orders",
+      "dispatch",
       "delivery"
     ],
     "docs/product/review/upgrades.json": [
@@ -922,6 +1036,11 @@
     "docs/product/schedule-replay.md": [
       "A",
       "change",
+      "delivery"
+    ],
+    "docs/product/schedule-tests.md": [
+      "A",
+      "orders",
       "delivery"
     ],
     "docs/product/state-machines.md": [
@@ -966,6 +1085,17 @@
     ],
     "docs/product/transients.md": [
       "A",
+      "delivery"
+    ],
+    "docs/product/turn-policies.md": [
+      "A",
+      "orders",
+      "delivery"
+    ],
+    "docs/product/turn-projects.md": [
+      "A",
+      "orders",
+      "dispatch",
       "delivery"
     ],
     "docs/product/upgrades.md": [
@@ -1030,7 +1160,23 @@
       "service",
       "model"
     ],
+    "kernels/progress/Memory.lean": [
+      "A",
+      "service",
+      "model"
+    ],
+    "kernels/progress/Orders.lean": [
+      "A",
+      "orders",
+      "service",
+      "model"
+    ],
     "kernels/progress/Progress.lean": [
+      "A",
+      "service",
+      "model"
+    ],
+    "kernels/progress/Requirements.lean": [
       "A",
       "service",
       "model"
@@ -1209,6 +1355,10 @@
       "operations",
       "review"
     ],
+    "scripts/verify-dispatch.mjs": [
+      "A",
+      "orders"
+    ],
     "scripts/verify-dynamics.mjs": [
       "A",
       "model"
@@ -1229,6 +1379,10 @@
       "A",
       "dispatch",
       "evidence"
+    ],
+    "scripts/verify-memory.mjs": [
+      "A",
+      "orders"
     ],
     "scripts/verify-obligations.mjs": [
       "A",
@@ -1251,6 +1405,10 @@
       "A",
       "model"
     ],
+    "scripts/verify-requirements.mjs": [
+      "A",
+      "orders"
+    ],
     "scripts/verify-resilience.mjs": [
       "A",
       "evidence"
@@ -1267,6 +1425,10 @@
       "A",
       "model"
     ],
+    "scripts/verify-schedules.mjs": [
+      "A",
+      "orders"
+    ],
     "scripts/verify-standby.mjs": [
       "A",
       "model"
@@ -1279,6 +1441,11 @@
     "scripts/verify-timing.mjs": [
       "A",
       "review"
+    ],
+    "scripts/verify-turn-projects.mjs": [
+      "A",
+      "orders",
+      "dispatch"
     ],
     "scripts/verify-upgrade.mjs": [
       "A",
@@ -1482,6 +1649,7 @@
     ],
     "src/app/api/cron/schedules/route.ts": [
       "M",
+      "orders",
       "standing",
       "change"
     ],
@@ -1615,6 +1783,10 @@
     ],
     "src/app/preview/page.tsx": [
       "M",
+      "delivery"
+    ],
+    "src/app/preview/plants.ts": [
+      "A",
       "delivery"
     ],
     "src/app/preview/replay-example.ts": [
@@ -1889,6 +2061,16 @@
       "operations",
       "change"
     ],
+    "src/components/cloud/turns.css": [
+      "A",
+      "orders",
+      "operations"
+    ],
+    "src/components/cloud/turns.tsx": [
+      "A",
+      "orders",
+      "operations"
+    ],
     "src/components/cloud/ui.tsx": [
       "A",
       "operations"
@@ -2147,6 +2329,16 @@
       "A",
       "model"
     ],
+    "src/components/studio/counter-panel.css": [
+      "A",
+      "orders",
+      "model"
+    ],
+    "src/components/studio/counter-panel.tsx": [
+      "A",
+      "orders",
+      "model"
+    ],
     "src/components/studio/decision-charts.tsx": [
       "A",
       "model",
@@ -2173,6 +2365,38 @@
       "editor",
       "model",
       "evidence"
+    ],
+    "src/components/studio/dispatch-graph.tsx": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/dispatch-rehearsal.tsx": [
+      "A",
+      "dispatch",
+      "review",
+      "model"
+    ],
+    "src/components/studio/dispatch-walk.tsx": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/dispatch-worker.ts": [
+      "A",
+      "orders",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/dispatch.css": [
+      "A",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/dispatch.tsx": [
+      "A",
+      "dispatch",
+      "model"
     ],
     "src/components/studio/evidence.tsx": [
       "A",
@@ -2280,6 +2504,14 @@
       "A",
       "model"
     ],
+    "src/components/studio/required-scenarios.css": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/required-scenarios.tsx": [
+      "A",
+      "model"
+    ],
     "src/components/studio/resilience-chart.tsx": [
       "A",
       "model",
@@ -2330,6 +2562,33 @@
     ],
     "src/components/studio/scenarios.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/schedule-chart.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/schedule-map.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/schedule-setup.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/schedule-trace.tsx": [
+      "A",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/schedules.css": [
+      "A",
+      "standing",
+      "model"
+    ],
+    "src/components/studio/schedules.tsx": [
+      "A",
+      "standing",
       "model"
     ],
     "src/components/studio/schematic.tsx": [
@@ -2388,6 +2647,15 @@
     "src/components/studio/timing.tsx": [
       "A",
       "review",
+      "model"
+    ],
+    "src/components/studio/turn-handoff.tsx": [
+      "A",
+      "orders",
+      "model"
+    ],
+    "src/components/studio/use-archive.ts": [
+      "A",
       "model"
     ],
     "src/components/triggers/triggers-view.tsx": [
@@ -2676,6 +2944,26 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/turn-decision.ts": [
+      "A",
+      "orders",
+      "operations"
+    ],
+    "src/domain/cloud/turn-log.ts": [
+      "A",
+      "orders",
+      "operations"
+    ],
+    "src/domain/cloud/turn-plan.ts": [
+      "A",
+      "orders",
+      "operations"
+    ],
+    "src/domain/cloud/turns.ts": [
+      "A",
+      "orders",
+      "operations"
+    ],
     "src/domain/cloud/upgrade.ts": [
       "A",
       "operations",
@@ -2749,10 +3037,12 @@
     ],
     "src/domain/memory/secret-patterns.ts": [
       "A",
+      "orders",
       "editor"
     ],
     "src/domain/memory/service.ts": [
       "M",
+      "orders",
       "editor"
     ],
     "src/domain/observed/grade.ts": [
@@ -2949,9 +3239,19 @@
       "dispatch",
       "model"
     ],
+    "src/domain/studio/compare-counters.ts": [
+      "A",
+      "orders",
+      "model"
+    ],
     "src/domain/studio/composition.ts": [
       "A",
       "dispatch",
+      "model"
+    ],
+    "src/domain/studio/counter.ts": [
+      "A",
+      "orders",
       "model"
     ],
     "src/domain/studio/decision/bench.ts": [
@@ -3107,6 +3407,12 @@
       "A",
       "model"
     ],
+    "src/domain/studio/memory-plan.ts": [
+      "A",
+      "orders",
+      "editor",
+      "model"
+    ],
     "src/domain/studio/pairs.ts": [
       "A",
       "model"
@@ -3196,6 +3502,11 @@
       "A",
       "model"
     ],
+    "src/domain/studio/requirements.ts": [
+      "A",
+      "orders",
+      "model"
+    ],
     "src/domain/studio/resilience/proof.ts": [
       "A",
       "model",
@@ -3262,6 +3573,108 @@
     ],
     "src/domain/studio/scenario.ts": [
       "A",
+      "model"
+    ],
+    "src/domain/studio/schedules/authority.ts": [
+      "A",
+      "orders",
+      "entry",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/case.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/component.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/coordination.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/design.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/dispatch-agent.ts": [
+      "A",
+      "orders",
+      "standing",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/schedules/dispatch-proof.ts": [
+      "A",
+      "orders",
+      "standing",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/schedules/dispatch.ts": [
+      "A",
+      "orders",
+      "standing",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/schedules/evidence.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/schedules/family.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/nested.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/rehearse.ts": [
+      "A",
+      "orders",
+      "standing",
+      "review",
+      "model"
+    ],
+    "src/domain/studio/schedules/run.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/seed.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/strategy.ts": [
+      "A",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/turn-requests.ts": [
+      "A",
+      "orders",
+      "standing",
       "model"
     ],
     "src/domain/studio/service-cycle.ts": [
@@ -3624,6 +4037,11 @@
       "client",
       "model"
     ],
+    "src/skills/bound-event-memory/SKILL.md": [
+      "A",
+      "orders",
+      "client"
+    ],
     "src/skills/challenge-designs/SKILL.md": [
       "A",
       "client"
@@ -3671,6 +4089,17 @@
       "M",
       "client"
     ],
+    "src/skills/design-from-scenarios/SKILL.md": [
+      "A",
+      "orders",
+      "client",
+      "model"
+    ],
+    "src/skills/design-turn-policy/SKILL.md": [
+      "A",
+      "orders",
+      "client"
+    ],
     "src/skills/ensure-progress/SKILL.md": [
       "A",
       "service",
@@ -3715,6 +4144,10 @@
       "client",
       "evidence"
     ],
+    "src/skills/record-policy-turn/SKILL.md": [
+      "A",
+      "client"
+    ],
     "src/skills/replay-a-schedule/SKILL.md": [
       "A",
       "client",
@@ -3736,6 +4169,10 @@
       "model"
     ],
     "src/skills/simulate-events/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/test-schedules/SKILL.md": [
       "A",
       "client"
     ],
@@ -3796,6 +4233,10 @@
       "A",
       "editor",
       "evidence"
+    ],
+    "tests/e2e/dispatch.spec.ts": [
+      "A",
+      "dispatch"
     ],
     "tests/e2e/editor.spec.ts": [
       "M",
@@ -3869,6 +4310,10 @@
       "A",
       "model"
     ],
+    "tests/e2e/requirements.spec.ts": [
+      "A",
+      "orders"
+    ],
     "tests/e2e/resilience.spec.ts": [
       "A",
       "evidence"
@@ -3892,6 +4337,14 @@
     "tests/e2e/schedule-replay.spec.ts": [
       "A",
       "change"
+    ],
+    "tests/e2e/schedule-workspace.ts": [
+      "A",
+      "orders"
+    ],
+    "tests/e2e/schedules.spec.ts": [
+      "A",
+      "standing"
     ],
     "tests/e2e/studio-scenarios.spec.ts": [
       "A",
@@ -3938,6 +4391,15 @@
     "tests/e2e/timing.spec.ts": [
       "A",
       "review"
+    ],
+    "tests/e2e/turn-plants.spec.ts": [
+      "A",
+      "orders"
+    ],
+    "tests/e2e/turn-projects.spec.ts": [
+      "A",
+      "orders",
+      "dispatch"
     ],
     "tests/mcp-surface/pipes.json": [
       "M",
@@ -4208,6 +4670,11 @@
       "A",
       "delivery"
     ],
+    "tests/unit/studio-dispatch.test.ts": [
+      "A",
+      "orders",
+      "model"
+    ],
     "tests/unit/study-review.test.ts": [
       "A",
       "evidence"
@@ -4224,6 +4691,11 @@
       "A",
       "model",
       "evidence"
+    ],
+    "tests/unit/system-studio-counter.test.ts": [
+      "A",
+      "orders",
+      "model"
     ],
     "tests/unit/system-studio-cycle.test.ts": [
       "A",
@@ -4251,6 +4723,11 @@
       "A",
       "model"
     ],
+    "tests/unit/system-studio-requirements.test.ts": [
+      "A",
+      "orders",
+      "model"
+    ],
     "tests/unit/system-studio-resilience.test.ts": [
       "A",
       "model",
@@ -4260,6 +4737,11 @@
       "A",
       "model",
       "evidence"
+    ],
+    "tests/unit/system-studio-schedules.test.ts": [
+      "A",
+      "orders",
+      "model"
     ],
     "tests/unit/system-studio-service.test.ts": [
       "A",
@@ -4296,6 +4778,15 @@
       "A",
       "standing"
     ],
+    "tests/unit/turn-projects.test.ts": [
+      "A",
+      "orders",
+      "dispatch"
+    ],
+    "tests/unit/turn-worker.test.ts": [
+      "A",
+      "orders"
+    ],
     "tests/unit/workspace-identity.test.ts": [
       "A",
       "entry"
@@ -4314,6 +4805,23 @@
       "dispatch"
     ],
     "workers/fleet/transport.ts": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/turn.ts": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/turns.md": [
+      "A",
+      "orders",
+      "dispatch"
+    ],
+    "workers/fleet/wrangler.dispatch.jsonc": [
+      "A",
+      "dispatch"
+    ],
+    "workers/fleet/wrangler.intake.jsonc": [
       "A",
       "dispatch"
     ],

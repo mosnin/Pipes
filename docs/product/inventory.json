@@ -167,309 +167,309 @@
     "impl_editor": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/components/editor/EditorCanvas.tsx",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/components/editor/EditorCanvas.tsx",
       "finding": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table."
     },
     "impl_library": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/templates/catalog.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/templates/catalog.ts",
       "finding": "Start from a template or transfer a workflow between workspaces with a portable definition."
     },
     "impl_system": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/catalog.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/catalog.ts",
       "finding": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references."
     },
     "impl_routing": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/paths.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/paths.ts",
       "finding": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases."
     },
     "impl_rules": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/rule.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/rule.ts",
       "finding": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions."
     },
     "impl_exchange": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/exchange.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/exchange.ts",
       "finding": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving."
     },
     "impl_procedures": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/procedures.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/procedures.ts",
       "finding": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there."
     },
     "impl_plan": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/synthesis.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/synthesis.ts",
       "finding": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them."
     },
     "impl_models": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/services/system_graph.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/services/system_graph.ts",
       "finding": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe."
     },
     "impl_memory": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/memory/service.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/memory/service.ts",
       "finding": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review."
     },
     "impl_composition": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/hierarchy.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/hierarchy.ts",
       "finding": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level."
     },
     "impl_projects": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/projects.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/projects.ts",
       "finding": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs."
     },
     "impl_run": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/runs/service.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/runs/service.ts",
       "finding": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs."
     },
     "impl_approval": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/runtime.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/runtime.ts",
       "finding": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work."
     },
     "impl_loops": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/loops/service.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/loops/service.ts",
       "finding": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger."
     },
     "impl_limits": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/envelope.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/envelope.ts",
       "finding": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro."
     },
     "impl_evals": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/evaluation.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/evaluation.ts",
       "finding": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend."
     },
     "impl_answers": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/benchmark.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/benchmark.ts",
       "finding": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions."
     },
     "impl_replay": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/observed/replay.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/observed/replay.ts",
       "finding": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version."
     },
     "impl_priorities": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/learning.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/learning.ts",
       "finding": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft."
     },
     "impl_outcomes": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/evidence.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/evidence.ts",
       "finding": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task."
     },
     "impl_schedules": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/triggers/authority.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/triggers/authority.ts",
       "finding": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint."
     },
     "impl_fleet": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/transaction.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/transaction.ts",
       "finding": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue."
     },
     "impl_reconcile": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/runtime.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/runtime.ts",
       "finding": "Match a receipt to its attempt without repeating an effect."
     },
     "impl_capacity": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/capacity.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/capacity.ts",
       "finding": "Estimate shared role capacity under arrival bursts and retries."
     },
     "impl_tests": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/testing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/testing.ts",
       "finding": "Allow only the reviewed test window and project count."
     },
     "impl_forecast": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/shadow.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/shadow.ts",
       "finding": "Compare recent routing choices with a proposed field rule."
     },
     "impl_votes": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/vote-study.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/vote-study.ts",
       "finding": "Compare one or several samples under the same budget."
     },
     "impl_studio": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/assemble.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/assemble.ts",
       "finding": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths."
     },
     "impl_states": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/states.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/states.ts",
       "finding": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+."
     },
     "impl_scenarios": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/scenario.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/scenario.ts",
       "finding": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs."
     },
     "impl_reliability": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/failure/network.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/failure/network.ts",
       "finding": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget."
     },
     "impl_architecture": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/architecture/analysis.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/architecture/analysis.ts",
       "finding": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions."
     },
     "impl_calibration": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/calibration/profile.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/calibration/profile.ts",
       "finding": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation."
     },
     "impl_experiments": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/study.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/study.ts",
       "finding": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step."
     },
     "impl_decisions": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/decision/policy.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/decision/policy.ts",
       "finding": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision."
     },
     "impl_measurement_projects": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/measurement-plan.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/measurement-plan.ts",
       "finding": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system."
     },
     "impl_study_history": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/service.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/service.ts",
       "finding": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version."
     },
     "impl_study_review": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/study-review.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/study-review.ts",
       "finding": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report."
     },
     "impl_resource_proof": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/kernels/resource/README.md",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/kernels/resource/README.md",
       "finding": "Check additive resource obligations against the reference kernel."
     },
     "impl_experiment_export": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/connectors/mlflow/README.md",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/connectors/mlflow/README.md",
       "finding": "Import reviewed numerical records into a selected tracking store."
     },
     "impl_trial_reader": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/workers/observations/index.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/workers/observations/index.ts",
       "finding": "Match the assigned conditions to a tenant-specific R2 object."
     },
     "impl_merge": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/runtime.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/runtime.ts",
       "finding": "Pass one mutually exclusive result to a consuming system."
     },
     "nested_check": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/measurement-project.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/measurement-project.test.ts",
       "finding": "A result link passes a note. A wait-only link withholds it. Neither grants permission for an external action.",
       "challenges": "impl_merge",
       "test": "Mount twice and reject before the result is joined.",
@@ -478,8 +478,8 @@
     "lease_race": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/cloud-load.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/cloud-load.test.ts",
       "finding": "Eight competing readers receive one eligible lease and three duplicate reports produce one charge.",
       "challenges": "impl_fleet",
       "test": "Use disposable local Convex and separate tenants.",
@@ -488,8 +488,8 @@
     "model_limit": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/docs/product/review/measurement-projects.json",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/measurement-projects.json",
       "finding": "All eight example paths were reached. A discrepancy stops the project even with retry budget.",
       "challenges": "impl_decisions",
       "test": "Check closed boundaries, gaps and analytical rack traces.",
@@ -498,127 +498,127 @@
     "impl_gateway": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/public/.well-known/admetos-app.json",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/public/.well-known/admetos-app.json",
       "finding": "Delegate an authorized call through the installed application identity."
     },
     "impl_agents": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/services/agent_builder.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/services/agent_builder.ts",
       "finding": "Plan edits and review proposals before applying them."
     },
     "impl_handoff": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/services/handoff_export.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/services/handoff_export.ts",
       "finding": "Transfer a reviewed design for implementation."
     },
     "impl_controls": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/rails/gate.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/rails/gate.ts",
       "finding": "Check workflow policy, limits and stops."
     },
     "impl_account": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/admetos/flow.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/admetos/flow.ts",
       "finding": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings."
     },
     "impl_settings": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/components/shell/workspace-menu.tsx",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/components/shell/workspace-menu.tsx",
       "finding": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback."
     },
     "impl_governance": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/permissions/grants.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/permissions/grants.ts",
       "finding": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline."
     },
     "impl_skills": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/mcp/cloud-tools.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/mcp/cloud-tools.ts",
       "finding": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients."
     },
     "impl_operator": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/app/api/admin/release/route.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/app/api/admin/release/route.ts",
       "finding": "Review support activity, product signals, deployment checks and open issues."
     },
     "impl_map": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/topology.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/topology.ts",
       "finding": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts."
     },
     "impl_telemetry": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/metrics.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/metrics.ts",
       "finding": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls."
     },
     "impl_updates": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/components/shell/activity.tsx",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/components/shell/activity.tsx",
       "finding": "Surface the selected workspace activity using the operator preferences."
     },
     "impl_projection": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/admetos/graph.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/admetos/graph.ts",
       "finding": "Project scoped opaque links for optional Neo4j traversal."
     },
     "impl_sharing": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/sharing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/sharing.ts",
       "finding": "Grant and withdraw external references to project tasks."
     },
     "impl_delivery": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/admetos/outbox.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/admetos/outbox.ts",
       "finding": "Track published metadata through outbox and acknowledgment."
     },
     "impl_audit": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/audit/signing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/audit/signing.ts",
       "finding": "Verify a signed, filtered activity record with the pinned key."
     },
     "impl_edge": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/workers/fleet/index.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/workers/fleet/index.ts",
       "finding": "Claim read-only tasks through the assigned workspace identity."
     },
     "public_check": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/scripts/check-deployment.mjs",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/check-deployment.mjs",
       "finding": "Anonymous discovery and a matching registration do not establish a configured session provider or event delivery.",
       "challenges": "impl_operator",
       "test": "Compare public contracts with the installation report.",
@@ -627,29 +627,29 @@
     "impl_transients": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/response/run.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/response/run.ts",
       "finding": "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions."
     },
     "impl_resilience": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/resilience/run.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/resilience/run.ts",
       "finding": "Compare parameter changes under signed disturbances. Challenge the leader, rerank against new failures and test a frozen choice on separate cases."
     },
     "impl_regression": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/resilience/proof.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/resilience/proof.ts",
       "finding": "Reproduce all known rejections with the fewest tested cases."
     },
     "adverse_case": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/docs/product/review/resilience.json",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/resilience.json",
       "finding": "A joint shock takes the chosen design past its distance limit. A new choice passes the reported reserved cases.",
       "challenges": "impl_resilience",
       "test": "Verify the rejected set, fresh cases and physical trajectories independently.",
@@ -658,8 +658,8 @@
     "trace_scope": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/server-package.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/server-package.test.ts",
       "finding": "A development server can serve local files missing from a production trace.",
       "challenges": "impl_skills",
       "test": "Compare the traced package against the complete skill catalog and permitted asset list.",
@@ -668,43 +668,43 @@
     "impl_upgrades": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/upgrade.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/upgrade.ts",
       "finding": "Find every indexed use of a component. Replace one nested instance, compare result access by route and review resource limits at each parent."
     },
     "impl_adoption": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/loops/follow-up.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/loops/follow-up.ts",
       "finding": "Compare existing and proposed procedures on the same recorded starts. Inspect the decision and follow real delivery before and after activation."
     },
     "impl_placement": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/placement/search.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/placement/search.ts",
       "finding": "Choose sensor and actuator sites across nested stocks. Compare structural coverage with local observability or controllability, replay hidden changes and remove channels one at a time."
     },
     "impl_timing": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/temporal/monitor.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/temporal/monitor.ts",
       "finding": "Check limits, deadlines and interlocks in every nested instance. Inspect a partial recording, replay the deciding sample and catch designs that suppress their triggers."
     },
     "impl_review_channels": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/placement-plan.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/placement-plan.ts",
       "finding": "Delegate model, placement, numerical and operating checks against the pinned source."
     },
     "mutable_parent": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/docs/product/review/upgrades.json",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/upgrades.json",
       "finding": "Across 81 replacements, the modeled result pairs agreed with the simulated deliveries.",
       "challenges": "impl_upgrades",
       "test": "Separate wait edges, result edges, branch exclusions and automatic merges.",
@@ -713,8 +713,8 @@
     "mixed_runs": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/loop-adoption.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/loop-adoption.test.ts",
       "finding": "A correction after review can change an admission journal.",
       "challenges": "impl_adoption",
       "test": "Correct a reviewed run before approval and check that the activation is refused.",
@@ -723,8 +723,8 @@
     "hidden_mode": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/docs/product/review/placement.json",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/placement.json",
       "finding": "Checking reachability alone can miss a cancelling pair of tank levels.",
       "challenges": "impl_placement",
       "test": "Compare structural price, exact rank and replay of a hidden displacement.",
@@ -733,8 +733,8 @@
     "trigger_loss": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/system-studio-timing.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/system-studio-timing.test.ts",
       "finding": "Meeting every displayed deadline can coincide with fewer triggering samples.",
       "challenges": "impl_timing",
       "test": "Compare a revised drive with its source at both sampling resolutions.",
@@ -743,43 +743,43 @@
     "impl_feedback": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/feedback.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/feedback.ts",
       "finding": "Pair an author with a reviewer. Revise an answer across nested teams and trace how each review changes quality and cost."
     },
     "impl_cutoffs": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/cutoff-study.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/cutoff-study.ts",
       "finding": "Compare release rules on recorded reviews, inspect every changed trial and retest a draft against its parent on new inputs."
     },
     "impl_progress": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/progress.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/progress.ts",
       "finding": "Guarantee repeated visits across nested state machines. Inspect return bounds, see where an external event can force a loop and test proposed controls under load."
     },
     "impl_cycles": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/service-cycle.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/service-cycle.ts",
       "finding": "Coordinate teams, machines and nested systems that share resources. Track who is due. Trace each longest wait and compare orders under load."
     },
     "impl_observer": {
       "kind": "source",
       "pass": "first",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/rotation.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/rotation.ts",
       "finding": "Track the due condition for each occurrence and all synchronized events that move it."
     },
     "bad_review": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/docs/product/feedback.md",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/feedback.md",
       "finding": "A reviewer can replace a correct answer even if the replacement meets the deadline.",
       "challenges": "impl_feedback",
       "test": "Trace the price and recorded route on the fourth shipment from first choice to decision.",
@@ -788,8 +788,8 @@
     "cutoff_loss": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/cutoff-study.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/cutoff-study.test.ts",
       "finding": "Earlier acceptance can improve the recorded cases while losing on new shipments.",
       "challenges": "impl_cutoffs",
       "test": "Check a relaxed review, a stricter rule with missing rounds and an independent comparison.",
@@ -798,8 +798,8 @@
     "unfair_path": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/system-studio-progress.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/system-studio-progress.test.ts",
       "finding": "A safe state can be visited indefinitely without handing off a finished pair.",
       "challenges": "impl_progress",
       "test": "Recheck both press controls with a required gauge measurement.",
@@ -808,8 +808,8 @@
     "starvation": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/tests/unit/system-studio-cycle.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/system-studio-cycle.test.ts",
       "finding": "Two locally reviewed labs can starve one another. Both tested parent orders meet the state rules.",
       "challenges": "impl_cycles",
       "test": "Compare first and maximum waits, overlapping device reservations and all command expectations.",
@@ -818,12 +818,131 @@
     "frozen_child": {
       "kind": "source",
       "pass": "deep",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/kernels/progress/Cycles.lean",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/kernels/progress/Cycles.lean",
       "finding": "Completed rounds imply recurring visits under unbounded local progress.",
       "challenges": "impl_observer",
       "test": "Freeze a child after its final visit and test every individual condition.",
       "consequence": "Keep the individual predicates even with a reviewed round indicator."
+    },
+    "impl_requirements": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/requirements.ts",
+      "finding": "Design controls from scheduled commands and sensor responses. Compare both shifts, identify conflicting requests and inspect the cost in events."
+    },
+    "impl_event_memory": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/counter.ts",
+      "finding": "Distinguish repeated visits during a work burst. Check the minimum needed for a repeated state. Compare a shared count with independent counters inside reusable subsystems."
+    },
+    "impl_schedule_tests": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/schedules/run.ts",
+      "finding": "Combine command streams from nested teams, compare fixed designs, reconstruct the first missed command and keep the order as a requirement."
+    },
+    "impl_turn_policies": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/schedules/dispatch.ts",
+      "finding": "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service."
+    },
+    "impl_turn_projects": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/turns.ts",
+      "finding": "Run a tested dispatch policy one choice at a time. Track the orders still possible, verify each choice and release the approved transcript to a parent system."
+    },
+    "impl_policy_component": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/schedules/component.ts",
+      "finding": "Fold prefixes with identical remaining choices into a reusable state machine."
+    },
+    "impl_turn_transcript": {
+      "kind": "source",
+      "pass": "first",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/turn-log.ts",
+      "finding": "Recover each local turn from the pinned policy and the accepted task results."
+    },
+    "shift_conflict": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/system-studio-requirements.test.ts",
+      "finding": "Identical observations can carry incompatible commands.",
+      "challenges": "impl_requirements",
+      "test": "Compare opposing decisions and an otherwise consistent request that prevents progress.",
+      "consequence": "Separate a contradiction at one visit from a path that starves a team."
+    },
+    "memory_limit": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/event-memory.json",
+      "finding": "All 288 tested sizes fit their selected requirements. None passed the longer twelve or mirrored shift.",
+      "challenges": "impl_event_memory",
+      "test": "Repeat the probes under both service orders and compare independent counters.",
+      "consequence": "Report exactly which repeated demands a counter separates."
+    },
+    "reserved_order": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/docs/product/review/schedule-tests.json",
+      "finding": "Eight of sixteen orders satisfy the press limit. Repeated testing of the same orders informs design.",
+      "challenges": "impl_schedule_tests",
+      "test": "Reconstruct both resolutions and the pulse solution from the order alone.",
+      "consequence": "Keep later diagnostic rounds separate from initial exposure."
+    },
+    "least_authority": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/verify-dispatch.mjs",
+      "finding": "Permission to control the same number of turns can yield different viable orders.",
+      "challenges": "impl_turn_policies",
+      "test": "Compare every small choice table with an independent enumeration of permitted orders.",
+      "consequence": "Preserve all winning alternatives, unknowns and the named turns under external control."
+    },
+    "dispatch_reuse": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/studio-dispatch.test.ts",
+      "finding": "A prefix can share a policy state only if the available continuations agree.",
+      "challenges": "impl_policy_component",
+      "test": "Recompile the reduced machine and replay every order against the original table.",
+      "consequence": "Recheck service in the enclosing system before accepting a component."
+    },
+    "worker_role": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/turn-worker.test.ts",
+      "finding": "Intake and dispatch have different choices even when both can see a queue.",
+      "challenges": "impl_turn_projects",
+      "test": "Give a worker the wrong turn and retry a reported turn.",
+      "consequence": "Reject an unrelated report and preserve a single result for a repeated attempt."
+    },
+    "local_order": {
+      "kind": "source",
+      "pass": "deep",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/verify-turn-projects.mjs",
+      "finding": "Four instances of one definition can produce different orders in the same project.",
+      "challenges": "impl_turn_transcript",
+      "test": "Enumerate the four-cell outcomes and decline a review at each position.",
+      "consequence": "Keep a declined transcript unavailable to its parent."
     }
   },
   "operations": {
@@ -901,164 +1020,206 @@
     },
     "pin_component": {
       "surface": "Systems",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/hierarchy.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/hierarchy.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Pin component versions and ports",
       "state": "versioned"
     },
     "trigger_policy": {
       "surface": "Schedules",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/triggers/authority.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/triggers/authority.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Check the trigger principal",
       "state": "conditional"
     },
     "test_grant": {
       "surface": "Evaluations",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/testing.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/testing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Limit trial authority",
       "state": "reviewed"
     },
     "capacity_check": {
       "surface": "Agents",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/capacity-calendar.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/capacity-calendar.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Recheck burst capacity",
       "state": "modeled"
     },
     "pin_source": {
       "surface": "Studio",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/release.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/release.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Freeze assembly content",
       "state": "versioned"
     },
     "match_record": {
       "surface": "Private worker",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/workers/observations/index.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/workers/observations/index.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Check a trial against the assigned conditions",
       "state": "optional"
     },
     "check_measurement": {
       "surface": "Project",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/measurement.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/measurement.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Compute compatible models",
       "state": "local decision"
     },
     "compare_steps": {
       "surface": "Experiment",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/pairs.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/pairs.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Repeat at a second resolution",
       "state": "diagnostic"
     },
     "verify_reserve": {
       "surface": "Route limits",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/envelope.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/envelope.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Combine active resource obligations",
       "state": "per route"
     },
     "access_check": {
       "surface": "Release",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/scripts/check-deployment.mjs",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/check-deployment.mjs",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Compare deployed capabilities",
       "state": "operator check"
     },
     "check_grant": {
       "surface": "Settings",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/permissions/grants.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/permissions/grants.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Recheck the current membership",
       "state": "workspace scoped"
     },
     "share_reference": {
       "surface": "Graph",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/sharing.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/sharing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Publish or withdraw a task reference",
       "state": "opt in"
     },
     "sign_history": {
       "surface": "Audit",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/lib/audit/signing.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/lib/audit/signing.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Sign redacted activity",
       "state": "key required"
     },
     "cover_case": {
       "surface": "Studies",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/resilience/screen.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/resilience/screen.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Select the smallest rejection screen",
       "state": "finite cases"
     },
     "trace_package": {
       "surface": "Release",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/scripts/server-package.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/server-package.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Check every server file trace and bundled skill",
       "state": "local build"
     },
     "rank_panel": {
       "surface": "Studio",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/placement/rank.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/placement/rank.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Test local channel rank",
       "state": "operating point"
     },
     "trace_deadline": {
       "surface": "Study",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/temporal/case.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/temporal/case.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Recompute one stored case",
       "state": "one clock"
     },
     "scope_change": {
       "surface": "Library",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/upgrade.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/upgrade.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Project a replacement to the root",
       "state": "one path"
     },
     "compare_cohorts": {
       "surface": "Loop",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/evals/delivery.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/evals/delivery.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Compare delivery at common weights",
       "state": "observational"
     },
     "service_proof": {
       "surface": "Studio",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/scripts/check-progress.mjs",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/check-progress.mjs",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Check the saved proof and source",
       "state": "one proposal"
     },
     "visit_gap": {
       "surface": "Studio",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/studio/service-cycle.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/service-cycle.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Trace one longest wait",
       "state": "one goal"
     },
     "review_log": {
       "surface": "Project",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/feedback-log.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/feedback-log.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Inspect the decisive review",
       "state": "one ticket"
     },
     "paired_grades": {
       "surface": "Evaluation",
-      "reference": "https://github.com/mosnin/Pipes/blob/0cc60a7030878b8d2f0d366b220c3fd86915aafa/src/domain/cloud/cutoff-study.ts",
-      "revision": "0cc60a7030878b8d2f0d366b220c3fd86915aafa",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/cutoff-study.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
       "operation": "Bound missing outcomes",
       "state": "one threshold"
+    },
+    "required_walk": {
+      "surface": "Studio",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/verify-requirements.mjs",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Compare a constrained policy",
+      "state": "one requirement set"
+    },
+    "local_memory": {
+      "surface": "Studio",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/scripts/verify-memory.mjs",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Compare repeated visits",
+      "state": "one occurrence"
+    },
+    "explain_order": {
+      "surface": "Study",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/schedules/rehearse.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Reconstruct a schedule",
+      "state": "one order"
+    },
+    "outside_choices": {
+      "surface": "Study",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/studio/schedules/strategy.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Recover remaining alternatives",
+      "state": "one prefix"
+    },
+    "turn_receipt": {
+      "surface": "Project",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/src/domain/cloud/turn-decision.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Validate a choice",
+      "state": "one assigned turn"
+    },
+    "cell_review": {
+      "surface": "Project",
+      "reference": "https://github.com/mosnin/Pipes/blob/b1490fef98a33e9a370f1d6e48acb2c6a06af916/tests/unit/turn-projects.test.ts",
+      "revision": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+      "operation": "Replay a local order",
+      "state": "one transcript"
     }
   },
   "required_flows": [
@@ -1086,7 +1247,10 @@
     "replace",
     "verify_loop",
     "coordinate",
-    "challenge_cutoff"
+    "challenge_cutoff",
+    "distinguish_visits",
+    "reserve_turns",
+    "run_cells"
   ],
   "required_nodes": [
     "account",
@@ -1161,6 +1325,13 @@
     "cutoffs",
     "progress",
     "cycles",
-    "observer"
+    "observer",
+    "requirements",
+    "event_memory",
+    "schedule_tests",
+    "turn_policies",
+    "turn_projects",
+    "policy_component",
+    "turn_transcript"
   ]
 }

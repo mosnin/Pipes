@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 9
+# Fabric1 · blueprint 10
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -776,6 +776,98 @@ flowchart TD
 
 **No** · An answer regresses, a needed round is absent or the test boundary changed. → Keep the case and withhold the change.
 
+## Determine which past events a reused subsystem needs to remember. · Control designer
+
+**distinguish_visits** · One shift needs the same decision to change on a later visit.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Service cycles"]
+  n0 --> n1
+  n2["Fabric1 · Required scenarios"]
+  n1 --> n2
+  n3["Fabric1 · Event memory"]
+  n2 --> n3
+  n4["Fabric1 · System scenarios"]
+  n3 --> n4
+  n5["Fabric1 · Schedule comparison"]
+  n4 --> n5
+  n5 --> q{"Does the revised controller cover the selected demands?"}
+  q -->|"Yes"| b0["Keep the evidence and reserve a fresh order."]
+  q -->|"No"| b1["Retain the failure and revise a separate draft."]
+~~~
+
+**Interruption** · Two demands remain indistinguishable or a fresh burst misses. Keep the unmodified machine and its histories. Reopen the missed visit and compare a local count with a shared count.
+
+**Proof** · Fixed service order, conflict witnesses, memory lower bound, observed events and all held-out results.
+
+**Yes** · Every required exposure and response passes, and the service check holds. → Keep the evidence and reserve a fresh order.
+
+**No** · Two demands remain indistinguishable or a fresh burst misses. → Retain the failure and revise a separate draft.
+
+## Keep the widest choice of tested orders within the agreed permissions. · Scheduling engineer
+
+**reserve_turns** · The operator can intervene at only two points in a shift.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Schedule comparison"]
+  n1["Fabric1 · Dispatch policies"]
+  n0 --> n1
+  n2["Fabric1 · Reusable dispatch machine"]
+  n1 --> n2
+  n3["Fabric1 · State machines"]
+  n2 --> n3
+  n4["Fabric1 · Recurring checkpoints"]
+  n3 --> n4
+  n5["Fabric1 · Experiment history"]
+  n4 --> n5
+  n5 --> q{"Can another team reuse the machine under this agreement?"}
+  q -->|"Yes"| b0["Save a pinned proposal for review."]
+  q -->|"No"| b1["Keep the branch and defer transfer."]
+~~~
+
+**Interruption** · A forced loss, uncertain outcome or missing child obligation remains. Leave external turns unchanged. Replay the earliest uncontrollable branch or seek approval for different turns.
+
+**Proof** · Tested orders, reserved turns, rejected branches, folded states and the nested replay.
+
+**Yes** · All outside choices remain possible and the enclosing system meets its obligations. → Save a pinned proposal for review.
+
+**No** · A forced loss, uncertain outcome or missing child obligation remains. → Keep the branch and defer transfer.
+
+## Record and independently review four orders without mixing their evidence. · Cell supervisor
+
+**run_cells** · Two plants use the same press policy twice each.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Experiment history"]
+  n1["Fabric1 · Turn projects"]
+  n0 --> n1
+  n2["Fabric1 · Fleet dispatch"]
+  n1 --> n2
+  n3["Fabric1 · Projects and tasks"]
+  n2 --> n3
+  n4["Fabric1 · Order reconstruction"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n6["Fabric1 · Nested execution"]
+  n5 --> n6
+  n6 --> q{"May the enclosing system use the order?"}
+  q -->|"Yes"| b0["Release only the declared output."]
+  q -->|"No"| b1["Hold that output and show the exact stopping point."]
+~~~
+
+**Interruption** · A receipt is missing, a choice does not replay or a reviewer declines. Keep failed and pending receipts local. Reopen the named occurrence at its last accepted turn and reconcile pending work.
+
+**Proof** · Study identity, policy, task receipt, occurrence, role, prefix and reviewer decision for each order.
+
+**Yes** · Each selected receipt replays and a separate review accepts the transcript. → Release only the declared output.
+
+**No** · A receipt is missing, a choice does not replay or a reviewer declines. → Hold that output and show the exact stopping point.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -923,5 +1015,20 @@ flowchart TD
   b -->|"Confirmed"| c["A reviewer can follow the setting to its effects at the enclosing system."]
   b -->|"Interrupted"| d["A favorable local result hides a different recipient or a missed obligation."]
   d --> e["Reopen the original with the same input IDs, schedule and authority."]
+  e --> b
+~~~
+
+## An order is proposed for a shared process · Project reviewer
+
+**turn_review** · distinguish_visits, reserve_turns, run_cells · 6 entries
+
+Simulated timing and reported decisions provide different kinds of evidence.
+
+~~~mermaid
+flowchart TD
+  a["An order is proposed for a shared process"] --> b{"Workspace owner"}
+  b -->|"Confirmed"| c["A reviewer can trace a proposed result back to the tested orders and each authorized choice."]
+  b -->|"Interrupted"| d["A change of actor, order or source invalidates the reconstruction."]
+  d --> e["Recover the original study, inspect the affected prefix and resume under the recorded owner."]
   e --> b
 ~~~

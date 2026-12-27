@@ -15,7 +15,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
 BASE = "88f079db8059844064a5842f092f9744f1389d0e"
-REV = "0cc60a7030878b8d2f0d366b220c3fd86915aafa"
+REV = "b1490fef98a33e9a370f1d6e48acb2c6a06af916"
 DATE = "2026-12-27"
 OWNER = "mosnin/Pipes"
 
@@ -587,6 +587,108 @@ def coordination():
              ("paired_grades", "Evaluation", "src/domain/cloud/cutoff-study.ts", "Bound missing outcomes", "one threshold")])
 
 
+def round_trips():
+    revise("An accepted controller can miss another shift. A correct order can still be reported by the wrong team.",
+           "Two-site counters, exhaustive turn permissions and replay of nested projects at " + REV,
+           "Keep repeated visits, tested orders, authorized turns and signed-in decisions distinct.",
+           "Repeat a shift, reserve two press turns and reject the last order in a four-cell project.")
+    area("requirements", "src/domain/studio/requirements.ts", "cycles scenarios",
+         "Replay every required command, check its response and report any cost in waits.",
+         "Keep the first opposing pair. A silent or unfinished requirement cannot justify reuse.")
+    area("event-memory", "src/domain/studio/counter.ts", "requirements observer",
+         "Count actual firings per occurrence. Remove only the proposed memory and recover the original transitions.",
+         "A counter that passes the selected shifts can still miss the next burst. Preserve the missed visit.")
+    area("schedule-tests", "src/domain/studio/schedules/run.ts", "scenarios timing event_memory",
+         "Run every declared order on the same designs at both resolutions and reopen the first failure.",
+         "Hold an undecided result. Reusing a missed case in design ends its use as independent evidence.")
+    area("turn-policies", "src/domain/studio/schedules/dispatch.ts", "schedule_tests",
+         "Recover every viable order with the stated authority. Explain a forced loss by following external choices.",
+         "A reachable unresolved outcome can leave feasibility unknown. Never remove an outside choice to improve the result.")
+    area("turn-projects", "src/domain/cloud/turns.ts", "turn_policies projects composition approval",
+         "Pin the study, replay the prefix after each receipt and pass only the selected reviewed transcript to its parent.",
+         "Stop on a stale choice, mismatched evidence or refusal. Keep siblings and the source at their original versions.")
+    part("policy_component", "Reusable dispatch machine", "Evidence", "context",
+         "Fold prefixes with identical remaining choices into a reusable state machine.",
+         "Replay retained and excluded orders against the exact folded machine.",
+         "An instance can finish locally while another occurrence waits forever.",
+         "src/domain/studio/schedules/component.ts", "turn_policies states")
+    part("turn_transcript", "Order reconstruction", "Execution", "context",
+         "Recover each local turn from the pinned policy and the accepted task results.",
+         "Match reviewer, evidence, order and selected result to a specific occurrence.",
+         "A planned slot or a worker receipt alone cannot establish a physical observation.",
+         "src/domain/cloud/turn-log.ts", "turn_projects")
+    for key, node, path, finding, test, consequence in [
+        ("shift_conflict", "requirements", "tests/unit/system-studio-requirements.test.ts",
+         "Identical observations can carry incompatible commands.",
+         "Compare opposing decisions and an otherwise consistent request that prevents progress.",
+         "Separate a contradiction at one visit from a path that starves a team."),
+        ("memory_limit", "event_memory", "docs/product/review/event-memory.json",
+         "All 288 tested sizes fit their selected requirements. None passed the longer twelve or mirrored shift.",
+         "Repeat the probes under both service orders and compare independent counters.",
+         "Report exactly which repeated demands a counter separates."),
+        ("reserved_order", "schedule_tests", "docs/product/review/schedule-tests.json",
+         "Eight of sixteen orders satisfy the press limit. Repeated testing of the same orders informs design.",
+         "Reconstruct both resolutions and the pulse solution from the order alone.",
+         "Keep later diagnostic rounds separate from initial exposure."),
+        ("least_authority", "turn_policies", "scripts/verify-dispatch.mjs",
+         "Permission to control the same number of turns can yield different viable orders.",
+         "Compare every small choice table with an independent enumeration of permitted orders.",
+         "Preserve all winning alternatives, unknowns and the named turns under external control."),
+        ("dispatch_reuse", "policy_component", "tests/unit/studio-dispatch.test.ts",
+         "A prefix can share a policy state only if the available continuations agree.",
+         "Recompile the reduced machine and replay every order against the original table.",
+         "Recheck service in the enclosing system before accepting a component."),
+        ("worker_role", "turn_projects", "tests/unit/turn-worker.test.ts",
+         "Intake and dispatch have different choices even when both can see a queue.",
+         "Give a worker the wrong turn and retry a reported turn.",
+         "Reject an unrelated report and preserve a single result for a repeated attempt."),
+        ("local_order", "turn_transcript", "scripts/verify-turn-projects.mjs",
+         "Four instances of one definition can produce different orders in the same project.",
+         "Enumerate the four-cell outcomes and decline a review at each position.",
+         "Keep a declined transcript unavailable to its parent.")
+    ]:
+        fact(key, path, finding, challenged="impl_" + node, test=test, consequence=consequence)
+        board["nodes"][node]["facts"].append(key)
+
+    journey("distinguish_visits", "Control designer", "One shift needs the same decision to change on a later visit.",
+            "Determine which past events a reused subsystem needs to remember.",
+            "studio cycles requirements event_memory scenarios schedule_tests",
+            "Fixed service order, conflict witnesses, memory lower bound, observed events and all held-out results.",
+            "Keep the unmodified machine and its histories.", "Reopen the missed visit and compare a local count with a shared count.",
+            "Does the revised controller cover the selected demands?",
+            "Every required exposure and response passes, and the service check holds.", "Keep the evidence and reserve a fresh order.",
+            "Two demands remain indistinguishable or a fresh burst misses.", "Retain the failure and revise a separate draft.")
+    journey("reserve_turns", "Scheduling engineer", "The operator can intervene at only two points in a shift.",
+            "Keep the widest choice of tested orders within the agreed permissions.",
+            "schedule_tests turn_policies policy_component states progress study_history",
+            "Tested orders, reserved turns, rejected branches, folded states and the nested replay.",
+            "Leave external turns unchanged.", "Replay the earliest uncontrollable branch or seek approval for different turns.",
+            "Can another team reuse the machine under this agreement?",
+            "All outside choices remain possible and the enclosing system meets its obligations.", "Save a pinned proposal for review.",
+            "A forced loss, uncertain outcome or missing child obligation remains.", "Keep the branch and defer transfer.")
+    journey("run_cells", "Cell supervisor", "Two plants use the same press policy twice each.",
+            "Record and independently review four orders without mixing their evidence.",
+            "study_history turn_projects fleet projects turn_transcript approval composition",
+            "Study identity, policy, task receipt, occurrence, role, prefix and reviewer decision for each order.",
+            "Keep failed and pending receipts local.", "Reopen the named occurrence at its last accepted turn and reconcile pending work.",
+            "May the enclosing system use the order?",
+            "Each selected receipt replays and a separate review accepts the transcript.", "Release only the declared output.",
+            "A receipt is missing, a choice does not replay or a reviewer declines.", "Hold that output and show the exact stopping point.")
+    support("turn_review", "Project reviewer", "Workspace owner", "An order is proposed for a shared process",
+            "A reviewer can trace a proposed result back to the tested orders and each authorized choice.",
+            "A change of actor, order or source invalidates the reconstruction.",
+            "Recover the original study, inspect the affected prefix and resume under the recorded owner.",
+            "Simulated timing and reported decisions provide different kinds of evidence.",
+            "distinguish_visits reserve_turns run_cells",
+            "requirements event_memory schedule_tests turn_policies policy_component turn_projects turn_transcript",
+            [("required_walk", "Studio", "scripts/verify-requirements.mjs", "Compare a constrained policy", "one requirement set"),
+             ("local_memory", "Studio", "scripts/verify-memory.mjs", "Compare repeated visits", "one occurrence"),
+             ("explain_order", "Study", "src/domain/studio/schedules/rehearse.ts", "Reconstruct a schedule", "one order"),
+             ("outside_choices", "Study", "src/domain/studio/schedules/strategy.ts", "Recover remaining alternatives", "one prefix"),
+             ("turn_receipt", "Project", "src/domain/cloud/turn-decision.ts", "Validate a choice", "one assigned turn"),
+             ("cell_review", "Project", "tests/unit/turn-projects.test.ts", "Replay a local order", "one transcript")])
+
+
 def product(name, rec, *, baseline=False):
     """Create a comparison view, marked retrospective for the older record."""
     c = rec["current"]
@@ -667,6 +769,7 @@ def records():
     challenges()
     revision_control()
     coordination()
+    round_trips()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -688,6 +791,8 @@ def records():
 # diff. More than one rule may call for a regression check. These are review
 # assignments, never substitutes for direct citations or passed tests.
 CHECKS = {
+    "orders": ("distinguish_visits reserve_turns run_cells", "verify required visits, event memory, order coverage, turn authority and local approvals",
+               r"(requirements|from-scenarios|memory|counter|schedule-test|schedule-workspace|/schedules/|studio-schedule|turn-|/turns|[tT]urn[A-Z]|verify-schedules|studio-dispatch|dispatch-worker|verify-dispatch|Orders\.lean)"),
     "service": ("coordinate challenge_cutoff", "compare adverse waits, missing reviews, repeated grants and independent paired grades",
                 r"(feedback|cycles?|cutoff|progress|service-order|rotation|state-agent|scripts/verify-states|coordinate-service)"),
     "entry": ("first_run rollout", "login, membership, organization changes and empty state",
@@ -747,6 +852,9 @@ def change_index(companion):
 # Explicit release checks, bound to one source identity. These are focused
 # checks of a user action or boundary, not production service guarantees.
 TESTS = {
+    "requirements": "system-studio-requirements", "event-memory": "system-studio-counter",
+    "schedule-tests": "system-studio-schedules", "turn-policies": "studio-dispatch",
+    "turn-projects": "turn-projects turn-worker cloud-mcp cloud-convex",
     "workflows": "preview-workflow pipe-semantics",
     "templates": "template-comparison-detail template-usecase-navigation",
     "systems": "cloud-projects cloud-routes",
@@ -838,8 +946,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "af95a4ffd25042a5a98b96b4e9b8accb686078b6",
-            "docs": "b2a08f2e34f36132c029f9c4de0e6008618aae0c",
+    return {"source": REV, "review": DATE, "preview": "16998334300af630412a8ca6153b434cad355ced",
+            "docs": "a47ec21609f72885186fb103e1416936ae6f9e16",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "organization": {"status": "hold", "decision": "Owner decision pending",
