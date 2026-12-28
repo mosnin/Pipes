@@ -6,21 +6,19 @@ import { getEntitlements } from "@/domain/templates/plans";
 import { hashAgentToken, hasCapability, type AgentCapability } from "@/lib/protocol/tokens";
 import { getRepositories, getServerApp } from "@/lib/composition/server";
 import { ProtocolError } from "@/lib/protocol/errors";
+import { readBearer } from "./bearer";
 import { AgentTokenError, looksLikeJwt, verifyGatewayToken, capabilitiesFor, type VerifiedAgent } from "@/lib/admetos/agent-token";
 import { admetosRuntime, logAdmetos } from "@/lib/admetos/server";
 
 const createRepositories = getRepositories;
 const ROLE_RANK: Record<string, number> = { Viewer: 0, Commenter: 1, Editor: 2, Admin: 3, Owner: 4 };
 
-function readBearer(request: Request) {
-  const header = request.headers.get("authorization") ?? "";
-  if (!header.toLowerCase().startsWith("bearer ")) return null;
-  return header.slice(7).trim();
-}
-
 export async function getProtocolContext(request: Request, transport:"rest"|"mcp"="rest"): Promise<{ ctx: AppContext; services: ReturnType<typeof createBoundedServices>; repositories: RepositorySet }> {
   const bearer = readBearer(request);
   if (!bearer) {
+    // Only a REST request with no explicit credential can use browser identity.
+    if (transport === "mcp" || request.headers.has("authorization"))
+      throw new ProtocolError("AUTH_INVALID", "A protocol token is required.", 401);
     return getServerApp();
   }
   const repositories = createRepositories();

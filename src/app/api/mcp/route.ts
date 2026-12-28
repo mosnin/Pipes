@@ -9,6 +9,7 @@ import { HttpError } from "@/lib/api/errors";
 import { AccessDenied } from "@/domain/permissions";
 import { MCP_TOOLS, WRITE_TOOLS, availableTools } from "@/lib/mcp/tools";
 import { getProtocolContext } from "@/lib/protocol/auth";
+import { readBearer } from "@/lib/protocol/bearer";
 import { getRepositories } from "@/lib/composition/repositories";
 import { clientAddress, CREDENTIAL_FAILURES, rateLimited } from "@/lib/rate-limit";
 import { ProtocolError } from "@/lib/protocol/errors";
@@ -134,10 +135,9 @@ export async function POST(request: Request) {
 }
 
 async function handlePost(request: Request) {
-  // The caller comes from the Authorization bearer alone. getProtocolContext falls back to the
-  // browser session when it finds no bearer, so any other scheme ("Basic", "Token") beside a
-  // session cookie would otherwise run as the cookie's owner.
-  if (!/^bearer\s+\S/i.test(request.headers.get("authorization") ?? "")) return unauthorized(request);
+  // Reject missing credentials before opening storage. The transport also
+  // enforces the same requirement when it resolves the principal.
+  if (!readBearer(request)) return unauthorized(request);
   let auth: Awaited<ReturnType<typeof getProtocolContext>>;
   try {
     auth = await getProtocolContext(request, "mcp");

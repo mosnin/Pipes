@@ -37,7 +37,7 @@ export function Pages() {
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;
   if (mode === "Impact") return <Impact />;
-  if (mode === "States" || mode === "Interfaces" || mode === "Scenarios") return <States />;
+  if (mode === "States" || mode === "Interfaces" || mode === "Watch" || mode === "Scenarios") return <States />;
   if (mode === "Source") return <Source />;
   if (mode === "Stability") return <StabilityView key={JSON.stringify(a.book)} />;
   if (mode === "Signals") return <SignalView key={JSON.stringify(a.book)} />;

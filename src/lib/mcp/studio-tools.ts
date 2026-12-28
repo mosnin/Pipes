@@ -1,3 +1,4 @@
+import {inspectWatch} from "@/domain/studio/watch/agent";
 import {inspectInterfaces} from "@/domain/studio/interfaces/agent";
 import {propose as copyProtocol} from "@/domain/studio/interfaces/copy";
 import {proposal as interfaceProposal} from "@/domain/studio/interfaces/record";
@@ -296,6 +297,7 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      watch:z.record(z.string(),z.unknown()).optional().describe("{show,plan,expected}. See choose-readings."),
       interfaces:z.record(z.string(),z.unknown()).optional().describe("{show,plan,other,expected}. See compare-interfaces."),
       switching:z.record(z.string(),z.unknown()).optional().describe("{show,plan,scope,expected}. See verify-handoffs."),
       stability:z.record(z.string(),z.unknown()).optional().describe("{show,plan,expected}. See check-stability."),
@@ -307,8 +309,13 @@ export const STUDIO_TOOLS: McpTool[] = [
       balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, timing, balance, sharing, operating, adaptive, joint, recourse, stability, switching, interfaces, ...params }, tc) => {
+    async ({ source, patch, response, timing, balance, sharing, operating, adaptive, joint, recourse, stability, switching, interfaces, watch, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if(watch){
+        if([patch,interfaces,switching,stability,recourse,joint,adaptive,operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
+          invalid("Use watch on the reviewed source without another simulation or patch.");
+        return inspectWatch(a,watch,params.offset,params.limit);
+      }
       if(interfaces){
         if([switching,stability,recourse,joint,adaptive,operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
           invalid("Use interfaces separately from other simulations.");

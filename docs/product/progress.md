@@ -4,6 +4,8 @@
 
 A controller can block every dangerous command and still let operators repeat an unproductive step forever. In **System studio → States → Progress policy**, select a condition that should keep coming back. The result is a proposed policy on the original hierarchical machines, a checked obstruction, or a stated limit. A selected scenario tests the proposal at the model's sampling rate before the editor or agent can apply the shortcut.
 
+When a controller can see only selected readings, [compare sensor policies](sensor-policy.md). Check whether it needs an extra signal or can use its own memory to return to the checkpoint.
+
 For several independently recurring goals, [track a service cycle](cycles.md). This preserves the separate conditions and adds the memory needed to coordinate them.
 
 To keep both gauge checks in the proposed policy, choose [required scenarios](requirements.md). A separate replay tests the result after design.

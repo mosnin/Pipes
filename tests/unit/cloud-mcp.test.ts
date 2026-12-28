@@ -2323,6 +2323,52 @@ it("claims only pinned, affordable jobs through the low-context kit and recovers
 
 
 
+it("plans sensor access from saved versions and stops the MCP replay before an invalid reading",async()=>{
+  const {token}=await setup();
+  const {id:source}=await rpc(token,"save_assembly",{source:"sorter"});
+  const call=(watch:object,page:object={},deny=false)=>rpc(token,"simulate_assembly",{source,watch,...page},deny);
+  expect(await call({show:"targets"})).toMatchObject({source,items:[{id:"clear"}]});
+  expect(await call({show:"sensors"},{limit:2})).toMatchObject({source,total:7,next:2});
+  const basic=await call({});
+  expect(basic).toMatchObject({external_action_authorized:false,result:{status:"impossible"},
+    pricing:{status:"minimum",lower:4,selected:{cost:4}},device:null});
+  const pre={expected:basic.expected};
+  expect(await call({...pre,show:"positions"},{limit:1})).toMatchObject({next:1});
+  expect(await call({...pre,show:"commands",at:1})).toMatchObject({choices:1,items:[{id:"advance"}]});
+  expect(await call({...pre,show:"branches",at:1,command:0})).toMatchObject({items:[{to:2,refutes:true}]});
+  expect(await call({...pre,show:"commands",at:2})).toMatchObject({reason:"conflict",possible:4,choices:0});
+  expect(await call({...pre,show:"path",at:2})).toMatchObject({total:2});
+  expect(await call({...pre,show:"trials"},{limit:2})).toMatchObject({next:2});
+  await call({...pre,show:"policy"},{},true);
+  const plan={...basic.plan,mask:basic.pricing.selected.mask};
+  await call({...pre,plan,show:"commands"},{},true);
+  const r=await call({plan});
+  expect(r).toMatchObject({source,cost:4,result:{status:"ready",memory:9,worst:2,concrete:9,outcomes:12}});
+  const id={plan,expected:r.expected};
+  const table=await call({...id,show:"controller"});
+  expect(table.device).toBe(r.device);
+  expect(table.controller.memory).toHaveLength(9);
+  expect(table.controller.external_action_authorized).toBe(false);
+  const controller=await call({...id,show:"policy"});
+  expect(controller).toMatchObject({device:r.device,command:null,total:4,row:0,view:{fields:["station.column","station.row"]}});
+  const first=controller.items[0].reading;
+  const next=await call({...id,show:"follow",history:[first]});
+  expect(next).toMatchObject({command:"advance",items:[{reading:{event:"advance",values:["empty","empty"]}}]});
+  expect((await call({...id,show:"follow",history:[first,next.items[0].reading]})).command).toMatch(/^route_/);
+  const stop=await call({...id,show:"follow",history:[first,first]});
+  expect(stop).toMatchObject({stopped:1,items:[],external_action_authorized:false});
+  expect(stop).not.toHaveProperty("command");
+  await call({...id,show:"follow",history:[first]},{interfaces:{}},true);
+  await call({...id,show:"policy",at:99},{},true);
+  await call({...id,show:"follow",history:Array(513).fill(first)},{},true);
+  await call({...id,plan:{...plan,mask:128}},{},true);
+  const colleague=await setup();
+  expect((await rpc(colleague.token,"simulate_assembly",{source,watch:{...id,show:"policy"}})).device).toEqual(r.device);
+  const guest=await setup("mock|separate-sensor-team");
+  expect(guest.ctx.workspaceId).not.toBe(colleague.ctx.workspaceId);
+  await rpc(guest.token,"simulate_assembly",{source,watch:{...id,show:"policy"}},true);
+},90_000);
+
 it("compares hidden behavior over MCP, rejects stale copies and rechecks both versions in the correct workspace",async()=>{
   const {token}=await setup();
   const {id:source}=await rpc(token,"save_assembly",{source:"desks"});

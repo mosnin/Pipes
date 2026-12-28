@@ -110,6 +110,14 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["reconcile-a-system"]
   },
   {
+    group: "Evidence", id: "watch", title: "Sensor policy", guide: "sensor-policy",
+    description: "Decide what a controller needs to observe. Compare sensor costs, prove a recurring checkpoint and replay the commands from readings.",
+    boundary: "Every transition is reported. Acknowledgements identify a command. Check prices, missing readings, dispatch and timing separately. No device access.",
+    routes: [["Carrier sorter", "/studio?example=sorter&view=watch"], ["Service carousel", "/studio?example=carousel&view=watch"], ["Current system", "/studio?view=watch"]],
+    sample: "/studio?example=sorter&view=watch", next: ["states", "progress", "interfaces", "scenarios", "studio"],
+    tools: ["simulate_assembly"], skills: ["choose-readings"]
+  },
+  {
     group: "Evidence", id: "interfaces", title: "Interface comparison", guide: "interfaces",
     description: "Compare two nested systems, explain a refused command, scan sibling alternatives and check an event protocol before copying it.",
     boundary: "Finite public histories and private steps. Copying needs peer agreement, matching positions and checks through the root. Timing and physical results stay separate.",
@@ -122,7 +130,7 @@ export const platform: Capability[] = [
     description: "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
     boundary: "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
     routes: [["State machines", "/studio?view=states"], ["Thermal trip", "/studio?example=drive&view=states"], ["Peer review", "/studio?example=research&view=states"]],
-    sample: "/studio?example=drive&view=states", next: ["interfaces", "progress", "cycles", "scenarios", "studio", "experiments", "simulations"],
+    sample: "/studio?example=drive&view=states", next: ["watch", "interfaces", "progress", "cycles", "scenarios", "studio", "experiments", "simulations"],
     tools: ["check_states", "inspect_assembly", "save_assembly"], skills: ["check-system-states"]
   },
   {

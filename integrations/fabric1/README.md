@@ -34,6 +34,22 @@ These two reports describe coverage. Successful exit means a report was produced
 
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
 
+### Replay a controller offline
+
+[Choose readings](https://docs.admetos.si/pipes/sensor-policy) tests which observations let a dispatcher return to a checkpoint. With the `choose-readings` skill, one `systems:read` grant for `simulate_assembly` is enough. Try `{"source":"sorter","watch":{}}`. Apply the recommended mask to the given plan and ask for another summary. Check the selected device ID, complete sensor contract and source version with the system owner first.
+
+For a local replay, open the reviewed system and choose **States → Sensor policy**. Select the approved plan. **Export controller** writes its table. In **Replay**, enter events and choose **Export numbered log**. Rename the files as below. Get the trusted `fwd_` reference from the separate review record. Never derive the expected value from the same file you intend to check.
+
+```sh
+node watch.mjs controller.json "$REVIEWED_DEVICE" < readings.jsonl
+```
+
+Each line is one complete UTF-8 JSON record, for example `{"step":1,"event":"#tick","values":["first","first"]}`. Start at step one. Emit each selected field in the order listed in the controller view. Use `#tick` for a reported outside event whose name is hidden. A command acknowledgement carries its exact ID. Use the received readings without guessing missing values. In a trusted host program import `openController` and pass each numbered report to `observe`. Use `status()` for the compact decision. A rejection closes that replay.
+
+The command prints one JSON summary. It returns 0 for an accepted prefix, 1 at the first gap, repeat or rejected report and 2 for a file or format problem. An accepted prefix cannot prove a trailing report was received. Reconcile with a trusted sequence counter and a separate clock. The file must be at most 32 MiB and an individual report at most 64 KiB. Keep logs within the account boundary.
+
+This runner is a local checker. It uses no credentials, sends no network requests, calls no models and issues no commands. The device ID checks the table content. It proves neither who approved the table nor whether the physical sensor contract is valid.
+
 ### Check a replacement before changing a system
 
 [Compare two installed protocols](https://docs.admetos.si/pipes/interfaces) with a grant for `simulate_assembly` only. The procedure is in `skills/compare-interfaces/SKILL.md`. Start with a single public question.

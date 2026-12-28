@@ -23,6 +23,10 @@ In **System studio → States → Interfaces**, keep **Standard desk** on the le
 
 The five designs and their nominal capacities are synthetic. The comparisons do not estimate throughput. Run [timed scenarios](scenarios.md), continuous [stability checks](stability.md), failure analysis and evaluations on the proposed version separately.
 
+## When a dispatcher can only see some signals
+
+[Choose readings](sensor-policy.md) to synthesize a controller under a clocked report contract. That setting reports every transition. A private step in this comparison can occur without a public tick. Reconcile the two observation contracts first.
+
 ## Decide who controls each event
 
 Extract the selected occurrence and compile the synchronizations inside it. Address a nested installation by its full path. Two installations of the same definition can have different surroundings. All external actions count as inputs, including those below the boundary. Other exported actions count as replies. Non-exported actions are private unless **All events** is selected. Matching public event IDs must agree on ownership.

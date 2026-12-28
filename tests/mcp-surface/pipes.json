@@ -272,6 +272,11 @@
     },
     {
       "arguments": [],
+      "description": "Find the least costly readings for recurring service. Explain hidden choices and replay a controller using only its permitted observations.",
+      "name": "choose-readings"
+    },
+    {
+      "arguments": [],
       "description": "Turn a measurement policy into a team project. Retrieve independent trial evidence, report once and return the reviewed finding.",
       "name": "collect-measurements"
     },
@@ -3402,6 +3407,14 @@
           "timing": {
             "additionalProperties": {},
             "description": "{view,contract?,row?,through?,expected?}. See check-timing.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "watch": {
+            "additionalProperties": {},
+            "description": "{show,plan,expected}. See choose-readings.",
             "propertyNames": {
               "type": "string"
             },

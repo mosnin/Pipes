@@ -27,7 +27,7 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "watch.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
   expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools, assignments:expect.any(Object), descriptors:expect.any(Array) });
