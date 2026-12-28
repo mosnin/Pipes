@@ -363,8 +363,16 @@ export const platform: Capability[] = [
     description: "Start from a goal, pinned components, a version or a report. Plan the calls, pause at a checkpoint and retest one qualified change.",
     boundary: "Up to five tool calls per invocation. A checkpoint carries no authority. Simulation and draft checks leave publication and live work separate.",
     routes: [["New study", "/evaluations?view=agent"], ["Study a report", "/evaluations?report={report}&view=agent"]],
-    sample: "/evaluations?example=recovery&view=agent", next: ["operating-range", "simulations", "composition", "grants", "outcomes"],
+    sample: "/evaluations?example=recovery&view=agent", next: ["study-batches", "operating-range", "composition", "grants", "outcomes"],
     tools: ["design_system", "draft_system", "evaluate_system", "get_evaluation", "refine_system"], skills: ["run-a-study"]
+  },
+  {
+    group: "Evidence", id: "study-batches", title: "Study batches", guide: "study-batches",
+    description: "Test a nested system with its pinned definitions. Budget parallel work, compare target margins and continue unstarted studies.",
+    boundary: "Up to 32 studies share a fixed error allowance. Each component runs separately. Installed adaptations are tested inside the assembly.",
+    routes: [["Plan a batch", "/evaluations?view=batch"], ["Check an assembly", "/evaluations?report={report}&view=batch"]],
+    sample: "/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10", next: ["agent-studies", "operating-range", "composition", "grants", "upgrades"],
+    tools: ["get_evaluation", "evaluate_system", "design_system", "draft_system", "refine_system"], skills: ["run-study-batch"]
   },
   {
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",

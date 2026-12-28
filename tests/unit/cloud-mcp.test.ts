@@ -2043,6 +2043,26 @@ it("rechecks a nested scheduling claim at the tool boundary and keeps publicatio
   expect(interrupted.resume).toEqual(planned.resume);
   const analyst=await services.protocol.createToken(ctx,{name:"Retest",capabilities:[...caps],mcpTools:["refine_system","get_evaluation"]});
   const retest=gateway(analyst.secret);
+  const cohort={format:"fabric1.study-batch.v1",items:[{id:"Service",source:recipe.source}],
+    mix:recipe.mix,comparisons:4,shift:10};
+  const assigned=await query({show:"batch",shift:10});
+  expect(assigned).toMatchObject({format:"fabric1.study-batch.v1",mix:[70,20,10],shift:10,
+    comparisons:2*new Set([source.id,...source.hierarchy!.frames.map(f=>f.version)]).size});
+  expect(assigned.items[0]).toEqual({id:"System",source:{report,version:source.id}});
+  expect(await only.assembly({report,shift:10})).toEqual(assigned);
+  await expect(only.assembly({report,shift:10,draft:true})).rejects.toThrow();
+  expect(assigned.items.every((t:{source:{report:string}})=>t.source.report)).toBe(true);
+  await rpc(read,"get_evaluation",{report,stress:{show:"batch",path:1}},true);
+  const single=await only.batch(cohort,{budget:1});
+  expect(single,JSON.stringify(single)).toMatchObject({status:"complete",calls:1,counts:{held:1},comparisons:4,
+    rows:[{id:"Service",status:"held",result:{reason:"uncertain",comparisons:4}}]});
+  expect(await only.batch(cohort,{budget:3,draft:true})).toMatchObject({status:"stopped",reason:"check_workspace_and_grant",calls:0});
+  const family=await retest.batch({...cohort,shift:0},{budget:3,draft:true});
+  expect(family,JSON.stringify(family)).toMatchObject({status:"complete",calls:3,counts:{confirmed:1},comparisons:4});
+  const checked=await versions.version(ctx,family.rows[0].result.confirmation.version);
+  expect(checked).toMatchObject({state:"draft",parent:source.id,stress:{comparisons:4,shift:0,
+    expected:family.rows[0].result.initial.expected}});
+  expect(checked.id).not.toBe(draft.version);
   const refused=await only.study(planned.resume,{draft:true});
   expect(refused).toMatchObject({status:"stopped",reason:"check_workspace_and_grant",steps:[],missing:["refine_system"]});
   const run=await retest.study(planned.resume,{draft:true});

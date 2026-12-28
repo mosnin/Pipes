@@ -2,6 +2,8 @@
 
 **Release candidate · 27 December 2026**
 
+For more than one system, [plan a study batch](batches.md). Preserve `comparisons` on any individual continuation or subsequent evidence check.
+
 Start with a brief, saved components, a system version or an existing report. Finish with evidence that another person or agent can check. No project starts. Publication stays with an authorized person.
 
 ```mermaid

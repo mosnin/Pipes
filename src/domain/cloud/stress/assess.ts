@@ -2,7 +2,7 @@ import {canonicalJson,sha256Hex} from "@/domain/runs/version";
 import {adverse,mean,tolerance,checkMix,region,type Triple} from "./geometry";
 import type {Workload} from "./trials";
 
-export type Limits = {mix:Triple;shift:number};
+export type Limits = {mix:Triple;shift:number;comparisons?:number};
 export type Claim = Limits & {expected:string};
 export const defaultLimits = ():Limits=>({mix:[70,20,10],shift:15});
 export function assess(study:Workload,{mix,shift}:Limits) {
@@ -58,12 +58,14 @@ export function compact(result:Assessment){
 /** Bind the full paired record, source version and approved operating range.
  * Recompute all cells on the server before accepting a challenge. */
 export async function evidence(study:Workload,limits:Limits) {
+  if(limits.comparisons!==undefined&&limits.comparisons!==study.comparisons)
+    throw new Error("Use the original number of comparisons.");
   const result=assess(study,limits);
   const {mix,shift}=limits;
   const summary=compact(result);
   const expected=await sha256Hex(canonicalJson({study,mix,shift,summary}));
   return {engine:study.engine,source:study.source,report:study.report,mix,shift,expected,
-    seed:study.seed,trials:study.trials,cells:study.cells,...summary};
+    seed:study.seed,trials:study.trials,cells:study.cells,...(study.comparisons?{comparisons:study.comparisons}:{}),...summary};
 }
 export type StressEvidence=Awaited<ReturnType<typeof evidence>>&{
   retest?:Pick<import("../evaluation").Evaluation,"seed"|"trials"|"objective">
@@ -71,14 +73,14 @@ export type StressEvidence=Awaited<ReturnType<typeof evidence>>&{
 export function decisionReceipt(proof:StressEvidence,
   version:Pick<import("../records").Version,"state"|"parent"|"stress">,
   report:import("../records").Report) {
-  const {mix,shift,expected,report:id,verdict}=proof;
+  const {mix,shift,expected,report:id,verdict,comparisons}=proof;
   const {trials,seed,objective}=report.report;
   const origin=version.stress;
   const from=origin&&version.parent===origin.source?
     {version:version.parent,report:origin.report,expected:origin.expected}:undefined;
   return {...proof,versionState:version.state,schedule:{trials,seed,objective},...(from?{from}:{}),
     reason:describeDecision(verdict),perCell:proof.trials,
-    ...(verdict==="review"?{proposal:{report:id,stress:{mix,shift,expected}}}:{})};
+    ...(verdict==="review"?{proposal:{report:id,stress:{mix,shift,expected,...(comparisons?{comparisons}:{})}}}:{})};
 }
 export const describeDecision = (verdict:Assessment["verdict"])=>{
   switch(verdict){

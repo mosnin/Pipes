@@ -18,7 +18,9 @@ const {simultaneousLower}=load("@/domain/cloud/stress/binomial");
 const rows=[];
 for (const n of [1,2,8,16,24,32,36,48,63,72,96,100,128,192,224,255,256,300,384,512]) {
   for (const cells of [1,3,6,9,12,15,24,30,48,66,96,192]) {
-    for (let k=0;k<=n;k++) rows.push([n,k,cells,simultaneousLower(n,k,cells)]);
+    for (const family of [1,2,3,4,7,8,16,32,48,64]) {
+      for (let k=0;k<=n;k++) rows.push([n,k,cells*family,simultaneousLower(n,k,cells,family)]);
+    }
   }
 }
 process.stdout.write(JSON.stringify(rows));

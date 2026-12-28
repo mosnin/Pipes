@@ -23,7 +23,7 @@ export function checkRetest(version:Version,entry:Report,proof:StressEvidence){
   if(!assignedReport(version,entry)||proof.source!==version.id||proof.report!==entry.id||
     proof.expected===range.expected||range.paths!==proof.paths||range.trials!==proof.trials||
     version.plan.policy.target!==range.target||proof.target!==range.target||
-    range.shift!==proof.shift||range.mix.some((v,i)=>v!==proof.mix[i]))
+    range.comparisons!==proof.comparisons||range.shift!==proof.shift||range.mix.some((v,i)=>v!==proof.mix[i]))
     return "Review the assigned confirmation for this draft and operating range.";
   if(entry.report.verdict!=="review"||entry.report.regressions||proof.verdict!=="unchanged"||
     proof.current.supported!==range.paths||proof.current.least<range.target||proof.losses)

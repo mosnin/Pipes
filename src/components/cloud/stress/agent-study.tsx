@@ -11,7 +11,7 @@ import {planStudy,runStudy,type StudyResult,type StudyRequest,type StudyMethod,t
 import {useCloud} from "../data";
 import {Action,CloudTitle,Jump,Modes,Notice,Section,canEdit,percent,short} from "../ui";
 import {studyBridge} from "./study-bridge";
-import {fromLink,useStudyForm} from "./study-form";
+import {fromLink,useStudyForm,comparisonQuery} from "./study-form";
 import type {Limits} from "@/domain/cloud/stress/assess";
 import "./agent-study.css";
 
@@ -23,7 +23,7 @@ const title:Record<Outcome,string>={
   invalid:"Check the assignment",stopped:"Study stopped",paused:"Checkpoint ready",
   held:"Hold for review",proposal:"Proposal ready",current:"Current schedule supported",confirmed:"New draft checked"
 };
-const advice:Record<string,string>={
+export const advice:Record<string,string>={
   different_evidence:"The report, version or range changed. Open the source report and repeat its checks.",
   inconsistent_boundary:"The path counts, lower bounds or service mix disagree. Inspect the source report before resuming.",
   different_evaluation:"The trials, objective or random seed do not match the assignment. Keep the source and inspect the report.",
@@ -47,15 +47,15 @@ const advice:Record<string,string>={
   check_parts:"Choose one to sixteen parts with distinct IDs and exact published versions.",
   check_links:"Check the part names and port references in the assignment."
 };
-function Download({data,file,label}:{data:unknown;file:string;label:string}){
-  return <a className="cloud-action" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,2))}
+export function Download({data,file,label,compact}:{data:unknown;file:string;label:string;compact?:boolean}){
+  return <a className="cloud-action" href={"data:application/json;charset=utf-8,"+encodeURIComponent(JSON.stringify(data,null,compact?undefined:2))}
     download={"fabric1-"+file+".json"}>{label}</a>;
 }
 function evidenceLink(item:Finding,range:Limits){
-  return "/evaluations?report="+item.report+"&view=stress&mix="+range.mix.join(",")+"&shift="+range.shift+"&expected="+item.expected;
+  return "/evaluations?report="+item.report+"&view=stress&mix="+range.mix.join(",")+"&shift="+range.shift+comparisonQuery(range.comparisons)+"&expected="+item.expected;
 }
 
-function Evidence({name,record,range}:{name:string;record:Finding;range:Limits}){
+export function Evidence({name,record,range}:{name:string;record:Finding;range:Limits}){
   return <div className="handoff-evidence">
     <div className="handoff-line"><strong>{name} · {short(record.version)}</strong>
       <small>{record.paths} {record.paths===1?"path":"paths"} · {record.trials} trials per condition</small></div>
@@ -117,7 +117,7 @@ function Assignment({data,report,range}:Props&{range:Limits}){
   const issue=plan.error&&(advice[plan.error]??(form.mode==="design"?"Enter a name and goal.":
     form.mode==="version"?"Select a system version.":form.mode==="report"?"Select a report.":
       form.empty?"Paste a request from another agent or import its JSON file.":"The JSON does not match the study format. Check the source, permissions and scope."));
-  const limits=accepted?{mix:accepted.mix,shift:accepted.shift}:range;
+  const limits=accepted?{mix:accepted.mix,shift:accepted.shift,comparisons:accepted.comparisons}:range;
 
   function resume(input:StudyRequest,permission:boolean){
     // The form, download and log must all describe the same assignment
@@ -171,6 +171,7 @@ function Assignment({data,report,range}:Props&{range:Limits}){
   });
   return <>
     <CloudTitle title="Agent study" subline={data.workspace.name+" / Scheduling simulation / "+(guest?"Sample workspace":"Signed workspace")}>
+      <Jump href={"/evaluations?view=batch"+(report?"&report="+report.id:"")+"&mix="+range.mix.join(",")+"&shift="+range.shift+comparisonQuery(range.comparisons)}>Study batch</Jump>
       <Jump href="/evaluations">All reports</Jump>
       {guest&&exampleStress&&!report&&<Jump href="/evaluations?example=recovery&view=agent">Try service recovery</Jump>}
       {report&&<Jump href={"/evaluations?report="+report.id}>Source report</Jump>}
@@ -181,7 +182,8 @@ function Assignment({data,report,range}:Props&{range:Limits}){
         <Section title={<span role="status">{summary}</span>} actions={result?<Action onClick={editAgain}>Edit assignment</Action>:
           accepted?<small>Up to {plan.maximum} MCP {plan.maximum===1?"call":"calls"}</small>:null}>
           {accepted&&<div className="handoff-line handoff-range"><span>Normal {limits.mix[0]}% · Slow {limits.mix[1]}% · Outage {limits.mix[2]}%</span>
-            <span>{limits.shift} pp shift</span></div>}
+            <span>{limits.shift} pp shift</span>
+            {!!limits.comparisons&&<span>{limits.comparisons} planned comparisons share the error allowance</span>}</div>}
           {!!rows.length&&<ol className="handoff-steps" aria-label="Study steps">{rows}</ol>}
           <div className="handoff-content">
             {!result&&!running&&<>

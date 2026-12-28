@@ -3,7 +3,7 @@
 import {useEffect,useMemo,useState} from "react";
 import {Input} from "@/components/ui/input";
 import {Select} from "@/components/ui/select";
-import {linkToStudy} from "./study-form";
+import {linkToStudy,comparisonCount,comparisonQuery} from "./study-form";
 import {ReplayCase} from "./replay-case";
 import {pathsOf} from "@/domain/cloud/paths";
 import {assess,defaultLimits,describeDecision,evidence,type Limits,type StressEvidence} from "@/domain/cloud/stress/assess";
@@ -35,7 +35,7 @@ function initial(params:URLSearchParams):Limits {
 
 export function ChallengeSource({value:v}:{value?:StressEvidence}){
   if(!v)return null;
-  const url=reportLink(v.report)+"&view=stress&mix="+v.mix.join(",")+"&shift="+v.shift+"&expected="+v.expected;
+  const url=reportLink(v.report)+"&view=stress&mix="+v.mix.join(",")+"&shift="+v.shift+comparisonQuery(v.comparisons)+"&expected="+v.expected;
   return <div className="mix-proof">
     <div><strong>Parent proposal checked</strong><small>Source mix {mixText(v.mix)} · {v.shift} pp shift · {percent(v.proposed.least)} lower bound · {v.paths} {v.paths===1?"path":"paths"}</small></div>
     <Jump href={url}>Recheck source study</Jump>
@@ -43,9 +43,12 @@ export function ChallengeSource({value:v}:{value?:StressEvidence}){
 }
 
 export function StressStudy({source,entry,edit}:Props){
+  const {params}=useCloud();
+  const comparisons=comparisonCount(params)??source.stress?.comparisons;
   const [data,set]=useState<{study?:Workload;error?:string}>();
   const [count,retry]=useState(0);
   useEffect(()=>{
+    if(Number.isNaN(comparisons))return;
     let active=true;
     let worker:Worker|undefined;
     const done=(data:{study?:Workload;error?:string})=>{
@@ -56,12 +59,13 @@ export function StressStudy({source,entry,edit}:Props){
       worker=new Worker(new URL("./stress-worker.ts",import.meta.url),{type:"module"});
       worker.onmessage=({data})=>done(data);
       worker.onerror=()=>done({error:"The simulation worker could not run in this browser."});
-      worker.postMessage({source:{id:source.id,plan:source.plan},report:entry});
+      worker.postMessage({source:{id:source.id,plan:source.plan},report:entry,comparisons});
     }catch{
       queueMicrotask(()=>done({error:"This browser could not open the study worker."}));
     }
     return ()=>{active=false;worker?.terminate();};
-  },[source.id,source.plan,entry,count]);
+  },[source.id,source.plan,entry,count,comparisons]);
+  if(Number.isNaN(comparisons))return <Notice>Use a comparison count between 2 and 64.</Notice>;
   if(!data?.study)return <>
     <CloudTitle title={source.plan.name} subline="Operating range">
       <Jump href={reportLink(entry.id)}>Scheduling report</Jump>
@@ -75,7 +79,7 @@ export function StressStudy({source,entry,edit}:Props){
 type Side="current"|"proposed";
 function Panel({source,entry,edit,study}:Props&{study:Workload}){
   const {params,go}=useCloud(),{submit,busy,error,clear}=useAction();
-  const [limits,set]=useState(()=>initial(params));
+  const [limits,set]=useState<Limits>(()=>({...initial(params),comparisons:study.comparisons}));
   const {mix,shift}=limits;
   const [side,select]=useState<Side>("proposed");
   const [pick,focus]=useState<number>();
@@ -90,7 +94,7 @@ function Panel({source,entry,edit,study}:Props&{study:Workload}){
   const labels=routes.map(({decisions},i)=>({value:String(i+1),label:"Path "+(i+1)+(decisions.length?" · "+decisions.map(d=>d.route).join(" / "):"")}));
   const target=study.target;
   const update=(next:Limits)=>{
-    set(next);clear();focus(undefined);note("");
+    set({...next,comparisons:study.comparisons});clear();focus(undefined);note("");
   };
   function adjust(i:number,v:number){
     const next:Triple=[...mix];
@@ -114,7 +118,7 @@ function Panel({source,entry,edit,study}:Props&{study:Workload}){
     try{
       const proof=await evidence(study,limits);
       if(method==="candidate"){
-        const next=await submit("refine",{report:entry.id,stress:{mix,shift,expected:proof.expected}});
+        const next=await submit("refine",{report:entry.id,stress:{mix,shift,expected:proof.expected,...(study.comparisons?{comparisons:study.comparisons}:{})}});
         if(next)go(reportLink(next.evaluation.id));
       }else{
         const file={format:"fabric1.operating-range.v1",kind:"simulation",proof,study,
@@ -139,8 +143,12 @@ function Panel({source,entry,edit,study}:Props&{study:Workload}){
       <Jump href={reportLink(entry.id)}>Scheduling report</Jump>
       <Jump href={"/systems?version="+source.id}>Open version</Jump>
       <Jump href={linkToStudy(entry.id,limits)}>Agent study</Jump>
+      <Jump href={linkToStudy(entry.id,limits).replace("view=agent","view=batch")}>Study batch</Jump>
       <Action disabled={working} onClick={()=>finish("file")}>Export study</Action>
     </CloudTitle>
+    {study.comparisons&&<div className="mix-proof"><strong>Batch evidence</strong>
+      <span>5% error allowance shared across {study.comparisons} comparisons. This report divides its share among {study.cells} conditions.</span>
+    </div>}
     {expected&&<div className="mix-proof" role="status">
       <span>{!fingerprint?"Rechecking the saved range…":mismatch?"The saved study did not match. Review the original evaluation.":exploring?"Exploring a different range. The source study is unchanged.":"Saved study reproduced"}</span>
       <Action onClick={()=>update(initial(params))}>Restore saved range</Action>

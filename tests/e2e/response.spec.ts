@@ -28,7 +28,9 @@ for (const width of [1440,390]) test("tracks a signed shock across nested sites 
   test.setTimeout(119000);
   const {ui,by,shot,facts}=await open(page,width);
   const cursor=ui.getByLabel("Response time");
-  await expect(facts).toContainText("6.784×");
+  // The view can paint before its simulation worker has supplied the
+  // numerical assertions. Keep the same values on slow and busy machines.
+  await expect(facts).toContainText("6.784×",{timeout:30000});
   await expect(facts).toContainText("4.775 day");
   await expect(facts).toContainText("12.975 day");
   await expect(ui.locator(".rp-callout")).toContainText("2 runs missed");
@@ -75,10 +77,10 @@ for (const width of [1440,390]) test("tracks a signed shock across nested sites 
   await upload({...replay,spec:{...replay.spec,at:3}});
   await expect(ui.getByRole("alert")).toContainText("settings changed");
   await upload({...replay,expected:"b".repeat(64)});
-  await expect(ui.getByRole("alert")).toContainText("result differs");
+  await expect(ui.getByRole("alert")).toContainText("result differs",{timeout:30000});
   await by("Files").click();
   await upload(replay);
-  await expect(ui.locator(".rp-confirm")).toContainText("Replay matched");
+  await expect(ui.locator(".rp-confirm")).toContainText("Replay matched",{timeout:30000});
   await shot("replay");
 });
 

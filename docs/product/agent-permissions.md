@@ -44,11 +44,11 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 30,477 | 7,361 | 7,205 |
+| System designer, all | 32 | 32 | 30,523 | 7,376 | 7,224 |
 | System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
-| Stress test reader, all | 1 | 1 | 653 | 161 | 155 |
-| Stress test designer, all | 3 | 3 | 2,004 | 496 | 482 |
-| Evaluations only, all | 2 | 2 | 1,253 | 305 | 297 |
+| Stress test reader, all | 1 | 1 | 660 | 166 | 162 |
+| Stress test designer, all | 3 | 3 | 2,050 | 511 | 501 |
+| Evaluations only, all | 2 | 2 | 1,260 | 310 | 304 |
 
 A [stress test](operating-range.md) reader uses only `get_evaluation` on an existing report. An evaluator adds `evaluate_system`. A designer may also use `refine_system` to submit a checked proposal. The two added methods require design access.
 

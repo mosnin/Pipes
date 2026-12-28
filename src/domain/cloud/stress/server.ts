@@ -22,7 +22,7 @@ export async function inspectStress(source:Version,report:Report,raw:unknown) {
   const q=parse(query,raw);
   if(q.path!==undefined&&q.show!=="summary")invalid("Choose one path or a full table.");
   if(q.incident&&!q.path||q.offset!==undefined&&!q.incident)invalid("For a failure use path and incident. Offset pages its trace.");
-  const study=await challenge(source,report);
+  const study=await challenge(source,report,q.comparisons);
   const proof=await evidence(study,q);
   const {expected}=proof;
   const policy=assess(study,q);
@@ -53,7 +53,7 @@ export async function inspectStress(source:Version,report:Report,raw:unknown) {
 
 export async function verifyStress(source:Version,report:Report,raw:unknown){
   const q=parse(claimSchema,raw);
-  const study=await challenge(source,report);
+  const study=await challenge(source,report,q.comparisons);
   const proof=await evidence(study,q);
   if(proof.expected!==q.expected)invalid("The study, policy or operating range changed. Check the stress test again.");
   if(proof.verdict!=="review")invalid(describeDecision(proof.verdict));
@@ -65,8 +65,8 @@ export async function verifyStress(source:Version,report:Report,raw:unknown){
 export async function verifyRetest(version:Version,entry:Report){
   if(!version.stress?.retest)return;
   if(!assignedReport(version,entry))throw new RunError("release_gate","Use the assigned retest for this draft.");
-  const {mix,shift}=version.stress;
-  const proof=await evidence(await challenge(version,entry),{mix,shift});
+  const {mix,shift,comparisons}=version.stress;
+  const proof=await evidence(await challenge(version,entry,comparisons),{mix,shift,comparisons});
   const issue=checkRetest(version,entry,proof);
   if(issue)throw new RunError("release_gate",issue);
 }

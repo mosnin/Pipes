@@ -16,16 +16,44 @@ import type {StudyRequest} from "../../../../integrations/fabric1/study.mjs";
 
 export type Start="report"|"version"|"design"|"json";
 const defaultSeed=73231;
-export function linkToStudy(id:string,{mix,shift}:Range){
-  return "/evaluations?report="+encodeURIComponent(id)+"&view=agent&mix="+mix.join(",")+"&shift="+shift;
+export const comparisonQuery=(count?:number)=>count?"&comparisons="+count:"";
+export function comparisonCount(params:URLSearchParams){
+  if(!params.has("comparisons"))return undefined;
+  const n=params.get("comparisons")??"";
+  return /^\d{1,2}$/.test(n)&&Number(n)>=2&&Number(n)<=64?Number(n):NaN;
+}
+export function linkToStudy(id:string,{mix,shift,comparisons}:Range){
+  return "/evaluations?report="+encodeURIComponent(id)+"&view=agent&mix="+mix.join(",")+"&shift="+shift+comparisonQuery(comparisons);
 }
 export function fromLink(params:URLSearchParams):Range|undefined{
-  if(!params.has("mix")&&!params.has("shift"))return defaultLimits();
+  const comparisons=comparisonCount(params);
+  if(Number.isNaN(comparisons))return;
+  if(!params.has("mix")&&!params.has("shift"))return {...defaultLimits(),comparisons};
   const mix=params.get("mix")?.split(",").map(s=>/^\d{1,3}$/.test(s)?Number(s):NaN) as Triple;
   const shift=params.get("shift");
   if(!shift||!/^\d{1,3}$/.test(shift))return;
-  try{checkMix(mix,Number(shift));return {mix,shift:Number(shift)};}
+  try{checkMix(mix,Number(shift));return {mix,shift:Number(shift),comparisons};}
   catch{return;}
+}
+export function StudyLimits({limits,adjust,range}:{limits:Range;adjust:(value:Range)=>void;range:Range}){
+  function update(i:1|2,value:number){
+    const mix:Triple=[...limits.mix];
+    mix[i]=Math.max(0,Math.min(100,Math.round(value)));
+    const j=i===1?2:1;
+    mix[j]=Math.min(100-mix[i],mix[j]);
+    mix[0]=100-mix[1]-mix[2];
+    adjust({...limits,mix});
+  }
+  return <Section title="Operating range" actions={<Action onClick={()=>adjust({...defaultLimits(),comparisons:range.comparisons})}>Reset range</Action>}>
+      <div className="cloud-form cloud-pad">
+        <div className="mix-inputs">
+          <label>Slow (%)<Input type="number" min={0} max={100} density="compact" value={limits.mix[1]} onChange={e=>update(1,Number(e.target.value))}/></label>
+          <label>Outage (%)<Input type="number" min={0} max={100} density="compact" value={limits.mix[2]} onChange={e=>update(2,Number(e.target.value))}/></label>
+          <label>Shift (pp)<Input type="number" min={0} max={100} density="compact" value={limits.shift} onChange={e=>adjust({...limits,shift:Number(e.target.value)})}/></label>
+        </div>
+        <small>Normal service accounts for {limits.mix[0]}%. The shift is the maximum share that may move between conditions, in percentage points.</small>
+      </div>
+    </Section>;
 }
 export function useStudyForm(data:Overview,report:Report|undefined,range:Range,edit:boolean){
   const [mode,select]=useState<Start>(report||!edit?"report":"version");
@@ -59,14 +87,6 @@ export function useStudyForm(data:Overview,report:Report|undefined,range:Range,e
     ...(mode==="report"?{source:{report:id,version:entry?.version}}:
       {source:mode==="version"?{version}:{design},options})
   };
-  function update(i:1|2,value:number){
-    const mix:Triple=[...limits.mix];
-    mix[i]=Math.max(0,Math.min(100,Math.round(value)));
-    const j=i===1?2:1;
-    mix[j]=Math.min(100-mix[i],mix[j]);
-    mix[0]=100-mix[1]-mix[2];
-    adjust({...limits,mix});
-  }
   async function read(file:File){
     busy(true);note("");text("");
     try{
@@ -144,16 +164,7 @@ export function useStudyForm(data:Overview,report:Report|undefined,range:Range,e
         <small>Use 48–384 trials and the seed agreed before the study. The stress test uses separate cases.</small>
       </div>
     </Section>}
-    {mode!=="json"&&<Section title="Operating range" actions={<Action onClick={()=>adjust(defaultLimits())}>Reset range</Action>}>
-      <div className="cloud-form cloud-pad">
-        <div className="mix-inputs">
-          <label>Slow (%)<Input type="number" min={0} max={100} density="compact" value={limits.mix[1]} onChange={e=>update(1,Number(e.target.value))}/></label>
-          <label>Outage (%)<Input type="number" min={0} max={100} density="compact" value={limits.mix[2]} onChange={e=>update(2,Number(e.target.value))}/></label>
-          <label>Shift (pp)<Input type="number" min={0} max={100} density="compact" value={limits.shift} onChange={e=>adjust({...limits,shift:Number(e.target.value)})}/></label>
-        </div>
-        <small>Normal service accounts for {limits.mix[0]}%. The shift is the maximum share that may move between conditions, in percentage points.</small>
-      </div>
-    </Section>}
+    {mode!=="json"&&<StudyLimits limits={limits} adjust={adjust} range={range}/>}
   </div>;
   return {input,mode,fields,load,loading,empty:mode==="json"&&!raw,limits};
 }

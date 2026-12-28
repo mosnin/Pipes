@@ -116,20 +116,15 @@ export function client(catalog, env = process.env, send = fetch) {
   // Resolve the requested write route before touching the workspace. Only
   // inspect schemas for this assignment. Nothing in a discovered description
   // becomes a command. Authorization is still checked on every real call.
-  async function study(recipe, {draft=false,one=false,signal,onCheckpoint}={}) {
-    const {planStudy,runStudy,toolOutput}=await import("./study.mjs");
-    const request=structuredClone(recipe);
-    const plan=planStudy(request,draft);
-    const scope=one?plan.calls.slice(0,1):plan.calls;
+  async function ready(scope,signal,comparisons) {
     if (scope.some(name=>name!=="get_evaluation") && !signal?.aborted) {
-      const stopped={format:"fabric1.study-result.v1",status:"stopped",steps:[]};
       const required=[...new Set(scope)];
       const missing=required.filter(name=>!permitted(name));
-      if (missing.length) return {...stopped,reason:"outside_profile",missing};
+      if (missing.length) return {reason:"outside_profile",missing};
       try {
         const available=new Map((await tools()).map(t=>[t.name,t.inputSchema?.properties]));
         const absent=required.filter(name=>!available.has(name));
-        if (absent.length) return {...stopped,reason:"check_workspace_and_grant",missing:absent};
+        if (absent.length) return {reason:"check_workspace_and_grant",missing:absent};
         const fields={
           draft_system:["name","goal","wiring"],
           design_system:["name","goal","trials","seed","objective"],
@@ -137,17 +132,59 @@ export function client(catalog, env = process.env, send = fetch) {
           get_evaluation:["report","stress"],refine_system:["report","stress"]
         };
         const unsupported=required.filter(name=>fields[name].some(k=>!Object.hasOwn(available.get(name)??{},k)));
-        if (unsupported.length) return {...stopped,reason:"update_service",missing:unsupported};
+        if(comparisons)for(const name of ["get_evaluation","refine_system"]){
+          if(required.includes(name)&&!available.get(name)?.stress?.properties?.comparisons&&!unsupported.includes(name))
+            unsupported.push(name);
+        }
+        if (unsupported.length) return {reason:"update_service",missing:unsupported};
       } catch (error) {
         const reason=error instanceof Fault?error.message:"interrupted";
         const wait=error instanceof Fault?error.retryAfterSeconds:undefined;
-        return {...stopped,reason,...(wait?{retryAfterSeconds:wait}:{})};
+        return {reason,...(wait?{retryAfterSeconds:wait}:{})};
       }
     }
+  }
+  async function study(recipe, {draft=false,one=false,signal,onCheckpoint}={}) {
+    const {planStudy,runStudy,toolOutput}=await import("./study.mjs");
+    const request=structuredClone(recipe);
+    const plan=planStudy(request,draft);
+    const scope=one?plan.calls.slice(0,1):plan.calls;
+    const error=await ready(scope,signal,request?.comparisons);
+    if(error)return {format:"fabric1.study-result.v1",status:"stopped",steps:[],...error};
     return runStudy(request,async (name,args)=>toolOutput(await call(name,args)),
       {draft,stopAfter:one?1:undefined,signal,onCheckpoint});
   }
-  return { tools, call, doctor, profile, study };
+  async function batch(recipe,{budget,parallel=2,draft=false,signal,onEvent}={}){
+    const {planBatch,runBatch,validBounds}=await import("./batch.mjs");
+    const {toolOutput}=await import("./study.mjs");
+    const request=structuredClone(recipe);
+    const plan=planBatch(request,draft);
+    if(!plan.error&&validBounds(budget,parallel)&&plan.items.some(row=>row.maximum<=budget)){
+      const error=await ready(plan.methods,signal,true);
+      if(error)return {format:"fabric1.study-batch-result.v1",status:"stopped",calls:0,rows:[],...error};
+    }
+    return runBatch(request,async (name,args)=>toolOutput(await call(name,args)),
+      {budget,parallel,draft,signal,onEvent});
+  }
+  // Derive one review-only assignment. A legacy service may return a
+  // normal report, but a data response must never add a planned write.
+  async function assembly(request) {
+    const {planBatch}=await import("./batch.mjs");
+    const {toolOutput}=await import("./study.mjs");
+    check(object(request)&&Object.keys(request).every(k=>["report","mix","shift"].includes(k))&&
+      typeof request.report==="string"&&/^ev_[0-9a-f]{32}$/.test(request.report),"check_assignment");
+    const {report,mix=[70,20,10],shift=15}=structuredClone(request);
+    check(Array.isArray(mix)&&mix.length===3&&mix.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=100)&&
+      mix[0]+mix[1]+mix[2]===100&&Number.isSafeInteger(shift)&&shift>=0&&shift<=100,"check_operating_range");
+    const assignment=toolOutput(await call("get_evaluation",{report,stress:{show:"batch",mix,shift}}));
+    const plan=planBatch(assignment);
+    check(!plan.error&&plan.items.every(i=>i.mode==="report")&&assignment.items[0].source.report===report&&
+      plan.comparisons===2*plan.items.length&&assignment.shift===shift&&
+      mix.every((n,i)=>assignment.mix[i]===n)&&new Set(assignment.items.map(i=>i.source.version)).size===plan.items.length&&
+      assignment.items.every(i=>Object.keys(i.source).every(k=>["report","version"].includes(k))),"check_pinned_reports");
+    return assignment;
+  }
+  return { tools, call, doctor, profile, study, batch, assembly };
 }
 
 export async function dispatch(frame, connection) {
@@ -207,9 +244,51 @@ async function output(value) {
 }
 
 async function main([command = "help", subject, ...rest]) {
+  if(command==="batch-from-report"||command==="batch-pending"){
+    check(!subject&&!rest.length,"send_arguments_as_JSON_on_stdin");
+    const input=json(process.stdin.isTTY?"":await bounded(process.stdin,command==="batch-pending"?MAX_IN*4:MAX_IN));
+    if(command==="batch-pending"){
+      check(object(input)&&Object.keys(input).every(k=>["request","result"].includes(k)),"check_saved_inputs");
+      const {remainingBatch}=await import("./batch.mjs");
+      const next=await remainingBatch(input.request,input.result).catch(()=>{throw new Fault("check_saved_inputs");});
+      return output(next??null);
+    }
+    const session=client(json(readFileSync(new URL("./catalog.json",import.meta.url),"utf8")));
+    return output(await session.assembly(input));
+  }
+  if(["batch-plan","batch","batch-draft"].includes(command)){
+    const {planBatch,validBounds}=await import("./batch.mjs");
+    const draft=command==="batch-draft"||(command==="batch-plan"&&subject==="draft");
+    const request=json(process.stdin.isTTY?"":await bounded(process.stdin,MAX_IN));
+    const plan=planBatch(request,draft);
+    if(command==="batch-plan")check(!rest.length&&(!subject||subject==="draft"),"send_arguments_as_JSON_on_stdin");
+    if(plan.error||command==="batch-plan"){
+      if(plan.error)process.exitCode=2;
+      return output(plan);
+    }
+    const brief=rest.at(-1)==="--brief";
+    if(brief)rest.pop();
+    const budget=Number(subject),parallel=Number(rest[0]??2);
+    check(rest.length<=1&&validBounds(budget,parallel),"check_call_budget");
+    const connection=client(json(readFileSync(new URL("./catalog.json",import.meta.url),"utf8")));
+    const controller=new AbortController();
+    const stop=()=>controller.abort();
+    process.once("SIGINT",stop);
+    process.once("SIGTERM",stop);
+    let result;
+    try { result=await connection.batch(request,{budget,parallel,draft,signal:controller.signal}); }
+    finally {process.off("SIGINT",stop);process.off("SIGTERM",stop);}
+    if(["invalid","stopped"].includes(result.status))process.exitCode=2;
+    if(brief){
+      const {rows,...summary}=result;
+      return output({...summary,items:rows.length});
+    }
+    return output(result);
+  }
   check(!rest.length, "send_arguments_as_JSON_on_stdin");
   if (command === "help") return output({ commands: ["config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
-    "call TOOL < request.json", "study-plan [draft] < study.json", "study < study.json", "study-step < study.json", "study-draft < study.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
+    "call TOOL < request.json", "study-plan [draft] < study.json", "study < study.json", "study-step < study.json", "study-draft < study.json",
+    "batch-from-report < selection.json", "batch-pending < saved.json", "batch-plan [draft] < batch.json", "batch BUDGET [PARALLEL] [--brief] < batch.json", "batch-draft BUDGET [PARALLEL] [--brief] < batch.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
   if (command === "config") {
     const { url } = destination(process.env.FABRIC_MCP_URL);
     return output({ mcpServers: { fabric1: { type: "http", url } } });

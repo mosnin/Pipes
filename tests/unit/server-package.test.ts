@@ -7,7 +7,7 @@ import {checkPackage} from "../../scripts/server-package";
 
 const routes=["api/mcp/route","api/skills/route","api/runs/[runId]/route","preview/page","(app)/agents/page",
   "(app)/loops/[loopId]/page","(app)/settings/agents/page"];
-const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/study.mjs"];
+const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/study.mjs","integrations/fabric1/batch.mjs"];
 const runtime=[".next/server/chunks/app.js","node_modules/library/index.js"];
 const skills=["src/skills/alpha/SKILL.md","src/skills/beta/SKILL.md"];
 
@@ -44,7 +44,7 @@ describe("Production function packaging",()=>{
   });
 
   it("reports partial skills and a missing client asset on the affected routes",()=>{
-    trace("api/skills/route",[...runtime,...skills,client[1],client[2]]);
+    trace("api/skills/route",[...runtime,...skills,...client.slice(1)]);
     trace("api/mcp/route",[...runtime,skills[0]]);
     trace("health/route",[...runtime,skills[0]]);
     const report=checkPackage(root);

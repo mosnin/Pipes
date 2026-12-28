@@ -264,12 +264,14 @@ export const CLOUD_TOOLS: McpTool[] = [
     async ({ version, ...options }, { ctx, versions }) => scorecard(await versions.evaluateVersion(ctx, version, options))),
   tool("get_evaluation", "Read an evaluation", "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
     "systems:read", { report: id, full: z.boolean().optional(),
-      stress: z.record(z.string(),z.unknown()).optional().describe("{mix?,shift?,show?:paths|region} or {path,incident?,offset?}. Normal/slow/outage % default 70/20/10, shift 15. Incident selects a condition. Offset 0 adds trace.") },
+      stress: z.looseObject({comparisons:z.number().int().min(2).max(64).optional()}).optional().describe("{mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.") },
     async ({ report, full, stress }, { ctx, versions }) => {
       const result = await versions.report(ctx, report);
       if(stress!==undefined){
         if(full)invalid("Choose paired evidence or a stress test.");
         const source=await versions.version(ctx,result.version);
+        if(stress.show==="batch")return (await import("@/domain/cloud/stress/assignment")).assignedBatch(
+          source,result,stress,id=>versions.version(ctx,id));
         return (await import("@/domain/cloud/stress/server")).inspectStress(source,result,stress);
       }
       return full ? result : scorecard(result);
@@ -327,7 +329,7 @@ export const CLOUD_TOOLS: McpTool[] = [
     }),
   tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
     "systems:design", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional(),
-      stress: z.record(z.string(),z.unknown()).optional().describe("Use the proposal from get_evaluation stress with report.") },
+      stress: z.looseObject({comparisons:z.number().int().min(2).max(64).optional()}).optional().describe("Use the proposal from get_evaluation stress with report.") },
     async ({ report, version, snapshot, benchmark, stress }, { ctx, versions, tests }) => {
       if(stress!==undefined && !report)invalid("Stress checks require a report.");
       if (benchmark ? report || version || snapshot : report ? version || snapshot : !version || !snapshot) {

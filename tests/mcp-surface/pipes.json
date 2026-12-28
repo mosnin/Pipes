@@ -401,6 +401,11 @@
     },
     {
       "arguments": [],
+      "description": "Test a system and its pinned components under one error allowance. Budget concurrent studies and hand off pending work.",
+      "name": "run-study-batch"
+    },
+    {
+      "arguments": [],
       "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
       "name": "search-architectures"
     },
@@ -1587,9 +1592,13 @@
           },
           "stress": {
             "additionalProperties": {},
-            "description": "{mix?,shift?,show?:paths|region} or {path,incident?,offset?}. Normal/slow/outage % default 70/20/10, shift 15. Incident selects a condition. Offset 0 adds trace.",
-            "propertyNames": {
-              "type": "string"
+            "description": "{mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.",
+            "properties": {
+              "comparisons": {
+                "maximum": 64,
+                "minimum": 2,
+                "type": "integer"
+              }
             },
             "type": "object"
           }
@@ -2656,8 +2665,12 @@
           "stress": {
             "additionalProperties": {},
             "description": "Use the proposal from get_evaluation stress with report.",
-            "propertyNames": {
-              "type": "string"
+            "properties": {
+              "comparisons": {
+                "maximum": 64,
+                "minimum": 2,
+                "type": "integer"
+              }
             },
             "type": "object"
           },

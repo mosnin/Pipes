@@ -1,0 +1,66 @@
+{
+  "format": "fabric1.study-batch.v1",
+  "mix": [
+    70,
+    20,
+    10
+  ],
+  "shift": 15,
+  "items": [
+    {
+      "id": "repair",
+      "source": {
+        "design": {
+          "name": "Equipment repair review",
+          "goal": "Inspect the ticket and prepare an evidence packet for a maintenance engineer.",
+          "checks": [
+            "Verify the affected equipment",
+            "Check part availability and replacement time",
+            "Review the proposed visit against the maintenance window"
+          ],
+          "depth": 1,
+          "policy": {
+            "parallelism": 3,
+            "attempts": 2,
+            "target": 0.9,
+            "deadlineMs": 480000,
+            "budgetMicros": 1200000
+          }
+        }
+      },
+      "options": {
+        "trials": 256,
+        "objective": "balanced",
+        "seed": 73231
+      }
+    },
+    {
+      "id": "dispatch",
+      "source": {
+        "design": {
+          "name": "Dispatch load review",
+          "goal": "Determine whether a replacement engineer can reach the equipment before the maintenance window closes.",
+          "checks": [
+            "Confirm the maintenance window and affected site",
+            "Review the technician's qualifications and shift constraints",
+            "Compare travel time and remaining access time",
+            "Check emergency coverage before preparing a revised assignment"
+          ],
+          "depth": 2,
+          "policy": {
+            "parallelism": 2,
+            "attempts": 1,
+            "target": 0.95,
+            "deadlineMs": 360000,
+            "budgetMicros": 1800000
+          }
+        }
+      },
+      "options": {
+        "trials": 256,
+        "objective": "balanced",
+        "seed": 7712
+      }
+    }
+  ]
+}

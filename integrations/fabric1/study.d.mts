@@ -7,7 +7,7 @@ import type { Objective } from "@/domain/cloud/evaluation";
 export type StudyMethod = "get_evaluation" | "evaluate_system" | "design_system" | "draft_system" | "refine_system";
 export type NewDesign = Omit<Goal,"workflows"|"seed"|"trials"|"objective">;
 export type Options = {trials:number; seed:number; objective:Objective};
-type Assignment = {format:"fabric1.study.v1"; mix:Triple; shift:number};
+type Assignment = {format:"fabric1.study.v1"; mix:Triple; shift:number; comparisons?:number};
 type Origin = {version:string;report:string;expected:string};
 type Source = {source:{version:string;report:string;expected?:string;target?:number;schedule?:Options;from?:Origin};options?:never} |
   {source:{design:NewDesign}|{assembly:CompositionInput}|{version:string;target?:number};options:Options};
@@ -21,7 +21,7 @@ export type StudyStep = {tool:StudyMethod;ok:boolean};
 export type Outcome = "invalid"|"stopped"|"paused"|"held"|"proposal"|"current"|"confirmed";
 export type StudyResult = {
   format:"fabric1.study-result.v1"; status:Outcome; reason?:string; steps:StudyStep[];
-  mix?:Triple;shift?:number; warningCount?:number; initial?:Finding; confirmation?:Finding;
+  mix?:Triple;shift?:number;comparisons?:number; warningCount?:number; initial?:Finding; confirmation?:Finding;
   record?:StudyRequest; resume?:StudyRequest; retryAfterSeconds?:number;
 };
 export type CallStudy = (name:StudyMethod,args:Record<string,unknown>)=>Promise<unknown>;

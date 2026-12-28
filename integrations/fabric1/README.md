@@ -4,6 +4,22 @@
 
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
 
+## Compare a system and its components
+
+Open [Study batches](https://docs.admetos.si/pipes/study-batches) or **Evaluations → Study batch**. Fix the group and operating range first. A report can supply the assembly and distinct pinned definitions with one `get_evaluation` read. The selection file contains `{"report":"<id>","mix":[70,20,10],"shift":10}`. Replace the identifier and use your agreed range.
+
+```sh
+node client.mjs batch-from-report < selection.json > batch.json
+node client.mjs batch-plan < batch.json
+node client.mjs batch 5 2 < batch.json > result.json
+```
+
+`batch-plan` works offline and lists the maximum study tool calls and methods. The last command allows five attempts with two studies active. Keep 1–160 calls and 1–4 concurrent studies. The limits exclude discovery, the preceding assignment read and work inside each tool. A read-only batch from saved reports needs `get_evaluation` alone. A version creates an evaluation. A goal or assembly also creates a draft. Require a current grant for every planned write. Use `batch-plan draft` and `batch-draft` only with permission for additional drafts. Publication and project launches stay outside this route.
+
+The file format is `{"format":"fabric1.study-batch.v1","mix":[70,20,10],"shift":10,"items":[{"id":"Service","source":{"version":"<version>","report":"<report>"}}]}`. Include 1–32 distinct study assignments with unique, short IDs. Use the same sources and options as the single-study format. Keep the file at or under 512 KiB. An optional `comparisons` of at least twice the item count and at most 64 preserves the planned share on subsets. Record the original family size even for work that stops at reports. Unused error allowance stays reserved.
+
+Check status, coverage, held rows, losses and the smallest target margin. Use `--brief` only for a non-resumable summary. Keep full results private. To work offline on pending items, send `{"request":<original batch>,"result":<full result>}` to `node client.mjs batch-pending` on stdin. The 2 MiB envelope limit includes both objects. Inspect the returned subset or JSON `null` when none remain. It excludes every started item, keeps the original comparison count and confers no authority. A digest checks consistency. Verify authorship separately. Verify records and pause intervals separately. Use a trusted single-study checkpoint for an interrupted item. Each invocation has its own call budget. Avoid overlapping work across clients.
+
 ## Run a bounded study
 
 Open [Agent studies](https://docs.admetos.si/pipes/agent-studies) or use **Evaluations → Agent study**. Assign a goal with checks, an assembly of pinned publications, a version or a scheduling report. Fix the service mix and allowable shift first. **Save request** can include a private goal. Use only IDs and grants from your current workspace. Keep `study.mjs` beside `client.mjs`.

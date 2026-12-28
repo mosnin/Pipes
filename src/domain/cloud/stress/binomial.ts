@@ -14,11 +14,12 @@ function tail(n:number,k:number,p:number,logCoefficient:number) {
  * policy, path and environment cells before looking at the trials.
  * Bonferroni does not require independence between paired cells. It does
  * require the binomial sampling model within each cell. Round down. */
-export function simultaneousLower(n:number,k:number,cells:number) {
+export function simultaneousLower(n:number,k:number,cells:number,comparisons=1) {
   if(!Number.isInteger(n)||n<1||n>512||!Number.isInteger(k)||k<0||k>n||
-     !Number.isInteger(cells)||cells<1||cells>192)throw new RangeError("Invalid study counts.");
+     !Number.isInteger(cells)||cells<1||cells>192||!Number.isInteger(comparisons)||comparisons<1||comparisons>64)throw new RangeError("Invalid study counts.");
   if(!k)return 0;
-  const alpha=.05/cells;
+  // Fixed allocation across the batch, including all reserved retests.
+  const alpha=.05/(comparisons*cells);
   let a=0,b=k/n;
   if(k===n)a=Math.pow(alpha,1/n);
   else{

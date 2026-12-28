@@ -27,7 +27,7 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "batch.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
   expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools });
@@ -41,6 +41,7 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   try {
     writeFileSync(join(dir, "client.mjs"), read("client.mjs"));
     writeFileSync(join(dir, "study.mjs"), read("study.mjs"));
+    writeFileSync(join(dir, "batch.mjs"), read("batch.mjs"));
     writeFileSync(join(dir, "catalog.json"), read("catalog.json"));
     const run = (action: string, input = "") => spawnSync(process.execPath, ["client.mjs", action], { cwd: dir, encoding: "utf8", input,
       env: { NODE_ENV: "test", FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "disposable-test-token" } });
@@ -49,6 +50,20 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
     expect(plan.status).toBe(0);
     expect(JSON.parse(plan.stdout)).toEqual({mode:"report",calls:["get_evaluation"],maximum:1});
     expect(run("study-plan",JSON.stringify({execute:true})).status).toBe(2);
+    const {batchId}=await import("../../integrations/fabric1/batch.mjs");
+    const report=(c:string)=>({version:"bp_"+c.repeat(32),report:"ev_"+c.repeat(32)});
+    const request:import("../../integrations/fabric1/batch.mjs").Batch={format:"fabric1.study-batch.v1",mix:[70,20,10],shift:10,items:[
+      {id:"System",source:report("0")},{id:"Component",source:report("1")}]};
+    const batch=run("batch-plan",JSON.stringify(request));
+    expect(batch.status).toBe(0);
+    expect(JSON.parse(batch.stdout)).toMatchObject({maximum:2,comparisons:4,methods:["get_evaluation"]});
+    const saved={request,result:{format:"fabric1.study-batch-result.v1",id:await batchId(request),comparisons:4,
+      rows:[{id:"System",status:"held"},{id:"Component",status:"pending"}]}};
+    const pending=run("batch-pending",JSON.stringify(saved));
+    expect(pending.status).toBe(0);
+    expect(JSON.parse(pending.stdout)).toEqual({...request,comparisons:4,items:[request.items[1]]});
+    saved.result.comparisons=2;
+    expect(run("batch-pending",JSON.stringify(saved)).status).toBe(1);
     const config = run("config");
     expect(config.status).toBe(0);
     expect(JSON.parse(config.stdout)).toEqual({ mcpServers: { fabric1: { type: "http", url: "https://admetos.si/mcp/acme" } } });

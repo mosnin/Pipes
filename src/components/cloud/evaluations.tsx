@@ -2,7 +2,9 @@
 
 import useSWR from "swr";
 import { StressStudy, ChallengeSource } from "./stress/study";
+import { StudyBatch } from "./stress/batch";
 import { AgentStudy } from "./stress/agent-study";
+import { comparisonQuery } from "./stress/study-form";
 import { inWorker } from "./stress/study-bridge";
 import { assignedReport,checkRetest } from "@/domain/cloud/stress/retest";
 import { CutoffSource } from "./cutoff-source";
@@ -45,6 +47,10 @@ export function EvaluationsView() {
   const data = workspace.data;
   if (demo && !id) return <Loading error={lab.error} retry={lab.mutate} />;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
+  if (view === "batch") {
+    if (id && (!result.data || !version.data)) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
+    return <StudyBatch key={data.workspace.id+id+params.toString()} data={data} report={result.data} source={version.data} />;
+  }
   if (view === "agent") {
     if (id && !result.data) return <Loading error={result.error} retry={result.mutate} />;
     return <AgentStudy key={data.workspace.id+id+params.toString()} data={data} report={result.data} />;
@@ -67,6 +73,7 @@ export function EvaluationsView() {
   return <>
     <CloudTitle title="Evaluations" subline="Compare scheduling policies, grade answers and replay workflows.">
       <Jump href="/evaluations?view=agent">Agent study</Jump>
+      <Jump href="/evaluations?view=batch">Study batch</Jump>
       {guest && exampleStress && <Jump href="/evaluations?example=recovery&view=stress">Try a stress test</Jump>}
       <Jump href="/systems">Systems</Jump>
     </CloudTitle>
@@ -141,7 +148,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
   const scope=version.stress;
   const matches=assignedReport(version,result);
   const fresh=useSWR(registered&&matches?["retest",data.workspace.id,version.id,result.id,scope?.expected]:null,
-    ()=>inWorker(version,result,{mix:scope!.mix,shift:scope!.shift}),{shouldRetryOnError:false,revalidateOnFocus:false});
+    ()=>inWorker(version,result,{mix:scope!.mix,shift:scope!.shift,comparisons:scope!.comparisons}),{shouldRetryOnError:false,revalidateOnFocus:false});
   const issue=registered&&fresh.data?checkRetest(version,result,fresh.data):undefined;
   const reviewed=!registered||!!(matches&&fresh.data&&!fresh.error&&!issue);
   const canRelease=currentPasses&&reviewed&&version.state!=="retired";
@@ -247,7 +254,7 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
           fresh.error?<><Notice>Could not verify the range.</Notice><Action onClick={()=>void fresh.mutate()}>Check again</Action></>:
           !fresh.data?<Notice role="status">Rechecking every path under the assigned conditions…</Notice>:<>
             {issue?<Notice>{issue}</Notice>:<p>Every path clears the target. The lowest bound is {percent(fresh.data.current.least)} on path {fresh.data.current.path}.</p>}
-            <Jump href={"/evaluations?report="+result.id+"&view=stress&mix="+scope.mix.join(",")+"&shift="+scope.shift+"&expected="+fresh.data.expected}>Inspect draft evidence</Jump>
+            <Jump href={"/evaluations?report="+result.id+"&view=stress&mix="+scope.mix.join(",")+"&shift="+scope.shift+comparisonQuery(scope.comparisons)+"&expected="+fresh.data.expected}>Inspect draft evidence</Jump>
           </>}
         </div>}
         {version.threshold && <Notice role="status">{decisions.error ? "The comparison with the parent is unavailable. Refresh it before release."

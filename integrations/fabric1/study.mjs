@@ -58,9 +58,9 @@ function checkDesign(d, compose) {
 }
 
 function parse(input) {
-  requireThat(keys(input,["format","source","mix","shift","options"]) && input.format===schema, "check_study_format");
+  requireThat(keys(input,["format","source","mix","shift","options","comparisons"]) && input.format===schema, "check_study_format");
   const {source:s, mix, shift, options:o} = input;
-  requireThat(mixOK(mix) && number(shift,0,100), "check_operating_range");
+  requireThat(mixOK(mix) && number(shift,0,100) && (input.comparisons===undefined||number(input.comparisons,2,64)), "check_operating_range");
   requireThat(object(s), "check_source");
   if (s.report !== undefined) {
     requireThat(keys(s,["report","version","expected","target","schedule","from"]) &&
@@ -114,7 +114,7 @@ function boundary(x, paths, {mix,shift,target}) {
 function readEvidence(data, request) {
   const {source,mix,shift} = request;
   requireThat(data.engine==="fabric1.operating-mix.v1" && data.report===source.report && data.source===source.version &&
-    same(data.mix,mix) && data.shift===shift && matches(data.expected,fingerprint), "different_evidence");
+    same(data.mix,mix) && data.shift===shift && data.comparisons===request.comparisons && matches(data.expected,fingerprint), "different_evidence");
   if (source.expected) requireThat(source.expected===data.expected, "different_evidence");
   const {paths,trials,cells,gains,losses,target,verdict,state,schedule,versionState} = data;
   requireThat(versionStates.includes(versionState) && scheduleOK(schedule));
@@ -136,7 +136,7 @@ function readEvidence(data, request) {
     else {
       const proposal=data.proposal;
       requireThat(cells===6*paths && keys(proposal,["report","stress"]) && proposal.report===source.report &&
-        keys(proposal.stress,["mix","shift","expected"]) && proposal.stress.expected===data.expected &&
+        keys(proposal.stress,["mix","shift","expected","comparisons"]) && proposal.stress.comparisons===request.comparisons && proposal.stress.expected===data.expected &&
         same(proposal.stress.mix,mix) && proposal.stress.shift===shift,"inconsistent_proposal");
     }
   }
@@ -155,7 +155,7 @@ export async function runStudy(raw, send, options = {}) {
   if (plan.error || !number(cap,1,5)) return {format:receipt,status:"invalid",reason:plan.error??"check_call_limit",steps};
   const input = structuredClone(raw);
   const {mix,shift,source:s} = input;
-  const range = {mix,shift};
+  const range = {mix,shift,...(input.comparisons?{comparisons:input.comparisons}:{})};
   const requested=s.design?.policy?.target??s.assembly?.policy?.target??s.target;
   const limits=requested===undefined?{}:{target:requested};
   let next = s.version ? input : undefined;

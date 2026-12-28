@@ -18,7 +18,7 @@ export type Cell={
 };
 export type Workload={
   engine:typeof ENGINE;model:string;source:string;report:string;
-  target:number;seed:number;trials:number;cells:number;changed:boolean;
+  target:number;seed:number;trials:number;cells:number;changed:boolean;comparisons?:number;
   current:Settings;proposed:Settings;
   original:"review"|"hold";paths:{path:number;cells:Cell[]}[];
 };
@@ -55,7 +55,8 @@ function summarize(rows:Trial[],lower:(n:number)=>number):Side{
 /** Fix both schedules before generating conditions. Pair the same task
  * draws across both policies and all three profiles. Keep every path,
  * including the rarest one, and never silently truncate a simulation. */
-export async function challenge(source:Source,entry:Report):Promise<Workload>{
+export async function challenge(source:Source,entry:Report,comparisons=1):Promise<Workload>{
+  if(!Number.isInteger(comparisons)||comparisons<1||comparisons>64)invalid("Use one to 64 comparisons.");
   const {plan}=source;
   const r=entry.report;
   if(entry.version!==source.id||r.model!==routeModel(plan)||key(plan.policy)!==key(r.baseline))
@@ -78,11 +79,12 @@ export async function challenge(source:Source,entry:Report):Promise<Workload>{
   });
   const memo=new Map<number,number>();
   const lower=(k:number)=>{
-    if(!memo.has(k))memo.set(k,simultaneousLower(trials,k,cells));
+    if(!memo.has(k))memo.set(k,simultaneousLower(trials,k,cells,comparisons));
     return memo.get(k)!;
   };
   const play=simulator(plan,paths);
   return {engine:ENGINE,source:source.id,report:entry.id,model:r.model,original:r.verdict==="review"?"review":"hold",seed,trials,cells,changed,
+    ...(comparisons>1?{comparisons}:{}),
     current:r.baseline,proposed:r.selected,target:plan.policy.target,paths:paths.map((_,index)=>{
       const scenarios=observations();
       return {path:index+1,cells:regimes.map(profile=>{
