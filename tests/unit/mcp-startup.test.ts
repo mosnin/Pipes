@@ -31,8 +31,8 @@ it("can authenticate, list, load a prompt and reject malformed requests without 
   }));
   expect((await post("bad")).status).toBe(401);
   const wide = await (await post(full.secret)).json();
-  expect(wide[1].result.tools).toHaveLength(70);
-  expect(wide[2].result.prompts).toHaveLength(73);
+  expect(wide[1].result.tools).toHaveLength(71);
+  expect(wide[2].result.prompts).toHaveLength(74);
   expect(wide[3].result.messages[0].content.type).toBe("text");
   expect(wide[4].result).toEqual({});
   expect(wide.slice(5).map((item: {error:{code:number}}) => item.error.code)).toEqual([-32602, -32602, -32602]);

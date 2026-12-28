@@ -32,7 +32,7 @@ export function unitOf(a: Assembly, path: string) {
   return v && "unit" in v && v.unit ? v.unit : "";
 }
 
-function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
+export function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
   const times = run.times, values = run.series[m.variable], start = times[0];
   const lo = m.from !== undefined ? Math.ceil((m.from - start) / run.dt - 1e-8) : 0;
   const hi = m.until !== undefined ? Math.floor((m.until - start) / run.dt + 1e-8) : values.length - 1;

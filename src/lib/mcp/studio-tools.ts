@@ -68,6 +68,7 @@ import { asRequestError, studioId, studioService, studyId } from "@/domain/studi
 import { materialize, resiliencePlan, requested, studySchema } from "@/domain/studio/study";
 import { engineFor, experimentId } from "@/domain/studio/ledger";
 import { regressionScreen, screenRequest } from "@/domain/studio/resilience/screen";
+import { explainChange } from "@/domain/studio/contributions/agent";
 import { screenProof } from "@/domain/studio/resilience/proof";
 import { supplyPlan } from "@/domain/studio/resilience/seed";
 import type { McpTool, ToolContext } from "./tools";
@@ -294,6 +295,9 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
+  tool("explain_change", "Trace a change through a system", "Measure setting and subsystem contributions. See explain-system-changes.", false,
+    { source, query:z.record(z.string(),z.unknown()).describe("{show,spec|preset,path?,at?,expected?}"), offset, limit },
+    async ({source,query,offset,limit},tc) => explainChange(await open(tc,source),query,offset,limit)),
   tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,

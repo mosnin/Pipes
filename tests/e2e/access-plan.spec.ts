@@ -32,7 +32,7 @@ for(const width of [1440,390,320,1280])test("plans a workspace grant and pins ev
     return JSON.parse(data);
   }
   await expect(button("System designer")).toHaveAttribute("aria-pressed","true",{timeout:30000});
-  await expect(access).toContainText("34 / 70");
+  await expect(access).toContainText("35 / 71");
   await capture("design",".ag-scope");
   await button("Discovery profile").click();
   await page.getByRole("menuitemradio",{name:"Guide",exact:true}).click();
@@ -43,7 +43,7 @@ for(const width of [1440,390,320,1280])test("plans a workspace grant and pins ev
   expect(guide).toMatchObject({format:"fabric1.access-plan.v1",scope:"workspace",profile:"guide",
     capabilities:["systems:read","systems:design"]});
   expect(guide.listed).toHaveLength(3);
-  expect(guide.allowed).toHaveLength(34);
+  expect(guide.allowed).toHaveLength(35);
   expect(guide.changes).toContain("draft_system");
   expect(guide.descriptorBytes).toBeLessThan(guide.fullGrantBytes/10);
   expect(guide.mcpTools).toBeUndefined();
@@ -52,7 +52,7 @@ for(const width of [1440,390,320,1280])test("plans a workspace grant and pins ev
   await expect(access.locator("tbody tr")).toHaveCount(1);
   await expect(access.locator("tbody")).toContainText("Needs runs:write");
   await button("Evaluations only").click();
-  await expect(access).toContainText("2 / 70");
+  await expect(access).toContainText("2 / 71");
   await expect(access.locator("tbody tr")).toHaveCount(2);
   await expect(check("get_evaluation")).toBeChecked();
   await capture("pinned","input[type=search]");
@@ -78,7 +78,7 @@ for(const width of [1440,390,320,1280])test("plans a workspace grant and pins ev
   await button("Remove restriction").click();
   await expect(output).toBeEnabled();
   await button("Limit to listed tools").click();
-  expect((await download()).mcpTools).toHaveLength(34);
+  expect((await download()).mcpTools).toHaveLength(35);
   await button("Remove restriction").click();
   await access.locator(".ag-pick summary").click();
   await check("systems:read").click();
@@ -87,7 +87,7 @@ for(const width of [1440,390,320,1280])test("plans a workspace grant and pins ev
   await check("systems:write").click();
   await expect(output).toBeEnabled();
   await expect(access).toContainText("includes project launch");
-  await expect(access).toContainText("70 / 70");
+  await expect(access).toContainText("71 / 71");
   await expect(access.getByText("Included",{exact:true})).toHaveCount(14);
   await capture("broad","summary");
   const broad=await download();

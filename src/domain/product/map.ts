@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -276,6 +276,14 @@ export const platform: Capability[] = [
     routes: [["Fleet dispatcher", "/studio?example=regulator&view=stability"]],
     sample: "/studio?example=regulator&view=stability", next: ["switching", "transients", "placement", "operating-limits", "composition", "calibration"],
     tools: ["simulate_assembly", "save_assembly"], skills: ["check-stability"]
+  },
+  {
+    group: "Evidence", id: "contributions", title: "System contributions", guide: "contributions",
+    description: "Trace a measured change through nested settings. Compare sibling interactions, inspect combinations and follow effects over time.",
+    boundary: "Model interventions only. Up to 64 settings and 3,072 distinct combinations within the replay budget. No partial attribution on a failed comparison.",
+    routes: [["Explain a change", "/studio?view=contributions"], ["Packing network", "/studio?example=packing&view=contributions"]],
+    sample: "/studio?example=packing&view=contributions", next: ["studio", "architecture", "experiments", "transients", "calibration"],
+    tools: ["explain_change"], skills: ["explain-system-changes"]
   },
   {
     group: "Evidence", id: "transients", title: "Shock response", guide: "transients",

@@ -541,6 +541,10 @@
         "effect": "write"
       },
       {
+        "name": "explain_change",
+        "effect": "read"
+      },
+      {
         "name": "simulate_assembly",
         "effect": "read"
       },

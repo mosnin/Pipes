@@ -28,6 +28,7 @@
     "check_states",
     "save_assembly",
     "simulate_assembly",
+    "explain_change",
     "plan_measurements",
     "run_experiment",
     "inspect_experiment",

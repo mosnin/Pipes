@@ -218,6 +218,35 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("accounts for a system change with one read tool and rejects mixing evidence across requests",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Explain",capabilities:["systems:read"],mcpTools:["explain_change"]});
+  const key=grant.secret;
+  const list=await (await send(key,message("tools/list"),"?profile=studio")).json();
+  expect(list.result.tools.map((t:{name:string})=>t.name)).toEqual(["explain_change"]);
+  const explain=(query:object,offset=0,limit=6,refused=false) =>
+    rpc(key,"explain_change",{source:"packing",query,offset,limit},refused);
+  const {source}=await explain({show:"settings"});
+  const {request,cases}=await explain({show:"quote",preset:"packing",expected:source});
+  expect(cases).toBe(24);
+  const args={preset:"packing",expected:request};
+  const result=await explain(args);
+  expect(result).toMatchObject({delta:48,baseline:128,changed:176,external_action_authorized:false,missed:17});
+  expect(JSON.stringify(result).length).toBeLessThan(1000);
+  expect((await explain({...args,show:"parts",path:"east"})).total).toBe(2);
+  const p=await explain({...args,show:"pairs"},1,1);
+  expect(p).toMatchObject({total:3,next:2});
+  const at=p.items[0].witness.both;
+  expect((await explain({...args,show:"case",at})).at).toBe(at);
+  const q=await explain({...args,show:"context",path:"carrier"});
+  expect(q.items.map((x:{weight:number})=>x.weight)).toHaveLength(4);
+  await explain({spec:{target:"delivered",changes:{"carrier.limit":25}},expected:request},0,1,true);
+  await rpc(key,"explain_change",{source:"company",query:args},true);
+  await rpc(key,"save_assembly",{source:"packing"},true);
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(key,message("tools/list"))).status).toBe(401);
+},30_000);
+
 it("lets a designer build and simulate without granting project, workflow, memory or publication writes",async()=>{
   const {ctx,services,repos,token}=await setup();
   const caps=["systems:read","systems:design"] as const;

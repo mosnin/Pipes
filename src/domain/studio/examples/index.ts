@@ -26,6 +26,7 @@ import { inferenceService } from "./inference";
 import { regenerativeDrive } from "./regen";
 import { standbyDrive } from "./standby";
 import { waterNetwork } from "./water";
+import { packingNetwork } from "./packing";
 import { researchProgram } from "./research";
 
 export const EXAMPLES = [
@@ -61,6 +62,7 @@ export const EXAMPLES = [
   { id: "sorter", label:"Carrier sorter", domain:"Observation and control", build:sorter },
   { id: "carousel", label:"Service carousel", domain:"Controller memory", build:carousel },
   { id: "desks", label:"Request desks", domain:"Service interfaces", build:deskBench },
+  { id: "packing", label: "Packing network", domain: "System contributions", build: packingNetwork },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];
 export function example(id?: string | null): Book {

@@ -29,6 +29,7 @@
       "check_states",
       "save_assembly",
       "simulate_assembly",
+      "explain_change",
       "plan_measurements",
       "run_experiment",
       "inspect_experiment",
@@ -338,6 +339,10 @@
     {
       "name": "save_assembly",
       "effect": "write"
+    },
+    {
+      "name": "explain_change",
+      "effect": "read"
     },
     {
       "name": "simulate_assembly",
@@ -870,6 +875,13 @@
         ],
         "description": "Evaluate a known system version using only two MCP tools. Record paired simulations and report regressions without drafting or starting a project.",
         "proof": "7a4186894d397388ddc8a5f1e5c06d6f652546f51c3165a43a6f80b225c9e5c8"
+      },
+      "explain-system-changes": {
+        "tools": [
+          "explain_change"
+        ],
+        "description": "Explain a change across installed systems. Trace interactions, inspect extreme cases and check the effect of the integration step.",
+        "proof": "4f2240ab04c28fd203c43c9ea8e9aa662540fa16873d4250cc53909fbec57ffc"
       },
       "fit-a-model": {
         "tools": [
@@ -1612,6 +1624,14 @@
         ],
         "bytes": 923,
         "proof": "eed71340a181851b770154aa0576dbc25c18ad5d424d16040a3e90845acef1c1"
+      },
+      "explain_change": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 782,
+        "proof": "32298b9eb34e9cac384ef455e160d6b0de599376b9d62dc8bb6db74a3674c405"
       },
       "simulate_assembly": {
         "effect": "read",
@@ -4325,6 +4345,59 @@
       }
     },
     {
+      "name": "explain_change",
+      "title": "Trace a change through a system",
+      "description": "Measure setting and subsystem contributions. See explain-system-changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,spec|preset,path?,at?,expected?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "simulate_assembly",
       "title": "Simulate a nested system",
       "description": "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.",
@@ -5134,6 +5207,7 @@
     "get_work_graph": "cloud",
     "inspect_assembly": "studio",
     "save_assembly": "studio",
+    "explain_change": "studio",
     "simulate_assembly": "studio",
     "plan_measurements": "studio",
     "check_states": "studio",

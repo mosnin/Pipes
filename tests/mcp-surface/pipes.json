@@ -27,6 +27,9 @@
       "destructiveHint": true
     },
     "evaluate_system": null,
+    "explain_change": {
+      "readOnlyHint": true
+    },
     "explain_model": {
       "readOnlyHint": true
     },
@@ -379,6 +382,11 @@
       "arguments": [],
       "description": "Evaluate a known system version using only two MCP tools. Record paired simulations and report regressions without drafting or starting a project.",
       "name": "evaluate-without-launch"
+    },
+    {
+      "arguments": [],
+      "description": "Explain a change across installed systems. Trace interactions, inspect extreme cases and check the effect of the integration step.",
+      "name": "explain-system-changes"
     },
     {
       "arguments": [],
@@ -1515,6 +1523,55 @@
         "type": "object"
       },
       "name": "evaluate_system"
+    },
+    {
+      "description": "Measure setting and subsystem contributions. See explain-system-changes.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "additionalProperties": {},
+            "description": "{show,spec|preset,path?,at?,expected?}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          }
+        },
+        "required": [
+          "query",
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "explain_change"
     },
     {
       "description": "A plain account of a model: its loops, how each stock behaves and which loop dominates when, with the glossary terms it uses. Every sentence is computed from the model.",

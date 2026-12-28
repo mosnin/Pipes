@@ -98,7 +98,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           }
         }
         // Read-only simulation and deterministic replay use solver capacity too.
-        if (["design_system","evaluate_system","refine_system","simulate_assembly","run_experiment","check_states","plan_measurements"].includes(tool.name)
+        if (["design_system","evaluate_system","refine_system","simulate_assembly","explain_change","run_experiment","check_states","plan_measurements"].includes(tool.name)
           || tool.name==="get_system" && params?.arguments?.pool!==undefined
           || tool.name==="get_evaluation" && params?.arguments?.stress!==undefined
           || tool.name==="draft_system" && (params?.arguments?.experiment!==undefined || params?.arguments?.measurements!==undefined
