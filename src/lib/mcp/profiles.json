@@ -29,6 +29,7 @@
     "save_assembly",
     "simulate_assembly",
     "explain_change",
+    "plan_repairs",
     "check_transition",
     "plan_measurements",
     "run_experiment",

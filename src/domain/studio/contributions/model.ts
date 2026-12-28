@@ -91,12 +91,12 @@ export function matches(expected:Packet, saved:unknown) {
   catch { return false; }
 }
 
-function drift(x:number,y:number) {
+export function drift(x:number,y:number) {
   const scale = Math.max(1e-12,Math.abs(x),Math.abs(y));
   return Math.abs(x/scale - y/scale);
 }
 
-function flags(coarse:Result, fine:Result):Flags {
+export function flags(coarse:Result, fine:Result):Flags {
   const failures = (r:Result) => r.tested-r.passed;
   const missing = (r:Result) => r.demands.filter(d => !d.fits || d.declared < d.shares.length).length;
   const missed = (r:Result) => r.events ? r.events.missed.length + r.events.violations.length : 0;
@@ -107,7 +107,7 @@ function flags(coarse:Result, fine:Result):Flags {
     missed:Math.max(missed(coarse),missed(fine))
   };
 }
-function sameSequence(left:Result, right:Result) {
+export function sameSequence(left:Result, right:Result) {
   if (!left.events && !right.events) return true;
   const a = left.events?.attempts, b = right.events?.attempts;
   return !!a && !!b && a.length === b.length && a.every((v,i) => v.command === b[i].command &&

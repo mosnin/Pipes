@@ -6,6 +6,7 @@ import { control, type Assembly, type Goal } from "./assemble";
 import { BOUNDS, fail, within } from "./format";
 import { controller, scenario, type CoupledRun } from "./scenario";
 import { inComponent, verifyTime, type TimingSummary } from "./temporal/summary";
+import { withArrivals, type Arrival } from "./arrivals";
 import { capacity, type Demand } from "./capacity";
 
 export type Settings = Record<string, number>;
@@ -65,7 +66,7 @@ export function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
   return { ...m, value, unit, ...(at !== undefined ? { at } : {}), ...(pass !== undefined ? { pass } : {}) };
 }
 
-export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account: boolean | "trace" = false, exercise?:string, impulse?: Impulse): Result {
+export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account: boolean | "trace" = false, exercise?:string, impulse?: Impulse, arrivals?:Arrival[]): Result {
   control(a, overrides);
   if ((refine ? 2 : 1) * a.work > BOUNDS.samples)
     fail("Shorten the horizon or increase the step. The simulation exceeds the sample budget.");
@@ -73,7 +74,9 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   const graph = a.root.graph;
   const dt = graph.time.dt / (refine ? 2 : 1);
   const active = exercise ? controller(a,scenario(a,exercise),dt,overrides) : undefined;
-  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, impulse, account:!!account, traceTransfers:account==="trace", dt, sampledForcing:a.book.sampledForcing,sample:active?.sample,sensors:active?.sensors });
+  if(arrivals&&(Object.keys(overrides).length||impulse))fail("Use the open system as the initial condition for timed changes.");
+  const sample=arrivals?withArrivals(a,arrivals,refine?2:1,active):active?.sample;
+  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, impulse, account:!!account, traceTransfers:account==="trace", dt, sampledForcing:a.book.sampledForcing,sample,sensors:active?.sensors });
   const errors = run.problems.filter((p) => p.severity === "error");
   if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
   const negatives: Result["negatives"] = [];

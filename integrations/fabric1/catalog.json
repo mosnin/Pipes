@@ -30,6 +30,7 @@
       "save_assembly",
       "simulate_assembly",
       "explain_change",
+      "plan_repairs",
       "check_transition",
       "plan_measurements",
       "run_experiment",
@@ -340,6 +341,10 @@
     {
       "name": "save_assembly",
       "effect": "write"
+    },
+    {
+      "name": "plan_repairs",
+      "effect": "read"
     },
     {
       "name": "check_transition",
@@ -929,6 +934,20 @@
         "description": "Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.",
         "proof": "50c4da0f3a9b99d243e1f5b2d09e564897c06c94845bebe6f6a685e5fa214ddc"
       },
+      "observe-a-handoff": {
+        "tools": [
+          "save_assembly",
+          "check_transition",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "project_queue",
+          "work_project",
+          "get_project"
+        ],
+        "description": "Turn a verified schedule into a reusable team project. Collect independent job records and stop for a human review after each round.",
+        "proof": "227510d1ed9eb12110215dbff754a50ed19e4a453c1ff92ff8060eac5a16996a"
+      },
       "place-channels": {
         "tools": [
           "inspect_assembly",
@@ -957,6 +976,13 @@
         ],
         "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
         "proof": "2f30a60e72b486f4a0bfb07083a41f73855762edf2f1e21f16b61f93728c07a3"
+      },
+      "plan-repairs": {
+        "tools": [
+          "plan_repairs"
+        ],
+        "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
+        "proof": "25374478152e93ad35a81ede2259d5ea09d2087aecccb4f42b0cd55e524a8963"
       },
       "reconcile-a-system": {
         "tools": [
@@ -1030,6 +1056,13 @@
         "description": "Combine an author with a reviewer, stop on a typed decision, and measure when another round improves or damages a result.",
         "proof": "ebcbaf61245917e71d80e8be99501e72d5ade0e3362851ee0d82e63d4200c9a3"
       },
+      "run-handoff-observer": {
+        "tools": [
+          "work_project"
+        ],
+        "description": "Check one approved job against its independent record. Report the observation once and preserve uncertain receipts for reconciliation.",
+        "proof": "d3ead13e85f08323c05ef6906cbca09d84645b9d5d2339b96ad44414f823cae5"
+      },
       "run-study-batch": {
         "tools": [
           "get_evaluation",
@@ -1090,6 +1123,13 @@
         ],
         "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
         "proof": "66e8a8c4f8feed7565c66ed5a7571da561584d7056303fb0b1ddd486245ac9fe"
+      },
+      "test-dispatch-windows": {
+        "tools": [
+          "check_transition"
+        ],
+        "description": "Test a timed handoff with uncertain job durations. Find a dispatch rule that can use completed rounds without looking ahead.",
+        "proof": "0e3d8cf9afbf7d96d84f6abde908f1f937d3b0380311b630491a785e59a207eb"
       },
       "test-schedules": {
         "tools": [
@@ -1507,8 +1547,8 @@
           "systems:design",
           "systems:read"
         ],
-        "bytes": 2877,
-        "proof": "39ddf5db56e1bed3549fa086425b9e54f5bf70e4c76b2d820bc73ef27a7ae66e"
+        "bytes": 3067,
+        "proof": "9ef7f60e4460f07677396928eab060aaba58fa637f8205bbfa5c2b21f2dcdde7"
       },
       "evaluate_system": {
         "effect": "write",
@@ -1592,24 +1632,24 @@
         "needs": [
           "runs:read"
         ],
-        "bytes": 1094,
-        "proof": "e7b3ff298df32b8d0a2a6ec1e0aa24a39c509aa044640fc2e7b1b226a673374c"
+        "bytes": 1157,
+        "proof": "2f1dbf5565306abdb5659d526f6dcb3efdea95bb7c8047ac5faf5494ad9b78c6"
       },
       "project_queue": {
         "effect": "read",
         "needs": [
           "runs:read"
         ],
-        "bytes": 734,
-        "proof": "ac24d6c7b1e898a54d8b426eb86b4975f26b66a518588d1c725fa6517a15ba4a"
+        "bytes": 768,
+        "proof": "cd38b4080cd8dd4e1cddf4bf0e6f7f231ab29fcd59a93601b05c6c3511f87f48"
       },
       "work_project": {
         "effect": "write",
         "needs": [
           "runs:write"
         ],
-        "bytes": 2283,
-        "proof": "46295aac9189fdb07703e9db9500823fe08923e1ae34d6410aa092e11aed6867"
+        "bytes": 2495,
+        "proof": "9481d3026bdeff6f32342704d0771bbe7e6f60794ddd5e90d37371485d967cb3"
       },
       "get_work_graph": {
         "effect": "read",
@@ -1637,13 +1677,21 @@
         "bytes": 923,
         "proof": "eed71340a181851b770154aa0576dbc25c18ad5d424d16040a3e90845acef1c1"
       },
+      "plan_repairs": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 769,
+        "proof": "705f07946eb6bcffa007c552c5c3a29f24cf8c0dbb39850db0c894d6ac4156e7"
+      },
       "check_transition": {
         "effect": "read",
         "needs": [
           "systems:read"
         ],
-        "bytes": 790,
-        "proof": "7832afc17031b6cf30e5ab862b8abdea3faef696ef6bc3aeae2e558464579b68"
+        "bytes": 798,
+        "proof": "98bf808b09277263153112e516b9f1ccabf19c068f0599463f9a7f1b8f31fb42"
       },
       "explain_change": {
         "effect": "read",
@@ -3217,7 +3265,7 @@
     {
       "name": "draft_system",
       "title": "Draft a system",
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, timed, upgrade. Only a person can publish.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3255,6 +3303,14 @@
           },
           "turns": {
             "description": "From inspect_experiment dispatch show project",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "timed": {
+            "description": "{source,expected,preset|spec,rule?,clock?,strategy?} from check_transition timed",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -3902,7 +3958,7 @@
     {
       "name": "get_project",
       "title": "Read project status",
-      "description": "Use taskId for one result, scope for totals, turns or signals with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
+      "description": "Use taskId for one result, scope for totals, turns, signals or timed with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -3929,6 +3985,11 @@
             "maxLength": 160
           },
           "signals": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "timed": {
             "type": "string",
             "minLength": 1,
             "maxLength": 160
@@ -3972,7 +4033,7 @@
     {
       "name": "project_queue",
       "title": "Find available work",
-      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal, timed or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4000,6 +4061,9 @@
           "signal": {
             "type": "boolean"
           },
+          "timed": {
+            "type": "boolean"
+          },
           "limit": {
             "type": "integer",
             "minimum": 1,
@@ -4021,7 +4085,7 @@
     {
       "name": "work_project",
       "title": "Work on a project",
-      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round.",
+      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round. Timed uses observe-a-handoff.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4119,6 +4183,17 @@
               "cap"
             ],
             "additionalProperties": false
+          },
+          "timed": {
+            "type": "boolean"
+          },
+          "timedGuard": {
+            "description": "{version,expected,cap,review?,attempt?,before?}",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           },
           "attempt": {
             "type": "integer",
@@ -4365,6 +4440,59 @@
       }
     },
     {
+      "name": "plan_repairs",
+      "title": "Plan shared repairs",
+      "description": "Compare priorities and outage exposure. See plan-repairs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,path?,preset|spec,step?,counts?,rule?,expected?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "check_transition",
       "title": "Check a parallel changeover",
       "description": "Plan and replay bounded changes. See rehearse-a-transition.",
@@ -4394,7 +4522,7 @@
               "type": "string"
             },
             "additionalProperties": {},
-            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?}"
+            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?,timing?}"
           },
           "offset": {
             "type": "integer",
@@ -5280,6 +5408,7 @@
     "get_work_graph": "cloud",
     "inspect_assembly": "studio",
     "save_assembly": "studio",
+    "plan_repairs": "studio",
     "check_transition": "studio",
     "explain_change": "studio",
     "simulate_assembly": "studio",

@@ -29,14 +29,14 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
   await panel.getByLabel("Find a skill").fill("evaluate without launch");
   await panel.getByRole("checkbox",{name:"Evaluate without launch"}).click();
   await button("Use exact tools").click();
-  await expect(access).toContainText("1 / 72");
+  await expect(access).toContainText("1 / 73");
   await button("All steps").click();
   await button("Use exact tools").click();
   const [pinFile]=await Promise.all([page.waitForEvent("download"),button("Export assignment").click()]);
   const pin=JSON.parse(readFileSync(await pinFile.path(),"utf8"));
   expect(pin.mcpTools).toEqual(["evaluate_system","get_evaluation"]);
   await button("Hide assignment").click();
-  await expect(access).toContainText("2 / 72");
+  await expect(access).toContainText("2 / 73");
   await capture("new");
   const [file]=await Promise.all([page.waitForEvent("download"),button("Export access plan").click()]);
   const plan=JSON.parse(readFileSync(await file.path(),"utf8"));
@@ -69,7 +69,7 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
     await page.getByLabel("Filter tokens").fill(name);
     await button("Review "+name).click();
     await page.getByText("Inspect tool access when active").click();
-    await expect(access).toContainText("2 / 72");
+    await expect(access).toContainText("2 / 73");
     await expect(access).toContainText("Excluded");
     await access.getByRole("button",{name:"Build from skills"}).click();
     const review=access.getByRole("region",{name:"Skill assignment"});

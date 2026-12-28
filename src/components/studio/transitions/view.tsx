@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useCloud } from "@/components/cloud/data";
 import { Action, CloudLink } from "@/components/cloud/ui";
 import { Download } from "@/components/ui/icon";
 import { sameContent } from "@/domain/studio/composition";
-import { changeover } from "@/domain/studio/examples/changeover";
+import { shiftTransfer,transferPlan } from "@/domain/studio/examples/shift-transfer";
+import type { Clock } from "@/domain/studio/arrival/clock";
+import { policy } from "@/domain/studio/transitions/waves";
+import { DispatchWindows } from "../arrival/view";
+import { campusTeam,changeover } from "@/domain/studio/examples/changeover";
 import { changeSpec } from "@/domain/studio/contributions/model";
 import { campusRequest, design, type Packet, type Request } from "@/domain/studio/transitions/run";
 import type { Journal } from "@/domain/studio/transitions/ledger";
@@ -21,21 +26,28 @@ import type { Job, Reply } from "./worker";
 import "../contributions/contributions.css";
 import "./transition.css";
 
-const example=changeSpec.parse(campusRequest.spec);
+const transfer={spec:changeSpec.parse(transferPlan.spec),rule:policy.parse(transferPlan.rule)};
 const stages=["Settings","Rules"] as const;
 
 export function Transition(){
   const {a,active,exercise,change,transition,keepTransition}=useStudio();
   const sample=useMemo(()=>sameContent(a.book,changeover()),[a.book]);
-  const preset=sample&&!transition&&!exercise;
+  const hasClock=useMemo(()=>sameContent(a.book,shiftTransfer()),[a.book]);
+  const {params}=useCloud();
+  const campus=sample&&params.get("panel")==="handoff";
+  const defaults=hasClock?transfer:campus?{...campusRequest,rule:campusTeam}:campusRequest;
+  const example=changeSpec.parse(defaults.spec);
+  const preset=(sample||hasClock)&&!transition&&!exercise;
+  const [arrivals,time]=useState((hasClock||campus)&&preset);
+  const [previous,remember]=useState<{digest:string;clock:Clock}>();
   const [data,write]=useState<Draft>(()=>draft(transition?.spec??(preset?example:{
     changes:{},target:active||a.goals[0]?.variable||a.controls.keys().next().value||"",
     hierarchy:"nested",reading:"end",tolerance:.005,...(exercise?{exercise}:{})
   })));
-  const [c,tune]=useState(()=>config(campusRequest.rule));
+  const [c,tune]=useState(()=>config(defaults.rule));
   const [page,visit]=useState<Tab>(preset?"Rounds":transition?"Rules":"Settings");
   const [file,keep]=useState<Packet>();
-  const [job,start]=useState<Job|null>(preset?{input:campusRequest}:null);
+  const [job,start]=useState<Job|null>(preset?{input:defaults}:null);
   const [count,mark]=useState(0);
   const [issue,warn]=useState(""),[notice,note]=useState("");
   const [test,pick]=useState<Review>();
@@ -91,9 +103,20 @@ export function Transition(){
   },[job,a.book]);
   const r=file?.report,busy=!!job;
   const probe=(v:Review)=>{pick(v);visit("Test group");};
-  const reset=()=>{edit(draft(example));tune(config(campusRequest.rule));};
+  const reset=()=>{edit(draft(example));tune(config(defaults.rule));};
+  if(arrivals&&file&&r?.schedule.steps.length&&!busy){
+    const transferCase=hasClock&&r.schedule.steps.length===2&&
+      r.quote.changes.map(t=>t.path).join(",")==="east.moved,west.moved"&&r.schedule.steps[0].jobs[0]===0;
+    return <DispatchWindows key={file.digest} parent={file} example={transferCase}
+      campus={campus&&r.schedule.steps.length===3&&r.schedule.steps.every(({jobs},k)=>
+        jobs.length===2&&jobs[0]===2*k&&jobs[1]===2*k+1)&&r.quote.changes.map(t=>t.path).join(",")===
+          "east.demand,east.supply,north.demand,north.supply,west.demand,west.supply"}
+      previous={previous?.digest===file.digest?previous.clock:undefined}
+      save={clock=>remember({clock,digest:file.digest})} back={()=>{time(false);visit("Rounds");}}/>;
+  }
   return <div className="st-scroll cc-board handoff-board" aria-busy={busy}>
     <Head title="Plan changes" detail="Test every partial completion before handing off to the next team.">
+      {!!r?.schedule.steps.length&&<Action disabled={busy} onClick={()=>time(true)}>Dispatch windows</Action>}
       <Action onClick={()=>change("Behavior")}>Behavior</Action>
       <input hidden type="file" accept=".json" aria-label="Round rules" ref={loader} disabled={busy}
         onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)void load(f);}}/>
@@ -117,7 +140,7 @@ export function Transition(){
       {r&&<Summary r={r} visit={visit}/>}
       {(r||quote?.runnable)&&toggleList<Tab>(r?tabs:stages,page,visit,"Transition views")}
       {page==="Settings"||!quote?.runnable?<Editor data={data} set={edit} compare={()=>visit("Rules")}
-        quote={quote} error={error} reset={sample?reset:undefined} transition/>:
+        quote={quote} error={error} reset={sample||hasClock?reset:undefined} transition/>:
         page==="Rules"||!file||!r||!d?<Rules c={c} set={rules} quote={quote} error={policyError}
           plan={()=>input&&run(input)} save={input&&JSON.stringify(input,null,2)}/>:
         page==="Tradeoffs"?<Tradeoffs r={r} visit={visit} limit={rounds=>plan({...r.rule,rounds})}

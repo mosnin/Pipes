@@ -98,11 +98,12 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           }
         }
         // Read-only simulation and deterministic replay use solver capacity too.
-        if (["design_system","evaluate_system","refine_system","simulate_assembly","explain_change","check_transition","run_experiment","check_states","plan_measurements"].includes(tool.name)
+        if (["design_system","evaluate_system","refine_system","simulate_assembly","explain_change","plan_repairs","check_transition","run_experiment","check_states","plan_measurements"].includes(tool.name)
           || tool.name==="get_system" && params?.arguments?.pool!==undefined
           || tool.name==="get_evaluation" && params?.arguments?.stress!==undefined
           || tool.name==="draft_system" && (params?.arguments?.experiment!==undefined || params?.arguments?.measurements!==undefined
-            || params?.arguments?.turns!==undefined || params?.arguments?.pool!==undefined)
+            || params?.arguments?.turns!==undefined || params?.arguments?.timed!==undefined || params?.arguments?.signals!==undefined
+            || (Array.isArray(params?.arguments?.tasks)&&params.arguments.tasks.some((v:unknown)=>v&&typeof v==="object"&&("timed" in v||"signal" in v))) || params?.arguments?.pool!==undefined)
           || tool.name==="inspect_experiment" && (params?.arguments?.view==="replay" || params?.arguments?.view==="dispatch")) {
           const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now:new Date().toISOString() });
           if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429, { retryAfterSeconds: sims.retryAfterSeconds });

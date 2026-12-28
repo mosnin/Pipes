@@ -83,7 +83,7 @@ export const compareDecision = query({
 });
 
 export const findWork = query({
-  args: { workspaceId: v.string(), toolkits:v.optional(v.array(v.string())),role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), turn:v.optional(v.boolean()), signal:v.optional(v.boolean()),
+  args: { workspaceId: v.string(), toolkits:v.optional(v.array(v.string())),role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), turn:v.optional(v.boolean()), signal:v.optional(v.boolean()), timed:v.optional(v.boolean()),
     limit: v.number(), now: v.number(), principal: v.optional(v.string()), cursor: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
@@ -95,7 +95,7 @@ export const findWork = query({
     // Keep scanning past the worker's own reviews. Bound document reads even if
     // every result is blocked. The resume cursor is for this role's index only.
     const [window, due] = await Promise.all([
-      offers(selector(args.role, args.readOnly, args.measurement, args.turn, args.signal)).paginate({ cursor: args.cursor ?? null, numItems: 48 }),
+      offers(selector(args.role, args.readOnly, args.measurement, args.turn, args.signal,args.timed)).paginate({ cursor: args.cursor ?? null, numItems: 48 }),
       offers("due", true).take(n + 1)
     ]);
     const ready = [];
@@ -106,7 +106,7 @@ export const findWork = query({
         (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
       for (const row of rows) {
         const job = row?.workspaceId === workspaceId && row.refId === "ready" &&
-          eligible(row.data, args.role, args.readOnly, args.measurement, args.principal, args.turn,args.toolkits,args.now,args.signal);
+          eligible(row.data, args.role, args.readOnly, args.measurement, args.principal, args.turn,args.toolkits,args.now,args.signal,args.timed);
         if (job) ready.push(job);
       }
       start += chunk.length;

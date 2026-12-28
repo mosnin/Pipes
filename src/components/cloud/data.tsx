@@ -27,6 +27,7 @@ export type Operations = {
   placement: [{ request: import("@/domain/studio/placement/record").Request; policy?: PlanInput["policy"] }, Version];
   coordinate:[{request:import("@/domain/cloud/coordinated/draft").CoordinateRequest},Version];
   reserve:[{request:import("@/domain/cloud/reservations/draft").ReservationRequest},Version];
+  timed:[{request:import("@/domain/cloud/timed/protocol").SourceSpec;policy?:PlanInput["policy"]},Version];
   signals:[{request:import("@/domain/cloud/signals/protocol").Spec;policy?:PlanInput["policy"]},Version];
   turns:[{request:import("@/domain/cloud/turn-plan").TurnSpec;policy?:PlanInput["policy"]},Version];
   measurements:[{request:import("@/domain/cloud/measurement-plan").DispatchSpec;policy?:PlanInput["policy"]},Version];

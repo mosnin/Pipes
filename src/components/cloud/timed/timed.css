@@ -1,0 +1,69 @@
+.th-ledger {
+  container: timed / inline-size;
+  display:grid;
+  min-width:0;
+  gap:14px;
+  padding:16px 18px 20px;
+  border-bottom:1px solid var(--line-hairline);
+  font-size:13px;
+  line-height:1.46;
+  font-variant-numeric:tabular-nums;
+  color:var(--text-secondary);
+  overflow-wrap:anywhere;
+}
+.th-ledger :where(strong),.th-detail strong {font-weight:500;color:var(--text-primary);}
+.th-ledger small {display:block;color:var(--text-tertiary);font-size:12px;line-height:1.45;}
+.th-ledger :where(div,button,span,section,small,strong) {min-width:0;}
+.th-line,.th-key,.th-sub,.th-export {display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;}
+.th-line,.th-sub {justify-content:space-between;}
+.th-line>div:first-child>strong {font-size:15px;}
+.th-stats {display:grid;align-items:start;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 16px;}
+.th-stats strong {display:block;margin-top:3px;font-size:15px;}
+.th-block {border-top:1px solid var(--line-border);}
+.th-sub {font-size:12px;border-bottom:1px solid var(--line-hairline);padding:10px 0;}
+.th-sub>span{color:var(--text-tertiary);}
+.th-ledger .th-row {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,.74fr);
+  width:100%;gap:24px;align-items:center;white-space:normal;font-size:13px;line-height:1.5;
+  height:auto;padding:10px 6px;text-align:left;border-bottom:1px solid var(--line-hairline);
+  border-radius:0;overflow-wrap:anywhere;
+}
+.th-ledger button.th-row:hover {background:var(--state-hover);}
+.th-ledger button.th-row[aria-pressed=true] {background:var(--state-active);}
+.th-row>:last-child {text-align:right;}
+.th-track,.th-axis {position:relative;height:20px;}
+.th-track:before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--line-border);}
+.th-track i {display:block;position:absolute;top:50%;transform:translateY(-50%);height:14px;min-width:2px;
+  background:var(--surface-rail);border:1px solid var(--line-strong);border-radius:3px;}
+.th-track i.th-record {border:0;background:var(--info-text);height:5px;}
+.th-track i.th-window {height:7px;border-color:var(--text-tertiary);background:transparent;min-width:3px;}
+.th-track i.th-mark {height:15px;transform:translate(-50%,-50%);background:var(--text-primary);border:none;}
+.th-axis small {position:absolute;top:50%;transform:translate(-50%,-50%);}
+.th-key,.th-copy,.th-export,.th-details{font-size:12px;}
+.th-copy,.th-detail {display:grid;gap:6px;line-height:1.55;overflow-wrap:anywhere;min-width:0;}
+.th-key span:before {content:"";margin-right:6px;display:inline-block;width:13px;height:9px;border:1px solid var(--line-strong);border-radius:2px;background:var(--surface-rail);}
+.th-key span:nth-child(2):before{background:var(--info-text);border:none;height:4px;margin-bottom:2px;}
+.th-key span:nth-child(3):before{border-color:var(--text-tertiary);height:6px;background:transparent;}
+.th-details,.th-export {padding-top:12px;border-top:1px solid var(--line-hairline);}
+.th-details summary {cursor:pointer;}
+.th-details small{margin-top:10px;}
+.th-details code{user-select:all;}
+.th-detail {font-size:13px;}
+.th-detail div{display:flex;justify-content:space-between;gap:12px;min-width:0;}
+.th-detail strong {text-align:right;}
+.th-detail strong:first-child {text-align:left;}
+.th-detail .th-row-evidence {display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:2px 10px;border-top:1px solid var(--line-hairline);padding-top:8px;}
+.th-row-evidence small {grid-column:1/-1;}
+.th-fields .th-caution {color:var(--caution-text);}
+@container timed (max-width:570px) {
+  .th-stats{grid-template-columns:repeat(2,minmax(0,1fr));}
+  .th-ledger .th-row {grid-template-columns:minmax(0,1fr) minmax(0,1.25fr) minmax(0,.9fr);gap:10px;font-size:12px;padding-inline:3px;}
+  .th-ledger .th-row small {font-size:11.5px;}
+  .th-sub{gap:4px 9px;}
+  .th-key{gap:6px 10px;}
+}
+@container timed (max-width:355px) {
+  .th-ledger .th-row {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px 12px;}
+  .th-track,.th-axis {grid-row:2;grid-column:1/-1;margin-inline:10px;}
+  .th-ledger .th-label {padding-top:6px;padding-bottom:3px;}
+}

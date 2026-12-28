@@ -541,6 +541,10 @@
         "effect": "write"
       },
       {
+        "name": "plan_repairs",
+        "effect": "read"
+      },
+      {
         "name": "check_transition",
         "effect": "read"
       },

@@ -82,6 +82,7 @@ describe("Pipes MCP check", { timeout: 120_000 }, () => {
       fixtures: {
         check_states: { source: "drive" },
         plan_measurements: { source:"cooling" },
+        plan_repairs: { source: "inference", query: { preset: "inference" } },
         check_transition: { source: "changeover", query: { preset: "changeover" } },
         explain_change: { source: "packing", query: { preset: "packing" } },
         simulate_assembly: { source: "water", path: "delivery.level", samples: 5 },

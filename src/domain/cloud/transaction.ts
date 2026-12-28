@@ -28,7 +28,7 @@ export const transitions = (ctx: Principal, p: Project, changes: Change[]) => ({
 });
 
 import { nextExpiry } from "./signals/protocol";
-export type QueueEntry = { restrictions?: Restrictions; id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; turnRoles?:string[]; signalRoles?:string[]; nextCheck: number; updatedAt: number };
+export type QueueEntry = { restrictions?: Restrictions; id: string; rev: number; roles: string[]; readRoles?: string[]; measurementRoles?: string[]; turnRoles?:string[]; signalRoles?:string[]; timedRoles?:string[]; nextCheck: number; updatedAt: number };
 export type ReviewEntry = { id: string; name: string; updatedAt: number; items: { id: string; title: string; kind: "review" | "uncertain" }[] };
 
 export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchmark, hierarchy?: import("./hierarchy").Hierarchy) {
@@ -42,12 +42,14 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
   const open = p.state === "running" || p.state === "paused";
   const eligible = p.state === "running" && info.active < plan.policy.parallelism
     ? plan.tasks.filter((t) => info.ready.includes(t.id) && t.costMicros <= info.remaining) : [];
-  const ordinary=eligible.filter(t=>!t.measurement&&!t.turn&&!t.signal);
+  const ordinary=eligible.filter(t=>!t.measurement&&!t.turn&&!t.signal&&!t.timed);
+  const timed=eligible.filter(t=>t.timed);
+  const timedRoles=[...new Set(timed.map(t=>t.role))];
   const signals=eligible.filter(t=>t.signal);
   const signalRoles=[...new Set(signals.map(t=>t.role))];
   const turns=eligible.filter(t=>t.turn);
   const turnRoles=[...new Set(turns.map(t=>t.role))];
-  const duties = restrictions(plan, p, [...ordinary,...turns,...signals]);
+  const duties = restrictions(plan, p, [...ordinary,...turns,...signals,...timed]);
   const measurementRoles=[...new Set(eligible.filter(t=>t.measurement).map(t=>t.role))];
   const roles = [...new Set(ordinary.map((t) => t.role))];
   const readRoles = [...new Set(ordinary.filter((t) => t.kind === "agent" && t.effect === "read").map((t) => t.role))];
@@ -60,7 +62,7 @@ export function summaries(ctx: Principal, p: Project, plan: Plan, suite?: Benchm
     { ...base, kind: REVIEW_INDEX, refId: open && items.length ? "pending" : "closed",
       data: { id: p.id, name: p.name, updatedAt: p.updatedAt, items } satisfies ReviewEntry },
     { ...base, kind: QUEUE_INDEX, refId: !open ? "closed" : eligible.length ? "ready" : "waiting",
-      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(duties ? { restrictions: duties } : {}), ...(turnRoles.length?{turnRoles}:{}), ...(signalRoles.length?{signalRoles}:{}), ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, nextExpiry(plan,p), ...checks) } satisfies QueueEntry }
+      data: { id: p.id, rev: p.rev, updatedAt: p.updatedAt, roles, readRoles, ...(duties ? { restrictions: duties } : {}), ...(turnRoles.length?{turnRoles}:{}), ...(timedRoles.length?{timedRoles}:{}), ...(signalRoles.length?{signalRoles}:{}), ...(measurementRoles.length?{measurementRoles}:{}), nextCheck: Math.min(info.deadline, nextExpiry(plan,p), ...checks) } satisfies QueueEntry }
   ];
 }
 

@@ -1,12 +1,12 @@
 import {contract} from "../../integrations/fabric1/assignment.mjs";
 import type {WorkSession} from "../../integrations/fabric1/signals.mjs";
 import {sha256Hex} from "../../src/domain/runs/version";
-import {checkedJson} from "../../src/domain/cloud/rule";
+import {checkedJson} from "../../src/domain/cloud/checked-json";
 import {identity,object,readJson,Stop,type Data,type Env,type Net} from "../fleet/transport";
 
 // Bound to work_project's complete input and annotations. CI rebuilds this
 // from live discovery. A new contract needs an explicit deployment decision.
-export const workContract="46295aac9189fdb07703e9db9500823fe08923e1ae34d6410aa092e11aed6867";
+export const workContract="9481d3026bdeff6f32342704d0771bbe7e6f60794ddd5e90d37371485d967cb3";
 
 export async function openWorkSession(env:Env,send:Net):Promise<WorkSession>{
   const {url,managed,token,mandate}=await identity(env);

@@ -36,7 +36,7 @@ Real operators must reconcile uncertainty at the original system. The rehearsal 
 
 ## Check a plan with an agent
 
-Give a read-only agent `systems:read` with just `check_transition` on the Studio profile. The one definition costs 792 bytes, 194 o200k_base tokens or 187 cl100k_base tokens on this branch. Arguments, envelopes and results are additional. Pin the returned reference on each subsequent query. A request for a quote does not run a simulation.
+Give a read-only agent `systems:read` with just `check_transition` on the Studio profile. The one definition costs 800 bytes, 197 o200k_base tokens or 189 cl100k_base tokens on this branch. Arguments, envelopes and results are additional. Pin the returned reference on each subsequent query. A request for a quote does not run a simulation.
 
 ```json
 {"source":"changeover","query":{"preset":"changeover","show":"summary"}}
@@ -86,6 +86,8 @@ The planner represents each admissible set of completed jobs once. A group of k 
 A call admits up to 64 installed changes, 11 siblings per group, 3,072 configurations, 210,000 distinct candidate rounds and 24 million structural checks. The simulation work budget can stop a request earlier. The maximum group size is 11. Read the quote before launching any large study.
 
 **Scope of the result.** Every configuration starts from the source's initial conditions. Only the changed settings persist conceptually. There is no physical trajectory between those simulations. Continuous transients, the duration of individual operations, failed actuators and correlated delays require separate evidence. A proposed round does not create a project, write a setting, authorize an actor or certify a machine.
+
+Use [dispatch windows](dispatch-windows.md) to keep the same state through an entire timed changeover.
 
 ## Reproduce the checks
 

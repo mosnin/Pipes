@@ -47,9 +47,10 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 36 | 36 | 36,123 | 8,749 | 8,556 |
-| System designer, Guide | 36 | 3 | 1,384 | 315 | 307 |
-| System reader, check_transition | 1 | 1 | 792 | 194 | 187 |
+| System designer, all | 37 | 37 | 37,091 | 8,985 | 8,783 |
+| System designer, Guide | 37 | 3 | 1,384 | 315 | 307 |
+| System reader, plan_repairs | 1 | 1 | 771 | 189 | 182 |
+| System reader, check_transition | 1 | 1 | 800 | 197 | 189 |
 | System reader, explain_change | 1 | 1 | 784 | 189 | 181 |
 | System reader, simulate_assembly | 1 | 1 | 3,353 | 809 | 782 |
 | System reader, inspect_assembly and simulate_assembly | 2 | 2 | 4,742 | 1,138 | 1,101 |

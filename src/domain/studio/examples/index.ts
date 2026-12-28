@@ -26,6 +26,7 @@ import { inferenceService } from "./inference";
 import { regenerativeDrive } from "./regen";
 import { standbyDrive } from "./standby";
 import { waterNetwork } from "./water";
+import { shiftTransfer } from "./shift-transfer";
 import { changeover } from "./changeover";
 import { packingNetwork } from "./packing";
 import { researchProgram } from "./research";
@@ -63,6 +64,7 @@ export const EXAMPLES = [
   { id: "sorter", label:"Carrier sorter", domain:"Observation and control", build:sorter },
   { id: "carousel", label:"Service carousel", domain:"Controller memory", build:carousel },
   { id: "desks", label:"Request desks", domain:"Service interfaces", build:deskBench },
+  { id: "transfer", label: "Shift transfer", domain: "Timed handoffs", build: shiftTransfer },
   { id: "changeover", label: "Campus changeover", domain: "Parallel changes", build: changeover },
   { id: "packing", label: "Packing network", domain: "System contributions", build: packingNetwork },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }

@@ -68,6 +68,7 @@ import { asRequestError, studioId, studioService, studyId } from "@/domain/studi
 import { materialize, resiliencePlan, requested, studySchema } from "@/domain/studio/study";
 import { engineFor, experimentId } from "@/domain/studio/ledger";
 import { regressionScreen, screenRequest } from "@/domain/studio/resilience/screen";
+import { planRepairs } from "@/domain/studio/repairs/agent";
 import { checkTransition } from "@/domain/studio/transitions/agent";
 import { explainChange } from "@/domain/studio/contributions/agent";
 import { screenProof } from "@/domain/studio/resilience/proof";
@@ -296,8 +297,11 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
+  tool("plan_repairs", "Plan shared repairs", "Compare priorities and outage exposure. See plan-repairs.", false,
+    { source,query:z.record(z.string(),z.unknown()).describe("{show,path?,preset|spec,step?,counts?,rule?,expected?}"),offset,limit },
+    async ({source,query,offset,limit},tc)=>planRepairs(await open(tc,source),query,offset,limit)),
   tool("check_transition", "Check a parallel changeover", "Plan and replay bounded changes. See rehearse-a-transition.", false,
-    { source,query:z.record(z.string(),z.unknown()).describe("{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?}"),offset,limit },
+    { source,query:z.record(z.string(),z.unknown()).describe("{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?,timing?}"),offset,limit },
     async ({source,query,offset,limit},tc)=>checkTransition(await open(tc,source),query,offset,limit)),
   tool("explain_change", "Trace a change through a system", "Measure setting and subsystem contributions. See explain-system-changes.", false,
     { source, query:z.record(z.string(),z.unknown()).describe("{show,spec|preset,path?,at?,expected?}"), offset, limit },

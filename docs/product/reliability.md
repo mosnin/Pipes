@@ -1,6 +1,6 @@
 # Can one cause disable two sites?
 
-[Open the sample in Fabric1](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability) · [Guide](https://docs.admetos.si/pipes/reliability) · [Agent procedure](../../src/skills/analyze-reliability/SKILL.md)
+[Model repairs over time](repairs.md) · [Open the sample in Fabric1](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability) · [Guide](https://docs.admetos.si/pipes/reliability) · [Agent procedure](../../src/skills/analyze-reliability/SKILL.md)
 
 A request may run at either site. Each site has its own power and three independent replicas. It needs at least two replies. Routing is required for every request. Both sites also use the same identity service. The service, sites and replicas are nine system instances built from three definitions.
 

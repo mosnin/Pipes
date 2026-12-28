@@ -75,6 +75,19 @@ This runner is a local checker. It uses no credentials, sends no network request
 
 The candidate can refuse cancellation after submission. Retain the plan and `expected` from the response. Add `"show":"follow","history":["submit","cancel"]` inside `interfaces`. A possible history can include a conditional input. Use the diagram to see choices and the evidence to reproduce a result. A separate design grant, rechecked containment and human review are needed to promote any change. No history, diagram or evidence file grants permission to act.
 
+### Check one timed observation
+
+Open [Handoff observers](https://docs.admetos.si/pipes/handoff-observers). Use the private observer Worker for unattended dispatch. Its only input is the approved order reference. Keep the private record reader, operator approvals and append-only journal separate from the trigger. A sample file cannot acquire a workspace lease.
+
+```bash
+unset FABRIC_PROFILE FABRIC_ASSIGNMENT
+printf '%s\n' '{"mode":"task","skills":["run-handoff-observer"]}' | node client.mjs assign > observer-assignment.json
+```
+
+The portable SDK can check the files offline with `openObservation(order)` and `matchObservation(order, receipt, record)` from `observations.mjs`. The order argument is the complete exported file including its reference. Only a trusted runner that has checked approval, reserved the attempt once in its journal and fixed the price may submit a workspace record. Give `client(catalog, env, fetch, reviewedAssignment)` the assignment above. Call `await c.observation(order, record, {costMicros})` on that client. Direct grants must expose only work_project. A managed identity needs a covering mandate. No model prompt, workspace scan or equipment control is required.
+
+Check the outcome before releasing any reserve. Only the Worker retries a lost report with the same key. A check outcome needs operator review against project history. Do not claim again. A matching record proves correspondence only. It cannot identify the author or replace a human decision.
+
 ### Rehearse a guarded Worker pass
 
 The [signal pass guide](https://docs.admetos.si/pipes/signal-passes) covers the executor, private storage, lost reports and review. The kit's general signal runner accepts a bounded list. The separate Cloudflare Worker adds a server-checked pass for the specific role, next attempts, project version and review occurrence. Keep this distinction when integrating a client. A broad token can submit other commands.
@@ -139,6 +152,20 @@ To compare shared and distributed storage, use [compose-shared-storage](https://
 To check one physical account, use [reconcile-a-system](https://docs.admetos.si/pipes/material-balance) with the studio profile and systems:read. A known source takes one simulate_assembly call. Put the primary installed system in path and other disjoint systems in balance.also. Retain the returned id when paging.
 
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
+
+## Look up a repair with no network call
+
+Use `plan_repairs` with `systems:read` for forecasts and alternatives. To work offline, open Repairs at the same boundary and export the reviewed policy. Obtain its `frp_` digest independently from the reviewer or an authenticated `plan_repairs` call for the same study. Pin the source, policy, time origin and expected group order at installation. Never adopt the digest embedded in an untrusted file as the expected digest.
+
+```sh
+node repairs.mjs fabric1-repair-policy.json "$REVIEWED_DIGEST" 4 0,0,1,1,1,0
+```
+
+The sample asks for the fifth inspection, four hours into the incident. The groups are routing, shared identity, East power, West power, East replicas and West replicas. The result chooses the West rule. Its team vector assigns one crew to West power. The rule stays in force until the following inspection. New failures can interrupt a repair according to that rule. Check timing and evidence before acting.
+
+Long-running clients can import `repairPolicy` from `./repairs.mjs`, pass a parsed document and the independent digest, and reuse `policy.choice(step, counts)`. Only read counts after matching `policy.groups`, `source`, `path`, `periodHours` and `reviews` against the installation. Require current complete observations. Invalidate the installed policy when a dependency, staffing, rate, rule or target changes. Keep an operator-controlled expiry and revocation check.
+
+The local check binds source, path, study and all choice rows. Explanatory results and timestamps are outside that digest. The lookup neither recomputes a forecast nor grants permission. Its typed API has no actuator. Recompute the file in the studio to verify the entire report.
 
 ## Compare a system and its components
 

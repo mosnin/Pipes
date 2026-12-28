@@ -11,6 +11,7 @@ import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
 import { nextExpiry } from "./signals/protocol";
+import { timedRequest } from "./timed/events";
 import { signalRequest } from "./signals/round";
 import { turnRequest } from "./turns";
 import { observationRequest, ticketFor } from "./measurement";
@@ -95,11 +96,13 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
   const feedback = feedbackContext(hierarchy,task,plan);
   const turn=task.turn?turnRequest(plan,p,task):undefined;
   const signal=signalRequest(plan,p,task);
-  const hide=!!signal||turn?.owner==="dispatcher";
+  const timed=timedRequest(plan,p,task);
+  const hide=!!timed||!!signal||turn?.owner==="dispatcher";
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
   return { taskId, ...(feedback.length ? {feedback}:{}), ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
+    ...(timed?{timed}:{}),
     ...(signal?{signal}:{}),
     ...(turn?{turn}:{}),
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
@@ -107,7 +110,7 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
     ...(task.toolkit?{toolkit:task.toolkit}:{}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
-    goal: signal?"Review a modeled decision. No external action.":plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
+    goal: timed?"Check one job against the observed record. No external action.":signal?"Review a modeled decision. No external action.":plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
 }
 
 export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false, hierarchy?:Hierarchy) {

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { groups as handoffs, timedSchema } from "./timed/protocol";
 import { toolkit } from "./providers/check";
 import { groups as signalGroups, signalSchema, validateSignals } from "./signals/protocol";
 import { turnSchema, validateTurns } from "./turns";
@@ -21,6 +22,7 @@ const taskSchema = z.strictObject({
   measurement: measurementSchema.optional(),
   turn: turnSchema.optional(),
   signal: signalSchema.optional(),
+  timed: timedSchema.optional(),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
@@ -172,6 +174,11 @@ export function planOf(raw: unknown): Plan {
     const members=[...g.samples,...g.controls,g.review];
     if(paths.some(p=>members.some(t=>p.skipped.includes(t.id)!==p.skipped.includes(g.review.id))))
       invalid("Activate or skip a complete signal round together on each path.");
+  }
+  for(const group of handoffs(sorted)){
+    const members=group.stages.flatMap(s=>[...s.members,s.review]);
+    if(paths.some(p=>members.some(t=>p.skipped.includes(t.id)!==p.skipped.includes(group.review.id))))
+      invalid("Activate or skip a complete handoff on each path.");
   }
   const entries=sorted.tasks.flatMap(t=>t.turn?.agreement?.input.cells.map(c=>c.id)??[]);
   if(entries.length&&paths.some(p=>entries.some(id=>p.skipped.includes(id))))

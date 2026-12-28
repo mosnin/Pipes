@@ -20,6 +20,7 @@ const write = z.discriminatedUnion("action", [
   z.strictObject({ action: z.literal("placement"), request: z.unknown(), policy: z.unknown().optional() }),
   z.strictObject({action:z.literal("coordinate"),request:z.unknown()}),
   z.strictObject({action:z.literal("reserve"),request:z.unknown()}),
+  z.strictObject({action:z.literal("timed"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({action:z.literal("signals"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({action:z.literal("turns"),request:z.unknown(),policy:z.unknown().optional()}),
   z.strictObject({action:z.literal("measurements"),request:z.unknown(),policy:z.unknown().optional()}),
@@ -84,7 +85,7 @@ async function read(request: Request) {
     if (params.has("learning")) return ok(await versions.learning(ctx, parse(identifier, params.get("learning"))));
     if (params.has("evidence")) return ok(await evidence(repositories, ctx, parse(identifier, params.get("evidence"))));
     if (params.has("project")) return ok(await jobs.detail(ctx, parse(identifier, params.get("project")), true));
-    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now(), undefined, 10, false, params.get("queue")==="measurements", params.get("cursor")?.slice(0,4096), params.get("queue")==="turns",undefined,params.get("queue")==="signals"));
+    if (params.has("queue")) return ok(await queue(repositories, ctx, Date.now(), undefined, 10, params.get("queue")==="timed", params.get("queue")==="measurements", params.get("cursor")?.slice(0,4096), params.get("queue")==="turns",undefined,params.get("queue")==="signals",params.get("queue")==="timed"));
     if (params.has("reviews")) return ok(await reviews(repositories, ctx));
     if (params.has("activity")) return ok(await activity(repositories, ctx));
     return ok(await overview(repositories, ctx));
@@ -106,7 +107,7 @@ async function writeOperation(request: Request) {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     finish = timeOperation(repositories.documents, ctx.workspaceId, "workspace");
     const body = parse(write, await boundedJson(request));
-    const heavy = body.action === "coordinate" || body.action === "reserve" || body.action === "placement" || body.action === "upgrade" || body.action === "signals" || body.action === "turns" || body.action === "measurements" || body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
+    const heavy = body.action === "timed" || body.action === "draft" || body.action === "coordinate" || body.action === "reserve" || body.action === "placement" || body.action === "upgrade" || body.action === "signals" || body.action === "turns" || body.action === "measurements" || body.action === "commission" || body.action === "decisionDraft" || body.action === "voteDraft" || body.action === "trials" || body.action === "register" || body.action === "design" || body.action === "evaluate" || body.action === "refine" || body.action === "reprioritize";
     const rate = await repositories.rateLimits.consume({ bucket: `cloud:${ctx.workspaceId}:${ctx.actorId}:${heavy ? "simulation" : "write"}`,
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
@@ -120,6 +121,7 @@ async function writeOperation(request: Request) {
       case "placement": return done(await versions.placement(ctx, body.request, body.policy));
       case "coordinate": return done(await versions.coordinate(ctx,body.request));
       case "reserve": return done(await versions.reserve(ctx,body.request));
+      case "timed": return done(await versions.timed(ctx,body.request,body.policy));
       case "signals": return done(await versions.signals(ctx,body.request,body.policy));
       case "turns": return done(await versions.turns(ctx,body.request,body.policy));
       case "measurements": return done(await versions.measurements(ctx,body.request,body.policy));

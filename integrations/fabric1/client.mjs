@@ -317,7 +317,14 @@ export function client(catalog, env = process.env, send = fetch, saved) {
     const {runSignalJobs}=await import("./signals.mjs");
     return runSignalJobs({tools,call},request,adapter,{signal});
   }
-  return { tools, call, doctor, profile, study, batch, assembly, signalJobs,verify:()=>{
+  async function observation(file,record,{signal,costMicros=0}={}){
+    check(pin&&pin.mcpTools.length===1&&pin.mcpTools[0]==="work_project"&&
+      pin.skills.length===1&&pin.skills[0]==="run-handoff-observer","choose_observer_assignment");
+    check(!managed||mandate,"check_mandate_and_gateway");
+    const {runObservation}=await import("./observations.mjs");
+    return runObservation({tools,call},file,record,{signal,costMicros});
+  }
+  return { tools, call, doctor, profile, study, batch, assembly, signalJobs,observation,verify:()=>{
     verified=undefined;
     return verify();
   }};

@@ -3,6 +3,8 @@ import { check, requiresBegin, supportedTools,offerAfter, type Check, type Provi
 import { acceptSignal, reviewSignal } from "./signals/round";
 import { nextExpiry, memberReview, signalGuard, type Sample } from "./signals/protocol";
 import { acceptTurn, canReviewTurns, type TurnChoice } from "./turns";
+import { timedGuard, groupFor } from "./timed/protocol";
+import { observe, reviewTimed, type Review as TimedReview } from "./timed/events";
 import { dutyHistory } from "./duties";
 import { gate } from "./paths";
 import { RunError } from "@/domain/runs/engine";
@@ -39,6 +41,7 @@ export type WorkState = {
   sample?:Sample;
   issuedAt?:number;
   signalNote?:string;
+  timedReview?:TimedReview;
   evidence?:string;
   votes?: string[];
   route?: string;
@@ -85,7 +88,7 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
 const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("claim"), toolkits:supportedTools.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), signal:z.boolean().optional(), signalGuard:signalGuard.optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("claim"), toolkits:supportedTools.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), signal:z.boolean().optional(), signalGuard:signalGuard.optional(), timed:z.boolean().optional(), timedGuard:timedGuard.optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
   z.strictObject({ op: z.literal("begin"), ...taskFields }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
   z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
@@ -116,7 +119,7 @@ export const isReady = (p: Project, t: Task) => t.kind !== "rule" && t.kind !== 
 /** Check when taking the lease, with the same principal as receipt ownership.
  * Rejecting a claim must not depend on whether the other side succeeded. */
 export function eligibleDuty(p: Project, plan: Plan, task: Task, actor: Identity) {
-  if (!task.duties) return true;
+  if (!task.duties&&!task.timed) return true;
   const principal = actor.type + ":" + actor.id;
   return !dutyHistory(plan, p)(task).some(pool => pool.has(principal));
 }
@@ -307,6 +310,10 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
   // Work in flight can still return a receipt while a project is paused.
   if (p.state !== "running" && !["report", "reconcile"].includes(cmd.op)) conflict("This project is paused.");
   if (cmd.op === "claim") {
+    if(cmd.timed&&(cmd.turn||cmd.signal||cmd.measurement||!cmd.readOnly||cmd.toolkits?.length))
+      conflict("Choose timed observations separately with readOnly set.");
+    if(cmd.timedGuard&&(!cmd.timed||(cmd.timedGuard.attempt!==undefined||cmd.timedGuard.before!==undefined)&&!cmd.taskId))
+      conflict("Use a handoff guard only for a timed claim. Pin a task for an attempt or deadline guard.");
     if(cmd.signalGuard&&!cmd.signal)conflict("Use a signal guard only on signal work.");
     const pass=cmd.signalGuard?.pass;
     if(pass&&(!cmd.taskId||!cmd.role||!cmd.readOnly))conflict("Name a read-only task and role for this signal pass.");
@@ -322,6 +329,12 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
       .filter(t=>!t.toolkit||((capable?capable.has(t.toolkit):!!cmd.taskId)&&
         (!!cmd.taskId||at>=offerAfter(p.work[t.id].connection))))
       .filter(t=>{
+        if(cmd.timedGuard){
+          if(t.timed?.kind!=="observe")return false;
+          const pin=cmd.timedGuard,group=groupFor(plan,t);
+          return (pin.before===undefined||at<pin.before)&&pin.expected===group.program.request.expected&&pin.version===p.version&&t.costMicros<=pin.cap&&
+            (!pin.review||group.review.id===pin.review)&&(!pin.attempt||p.work[t.id].attempt+1===pin.attempt);
+        }
         const guard=cmd.signalGuard;
         if(!guard)return true;
         const review=memberReview(plan,t);
@@ -329,7 +342,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
         return !pass||(pass.version===p.version&&pass.review===review.id&&at<pass.before&&
           p.work[t.id]?.attempt+1===pass.attempt);
       })
-      .filter((t) => !!t.signal===!!cmd.signal && !!t.turn===!!cmd.turn && !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
+      .filter((t) => !!t.timed===!!cmd.timed && !!t.signal===!!cmd.signal && !!t.turn===!!cmd.turn && !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!);
     // An unavailable provider must not starve an independent task.
     const holds:Change[]=[];
@@ -354,7 +367,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
     if(task.signal)item.issuedAt=at;
     item.firstClaimedAt ??= at;
     item.holder = actor.type + ":" + actor.id;
-    if (task.duties && !item.workers?.includes(item.holder)) (item.workers ??= []).push(item.holder);
+    if ((task.duties||task.timed) && !item.workers?.includes(item.holder)) (item.workers ??= []).push(item.holder);
     item.until = Math.min(at + cmd.leaseSeconds * 1000, p.createdAt + plan.policy.deadlineMs);
     delete item.result;
     return { type: "claimed", taskId: task.id, attempt: item.attempt, ...(connection ? {connection} : {}) };
@@ -367,9 +380,22 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
     if (task.kind !== "approval" || !isReady(p, task)) conflict("This approval is no longer pending.");
     if(!canReviewTurns(plan,p,task,actor.id))conflict("Ask a person who did not claim a turn to review this order.");
     const summary=task.signal?reviewSignal(plan,p,task,actor.id,at):undefined;
+    const finding=task.timed?reviewTimed(plan,p,task,actor.id,cmd.approve,cmd.result):undefined;
+    if(finding){
+      item.timedReview=finding.record;
+      item.evidence=finding.record.evidence;
+      if(finding.reason){
+        item.holder=actor.type+":"+actor.id;
+        item.phase="rejected";
+        item.finishedAt=at;
+        item.result=finding.reason;
+        stop(p,"failed",finding.reason);
+        return {type:"rejected",taskId:task.id};
+      }
+    }
     item.phase = cmd.approve ? "done" : "rejected";
     item.holder = actor.type + ":" + actor.id;
-    item.result = summary && cmd.approve ? summary : cmd.result;
+    item.result = finding?.summary??(summary && cmd.approve ? summary : cmd.result);
     if(task.signal)item.signalNote=cmd.result;
     item.finishedAt = at;
     if (!cmd.approve) stop(p, "failed", `Approval rejected: ${task.title}`);
@@ -418,6 +444,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
   // A worker supplies a measurement and its provenance. Only the server
   // classifies it. Rejected reports leave the lease and cost untouched.
   if(task.measurement && cmd.route!==undefined) conflict("Fabric1 derives the route from the reported reading.");
+  const reading=task.timed&&cmd.success?observe(plan,p,task,cmd.result):undefined;
   const signal=task.signal && cmd.success?acceptSignal(plan,p,task,cmd.result,at):undefined;
   const response=task.turn && cmd.success?acceptTurn(plan,p,task,cmd.result):undefined;
   const measured=task.measurement && cmd.success?
@@ -427,6 +454,18 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
   } else if (cmd.route !== undefined) conflict("Only a successful decision can choose a route.");
   const metering = cmd.usage ? { usage: cmd.usage } : {};
   if (cmd.usage) item.usage = combineMeters(item.usage, { ...cmd.usage, receipts: 1 });
+  if(reading){
+    item.evidence=reading.record.evidence;
+    if(reading.reason){
+      item.charged+=cmd.costMicros;
+      item.phase="failed";
+      item.result=JSON.stringify(reading.record);
+      item.finishedAt=at;
+      delete item.until;
+      stop(p,"failed",reading.reason);
+      return {type:"failed",taskId:task.id,attempt:item.attempt,costMicros:cmd.costMicros,...metering};
+    }
+  }
   if(response)item.turn=response.choice;
   if(signal){
     item.evidence=signal.evidence;
@@ -473,6 +512,6 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
     delete item.until;
     return { type: "held", taskId: task.id, attempt: item.attempt, ...metering };
   }
-  settle(p, task, plan, at, cmd.success, measured?JSON.stringify(measured.record):response?.result??signal?.result??(task.signal?"Signal attempt failed.":cmd.result), cmd.costMicros);
+  settle(p, task, plan, at, cmd.success, task.timed?(reading?JSON.stringify(reading.record):"Handoff observation failed."):measured?JSON.stringify(measured.record):response?.result??signal?.result??(task.signal?"Signal attempt failed.":cmd.result), cmd.costMicros);
   return { type: cmd.success ? "completed" : "failed", taskId: task.id, attempt: item.attempt, costMicros: cmd.costMicros, ...metering };
 }

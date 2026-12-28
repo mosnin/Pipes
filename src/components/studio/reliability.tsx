@@ -1,6 +1,9 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
+import { useCloud } from "@/components/cloud/data";
+import type { RepairModel } from "@/domain/studio/repairs/model";
+import { Repairs } from "./repairs/view";
 import { Action } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { releaseId } from "@/domain/studio/release";
@@ -14,7 +17,7 @@ import { FailureEditor } from "./failure-editor";
 import { Inspector, Importance, CutSets, Pricing, type Assumption } from "./failure-panel";
 import "./reliability.css";
 
-const modes=["Fault tree","Failure sets","Importance","Safeguards"] as const;
+const modes=["Fault tree","Failure sets","Importance","Safeguards","Repairs"] as const;
 type Mode=typeof modes[number];
 function ChooseScope() {
   const { a,scope,enter }=useStudio();
@@ -35,7 +38,9 @@ export function Reliability() {
 
 function Boundary({start}:{start:()=>void}) {
   const { a,scope,enter,notify,update }=useStudio();
-  const [mode,change]=useState<Mode>("Fault tree");
+  const {params}=useCloud();
+  const [mode,change]=useState<Mode>(()=>params.get("panel")==="repairs"?"Repairs":"Fault tree");
+  const [previous,keep]=useState<RepairModel>();
   const [offset,page]=useState(0);
   const [selected,select]=useState("");
   const [budget,amount]=useState("9");
@@ -50,13 +55,21 @@ function Boundary({start}:{start:()=>void}) {
     return input;
   },[assumptions,budget,mode,offset]);
   const result=useMemo(()=>{
-    if(!def) return {};
+    if(!def||mode==="Repairs") return {};
     try {return {r:analyzeFailure(a,scope.path,options)};}
     catch(e) {return {error:message(e)};}
-  },[a,def,scope.path,options]);
+  },[a,def,scope.path,options,mode]);
   function reset() {set(new Map());select("");page(0);}
   const r=result.r;
+  if(def&&mode==="Repairs")return <>
+    <div className="frr-selector">
+      {toggleList(modes,mode,change,"Failure analysis")}
+      <ChooseScope/>
+    </div>
+    <Repairs previous={previous} keep={keep}/>
+  </>;
   if(!r) return <>
+    {def&&toggleList(modes,mode,change,"Failure analysis")}
     <Head title={scope.name+" · Reliability"} detail={result.error??"Define a failure outcome and the causes that can trigger it. Start with a single event or combine outputs from child systems."}>
       <Action primary onClick={start}>{def?"Edit failure model":"Define failure model"}</Action>
       {!!assumptions.size && <Action onClick={reset}>Reset assumptions</Action>}

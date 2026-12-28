@@ -190,11 +190,19 @@ export const platform: Capability[] = [
     tools: ["simulate_assembly", "inspect_assembly", "save_assembly", "check_states", "run_experiment", "inspect_experiment"], skills: ["simulate-events"]
   },
   {
+    group: "Evidence", id: "repairs", title: "Repair planning", guide: "repairs",
+    description: "Share repair crews across a nested failure tree. Compare fixed priorities with periodic reviews and measure outages, queues and recovery.",
+    boundary: "Independent exponential clocks, interruptible work and complete observations. Synthetic rates in examples. Advisory only.",
+    routes: [["Repair study", "/studio?view=reliability&panel=repairs"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs"]],
+    sample: "/studio?example=inference&view=reliability&panel=repairs", next: ["reliability", "states", "scenarios", "studio", "placement", "transients"],
+    tools: ["plan_repairs"], skills: ["plan-repairs"]
+  },
+  {
     group: "Evidence", id: "reliability", title: "System reliability", guide: "reliability",
     description: "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
     boundary: "The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum.",
     routes: [["Failure analysis", "/studio?view=reliability"], ["Replicated service", "/studio?example=inference&view=reliability"]],
-    sample: "/studio?example=inference&view=reliability", next: ["states", "scenarios", "studio", "experiments"],
+    sample: "/studio?example=inference&view=reliability", next: ["repairs", "states", "scenarios", "studio", "experiments"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["analyze-reliability"]
   },
   {
@@ -282,8 +290,16 @@ export const platform: Capability[] = [
     description: "Choose concurrent changes and check every partial result. Compare speed with reserve and rehearse a handoff.",
     boundary: "Fixed initial conditions in every case. Round and agent limits apply. Check transients and real receipts separately.",
     routes: [["Plan changes", "/studio?view=transition"], ["Campus changeover", "/studio?example=changeover&view=transition"]],
-    sample: "/studio?example=changeover&view=transition", next: ["contributions", "studio", "fleet-access", "experiments", "operating-limits"],
+    sample: "/studio?example=changeover&view=transition", next: ["arrival", "contributions", "studio", "fleet-access", "experiments", "operating-limits"],
     tools: ["check_transition"], skills: ["rehearse-a-transition"]
+  },
+  {
+    group: "Evidence", id: "arrival", title: "Dispatch windows", guide: "dispatch-windows",
+    description: "Carry state through delayed changes. Find a fixed or responsive plan and identify decisions that would require future knowledge.",
+    boundary: "Observations after completed rounds only. Bounded ticks and duration windows. No continuous-time guarantee or authorization.",
+    routes: [["Shift transfer", "/studio?example=transfer&view=transition"]],
+    sample: "/studio?example=transfer&view=transition", next: ["timed-handoffs", "transitions", "timing", "transients", "switching", "operating-limits"],
+    tools: ["check_transition"], skills: ["test-dispatch-windows"]
   },
   {
     group: "Evidence", id: "contributions", title: "System contributions", guide: "contributions",
@@ -332,6 +348,23 @@ export const platform: Capability[] = [
     routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
     sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "placement", "calibration", "experiments", "studio", "study-review", "reliability"],
     tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
+  },
+  {
+    group: "Execution", id: "timed-handoffs", title: "Handoff projects", guide: "handoff-projects",
+    description: "Turn a checked timetable into observer assignments and human reviews. Reuse copies without mixing receipts.",
+    boundary: "Separate records per observer. Only reviewed rounds inform the next launch. No equipment or dispatch authority.",
+    routes: [["Observe Shift transfer", "/studio?example=transfer&view=transition&panel=handoff"], ["Published systems", "/systems"], ["Projects", "/projects"]],
+    sample: "/studio?example=transfer&view=transition&panel=handoff", next: ["observers", "arrival", "systems", "simulations", "projects", "reviews"],
+    tools: ["save_assembly", "check_transition", "draft_system", "evaluate_system", "launch_project", "project_queue", "work_project", "get_project"],
+    skills: ["observe-a-handoff"]
+  },
+  {
+    group: "Execution", id: "observers", title: "Handoff observers", guide: "handoff-observers",
+    description: "Prepare a private order for one job. Rehearse failures, compare the original record and recover a lost acknowledgement without a second charge.",
+    boundary: "An independent source supplies evidence. Each approved order names one timed attempt. A separate person reviews the round.",
+    routes: [["Campus handoff", "/studio?example=changeover&view=transition&panel=handoff"], ["Select a project", "/projects"]],
+    sample: "/studio?example=changeover&view=transition&panel=handoff", next: ["timed-handoffs", "arrival", "fleet", "projects", "reviews"],
+    tools: ["work_project"], skills: ["run-handoff-observer"]
   },
   {
     group: "Execution", id: "signal-rounds", title: "Signal rounds", guide: "signal-rounds",

@@ -28,3 +28,11 @@ export const campusChanges={
     "east.demand":12,"east.supply":12,"north.demand":12,"north.supply":12,"west.demand":12,"west.supply":12
   }
 } as const;
+// Same assembly, three parallel pairs and an uncertain one- or two-tick
+// finish per job. Each review releases the next pair.
+export const campusTeam={bound:0,agents:2};
+export const campusClock={
+  dispatch:[[0,0],[2,3],[4,6]],
+  duration:Object.fromEntries(Object.keys(campusChanges.changes).map(path=>[path,[1,2]])),
+  review:1,deadline:8,handoff:{target:"store",min:10,max:14}
+};

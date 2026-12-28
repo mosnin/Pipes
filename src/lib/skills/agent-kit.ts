@@ -21,6 +21,8 @@ export function agentKit(skills: Record<string, Uint8Array>): Record<string, Uin
     "fabric1/assignment.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/assignment.mjs")),
     "fabric1/fleet.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/fleet.mjs")),
     "fabric1/watch.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/watch.mjs")),
+    "fabric1/repairs.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/repairs.mjs")),
+    "fabric1/observations.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/observations.mjs")),
     "fabric1/signals.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/signals.mjs")),
     "fabric1/metrics.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/metrics.mjs")),
     "fabric1/batch.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/batch.mjs")),

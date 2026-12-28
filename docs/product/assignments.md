@@ -65,10 +65,10 @@ If the identity can call `list_skills`, try `{"query":"handoff","mode":"read","l
 | Check stability and verify handoffs, read | 1 | 0 | 3,353 |
 | Both procedures, all steps | 2 | 1 | 4,277 |
 | Both plus confirm signal round, all steps | 8 | 5 | 11,558 |
-| Dispatch a signal pass, all steps | 1 | 1 | 2,285 |
-| Full discovery with every permission | 72 | See manifest | 64,315 |
+| Dispatch a signal pass, all steps | 1 | 1 | 2,497 |
+| Full discovery with every permission | 73 | See manifest | 65,592 |
 
-The first listing is 809 o200k_base tokens. Full discovery is 15,414. These are serialized descriptor arrays from this release, excluding headers, protocol envelopes, instructions, results and model calls. A grant can reduce context while adding network checks. Use the whole-catalog report for occasional operator review, and the assignment check for a narrow job.
+The first listing is 809 o200k_base tokens. Full discovery is 15,734. These are serialized descriptor arrays from this release, excluding headers, protocol envelopes, instructions, results and model calls. A grant can reduce context while adding network checks. Use the whole-catalog report for occasional operator review, and the assignment check for a narrow job.
 
 ### From a local plan to a gateway call
 
@@ -93,7 +93,7 @@ The client independently rebuilds the assignment from the kit. It binds the pars
 
 The test protocol follows the [Pro observation challenges](https://github.com/mosnin/pro/tree/main/authority). Separate declarations, visible definitions, issuer decisions and actual calls. Preserve the expected outcome under reordered choices. Reverse it when a required field or definition disappears. Recheck at the owner before acting.
 
-- [Assignment tests](../../tests/unit/assignments.test.ts) compare every single procedure and pair in both modes against actual discovery. Removing any necessary capability shortens the applicable list. Each of the 72 tools is independently removed and altered. A hidden tool, duplicate page, changed input, unrelated identity, extra direct tool or foreign report cannot pass the intended check.
+- [Assignment tests](../../tests/unit/assignments.test.ts) compare every single procedure and pair in both modes against actual discovery. Removing any necessary capability shortens the applicable list. Each of the 73 tools is independently removed and altered. A hidden tool, duplicate page, changed input, unrelated identity, extra direct tool or foreign report cannot pass the intended check.
 - [Signed exchange](../../tests/unit/cloud-mcp.test.ts) uses a test issuer, a signed audience-bound exchange, Admetos gateway routing, policy and the Fabric1 handler. Only a deliberate tool call runs the handoff model. The scoped client refuses saving.
 - [Planner tests](../../tests/e2e/assignments.spec.ts) compare four viewport widths, dark and light palettes, read and change permissions, signed-out behavior, machine exports and mismatched reports. [Grant tests](../../tests/e2e/limited-grant.spec.ts) run at 390 and 1,440 pixels in a disposable, signed Admetos session with local Convex. They issue exactly two evaluation tools, verify the installed kit bytes and live listing, exercise a denied write and REST call, import the report and verify revocation. [Review tests](../../tests/e2e/agent-grants.spec.ts) cover pause, resume, expiry selection, immediate reopen and a competing administrator decision. No capability test certifies a production rollout.
 

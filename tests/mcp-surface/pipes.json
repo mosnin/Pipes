@@ -142,6 +142,9 @@
     "plan_measurements": {
       "readOnlyHint": true
     },
+    "plan_repairs": {
+      "readOnlyHint": true
+    },
     "project_queue": {
       "readOnlyHint": true
     },
@@ -418,6 +421,11 @@
     },
     {
       "arguments": [],
+      "description": "Turn a verified schedule into a reusable team project. Collect independent job records and stop for a human review after each round.",
+      "name": "observe-a-handoff"
+    },
+    {
+      "arguments": [],
       "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
       "name": "operate-a-loop"
     },
@@ -435,6 +443,11 @@
       "arguments": [],
       "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
       "name": "plan-measurements"
+    },
+    {
+      "arguments": [],
+      "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
+      "name": "plan-repairs"
     },
     {
       "arguments": [],
@@ -503,6 +516,11 @@
     },
     {
       "arguments": [],
+      "description": "Check one approved job against its independent record. Report the observation once and preserve uncertain receipts for reconciliation.",
+      "name": "run-handoff-observer"
+    },
+    {
+      "arguments": [],
       "description": "Test a system and its pinned components under one error allowance. Budget concurrent studies and hand off pending work.",
       "name": "run-study-batch"
     },
@@ -535,6 +553,11 @@
       "arguments": [],
       "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
       "name": "stress-test-a-policy"
+    },
+    {
+      "arguments": [],
+      "description": "Test a timed handoff with uncertain job durations. Find a dispatch rule that can use completed rounds without looking ahead.",
+      "name": "test-dispatch-windows"
     },
     {
       "arguments": [],
@@ -844,7 +867,7 @@
           },
           "query": {
             "additionalProperties": {},
-            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?}",
+            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?,timing?}",
             "propertyNames": {
               "type": "string"
             },
@@ -1279,7 +1302,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, timed, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1426,6 +1449,14 @@
             },
             "maxItems": 128,
             "type": "array"
+          },
+          "timed": {
+            "additionalProperties": {},
+            "description": "{source,expected,preset|spec,rule?,clock?,strategy?} from check_transition timed",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "turns": {
             "additionalProperties": {},
@@ -1929,7 +1960,7 @@
       "name": "get_product_map"
     },
     {
-      "description": "Use taskId for one result, scope for totals, turns or signals with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
+      "description": "Use taskId for one result, scope for totals, turns, signals or timed with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1977,6 +2008,11 @@
             "type": "string"
           },
           "taskId": {
+            "maxLength": 160,
+            "minLength": 1,
+            "type": "string"
+          },
+          "timed": {
             "maxLength": 160,
             "minLength": 1,
             "type": "string"
@@ -2928,7 +2964,56 @@
       "name": "plan_measurements"
     },
     {
-      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+      "description": "Compare priorities and outage exposure. See plan-repairs.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "maximum": 40,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "maximum": 100000,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "query": {
+            "additionalProperties": {},
+            "description": "{show,path?,preset|spec,step?,counts?,rule?,expected?}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "maxLength": 128,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "additionalProperties": {},
+                "propertyNames": {
+                  "type": "string"
+                },
+                "type": "object"
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          }
+        },
+        "required": [
+          "query",
+          "source"
+        ],
+        "type": "object"
+      },
+      "name": "plan_repairs"
+    },
+    {
+      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal, timed or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2953,6 +3038,9 @@
             "type": "string"
           },
           "signal": {
+            "type": "boolean"
+          },
+          "timed": {
             "type": "boolean"
           },
           "toolkits": {
@@ -3702,7 +3790,7 @@
       "name": "validate_workflow"
     },
     {
-      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round.",
+      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round. Timed uses observe-a-handoff.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3818,6 +3906,17 @@
             "maxLength": 160,
             "minLength": 1,
             "type": "string"
+          },
+          "timed": {
+            "type": "boolean"
+          },
+          "timedGuard": {
+            "additionalProperties": {},
+            "description": "{version,expected,cap,review?,attempt?,before?}",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "toolkits": {
             "items": {

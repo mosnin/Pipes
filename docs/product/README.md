@@ -4,6 +4,12 @@
 
 [Fleet roles](fleet-access.md) compares role plans, keeps reviewers separate and checks assignments against an approved request. [Plan a team](https://docs.admetos.si/pipes/lab#/settings?view=fleet).
 
+[Handoff observers](handoff-observers.md) collect one original record through a private Worker and reconcile uncertain replies against the project.
+
+[Handoff projects](handoff-projects.md) turn a verified timetable into independent observations and reviews inside a reusable system. [Try a project](https://docs.admetos.si/pipes/lab#/studio?example=transfer&view=transition&panel=handoff).
+
+[Dispatch windows](dispatch-windows.md) test launch times under uncertain durations and follow a policy using only what has finished so far.
+
 [System changeovers](transitions.md) compare parallel batches and test every partial completion. Rehearse a rollout with an independent review between rounds.
 
 [System contributions](contributions.md) separates the effects of shared constraints and individual settings on a measured outcome.
@@ -69,6 +75,8 @@
 [Model calibration](calibration.md) compares measured traces with nested simulations and checks whether more than one parameter set explains the observations. [Fit the rack model](https://docs.admetos.si/pipes/lab#/studio?example=cooling&view=calibration) to synthetic temperatures and heat removal.
 
 [Architecture search](architectures.md) compares nested implementations by cost, performance and mission risk. [Choose pumps for a district](https://docs.admetos.si/pipes/lab#/studio?example=pumping&view=architecture) and inspect the reserved comparison.
+
+[Repair planning](repairs.md) uses separate hourly rates to compare shared crews and inspection priorities on a nested failure tree. [Inspect an eight-hour disruption](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability&panel=repairs).
 
 [System reliability](reliability.md) connects the failure outputs of reused subsystems, exposes single points of failure, and prices safeguards under a fixed budget. [Inspect the two-site inference example](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability).
 
@@ -185,6 +193,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Recurring checkpoints](https://docs.admetos.si/pipes/progress) | `/studio?view=states&panel=progress` | Finite states and fully observed events only. A bound counts events. Replay the scenario before saving. A model check does not certify equipment. |
 | Evidence | [State machines](https://docs.admetos.si/pipes/states) | `/studio?view=states` | A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only. |
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
+| Evidence | [Repair planning](https://docs.admetos.si/pipes/repairs) | `/studio?example=inference&view=reliability&panel=repairs` | Independent exponential clocks, interruptible work, full observation at periodic reviews. Advisory only. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Design | [Operating limits](https://docs.admetos.si/pipes/operating-limits) | `/studio?example=thermal&view=invariance` | One shared setting for continuous, multi-affine equations. The checker covers the entire declared region. Numerical stepping and physical validation remain separate. |
@@ -271,29 +280,30 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 72 tools | 64,315 | 15,414 | 15,087 |
-| Check a transition, check_transition only | 792 | 194 | 187 |
+| All 73 tools | 65,592 | 15,734 | 15,394 |
+| Plan repairs, plan_repairs only | 771 | 189 | 182 |
+| Check a transition and dispatch windows, check_transition only | 800 | 197 | 189 |
 | Explain a change, explain_change only | 784 | 189 | 181 |
 | One screening tool | 412 | 105 | 103 |
 | Sweep coordination | 6,050 | 1,498 | 1,461 |
-| Queue and work only | 3,020 | 793 | 763 |
-| Signal pass with work only | 2,285 | 608 | 587 |
-| System and project inspection only | 2,874 | 710 | 688 |
-| Worker | 6,959 | 1,733 | 1,682 |
-| Feedback | 11,780 | 2,968 | 2,890 |
-| Designer profile | 18,079 | 4,414 | 4,310 |
-| System designer grant, all profiles | 36,123 | 8,749 | 8,556 |
+| Queue and work only | 3,266 | 858 | 825 |
+| Observer or signal pass with work only | 2,497 | 663 | 640 |
+| System and project inspection only | 2,937 | 729 | 706 |
+| Worker | 7,268 | 1,817 | 1,762 |
+| Feedback | 12,033 | 3,033 | 2,953 |
+| Designer profile | 18,269 | 4,460 | 4,355 |
+| System designer grant, all profiles | 37,091 | 8,985 | 8,783 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
 | States | 8,383 | 2,059 | 1,996 |
-| Studio | 15,016 | 3,682 | 3,572 |
+| Studio | 15,794 | 3,872 | 3,754 |
 | Check sensor choices, interfaces, switching, stability, signals, controls or inventory, simulate_assembly only | 3,353 | 809 | 782 |
 | Inspection and inventory check | 4,742 | 1,138 | 1,101 |
 | Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 4,277 | 1,030 | 998 |
 | Guide profile (3 tools) | 1,384 | 315 | 307 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.6%, feedback saved 80.7%, studio saved 76.1% and worker saved 88.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 96.1% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 80.7%, studio saved 75.4% and worker saved 88.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 858 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 663, 95.8% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

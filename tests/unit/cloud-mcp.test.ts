@@ -218,6 +218,31 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("restricts repair lookups to one granted tool and requires a matching reviewed policy",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Repair lookup",capabilities:["systems:read"],mcpTools:["plan_repairs"]});
+  const key=grant.secret;
+  const list=await (await send(key,message("tools/list"),"?profile=studio")).json();
+  expect(list.result.tools.map((t:{name:string})=>t.name)).toEqual(["plan_repairs"]);
+  const ask=(query:object,refused=false)=>rpc(key,"plan_repairs",{source:"inference",query},refused);
+  const causes=await ask({show:"causes"});
+  expect(causes.items).toContainEqual(expect.objectContaining({key:"@identity",uses:2}));
+  const base={preset:"inference"};
+  const quote=await ask({...base,show:"quote",expected:causes.source});
+  expect(quote).toMatchObject({states:256,configurations:"1024",teams:1,rules:4,external_action_authorized:false});
+  const summary=await ask({...base,expected:quote.ref});
+  expect(summary.afterInspection.minutes).toBeCloseTo(31.23,2);
+  expect(summary.bestFixed.id).toBe("power");
+  const {digest:expected}=summary;
+  const query={...base,show:"choice",counts:[0,0,1,1,1,0],step:4,expected};
+  expect(await ask(query)).toMatchObject({down:true,state:28,choice:{rule:"west",teams:[0,0,0,1,0,0]},external_action_authorized:false});
+  await ask({...query,expected:quote.ref},true);
+  await ask({...query,counts:[0,0,2,1,1,0]},true);
+  await ask({...query,expected:"frp_"+"1".repeat(64)},true);
+  await rpc(key,"save_assembly",{source:"inference"},true);
+  expect(JSON.stringify(summary)).not.toContain(key);
+});
+
 it("checks obligations for every completion order without a write grant or another operation",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Changeover",capabilities:["systems:read"],mcpTools:["check_transition"]});
@@ -236,6 +261,19 @@ it("checks obligations for every completion order without a write grant or anoth
   expect(await check({...args,show:"follow",expected:digest,journal:{plan:digest,entries:[]}}))
     .toMatchObject({external_action_authorized:false,position:{status:"waiting",round:1}});
   await check({...args,rule:{bound:4},expected:digest},true);
+  const timed=(timing:object,refused=false)=>rpc(key,"check_transition",
+    {source:"transfer",query:{preset:"transfer",show:"timed",timing}},refused);
+  const windows=await timed({show:"quote"});
+  expect(windows).toMatchObject({runnable:true,cells:9,setup:8,calls:18});
+  const proof=await timed({expected:windows.request});
+  expect(proof).toMatchObject({external_action_authorized:false,passes:3});
+  expect(proof.compare.map((x:{state:string})=>x.state)).toEqual(["fail","pass","pass"]);
+  expect(await timed({expected:proof.digest,show:"certificate",game:"responsive"}))
+    .toMatchObject({items:[{world:0,choose:0},{world:1,choose:1},{world:2,choose:2}]});
+  expect(await timed({expected:proof.digest,show:"follow",history:{now:0,completed:[],digest:proof.digest}}))
+    .toMatchObject({external_action_authorized:false,status:"due",tick:0,items:["east.moved"]});
+  await timed({expected:"fag_"+"a".repeat(64)},true);
+  await timed({expected:proof.digest,show:"follow",history:{now:0,policy:"hindsight",completed:[],digest:proof.digest}},true);
   await rpc(key,"explain_change",{source:"packing",query:{preset:"packing"}},true);
   await rpc(key,"save_assembly",{source:"changeover"},true);
   await services.protocol.revokeToken(ctx,grant.id);
@@ -368,13 +406,15 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
       expect(req.headers.get("authorization")).toEqual("Bearer " + access_token);
       return req.method === "GET" ? GET() : req.method === "DELETE" ? DELETE() : POST(req);
     };
+    const workerMandate="mnd_"+"w".repeat(26);
+    const govern=memoryPolicy({mandate:(r:{context:{mandate?:string}})=>r.context.mandate===workerMandate});
     const gateway = createGateway({
       origin, issuer, verify: async () => ({ kind: "person", org, sub, scope: "openid offline_access " + scope }),
       accounts: {
         catalog: async () => [{ id: "pipes", name: "Fabric1", mcp: url, scopes: scope.split(" "), tools: manifest.mcp.tools }],
         exchange: async () => ({ access_token, scope, expires_in: 300 })
       },
-      policy: memoryPolicy(), fetch: net, resolve: async () => ["93.184.216.34"],
+      policy: govern, fetch: net, resolve: async () => ["93.184.216.34"],
       connect: (target: URL, init: RequestInit) => net(target.toString(), init),
       timeouts: { accounts: 2000, list: 4000, call: 6000 }
     });
@@ -527,6 +567,38 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const invoke = await connect({ FABRIC_MCP_URL: origin + "/acme", FABRIC_WORKER_TOKEN: "managed-fixture-token" },
       (request) => gateway.fetch(request));
     expect(await invoke("project_queue", { role: "Analyst", readOnly: true })).toMatchObject({ ready: [], due: [] });
+    // Run one blind record through this checkout of the gateway. Only the
+    // local operator fixture creates a project and approves publication.
+    const {projects}=await import("@/domain/cloud/projects");
+    const {studioService}=await import("@/domain/studio/service");
+    const {shiftTransfer}=await import("@/domain/studio/examples/shift-transfer");
+    const {checkTransition}=await import("@/domain/studio/transitions/agent");
+    const {assemble}=await import("@/domain/studio/assemble");
+    const {observationOrder}=await import("@/domain/cloud/timed/order");
+    const {openWorkSession}=await import("../../workers/signals/session");
+    const {runObservation,sealObservation}=await import("../../integrations/fabric1/observations.mjs");
+    const model=assemble(shiftTransfer());
+    const persistence=studioService(repos),jobs=projects({repos,runs:createRunService(repos),now:Date.now});
+    const {id:source}=await persistence.save(owner,model.book);
+    const analysis=await checkTransition(model,{preset:"transfer",show:"timed",timing:{}});
+    if(!("digest" in analysis))throw Error("Missing study.");
+    const v=await library.timed(owner,{source,expected:analysis.digest,preset:"transfer"});
+    const ev=await library.evaluateVersion(owner,v.id,{trials:128,seed:11});
+    await library.review(owner,v.id,"publish",ev.id);
+    const project=await jobs.start(owner,v.id,"Private context","guard");
+    const {project:live,plan:verified}=await jobs.detail(owner,project.id);
+    const t=verified.tasks.find(t=>t.id==="observe_0_0")!;
+    const file=await sealObservation(observationOrder(live,verified,t,Date.now(),5,false));
+    const session=await openWorkSession({FABRIC_MCP_URL:origin+"/acme",FABRIC_WORKER_TOKEN:"managed-fixture-token",
+      FABRIC_MANDATE_ID:workerMandate},req=>gateway.fetch(req));
+    const {subject}=file.order;
+    const recorded=await runObservation(session,file,{format:"fabric1.observed-job.v1",subject,issued:0,arrived:3,
+      value:1,evidence:"meter.101"},{costMicros:11});
+    expect(recorded).toMatchObject({calls:2,status:"recorded",committedMicros:11});
+    expect(govern.requests.slice(-2).map((r:{context:{mandate?:string}})=>r.context.mandate)).toEqual([workerMandate,workerMandate]);
+    const after=await jobs.detail(owner,project.id);
+    expect(after.project.work[t.id]).toMatchObject({phase:"done",evidence:"meter.101",charged:11});
+    expect(after.project.work["review_0"].phase).toBe("pending");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }, 30_000);
 
@@ -2560,6 +2632,66 @@ it("pins an exact stability report and keeps a checked whole-system correction t
   expect(version.id).not.toBe(source);
   expect(await rpc(token,"simulate_assembly",{source:version.id,stability:{}})).toMatchObject({setting:"6",whole:"decaying"});
   expect((await inspect({})).expected).toBe(expected);
+},60_000);
+
+it("drafts a timed review from a pinned assembly and gives observers only their current job",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const {projects}=await import("@/domain/cloud/projects");
+  const versions=catalog(runtime),jobs=projects(runtime);
+  const {id:source}=await rpc(token,"save_assembly",{source:"transfer"});
+  const query={show:"timed",preset:"transfer",timing:{show:"summary"}};
+  const {digest:expected}=await rpc(token,"check_transition",{source,query});
+  const timed={source,preset:"transfer",expected};
+  const observer=(await services.protocol.createToken(ctx,{name:"Relay",capabilities:["runs:read","runs:write"]})).secret;
+  await rpc(observer,"draft_system",{timed},true);
+  await rpc(token,"draft_system",{timed,signals:{}},true);
+  await rpc(token,"draft_system",{timed:{...timed,strategy:"hindsight"}},true);
+  await rpc(token,"draft_system",{timed:{...timed,expected:"fag_"+"c".repeat(64)}},true);
+  const draft=await rpc(token,"draft_system",{timed}),{version}=draft;
+  expect(draft).toMatchObject({state:"draft",tasks:4,rounds:2,review:"review_1",strategy:"responsive",expected,external_action_authorized:false});
+  expect((await rpc(token,"draft_system",{timed})).version).toBe(version);
+  const raw=structuredClone((await versions.version(ctx,version)).plan);
+  const gate=raw.tasks.at(-1)!.timed!;
+  if(gate.kind!=="review"||!gate.program)throw Error();
+  gate.program.stages[1].starts[0]=6;
+  await expect(versions.draft(ctx,{plan:raw})).rejects.toThrow("timing policy");
+  const launch={version,key:"observe",input:"Private input for the coordinator."};
+  await rpc(token,"launch_project",launch,true);
+  const report=await rpc(token,"evaluate_system",{version,trials:128,seed:11});
+  await versions.review(ctx,version,"publish",report.id);
+  const {id:project}=await rpc(token,"launch_project",launch);
+  const q=(args:object={},deny=false)=>rpc(observer,"project_queue",{readOnly:true,...args},deny);
+  const call=(body:object,deny=false)=>rpc(observer,"work_project",{project,...body},deny);
+  expect((await q()).ready).toEqual([]);
+  await q({timed:true,signal:true},true);
+  await call({op:"claim",key:"mixed",timed:true,turn:true,readOnly:true},true);
+  expect(await call({op:"claim",key:"ordinary"})).not.toHaveProperty("work");
+  for(const k of [0,1]){
+    const flag={timed:true,readOnly:true,role:"Handoff observer"};
+    expect((await q(flag)).ready).toMatchObject([{id:project,roles:[flag.role]}]);
+    const taskId="observe_"+k+"_0";
+    const timedGuard={version,expected,cap:5000,review:draft.review,attempt:1};
+    const body={op:"claim",...flag,key:"watch-"+k,taskId,timedGuard};
+    expect(await call({...body,key:"cheap-"+k,timedGuard:{...timedGuard,cap:4999}})).not.toHaveProperty("work");
+    const {work}=await call(body),j=work.timed;
+    expect(work).toMatchObject({input:"",inputs:[],attempt:1,timed:{issued:k?6:0,expected,external_action_authorized:false}});
+    expect(JSON.stringify(work)).not.toContain("Private input");
+    expect(JSON.stringify(work)).not.toContain(k?"east.moved":"west.moved");
+    const result=JSON.stringify({ticket:j.ticket,unit:j.unit,value:j.value,issued:j.issued,arrived:j.latest,evidence:"sample-"+k});
+    const send={op:"report",key:"done-"+k,success:true,taskId,attempt:1,costMicros:1,result};
+    await call(send);
+    expect((await call(send)).replayed).toBe(true);
+    await rpc(observer,"get_project",{project,taskId},true);
+    await rpc(observer,"get_project",{project,timed:taskId},true);
+    const ledger=await rpc(token,"get_project",{project,timed:taskId,limit:1,offset:k*2});
+    expect(ledger).toMatchObject({reviewed:k,total:4,next:2*k+1,items:[{arrived:j.latest}],external_action_authorized:false});
+    expect(JSON.stringify(ledger)).not.toContain(j.ticket);
+    const decision={checked:k?8:4,reading:4,unit:gate.program.bound.unit,evidence:"review-"+k,
+      ...(k&&{handoff:{value:56,unit:gate.program.handoff!.unit}})};
+    await jobs.execute(ctx,project,{op:"decide",taskId:"review_"+k,approve:true,result:JSON.stringify(decision)},"review-"+k);
+  }
+  expect(await rpc(token,"get_project",{project,timed:draft.review})).toMatchObject({state:"completed",reviewed:2});
 },60_000);
 
 it("runs a priced signal round through separate MCP identities and withholds private observations",async()=>{

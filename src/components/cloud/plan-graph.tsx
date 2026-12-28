@@ -1,5 +1,7 @@
 "use client";
 
+import {ObserverPanel} from "./timed/observer";
+import {TimedLedger} from "./timed/timeline";
 import {SignalLedger} from "./signal-round";
 import {Connections} from "./connections";
 import {measurementLayout} from "@/domain/cloud/measurement-layout";
@@ -40,7 +42,8 @@ type Props = {
   plan: Plan;
   selected?: string;
   initialTask?: string;
-  choose: (task: string) => void;
+  choose: (task: string, focusInspector?:boolean) => void;
+  editObservers?:boolean;
   project?: Project;
   hierarchy?: Hierarchy;
   version?: string;
@@ -60,7 +63,7 @@ export function taskType(t: Task) {
   return t.kind==="merge"?"Result merge":t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
-export function PlanGraph({ plan, selected, initialTask, choose, project, hierarchy, version, limits, inspectConnections,connectionView,states, onAdd, probe,pool,examplePool,editPool,poolView,onPoolChange }: Props) {
+export function PlanGraph({ plan, selected, initialTask, choose, project, editObservers, hierarchy, version, limits, inspectConnections,connectionView,states, onAdd, probe,pool,examplePool,editPool,poolView,onPoolChange }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const feedback = feedbackScopes(hierarchy).length>0;
   const turns=plan.tasks.some(t=>t.turn?.table);
@@ -69,15 +72,18 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
   const checkedVersion=project?.version??version;
   const connections=inspectConnections&&checkedVersion&&plan.tasks.some(t=>t.toolkit);
   const signals=plan.tasks.some(t=>t.signal?.kind==="review");
-  type Tab = "signals"|"connections"|"pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
+  const timed=plan.tasks.some(t=>t.timed);
+  type Tab = "orders"|"timed"|"signals"|"connections"|"pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
   if(showPool)choices.unshift(["pool",coordinated?"Coordination":"Shared pool"]);
   if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
   if(signals)choices.unshift(["signals","Signals"]);
+  if(timed&&project)choices.unshift(["orders","Observers"]);
+  if(timed)choices.unshift(["timed","Handoff"]);
   if(connections)choices.push(["connections","Connections"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(connections&&connectionView?"connections":initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":signals?"signals":turns?"turns":"graph");
+  const [mode, setMode] = useState<Tab>(connections&&connectionView?"connections":initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":timed?"timed":signals?"signals":turns?"turns":"graph");
   const [opened,markOpened]=useState(mode==="pool");
   const changeView=(tab:Tab)=>{if(tab==="pool")markOpened(true);onPoolChange?.(tab==="pool");setMode(tab);};
   const [zoom, setScale] = useState<number | null>(null);
@@ -171,6 +177,8 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
       }}/></div>}
     {mode==="connections"&&connections&&checkedVersion?
       <Connections {...{plan,hierarchy,project,selected,pick}} version={checkedVersion}/>:
+    mode==="orders"&&timed&&project?<ObserverPanel {...{plan,project,states,selected,hierarchy}} choose={id=>choose(id,false)} edit={!!editObservers}/>:
+    mode==="timed"&&timed?<TimedLedger {...{plan,selected,pick,hierarchy,project,states}}/>:
     mode==="signals"&&signals?<SignalLedger {...{plan,selected,pick,hierarchy,project,states}}/>:
     mode==="pool"&&showPool?null:mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,initialTask,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">

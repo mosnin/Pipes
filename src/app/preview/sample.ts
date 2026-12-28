@@ -1,6 +1,8 @@
 import { plants,incoming } from "./plants";
 import { checkedJson } from "@/domain/cloud/rule";
 import { canReviewSignals, spec as signalSpec,groups as signalGroups } from "@/domain/cloud/signals/protocol";
+import { compileTimed,verifyTimed } from "@/domain/cloud/timed/compile";
+import { sourceSpec as timedSpec,canReviewTimed,groups as timedGroups } from "@/domain/cloud/timed/protocol";
 import { compileRound,verifySources } from "@/domain/cloud/signals/compile";
 import { canReviewTurns } from "@/domain/cloud/turns";
 import { compileTurns, turnSpec } from "@/domain/cloud/turn-plan";
@@ -134,6 +136,21 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   // A composed project can use project input for another purpose.
   function sampleValues(v:Version,text:string) {
     const result=new Map<string,number>();
+    if(text.trim()&&v.plan.tasks.every(t=>t.timed)){
+      const groups=timedGroups(v.plan);
+      if(groups.length!==1)return result;
+      const jobs=groups[0].program.stages.flatMap(s=>s.jobs);
+      const values=checkedJson(text,true);
+      if(!values||typeof values!=="object"||Array.isArray(values))throw Error("Use a JSON object of sample durations or leave the input blank.");
+      for(const [name,ticks] of Object.entries(values)){
+        const job=jobs.find(j=>j.path===name);
+        if(!job)throw Error("Choose an installed setting from the handoff.");
+        if(typeof ticks!=="number"||!Number.isSafeInteger(ticks)||ticks<job.min||ticks>job.max)
+          throw Error("Use a whole duration between "+job.min+" and "+job.max+" for "+name+".");
+        result.set(name,ticks);
+      }
+      return result;
+    }
     if(!text.trim()||!v.plan.tasks.every(t=>t.signal))return result;
     const rounds=signalGroups(v.plan);
     if(rounds.length!==1)return result;
@@ -215,13 +232,20 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const p = project(id);
       const plan = version(p.version).plan;
       const info = projectInfo(p, plan, Date.now());
-      const task = plan.tasks.find((t) => !held.has(t.id)&&(!selected||selected===t.id&&(t.turn||t.signal))&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
+      const task = plan.tasks.find((t) => !held.has(t.id)&&(!selected||selected===t.id&&(t.turn||t.signal||t.timed))&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
       if (!task || info.active >= plan.policy.parallelism) break;
-      const agent: Identity = { type: "agent", id: "sample-" + task.role +
+      const agent: Identity = { type: "agent", id: task.timed?"sample-observer-"+task.id:"sample-" + task.role +
         (task.duties?.length ? "-" + task.duties.map(d=>d.side).join("-") : "") };
-      const job = execute(id, { op: "claim", taskId: task.id, ...(task.signal?{signal:true}:{}), ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) }, agent);
+      const job = execute(id, { op: "claim", taskId: task.id, ...(task.timed?{timed:true,readOnly:true}:{}), ...(task.signal?{signal:true}:{}), ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) }, agent);
       if(job.change.type==="connection_hold")held.add(task.id);
       if (!job.work) continue;
+      if(job.work.timed){
+        const {path,ticket,unit,issued,value,earliest}=job.work.timed,attempt=job.work.attempt;
+        const length=sampleValues(version(p.version),p.input).get(path)??(earliest-issued);
+        const result=JSON.stringify({ticket,unit,issued,value,arrived:issued+length,evidence:"sample_"+task.id+"_"+attempt});
+        execute(id,{op:"report",taskId:task.id,attempt,result,success:true,costMicros:Math.floor(task.costMicros*.6)},agent);
+        continue;
+      }
       if(job.work.signal) {
         const q=job.work.signal,attempt=job.work.attempt;
         const value=q.kind==="collect"?sampleValues(version(p.version),p.input).get(q.path)??(q.lo/2+q.hi/2):undefined;
@@ -570,6 +594,14 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         next.turns=turns;
         return next;
       }
+      case "timed": {
+        const input=timedSpec.parse(body.request);
+        const release=studio?.find?.(input.source);
+        if(!release)throw new Error("Save this system in this workspace first.");
+        const plan=await compileTimed(release,input,body.policy);
+        const repeat=Array.from(versions.values()).find(v=>!v.parent&&canonicalJson(v.plan)===canonicalJson(plan));
+        return repeat??draft(plan);
+      }
       case "signals": {
         const input=signalSpec.parse(body.request);
         const release=studio?.find?.(input.source);
@@ -644,6 +676,11 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       }
       case "draft": {
         const plan=planOf(body.plan);
+        if(plan.tasks.some(t=>t.timed))await verifyTimed(plan,async id=>{
+          const saved=studio?.find?.(id);
+          if(!saved)throw new Error("Save this handoff source in this workspace first.");
+          return saved;
+        });
         if(plan.tasks.some(t=>t.signal))await verifySources(plan,async id=>{
           const saved=studio?.find?.(id);
           if(!saved)throw new Error("Save this signal source in this workspace first.");
@@ -705,7 +742,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
           const p=project(body.project),plan=version(p.version).plan;
           const {taskId}=body.command;
           const task=plan.tasks.find(t=>t.id===taskId);
-          if(task && (!canReviewTurns(plan,p,task,person.id)||!canReviewSignals(plan,p,task,person.id)))
+          if(task && (!canReviewTurns(plan,p,task,person.id)||!canReviewSignals(plan,p,task,person.id)||!canReviewTimed(plan,p,task,person.id)))
             return execute(body.project,body.command,{id:"sample-reviewer",type:"user"});
         }
         return execute(body.project, body.command);
