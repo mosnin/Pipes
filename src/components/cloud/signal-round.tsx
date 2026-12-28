@@ -13,6 +13,7 @@ import {signalRequest,roundState} from "@/domain/cloud/signals/round";
 import {Action,CloudLink,InputGroup,State,duration,time,short} from "./ui";
 import {useCloud} from "./data";
 import "./signal-round.css";
+import {SignalPassPanel} from "./signal-pass";
 
 type Props={plan:Plan;project?:Project;selected?:string;pick:(id:string)=>void;hierarchy?:Hierarchy;states?:Record<string,string>};
 type StateRow=ReturnType<typeof roundState>;
@@ -93,6 +94,7 @@ function Ledger({group,plan,project,selected,pick,states}:Props&{group:Group}){
   const spec=review.signal;
   const state=project?roundState(plan,project,group):undefined;
   const [preview,test]=useState(spec.costs[0].key);
+  const [worker,showWorker]=useState(false);
   const key=state?state.key:preview;
   const amount=spec.costs.find(q=>q.key===key)?.total;
   const phase=(task:Task)=>states?.[task.id]??project?.work[task.id]?.phase;
@@ -106,6 +108,7 @@ function Ledger({group,plan,project,selected,pick,states}:Props&{group:Group}){
       <div className="cloud-actions">
         {state?.validThrough&&!state.approved&&!done&&<Remaining at={state.validThrough}/>}
         <CloudLink className="ref" href={"/studio?id="+spec.request.source+"&view=signals&inspect="+spec.request.inspect}>Source {short(spec.request.source)}</CloudLink>
+        {project&&<Action aria-expanded={worker} onClick={()=>showWorker(!worker)}>{worker?"Close pass":"Worker pass"}</Action>}
         {project&&state&&<Files key={review.id+":"+project.rev} {...{project,state}}/>}
       </div>
     </div>
@@ -118,6 +121,7 @@ function Ledger({group,plan,project,selected,pick,states}:Props&{group:Group}){
       <Select aria-label="Category combination" size="sm" value={preview} onValueChange={test}
         options={spec.costs.map(c=>({value:c.key,label:c.key.slice(1).split("").join(" · ")}))}/>
     </div>:guest?<small className="sr-note">Sample project · Simulate team uses the supplied readings or the middle of each range. Costs here are model values. Worker charges are tracked separately.</small>:null}
+    {project&&worker&&<SignalPassPanel key={project.id+"-"+project.rev} {...{project,group,guest,plan}} conflict={state?.records==="conflict"}/>}
     <div className="sr-sheet">
       <div className="sr-cap"><b>Shared readings</b><small>{state?state.receipts.filter(r=>r.evidence).length+" / "+samples.length+" recorded":"One per collector task"}</small></div>
       {samples.map((t,i)=>{

@@ -11,7 +11,16 @@ export const spec=z.strictObject({
   inspect:z.string().regex(/^s[01]{0,5}$/),hold:z.number().nonnegative()
 });
 export type Spec=z.output<typeof spec>;
-export const signalGuard=z.strictObject({expected:spec.shape.expected,cap:z.number().int().nonnegative()});
+// Bind a single dispatch to the intended occurrence and next lease. Other
+// tasks in the same project may advance its revision concurrently.
+export const signalPassGuard=z.strictObject({
+  review:z.string().regex(/^[A-Za-z][A-Za-z0-9_-]{0,47}$/),
+  version:z.string().regex(/^bp_[a-f0-9]{32}$/),
+  attempt:z.number().int().positive(),before:z.number().int().positive()
+});
+export const signalGuard=z.strictObject({
+  expected:spec.shape.expected,cap:z.number().int().nonnegative(),pass:signalPassGuard.optional()
+});
 export const signalSchema=z.discriminatedUnion("kind",[
   z.strictObject({
     kind:z.literal("collect"),path:name,unit,lo:z.number(),hi:z.number(),error:z.number().nonnegative(),

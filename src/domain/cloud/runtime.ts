@@ -308,6 +308,8 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
   if (p.state !== "running" && !["report", "reconcile"].includes(cmd.op)) conflict("This project is paused.");
   if (cmd.op === "claim") {
     if(cmd.signalGuard&&!cmd.signal)conflict("Use a signal guard only on signal work.");
+    const pass=cmd.signalGuard?.pass;
+    if(pass&&(!cmd.taskId||!cmd.role||!cmd.readOnly))conflict("Name a read-only task and role for this signal pass.");
     if(cmd.signal && (cmd.turn||cmd.measurement)) conflict("Use signal work separately.");
     if(cmd.turn && cmd.measurement) conflict("Select either measurements or turns for a claim.");
     const totals = capacity(p, plan);
@@ -319,7 +321,14 @@ export function transition(p: Project, cmd: Command, { actor, at, plan, provider
       // requests a particular task. Neither form bypasses a fresh check.
       .filter(t=>!t.toolkit||((capable?capable.has(t.toolkit):!!cmd.taskId)&&
         (!!cmd.taskId||at>=offerAfter(p.work[t.id].connection))))
-      .filter(t=>!cmd.signalGuard||t.costMicros<=cmd.signalGuard.cap&&memberReview(plan,t)?.signal.request.expected===cmd.signalGuard.expected)
+      .filter(t=>{
+        const guard=cmd.signalGuard;
+        if(!guard)return true;
+        const review=memberReview(plan,t);
+        if(!review||t.costMicros>guard.cap||review.signal.request.expected!==guard.expected)return false;
+        return !pass||(pass.version===p.version&&pass.review===review.id&&at<pass.before&&
+          p.work[t.id]?.attempt+1===pass.attempt);
+      })
       .filter((t) => !!t.signal===!!cmd.signal && !!t.turn===!!cmd.turn && !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
       .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!);
     // An unavailable provider must not starve an independent task.

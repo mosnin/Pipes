@@ -34,6 +34,19 @@ These two reports describe coverage. Successful exit means a report was produced
 
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
 
+### Rehearse a guarded Worker pass
+
+The [signal pass guide](https://docs.admetos.si/pipes/signal-passes) covers the executor, private storage, lost reports and review. The kit's general signal runner accepts a bounded list. The separate Cloudflare Worker adds a server-checked pass for the specific role, next attempts, project version and review occurrence. Keep this distinction when integrating a client. A broad token can submit other commands.
+
+To prepare the minimum tool list without a connection, use a matching kit with Node 22 or later.
+
+```sh
+umask 077
+printf '%s\n' '{"mode":"task","skills":["dispatch-signal-pass"]}' | node client.mjs assign > worker-assignment.json
+```
+
+An operator can check the installation using `node client.mjs check < worker-assignment.json` in the approved environment. On an Admetos gateway use the organization's own identity and mandate controls. Keep the file under operator control. It pins the tool contract. A separate, independently authorized signal pass identifies the actual tasks. Never post a credential or reading to the public lab.
+
 ### Run a bounded signal assignment
 
 In a trusted Node 22+ process, create a client from the included catalog with a worker profile and a grant restricted to `work_project` and optionally `project_queue`. Start with the project, exact task IDs and policy reference from the coordinator. No model call is required. Keep actor credentials separate. The following example uses your evidence store's read adapter. It must be authorized for the assigned instrument, verify the ticket and return a real observation in the named unit.

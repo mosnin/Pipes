@@ -2,9 +2,11 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [28 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
-[Agent assignments](assignments.md) combines skills into an exact tool list and checks actual discovery before dispatch. [Plan access](https://docs.admetos.si/pipes/lab#/settings?view=assignment).
+[Signal passes](signal-passes.md) let a team rehearse a handoff, authorize a separate Worker for each side and reconcile ambiguous replies against the ledger.
 
-[Regime changes](switching.md) finds handoffs that amplify a disturbance and verifies timing guards across all allowed paths. [Try Dispatch handoff](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=switching).
+[Agent assignments](assignments.md) combine skills into an exact tool list and check actual discovery before dispatch. [Plan access](https://docs.admetos.si/pipes/lab#/settings?view=assignment).
+
+[Regime changes](switching.md) find handoffs that amplify a disturbance and verify timing guards across all allowed paths. [Try Dispatch handoff](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=switching).
 
 [Feedback stability](stability.md) checks a system at each nested boundary and finds every interval of strict decay for one setting. [Try Fleet dispatcher](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=stability) to see why two stable regions oscillate together.
 
@@ -193,6 +195,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Workspace connections](https://docs.admetos.si/pipes/workspace-connections) | `/systems?version={version}&view=connections` | Separate installation problems from missing tools, test shared outages and trace held tasks through nested systems. |
 | Execution | [Coordinated dispatch](https://docs.admetos.si/pipes/coordination) | `/systems` | Fixed starts, one slot per turn and a single limit. Each response must cover every future request. Separate identities handle intake and dispatch. A person reviews each sequence. |
 | Execution | [Shared capacity](https://docs.admetos.si/pipes/shared-pools) | `/systems` | One planning slot per turn. Each stream has a fixed integer demand. Search stops without a recommendation if it hits a work limit. Counts assume independent choices. No workers or equipment are booked. |
+| Execution | [Signal passes](https://docs.admetos.si/pipes/signal-passes) | `/studio?example=shifting&view=signals&panel=round` | Each pass covers one role and one round. Only an operator can provision a private execution. The public lab rehearses on a copy. |
 | Execution | [Turn projects](https://docs.admetos.si/pipes/turn-projects) | `/studio?example=shifts&view=schedules` | A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected. |
 | Execution | [Measurement projects](https://docs.admetos.si/pipes/measurement-projects) | `/studio?example=cooling&view=decisions` | The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment. |
 | Evidence | [Model calibration](https://docs.admetos.si/pipes/calibration) | `/studio?view=calibration` | Observed values stay in the recorded study and numeric export. Exact trace reuse can be flagged. Independent provenance and parameter uniqueness require separate evidence. |
@@ -253,12 +256,13 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 62,004 | 14,846 | 14,539 |
+| All 70 tools | 62,404 | 14,959 | 14,649 |
 | One screening tool | 412 | 105 | 103 |
 | Sweep coordination | 6,039 | 1,496 | 1,459 |
-| Queue and work only | 2,620 | 680 | 653 |
+| Queue and work only | 3,020 | 793 | 763 |
+| Signal pass with work only | 2,285 | 608 | 587 |
 | System and project inspection only | 2,874 | 710 | 688 |
-| Worker | 6,559 | 1,620 | 1,572 |
+| Worker | 6,959 | 1,733 | 1,682 |
 | Feedback | 11,780 | 2,968 | 2,890 |
 | Designer profile | 18,079 | 4,414 | 4,310 |
 | System designer grant, all profiles | 34,212 | 8,294 | 8,118 |
@@ -272,7 +276,7 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,951 | 956 | 926 |
 | Guide profile (3 tools) | 1,384 | 315 | 307 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 79.9%, studio saved 78.4% and worker saved 89.0% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool profile costs 680 o200k_base tokens, 95.4% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.7%, feedback saved 80.2%, studio saved 78.4% and worker saved 88.4% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 95.9% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

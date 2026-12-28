@@ -5,7 +5,15 @@ test("editor shell renders", async ({ page }) => {
   await page.getByRole("button", { name: "New workflow" }).first().click();
   await page.getByLabel("Name").fill("Editor Smoke");
   await page.getByRole("button", { name: "Create workflow" }).click();
-  await expect(page.getByText("Inspector")).toBeVisible({ timeout: 30000 });
+  const panel = page.getByRole("complementary", { name: "Workflow inspector" });
+  const toggle = page.getByRole("button", { name: "Inspector", exact: true });
+  await expect(panel.getByRole("heading", { name: "Inspector", exact: true })).toBeVisible({ timeout: 60000 });
+  await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  await toggle.click();
+  await expect(panel).toBeVisible();
 });
 
 test("keeps the editor's simulation and checks aligned on the sample workflow", async ({ page }) => {

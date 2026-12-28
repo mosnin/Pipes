@@ -1,0 +1,19 @@
+{
+  "name": "fabric1-signal-instruments",
+  "main": "reader.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "r2_buckets": [
+    {
+      "binding": "INSTRUMENTS",
+      "bucket_name": "fabric1-signal-instruments"
+    }
+  ]
+}

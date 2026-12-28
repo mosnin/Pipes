@@ -28,7 +28,8 @@ for (const width of [1440, 390, 320]) test("restores the first independent run a
     await route.fulfill({ response });
   }, { times: 1 });
   await click("Save draft loop");
-  await page.waitForURL("**/loops/loop_*");
+  // The measurements request below stays open while the menu is inspected.
+  await page.waitForURL("**/loops/loop_*", { waitUntil: "domcontentloaded", timeout: 60_000 });
   const url = page.url();
   await click("Follow-up window");
   const menu = page.getByRole("menuitemradio", { name: "5 starts", exact: true });

@@ -57,5 +57,16 @@ test("shares search progress across two workstations and reopens the recorded wi
   await expect(monitor.locator(".sw-detail")).toContainText("Rank 94");
   await button("Open experiment").click();
   await expect(page.locator(".jd-motion")).toBeVisible();
+  // Request the identical calculation again. It should reconnect to the
+  // finished search without reserving another set of groups.
+  await page.goto("/studio?example=crane&view=sweep",{waitUntil:"domcontentloaded",timeout:90000});
+  await button("Reduce repeats").click();
+  await button("Save for search").click();
+  await button("Start workspace search").click();
+  await expect(app.getByRole("link",{name:"Permalink"})).toHaveAttribute("href",link!);
+  await expect(app.locator(".sw-counts strong").nth(1)).toHaveText("5 / 5");
+  await expect(app.locator(".sw-detail")).toContainText("Rank 94");
+  await expect(button("Run next group")).toHaveCount(0);
+  await expect(button("Open experiment")).toBeEnabled();
   expect(errors).toEqual([]);
 });

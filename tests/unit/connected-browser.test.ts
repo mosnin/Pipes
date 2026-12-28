@@ -1,4 +1,5 @@
 // @vitest-environment node
+import {generateKeyPairSync} from "node:crypto";
 import {execFileSync,spawn} from "node:child_process";
 import {once} from "node:events";
 import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
@@ -88,8 +89,11 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
     listener.close();
     const baseURL="http://127.0.0.1:"+port;
     const common={NODE_ENV:"production" as const,PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:temp,NEXT_TELEMETRY_DISABLED:"1"};
+    // A throwaway signing key stays inside this test server. The browser
+    // receives only the exported record, public key and offline verifier.
+    const signer=generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"pem"});
     const app=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{
-      stdio:"ignore",env:{...common,...identity,PIPES_USE_MOCKS:"false",NODE_EXTRA_CA_CERTS:crt,
+      stdio:"ignore",env:{...common,...identity,FABRIC_AUDIT_SIGNING_KEY:String(signer),PIPES_USE_MOCKS:"false",NODE_EXTRA_CA_CERTS:crt,
         CONVEX_URL:"https://127.0.0.1:"+db,PIPES_CONVEX_SERVER_KEY:process.env.PIPES_CONVEX_SERVER_KEY}
     });
     try{
@@ -110,13 +114,13 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
       const options={testDir:resolve("tests/e2e"),workers:1,outputDir:resolve(temp,"runs"),use:{baseURL,storageState:state,
         reducedMotion:"reduce",trace:"off",screenshot:"off",video:"off",launchOptions:{executablePath:process.env.FABRIC1_CHROMIUM}}};
       writeFileSync(file,"module.exports="+JSON.stringify(options));
-      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts"],{
-        stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
+      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts"],{
+        stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_AUDIT_EXAMPLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
           FABRIC1_SCREENSHOTS:process.env.FABRIC1_SCREENSHOTS}
       });
       // Keep enough time to revoke the session and close the local listeners
       // even if a browser stops responding during a provider check.
-      const timer=setTimeout(()=>suite.kill("SIGTERM"),330000);
+      const timer=setTimeout(()=>suite.kill("SIGTERM"),425000);
       try{
         const [code]=await once(suite,"exit");
         expect(code).toBe(0);
@@ -134,4 +138,4 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
     env.sqlite.close();
     rmSync(temp,{recursive:true,force:true});
   }
-},400000);
+},500000);

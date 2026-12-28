@@ -91,6 +91,11 @@ export async function connectScreen(env: Env, send: Net) {
 }
 
 async function transport(env:Env,send:Net,profile:"worker"|"screen"):Promise<(name:ToolName|"screen_sweep",args:Data)=>Promise<Data>> {
+  const {url,managed,token,mandate}=await identity(env,profile);
+  return session(send,profile,url,managed,token,mandate);
+}
+
+export async function identity(env:Env,profile:"worker"|"screen"="worker"){
   const { url, managed } = target(env,profile);
   let token = env.FABRIC_WORKER_TOKEN;
   let mandate = env.FABRIC_MANDATE_ID;
@@ -109,6 +114,11 @@ async function transport(env:Env,send:Net,profile:"worker"|"screen"):Promise<(na
   }
   if (!token || token.length < 16 || /\s/.test(token)) throw new Stop("unconfigured", 503);
   if (mandate !== undefined && (!managed || !/^mnd_[0-9a-z]{26}$/.test(mandate))) throw new Stop("invalid_configuration", 503);
+  return {url,managed,token,mandate};
+}
+
+function session(send:Net,profile:"worker"|"screen",url:URL,managed:boolean,token:string,
+  mandate?:string):(name:ToolName|"screen_sweep",args:Data)=>Promise<Data>{
   let seq = 0;
   return async (name, args) => {
     const id = ++seq;

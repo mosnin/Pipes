@@ -58,7 +58,10 @@ test("saves a private release, replays a study server-side and opens its deep li
   await expect(button("Choose system, Research program")).toBeVisible({ timeout: 30000 });
   await button("System library").click();
   await expect(page.getByText("Recorded experiments", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "Review", exact: true }).first().click();
+  // Another study on this workspace may lead to a different engine.
+  await page.getByRole("searchbox", { name: "Find a system" }).fill(study.id);
+  await expect(page.getByRole("button", { name: "Review", exact: true })).toHaveCount(1);
+  await page.getByRole("button", { name: "Review", exact: true }).click();
   await expect(button("Export evidence")).toBeVisible();
   expect(errors).toEqual([]);
 });

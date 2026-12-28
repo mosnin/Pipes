@@ -1,6 +1,6 @@
 # Run a signal round
 
-[Try a round](https://docs.admetos.si/pipes/lab#/studio?example=shifting&view=signals&panel=round) · [Read the policy](signal-planning.md) · [Agent skill](../../src/skills/confirm-signal-round/SKILL.md) · [Bounded Node client](../../integrations/fabric1/README.md)
+[Try a round](https://docs.admetos.si/pipes/lab#/studio?example=shifting&view=signals&panel=round) · [Read the policy](signal-planning.md) · [Agent skill](../../src/skills/confirm-signal-round/SKILL.md) · [Dedicated Workers](signal-passes.md) · [Bounded Node client](../../integrations/fabric1/README.md)
 
 A regional service has two local desks. Both respond to the same two readings. Remote and mobile capacity were fixed before the shift. A round records the readings once, confirms four modeled rates and sends one reviewed cost to the parent system. It creates no equipment command, financial transfer or permission to act.
 

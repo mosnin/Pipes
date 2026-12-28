@@ -306,8 +306,16 @@ export const platform: Capability[] = [
     description: "Collect shared observations once. Give each controller its own evidence, check exact decisions and release one independently reviewed model summary per instance.",
     boundary: "Up to 16 rounds from four saved policies. At most 32 controls per round. A human must review before expiration. Model review cannot authorize external actions.",
     routes: [["Signal project", "/studio?example=shifting&view=signals&panel=round"], ["Projects", "/projects"], ["Reviews", "/projects?review=1"]],
-    sample: "/studio?example=shifting&view=signals&panel=round", next: ["signal-planning", "joint-controls", "composition", "fleet", "projects", "reviews"],
+    sample: "/studio?example=shifting&view=signals&panel=round", next: ["signal-passes", "signal-planning", "joint-controls", "composition", "fleet", "projects", "reviews"],
     tools: ["simulate_assembly", "draft_system", "evaluate_system", "launch_project", "project_queue", "work_project", "get_project"], skills: ["confirm-signal-round"]
+  },
+  {
+    group: "Execution", id: "signal-passes", title: "Signal passes", guide: "signal-passes",
+    description: "Assign one role in a nested signal round, rehearse lease failures and check private Worker receipts against the project.",
+    boundary: "Draft files need separate approval. Dedicated Cloudflare Workers run at most four tasks at once. A pass cannot actuate equipment or approve the round.",
+    routes: [["Signal project", "/studio?example=shifting&view=signals&panel=round"], ["Projects", "/projects"], ["Agent assignments", "/settings?view=assignment"]],
+    sample: "/studio?example=shifting&view=signals&panel=round", next: ["signal-rounds", "assignments", "fleet", "projects", "reviews"],
+    tools: ["work_project"], skills: ["dispatch-signal-pass"]
   },
   {
     group: "Execution", id: "turn-projects", title: "Turn projects", guide: "turn-projects",
