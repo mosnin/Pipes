@@ -30,7 +30,7 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "watch.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
-  expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools, assignments:expect.any(Object), descriptors:expect.any(Array) });
+  expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools, assignments:expect.any(Object), descriptors:expect.any(Array), families:expect.any(Object) });
   const names = new Set(manifest.mcp.tools.map((t) => t.name));
   for (const group of Object.values(profiles)) expect(group.every((n) => names.has(n))).toBe(true);
   expect(JSON.parse(read(".codex-plugin/plugin.json")).mcpServers).toBe("./.mcp.json");
@@ -139,6 +139,58 @@ it("checks the full assigned write route, honors a deliberate one-step grant and
   expect(sent.splice(0)).toEqual(["list"]);
   expect(await api.study({...payload,publish:true})).toMatchObject({status:"invalid",steps:[]});
   expect(sent).toEqual([]);
+});
+
+it("requests a single product for managed profiles and checks every acknowledged projection", async () => {
+  const { client, catalog } = await download();
+  const key = "com.admetos/tool-filter";
+  const env = { FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "fake-token-for-test" };
+  const ack = { [key]: { app: "pipes" } };
+  const tool = { name: "pipes_get_skill", inputSchema: { type: "object" } };
+  function session(result: object, profile = "guide") {
+    return client(catalog, { ...env, FABRIC_PROFILE: profile }, async (url: URL, init: RequestInit) => {
+      const message = JSON.parse(String(init.body));
+      expect(url.pathname).toBe("/mcp/acme/all");
+      expect(message.method).toBe("tools/list");
+      expect(message.params).toEqual(profile === "full" ? {} : {
+        _meta: { [key]: { app: "pipes", names: catalog.profiles[profile] } }
+      });
+      return Response.json({ jsonrpc: "2.0", id: message.id, result });
+    });
+  }
+  for (const profile of Object.keys(catalog.profiles)) {
+    await expect(session({ tools: [], _meta: ack }, profile).tools()).resolves.toEqual([]);
+  }
+  await expect(session({ tools: [tool], _meta: ack }).tools()).resolves.toMatchObject([{ name: "get_skill" }]);
+  await expect(session({ tools: [tool] }, "full").tools()).resolves.toMatchObject([{ name: "get_skill" }]);
+  for (const result of [
+    { tools: [tool], _meta: { [key]: { app: "other" } } },
+    { tools: [tool, tool], _meta: ack }, { tools: [tool], _meta: ack, nextCursor: "next" },
+    ...["get_skill", "other_get_skill", "pipes_work_project", "pipes_constructor"].map(name =>
+      ({ tools: [{ ...tool, name }], _meta: ack }))
+  ]) await expect(session(result).tools()).rejects.toThrow("invalid_catalog");
+});
+
+it("keeps a workspace mount on discovery and calls and refuses bare shared addresses", async () => {
+  const { client, catalog, destination } = await download();
+  const base = "https://admetos.si/mcp/workspaces";
+  for (const url of [base, base+"/", "https://admetos.si/mcp/apps", base+"/acme/all", base+"/a?redirect=b"]) {
+    expect(() => destination(url)).toThrow("set_FABRIC_MCP_URL_to_your_organization_endpoint");
+  }
+  const paths: string[] = [];
+  const session = client(catalog, { FABRIC_MCP_URL: base+"/acme", FABRIC_TOKEN: "fake-token-for-test" },
+    async (url: URL, init: RequestInit) => {
+      const {id, method} = JSON.parse(init.body as string);
+      paths.push(url.href);
+      expect(init.redirect).toBe("error");
+      const result = method === "tools/list"
+        ? {tools:[{name:"pipes_get_skill",inputSchema:{type:"object"}}]}
+        : {content:[{type:"text",text:"ok"}]};
+      return Response.json({jsonrpc:"2.0",id,result});
+    });
+  await session.tools();
+  await session.call("get_skill",{name:"work-a-project"});
+  expect(paths).toEqual([base+"/acme/all",base+"/acme"]);
 });
 
 it("filters other gateway applications and handles paginated discovery on the approved path", async () => {

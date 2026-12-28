@@ -189,6 +189,15 @@ Use [Agent permissions](https://docs.admetos.si/pipes/agent-permissions) for a d
 
 For plugins, load the extracted directory containing `.codex-plugin` and `.claude-plugin` with a client that supports local plugins. For skills alone, copy only the needed folders from `skills/` to the client's skill directory. The hosted capability set can differ from this kit. Missing tools can mean a grant restriction, pending install or older deployment.
 
+### Request fewer definitions
+
+With a managed connection and a named profile, the Fabric1 bridge asks the Admetos gateway for just those tools under the product ID `pipes`. The guide profile requests three. This works in the CLI and the stdio bridge. No changes to credentials or application registration are required.
+
+- On a gateway with [single-product discovery](https://github.com/mosnin/Admetos/blob/f4561ba8f2bbb82994aca630989cfe66118e8899/platform/docs/specs/mcp-gateway.md#request-one-products-definitions), one request returns a subset in catalog order. The client rejects an acknowledgment for another product, a continuation, duplicate tool names and unexpected definitions.
+- Older gateways can ignore the hint. The client still follows ordinary pagination and filters names locally. That keeps the tool list limited in the agent host, but the client can receive definitions from other products. Verify gateway support before relying on transfer minimization.
+- Use `FABRIC_PROFILE=full` for inventory. A checked assignment uses independent evidence for each permitted method on Admetos and the full unfiltered listing on a direct connection. A short profile does not establish that a grant is limited.
+- Calls continue through `admetos_call` with the normal policy and approval checks. An empty listing can mean limited access, no installation or a temporary outage.
+
 ## Command line
 
 Set the same three environment variables as the scoped bridge. The CLI and bridge use short tool names for both destinations. They translate gateway calls and hide tools from other apps. The default profile, `guide`, exposes three read tools. Use `studio` for modeling and `feedback` for team selection, drafting and answer tests. Read `run-feedback` before interpreting a review. Use `compare-review-cutoffs` before registering a numeric rule comparison. The 11-tool feedback profile includes `refine_system` for drafts and omits workforce leases. The other profiles are `states`, `designer`, `worker` and `full`. The profile is an additional local filter. Server permissions remain authoritative.

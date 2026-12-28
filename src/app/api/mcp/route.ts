@@ -2,12 +2,11 @@ import { decisionOf } from "@/domain/cloud/providers/guard-metrics";
 import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { NextResponse } from "next/server";
 import { RunError } from "@/domain/runs/engine";
-import { createWorkflowServices } from "@/domain/workflow";
 import { env } from "@/lib/env";
 import { boundedJson } from "@/lib/api/body";
 import { HttpError } from "@/lib/api/errors";
 import { AccessDenied } from "@/domain/permissions";
-import { MCP_TOOLS, WRITE_TOOLS, availableTools } from "@/lib/mcp/tools";
+import { discover, knownTool, resolveTool } from "@/lib/mcp/discovery";
 import { getProtocolContext } from "@/lib/protocol/auth";
 import { readBearer } from "@/lib/protocol/bearer";
 import { getRepositories } from "@/lib/composition/repositories";
@@ -65,26 +64,27 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
       return result(id, { prompts: listSkills().map((s) => ({ name: s.name, title: s.name.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), description: s.description, arguments: [] })) });
     case "prompts/get": {
       if(auth.ctx.mcpTools&&!auth.ctx.mcpTools.includes("get_skill")) return rpcError(id,-32602,"This grant cannot load prompts.");
-      const skill = getSkill(String(params?.name ?? ""));
-      if (!skill) return rpcError(id, -32602, `Unknown prompt: ${params?.name}`);
+      const skill = typeof params?.name === "string" && getSkill(params.name);
+      if (!skill) return rpcError(id, -32602, "Unknown prompt.");
       return result(id, { description: skill.description, messages: [{ role: "user", content: { type: "text", text: renderSkill(skill) } }] });
     }
     case "tools/list":
-      return result(id, { tools: availableTools(auth.ctx, new URL(request.url).searchParams.get("profile")) });
+      return result(id, { tools: discover(auth.ctx, new URL(request.url).searchParams.get("profile")) });
     case "tools/call": {
-      const tool = MCP_TOOLS.find((t) => t.name === params?.name);
-      if (!tool) return rpcError(id, -32602, `Unknown tool: ${params?.name}`);
+      const name: unknown = params?.name;
+      if (!knownTool(name)) return rpcError(id, -32602, "Unknown tool.");
       const finish = timeOperation(auth.repositories.documents, auth.ctx.workspaceId, "mcp");
-      const workflow = createWorkflowServices(auth.repositories);
       try {
-        if (auth.ctx.mcpTools && !auth.ctx.mcpTools.includes(tool.name)) {
+        if (auth.ctx.mcpTools && !auth.ctx.mcpTools.includes(name)) {
           throw new ProtocolError("PERMISSION_DENIED","This tool is outside the token’s allowed list.",403);
         }
+        const tool = await resolveTool(name);
+        if (!tool) throw new Error("Handler unavailable.");
         if (auth.ctx.actorType === "agent" && !hasCapability(auth.ctx.capabilities, tool.capability)) {
           throw new ProtocolError("PERMISSION_DENIED", `This token is missing the ${tool.capability} capability.`, 403);
         }
         // Per-token rails (docs/rails.md): writes and starts have their own limits on top of the call limit.
-        if (auth.ctx.actorType === "agent" && WRITE_TOOLS.has(tool.name)) {
+        if (auth.ctx.actorType === "agent" && tool.effect !== "read") {
           const limits = (await createSwitchService(auth.repositories).settings(auth.ctx.workspaceId)).tokenLimits;
           const now = new Date().toISOString();
           // A bounded range is still one launch and one write per slot.
@@ -107,6 +107,8 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
           const sims = await auth.repositories.rateLimits.consume({ bucket: "simulations:" + auth.ctx.workspaceId, windowSeconds: 60, limit: 60, now:new Date().toISOString() });
           if (!sims.allowed) throw new ProtocolError("RATE_LIMITED", "Simulation limit reached. Try again in " + sims.retryAfterSeconds + "s.", 429, { retryAfterSeconds: sims.retryAfterSeconds });
         }
+        const { createWorkflowServices } = await import("@/domain/workflow");
+        const workflow = createWorkflowServices(auth.repositories);
         // Only calls that are allowed to run count as usage.
         await workflow.usage.record(auth.ctx.workspaceId, "mcp_call", { actorType: auth.ctx.actorType });
         const ctx=auth.ctx.mcpTools?{...auth.ctx,mcpTool:tool.name}:auth.ctx;

@@ -4,7 +4,7 @@ import path from "node:path";
 import { strToU8 } from "fflate";
 import manifest from "../../../public/.well-known/admetos-app.json";
 import { assignmentBook } from "./assignments";
-import { toolDescriptors } from "@/lib/mcp/tools";
+import { toolDescriptors, toolFamilies } from "@/lib/mcp/tools";
 import profiles from "@/lib/mcp/profiles.json";
 import claude from "../../../integrations/fabric1/.claude-plugin/plugin.json";
 import codex from "../../../integrations/fabric1/.codex-plugin/plugin.json";
@@ -26,7 +26,7 @@ export function agentKit(skills: Record<string, Uint8Array>): Record<string, Uin
     "fabric1/study.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/study.mjs")),
     "fabric1/client.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/client.mjs")),
     "fabric1/README.md": readFileSync(path.join(process.cwd(), "integrations/fabric1/README.md")),
-    "fabric1/catalog.json": json({ profiles, tools: manifest.mcp.tools, assignments: assignmentBook(), descriptors: toolDescriptors() }),
+    "fabric1/catalog.json": json({ profiles, tools: manifest.mcp.tools, assignments: assignmentBook(), descriptors: toolDescriptors(), families: toolFamilies() }),
     ...Object.fromEntries(Object.entries(skills).map(([file, data]) => ["fabric1/skills/" + file, data]))
   };
 }

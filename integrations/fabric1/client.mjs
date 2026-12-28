@@ -7,6 +7,7 @@ import { pathToFileURL } from "node:url";
 import { randomUUID,createHash } from "node:crypto";
 import { once } from "node:events";
 
+const TOOL_FILTER = "com.admetos/tool-filter";
 const MAX_IN = 512 * 1024;
 const MAX_OUT = 8 * 1024 * 1024;
 const object = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
@@ -28,7 +29,10 @@ function failure(e) {
 export function destination(raw) {
   if (raw === "https://fabric1.si/api/mcp") return { url: raw, managed: false };
   const valid = typeof raw === "string" && /^https:\/\/(?:admetos\.si\/mcp\/(?:workspaces\/)?|mcp\.admetos\.org\/)[a-z0-9][a-z0-9-]{0,79}$/.test(raw);
-  check(valid, "set_FABRIC_MCP_URL_to_your_organization_endpoint");
+  // /mcp/apps is the product catalog and /mcp/workspaces is a mount.
+  // Never attach a workspace credential to either shared address.
+  check(valid && raw !== "https://admetos.si/mcp/apps" && raw !== "https://admetos.si/mcp/workspaces",
+    "set_FABRIC_MCP_URL_to_your_organization_endpoint");
   return { url: raw, managed: true };
 }
 
@@ -189,10 +193,21 @@ export function client(catalog, env = process.env, send = fetch, saved) {
       return structuredClone(pin.mcpTools.map(name=>catalog.descriptors.find(d=>d.name===name)));
     }
     const found = new Map();
+    // Use a one-product list for a managed profile. A gateway that ignores
+    // the hint still gets ordinary cursor requests and the same local filter.
+    // Full inventory and pinned assignment checks retain independent coverage.
+    const scoped = managed && profile !== "full" && allowed.size > 0 && allowed.size <= 100;
+    const first = scoped ? { _meta: { [TOOL_FILTER]: { app: "pipes", names: [...allowed] } } } : {};
     let cursor;
     for (let page = 0; page < 12; page++) {
-      const result = await rpc("tools/list", cursor ? { cursor } : {}, true);
+      const result = await rpc("tools/list", cursor ? { cursor } : first, true);
       check(Array.isArray(result.tools), "missing_catalog");
+      if (object(result._meta) && Object.hasOwn(result._meta, TOOL_FILTER)) {
+        check(scoped && page === 0 && result._meta[TOOL_FILTER]?.app === "pipes" &&
+          !Object.hasOwn(result, "nextCursor") && result.tools.length <= allowed.size &&
+          result.tools.every(t=>object(t) && typeof t.name==="string" && t.name.startsWith("pipes_") && permitted(t.name.slice(6))),
+          "invalid_catalog");
+      }
       for (const tool of result.tools) {
         if (!object(tool) || typeof tool.name !== "string" || (managed && !tool.name.startsWith("pipes_"))) continue;
         const name = managed ? tool.name.slice(6) : tool.name;

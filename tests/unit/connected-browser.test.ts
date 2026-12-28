@@ -114,7 +114,7 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
       const options={testDir:resolve("tests/e2e"),workers:1,outputDir:resolve(temp,"runs"),use:{baseURL,storageState:state,
         reducedMotion:"reduce",trace:"off",screenshot:"off",video:"off",launchOptions:{executablePath:process.env.FABRIC1_CHROMIUM}}};
       writeFileSync(file,"module.exports="+JSON.stringify(options));
-      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts"],{
+      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts","mcp-catalog.spec.ts"],{
         stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_AUDIT_EXAMPLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
           FABRIC1_SCREENSHOTS:process.env.FABRIC1_SCREENSHOTS}
       });

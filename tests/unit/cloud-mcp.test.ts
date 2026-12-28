@@ -334,8 +334,27 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     expect(JSON.stringify(call.result)).toContain("items");
     const { client } = await import(/* @vite-ignore */ path.resolve("integrations/fabric1/client.mjs"));
     const profiles = (await import("@/lib/mcp/profiles.json")).default;
+    const sizes: number[] = [];
     const bridge = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_TOKEN: "managed-fixture-token" },
-      (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
+      async (input: URL, init: RequestInit) => {
+        const response = await gateway.fetch(new Request(input, init));
+        const message = JSON.parse(String(init.body));
+        if (message.method === "tools/list") {
+          const key = "com.admetos/tool-filter";
+          if (!message.params.cursor) expect(message.params._meta[key]).toEqual({app:"pipes",names:profiles.guide});
+          const result = (await response.clone().json()).result;
+          // An older sibling checkout can ignore the hint. Request the
+          // stronger cross-repository check when releasing the gateway.
+          if (process.env.FABRIC_FILTER_CHECK === "1" || result._meta?.[key]) {
+            expect(result._meta?.[key]).toEqual({app:"pipes"});
+            expect(result.nextCursor).toBeUndefined();
+            expect(result.tools).toEqual(list.result.tools.filter((t:{name:string}) =>
+              t.name.startsWith("pipes_") && profiles.guide.includes(t.name.slice(6))));
+            sizes.push(Buffer.byteLength(JSON.stringify(result)));
+          }
+        }
+        return response;
+      });
     const {assignmentBook}=await import("@/lib/skills/assignments");
     const {toolDescriptors}=await import("@/lib/mcp/tools");
     const {assignment}=await import("../../integrations/fabric1/assignment.mjs");
@@ -358,6 +377,12 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     await expect(scoped.call("save_assembly",{})).rejects.toThrow("outside_profile");
     expect(requested.filter(t=>t==="admetos_call")).toHaveLength(1);
     expect(await bridge.doctor()).toMatchObject({ available: 3, missingOrRestricted: [] });
+    if (sizes.length || process.env.FABRIC_FILTER_CHECK === "1") {
+      const total = Buffer.byteLength(JSON.stringify(list.result));
+      expect(sizes).toHaveLength(1);
+      expect(sizes[0]).toBeLessThan(total / 10);
+      console.log("Admetos tools/list result bytes · all and guide", total, sizes[0]);
+    }
     const area = await bridge.call("get_product_map", { area: "projects" });
     expect(area.isError).toBeFalsy();
     expect(JSON.stringify(area)).toContain("launch_project");

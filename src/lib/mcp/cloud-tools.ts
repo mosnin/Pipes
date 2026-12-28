@@ -92,8 +92,8 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (!area) return { areas: Object.fromEntries(platform.map((item) => [item.id, item.title])) };
       const entry = areaFor(area);
       if (!entry) invalid("Use an area ID from get_product_map.");
-      const { availableTools } = await import("./tools");
-      const allowed = new Set(availableTools(ctx).map((t) => t.name));
+      const { discover } = await import("./discovery");
+      const allowed = new Set(discover(ctx).map((t) => t.name));
       return { area: entry.id, purpose: entry.description, boundary: entry.boundary,
         tools: entry.tools.filter((name) => allowed.has(name)), skills: entry.skills, next: entry.next,
         guide: "https://docs.admetos.si/pipes/" + entry.guide };

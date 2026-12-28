@@ -2,6 +2,8 @@
 
 Each procedure describes one job. Start with the smallest profile that supports the job. Load one procedure with `get_skill` and request only the data needed for the next decision. Use the [product map](product/README.md) to find related screens, examples and guides.
 
+The [checkout catalog](../integrations/fabric1/catalog.json) supports local assignment planning. For a managed profile the bridge asks Admetos for one product. [Check discovery, transfer sizes and compatibility](product/assignments.md#from-a-local-plan-to-a-gateway-call).
+
 ## The catalog
 
 Read each row as an inventory for the complete procedure. Read-only steps often need fewer capabilities. A grant can be limited to specific tools and a workspace. A profile controls discovery. It never authorizes a call. A broad write grant for a benchmark or an operational change belongs with the responsible operator. A designer who only saves a version, runs an experiment or derives a draft can use `systems:read` and `systems:design`. See [agent permissions](product/agent-permissions.md).

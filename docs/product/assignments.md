@@ -70,6 +70,23 @@ If the identity can call `list_skills`, try `{"query":"handoff","mode":"read","l
 
 The first listing is 809 o200k_base tokens. Full discovery is 15,035. These are serialized descriptor arrays from this release, excluding headers, protocol envelopes, instructions, results and model calls. A grant can reduce context while adding network checks. Use the whole-catalog report for occasional operator review, and the assignment check for a narrow job.
 
+### From a local plan to a gateway call
+
+The repository includes [the public catalog](../../integrations/fabric1/catalog.json) so a checked-out agent can run `node client.mjs assign` from the kit directory offline. The file contains descriptions, fingerprints of the procedure contents, schema references and the family of each handler. It carries no credential or workspace state.
+
+For a managed profile the bridge sends a [single-product discovery request](https://github.com/mosnin/Admetos/blob/f4561ba8f2bbb82994aca630989cfe66118e8899/platform/docs/specs/mcp-gateway.md#request-one-products-definitions) on the gateway's expanded address. Keep a local allowlist even if the gateway acknowledges the selection. A gateway that ignores the hint may transfer definitions from other products. The bridge still filters them. For a deployment that requires one-product transfer, confirm support before rollout. Use full discovery or individual assignment checks for evidence of coverage.
+
+An isolated exchange with Accounts, the Admetos gateway and this server returned 69,681 bytes for the unfiltered gateway result and 1,464 for the guide. The three selected definitions matched. Those sizes include the JSON result and exclude HTTP and JSON-RPC envelopes. They are distinct from the descriptor totals above. A gateway can still load the selected product's complete list internally.
+
+### Verify a server change
+
+The MCP endpoint filters public descriptors against a fresh caller on every listing. It loads a handler family only for a known tool inside the exact grant, then rechecks the handler's capabilities, quota and policy. The workflow, model, cloud and studio families resolve by name. A missing or moved entry cannot dispatch by array position.
+
+1. After an intentional schema, access rule, profile or skill change, regenerate the catalog with `FABRIC_CATALOG_UPDATE=1 npx vitest run tests/unit/agent-catalog.test.ts`. Review the diff and rerun without the flag. Check the independently reviewed MCP surface with `npm run mcp:check`.
+2. Run `npx vitest run tests/unit/mcp-discovery.test.ts tests/unit/mcp-startup.test.ts tests/unit/mcp-bearer-only.test.ts tests/unit/agent-kit.test.ts`. The discovery check compares response bytes with the complete registry. The startup check makes every handler import an error.
+3. With a matching Admetos source checkout and its dependencies installed, set `ADMETOS_PLATFORM_DIR` to its `platform` folder. Run `FABRIC_FILTER_CHECK=1 npx vitest run tests/unit/cloud-mcp.test.ts -t 'routes a signed Accounts exchange'`. The test uses an isolated issuer and verifies the acknowledgment. Omit the flag to check compatibility with a gateway that predates this feature.
+4. In an isolated build, run `node scripts/benchmark-mcp.mjs 11`. It starts a fresh Node process for each sample, loads the compiled route, and checks the unauthenticated refusal. The byte count covers loaded Next server JavaScript, excluding external packages. Time excludes process launch and network travel. Use the disposable signed browser suite separately to exercise all four families, the denial of an ungranted write, and revocation.
+
 ## Assurance
 
 The client independently rebuilds the assignment from the kit. It binds the parsed procedure and the tool's full input schema and annotations. Input object keys and order-independent lists of required names and string choices are normalized. Other array order is preserved. Nested descriptions are retained for open-record inputs. Top-level remote prose is ignored by pinned clients. The service still validates concrete values. A change behind an unchanged open-record schema requires an integration test.
