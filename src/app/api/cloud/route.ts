@@ -1,3 +1,4 @@
+import { decisionOf } from "@/domain/cloud/providers/guard-metrics";
 import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { z } from "zod";
 import { claimSchema } from "@/domain/cloud/stress/schema";
@@ -109,7 +110,7 @@ async function writeOperation(request: Request) {
       limit: heavy ? 12 : 120, windowSeconds: 60, now: new Date().toISOString() });
     if (!rate.allowed) throw new HttpError(429, "rate_limited", "Try again shortly.", { retryAfterSeconds: rate.retryAfterSeconds });
     const done = (value: unknown) => {
-      finish?.("ok", replayed(value));
+      finish?.("ok", replayed(value), decisionOf(value));
       return ok(value);
     };
     switch (body.action) {

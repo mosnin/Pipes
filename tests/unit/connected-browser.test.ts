@@ -1,0 +1,132 @@
+// @vitest-environment node
+import {execFileSync,spawn} from "node:child_process";
+import {once} from "node:events";
+import {existsSync,mkdtempSync,readFileSync,rmSync,writeFileSync} from "node:fs";
+import {request} from "node:http";
+import {createServer} from "node:https";
+import {createServer as socket,type Server} from "node:net";
+import {tmpdir} from "node:os";
+import {resolve} from "node:path";
+import {setTimeout as wait} from "node:timers/promises";
+import {createLocalJWKSet} from "jose";
+import {expect,it} from "vitest";
+import {admetosConfig} from "@/lib/admetos/config";
+import {SESSION_COOKIE} from "@/lib/admetos/cookies";
+import {discover} from "@/lib/admetos/oidc";
+import {startSignIn,completeSignIn,currentSession} from "@/lib/admetos/flow";
+import {convexAdmetosStore} from "@/lib/admetos/store";
+import {createConvexRepositories} from "@/lib/repositories/convex";
+import manifest from "../../public/.well-known/admetos-app.json";
+
+async function listen(server:Server){
+  server.listen(0,"127.0.0.1");
+  await once(server,"listening");
+  const address=server.address();
+  if(!address||typeof address==="string")throw Error("No local port");
+  return address.port;
+}
+const local=process.env.FABRIC1_LOAD==="local"&&process.env.FABRIC1_BROWSER_CHECK==="local";
+const directory=process.env.ADMETOS_ACCOUNTS_DIR;
+
+// Use an actual signed Accounts exchange with the same database and session
+// validation as the release build. This is a disposable loopback test only.
+it.runIf(local&&!!directory)("measures guarded commands through an Accounts session in the built app",async()=>{
+  if(process.env.CONVEX_URL!=="http://127.0.0.1:3210"||!process.env.PIPES_CONVEX_SERVER_KEY||
+    !existsSync(".next/BUILD_ID")||[".env",".env.local",".env.production",".env.production.local"].some(f=>existsSync(f)))
+    throw Error("Build an isolated checkout without environment files and run a disposable loopback Convex server.");
+  const helpers=await import(/* @vite-ignore */resolve(directory!,"test/helpers.ts"));
+  const env=await helpers.setup();
+  const store=convexAdmetosStore();
+  const temp=mkdtempSync(resolve(tmpdir(),"fabric1-browser-"));
+  let end:string|undefined;
+  try{
+    const client=await helpers.register(env,manifest);
+    const origin=new URL(manifest.homepage).origin;
+    const identity={ADMETOS_ISSUER:helpers.ISSUER,ADMETOS_CLIENT_ID:client.clientId,ADMETOS_CLIENT_SECRET:client.clientSecret,
+      NEXT_PUBLIC_APP_URL:origin,ADMETOS_SESSION_SECRET:crypto.randomUUID()+crypto.randomUUID()};
+    const config=admetosConfig(identity)!;
+    const fetchImpl:typeof fetch=async(input,init)=>{
+      const url=new URL(input instanceof Request?input.url:String(input));
+      if(url.origin!==helpers.ISSUER)throw Error("Unexpected issuer.");
+      return env.app.request(url.toString(),init);
+    };
+    const discovery=await discover(helpers.ISSUER,fetchImpl);
+    const jwks=createLocalJWKSet(await (await fetchImpl(discovery.jwks_uri)).json());
+    const deps={config,store,secret:identity.ADMETOS_SESSION_SECRET,discovery,fetchImpl,jwks};
+    const browser=new helpers.Browser(env);
+    const first=await startSignIn({...deps,returnTo:"/monitor?tab=service"});
+    const step=await helpers.signUpThroughPages(env,browser,{...first,app:client},
+      {email:crypto.randomUUID()+"@example.test",org:"service"});
+    const next=new URL(step.url);
+    const callback=next.pathname==="/consent"?new URL(await helpers.consent(browser,step.url)):next;
+    const signed=await completeSignIn({...deps,query:callback.searchParams,flowCookie:first.flowCookie});
+    if(!signed.ok)throw Error("Local sign-in failed");
+    const session=await currentSession({store,secret:deps.secret,cookie:signed.sessionCookie});
+    if(!session||!session.emailVerified)throw Error("Local session failed");
+    end=session.id;
+    const repos=createConvexRepositories();
+    const user=await repos.users.provision({name:session.name,email:session.email,externalId:session.externalId,workspaceId:session.workspaceId});
+    await repos.entitlements.upsertPlanState({workspaceId:user.workspaceId,plan:"Builder",status:"active"});
+
+    // Trust this temporary certificate only in the child server. The relay
+    // has a fixed loopback destination and never records request contents.
+    const crt=resolve(temp,"localhost.crt"),key=resolve(temp,"localhost.key");
+    execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-days","1","-nodes","-subj","/CN=localhost",
+      "-addext","subjectAltName=IP:127.0.0.1","-out",crt,"-keyout",key],{stdio:"ignore"});
+    const relay=createServer({cert:readFileSync(crt),key:readFileSync(key)},(req,res)=>{
+      const path=req.url;
+      if(req.method!=="POST"||!path?.startsWith("/api/")){res.writeHead(404);res.end();return;}
+      const backend=request({method:"POST",host:"127.0.0.1",port:3210,path,headers:{...req.headers,host:"127.0.0.1:3210"}},reply=>{
+        res.writeHead(reply.statusCode??502,reply.headers);reply.pipe(res);
+      });
+      backend.on("error",()=>{res.writeHead(502);res.end();});
+      req.pipe(backend);
+    });
+    const db=await listen(relay);
+    const listener=socket();
+    const port=await listen(listener);
+    listener.close();
+    const baseURL="http://127.0.0.1:"+port;
+    const common={NODE_ENV:"production" as const,PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:temp,NEXT_TELEMETRY_DISABLED:"1"};
+    const app=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{
+      stdio:"ignore",env:{...common,...identity,PIPES_USE_MOCKS:"false",NODE_EXTRA_CA_CERTS:crt,
+        CONVEX_URL:"https://127.0.0.1:"+db,PIPES_CONVEX_SERVER_KEY:process.env.PIPES_CONVEX_SERVER_KEY}
+    });
+    try{
+      const api=baseURL+"/api/cloud/metrics";
+      const status=async(auth=false)=>(await fetch(api,{redirect:"manual",headers:{"X-Fabric-Workspace":session.workspaceId,
+        ...(auth?{cookie:SESSION_COOKIE+"="+signed.sessionCookie}:{})}})).status;
+      for(let i=0;i<100;i++){
+        if(app.exitCode!==null)throw Error("Local server stopped");
+        if(await status().catch(()=>0))break;
+        await wait(100);
+      }
+      expect(await status()).toBe(401);
+      expect(await status(true)).toBe(200);
+      const state=resolve(temp,"storage.json");
+      writeFileSync(state,JSON.stringify({cookies:[{name:SESSION_COOKIE,value:signed.sessionCookie,domain:"127.0.0.1",path:"/",
+        expires:-1,httpOnly:true,secure:true,sameSite:"Lax"}],origins:[]}),{mode:0o600});
+      const file=resolve(temp,"local.cjs");
+      const options={testDir:resolve("tests/e2e"),workers:1,outputDir:resolve(temp,"runs"),use:{baseURL,storageState:state,
+        reducedMotion:"reduce",trace:"off",screenshot:"off",video:"off",launchOptions:{executablePath:process.env.FABRIC1_CHROMIUM}}};
+      writeFileSync(file,"module.exports="+JSON.stringify(options));
+      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts"],{
+        stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
+          FABRIC1_SCREENSHOTS:process.env.FABRIC1_SCREENSHOTS}
+      });
+      const [code]=await once(suite,"exit");
+      expect(code).toBe(0);
+      await store.endSession(end);
+      expect(await status(true)).toBe(401);
+      end=undefined;
+    }finally{
+      app.kill("SIGTERM");
+      relay.closeAllConnections();
+      relay.close();
+    }
+  }finally{
+    if(end)await store.endSession(end);
+    env.sqlite.close();
+    rmSync(temp,{recursive:true,force:true});
+  }
+},400000);

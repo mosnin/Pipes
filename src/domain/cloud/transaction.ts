@@ -12,7 +12,7 @@ import { finalize, transition, type Change, type Command, type Context, type Pro
 
 export type Principal = Pick<AppContext, "workspaceId" | "userId" | "actorId" | "actorType" | "mcpTool"> & {providers?:import("./providers/check").Observation};
 export type DispatchRequest = Principal & { project: string; cmd: Command; receiptId: string; digest: string; at: number };
-export type DispatchResult = { result: ReturnType<typeof response> } | { error: string; code: string } | { workflow: true } | { check: import("./providers/check").Requirement };
+export type DispatchResult = { result: ReturnType<typeof response>; guard?: import("./providers/guard-metrics").Decision } | { error: string; code: string } | { workflow: true } | { check: import("./providers/check").Requirement };
 
 export type ProjectEvent = {
   projectId: string; rev: number; at: number; actor: string; actorType: AppContext["actorType"];

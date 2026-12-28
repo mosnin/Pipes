@@ -507,10 +507,10 @@ export const platform: Capability[] = [
   },
   {
     group: "Operations", id: "monitoring", title: "Telemetry and traces", guide: "traces",
-    description: "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+    description: "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
     boundary: "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials.",
     routes: [["Monitoring", "/monitor"], ["Service", "/monitor?tab=service"], ["Traces", "/monitor?tab=traces"], ["Admetos and usage", "/monitor?tab=delivery"], ["Usage", "/settings/usage"]],
-    sample: "/monitor", next: ["graph", "outcomes", "governance"], tools: ["get_run_events", "measure_system"], skills: ["debug-a-failed-run", "trace-a-project"]
+    sample: "/monitor?tab=service", next: ["graph", "outcomes", "connections", "governance"], tools: ["get_run_events", "measure_system"], skills: ["debug-a-failed-run", "trace-a-project"]
   },
   {
     group: "Operations", id: "schedules", title: "Schedules and webhooks", guide: "triggers",

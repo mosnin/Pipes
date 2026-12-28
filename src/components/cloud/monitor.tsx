@@ -10,6 +10,7 @@ import type { UsageSummary } from "@/domain/usage/service";
 import type { Overview } from "@/domain/cloud/overview";
 import type { createObservabilityService } from "@/domain/services/observability";
 import { useCloud, useRecord } from "./data";
+import { DispatchDrill } from "./dispatch-drill";
 import { ServiceHealth } from "./service-health";
 import { ProjectTable } from "./projects";
 import { Action, canEdit, CloudLink, CloudTitle, cost, duration, Facts, InputGroup, Jump, Loading, Measures, Modes, Notice, percent, Quiet, Refresh, Section, short, State, time } from "./ui";
@@ -163,7 +164,7 @@ export function Monitor() {
   const { params, guest, go } = useCloud();
   const requested = params.get("workflow");
   const target = params.get("tab");
-  const tab = guest ? "activity" : requested || target === "traces" ? "traces"
+  const tab = guest ? target==="service"?"service":"activity" : requested || target === "traces" ? "traces"
     : target === "delivery" || target === "service" ? target : "activity";
   if (!data) return <Loading error={error} retry={mutate} />;
   const done = data.runs.filter((r) => r.endedAt);
@@ -178,9 +179,10 @@ export function Monitor() {
       {guest ? <Jump href="/projects?review=1">Needs review</Jump> : <><Jump href="/approvals">Approvals</Jump><Jump href="/runs">All runs</Jump></>}
       <Refresh run={mutate} />
     </CloudTitle>
-    {!guest && <div className="cloud-bar"><Modes label="Monitoring view" value={tab} onSelect={(view) => go(view === "activity" ? "/monitor" : "/monitor?tab=" + view)}
+    {guest ? <div className="cloud-bar"><Modes label="Monitoring view" value={tab} onSelect={view=>go(view==="activity"?"/monitor":"/monitor?tab=service")}
+      choices={[[ "activity", "Execution" ], [ "service", "Dispatch rehearsal" ]]} /></div> : <div className="cloud-bar gd-nav"><Modes label="Monitoring view" value={tab} onSelect={(view) => go(view === "activity" ? "/monitor" : "/monitor?tab=" + view)}
       choices={[[ "activity", "Execution" ], [ "traces", "Traces" ], [ "service", "Service" ], [ "delivery", "Admetos and usage" ]]} /></div>}
-    {tab === "service" ? <ServiceHealth key={params.get("window")} role={data.workspace.role} target={params.get("window")} /> :
+    {tab === "service" && guest ? <DispatchDrill/> : tab === "service" ? <ServiceHealth key={params.get("window")} role={data.workspace.role} target={params.get("window")} /> :
       tab === "delivery" ? <Instrumentation /> : tab === "traces" ? <Traces data={data} workflow={requested || data.workflows[0]?.id || ""} /> : <>
       <Measures values={[[ "Running projects", active.length ], [ "Active tasks", tasks, cost(reserved) + " reserved" ],
         [ "Project completion", terminal.length ? percent(terminal.filter((p) => p.state === "completed").length / terminal.length) : "No data", terminal.length + " ended" ],

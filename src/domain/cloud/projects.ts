@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { decision, measured } from "./providers/guard-metrics";
 import { hasCapability } from "@/lib/protocol/capabilities";
 import { createSwitchService } from "@/domain/rails/switches";
 import { eventId, RUN_EVENT_KIND } from "@/domain/rails/journal";
@@ -121,7 +122,7 @@ export function projects(runtime: Runtime) {
         if ("check" in applied) throw conflict("The workspace check changed. Retry the same request.");
       }
       if ("error" in applied) throw new RunError(applied.code, applied.error);
-      if ("result" in applied) return applied.result;
+      if ("result" in applied) return measured(applied.result,applied.guard);
       // A pinned child workflow also requires the run service and its execution rails.
     }
     const apply = (providers?:Observation) => dispatch(ctx, id, cmd, receiptId, digest, providers);
@@ -203,7 +204,7 @@ export function projects(runtime: Runtime) {
       if (p.state === "canceled" || p.state === "failed") {
         await Promise.allSettled(Object.values(p.work).flatMap((w) => w.phase === "waiting" && w.runId ? [runs.cancel(ctx, w.runId, "Parent project stopped.")] : []));
       }
-      return response(p, plan, change, clock.at,false,release.hierarchy);
+      return measured(response(p, plan, change, clock.at,false,release.hierarchy),decision(changes));
     }
     throw busy();
   }

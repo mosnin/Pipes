@@ -101,7 +101,7 @@ it.runIf(!!directory)("registers Fabric1, signs in, picks another organization a
       };
       const record = metricEvent(crypto.randomUUID().replaceAll("-", ""), { start: period(Date.now()) - WIDTH, partial: false,
         calls: 24, mcp: 16, errors: 0, conflicts: 1, invalid: 0, denied: 0, limited: 0, replays: 2, mean: 50, p95: 100,
-        peak: 190, condition: "clear" });
+        peak: 190, condition: "clear", guards:{claim:{commands:20,stopped:1,diverted:1,granted:18,missing:1,unverified:1}} },true);
       const row = await recordOutboxRow({ record, workspaceId: a.session.workspaceId, orgId: a.result.orgId });
       const transport = { fetch: send, now: Date.now, cache: new BusTokenCache() };
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -113,6 +113,9 @@ it.runIf(!!directory)("registers Fabric1, signs in, picks another organization a
       expect(new Set(traceIds)).toEqual(new Set([traceIdOf(row.traceparent)]));
       expect(raw.prepare("select orgid, publisher_app from events where id = ?").all(row.eventId))
         .toEqual([{ orgid: a.result.orgId, publisher_app: "pipes" }]);
+      const stored=raw.prepare("select envelope from events where id = ?").get(row.eventId) as {envelope:string};
+      const aggregate=JSON.parse(stored.envelope).data.guardedDispatch;
+      expect(aggregate).toEqual({claim:{commands:20,stopped:1,diverted:1,granted:18,missing:1,unverified:1}});
       // Exercise registration, storage, delivery and duplicate acknowledgement
       // through the sibling Events Worker. All transport stays inside this fixture.
       const consumer = { ...config, eventsUrl, secretKey: crypto.getRandomValues(new Uint8Array(32)) };

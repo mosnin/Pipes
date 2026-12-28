@@ -125,6 +125,20 @@ async function setup() {
   const ctx = await repos.users.provision({ externalId: "mock|test", name: "A", email: "member@example.test" });
   return { ctx, docs: repos.documents, repos };
 }
+it("keeps the previous policy when an older data service cannot count guarded commands",async()=>{
+  const {ctx,docs}=await setup();
+  const request={expected:"",policy:{...enabled,guardPercent:10}};
+  const {guardSchema,...old}=await serviceMetrics(docs,ctx);
+  expect(guardSchema).toBe(1);
+  const metrics=vi.fn(async()=>old);
+  await expect(serviceMetrics({...docs,metrics},ctx,request)).rejects.toMatchObject({status:409,code:"unavailable"});
+  expect(metrics).toHaveBeenCalledTimes(1);
+  expect(metrics).toHaveBeenCalledWith({workspaceId:ctx.workspaceId,update:{op:"read"}});
+  expect((await serviceMetrics(docs,ctx)).policy).toEqual(defaults);
+  const current=await serviceMetrics(docs,ctx,request);
+  expect(current.policy.guardPercent).toBe(10);
+  expect(current.guardSchema).toBe(1);
+});
 it("requires an actual human admin, a current settings version and a configured bus before sharing", async () => {
   const { ctx, docs } = await setup();
   const before = await serviceMetrics(docs, ctx);

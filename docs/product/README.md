@@ -292,7 +292,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Field rule selection](thresholds.md) compares fixed integer thresholds on private route labels and checks a proposed change on up to ten parent projects. [Seven replay conditions](review/thresholds.json) show what happens when a policy changes or an input is missing.
 - [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.
 - [Client reviews and signed records](audit.md) covers grant lifetimes, workspace access checks, verification and independent retention.
-- [Service monitoring](monitoring.md) describes consent, alert thresholds, sampled coverage, delivery and local Accounts integration tests.
+- [Service monitoring](monitoring.md) covers service errors, consent, dispatch holds, recovery, delivery and signed-in browser tests. [Rehearse a dispatch incident](https://docs.admetos.si/pipes/lab#/monitor?tab=service) with forty projects and an independent task.
 - [Branch and paper notes](evidence.md) explain why the platform separates simulation, measured correctness and operational health. [Agent worker deployment](../../workers/fleet/README.md) describes the hosted dispatch boundary.
 
 ### Release gates

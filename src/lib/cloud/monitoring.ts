@@ -1,4 +1,5 @@
 import { after } from "next/server";
+import type { Decision } from "@/domain/cloud/providers/guard-metrics";
 import { z } from "zod";
 import { RequestIssue } from "@/domain/request-issue";
 import { AccessDenied, assertCan } from "@/domain/permissions";
@@ -23,8 +24,9 @@ export const policyRequest = z.strictObject({
   expected: z.union([z.literal(""), z.string().regex(/^[a-f0-9]{32}$/)]),
   policy: z.strictObject({
     enabled: z.boolean(), share: z.boolean(), alerts: z.boolean(), errorPercent: z.int().min(1).max(100),
-    latencyMs: z.int().refine((n) => TARGETS.includes(n))
-  }).refine((p) => p.enabled || !p.share)
+    latencyMs: z.int().refine((n) => TARGETS.includes(n)),
+    guardPercent: z.int().min(1).max(100).optional(), shareGuards: z.boolean().optional()
+  }).refine((p) => (p.enabled || (!p.share && !p.guardPercent)) && (!p.shareGuards || (p.share && !!p.guardPercent)))
 });
 
 function status(code: number): Outcome {
@@ -89,13 +91,14 @@ export function collector() {
 
 const traffic = collector();
 
-/** Capture only the channel, time, class and retry bit. No input, identifier or trace goes into a sample. */
+/** Capture only channel, time, class, retry bit and approved numeric decision fields. No input, identifier or trace goes into a sample. */
 export function timeOperation(store: DocumentsRepository, workspaceId: string, channel: Channel) {
   const started = performance.now();
   const write = store.metrics;
-  return (outcome: Outcome, replayed = false) => {
+  return (outcome: Outcome, replayed = false, guard?: Decision) => {
     if (!write || !traffic.active(workspaceId)) return;
-    const sample = { at: Date.now(), elapsed: Math.max(0, Math.round(performance.now() - started)), channel, outcome, replayed };
+    const sample = { at: Date.now(), elapsed: Math.max(0, Math.round(performance.now() - started)), channel, outcome, replayed,
+      ...(guard && !replayed && outcome==="ok" ? {guard} : {}) };
     try {
       after(() => traffic.add(write, workspaceId, sample));
     } catch { /* Only record operations inside a live request. */ }
@@ -118,6 +121,13 @@ export async function serviceMetrics(documents: DocumentsRepository, ctx: AppCon
     update = { op: "configure", ...parsed.data, userId: ctx.userId, epoch: crypto.randomUUID().replaceAll("-", "") };
   }
   const workspaceId = ctx.workspaceId;
+  // Older data services accept extra policy keys but cannot count dispatch.
+  // Verify capability before writing so a mixed rollout preserves prior consent.
+  if (update.op === "configure" && update.policy.guardPercent) {
+    const check = await send({ workspaceId, update: { op: "read" } });
+    if (typeof check !== "object" || check.guardSchema !== 1)
+      throw new HttpError(409, "unavailable", "Update the data service before enabling guarded dispatch.");
+  }
   const result = await send({ workspaceId, update });
   if (result === "denied") throw new AccessDenied("rails.manage");
   if (result === "stale") throw new HttpError(409, "conflict", "This policy changed. Refresh before trying again.");

@@ -150,7 +150,7 @@ All published types have the prefix `com.admetos.pipes.`. Check
 | `simulation.result` | Replay against recorded runs |
 | `monitor.window_closed` | Opt-in aggregate service measurements |
 
-[Service monitoring](product/monitoring.md) has its own consent switch and lifetime.
+[Service monitoring](product/monitoring.md) has its own consent switch and lifetime. Guarded dispatch requires additional consent to count checks and a separate switch to include stage totals in the event. Deploy the data service first. An older data service cannot enable the new counts.
 A loop event's subject is the loop's URN. Its card carries the name and its
 `about` link identifies the version. The objective, measures and triggers remain local. Loop events ride the documents commit that
 changes the loop (`events` on `documents.commit`), so they are in the outbox

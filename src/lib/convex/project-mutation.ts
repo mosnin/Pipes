@@ -1,3 +1,4 @@
+import { decision } from "../../domain/cloud/providers/guard-metrics";
 import { CheckRequired, MAX_AGE } from "../../domain/cloud/providers/check";
 import { WORK_ACCESS, type CommitAccess } from "../../domain/cloud/design-access";
 import type { MutationCtx } from "../../../convex/_generated/server";
@@ -125,7 +126,8 @@ export async function applyInDatabase(ctx: MutationCtx, items: DispatchRequest[]
       staged.set(receiptId, { digest, change, rev: next.rev });
       audits.push({ actorId, actorType, action: "project." + change.type });
       current = next;
-      results.push({ result });
+      const guard=decision(changes);
+      results.push({ result, ...(guard?{guard}:{}) });
     } catch (error) {
       if(error instanceof CheckRequired)results.push({check:error.requirement});
       else results.push(failure(error));

@@ -160,7 +160,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const cmd = commandSchema.parse(command);
     const changes = advanceClock(p, context);
     finalize(p, plan, changes, at);
-    const change = changes.length && p.state === "failed" ? changes.at(-1)! : transition(p, cmd, context);
+    const change = changes.length && p.state === "failed" ? changes.at(-1)! : transition(p, cmd, context, changes);
     if (!["idle", "busy", "sync"].includes(change.type) && !changes.includes(change)) changes.push(change);
     const task = change.type === "claimed" && plan.tasks.find((t) => t.id === change.taskId);
     if (task && task.kind === "workflow") {

@@ -7,23 +7,26 @@ import { callApi } from "@/components/runs/run-format";
 import { useShell } from "@/components/shell/preferences";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
-import { MIN_CALLS, TARGETS, type Reading, type Snapshot, type MetricPolicy } from "@/domain/cloud/metrics";
+import { GuardReview } from "./guard-review";
+import { labels } from "@/domain/cloud/providers/guard-metrics";
+import { activeHolds, MIN_CALLS, TARGETS, type Reading, type Snapshot, type MetricPolicy } from "@/domain/cloud/metrics";
 import { Action, duration, InputGroup, Jump, Loading, Measures, Notice, percent, Quiet, Refresh, Section, time } from "./ui";
 
 const url = "/api/cloud/metrics";
-const label = { insufficient: "Small sample", clear: "Within limits", errors: "Error rate", latency: "High latency" };
+const label = { insufficient: "Small sample", clear: "Within limits", errors: "Error rate", latency: "High latency", holds: "Connection holds" };
 
 function Configure({ data, save, busy }: { data: Snapshot; save: (p: MetricPolicy) => Promise<void>; busy: boolean }) {
   const [draft, set] = useState(data.policy);
   const change = (p: Partial<MetricPolicy>) => set((before) => ({ ...before, ...p }));
   const available = data.configured && data.linked;
+  const supportsGuards=data.guardSchema===1;
   const changed = data.paused || (Object.keys(draft) as Array<keyof MetricPolicy>).some((k) => draft[k] !== data.policy[k]);
-  return <Section title="Workspace policy" actions={<Action primary disabled={busy || !changed || (draft.share && !available)} onClick={() => void save(draft)}>
+  return <Section title="Workspace policy" actions={<Action primary disabled={busy || !changed || (draft.share && !available) || (!!draft.guardPercent&&!supportsGuards)} onClick={() => void save(draft)}>
     {busy ? "Saving…" : data.paused && draft.enabled ? "Reauthorize" : "Save changes"}</Action>}>
     <div className="cloud-policy">
       <div className="cloud-setting">
         <div><h3>Measure service calls</h3><small>Count system and project changes and MCP tools. Excludes prompts, results and account details.</small></div>
-        <Switch ariaLabel="Measure service calls" disabled={busy} checked={draft.enabled} onCheckedChange={(enabled) => change({ enabled, share: enabled && draft.share })} />
+        <Switch ariaLabel="Measure service calls" disabled={busy} checked={draft.enabled} onCheckedChange={(enabled) => change({ enabled, share: enabled && draft.share, ...(!enabled?{guardPercent:undefined,shareGuards:false}:{}) })} />
       </div>
       <div className="cloud-setting">
         <div><h3>Alert this workspace</h3><small>Notify members when a completed interval crosses a limit or recovers. Requires {MIN_CALLS} calls.</small></div>
@@ -40,19 +43,40 @@ function Configure({ data, save, busy }: { data: Snapshot; save: (p: MetricPolic
             options={[...new Set([1, 2, 5, 10, 15, 20, 25, 50, draft.errorPercent])].sort((a,b) => a-b).map((n) => ({ label: n + "%", value: String(n) }))} />
         </InputGroup>
       </div>}
+      {draft.enabled&&<>
+        <div className="cloud-setting">
+          <div><h3>Count guarded dispatch</h3>
+            <small>{supportsGuards?"Count claims, starts and renewals by outcome. Excludes toolkit names, task IDs and worker identities. Each stage needs "+MIN_CALLS+" commands for alerts.":"Update the data service before enabling dispatch measurements."}</small></div>
+          <Switch ariaLabel="Count guarded dispatch" disabled={busy||(!supportsGuards&&!draft.guardPercent)} checked={!!draft.guardPercent}
+            onCheckedChange={enabled=>change({guardPercent:enabled?10:undefined,shareGuards:false})}/>
+        </div>
+        {draft.guardPercent&&<div className="cloud-thresholds">
+          <InputGroup label="Stop rate threshold">
+            <Select aria-label="Stop rate threshold" size="sm" disabled={busy} value={String(draft.guardPercent)}
+              onValueChange={value=>change({guardPercent:Number(value)})}
+              options={[...new Set([1,2,5,10,15,20,25,50,100,draft.guardPercent])].sort((a,b)=>a-b).map(n=>({value:String(n),label:n+"%"}))}/>
+          </InputGroup>
+        </div>}
+      </>}
       <div className="cloud-setting">
         <div><h3>Share totals with Admetos</h3>
           <small>{available ? "Send counts and response times from complete intervals with at least " + MIN_CALLS + " calls. Reports already handed off cannot be withdrawn." :
             "Requires a linked organization and Admetos Events on the data service."}</small></div>
         <Switch ariaLabel="Share totals with Admetos" checked={draft.share} disabled={busy || !draft.enabled || (!available && !draft.share)}
-          onCheckedChange={(share) => change({ share })} />
+          onCheckedChange={(share) => change({ share,shareGuards:share&&!!draft.shareGuards })} />
       </div>
+      {draft.share&&draft.guardPercent&&<div className="cloud-setting">
+        <div><h3>Share dispatch counts</h3>
+          <small>Include totals from each stage with at least {MIN_CALLS} fresh guarded commands. Smaller groups remain local.</small></div>
+        <Switch ariaLabel="Share dispatch counts" disabled={busy||!available} checked={!!draft.shareGuards}
+          onCheckedChange={shareGuards=>change({shareGuards})}/>
+      </div>}
     </div>
     {changed && data.policy.enabled && <Quiet>Saving resets the local measurement history and stops pending exports under this policy.</Quiet>}
   </Section>;
 }
 
-function Intervals({ rows, current, selected, onSelect }: {
+function Intervals({ rows, current, selected, onSelect, policy }: { policy: MetricPolicy;
   rows: Reading[]; current: number | undefined; selected: number; onSelect: (start: number) => void;
 }) {
   const view = rows.find((r) => r.start === selected) ?? rows[0];
@@ -64,6 +88,8 @@ function Intervals({ rows, current, selected, onSelect }: {
       ["Service errors", percent(view.errors / view.calls), view.errors + " of " + view.calls],
       ["Replays", view.replays, "Duplicate receipts"]
     ]} />
+    {policy.guardPercent&&<GuardReview key={view.start} row={view} current={view.start===current}
+      limit={policy.guardPercent} sharing={policy.share&&policy.shareGuards}/>}
     <div className="cloud-table"><table aria-label="Service intervals">
       <thead><tr><th>Interval start</th><th>Condition</th><th>Calls</th><th>MCP</th><th>P95 ≤</th><th>Peak</th><th>Errors</th><th>Denied</th><th>Conflicts</th><th>Limited</th><th>Invalid</th></tr></thead>
       <tbody>{rows.map((r) => <tr key={r.start} data-selected={r.start === view.start}>
@@ -78,8 +104,12 @@ function Intervals({ rows, current, selected, onSelect }: {
 }
 
 export function ServiceHealth({ role, target }: { role: string; target: string | null }) {
-  const { settings } = useShell();
-  const { data, error, mutate } = useSWR<Snapshot>(url, { refreshInterval: (current) =>
+  const { settings,workspaceId,actorId } = useShell();
+  const { data, error, mutate } = useSWR<Snapshot>([url,workspaceId,actorId], async()=>{
+    const reply=await callApi<Snapshot>(url);
+    if(!reply.ok)throw Error(reply.message);
+    return reply.data;
+  }, { keepPreviousData:false,refreshInterval: (current) =>
     settings.refresh === "manual" || !current?.policy.enabled ? 0 : 15_000, shouldRetryOnError: false });
   const [busy, setBusy] = useState(false);
   const [selected, select] = useState(0);
@@ -89,6 +119,7 @@ export function ServiceHealth({ role, target }: { role: string; target: string |
   const admin = ["Owner", "Admin"].includes(role);
   const available = data.policy.enabled && !data.paused;
   const rows = [...(data.current ? [data.current] : []), ...data.closed];
+  const held=activeHolds(data.closed,data.policy.guardPercent);
   const requested = target && rows.find((r) => data.epoch + "." + r.start === target);
   const save = async (policy: MetricPolicy) => {
     setFailure(""); setNotice(""); setBusy(true);
@@ -108,7 +139,9 @@ export function ServiceHealth({ role, target }: { role: string; target: string |
         : !available ? <Quiet>Monitoring is off. An administrator can enable five-minute summaries for the last hour.</Quiet>
           : <>
             {target && !requested && <Quiet>This interval is no longer available here.</Quiet>}
-            <Intervals rows={rows} current={data.current?.start} selected={selected || (requested ? requested.start : 0)} onSelect={select} />
+            {data.guardSchema!==1&&data.policy.guardPercent&&<Quiet>Dispatch counts are unavailable until the data service is updated.</Quiet>}
+            {held.length>0&&<Quiet>Waiting for recovery at {held.map(k=>labels[k]).join(", ")}. A full interval with {MIN_CALLS} commands at the affected stage must fall below the stop threshold.</Quiet>}
+            <Intervals rows={rows} policy={data.guardSchema===1?data.policy:{...data.policy,guardPercent:undefined}} current={data.current?.start} selected={selected || (requested ? requested.start : 0)} onSelect={select} />
             <Quiet>Last hour · Five-minute intervals · {data.policy.share ? "Sharing eligible totals with Admetos" : "Local only"} · Best effort</Quiet>
           </>}
     </Section>

@@ -1,3 +1,4 @@
+import { decisionOf } from "@/domain/cloud/providers/guard-metrics";
 import { classify, replayed, timeOperation, traceResponse } from "@/lib/cloud/monitoring";
 import { NextResponse } from "next/server";
 import { RunError } from "@/domain/runs/engine";
@@ -112,7 +113,7 @@ async function handleOne(message: JsonRpcRequest, request: Request, auth: Awaite
         await auth.repositories.audits
           .add({ actorType: auth.ctx.actorType, actorId: auth.ctx.actorId, workspaceId: auth.ctx.workspaceId, action: `mcp.${tool.name}`, targetType: "tool", targetId: tool.name, outcome: "success", metadata: JSON.stringify({ transport: "mcp" }) })
           .catch(() => undefined);
-        finish("ok", replayed(value));
+        finish("ok", replayed(value), decisionOf(value));
         return result(id, { content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: value && typeof value === "object" && !Array.isArray(value) ? value : { items: value } });
       } catch (error) {
         finish(classify(error));

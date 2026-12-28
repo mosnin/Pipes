@@ -1,4 +1,5 @@
 // @vitest-environment node
+import {decisionOf} from "@/domain/cloud/providers/guard-metrics";
 import {createServer} from "node:http";
 import {expect,it} from "vitest";
 import {providerReader} from "@/lib/admetos/providers";
@@ -77,16 +78,20 @@ it.skipIf(process.env.FABRIC1_LOAD!=="local")("commits fresh service checks for 
     const reserve={op:"claim",taskId:"publish",toolkits:["slack"]};
     const begin={op:"begin",taskId:"publish",attempt:1};
     const [one,two]=await Promise.all([x.send("reserve",reserve),y.send("reserve",reserve)]);
+    expect(decisionOf(one)).toMatchObject({stage:"claim",granted:1,stopped:false});
+    expect(decisionOf(two)).toMatchObject({stage:"claim",missing:1,stopped:true});
     expect(one).toMatchObject({reservation:{next:"begin"}});
     expect(two).toMatchObject({change:{type:"connection_hold"}});
     expect((await y.offer(["slack"])).ready).toEqual([]);
     expect(new Set(reads)).toEqual(new Set([a.org,b.org]));
     allowed.delete(a.org);allowed.add(b.org);
     const [revoked,granted]=await Promise.all([x.send("denied",begin),y.send("again",reserve)]);
+    expect(decisionOf(revoked)).toMatchObject({stage:"begin",missing:1,stopped:true});
     expect(revoked).toMatchObject({change:{type:"connection_hold",connection:{stage:"begin"}}});
     expect(granted).toMatchObject({reservation:{next:"begin"}});
     expect((await x.detail()).project.work.publish.begunAt).toBeUndefined();
     const replay=await Promise.all(Array.from({length:8},()=>y.send("go",begin)));
+    expect(replay.map(decisionOf).filter(Boolean)).toEqual([{stage:"begin",granted:1,missing:0,unverified:0,stopped:false}]);
     expect(replay.filter(r=>r.work)).toHaveLength(1);
     expect(replay.filter(r=>r.replayed)).toHaveLength(7);
     const before=reads.length;

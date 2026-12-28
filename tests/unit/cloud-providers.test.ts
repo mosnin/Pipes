@@ -9,6 +9,7 @@ import { projects } from "@/domain/cloud/projects";
 import { planOf, type PlanInput } from "@/domain/cloud/plan";
 import { createRunService } from "@/domain/runs/service";
 import { providerReader, connectionsConfig } from "@/lib/admetos/providers";
+import { decisionOf } from "@/domain/cloud/providers/guard-metrics";
 import { type ReadProviders } from "@/domain/cloud/providers/check";
 import { createSwitchService } from "@/domain/rails/switches";
 
@@ -77,6 +78,7 @@ describe.each([false,true])("provider gates on transactional storage %s",db=>{
     s.enable(false);
     const blocked=await s.send(pick,"missing");
     expect(blocked.change).toMatchObject({type:"connection_hold",connection:{status:"unavailable",stage:"claim"}});
+    expect(decisionOf(blocked)).toEqual({stage:"claim",granted:0,stopped:true,missing:1,unverified:0});
     expect(blocked.work).toBeUndefined();
     expect((await s.detail()).project.work.delivery).toMatchObject({phase:"pending",attempt:0,charged:0});
     const control=await s.send({op:"claim"},"other");
@@ -90,6 +92,7 @@ describe.each([false,true])("provider gates on transactional storage %s",db=>{
     s.enable(false);
     await expect(s.send({...finish,success:false},"charge")).rejects.toMatchObject({code:"conflict"});
     const denied=await s.send(begin,"deny");
+    expect(decisionOf(denied)).toMatchObject({stage:"begin",stopped:true,missing:1});
     expect(denied.change).toMatchObject({type:"connection_hold",connection:{status:"unavailable",stage:"begin"}});
     const until=(await s.detail()).project.work.delivery.until;
     expect((await s.send({...begin,op:"renew",leaseSeconds:600},"extend")).change.type).toBe("connection_hold");
