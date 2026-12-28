@@ -58,10 +58,26 @@ it("lets an agent opt in to a guarded role, recheck on begin, and request a mini
   const env={repos,runs:createRunService(repos),now:Date.now};
   const summary=await rpc(token,"get_system",{version,connections:{}});
   expect(summary).toMatchObject({total:1,open:0,missing:["slack"],loss:"blocked"});
+  expect(await rpc(token,"get_system",{version,connections:{show:"access"}})).toMatchObject({
+    state:"missing",first:"slack",required:1,available:0,reason:"unavailable",external_action_authorized:false});
+  await rpc(token,"get_system",{version,connections:{show:"access",restore:["slack"]}},true);
   const idea=await rpc(token,"get_system",{version,connections:{restore:["slack"]}});
   expect(idea).toMatchObject({hypothetical:true,open:1,cut:["slack"]});
   await rpc(token,"get_system",{version,connections:{},full:true},true);
-  expect(read).toHaveBeenCalledTimes(2);
+  expect(read).toHaveBeenCalledTimes(3);
+  const held=()=>read.mockImplementationOnce(async(workspace,req)=>({
+    workspace,version:req.version,at:Date.now(),result:"unknown",block:"denied",usable:[]
+  }));
+  held();
+  const unresolved=await rpc(token,"get_system",{version,connections:{}});
+  expect(unresolved).toMatchObject({open:0,unverified:["slack"],block:"denied"});
+  expect(unresolved).not.toHaveProperty("repair");
+  expect(unresolved).not.toHaveProperty("missing");
+  held();
+  expect(await rpc(token,"get_system",{version,connections:{show:"repairs"}})).toMatchObject({block:"denied",items:[]});
+  held();
+  expect(await rpc(token,"get_system",{version,connections:{show:"access"}})).toMatchObject({
+    state:"unverified",reason:"denied",required:1,available:0,external_action_authorized:false});
   const score=await rpc(token,"evaluate_system",{version,seed:27,trials:192});
   await catalog(env).review(ctx,version,"publish",score.id);
   const {id:project}=await rpc(token,"launch_project",{version,key:"job"});

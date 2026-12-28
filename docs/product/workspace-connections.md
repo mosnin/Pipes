@@ -22,6 +22,24 @@ All routes need two out of three distinct connections. For exactly one lost conn
 4. Restore Gmail in the project and reserve again. Remove it before Check and begin. Verify that the action stays held. Restore it and begin before expiry, record a simulated receipt and simulate the remaining tasks. The sample sends nothing.
 5. In a live installation, make changes in the authorized connection service. Check again in Fabric1. No live reconfiguration is available through the scenario controls.
 
+## Separate an installation from a grant
+
+In a fresh Release desk sample, remove Slack and apply the change. One of three paths stays open. Open Access. The installation and catalog pass while Slack needs attention. Pause installation. Zero of three paths now pass. The individual tool grants remain unchanged and unverified. Restore installation. Only the first path reopens. Start a project with input `direct`, simulate and approve, then reserve the Gmail step. Pause installation in the project's Connections tab. Check and begin must hold. Restore access and check again before the lease expires.
+
+The drill changes the sample only. In a connected workspace Access reports the results of a server check. Export check saves a point-in-time report with the required slugs and version, plus the project and revision when applicable. Keep these internal. The report never authorizes provider actions.
+
+| Result | Who can act | Resolution |
+| --- | --- | --- |
+| Workspace link or change | Workspace owner | Verify membership and organization, reopen the workspace and check again. |
+| Installation access | Organization administrator and service owner | Check the product client, active installation and approved `connections:read` scope. Registering a new manifest leaves new scopes and tools pending for existing installations. |
+| Accounts or catalog unavailable | Service operator | Verify the trusted origin, issuer, audience, schema or service status. Retry once healthy. Back off on service limits. |
+| Catalog access | Service operator | Confirm the Connections audience and the organization's product access. |
+| Required toolkit absent or instant | Designer | Verify the slug and deployed adapter. Choose a connected provider, then save and evaluate a new version. |
+| Required toolkit unavailable | Authorized connection manager | Check the organization's connection and grant to Fabric1. Personal access does not carry over. |
+| Expired, unknown or service limit | Caller | Recheck after the service recovers. Treat unverified tools as held. |
+
+If no tool is required, Fabric1 skips the check. On a service failure, paths that require no tools can still be open. Fabric1 withholds suggested repairs for unverified grants. A simulated restoration cannot establish access.
+
 ## Make requirements explicit
 
 Choose an agent task in Systems and set Workspace toolkit, or assign `"toolkit":"github"` in the system definition. Use a valid catalog slug of 1 to 64 characters starting with a lowercase ASCII letter and continuing with lowercase letters, digits, underscores or hyphens. One step uses at most one toolkit. Use multiple tasks for separate permissions. Keep an immediate human review on external actions. A read label needs enforcement by the performer.
@@ -46,6 +64,7 @@ Use the product tool names below. Through the Admetos gateway pass `pipes_` plus
 | --- | --- |
 | `get_system` with version and `connections: {}` | Read the timestamp, coverage, first repair and cut |
 | `get_project` with project and `connections: {}` | Restrict to compatible remaining work at a revision |
+| `{"show":"access"}` | Return unused, checked, missing or unverified and the first recommended action. Omit scenarios and offset. |
 | `{"show":"tools"}` | Inspect required slugs, their status and affected paths |
 | `{"show":"routes"}` | Get path IDs, held counts, choices and missing tools |
 | `{"show":"steps","path":1}` | Follow from to a direct cause using the returned path ID |
@@ -54,7 +73,7 @@ Use the product tool names below. Through the Admetos gateway pass `pipes_` plus
 | `{"show":"counts","lost":1}` | Get the distribution for a computed loss size |
 | `{"show":"pro","path":1}` | Export a synthetic Systems Pro case for one path with work remaining |
 
-Use the objects in the last seven rows as the value of connections. Keep other inspection views separate. Use top-level offset and limit. Each request checks access again. Compare timestamps and ensure the version, project revision and observed states are consistent before combining pages. The inspection limit is 30 checks per caller and 180 per workspace per minute for systems needing tools. Unknown and stale outcomes have no positive authority.
+Use the objects in the last eight rows as the value of connections. Keep other inspection views separate. Use top-level offset and limit. Each request checks access again. Compare timestamps and ensure the version, project revision and observed states are consistent before combining pages. The inspection limit is 30 checks per caller and 180 per workspace per minute for systems needing tools. If the summary has a block, read unverified and check access before investigating tool repairs. Unknown and stale outcomes have no positive authority.
 
 ## Act on one task
 
@@ -73,7 +92,7 @@ A guarded external task yields its packet at most once per attempt. A connected 
 
 ## Deployment and evidence
 
-Register the product manifest with `connections:read`. Configure Accounts and the server-only HTTPS origin `ADMETOS_CONNECTIONS_URL`. The application derives the organization from the workspace. It requests client credentials for that organization and `urn:admetos:connections`. It caches the machine token by issuer, product, organization, target, audience and scope. Each decision reads `GET /v1/toolkits` anew. It accepts only a matching usable entry of kind connect. Instant services, personal credentials and provider execution are outside this check.
+Register the product manifest with `connections:read`. Configure Accounts and the server-only HTTPS origin `ADMETOS_CONNECTIONS_URL`. The application derives the organization from the workspace. It requests client credentials for that organization and `urn:admetos:connections`. Every decision requests a fresh machine token and reads `GET /v1/toolkits` once for all required slugs. A catalog 401 permits one retry with a fresh token. Accounts rechecks installation at issuance. An uninstall blocks the next check even if a prior token has not expired. A change during a check can still race it. The actual performer must enforce authorization at use. Fabric1 accepts only a matching usable entry of kind connect. Instant services, personal credentials and provider execution are outside this check.
 
 The server first asks the database whether a check is necessary. Network requests happen outside the transaction. The final mutation checks the current role, grant, workspace organization, stop controls, version and observation freshness again. A positive observation older than five seconds is invalid. A workspace connection status receipt stores stage, timestamp, toolkit and outcome. Provider response bodies and tokens stay out of the project. Normal project transitions still feed the existing event path. No organization-wide monitoring or access grant follows from the local settings check.
 
@@ -84,6 +103,12 @@ Run the independent checks from the Pipes checkout with a trusted Systems Pro di
 ```sh
 SYSTEMS_PRO=/path/to/systems-pro npx vitest run tests/unit/cloud-impact.test.ts tests/unit/cloud-loss.test.ts tests/unit/cloud-providers.test.ts
 python3 -B scripts/verify-connections.py --systems-pro /path/to/systems-pro --summary case.json
+```
+
+For an installation rehearsal use a trusted Admetos checkout with the Accounts and Connections test dependencies installed and their workspace packages built. The test registers a prior manifest, installs it in one isolated organization and submits an upgrade. It exercises a member's denied attempt, administrator approval, product and personal grants, a second organization, grant withdrawal, reinstall checks and uninstall. The test invokes local handlers with disposable stores and provider fixtures.
+
+```sh
+ADMETOS_ACCOUNTS_DIR=/path/to/Admetos/platform/apps/accounts npx vitest run --testTimeout=90000 tests/unit/connected-providers.test.ts tests/unit/connection-access.test.ts
 ```
 
 Use Export for Systems Pro under Impact to get the case. It replaces toolkit and task identifiers, preserves the remaining dependency relation and counts each task once. It contains no instructions, work inputs or live credentials. The graph shape can still be sensitive. Export study includes internal identifiers. Keep it in the workspace. The local checker verifies dependency holds and task counts. It cannot certify runtime access. The tests compare all eight availability sets for each of three routes, challenge 2,048 deterministic families against exhaustive counts and check refusal on a changed expected result. The optional local Convex test uses a loopback connection service and two isolated organizations.

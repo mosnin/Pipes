@@ -325,7 +325,7 @@ export const platform: Capability[] = [
   },
   {
     group: "Execution", id: "connections", title: "Workspace connections", guide: "workspace-connections",
-    description: "Trace toolkit requirements across nested systems, count shared outages, test repairs and check workspace access at dispatch.",
+    description: "Check the installation and each tool grant, trace holds across nested systems, count shared outages and test repairs.",
     boundary: "Editors can inspect required tools. Only a current server check permits connected work. External steps need a fresh begin and separate provider authorization.",
     routes: [["Check a version", "/systems?version={version}&view=connections"], ["Choose a project", "/projects"]],
     sample: "/systems?network=delivery&view=connections", next: ["systems", "projects", "fleet", "upgrades"],

@@ -141,7 +141,11 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     return projectInfo(p, v.plan, at);
   }
   const connected=new Set(exampleTools);
-  const observe=(version:string,at:number):Observation=>({workspace:options.id,version,at,result:"checked",usable:[...connected]});
+  let installed=true;
+  const setExampleInstallation=(value:boolean)=>{installed=value;};
+  const observe=(version:string,at:number):Observation=>installed?
+    {workspace:options.id,version,at,result:"checked",usable:[...connected]}:
+    {workspace:options.id,version,at,result:"unknown",block:"denied",usable:[]};
   function setExampleTools(tools:{name:string;available:boolean}[]){
     for(const {name,available} of tools){
       toolkit.parse(name);
@@ -681,7 +685,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleDelivery,setExampleTools,exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleDelivery,setExampleTools,setExampleInstallation,exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if(q.has("connections")){

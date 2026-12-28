@@ -6,10 +6,11 @@ import {impactOf,requiredTools,snapshot,type Source} from "@/domain/cloud/provid
 import {connectionCase} from "@/domain/cloud/providers/fixture";
 import {toolkit,unchecked,type ReadProviders} from "@/domain/cloud/providers/check";
 import type {AppContext,RepositorySet} from "@/lib/repositories/contracts";
+import {accessReport} from "@/domain/cloud/providers/access";
 import {readProviders} from "./providers";
 
 const schema=z.strictObject({
-  show:z.enum(["summary","tools","routes","steps","pro","repairs","losses","counts"]).default("summary"),
+  show:z.enum(["summary","access","tools","routes","steps","pro","repairs","losses","counts"]).default("summary"),
   path:z.number().int().min(1).max(32).optional(),lost:z.number().int().min(0).max(128).optional(),
   lose:z.array(toolkit).max(128).optional(),restore:z.array(toolkit).max(128).optional()
 });
@@ -35,11 +36,14 @@ export async function inspectConnections(ctx:AppContext,repos:RepositorySet,sour
   const {show,path,lost,lose,restore}=parse(schema,options);
   if((show==="steps"||show==="pro")!==(path!==undefined))invalid("Use path with steps or pro.");
   if((show==="counts")!==(lost!==undefined))invalid("Use lost only with counts.");
-  if(show==="summary"&&offset)invalid("Use offset with a collection.");
+  if(show==="access"&&(lose||restore))invalid("Inspect current access without a simulated change.");
+  if((show==="summary"||show==="access")&&offset)invalid("Use offset with a collection.");
   const checked=await inspectionSnapshot(ctx,repos,source,read);
+  if(show==="access")return {show,version:checked.version,at:checked.at,
+    ...(checked.project?{project:checked.project,rev:checked.rev}:{}),...accessReport(checked)};
   const r=impactOf(source,checked,{lose,restore});
   const {at,version,project,rev,hypothetical,open,total,loss}=r;
-  const base={version,...(project?{project,rev}:{}),at,hypothetical,...(hypothetical?{lose,restore}:{}),open,total};
+  const base={version,...(checked.block?{block:checked.block}:{}),...(project?{project,rev}:{}),at,hypothetical,...(hypothetical?{lose,restore}:{}),open,total};
   const page=<T,>(items:T[])=>{
     const end=offset+limit;
     return {...base,show,...(path?{path}:{}),...(lost!==undefined?{lost}:{}),items:items.slice(offset,end),next:end<items.length?end:null};
@@ -60,7 +64,7 @@ export async function inspectConnections(ctx:AppContext,repos:RepositorySet,sour
       if(!row)invalid("Choose a computed outage size.");
       return page(row.counts);
     }
-    default:return {...base,tools:r.tools.length,missing:r.restoreAll,repair:r.repairs[0],loss:loss.status,
+    default:return {...base,tools:r.tools.length,...(checked.block?{unverified:r.restoreAll}:{missing:r.restoreAll,repair:r.repairs[0]}),loss:loss.status,
       ...(loss.status==="exact"?{combinations:loss.domain,cut:loss.cut}:{})};
   }
 }

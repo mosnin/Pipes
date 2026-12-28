@@ -3,12 +3,14 @@ import {pathsOf} from "../paths";
 import {invalid,type Plan} from "../plan";
 import type {Project} from "../runtime";
 import {status,type Condition,type Observation} from "./check";
+import {issue,type Block,type AccessIssue} from "./access";
 import {outageSpectrum} from "./loss";
 
 export type Source={plan:Plan;version:string;hierarchy?:Hierarchy;project?:Project};
 export type Snapshot={
   version:string;at:number;project?:string;rev?:number;
-  tools:{name:string;status:Condition}[];
+  tools:{name:string;status:Condition;reason?:AccessIssue}[];
+  block?:Block;
 };
 type Scenario={lose?:string[];restore?:string[]};
 const unique=(xs:string[])=>[...new Set(xs)].sort();
@@ -31,9 +33,14 @@ export function requiredTools(source:Source) {
  * or tasks already settled by this project. Only the current check can start work. */
 export function snapshot(source:Source,sample:Observation|undefined,now:number):Snapshot{
   const {version,project}=source;
-  const tools=requiredTools(source).map(name=>({name,status:status(sample,name,version,now)}));
+  const tools=requiredTools(source).map(name=>{
+    const value=status(sample,name,version,now);
+    const reason=sample?.reasons?.[name];
+    return {name,status:value,...(value==="unavailable"&&(reason==="absent"||reason==="instant")?{reason}:{})};
+  });
+  const block=issue(sample,tools);
   return {version,at:sample&&!tools.some(t=>t.status==="stale")?sample.at:now,
-    ...(project?{project:project.id,rev:project.rev}:{}),tools};
+    ...(project?{project:project.id,rev:project.rev}:{}),...(block?{block}:{}),tools};
 }
 type Step={id:string;path?:string;original?:string;depth:number;from?:string;cause?:string;toolkit?:string;direct:boolean};
 function cascade({plan,hierarchy,project}:Source,skip:Set<string>,available:Set<string>) {
@@ -86,8 +93,9 @@ export function impactOf(source:Source,basis:Snapshot,scenario:Scenario={}){
   const choices=[...new Map(routes.filter(p=>p.missing.length).map(p=>[p.missing.join(","),p.missing])).values()]
     .map(group=>({group,opens:routes.filter(p=>p.missing.length&&p.missing.every(t=>group.includes(t))).map(p=>p.id)}))
     .sort((a,b)=>a.group.length-b.group.length||b.opens.length-a.opens.length);
-  const repairs=choices.filter((a,i)=>!choices.slice(0,i).some(b=>b.group.every(t=>a.group.includes(t))));
-  return {at:basis.at,version,...(project?{project:project.id,rev:project.rev}:{}),
+  const block=basis.block??issue(undefined,basis.tools);
+  const repairs=block?[]:choices.filter((a,i)=>!choices.slice(0,i).some(b=>b.group.every(t=>a.group.includes(t))));
+  return {at:basis.at,version,...(block?{block}:{}),...(project?{project:project.id,rev:project.rev}:{}),
     hypothetical:!!(lose.length||restore.length),lose,restore,tools,routes,open:open.length,total:routes.length,
     repairs,restoreAll:all,loss:outageSpectrum(open.map(p=>p.tools))};
 }

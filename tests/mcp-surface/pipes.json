@@ -1758,7 +1758,7 @@
         "properties": {
           "connections": {
             "additionalProperties": {},
-            "description": "Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "description": "Editor + systems:read. {} checks toolkits. show access|tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
             "propertyNames": {
               "type": "string"
             },
@@ -1892,7 +1892,7 @@
         "properties": {
           "connections": {
             "additionalProperties": {},
-            "description": "Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "description": "Editor + systems:read. {} checks toolkits. show access|tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
             "propertyNames": {
               "type": "string"
             },

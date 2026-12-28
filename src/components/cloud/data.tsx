@@ -53,6 +53,7 @@ export type Transport = {
   sampleInvoices?: string;
   examplePlants?:()=>Promise<string>;
   exampleDelivery?:()=>Promise<string>;
+  setExampleInstallation?:(installed:boolean)=>Promise<void>;
   setExampleTools?:(tools:{name:string;available:boolean}[])=>Promise<void>;
   exampleStress?:()=>Promise<string>;
   sampleTurn?:(project:string,task:string)=>Promise<void>;

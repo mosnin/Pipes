@@ -1,4 +1,5 @@
 import {z} from "zod";
+import type {AccessIssue,Block} from "./access";
 import type {Plan,Task} from "../plan";
 import type {Project} from "../runtime";
 
@@ -21,6 +22,8 @@ export type Observation={
   at:number;
   result:"checked"|"unconfigured"|"unknown";
   usable:string[];
+  block?:Block;
+  reasons?:Record<string,AccessIssue>;
 };
 export type Requirement=Pick<Observation,"version"> & {tools:string[]};
 export type ProviderReceipt={toolkit:string;status:Condition;at:number;stage:Stage};

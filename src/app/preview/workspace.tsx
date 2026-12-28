@@ -130,6 +130,9 @@ function Workspace({ skills, directory, catalog }: { skills: Skills; directory: 
       await mutate("guest:/api/cloud");
       return id;
     },
+    setExampleInstallation:async installed=>{
+      sample().setExampleInstallation(installed);
+    },
     setExampleTools:async tools=>{
       sample().setExampleTools(tools);
     },

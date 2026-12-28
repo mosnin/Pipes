@@ -8,7 +8,6 @@ import {queue} from "@/domain/cloud/overview";
 import { projects } from "@/domain/cloud/projects";
 import { planOf, type PlanInput } from "@/domain/cloud/plan";
 import { createRunService } from "@/domain/runs/service";
-import { BusTokenCache } from "@/lib/admetos/bus";
 import { providerReader, connectionsConfig } from "@/lib/admetos/providers";
 import { type ReadProviders } from "@/domain/cloud/providers/check";
 import { createSwitchService } from "@/domain/rails/switches";
@@ -165,8 +164,8 @@ const token=()=>Response.json({access_token:"fixture",expires_in:120});
 const table=()=>Response.json({toolkits:catalogRows});
 it("uses only product-scoped catalog reads, keeps the machine token private and never caches grant state",async()=>{
   const ops:string[]=[];
-  const responses=[token(),table(),new Response(null,{status:401}),token(),Response.json({toolkits:[]}),token(),table()];
-  const read=providerReader(env,{now:()=>9012,cache:new BusTokenCache(),orgOfWorkspace:async id=>id==="w1"?org:"org_Fixture9",
+  const responses=[token(),table(),token(),new Response(null,{status:401}),token(),Response.json({toolkits:[]}),token(),table()];
+  const read=providerReader(env,{now:()=>9012,orgOfWorkspace:async id=>id==="w1"?org:"org_Fixture9",
     fetch:async(url,options)=>{
       ops.push(String(url));
       expect(options?.redirect).toBe("error");
@@ -174,7 +173,7 @@ it("uses only product-scoped catalog reads, keeps the machine token private and 
       if(String(url).includes("/token")){
         expect(options?.method).toBe("POST");
         const args=new URLSearchParams(String(options?.body));
-        expect(Object.fromEntries(args)).toEqual({org:ops.length>5?"org_Fixture9":org,scope:"connections:read",resource:"urn:admetos:connections",grant_type:"client_credentials"});
+        expect(Object.fromEntries(args)).toEqual({org:ops.length>6?"org_Fixture9":org,scope:"connections:read",resource:"urn:admetos:connections",grant_type:"client_credentials"});
       }else{
         expect(options?.method).toBe("GET");
         expect(new Headers(options?.headers).get("authorization")).toBe("Bearer fixture");
@@ -182,11 +181,11 @@ it("uses only product-scoped catalog reads, keeps the machine token private and 
       return responses.shift()!;
     }});
   const first=await read("w1",req);
-  expect(first).toEqual({version:req.version,workspace:"w1",org,result:"checked",usable:["github"],at:9012});
+  expect(first).toEqual({version:req.version,workspace:"w1",org,result:"checked",usable:["github"],reasons:{weather:"instant"},at:9012});
   expect((await read("w1",req)).usable).toEqual([]);
   expect((await read("w2",req)).org).toBe("org_Fixture9");
   const t=env.ADMETOS_ISSUER+"/oauth2/token",c=env.ADMETOS_CONNECTIONS_URL+"/v1/toolkits";
-  expect(ops).toEqual([t,c,c,t,c,t,c]);
+  expect(ops).toEqual([t,c,t,c,t,c,t,c]);
 });
 it("fails closed on account changes, transport errors, duplicate slugs, invalid bodies and unsafe origins",async()=>{
   for(const prefix of ["http://127.0.0.1","https://user@host.test","https://host.test/path"]){
@@ -194,7 +193,7 @@ it("fails closed on account changes, transport errors, duplicate slugs, invalid 
   }
   for(const mode of ["swap","duplicate","html","oversized","bad","offline","denied","unlinked","empty"]){
     let count=0;
-    const reader=providerReader(mode==="empty"?{}:env,{cache:new BusTokenCache(),now:Date.now,
+    const reader=providerReader(mode==="empty"?{}:env,{now:Date.now,
       orgOfWorkspace:async()=>mode==="unlinked"?null:mode==="swap"&&count?"org_Fixture9":org,
       fetch:async()=>{
         if(++count===1)return token();

@@ -11,10 +11,12 @@ import {connectionCase} from "@/domain/cloud/providers/fixture";
 import {useCloud} from "./data";
 import {Action,Loading,Modes,Notice,State} from "./ui";
 import {download,fmt} from "./pool/chart";
+import {Access} from "./connection-access";
+import {accessReport} from "@/domain/cloud/providers/access";
 import "./connections.css";
 
 type Props=Source&{pick:(task:string)=>void;selected?:string};
-type Tab="coverage"|"impact"|"outages";
+type Tab="coverage"|"impact"|"outages"|"access";
 const display=new Map([
   ["github","GitHub"],["gitlab","GitLab"],["gmail","Gmail"],["googledrive","Google Drive"],["googlecalendar","Google Calendar"],
   ["googledocs","Google Docs"],["googlesheets","Google Sheets"],["slack","Slack"],
@@ -29,6 +31,7 @@ export function Connections(props:Props){
   const {guest,read,actor}=useCloud();
   const {workspaceId}=useShell();
   const {project,version}=props;
+  const [mode,view]=useState<Tab>("coverage");
   const scope=project?"project="+encodeURIComponent(project.id):"version="+encodeURIComponent(version);
   const url="/api/cloud?connections&"+scope;
   const key=JSON.stringify(["connection-review",workspaceId,actor,scope,project?.rev]);
@@ -36,15 +39,14 @@ export function Connections(props:Props){
     const v=await read(url) as Snapshot;
     if(v.version!==version||v.rev!==project?.rev||v.project!==project?.id)throw new Error("The project changed. Refresh the workspace.");
     return v;
-  },{revalidateOnMount:true,revalidateOnFocus:!guest,shouldRetryOnError:false,keepPreviousData:false});
+  },{dedupingInterval:guest?2000:0,revalidateOnMount:true,revalidateOnFocus:!guest,shouldRetryOnError:false,keepPreviousData:false});
   if(!req.data||req.error)return <Loading error={req.error} retry={()=>void req.mutate().catch(()=>undefined)}/>;
-  return <Review {...props} basis={req.data} busy={req.isValidating} refresh={async()=>{await req.mutate();}}
+  return <Review {...props} {...{mode,view}} basis={req.data} busy={req.isValidating} refresh={async()=>{await req.mutate();}}
     key={key+JSON.stringify(req.data.tools)}/>;
 }
 
-function Review({basis,busy,refresh,...props}:Props&{basis:Snapshot;busy:boolean;refresh:()=>Promise<void>}){
-  const {guest,setExampleTools}=useCloud();
-  const [mode,view]=useState<Tab>("coverage");
+function Review({basis,busy,refresh,mode,view,...props}:Props&{basis:Snapshot;busy:boolean;refresh:()=>Promise<void>;mode:Tab;view:(tab:Tab)=>void}){
+  const {guest,setExampleTools,setExampleInstallation}=useCloud();
   const [path,open]=useState<number>();
   const [changes,stage]=useState<string[]>([]);
   const [message,say]=useState("");
@@ -73,25 +75,36 @@ function Review({basis,busy,refresh,...props}:Props&{basis:Snapshot;busy:boolean
     }catch(e){fail(e instanceof Error?e.message:"Could not recheck these connections.");}
     finally{saving(false);}
   }
+  async function installation(activate:boolean){
+    if(!guest||!setExampleInstallation)return;
+    saving(true);clear();
+    try{await setExampleInstallation(activate);await refresh();}
+    catch{fail("Could not refresh the sample. Check access again.");}
+    finally{saving(false);}
+  }
   const hasTools=!!r.tools.length;
   const uncertain=basis.tools.some(t=>t.status!=="available"&&t.status!=="unavailable");
-  const configured=basis.tools.every(t=>t.status!=="unconfigured");
-  const showRepairs=r.repairs.length>0&&(mode!=="coverage"||r.restoreAll.length!==1);
+  const access=accessReport(basis);
+  const showRepairs=mode!=="access"&&!uncertain&&r.repairs.length>0&&(mode!=="coverage"||r.restoreAll.length!==1);
   const closed=!!project&&project.state!=="running";
+  if(applying&&!guest)return <section className="cn-review" aria-label="Workspace connections" aria-busy>
+    <p className="cn-hint" role="status">Checking workspace access…</p>
+  </section>;
   return <section className="cn-review" aria-label="Workspace connections">
     <div className="cn-heading">
       <div><h3>{r.hypothetical?"Connection scenario":guest?"Sample connections":"Workspace connections"}</h3>
         <small>{guest?"Sample workspace":"Admetos"} · Checked {stamp(r.at)}</small></div>
       <div className="cloud-actions">
         {r.hypothetical&&<Action disabled={applying} onClick={clear}>Reset</Action>}
-        {r.hypothetical&&guest&&setExampleTools&&<Action primary disabled={applying} onClick={()=>void update(true)}>Apply to sample</Action>}
+        {r.hypothetical&&guest&&!uncertain&&setExampleTools&&<Action primary disabled={applying} onClick={()=>void update(true)}>Apply to sample</Action>}
         <Action disabled={applying} onClick={()=>void update(false)}>{applying?"Checking…":"Check again"}</Action>
       </div>
     </div>
     {error&&<Notice>{error}</Notice>}
     {message&&<Notice role="status">{message}</Notice>}
     {closed&&<p className="cn-hint">Project {project.state}. These connections describe dependencies only. Dispatch is closed.</p>}
-    {uncertain&&<p className="cn-warning">{configured?"Access could not be verified. Check again before dispatch.":"Ask an administrator to check Admetos Connections and the workspace organization."} Unverified tasks stay on hold.</p>}
+    {uncertain&&<div className="cn-warning cn-row"><span>{guest?"Sample installation paused":access.label}. Unverified tasks stay on hold.</span>
+      {mode!=="access"&&<Action onClick={()=>{clear();view("access");}}>Review access</Action>}</div>}
     {!hasTools?<p className="cn-hint">No remaining task on these routes requires a workspace connection.</p>:<>
       <dl className="cn-summary" aria-live="polite">
         <div><dt>Open routes</dt><dd>{r.open} / {r.total}</dd></div>
@@ -99,12 +112,12 @@ function Review({basis,busy,refresh,...props}:Props&{basis:Snapshot;busy:boolean
         <div><dt>Smallest outage</dt><dd>{!r.open?"Held":r.loss.status==="limited"?"Unknown":r.loss.cut===null?"None":r.loss.cut.length+(r.loss.cut.length===1?" tool":" tools")}</dd></div>
       </dl>
       <div className="cn-toolbar">
-        <Modes label="Connection analysis" choices={[["coverage","Routes"],["impact","Impact"],["outages","Outages"]]} value={mode} onSelect={view}/>
-        <Action onClick={()=>download("connection-study",{schema:"fabric1.connection-study.v1",basis:guest?"sample":"workspace",external_action_authorized:false,...r})}>Export study</Action>
+        <Modes label="Connection analysis" choices={[["coverage","Routes"],["impact","Impact"],["outages","Outages"],["access","Access"]]} value={mode} onSelect={(tab:Tab)=>{if(tab==="access")clear();view(tab);}}/>
+        <Action disabled={applying} onClick={()=>download("connection-study",{schema:"fabric1.connection-study.v1",basis:guest?"sample":"workspace",external_action_authorized:false,...r})}>Export study</Action>
       </div>
       {r.hypothetical&&<p className="cn-warning">Simulation only. {r.lose.length?"Removed "+list(r.lose)+". ":""}{r.restore.length?"Restored "+list(r.restore)+".":""}</p>}
-      {mode==="coverage"?<>
-        <Tools {...{r,toggle,changes}}/>
+      {mode==="access"?<Access sample={guest} basis={basis} busy={applying} label={label} change={setExampleInstallation?installation:undefined}/>:mode==="coverage"?<>
+        {!uncertain&&<Tools {...{r,toggle,changes}}/>}
         <Matrix r={r} inspect={id=>{open(id);view("impact");}}/>
       </>:mode==="impact"?<ImpactTable {...props} {...{r,p,open}}/>:<Outages r={r} remove={tools=>{toggle(tools);open(undefined);view("coverage");}}/>}
       {showRepairs&&<div className="cn-repair">
@@ -185,7 +198,7 @@ function Outages({r,remove}:{r:Impact;remove:(tools:string[])=>void}){
   const loss=r.loss;
   const [n,focus]=useState(1);
   if(loss.status==="limited")return <p className="cn-hint">This system exceeded the exact counting limit. Select a specific outage in Routes. No minimum was established.</p>;
-  if(loss.status==="blocked")return <p className="cn-hint">All routes are already held. Restore a connection to test further losses.</p>;
+  if(loss.status==="blocked")return <p className="cn-hint">All routes are held. Check access before testing further losses.</p>;
   const selected=loss.rows[n]??loss.rows[0];
   return <div className="cn-loss">
     {loss.cut?<div className="cn-row">

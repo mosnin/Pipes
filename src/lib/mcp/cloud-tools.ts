@@ -31,7 +31,7 @@ const key = z.string().trim().min(1).max(160);
 const limit = z.number().int().min(1).max(30).optional();
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
 const scope = z.string().max(400).optional();
-const connections=z.record(z.string(),z.unknown()).optional().describe("Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.");
+const connections=z.record(z.string(),z.unknown()).optional().describe("Editor + systems:read. {} checks toolkits. show access|tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.");
 const offset = z.number().int().nonnegative().max(12800).optional();
 function level(plan:Plan,h:Hierarchy|undefined,path:string,at=0,length=12,project?:Project) {
   const result=outline(plan,h,path,project);

@@ -62,7 +62,7 @@ minutes old, `jti` not seen before (replays get 400). Ends the sessions with tha
 
 ## Manifest
 
-`public/.well-known/admetos-app.json` (id `pipes`, host `https://pipes.admetos.org`).
+`public/.well-known/admetos-app.json` (id `pipes`, host `https://fabric1.si`).
 It names the callback, the back-channel logout URL, the scopes, the agent scopes,
 the events below and the objects Pipes shares. The unit test validates it against
 `AppManifest` from `@admetos/contracts` when that package is checked out beside
@@ -222,7 +222,7 @@ No output, note or input leaves. `/o/claim/<id>` opens the run.
 
 ## Workspace connections
 
-Set `ADMETOS_CONNECTIONS_URL` on the app server to the trusted Connections origin. Use the product's existing Accounts client and register `connections:read`. The server requests a token for the current workspace organization and `urn:admetos:connections`. Each decision checks `GET /v1/toolkits` again. Only a usable connected entry for the required slug qualifies. No connection is created or credential returned. Review [the deployment checks, reservation protocol and recovery rules](product/workspace-connections.md) before enabling teams.
+Set `ADMETOS_CONNECTIONS_URL` on the app server to the trusted Connections origin. Use the product's existing Accounts client and register `connections:read`. The server requests a token for the current workspace organization and `urn:admetos:connections`. Each decision obtains a fresh token and checks `GET /v1/toolkits` again for all required slugs. A token issued before an uninstall is never reused for the next decision. Only a usable connected entry for the required slug qualifies. No connection is created or credential returned. Review [the deployment checks, reservation protocol and recovery rules](product/workspace-connections.md) before enabling teams.
 
 ## Reading the Graph
 

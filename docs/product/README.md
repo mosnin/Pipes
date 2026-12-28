@@ -170,7 +170,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [Channel placement](https://docs.admetos.si/pipes/placement) | `/studio?view=placement` | Up to 48 continuous states. An integer certificate covers the graph assignment. Physical detection, control authority and safe operation require independent review. |
 | Evidence | [Resilience search](https://docs.admetos.si/pipes/resilience) | `/studio?view=resilience` | Up to 128 simulations at two time steps. A minimum regression test reproduces recorded rejections only. Confirmation requires separate validation. |
 | Evidence | [Measurement planning](https://docs.admetos.si/pipes/decisions) | `/studio?view=decisions` | Computed guarantees cover the declared models, tolerances and tested actions. Every measurement uses a separate trial. No external action is authorized. |
-| Execution | [Workspace connections](https://docs.admetos.si/pipes/workspace-connections) | `/systems?version={version}&view=connections` | Check shared toolkit losses, trace held tasks through nested systems and validate access before external work. |
+| Execution | [Workspace connections](https://docs.admetos.si/pipes/workspace-connections) | `/systems?version={version}&view=connections` | Separate installation problems from missing tools, test shared outages and trace held tasks through nested systems. |
 | Execution | [Coordinated dispatch](https://docs.admetos.si/pipes/coordination) | `/systems` | Fixed starts, one slot per turn and a single limit. Each response must cover every future request. Separate identities handle intake and dispatch. A person reviews each sequence. |
 | Execution | [Shared capacity](https://docs.admetos.si/pipes/shared-pools) | `/systems` | One planning slot per turn. Each stream has a fixed integer demand. Search stops without a recommendation if it hits a work limit. Counts assume independent choices. No workers or equipment are booked. |
 | Execution | [Turn projects](https://docs.admetos.si/pipes/turn-projects) | `/studio?example=shifts&view=schedules` | A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected. |
@@ -223,7 +223,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Improving a system from its history
 
-[Workspace connections](workspace-connections.md) shows which tools the remaining paths share. Check access again when claiming work, beginning an external step or renewing a lease. A worker can request just the two queue and work tools for dispatch. The installation needs `connections:read` before live checks.
+[Workspace connections](workspace-connections.md) shows which tools the remaining paths share. Check access again when claiming work, beginning an external step or renewing a lease. A worker can request just the two queue and work tools for dispatch. The installation needs `connections:read` before live checks. Use Access to identify the first failed check. After an upgrade an organization administrator must approve new scopes.
 
 [Schedule replay](schedule-replay.md) learns queue priorities from earlier completed projects and replays the proposed order on later ones. It uses whole timing histories, tests both orders on the same inputs and leaves duration forecasts and budgets fixed. Agents can request a draft, receive an independent scheduler simulation and hand it to a reviewer. A late unsafe assessment blocks that proposal. Output quality, external effects and actual deployment cost require separate checks.
 
@@ -233,15 +233,15 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 60,368 | 14,434 | 14,145 |
+| All 70 tools | 60,382 | 14,438 | 14,149 |
 | One screening tool | 412 | 105 | 103 |
 | Sweep coordination | 5,995 | 1,483 | 1,447 |
 | Queue and work only | 2,292 | 594 | 571 |
-| System and project inspection only | 2,797 | 689 | 668 |
-| Worker | 6,161 | 1,515 | 1,472 |
-| Feedback | 11,529 | 2,907 | 2,832 |
-| Designer profile | 17,898 | 4,372 | 4,270 |
-| System designer grant, all profiles | 32,974 | 7,987 | 7,824 |
+| System and project inspection only | 2,811 | 693 | 672 |
+| Worker | 6,168 | 1,517 | 1,474 |
+| Feedback | 11,543 | 2,911 | 2,836 |
+| Designer profile | 17,905 | 4,374 | 4,272 |
+| System designer grant, all profiles | 32,981 | 7,989 | 7,826 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
@@ -252,7 +252,7 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Limits and revision, simulate_assembly and save_assembly | 3,087 | 748 | 727 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 87.8%, feedback saved 79.9%, studio saved 79.2% and worker saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 87.8%, feedback saved 79.8%, studio saved 79.2% and worker saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

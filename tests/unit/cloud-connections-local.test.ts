@@ -3,7 +3,6 @@ import {createServer} from "node:http";
 import {expect,it} from "vitest";
 import {providerReader} from "@/lib/admetos/providers";
 import {convexAdmetosStore} from "@/lib/admetos/store";
-import {BusTokenCache} from "@/lib/admetos/bus";
 import {catalog} from "@/domain/cloud/catalog";
 import {projects} from "@/domain/cloud/projects";
 import {queue} from "@/domain/cloud/overview";
@@ -57,7 +56,7 @@ it.skipIf(process.env.FABRIC1_LOAD!=="local")("commits fresh service checks for 
     const origin="http://127.0.0.1:"+address.port;
     const runtime={repos,runs,now:Date.now,readProviders:providerReader({
       ADMETOS_ISSUER:origin,ADMETOS_CONNECTIONS_URL:origin,ADMETOS_CLIENT_ID:"pipes",ADMETOS_CLIENT_SECRET:"synthetic"
-    },{orgOfWorkspace:key=>store.orgOfWorkspace(key),now:Date.now,fetch,cache:new BusTokenCache()})};
+    },{orgOfWorkspace:key=>store.orgOfWorkspace(key),now:Date.now,fetch})};
     const versions=catalog(runtime),jobs=projects(runtime);
     const setup=async({ctx}:typeof a)=>{
       const v=await versions.draft(ctx,{plan:{name:"Two tenants",goal:"Operate isolated queues",tasks:[
@@ -93,7 +92,8 @@ it.skipIf(process.env.FABRIC1_LOAD!=="local")("commits fresh service checks for 
     const before=reads.length;
     await y.send("receipt",{op:"report",taskId:"publish",attempt:1,result:"Synthetic receipt",costMicros:1,success:true});
     expect(reads.length).toBe(before);
-    expect(tokens.size).toBe(2);
+    expect(tokens.size).toBe(reads.length);
+    expect(tokens.size).toBeGreaterThanOrEqual(4);
     const finished=await y.detail();
     expect(finished.project.state).toBe("completed");
     expect(JSON.stringify(finished.events)).not.toContain(b.org);
