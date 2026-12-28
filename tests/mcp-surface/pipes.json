@@ -247,6 +247,11 @@
     },
     {
       "arguments": [],
+      "description": "Find which nested routes depend on workspace tools, trace blocked work, test shared losses and identify minimal repairs.",
+      "name": "check-workspace-connections"
+    },
+    {
+      "arguments": [],
       "description": "Pick where a run goes next when a step has more than one route, and use Pipes' suggestion well.",
       "name": "choose-a-route"
     },
@@ -1746,6 +1751,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "connections": {
+            "additionalProperties": {},
+            "description": "Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "feedback": {
             "maxLength": 400,
             "type": "string"
@@ -1872,6 +1885,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "connections": {
+            "additionalProperties": {},
+            "description": "Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "envelope": {
             "additionalProperties": {},
             "description": "Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}",
@@ -2698,7 +2719,7 @@
       "name": "plan_measurements"
     },
     {
-      "description": "Find eligible projects and due syncs. Match role and readOnly on claim. Set turn or measurement for special work. Pass cursor with the same filters to scan past reserved work.",
+      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2721,6 +2742,14 @@
           "role": {
             "maxLength": 48,
             "type": "string"
+          },
+          "toolkits": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 128,
+            "type": "array"
           },
           "turn": {
             "type": "boolean"
@@ -3397,7 +3426,7 @@
       "name": "validate_workflow"
     },
     {
-      "description": "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route only for work.routes. For work.measurement use collect-measurements. For work.turn return JSON with ticket, lane, evidence.",
+      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3426,6 +3455,7 @@
           },
           "op": {
             "enum": [
+              "begin",
               "claim",
               "renew",
               "report",
@@ -3460,6 +3490,14 @@
             "maxLength": 160,
             "minLength": 1,
             "type": "string"
+          },
+          "toolkits": {
+            "items": {
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+              "type": "string"
+            },
+            "maxItems": 128,
+            "type": "array"
           },
           "turn": {
             "type": "boolean"

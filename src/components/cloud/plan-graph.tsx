@@ -1,5 +1,6 @@
 "use client";
 
+import {Connections} from "./connections";
 import {measurementLayout} from "@/domain/cloud/measurement-layout";
 import {SharedPool} from "./pool/view";
 import type {Reservation} from "@/domain/cloud/reservations/draft";
@@ -43,6 +44,8 @@ type Props = {
   hierarchy?: Hierarchy;
   version?: string;
   limits?: boolean;
+  inspectConnections?: boolean;
+  connectionView?: boolean;
   pool?:Reservation;
   examplePool?:boolean;
   editPool?:boolean;
@@ -56,19 +59,22 @@ export function taskType(t: Task) {
   return t.kind==="merge"?"Result merge":t.kind === "rule" ? "Field rule" : t.kind === "approval" ? "Human review" : t.kind === "workflow" ? "Workflow" : t.effect === "external" ? "External action" : t.role;
 }
 
-export function PlanGraph({ plan, selected, initialTask, choose, project, hierarchy, version, limits, states, onAdd, probe,pool,examplePool,editPool,poolView,onPoolChange }: Props) {
+export function PlanGraph({ plan, selected, initialTask, choose, project, hierarchy, version, limits, inspectConnections,connectionView,states, onAdd, probe,pool,examplePool,editPool,poolView,onPoolChange }: Props) {
   const area = useRef<HTMLDivElement>(null);
   const feedback = feedbackScopes(hierarchy).length>0;
   const turns=plan.tasks.some(t=>t.turn?.table);
   const coordinated=plan.tasks.some(t=>t.turn?.agreement);
   const showPool=turns&&!!(coordinated||pool||(!project&&version));
-  type Tab = "pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
+  const checkedVersion=project?.version??version;
+  const connections=inspectConnections&&checkedVersion&&plan.tasks.some(t=>t.toolkit);
+  type Tab = "connections"|"pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
   if(showPool)choices.unshift(["pool",coordinated?"Coordination":"Shared pool"]);
   if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
+  if(connections)choices.push(["connections","Connections"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
+  const [mode, setMode] = useState<Tab>(connections&&connectionView?"connections":initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
   const [opened,markOpened]=useState(mode==="pool");
   const changeView=(tab:Tab)=>{if(tab==="pool")markOpened(true);onPoolChange?.(tab==="pool");setMode(tab);};
   const [zoom, setScale] = useState<number | null>(null);
@@ -134,7 +140,7 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
     if (width < 600) requestAnimationFrame(() => area.current?.closest(".cloud-split")?.querySelector(".cloud-panel")?.scrollIntoView({ block: "nearest" }));
   };
   const stateFor = (task: Task) => states?.[task.id] ?? project?.work[task.id]?.phase;
-  return <div className="plan-graph" ref={area}>
+  return <div className="plan-graph" data-connections={!!connections} ref={area}>
     <div className="cloud-bar">
       <Modes label="Dependency view" value={mode} onSelect={changeView} choices={choices} />
       {routed && !project && (mode==="graph" || mode==="list") && <div className="plan-path-select"><Select size="sm" variant="quiet" menuClassName="min-w-52" aria-label="Preview path"
@@ -160,7 +166,9 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
           (project.work[group.output.id]?.phase==="done"?group.output:group.review)):undefined;
         choose(target?.id??id);changeView("turns");
       }}/></div>}
-    {mode==="pool"&&showPool?null:mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,initialTask,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
+    {mode==="connections"&&connections&&checkedVersion?
+      <Connections {...{plan,hierarchy,project,selected,pick}} version={checkedVersion}/>:
+    mode==="pool"&&showPool?null:mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,initialTask,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>
           <div className="plan-layout" data-measurements={!!tree} style={{ width: w, height: h, transform: "scale(" + scale + ")" }}>
@@ -196,7 +204,7 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
         <table><thead><tr><th>Task</th><th>Performer</th><th>Needs</th><th>{project ? "Status" : "Cost cap"}</th></tr></thead>
           <tbody>{plan.tasks.map((t) => <tr key={t.id} data-selected={t.id === selected}>
             <td><SurfaceButton type="button" surface="link" onClick={() => pick(t.id)}>{t.title}</SurfaceButton><small className="summary">{t.id}</small></td>
-            <td>{taskType(t)}</td><td>{t.needs.join(", ") || "None"}
+            <td>{taskType(t)}{t.toolkit&&<small className="block">{t.toolkit}</small>}</td><td>{t.needs.join(", ") || "None"}
               {t.when && <small className="block">If {t.when.route}</small>}
               {t.merge && <small className="block">Merge one of {t.merge.length}</small>}
               {t.routes && <small className="block">{t.routes.join(" / ")}</small>}
@@ -212,6 +220,7 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
 export function TaskDetail({ task }: { task: Task }) {
   return <div className="grid gap-3">
     <div><small>{taskType(task)} / {task.id}</small><h2>{task.title}</h2></div>
+    {task.toolkit&&<div><small>Workspace connection</small><p><code>{task.toolkit}</code> · {task.effect==="external"?"Reserve, then check before acting":"Check on claim and renewal"}</p></div>}
     {task.turn && <small>Turn {task.turn.step} · Read only · Requires evidence</small>}
     {task.measurement && <p>Use an independently reset trial with the specified settings. Supply a reading and its original evidence. Fabric1 determines the next task.</p>}
     {!task.measurement && task.instructions && task.instructions !== task.title && <p className="whitespace-pre-line">{task.instructions}</p>}

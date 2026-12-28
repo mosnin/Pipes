@@ -33,7 +33,7 @@ export const platform: Capability[] = [
     description: "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
     boundary: "A person must publish the exact evaluated version. A revision starts as a new draft.",
     routes: [["Systems", "/systems"], ["New system", "/systems?new=1"], ["Published versions", "/systems?library=1"]],
-    sample: "/systems", next: ["composition", "upgrades", "routing", "exchange", "simulations", "projects", "graph"],
+    sample: "/systems", next: ["composition", "upgrades", "routing", "exchange", "simulations", "connections", "projects", "graph"],
     tools: ["list_systems", "get_system", "draft_system"], skills: ["compose-a-system"]
   },
   {
@@ -316,10 +316,18 @@ export const platform: Capability[] = [
     next: ["workflows", "governance"], tools: ["search_memory", "remember", "forget_memory"], skills: ["remember-what-matters", "choose-a-route"]
   },
   {
+    group: "Execution", id: "connections", title: "Workspace connections", guide: "workspace-connections",
+    description: "Trace toolkit requirements across nested systems, count shared outages, test repairs and check workspace access at dispatch.",
+    boundary: "Editors can inspect required tools. Only a current server check permits connected work. External steps need a fresh begin and separate provider authorization.",
+    routes: [["Check a version", "/systems?version={version}&view=connections"], ["Choose a project", "/projects"]],
+    sample: "/systems?network=delivery&view=connections", next: ["systems", "projects", "fleet", "upgrades"],
+    tools: ["get_system", "get_project", "draft_system", "project_queue", "work_project"], skills: ["check-workspace-connections", "work-a-project"]
+  },
+  {
     group: "Execution", id: "projects", title: "Projects and tasks", guide: "launch",
     description: "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
     boundary: "Reuse the original launch key after a timeout. Inspect uncertain external effects before any retry.",
-    routes: [["Projects", "/projects"], ["Project", "/projects/{project}"]], sample: "/projects", next: ["fleet", "reviews", "outcomes"],
+    routes: [["Projects", "/projects"], ["Project", "/projects/{project}"]], sample: "/projects", next: ["fleet", "connections", "reviews", "outcomes"],
     tools: ["list_projects", "launch_project", "get_project", "work_project"], skills: ["work-a-project", "trace-a-project"]
   },
   {
@@ -350,7 +358,7 @@ export const platform: Capability[] = [
     group: "Execution", id: "fleet", title: "Fleet dispatch", guide: "fleet",
     description: "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
     boundary: "Workers need a current grant and a configured performer. The optional edge worker accepts only read tasks.",
-    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["turn-projects", "measurement-projects", "projects", "monitoring", "protocol"],
+    routes: [["Fleet", "/agents"], ["Capacity", "/agents?tab=capacity"], ["Connect a worker", "/settings/agents"]], sample: "/agents", next: ["turn-projects", "measurement-projects", "connections", "projects", "monitoring", "protocol"],
     tools: ["project_queue", "work_project", "get_project", "get_skill", "measure_system"], skills: ["work-a-project", "resume-after-a-disconnect", "evaluate-a-system"]
   },
   {

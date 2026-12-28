@@ -51,6 +51,21 @@ async function read(request: Request) {
   try {
     const { ctx, repositories, versions, jobs, tests } = await cloud();
     const params = new URL(request.url).searchParams;
+    if (params.has("connections")) {
+      const {inspectionSnapshot}=await import("@/lib/admetos/inspection");
+      if (params.has("version")===params.has("project")) throw new HttpError(400,"bad_request","Select a version or a project.");
+      let result;
+      if(params.has("project")){
+        const detail=await jobs.detail(ctx,parse(identifier,params.get("project")));
+        result=await inspectionSnapshot(ctx,repositories,{...detail,version:detail.project.version});
+      }else{
+        const v=await versions.version(ctx,parse(identifier,params.get("version")));
+        result=await inspectionSnapshot(ctx,repositories,{plan:v.plan,version:v.id});
+      }
+      const res=ok(result);
+      res.headers.set("cache-control","private, no-store");
+      return res;
+    }
     if (params.has("benchmarks")) return ok(await tests.list(ctx));
     if (params.has("benchmark")) return ok(await tests.result(ctx, parse(identifier, params.get("benchmark"))));
     if (params.has("usages")) return ok(await versions.usages(ctx, parse(identifier, params.get("usages"))));

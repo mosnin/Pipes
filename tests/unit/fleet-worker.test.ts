@@ -64,7 +64,7 @@ it("uses a private identity binding for the managed gateway and observes Retry-A
 });
 
 it("will not execute a claim with a different effect, role, expiry or project", async () => {
-  for (const work of [packet({ effect: "external" }), packet({ runId: "child" }), packet({ role: "Other" }),
+  for (const work of [packet({ effect: "external" }), packet({ runId: "child" }), packet({ toolkit: "github" }), packet({ role: "Other" }),
     packet({ until: Date.now() }), packet({ costLimitMicros: -3 }), packet({ taskId: "bad key" })]) {
     const send = vi.fn(async () => Response.json({ jsonrpc: "2.0", id: 1, result: { structuredContent: {
       projectId: project, state: "running", work, replayed: false

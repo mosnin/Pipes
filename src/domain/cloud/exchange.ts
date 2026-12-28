@@ -65,6 +65,7 @@ export function prepareImport(value: unknown, includeText = false, assist = fals
     }
     const notes = ["Review instructions, skills, cost limits and approval paths before saving. The source version and approvals do not transfer."];
     if (slots.size) notes.push("Bind each workflow to a local version. Saving pins the destination graph.");
+    if(plan.tasks.some(task=>task.toolkit))notes.push("Only toolkit names transfer. Check workspace access before publication.");
     if (plan.tasks.some((task) => task.effect === "external")) notes.push("This plan contains external actions. Check each approval and connection before publication.");
     return { source: "Fabric1", plan: normalized.plan, slots: [...slots].map(([id, tasks]) => ({ id, tasks })), notes };
   }

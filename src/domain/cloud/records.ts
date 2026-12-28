@@ -1,3 +1,4 @@
+import { requiresBegin } from "./providers/check";
 import { canonicalJson } from "@/domain/runs/version";
 import { feedbackContext } from "./feedback-log";
 import { instanceOf,shape,type Hierarchy } from "./hierarchy";
@@ -100,13 +101,21 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
     ...(!task.measurement && task.routes?{routes:task.routes}:{}),
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
+    ...(task.toolkit?{toolkit:task.toolkit}:{}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
     goal: plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
 }
 
 export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false, hierarchy?:Hierarchy) {
   const item = change.taskId ? p.work[change.taskId] : undefined;
-  const work = change.type === "claimed" && change.taskId && item && item.attempt === change.attempt && p.state === "running" &&
-    (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at)) ? packet(p, plan, change.taskId,hierarchy) : undefined;
-  return { projectId: p.id, state: p.state, rev: p.rev, change, replayed, ...(work ? { work } : {}) };
+  const task = change.taskId ? plan.tasks.find(t=>t.id===change.taskId) : undefined;
+  const active = task && item && item.attempt === change.attempt && p.state === "running" &&
+    (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at));
+  const reserve = active && change.type === "claimed" && requiresBegin(task) && item.begunAt===undefined;
+  // Historical acknowledgements never yield a new provider work packet.
+  const deliver = task && (!task.toolkit || !replayed) &&
+    (change.type==="begun" || (change.type==="claimed" && !requiresBegin(task)));
+  const work = active && deliver ? packet(p, plan, task.id,hierarchy) : undefined;
+  return { projectId: p.id, state: p.state, rev: p.rev, change, replayed, ...(work ? { work } : {}),
+    ...(reserve ? {reservation:{taskId:task.id,attempt:item.attempt,toolkit:task.toolkit,until:item.until,next:"begin" as const}}:{}) };
 }

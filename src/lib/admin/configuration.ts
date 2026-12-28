@@ -1,5 +1,6 @@
 import { admetosConfig, appOrigin, gatewayBase, secureServiceUrl } from "../admetos/config";
 import { MIN_SECRET_LENGTH } from "../admetos/cookies";
+import { connectionsConfig } from "../admetos/connection-settings";
 import { admetosBusConfig } from "../admetos/bus";
 import { admetosConsumerConfig } from "../admetos/inbound";
 import { serverSecretFrom } from "../convex/serverSecret";
@@ -67,6 +68,8 @@ export function configuration(source: Source) {
     "Supply a valid HTTPS gateway address.", "Test discovery and an authorized read through the organization gateway.");
   check("organization", "scheduler", "Scheduled operations", ["CRON_SECRET"], keyLength("CRON_SECRET") >= 16,
     "Use a scheduler credential of at least 16 random characters.", "Check schedules, safety limits and observation cleanup.");
+  check("feature", "toolkits", "Workspace tool access", ["ADMETOS_CONNECTIONS_URL"], identity && Boolean(connectionsConfig({...source,NODE_ENV:"production"})),
+    "Set the HTTPS Connections origin and Accounts client for guarded tasks.", "Verify connections:read in the installation and test a revoked toolkit in an isolated project.");
   check("feature", "connections", "Connection vault", ["PIPES_ENCRYPTION_KEY", "PIPES_SESSION_SECRET"], keyLength("PIPES_ENCRYPTION_KEY") >= 32,
     "Use a dedicated encryption key. Migrate existing connections before changing it.", "Test a restricted connection without exporting its credentials.");
   check("feature", "audit-signing", "Audit signing", ["FABRIC_AUDIT_SIGNING_KEY"], Boolean(auditSigner(source.FABRIC_AUDIT_SIGNING_KEY ?? "")),

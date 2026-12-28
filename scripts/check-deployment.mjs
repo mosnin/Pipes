@@ -60,7 +60,9 @@ async function publicReport() {
     health?.mode === "integration" && health?.providers?.admetos === true && health?.providers?.convex === true,
     "Public status must report integration mode, Admetos and Convex.");
   compare("registration", "Client registration", actual, actual?.id === "pipes" && isDeepStrictEqual(actual?.auth, expected.auth),
-    "Declared identity, callbacks, scopes and agent permissions.");
+    actual && Array.isArray(actual.auth?.scopes) && !actual.auth.scopes.includes("connections:read")
+      ? "The public registration lacks connections:read. Recheck the installed product grant after rollout."
+      : "Declared identity, callbacks, scopes and agent permissions.");
   compare("events", "Event contract", actual, isDeepStrictEqual(actual?.events, expected.events),
     "Declared subscriptions and publications in this revision.");
   compare("tools", "MCP contract", actual, isDeepStrictEqual(actual?.mcp, expected.mcp),

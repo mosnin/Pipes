@@ -26,6 +26,9 @@ import { usagePage, mounts } from "@/domain/cloud/mounts";
 import { feedbackSources, readRefinement, refineSystems } from "@/domain/cloud/feedback";
 import { composeSystems,parseComposition,revisedHierarchy } from "@/domain/cloud/hierarchy";
 import { compose } from "@/domain/cloud/synthesis";
+import {deliveryNetwork,exampleTools} from "./delivery";
+import {snapshot as connectionSnapshot} from "@/domain/cloud/providers/impact";
+import {toolkit,type Observation} from "@/domain/cloud/providers/check";
 import { examples, planOf, type PlanInput } from "@/domain/cloud/plan";
 import type { ProjectEvent } from "@/domain/cloud/projects";
 import { projectInfo, versionInfo, reportInfo, response, retainedPool, retainedTurns, retainedMeasurement, retainedPlacement, placementSummary, type Report, type Version } from "@/domain/cloud/records";
@@ -78,7 +81,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   const reports = new Map<string, Report>();
   const projects = new Map<string, Project>();
   const log = new Map<string, ProjectEvent[]>();
-  const requests = new Map<string, unknown>();
+  const requests = new Map<string, {operation:string;value:unknown}>();
   const summaries: Overview["runs"] = [];
   const version = (id: string) => lookup(versions, id);
   const report = (id: string) => lookup(reports, id);
@@ -137,10 +140,19 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     record(p, person, started);
     return projectInfo(p, v.plan, at);
   }
+  const connected=new Set(exampleTools);
+  const observe=(version:string,at:number):Observation=>({workspace:options.id,version,at,result:"checked",usable:[...connected]});
+  function setExampleTools(tools:{name:string;available:boolean}[]){
+    for(const {name,available} of tools){
+      toolkit.parse(name);
+      if(available)connected.add(name);
+      else connected.delete(name);
+    }
+  }
   function execute(id: string, command: unknown, actor = person, at = Date.now()) {
     const p = structuredClone(project(id));
     const plan = version(p.version).plan;
-    const context = { actor, plan, at };
+    const context = { actor, plan, at,providers:{sample:observe(p.version,at)} };
     const cmd = commandSchema.parse(command);
     const changes = advanceClock(p, context);
     finalize(p, plan, changes, at);
@@ -172,15 +184,17 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
   }
   function team(id: string, max = 128,selected?:string) {
     let count = 0;
+    const held=new Set<string>();
     for (; count < max && project(id).state === "running"; count++) {
       const p = project(id);
       const plan = version(p.version).plan;
       const info = projectInfo(p, plan, Date.now());
-      const task = plan.tasks.find((t) => (!selected||selected===t.id&&t.turn)&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
+      const task = plan.tasks.find((t) => !held.has(t.id)&&(!selected||selected===t.id&&t.turn)&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
       if (!task || info.active >= plan.policy.parallelism) break;
       const agent: Identity = { type: "agent", id: "sample-" + task.role +
         (task.duties?.length ? "-" + task.duties.map(d=>d.side).join("-") : "") };
       const job = execute(id, { op: "claim", taskId: task.id, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) }, agent);
+      if(job.change.type==="connection_hold")held.add(task.id);
       if (!job.work) continue;
       if(job.work.turn) {
         const {ticket,turn,owner,choices}=job.work.turn;
@@ -423,6 +437,18 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     recovery=test(network.id,{trials:256,rounds:8,seed:73231}).id;
     return recovery;
   }
+  let releaseDesk:string|undefined;
+  function exampleDelivery(){
+    if(releaseDesk&&version(releaseDesk).state==="published")return releaseDesk;
+    const system=deliveryNetwork((plan,origin)=>{
+      const v=draft(plan);
+      if(origin)Object.assign(v,origin);
+      const grade=test(v.id,{trials:128,rounds:1,seed:8451});
+      review(v.id,"publish",grade.id);
+      return version(v.id);
+    });
+    return releaseDesk=system.id;
+  }
   let network:string|undefined;
   function exampleNetwork() {
     if(network && version(network).state==="published") return network;
@@ -655,9 +681,15 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleDelivery,setExampleTools,exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
+      if(q.has("connections")){
+        const p=q.has("project")?project(q.get("project")!):undefined;
+        const v=version(p?.version??q.get("version")!);
+        const now=Date.now();
+        return connectionSnapshot({plan:v.plan,version:v.id,project:p},observe(v.id,now),now);
+      }
       if (q.has("benchmarks")) return newest(suites).map((s) => s.info);
       if (q.has("benchmark")) return score(q.get("benchmark")!);
       if (q.has("usages")) {
@@ -692,9 +724,17 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       return snapshot();
     },
     async write(body: RequestBody) {
-      if (body.key && requests.has(body.key)) return requests.get(body.key);
+      const operation=JSON.stringify(body);
+      const replay=body.key&&requests.get(body.key);
+      if(replay){
+        if(operation!==replay.operation)throw new Error("Choose a new key for a different operation.");
+        if(body.action!=="command")return replay.value;
+        const ack=replay.value as ReturnType<typeof response>;
+        const p=project(body.project),v=version(p.version);
+        return response(p,v.plan,ack.change,Date.now(),true,v.hierarchy);
+      }
       const value = await write(body);
-      if (body.key) requests.set(body.key, value);
+      if (body.key) requests.set(body.key,{operation,value});
       return value;
     }
   };

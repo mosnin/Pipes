@@ -44,6 +44,56 @@ async function setup() {
   return { repos, services, ctx, issue, token: await issue("operator") };
 }
 
+it("lets an agent opt in to a guarded role, recheck on begin, and request a minimal connection case",async()=>{
+  const {repos,ctx,token}=await setup();
+  const service=await import("@/lib/admetos/providers");
+  let usable:string[]=[];
+  const read=vi.spyOn(service,"readProviders").mockImplementation(async(workspace,req)=>({
+    workspace,version:req.version,at:Date.now(),result:"checked",usable
+  }));
+  const {version}=await rpc(token,"draft_system",{name:"Released note",goal:"Record a reference",tasks:[
+    {id:"allow",title:"Review",kind:"approval",failureRate:0},
+    {id:"send",title:"Release",role:"Publisher",effect:"external",toolkit:"slack",needs:["allow"],failureRate:0}
+  ]});
+  const env={repos,runs:createRunService(repos),now:Date.now};
+  const summary=await rpc(token,"get_system",{version,connections:{}});
+  expect(summary).toMatchObject({total:1,open:0,missing:["slack"],loss:"blocked"});
+  const idea=await rpc(token,"get_system",{version,connections:{restore:["slack"]}});
+  expect(idea).toMatchObject({hypothetical:true,open:1,cut:["slack"]});
+  await rpc(token,"get_system",{version,connections:{},full:true},true);
+  expect(read).toHaveBeenCalledTimes(2);
+  const score=await rpc(token,"evaluate_system",{version,seed:27,trials:192});
+  await catalog(env).review(ctx,version,"publish",score.id);
+  const {id:project}=await rpc(token,"launch_project",{version,key:"job"});
+  const {projects}=await import("@/domain/cloud/projects");
+  await projects(env).execute(ctx,project,{op:"decide",taskId:"allow",approve:true,result:"Approved"},"decision");
+  const role="Publisher",toolkits=["slack"];
+  const find=(extra:object)=>rpc(token,"project_queue",{role,...extra});
+  expect((await find({})).ready).toEqual([]);
+  expect((await find({toolkits:["gmail"]})).ready).toEqual([]);
+  expect((await find({toolkits})).ready).toMatchObject([{id:project,roles:[role]}]);
+  const claim={project,op:"claim",role,key:"offer"};
+  expect((await rpc(token,"work_project",claim)).change.type).toBe("idle");
+  const decline=await rpc(token,"work_project",{...claim,toolkits,key:"denied"});
+  expect(decline.change.type).toBe("connection_hold");
+  expect((await find({toolkits})).ready).toEqual([]);
+  const summary2=await rpc(token,"get_project",{project,connections:{show:"pro",path:1}});
+  expect(summary2).toMatchObject({external_action_authorized:false,expected:{held:["t2"],tasks:1}});
+  usable=["slack"];
+  expect((await rpc(token,"work_project",{...claim,toolkits,key:"delay"})).change.type).toBe("idle");
+  const fresh=await rpc(token,"work_project",{...claim,toolkits,key:"explicit",taskId:"send"});
+  expect(fresh).toMatchObject({reservation:{taskId:"send",attempt:1,next:"begin",toolkit:"slack"}});
+  expect(fresh.work).toBeUndefined();
+  const start={project,op:"begin",taskId:"send",attempt:1,key:"check"};
+  const begun=await rpc(token,"work_project",start);
+  expect(begun).toMatchObject({work:{toolkit:"slack",effect:"external",taskId:"send"},change:{type:"begun"}});
+  expect((await rpc(token,"work_project",start)).work).toBeUndefined();
+  const detail=await rpc(token,"get_project",{project,taskId:"send"});
+  expect(detail).toMatchObject({connection:{status:"available",stage:"begin"},begunAt:expect.any(Number)});
+  const finish={project,op:"report",taskId:"send",attempt:1,key:"success",success:true,result:"Stored reference",costMicros:0};
+  expect((await rpc(token,"work_project",finish)).state).toBe("completed");
+},30_000);
+
 it("supports a bounded fleet cycle without granting delegated human decisions", async () => {
   const { repos, ctx, token, issue } = await setup();
   const designed = await rpc(token, "design_system", { name: "Study", goal: "Evaluate release quality" });

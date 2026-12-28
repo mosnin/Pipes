@@ -19,6 +19,7 @@ export function addresses(v: Assembly) {
 }
 
 const actor = (t: Task, v: Assembly) => ({ kind: t.kind, effect: t.effect, role: t.role, skills: [...t.skills].sort(),
+  ...(t.toolkit?{toolkit:t.toolkit}:{}),
   ...(t.workflowId ? { workflow: t.workflowId, pin: v.pins[t.workflowId] } : {}) });
 function contract(t: Task, names: Map<string, string>) {
   const key = (id: string) => names.get(id);

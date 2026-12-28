@@ -24,6 +24,16 @@ const fixture = {
 };
 
 describe("operator deployment review", () => {
+  it("distinguishes local toolkit settings from live organization approval",()=>{
+    const inspect=(url?:string)=>configuration({...fixture,ADMETOS_CONNECTIONS_URL:url}).rows.find(row=>row.key==="toolkits");
+    expect(inspect()?.status).toBe("off");
+    expect(inspect("http://localhost:3210")?.status).toBe("incomplete");
+    expect(inspect("https://links.example/v1")?.status).toBe("incomplete");
+    const checked=inspect("https://links.example");
+    expect(checked).toMatchObject({area:"feature",status:"configured"});
+    expect(checked?.note).toContain("connections:read");
+    expect(JSON.stringify(checked)).not.toContain("links.example");
+  });
   it("keeps legacy sign-in and local fallback out of production readiness", () => {
     for (const source of [{}, { AUTH0_DOMAIN: "legacy.example" }, { ...fixture, PIPES_USE_MOCKS: "true" }, { ...fixture, ADMETOS_SESSION_SECRET: "short" }]) {
       expect(configuration(source)).toMatchObject({ accessConfigured: false, organizationConfigured: false, providerReadiness: { authConfigured: false } });

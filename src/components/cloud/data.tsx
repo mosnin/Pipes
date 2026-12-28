@@ -52,6 +52,8 @@ export type Transport = {
   guest: boolean;
   sampleInvoices?: string;
   examplePlants?:()=>Promise<string>;
+  exampleDelivery?:()=>Promise<string>;
+  setExampleTools?:(tools:{name:string;available:boolean}[])=>Promise<void>;
   exampleStress?:()=>Promise<string>;
   sampleTurn?:(project:string,task:string)=>Promise<void>;
   exampleNetwork?:()=>Promise<string>;

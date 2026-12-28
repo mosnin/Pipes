@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {supportedTools} from "@/domain/cloud/providers/check";
 import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
 import { areaFor, platform } from "@/domain/product/map";
@@ -30,6 +31,7 @@ const key = z.string().trim().min(1).max(160);
 const limit = z.number().int().min(1).max(30).optional();
 const version = z.string().regex(/^bp_[0-9a-f]{32}$/);
 const scope = z.string().max(400).optional();
+const connections=z.record(z.string(),z.unknown()).optional().describe("Editor + systems:read. {} checks toolkits. show tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.");
 const offset = z.number().int().nonnegative().max(12800).optional();
 function level(plan:Plan,h:Hierarchy|undefined,path:string,at=0,length=12,project?:Project) {
   const result=outline(plan,h,path,project);
@@ -104,11 +106,17 @@ export const CLOUD_TOOLS: McpTool[] = [
         more: matching.length > limit || rows.length === 150 };
     }),
   tool("get_system", "Read a system", "Read a plan. scope reads one level. usages finds parents. impact previews replacement. feedback lists answer ports or their entries. Page with offset and limit.",
-    "systems:read", { version, scope,offset,limit,
+    "systems:read", { version, connections, scope,offset,limit,
       pool:z.record(z.string(),z.unknown()).optional().describe("Shared capacity. {} lists inputs. Use {input,show?,point?}. compare tests timing. groups lists coordinated versions."),
       feedback:z.string().max(48).optional().describe("Empty for compatible exits or give an exit to find entries."), usages: z.boolean().optional(), impact: z.record(z.string(),z.unknown()).optional().describe("{path,replacement}"),
       envelope:z.record(z.string(),z.unknown()).optional().describe("Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}"), full: z.boolean().optional(), portable: z.boolean().optional(), operate: operateSchema.optional() },
-    async ({ version, scope,offset,limit,feedback,usages,impact,envelope,pool,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+    async ({ version, connections, scope,offset,limit,feedback,usages,impact,envelope,pool,full, portable: transfer, operate }, { ctx, repos, versions }) => {
+      if(connections){
+        if([scope,feedback,usages,impact,envelope,pool,full,transfer,operate].some(x=>x!==undefined))invalid("Use connections on its own.");
+        const v=await versions.version(ctx,version);
+        const {inspectConnections}=await import("@/lib/admetos/inspection");
+        return inspectConnections(ctx,repos,{version,plan:v.plan,hierarchy:v.hierarchy},connections,offset,limit);
+      }
       if(pool){
         if([scope,feedback,usages,impact,envelope,full,transfer,operate].some(x=>x!==undefined))invalid("Use pool for one inspection.");
         const v=await versions.version(ctx,version);
@@ -145,6 +153,8 @@ export const CLOUD_TOOLS: McpTool[] = [
         const result = await versions.impact(ctx, { root: version, ...impact }, start, size);
         const { origin: { previous, ...origin }, access, stages, forecast, cases, total, more } = result;
         return { origin, ...(previous ? { earlier: previous.length } : {}), ...(more ? { next: start + cases.length } : {}), uses: result.uses.length, exposure: access.total, modified: access.modified.length,
+          ...(result.connections.length?{changedTools:result.connections.slice(start,start+size),
+            ...(start+size<result.connections.length?{nextTools:start+size}:{})}:{}),
           approvalsRemoved: result.removedApprovals.length, actionsAdded: result.addedActions.length, pinsChanged: result.workflows.length,
           steps: stages.map((s) => ({ parent: s.version, slot: s.instance, tasks: s.after.tasks, reserve: s.after.reserve,
             budget: s.after.budget, funded: s.after.funded, routes: s.after.routes })), forecast, cases, total, more };
@@ -348,8 +358,13 @@ export const CLOUD_TOOLS: McpTool[] = [
     "runs:write", { version, key, input: z.string().max(16384).optional() },
     async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
   tool("get_project", "Read project status", "Use taskId for one result, scope for totals, turns with a task ID for the order ledger, pool for demand or feedback for rounds (empty path for root).",
-    "runs:read", { project, taskId: key.optional(),turns:key.optional(),pool:z.enum(["slots","cells","waves"]).optional(),scope,feedback:scope,offset,limit }, async ({ project, taskId,turns,scope,feedback,pool,offset,limit }, { ctx, jobs }) => {
+    "runs:read", { project, connections,taskId: key.optional(),turns:key.optional(),pool:z.enum(["slots","cells","waves"]).optional(),scope,feedback:scope,offset,limit }, async ({ project, connections, taskId,turns,scope,feedback,pool,offset,limit }, { ctx, jobs,repos }) => {
       const detail = await jobs.detail(ctx, project);
+      if(connections){
+        if([scope,feedback,pool,taskId,turns].some(x=>x!==undefined))invalid("Use connections on its own.");
+        const {inspectConnections}=await import("@/lib/admetos/inspection");
+        return inspectConnections(ctx,repos,{...detail,version:detail.project.version},connections,offset,limit);
+      }
       if(pool){
         authorize(ctx);
         if(pool==="waves"){
@@ -386,21 +401,21 @@ export const CLOUD_TOOLS: McpTool[] = [
       if(offset!==undefined || limit!==undefined) invalid("Pagination requires a project scope.");
       if (taskId) {
         if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
-        const { phase, attempt, until, runId, result, charged, route, joinedFrom } = detail.project.work[taskId];
+        const { phase, attempt, until, runId, result, charged, route, joinedFrom, connection,begunAt } = detail.project.work[taskId];
         const votes = detail.project.work[taskId].votes;
-        return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(joinedFrom ? {joinedFrom} : {}), ...(votes ? { votesReceived: votes.length } : {}) };
+        return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(connection?{connection,begunAt}:{}), ...(joinedFrom ? {joinedFrom} : {}), ...(votes ? { votesReceived: votes.length } : {}) };
       }
       const children = Object.values(detail.project.work).flatMap((w) => w.phase === "waiting" && w.runId ? [w.runId] : []);
       const rounds = ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read") ? feedbackScopes(detail.hierarchy).map(s => s.path) : [];
       return { ...progress(detail.info), ...(rounds.length ? {feedbackPaths:rounds}:{}), ...(detail.placement ? { placement: detail.placement } : {}), ...(detail.turns?{turns:detail.turns}:{}), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
     }),
-  tool("project_queue", "Find available work", "Find eligible projects and due syncs. Match role and readOnly on claim. Set turn or measurement for special work. Pass cursor with the same filters to scan past reserved work.",
-    "runs:read", { role: z.string().max(48).optional(), readOnly: z.boolean().optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), limit, cursor:z.string().min(1).max(4096).optional() }, async ({ role, limit, readOnly, measurement, cursor, turn }, { ctx, repos }) => {
-      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement, cursor, turn);
+  tool("project_queue", "Find available work", "Find work and due syncs. Match role, readOnly, toolkits and turn or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+    "runs:read", { role: z.string().max(48).optional(), toolkits:supportedTools.optional(),readOnly: z.boolean().optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), limit, cursor:z.string().min(1).max(4096).optional() }, async ({ role, limit, readOnly, measurement, cursor, turn, toolkits }, { ctx, repos }) => {
+      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement, cursor, turn,toolkits??[]);
       return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
     }),
-  tool("work_project", "Work on a project", "Claim a task, renew its lease, report a result or sync child runs. Use the same key for retries, a new one for new work. Report taskId, attempt, success, result, costMicros. Choose route only for work.routes. For work.measurement use collect-measurements. For work.turn return JSON with ticket, lane, evidence.",
-    "runs:write", { project, key, op: z.enum(["claim", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(),
+  tool("work_project", "Work on a project", "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence.",
+    "runs:write", { project, key, toolkits:supportedTools.optional(),op: z.enum(["claim", "begin", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(),
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
       result: z.string().max(2048).optional(), route: z.string().max(48).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),

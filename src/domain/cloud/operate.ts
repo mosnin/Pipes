@@ -22,6 +22,7 @@ function description(task: Task) {
 export function checklistLimit(plan: Plan): string | undefined {
   if (plan.tasks.length > 30) return "Operate supports up to 30 ordered steps.";
   for (const [index, task] of plan.tasks.entries()) {
+    if (task.toolkit) return "Workspace connection checks stay in Fabric1.";
     if (task.kind === "workflow" || task.skills.length) return "Pinned workflows and assigned skills stay in Fabric1.";
     if (task.effect !== "read") return "External actions require Fabric1 execution controls.";
     if (task.routes || task.merge || task.when || task.waitOnly?.length || task.rule)

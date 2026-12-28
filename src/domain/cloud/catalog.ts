@@ -29,7 +29,7 @@ import { challenge, compose, type Study } from "./synthesis";
 import { reportInfo, versionInfo, retainedMeasurement, retainedPlacement, type Version, type VersionInfo, type Report } from "./records";
 export { checkSharedText };
 export { reportInfo, versionInfo, type Version, type Report, type VersionInfo, type ReportInfo } from "./records";
-export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number };
+export type Runtime = { repos: RepositorySet; runs: RunService; now: () => number; readProviders?: import("./providers/check").ReadProviders };
 export type Pin = { workflowId: string; versionId: string; snapshot: WorkflowSnapshot };
 
 const briefSchema = z.strictObject({

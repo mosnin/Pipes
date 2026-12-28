@@ -1,5 +1,6 @@
 "use client";
 
+import {requiresBegin} from "@/domain/cloud/providers/check";
 import { inputsFor } from "@/domain/cloud/plan";
 
 import { Select } from "@/components/ui/select";
@@ -99,14 +100,16 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
   const [route, setRoute] = useState("");
   const inputs = inputsFor(task).filter((key) => project.work[key].phase !== "skipped");
   const [dollars, setDollars] = useState("0");
-  const [outcome, setOutcome] = useState<"confirmed" | "not_performed" | "failed">("confirmed");
+  const unstarted=requiresBegin(task)&&item.begunAt===undefined;
+  const [outcome, setOutcome] = useState<"confirmed" | "not_performed" | "failed">(unstarted?"not_performed":"confirmed");
   const at = useNow();
   const remaining = Math.max(0, Math.ceil(((item.until ?? at) - at) / 1000));
   const expired = !!item.until && !remaining;
   const open = ["running", "paused"].includes(project.state);
   const running = project.state === "running";
   const mine = item.holder === "user:" + actor;
-  const needsReport = mine && state === "leased" && !expired;
+  const current=mine&&state==="leased"&&!expired;
+  const needsReport=current&&!unstarted;
   const taskId = task.id;
   const attempt = item.attempt;
   const costMicros = Math.round(Number(dollars) * 1e6);
@@ -121,6 +124,9 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
     <TaskDetail task={task} />
     <Facts values={[[ "State", <State key="state" value={expired ? "expired" : state} /> ], [ "Attempt", item.attempt ],
       [ "Cost limit", cost(task.costMicros) ], [ "Charged", cost(item.charged) ]]} />
+    {item.connection&&<div><small>Last connection check · {item.connection.stage}</small>
+      <p><State value={item.connection.status==="available"?"passed":"hold"} label={item.connection.status}/> · {time(item.connection.at)}</p>
+      {item.begunAt!==undefined&&<small>Started {time(item.begunAt)}. Keep the original receipt.</small>}</div>}
     {task.voteLimit && <div><small>Decision rule</small><p>{Math.ceil(task.voteLimit / 2)} of {task.voteLimit} votes · {item.votes?.length ?? 0} received</p>
       {item.votes && (item.route || item.phase === "failed") && <small>{item.votes.join(" / ")}</small>}</div>}
     {item.joinedFrom && <div><small>Result from</small><p>{plan.tasks.find(t=>t.id===item.joinedFrom)?.title}</p></div>}
@@ -149,8 +155,12 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
           onClick={step}>Simulate this turn</Action>}
         {!eligible && <Notice role="status">This task needs another identity. {guest?"Use Simulate team to continue.":"Ask another worker to claim it."}</Notice>}
         <Action primary disabled={!eligible || busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
-          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : "Claim task"}</Action>
+          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : unstarted?"Reserve task":"Claim task"}</Action>
         {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
+      </>}
+      {current&&unstarted&&<>
+        <Notice role="status">Reservation only. {guest?"Check before simulating delivery. No message will be sent.":"Check access immediately before acting. This step does not contact the recipient."}</Notice>
+        <Action primary disabled={busy||!running} onClick={()=>act({op:"begin",taskId,attempt})}>Check and begin</Action>
       </>}
       {state==="review"&&!independent&&<Notice role="status">{guest?"You played a worker. This sample decision will use the separate reviewer role.":"Ask a person who did not claim a turn to review this order."}</Notice>}
       {needsReport&&task.turn?<TurnForm {...{plan,project,task,act,busy,running}}/>:needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
@@ -159,9 +169,9 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
           {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
             <Select size="sm" aria-label="Outcome" value={outcome} onValueChange={(choice) => setOutcome(choice as typeof outcome)}
         options={[
-          { value: "confirmed", label: "Confirmed by evidence" },
+          { value: "confirmed", label: "Confirmed by evidence", disabled:unstarted },
           { value: "not_performed", label: "Never performed" },
-          { value: "failed", label: "Failed" }
+          { value: "failed", label: "Failed", disabled:unstarted }
         ]} />
           </InputGroup>}
           {task.routes && <InputGroup label="Select route">
@@ -223,6 +233,11 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
     const value = await submit("command", { project: project.id, command });
     if (!value) return;
     if (["decide", "report", "reconcile"].includes(command.op)) choose("");
+    if(value.reservation)choose(value.reservation.taskId);
+    if(value.change.type==="connection_hold"){
+      if(value.change.taskId)choose(value.change.taskId);
+      setMessage("Held. The workspace connection is "+value.change.connection?.status+". Check access before retrying.");
+    }
     if (value.work) choose(value.work.taskId);
     if (value.change.type === "busy" || value.change.type === "idle") setMessage("No capacity or eligible task is available.");
     if (command.op === "sync") setMessage("Updated leases and linked runs.");
@@ -258,11 +273,11 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
         {data.turns && <TurnSource origin={data.turns}/>}
         {data.measuring && <MeasurementSource origin={data.measuring} plan={plan} project={project}/>}
         {data.reviewing && <ReviewSource origin={data.reviewing} />}
-        <PlanGraph pool={data.pool} hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
+        <PlanGraph pool={data.pool} inspectConnections={edit} connectionView={params.get("view")==="connections"} hierarchy={data.hierarchy} {...{ plan, states, project, choose }} selected={task.id} />
         <Section title="Activity" actions={<small>Revision {project.rev} / Deadline {time(info.deadline)}</small>}>
           <div className="cloud-table"><table><thead><tr><th>Change</th><th>Task</th><th>Actor</th><th>Time</th></tr></thead>
             <tbody>{events.flatMap((event) => event.changes.map((c, i) => <tr key={event.rev + "-" + i}>
-              <td>{c.type.replaceAll("_", " ")}</td>
+              <td>{c.type.replaceAll("_", " ")}{c.connection&&<small className="block">{c.connection.toolkit} · {c.connection.stage} · {c.connection.status}</small>}</td>
               <td>{c.taskId ? <SurfaceButton type="button" surface="link" onClick={() => choose(c.taskId!)}>{plan.tasks.find((t) => t.id === c.taskId)?.title ?? c.taskId}</SurfaceButton> : "Project"}</td>
               <td title={event.actor}>{event.actorType} / {short(event.actor)}</td><td>{time(event.at)}</td>
             </tr>))}</tbody></table></div>

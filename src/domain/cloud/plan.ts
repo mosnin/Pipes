@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { toolkit } from "./providers/check";
 import { turnSchema, validateTurns } from "./turns";
 import { measurementRoutes, measurementSchema } from "./measurement";
 import { ruleIssue, ruleSchema } from "./rule";
@@ -37,6 +38,7 @@ const taskSchema = z.strictObject({
   doneWhen: text(500).optional(),
   workflowId: text(128).optional(),
   /** External effects are held after any ambiguous result. Only read work can retry automatically. */
+  toolkit: toolkit.optional(),
   effect: z.enum(["read", "external"]).default("read"),
   costMicros: money.default(10_000),
   durationMs: count(86_400_000).default(30_000),
@@ -90,6 +92,8 @@ export function planOf(raw: unknown): Plan {
     if (seen.has(task.id)) return;
     if (active.has(task.id)) invalid(`Dependency cycle at ${task.title}. Use a bounded workflow loop inside a task.`);
     if ((task.kind === "workflow") !== Boolean(task.workflowId)) invalid("Only workflow tasks must name a workflowId.");
+    if (task.toolkit && (task.kind !== "agent" || task.turn || task.measurement || task.voteLimit))
+      invalid("Use a workspace connection on an ordinary agent task.");
     if (task.kind === "rule") {
       if (!task.rule || task.routes?.length !== 2 || task.voteLimit || task.effect !== "read" || task.skills.length)
         invalid("A field rule needs two routes, no votes, no skills and no external effects.");

@@ -40,6 +40,8 @@ work.
 
 ## Features
 
+- [Workspace connections](docs/product/workspace-connections.md) trace tool dependencies through nested systems. Editors can check shared outages, test repairs and inspect the next guarded action. Try Release desk in the public lab.
+
 - **Visual editor.** Step types include agent steps, tools, human approvals,
   loops with iteration limits, and conditions and routers. Each step carries
   instructions, a done-when line, skills and connections
@@ -114,6 +116,7 @@ backend on http://127.0.0.1:3210. Set `CONVEX_URL` to the deployment URL.
 | `PIPES_ADMIN_ALLOWLIST` | Emails allowed into the internal `/admin` pages |
 | `AUTH0_*` | Legacy development sign-in settings |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Optional: AI drafting |
+| `ADMETOS_CONNECTIONS_URL` | Admetos Connections HTTPS origin for tasks requiring a workspace toolkit. Add `connections:read` to the installed product. Missing configuration holds those tasks. |
 | `ADMETOS_*` | Required for production Accounts. Configure events and membership deliveries separately |
 | `CREEM_*` | Optional: billing (see below) |
 | `RESEND_API_KEY` | Optional: email |

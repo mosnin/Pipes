@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { check, requiresBegin, supportedTools,offerAfter, type Check, type ProviderReceipt } from "./providers/check";
 import { acceptTurn, canReviewTurns, type TurnChoice } from "./turns";
 import { dutyHistory } from "./duties";
 import { gate } from "./paths";
@@ -27,6 +28,8 @@ export function combineMeters(...meters: (Meter | undefined)[]): Meter {
 }
 
 export type WorkState = {
+  connection?: ProviderReceipt;
+  begunAt?: number;
   ruleError?: string;
   joinedFrom?:string;
   trial?:string;
@@ -77,7 +80,8 @@ const money = z.number().int().min(0).max(1_000_000_000_000);
 const lease = z.number().int().min(15).max(CLOUD_LIMITS.leaseSeconds).default(120);
 const taskFields = { taskId: id, attempt: z.number().int().min(1) };
 export const commandSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("claim"), measurement:z.boolean().optional(), turn:z.boolean().optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("claim"), toolkits:supportedTools.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), role: id.optional(), taskId: id.optional(), readOnly: z.boolean().optional(), leaseSeconds: lease }),
+  z.strictObject({ op: z.literal("begin"), ...taskFields }),
   z.strictObject({ op: z.literal("renew"), ...taskFields, leaseSeconds: lease }),
   z.strictObject({ op: z.literal("report"), ...taskFields, result, costMicros: money, success: z.boolean(), route: z.string().min(1).max(48).optional(), usage: usageSchema.optional() }),
   z.strictObject({ op: z.literal("decide"), taskId: id, approve: z.boolean(), result }),
@@ -90,8 +94,8 @@ export const commandSchema = z.discriminatedUnion("op", [
 ]);
 
 export type Command = z.infer<typeof commandSchema>;
-export type Change = { type: string; taskId?: string; attempt?: number; costMicros?: number; usage?: TokenUsage };
-export type Context = { actor: Identity; at: number; plan: Plan };
+export type Change = { type: string; connection?: ProviderReceipt; taskId?: string; attempt?: number; costMicros?: number; usage?: TokenUsage };
+export type Context = { providers?: Check; actor: Identity; at: number; plan: Plan };
 
 export function startProject(input: { id: string; version: string; input: string }, { actor, at, plan }: Context, changes?: Change[]): Project {
   const project: Project = {
@@ -267,7 +271,7 @@ export function finishChild(p: Project, task: Task, plan: Plan, at: number, run:
 }
 
 /** Mutates only the caller's private copy. Publication requires the project revision to match. */
-export function transition(p: Project, cmd: Command, { actor, at, plan }: Context): Change {
+export function transition(p: Project, cmd: Command, { actor, at, plan, providers }: Context, preceding?:Change[]): Change {
   if (cmd.op === "assess") {
     human(actor);
     if (p.state !== "completed" || p.assessment) conflict("Only a completed, ungraded project can receive an outcome.");
@@ -298,11 +302,32 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     const totals = capacity(p, plan);
     if (totals.active >= plan.policy.parallelism) return { type: "busy" };
     const rank = rankTasks(plan);
-    const task = plan.tasks
+    const capable=cmd.toolkits?new Set(cmd.toolkits):undefined;
+    const candidates = plan.tasks
+      // A polling agent opts into connected work. A named claim explicitly
+      // requests a particular task. Neither form bypasses a fresh check.
+      .filter(t=>!t.toolkit||((capable?capable.has(t.toolkit):!!cmd.taskId)&&
+        (!!cmd.taskId||at>=offerAfter(p.work[t.id].connection))))
       .filter((t) => !!t.turn===!!cmd.turn && !!t.measurement===!!cmd.measurement && t.kind !== "approval" && (!cmd.readOnly || (t.kind === "agent" && t.effect === "read")) && isReady(p, t) && eligibleDuty(p, plan, t, actor) && (!cmd.role || t.role === cmd.role) && (!cmd.taskId || t.id === cmd.taskId) && t.costMicros <= totals.remaining)
-      .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!)[0];
-    if (!task) return { type: "idle" };
+      .sort((a, b) => rank.get(b.id)! - rank.get(a.id)!);
+    // An unavailable provider must not starve an independent task.
+    const holds:Change[]=[];
+    let connection: ProviderReceipt | undefined;
+    const task = candidates.find(t => {
+      connection = check(t, p, plan, at, "claim", providers);
+      if (!connection || connection.status === "available") return true;
+      p.work[t.id].connection=connection;
+      holds.push({type:"connection_hold",taskId:t.id,connection});
+      return false;
+    });
+    // Keep a receipt for each decision, including when a different
+    // eligible task was leased in the same transaction.
+    const refusal=task?undefined:holds.shift();
+    preceding?.push(...holds);
+    if (!task) return refusal??{type:"idle"};
     const item = p.work[task.id];
+    if (connection) item.connection = connection;
+    delete item.begunAt;
     item.phase = "leased";
     item.attempt++;
     item.firstClaimedAt ??= at;
@@ -310,7 +335,7 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
     if (task.duties && !item.workers?.includes(item.holder)) (item.workers ??= []).push(item.holder);
     item.until = Math.min(at + cmd.leaseSeconds * 1000, p.createdAt + plan.policy.deadlineMs);
     delete item.result;
-    return { type: "claimed", taskId: task.id, attempt: item.attempt };
+    return { type: "claimed", taskId: task.id, attempt: item.attempt, ...(connection ? {connection} : {}) };
   }
   const task = plan.tasks.find((t) => t.id === cmd.taskId);
   if (!task) throw new RunError("not_found", "No such task in this project.");
@@ -330,7 +355,10 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   if (cmd.op === "reconcile") {
     human(actor);
     if (item.phase !== "uncertain") conflict("There is no unresolved effect to reconcile.");
+    if (cmd.outcome !== "not_performed" && requiresBegin(task) && item.begunAt === undefined)
+      conflict("A reservation that never began can only be returned as never performed.");
     if (cmd.outcome === "not_performed") {
+      delete item.begunAt;
       if (cmd.costMicros !== 0) conflict("A task that never ran must have zero cost.");
       item.phase = "pending";
       delete item.holder;
@@ -343,10 +371,24 @@ export function transition(p: Project, cmd: Command, { actor, at, plan }: Contex
   if (item.phase !== "leased" || item.holder !== actor.type + ":" + actor.id || !item.until || item.until <= at) {
     conflict("Only the current lease holder can report or renew this attempt.");
   }
-  if (cmd.op === "renew") {
+  if (cmd.op === "begin" || cmd.op === "renew") {
+    if (cmd.op === "begin" && (!requiresBegin(task) || item.begunAt !== undefined))
+      conflict("Only an unstarted external connection step may begin once per attempt.");
+    const connection = check(task,p,plan,at,cmd.op,providers);
+    if (connection) {
+      item.connection = connection;
+      if (connection.status !== "available")
+        return {type:"connection_hold",taskId:task.id,attempt:item.attempt,connection};
+    }
+    if (cmd.op === "begin") {
+      item.begunAt = at;
+      return {type:"begun",taskId:task.id,attempt:item.attempt,connection:connection!};
+    }
     item.until = Math.min(p.createdAt + plan.policy.deadlineMs, at + cmd.leaseSeconds * 1000);
-    return { type: "renewed", taskId: task.id, attempt: item.attempt };
+    return { type: "renewed", taskId: task.id, attempt: item.attempt, ...(connection ? {connection} : {}) };
   }
+  if (requiresBegin(task) && item.begunAt === undefined)
+    conflict("Check the workspace connection with begin before acting.");
   if (task.kind === "workflow") conflict("Report the child workflow through its run journal.");
   if (cmd.costMicros > task.costMicros) conflict("The reported cost exceeds the reserved task budget.");
   // A worker supplies a measurement and its provenance. Only the server

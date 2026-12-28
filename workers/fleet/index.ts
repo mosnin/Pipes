@@ -12,7 +12,7 @@ const error = (e: unknown) => e instanceof Stop ? e : new Stop("upstream_unavail
 const problem = (e: Stop) => ({ error: e.code, ...(e.retry ? { retryAfter: e.retry } : {}) });
 
 function validate(work: unknown, role: string): work is Packet {
-  return object(work) && work.effect === "read" && !("runId" in work) && work.role === role &&
+  return object(work) && work.effect === "read" && !("runId" in work) && !("toolkit" in work) && work.role === role &&
     typeof work.taskId === "string" && /^[a-zA-Z][\w-]{0,47}$/.test(work.taskId) && (work.voteLimit === undefined || ((work.voteLimit === 3 || work.voteLimit === 5) && Array.isArray(work.routes))) &&
     integer(work.attempt, 1, 3 + (typeof work.voteLimit === "number" ? work.voteLimit : 1)) &&
     integer(work.until, Date.now() + 5000, Date.now() + 190000) && integer(work.costLimitMicros, 0, 1e12) &&

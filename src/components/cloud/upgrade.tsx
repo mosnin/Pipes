@@ -88,6 +88,7 @@ function Boundary({ data }: { data: ChangePage }) {
       <div className="cloud-pad"><Facts values={[
         ["Approvals removed", data.removedApprovals.join(", ") || "None"],
         ["External actions added", data.addedActions.join(", ") || "None"],
+        ["Connection changes",data.connections.length?data.connections.map(t=><div key={t.task}>{t.task} · {t.before??"None"} → {t.after??"None"}</div>):"None"],
         ["Revised tasks", data.access.modified.join(", ") || "None"],
         ["Workflow pins", data.workflows.length ? data.workflows.map((w) =>
           <div key={w.id}>{w.id} · {w.before ? short(w.before) : "—"} → {w.after ? short(w.after) : "—"}</div>) : "Unchanged"]
@@ -124,7 +125,7 @@ function RouteExample({ route, title }: { route: Exposure["example"]; title: str
 
 function Participant({ detail }: { detail: NonNullable<Exposure["participant"]> }) {
   const describe = (a: typeof detail.before) =>
-    [a.role, a.kind, a.effect === "read" ? "read only" : "external", ...a.skills, a.workflow, a.pin && short(a.pin)].filter(Boolean).join(" · ");
+    [a.role, a.kind, a.effect === "read" ? "read only" : "external", a.toolkit,...a.skills, a.workflow, a.pin && short(a.pin)].filter(Boolean).join(" · ");
   return <small className="change-person">{describe(detail.before)} → {describe(detail.after)}</small>;
 }
 
@@ -213,6 +214,7 @@ function PathReview({ root, data, edit, turn }: { root: Version; data: ChangePag
       </div>
       <Facts values={[["Selected", "1 of " + uses.length + " uses"], ["Published dependencies", data.dependencies], ["New external actions", data.addedActions.length],
         ["Approvals removed", u.removedApprovals], ["Workflow changes", data.workflows.length]]} />
+      {!!data.connections.length&&<Notice role="status">{noun(data.connections.length,"connection change")}. Check the affected tasks and verify grants on the proposed version.</Notice>}
       {uses.length > 1 && <details><summary>Unchanged instances ({uses.length - 1})</summary>
         <div className="grid gap-2 pt-2">{uses.filter((p) => p !== u.path).map((p) =>
           <CloudLink className="ref" href={inspect(root.id, p, u.replacement)} key={p}>{p}</CloudLink>)}</div>

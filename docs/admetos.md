@@ -220,6 +220,10 @@ marked once (`run.marked_wrong` in the journal); the event rides the same
 commit as the mark, and is published only within 30 days of the run ending.
 No output, note or input leaves. `/o/claim/<id>` opens the run.
 
+## Workspace connections
+
+Set `ADMETOS_CONNECTIONS_URL` on the app server to the trusted Connections origin. Use the product's existing Accounts client and register `connections:read`. The server requests a token for the current workspace organization and `urn:admetos:connections`. Each decision checks `GET /v1/toolkits` again. Only a usable connected entry for the required slug qualifies. No connection is created or credential returned. Review [the deployment checks, reservation protocol and recovery rules](product/workspace-connections.md) before enabling teams.
+
 ## Reading the Graph
 
 The observed map (docs/observed.md) reads the Admetos Graph around a

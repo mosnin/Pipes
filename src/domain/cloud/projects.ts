@@ -8,6 +8,7 @@ import { createUsageService } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { busy, schedule, stagger } from "./dispatch";
+import { CheckRequired, unchecked, type Observation, type Requirement } from "./providers/check";
 import { assignment, type Benchmark, type Trial } from "./benchmark";
 import { authorizeStart } from "./testing";
 import { placementSummary, versionInfo } from "./records";
@@ -32,6 +33,14 @@ function dispatchGuard({ actorId, actorType, userId, workspaceId, mcpTool }: App
 export function projects(runtime: Runtime) {
   const { repos, runs, now } = runtime;
   const versions = catalog(runtime);
+  async function inspect(workspace:string,req:Requirement):Promise<Observation>{
+    try{
+      const read=runtime.readProviders??(await import("@/lib/admetos/providers")).readProviders;
+      const observation=await read(workspace,req);
+      if(observation.workspace===workspace && observation.version===req.version)return observation;
+    }catch{/* Provider errors remain private and never imply availability. */}
+    return unchecked(req,workspace,now());
+  }
   const switches = createSwitchService(repos);
   const usage = createUsageService(repos);
   async function enabled(ctx: AppContext) {
@@ -103,17 +112,30 @@ export function projects(runtime: Runtime) {
     const digest = await uniqueId("cmd", cmd);
     if (repos.documents.applyProject) {
       const { actorId, actorType, workspaceId, userId } = ctx;
-      const applied = await repos.documents.applyProject({ actorId, actorType, workspaceId, userId, ...(ctx.mcpTool ? {mcpTool:ctx.mcpTool} : {}), project: id, cmd, digest, receiptId, at: now() });
+      const request={ actorId, actorType, workspaceId, userId, ...(ctx.mcpTool ? {mcpTool:ctx.mcpTool} : {}), project: id, cmd, digest, receiptId };
+      // Keep provider IO outside the database. Only a ready gated task needs this second pass.
+      let applied = await repos.documents.applyProject({...request,at:now()});
+      if ("check" in applied) {
+        const providers=await inspect(workspaceId,applied.check);
+        applied=await repos.documents.applyProject({...request,providers,at:now()});
+        if ("check" in applied) throw conflict("The workspace check changed. Retry the same request.");
+      }
       if ("error" in applied) throw new RunError(applied.code, applied.error);
       if ("result" in applied) return applied.result;
       // A pinned child workflow also requires the run service and its execution rails.
     }
-    const apply = () => dispatch(ctx, id, cmd, receiptId, digest);
-    // Human stops need not wait behind a burst of agent claims.
-    return cmd.op === "pause" || cmd.op === "cancel" ? apply() : schedule(ctx.workspaceId, id, apply);
+    const apply = (providers?:Observation) => dispatch(ctx, id, cmd, receiptId, digest, providers);
+    // Human stops and independent tasks never queue behind a network check.
+    if (cmd.op === "pause" || cmd.op === "cancel") return apply();
+    try{return await schedule(ctx.workspaceId,id,()=>apply());}
+    catch(error){
+      if(!(error instanceof CheckRequired))throw error;
+      const providers=await inspect(ctx.workspaceId,error.requirement);
+      return schedule(ctx.workspaceId,id,()=>apply(providers));
+    }
   }
 
-  async function dispatch(ctx: AppContext, id: string, cmd: Command, receiptId: string, digest: string) {
+  async function dispatch(ctx: AppContext, id: string, cmd: Command, receiptId: string, digest: string, providers?:Observation) {
     const receipt = async () => {
       const saved = await repos.documents.get<Receipt>(RECEIPT_KIND, receiptId);
       if (!saved) return null;
@@ -126,9 +148,9 @@ export function projects(runtime: Runtime) {
       const [before, existing] = await Promise.all([get(ctx, id), receipt()]);
       const release = await getVersion(ctx, before.version);
       const { plan } = release;
-      if (["claim", "resume", "renew", "decide"].includes(cmd.op)) await enabled(ctx);
+      if (["claim", "resume", "renew", "begin", "decide"].includes(cmd.op)) await enabled(ctx);
       if (existing) return response(await get(ctx, id), plan, existing.change, now(), true,release.hierarchy);
-      const clock = context(ctx, plan, now());
+      const clock = context({...ctx,providers}, plan, now());
       const p = structuredClone(before);
       const changes = advanceClock(p, clock);
       if ((cmd.op === "sync" || cmd.op === "claim") && ["running", "paused"].includes(p.state)) {
@@ -147,7 +169,8 @@ export function projects(runtime: Runtime) {
         const suite = p.trial && (p.state === "completed" || (release.hierarchy?.feedback && (p.state === "failed" || p.state === "canceled"))) ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
         const batch = writes(ctx, p, plan, changes, change, receiptId, digest, suite, release.hierarchy);
         const saved = await repos.documents.commit({
-          dispatch: dispatchGuard(ctx, ["claim", "resume", "renew", "decide"].includes(cmd.op)),
+          dispatch: {...dispatchGuard(ctx, ["claim", "resume", "renew", "begin", "decide"].includes(cmd.op)),
+            ...(providers ? {providers} : {})},
           put: batch.put, inserts: [...inserts, ...batch.inserts],
           events: [...batch.events, ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
         });

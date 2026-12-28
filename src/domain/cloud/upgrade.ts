@@ -16,12 +16,12 @@ export type ChangeSpec = z.infer<typeof changeSchema>;
 export type SaveChange = z.infer<typeof saveChangeSchema>;
 export type PriorStage = {
   path: string; published: string; evaluation?: string; at?: number; review: string;
-  added: number; opens?: number; closes?: number; changed: number; heldBack: number; removedApprovals: number;
+  added: number; opens?: number; closes?: number; changed: number; heldBack: number; removedApprovals: number; toolkitChanges?:number;
 };
 export type ChangeOrigin = SaveChange & {
   previous?: PriorStage[];
   source: string; parent: string; stages: number; heldBack: number;
-  added: number; opens?: number; closes?: number; changed: number; removed: number; removedApprovals: number;
+  added: number; opens?: number; closes?: number; changed: number; removed: number; removedApprovals: number; toolkitChanges?:number;
 };
 type Component = Version | Projection;
 type Stage = ReturnType<typeof composeSystems>;
@@ -147,6 +147,15 @@ export async function planChange(input: unknown, fetch: Fetch, headers?: Lookup)
     const names = addresses(v);
     return v.plan.tasks.filter((t) => is === "approval" ? t.kind === "approval" : t.effect === "external").map((t) => names.get(t.id)!);
   };
+  const requirements=(v:Component)=>{
+    const names=addresses(v);
+    return new Map(v.plan.tasks.map(t=>[names.get(t.id)!,t.toolkit]));
+  };
+  const oldTools=requirements(root),newTools=requirements(projection);
+  const connections=[...new Set([...oldTools.keys(),...newTools.keys()])].sort().flatMap(task=>{
+    const before=oldTools.get(task),after=newTools.get(task);
+    return before===after?[]:[{task,...(before?{before}:{}),...(after?{after}:{})}];
+  });
   const approvals = new Set(labels(projection, "approval"));
   const actions = new Set(labels(root, "external"));
   const removedApprovals = labels(root, "approval").filter((k) => !approvals.has(k));
@@ -168,7 +177,7 @@ export async function planChange(input: unknown, fetch: Fetch, headers?: Lookup)
   const previous = prior && prior.root === request.root && prior.parent === selected.version && parentPath(prior.path) === request.path
     ? [...(prior.previous ?? []), { path: prior.path, published: next.id, ...(next.evaluationId ? { evaluation: next.evaluationId } : {}),
       ...(next.reviewedAt ? { at: next.reviewedAt } : {}), review: prior.review, added: prior.added,
-      opens: prior.opens ?? 0, closes: prior.closes ?? 0, changed: prior.changed, heldBack: prior.heldBack, removedApprovals: prior.removedApprovals }]
+      opens: prior.opens ?? 0, closes: prior.closes ?? 0, changed: prior.changed, heldBack: prior.heldBack, removedApprovals: prior.removedApprovals, ...(prior.toolkitChanges?{toolkitChanges:prior.toolkitChanges}:{}) }]
     : undefined;
   // Recompute on the server before saving. Revisions include every inspected
   // sibling and ancestor. Input, identities, current authorization state and
@@ -177,8 +186,8 @@ export async function planChange(input: unknown, fetch: Fetch, headers?: Lookup)
   const heldBack = stages.flatMap((stage) => stage.transfers).reduce((n, t) => n + t.heldBack.length, 0);
   const origin: ChangeOrigin = { ...request, review, ...(previous ? { previous } : {}), source: selected.version, parent: steps[0].parent.id,
     stages: stages.length, heldBack, added: access.total.added, opens: access.total.opens, closes: access.total.closes, removed: access.total.removed,
-    changed: access.total.recipient + access.total.source, removedApprovals: removedApprovals.length };
-  const study = { origin, dependencies: dependencies.length, old: parent.plan.name, proposed: next.plan.name, uses, stages, access, workflows, removedApprovals, addedActions,
+    changed: access.total.recipient + access.total.source, removedApprovals: removedApprovals.length, ...(connections.length?{toolkitChanges:connections.length}:{}) };
+  const study = { origin, dependencies: dependencies.length, old: parent.plan.name, proposed: next.plan.name, uses, stages, access, workflows, removedApprovals, addedActions,connections,
     forecast: { before: forecast(root), after: forecast(projection) } };
   return { study, changes, first, revisions };
 }

@@ -125,6 +125,14 @@ function Workspace({ skills, directory, catalog }: { skills: Skills; directory: 
       await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
       return id;
     },
+    exampleDelivery:async()=>{
+      const id=sample().exampleDelivery();
+      await mutate("guest:/api/cloud");
+      return id;
+    },
+    setExampleTools:async tools=>{
+      sample().setExampleTools(tools);
+    },
     exampleNetwork:async()=>{
       const id=sample().exampleNetwork();
       await mutate("guest:/api/cloud");

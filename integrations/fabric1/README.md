@@ -1,5 +1,9 @@
 # Fabric1 agent kit
 
+Use [check-workspace-connections](https://docs.admetos.si/pipes/workspace-connections) for a version or a running project. Fetch the summary first. Use route numbers from the same revision and check a specific missing tool before requesting more data. Keep status, hypotheses and performed work separate.
+
+For connected tasks, list the same supported `toolkits` in `project_queue` and the `work_project` claim. A reservation requires a new `begin` command with the same task and attempt. Stop on a hold or replay. Only work on a fresh packet under a separate approved provider grant. Never send credentials in arguments or receipts. The bundled Cloudflare worker accepts ordinary read tasks only.
+
 Use [size-a-system](https://docs.admetos.si/pipes/system-sizing) for a nested library with declared integer limits. Read `inspect_experiment` with view sizing, then request one boundary, cost trade-off or assignment. A stored study already pins the policy. Use `FABRIC_PROFILE=studio`, check live discovery and choose the narrowest workspace grant. Keep ranks and counts as strings.
 
 Use [distribute-search](https://docs.admetos.si/pipes/distributed-search) to share one design search. Select `FABRIC_PROFILE=sweep` for the coordinator and separate `FABRIC_PROFILE=screen` connections with a grant restricted to `screen_sweep` for workers. A discovery profile alone does not enforce permissions. Start with an `inspect_sweep` quote on a saved version. Give a worker just the search ID and one zero-based group number. After a retry keep the original receipt, freeze the decision once and review confirmation on the saved experiment before reuse.

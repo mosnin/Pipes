@@ -83,7 +83,7 @@ export const compareDecision = query({
 });
 
 export const findWork = query({
-  args: { workspaceId: v.string(), role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), turn:v.optional(v.boolean()),
+  args: { workspaceId: v.string(), toolkits:v.optional(v.array(v.string())),role: v.optional(v.string()), readOnly: v.boolean(), measurement: v.optional(v.boolean()), turn:v.optional(v.boolean()),
     limit: v.number(), now: v.number(), principal: v.optional(v.string()), cursor: v.optional(v.string()) },
   handler: async (ctx, args) => {
     const workspaceId = listWorkspace(args);
@@ -106,7 +106,7 @@ export const findWork = query({
         (q) => q.eq("kind", QUEUE_INDEX).eq("docId", item.projectId)).first()));
       for (const row of rows) {
         const job = row?.workspaceId === workspaceId && row.refId === "ready" &&
-          eligible(row.data, args.role, args.readOnly, args.measurement, args.principal, args.turn);
+          eligible(row.data, args.role, args.readOnly, args.measurement, args.principal, args.turn,args.toolkits,args.now);
         if (job) ready.push(job);
       }
       start += chunk.length;
@@ -230,7 +230,11 @@ export const automationAuthority = query({
 });
 
 const docArg = { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() };
-const principal = { mcpTool: v.optional(v.string()), actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
+const providers = v.optional(v.object({
+  workspace:v.string(), version:v.string(), org:v.optional(v.string()), at:v.number(), usable:v.array(v.string()),
+  result:v.union(v.literal("checked"),v.literal("unconfigured"),v.literal("unknown"))
+}));
+const principal = { providers, mcpTool: v.optional(v.string()), actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
 
 async function commitBatch(ctx, args) {
   const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();

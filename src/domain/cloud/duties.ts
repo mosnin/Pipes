@@ -1,3 +1,4 @@
+import {offerAfter} from "./providers/check";
 import type { Plan, Task } from "./plan";
 import type { Project } from "./runtime";
 
@@ -5,7 +6,7 @@ import type { Project } from "./runtime";
 // when it excludes many ready tasks. Never return this index in a work offer.
 export type Restrictions = {
   pools: string[][];
-  jobs: { role: string; turn?:boolean; read: boolean; avoid: number[] }[];
+  jobs: { role: string; toolkit?:string;after?:number;turn?:boolean; read: boolean; avoid: number[] }[];
 };
 
 export function dutyHistory(plan: Plan, p: Project) {
@@ -28,15 +29,17 @@ export function dutyHistory(plan: Plan, p: Project) {
 }
 
 export function restrictions(plan: Plan, p: Project, tasks: Task[]): Restrictions | undefined {
-  if (!tasks.some(t => t.duties)) return;
+  const connected=tasks.some(t=>t.toolkit);
+  if (!connected&&!tasks.some(t => t.duties)) return;
   const opposite = dutyHistory(plan, p);
   const ids = new Map<Set<string>, number>();
   const jobs = tasks.map(t => ({
+    ...(t.toolkit?{toolkit:t.toolkit,after:offerAfter(p.work[t.id].connection)}:{}),
     ...(t.turn?{turn:true}:{}), role: t.role, read: t.kind === "agent" && t.effect === "read",
     avoid: opposite(t).map(pool => {
       if (!ids.has(pool)) ids.set(pool, ids.size);
       return ids.get(pool)!;
     }),
   }));
-  if (ids.size) return { pools: [...ids.keys()].map(pool => [...pool]), jobs };
+  if (connected||ids.size) return { pools: [...ids.keys()].map(pool => [...pool]), jobs };
 }

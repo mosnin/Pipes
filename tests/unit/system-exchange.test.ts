@@ -3,8 +3,20 @@ import { expect, it } from "vitest";
 import { pathToFileURL } from "node:url";
 import { bindImport, parseSystemFile, portable, prepareImport, SYSTEM_FORMAT } from "@/domain/cloud/exchange";
 import { examples, planOf } from "@/domain/cloud/plan";
+import { checklistLimit } from "@/domain/cloud/operate";
 import { pathsOf } from "@/domain/cloud/paths";
 import { startProject, status } from "@/domain/cloud/runtime";
+
+it("retains required toolkit slugs through exchange and refuses a lossy checklist",()=>{
+  const connected=planOf({name:"Check origin",goal:"Read release status",tasks:[{id:"read",title:"Read release",toolkit:"github"}]});
+  const file=portable(connected);
+  const incoming=prepareImport(parseSystemFile(JSON.stringify(file)));
+  expect(incoming.notes.join(" ")).toContain("Only toolkit names transfer");
+  const rebound=bindImport(incoming,{});
+  expect(rebound.tasks[0].toolkit).toBe("github");
+  expect(checklistLimit(rebound)).toContain("Workspace connection");
+  expect(()=>prepareImport({...file,plan:{...file.plan,tasks:[{...file.plan.tasks[0],token:"forged"}]}})).toThrow();
+});
 
 const node = (node_key: string, node_type = node_key, config = {}) => ({
   id: "store-" + node_key, workflow_id: "private-source", node_key, node_type, config, position: { x: 0, y: 0 }

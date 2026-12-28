@@ -10,16 +10,18 @@ import { invalid, type Plan } from "./plan";
 import { projectInfo, type response } from "./records";
 import { finalize, transition, type Change, type Command, type Context, type Project } from "./runtime";
 
-export type Principal = Pick<AppContext, "workspaceId" | "userId" | "actorId" | "actorType" | "mcpTool">;
+export type Principal = Pick<AppContext, "workspaceId" | "userId" | "actorId" | "actorType" | "mcpTool"> & {providers?:import("./providers/check").Observation};
 export type DispatchRequest = Principal & { project: string; cmd: Command; receiptId: string; digest: string; at: number };
-export type DispatchResult = { result: ReturnType<typeof response> } | { error: string; code: string } | { workflow: true };
+export type DispatchResult = { result: ReturnType<typeof response> } | { error: string; code: string } | { workflow: true } | { check: import("./providers/check").Requirement };
 
 export type ProjectEvent = {
   projectId: string; rev: number; at: number; actor: string; actorType: AppContext["actorType"];
   changes: Change[]; state: Project["state"];
 };
 export type Receipt = { digest: string; rev: number; change: Change };
-export const context = (ctx: Principal, plan: Plan, at: number): Context => ({ plan, actor: { type: ctx.actorType, id: ctx.actorId }, at });
+export const context = (ctx: Principal, plan: Plan, at: number): Context => ({ plan, actor: { type: ctx.actorType, id: ctx.actorId }, at,
+  providers: { probe:true, sample:ctx.providers }
+});
 export const transitions = (ctx: Principal, p: Project, changes: Change[]) => ({
   kind: EVENT_KIND, id: p.id + "." + p.rev, refId: p.id, workspaceId: ctx.workspaceId,
   data: { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: ctx.actorId, actorType: ctx.actorType, changes, state: p.state } satisfies ProjectEvent
@@ -65,7 +67,7 @@ export function applyCommand(p: Project, cmd: Command, clock: Context, changes: 
   finalize(p, plan, changes, clock.at);
   const terminal = !["running", "paused"].includes(p.state);
   if (terminal && !changes.length && cmd.op === "sync") return { type: "sync" };
-  const change = terminal && changes.length ? changes[changes.length - 1] : transition(p, cmd, clock);
+  const change = terminal && changes.length ? changes[changes.length - 1] : transition(p, cmd, clock, changes);
   if (change.type !== "idle" && change.type !== "busy" && change.type !== "sync" && !changes.includes(change)) changes.push(change);
   if (!changes.length) return change;
   finalize(p, plan, changes, clock.at);

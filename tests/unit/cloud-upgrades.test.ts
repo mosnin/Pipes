@@ -46,6 +46,16 @@ function graph() {
     change: (patch = {}) => planChange({ ...spec, ...patch }, async (id) => records.get(id)!) };
 }
 
+it("makes a connection change visible on a reused leaf and keeps the sibling on its original contract",async()=>{
+  const {make,change,sample}=graph();
+  const revised=make("New access",sample.plan.tasks.map(t=>({...t,toolkit:t.id==="record"?"gmail":"slack"})));
+  const {study,changes,first}=await change({replacement:revised.id});
+  expect(study.connections).toEqual([{task:"main.study.record",after:"gmail"},{task:"main.study.sample",after:"slack"}]);
+  expect(study.origin.toolkitChanges).toBe(2);
+  expect(changes.some(c=>c.participant?.after.toolkit==="gmail")).toBe(true);
+  expect(first.plan.tasks.filter(t=>t.toolkit)).toHaveLength(2);
+});
+
 it("rebuilds through moving compiler IDs without expanding result access or updating replicas", async () => {
   const { change, sample, root, panel, records, candidate } = graph();
   const before = JSON.stringify(root);

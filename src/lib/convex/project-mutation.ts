@@ -1,3 +1,4 @@
+import { CheckRequired, MAX_AGE } from "../../domain/cloud/providers/check";
 import { WORK_ACCESS, type CommitAccess } from "../../domain/cloud/design-access";
 import type { MutationCtx } from "../../../convex/_generated/server";
 import { applyCommand, context, writes, type DispatchRequest, type DispatchResult, type Principal } from "../../domain/cloud/transaction";
@@ -25,6 +26,10 @@ export async function checkAccess(ctx: MutationCtx, request: Principal, requires
     requiresOpen ? lookup(ctx, "rail_switch", "ws:" + workspaceId) : null
   ]);
   const orgId = workspace?.admetosOrgId;
+  const observation=request.providers;
+  if (observation && (observation.workspace!==request.workspaceId ||
+      (observation.result==="checked" && (!orgId || orgId!==observation.org ||
+        observation.at > Date.now() || observation.at < Date.now()-MAX_AGE)))) throw denied();
   const kind = identity(request);
   const tokenId = kind === "token" ? db.normalizeId("agent_tokens", request.actorId) : null;
   const blocked = kind === "agent" && orgId ? !!await db.query("admetos_agent_blocks").withIndex("by_org_agent", (q) =>
@@ -65,7 +70,7 @@ export async function applyInDatabase(ctx: MutationCtx, items: DispatchRequest[]
       const parsed = commandSchema.safeParse(request.cmd);
       if (!parsed.success) throw new RunError("bad_request", "Invalid project command.");
       const cmd = parsed.data;
-      const id = await checkAccess(ctx, request, ["claim", "renew", "resume", "decide"].includes(cmd.op));
+      const id = await checkAccess(ctx, request, ["claim", "renew", "begin", "resume", "decide"].includes(cmd.op));
       const prior = await lookup(ctx, RECEIPT_KIND, request.receiptId);
       if (prior && (prior.workspaceId !== workspaceId || prior.refId !== project)) throw missing();
       return { id, cmd, prior: prior?.data as Ack | undefined };
@@ -121,7 +126,10 @@ export async function applyInDatabase(ctx: MutationCtx, items: DispatchRequest[]
       audits.push({ actorId, actorType, action: "project." + change.type });
       current = next;
       results.push({ result });
-    } catch (error) { results.push(failure(error)); }
+    } catch (error) {
+      if(error instanceof CheckRequired)results.push({check:error.requirement});
+      else results.push(failure(error));
+    }
   }
   if (put) {
     await persist({ put: { ...put, expectedRev: before }, inserts: [...inserts.values()], events });

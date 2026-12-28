@@ -31,20 +31,23 @@ import { Outcomes } from "./outcomes";
 import { PlanGraph, TaskDetail } from "./plan-graph";
 
 export function SystemsView() {
-  const { params,guest,exampleNetwork,exampleDispatch,examplePlants } = useCloud();
+  const { params,guest,exampleDelivery,exampleNetwork,exampleDispatch,examplePlants } = useCloud();
   const overview = useRecord("overview");
+  const wantsDelivery=guest&&!!exampleDelivery&&params.get("network")==="delivery";
+  const delivery=useSWR(wantsDelivery?"guest:delivery":null,async()=>exampleDelivery!(),{shouldRetryOnError:false,revalidateOnFocus:false});
   const wantsPlants=guest&&!!examplePlants&&params.get("network")==="plants";
   const plants=useSWR(wantsPlants?"guest:plants":null,async()=>examplePlants!(),{shouldRetryOnError:false,revalidateOnFocus:false});
   const wantsExample=guest && !!exampleNetwork && params.get("network")==="research";
   const demo=useSWR(wantsExample ? "guest:network" : null,async()=>exampleNetwork!(),{shouldRetryOnError:false,revalidateOnFocus:false});
   const wantsDispatch=guest && !!exampleDispatch && params.get("network")==="dispatch";
   const dispatch=useSWR(wantsDispatch ? "guest:dispatch" : null,async()=>exampleDispatch!(),{shouldRetryOnError:false,revalidateOnFocus:false});
-  const id = params.get("version") || params.get("from") || (wantsPlants?plants.data:wantsExample ? demo.data : wantsDispatch?dispatch.data:"") || "";
+  const id = params.get("version") || params.get("from") || (wantsDelivery?delivery.data:wantsPlants?plants.data:wantsExample ? demo.data : wantsDispatch?dispatch.data:"") || "";
   const version = useRecord("version", id);
   const [filter, setFilter] = useState("");
   const [state, setState] = useState(params.get("state")==="published" ? "published" : "all");
   const data = overview.data;
   if (!data) return <Loading error={overview.error} retry={overview.mutate} />;
+  if(wantsDelivery&&!delivery.data)return <Loading error={delivery.error} retry={delivery.mutate}/>;
   if(wantsPlants&&!plants.data)return <Loading error={plants.error} retry={plants.mutate}/>;
   if(wantsDispatch && !dispatch.data) return <Loading error={dispatch.error} retry={dispatch.mutate}/>;
   if(wantsExample && !demo.data) return <Loading error={demo.error} retry={demo.mutate} />;
@@ -67,6 +70,7 @@ export function SystemsView() {
       {guest && <Jump href="/systems?network=research">Nested example</Jump>}
       {guest && <Jump href="/systems?network=plants">Two plants</Jump>}
       {guest && <Jump href="/systems?network=dispatch">Feedback example</Jump>}
+      {guest && <Jump href="/systems?network=delivery&view=connections">Release desk</Jump>}
       {edit && <Jump href="/systems?new=1&import=1">Import</Jump>}
       {edit && <Jump href="/systems?compose=1">Combine systems</Jump>}
       {edit && <Jump href="/systems?feedback=1">Add feedback</Jump>}
@@ -187,7 +191,7 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
         <ReplaySource version={value} />
         {params.has("outcomes") && <Outcomes version={value} />}
         {params.has("study") && value.study && <StructureStudy study={value.study} />}
-        <PlanGraph plan={plan} version={id} initialTask={params.get("task")??undefined} pool={value.pool} editPool={edit&&value.state!=="retired"}
+        <PlanGraph plan={plan} version={id} inspectConnections={edit} connectionView={params.get("view")==="connections"} initialTask={params.get("task")??undefined} pool={value.pool} editPool={edit&&value.state!=="retired"}
           poolView={params.get("view")==="pool"} onPoolChange={showPool} examplePool={guest&&params.get("network")==="plants"&&!params.has("version")}
           limits={params.get("view")==="limits"} hierarchy={value.hierarchy} selected={task} choose={choose}
           probe={input ? sampleRoute(plan.tasks.find((t) => t.rule && !t.rule.source && !t.needs.length), input) : undefined} />
@@ -226,7 +230,8 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
             {guest&&params.get("network")==="plants"&&<small>Leave input blank for four sample orders. Start the project and select Turns to follow each press.</small>}
             {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />
-            {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route.</small>}
+            {guest && plan.tasks.some((t) => t.routes && !t.rule && !t.measurement) && <small>{plan.tasks.some(t=>t.toolkit)?
+              "To select a route, enter its name. The sample uses the first route by default.": "In this sample, include a route name in the input to choose it. Without a match the team uses “unclear” or the first route."}</small>}
             {original&&<small>Starting here uses the published version. Draft and publish your new plan to apply it.</small>}
             <Action type="submit" primary disabled={!!busy}>{busy === "launch" ? "Starting…" : original?"Start original version":"Start project"}</Action>
           </form>}

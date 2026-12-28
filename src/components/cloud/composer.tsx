@@ -65,7 +65,7 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample
     {!task.rule && <InputGroup label="Performer">
       <Select size="sm" aria-label="Performer" value={task.kind} onValueChange={(choice) => {
         const kind = choice as Task["kind"];
-        patch({ kind, role: kind === "workflow" ? "Runner" : kind === "approval" ? "Reviewer" : "General",
+        patch({ kind, toolkit:kind==="agent"?task.toolkit:undefined, role: kind === "workflow" ? "Runner" : kind === "approval" ? "Reviewer" : "General",
           workflowId: kind === "workflow" ? workflows[0]?.id : undefined,
           effect: "read", failureRate: kind === "approval" ? 0 : 0.05, costMicros: kind === "approval" ? 0 : 10000 });
       }}
@@ -87,6 +87,10 @@ function TaskEditor({ plan, task, workflows, patch, remove, close, apply, sample
           { value: "read", label: "Read only" },
           { value: "external", label: "External action after approval" }
         ]} /></InputGroup>
+      {!task.turn&&!task.measurement&&!task.voteLimit&&<InputGroup label="Workspace toolkit" description="Optional Admetos connection slug. A missing grant holds this task.">
+        <Input density="compact" value={task.toolkit??""} maxLength={64} placeholder="e.g. slack" autoCapitalize="none" spellCheck={false}
+          onChange={e=>patch({toolkit:e.target.value||undefined})}/>
+      </InputGroup>}
     </>}
     {(!task.rule || task.instructions || task.doneWhen) && <>
     <InputGroup label="Instructions"><Textarea density="compact" rows={3} maxLength={2000} value={task.instructions ?? ""} onChange={(event) => patch({ instructions: event.target.value || undefined })} /></InputGroup>

@@ -24,14 +24,16 @@ export function positions(entry: QueueEntry, closed: boolean) {
   return desired;
 }
 
-export function eligible(entry: QueueEntry, role?: string, readOnly = false, measurement = false, principal?: string, turn=false) {
+export function eligible(entry: QueueEntry, role?: string, readOnly = false, measurement = false, principal?: string, turn=false,toolkits?:string[],now=0) {
   if(measurement && turn)return null;
   const { restrictions, ...visible } = entry;
   if (restrictions) {
     // A role remains visible if any of its jobs is available to this principal.
     // Never emit the restriction lists (even on the generic HTTP queue).
     const held = restrictions.pools.map(pool => !principal || pool.includes(principal));
-    const available = restrictions.jobs.filter(t => t.avoid.every(i => held[i] === false));
+    const capable=toolkits?new Set(toolkits):undefined;
+    const available = restrictions.jobs.filter(t => t.avoid.every(i => held[i] === false)
+      &&(!t.toolkit||((!capable||capable.has(t.toolkit))&&now>=(t.after??0))));
     const turns=new Set(available.filter(t=>t.turn).map(t=>t.role));
     if(visible.turnRoles)visible.turnRoles=visible.turnRoles.filter(r=>turns.has(r));
     const roles = new Set(available.filter(t=>!t.turn).map(t => t.role));
