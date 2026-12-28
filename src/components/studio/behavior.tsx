@@ -107,6 +107,7 @@ export function Behavior() {
     <Head title="Behavior" detail={values ? MODE_LABEL[classifyBehaviour(values)] + " · " + active : "Adjust the clock or review the system to simulate."}>
       <Action onClick={() => pin(reference ? undefined : report)} disabled={!report}>{reference ? "Clear baseline" : "Pin baseline"}</Action>
       <Action onClick={() => report && saveFile("fabric1-series.csv", csv(a, report), "text/csv")} disabled={!report}>Export CSV</Action>
+      <Action onClick={() => change("Transition")}>Plan changes</Action>
       <Action onClick={() => change("Contributions")}>Explain change</Action>
       <Action onClick={() => change("Response")}>Shock response</Action>
       <Action onClick={() => change("Experiment")}>Experiment</Action>

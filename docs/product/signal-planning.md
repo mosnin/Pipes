@@ -82,7 +82,7 @@ The final command needs the project dependencies and Python with SciPy. It gener
 
 ## Work through MCP
 
-Begin with `systems:read` and `simulate_assembly`. The read-only descriptor measured 809 tokens with o200k_base, compared with 15,222 for all 71 tools in this revision. Use the [share-signals skill](../../src/skills/share-signals/SKILL.md) for the full protocol.
+Begin with `systems:read` and `simulate_assembly`. The read-only descriptor measured 809 tokens with o200k_base, compared with 15,414 for all 72 tools in this revision. Use the [share-signals skill](../../src/skills/share-signals/SKILL.md) for the full protocol.
 
 ```json
 {"source":"shifting","recourse":{}}

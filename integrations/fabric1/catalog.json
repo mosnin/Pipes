@@ -30,6 +30,7 @@
       "save_assembly",
       "simulate_assembly",
       "explain_change",
+      "check_transition",
       "plan_measurements",
       "run_experiment",
       "inspect_experiment",
@@ -339,6 +340,10 @@
     {
       "name": "save_assembly",
       "effect": "write"
+    },
+    {
+      "name": "check_transition",
+      "effect": "read"
     },
     {
       "name": "explain_change",
@@ -973,6 +978,13 @@
         ],
         "description": "Run one tested schedule as a team. Claim an intake or dispatcher turn, return one evidence reference and check the reviewed order.",
         "proof": "00e0dd89ced835504251f28920677a2ff1cbe6da1ce200511882887d862c1b1e"
+      },
+      "rehearse-a-transition": {
+        "tools": [
+          "check_transition"
+        ],
+        "description": "Schedule parallel changes under a measured limit. Test partial completion, compare rounds and check a reported handoff before moving on.",
+        "proof": "57d7da3bd18e72cd9a6b1882173ff170be54787bb607c3b98778a73883d532e9"
       },
       "reserve-shared-capacity": {
         "tools": [
@@ -1624,6 +1636,14 @@
         ],
         "bytes": 923,
         "proof": "eed71340a181851b770154aa0576dbc25c18ad5d424d16040a3e90845acef1c1"
+      },
+      "check_transition": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 790,
+        "proof": "7832afc17031b6cf30e5ab862b8abdea3faef696ef6bc3aeae2e558464579b68"
       },
       "explain_change": {
         "effect": "read",
@@ -4345,6 +4365,59 @@
       }
     },
     {
+      "name": "check_transition",
+      "title": "Check a parallel changeover",
+      "description": "Plan and replay bounded changes. See rehearse-a-transition.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
       "name": "explain_change",
       "title": "Trace a change through a system",
       "description": "Measure setting and subsystem contributions. See explain-system-changes.",
@@ -5207,6 +5280,7 @@
     "get_work_graph": "cloud",
     "inspect_assembly": "studio",
     "save_assembly": "studio",
+    "check_transition": "studio",
     "explain_change": "studio",
     "simulate_assembly": "studio",
     "plan_measurements": "studio",

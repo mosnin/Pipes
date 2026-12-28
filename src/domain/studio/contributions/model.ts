@@ -25,7 +25,7 @@ export type Quote = {
 };
 type Design = { plan:Plan; quote:Quote; goal:Goal };
 export type Flags = { criteria:number; capacity:number; negative:number; missed:number };
-type Case = {
+export type Case = {
   mask:string; value:number; coarse:number; drift:number; flags:Flags; time?:number; sequence:boolean;
 };
 export type History = {
@@ -115,7 +115,7 @@ function sameSequence(left:Result, right:Result) {
     Math.abs(v.time-b[i].time) <= 1e-9*Math.max(1, Math.abs(v.time)));
 }
 
-function compare(a:Assembly,design:Design,index:number) {
+export function compare(a:Assembly,design:Design,index:number) {
   const { goal,plan,quote:{spec} } = design;
   const inputs = Object.fromEntries(members(plan,index).map(key => [key,spec.changes[key]]));
   const left = evaluate(a,inputs,false,false,spec.exercise);

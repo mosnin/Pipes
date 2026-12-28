@@ -8,6 +8,7 @@ import { Feedback } from "./feedback";
 import { Timing } from "./timing";
 import { Placement } from "./placement";
 import { Response } from "./response";
+import { Transition } from "./transitions/view";
 import { Contributions } from "./contributions/view";
 import { Behavior } from "./behavior";
 import { Checks } from "./checks";
@@ -35,6 +36,7 @@ export function Pages() {
   if (mode === "Timing") return <Timing key={JSON.stringify(a.book)} />;
   if (mode === "Placement") return <Placement key={JSON.stringify(a.book)} />;
   if (mode === "Response") return <Response key={JSON.stringify(a.book)}/>;
+  if (mode === "Transition") return <Transition key={JSON.stringify([a.book,exercise])}/>;
   if (mode === "Contributions") return <Contributions key={JSON.stringify([a.book,exercise])}/>;
   if (mode === "Behavior") return <Behavior />;
   if (mode === "Matrix") return <Matrix />;

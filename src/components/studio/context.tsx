@@ -9,7 +9,7 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Schematic", "Matrix", "Feedback", "Balance", "States", "Behavior", "Checks", "Source"] as const;
-export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Response" | "Placement" | "Timing" | "Sharing" | "Origins";
+export type Mode = typeof MODES[number] | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sharing" | "Origins";
 export type Selection = { path: string; wire?: string };
 export type Revision = { book: Book; release?: string; message?: string };
 export type ScheduleSession={
@@ -22,6 +22,8 @@ export type StudioState = {
   exercise: string; rehearse:(id:string) => void;
   session?:import("./library").Session;
   record?:import("@/domain/studio/release").StudyRecord;
+  transition?: { book:Book; spec:import("@/domain/studio/contributions/model").Spec };
+  keepTransition:(v?:StudioState["transition"])=>void;
   schedulePlan?:ScheduleSession; planSchedules:(session?:ScheduleSession)=>void;
   placement?: { book: Book; spec: import("@/domain/studio/placement/spec").Placement };
   keepPlacement: (v: StudioState["placement"]) => void;

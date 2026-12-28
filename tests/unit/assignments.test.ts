@@ -209,7 +209,7 @@ it("uses the direct service with exact grants and returns skill pages consistent
 it("separates declarations from discoverable definitions, and checks every one-tool loss against affected skills",()=>{
   const id=digest(canonical(book));
   const declared=declarations(book,manifest,id,100)!;
-  expect(declared).toMatchObject({source:"Manifest",required:71,matched:71,skills:listSkills().length,task:listSkills().length});
+  expect(declared).toMatchObject({source:"Manifest",required:72,matched:72,skills:listSkills().length,task:listSkills().length});
   expect(inventory(book,declared,id)).toEqual(declared);
   const other=structuredClone(manifest);
   other.mcp.tools.push({name:"unknown-remote-name",effect:"read"});

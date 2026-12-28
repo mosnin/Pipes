@@ -82,6 +82,7 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(findAreas("pipes_check_states").map(a=>a.id)).toContain("progress");
   expect(areaFor("run-feedback")?.id).toBe("feedback");
   expect(areaFor("pipes_get_benchmark")?.id).toBe("answers");
+  expect(areaFor("rehearse-a-transition")).toMatchObject({id:"transitions",sample:"/studio?example=changeover&view=transition",tools:["check_transition"]});
   expect(areaFor("explain-system-changes")).toMatchObject({id:"contributions",sample:"/studio?example=packing&view=contributions",tools:["explain_change"]});
   expect(areaFor("compare-joint-designs")?.sample).toBe("/studio?example=crane&view=architecture");
   expect(findAreas("work_project")[0].id).toBe("fleet");

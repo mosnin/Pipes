@@ -8,7 +8,7 @@ import {documentAccess} from "@/domain/cloud/design-access";
 
 it("matches every discovery byte, including paired scopes, workflow scope and writes outside the selected profile",()=>{
   const catalog=accessCatalog();
-  expect(new Set(catalog.map(t=>t.name))).toHaveLength(71);
+  expect(new Set(catalog.map(t=>t.name))).toHaveLength(72);
   const grants=[
     ...Object.values(roles).map(r=>r.capabilities),...AGENT_CAPABILITIES.map(c=>[c]),
     ["systems:write"],["systems:read","systems:write","connections:secrets"],["runs:read","systems:read"],[],[...AGENT_CAPABILITIES]

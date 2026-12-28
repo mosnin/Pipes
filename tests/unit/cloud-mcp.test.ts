@@ -218,6 +218,30 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("checks obligations for every completion order without a write grant or another operation",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Changeover",capabilities:["systems:read"],mcpTools:["check_transition"]});
+  const key=grant.secret;
+  const list=await (await send(key,message("tools/list"),"?profile=studio")).json();
+  expect(list.result.tools.map((t:{name:string})=>t.name)).toEqual(["check_transition"]);
+  const check=(query:object,refused=false)=>rpc(key,"check_transition",{source:"changeover",query},refused);
+  const {source}=await check({show:"targets"});
+  const args={preset:"changeover"};
+  const quote=await check({...args,show:"quote",expected:source});
+  const {digest,selected}=await check({...args,expected:quote.request});
+  expect(selected).toBe(2);
+  const hazard=await check({...args,show:"hazard",expected:digest});
+  expect(hazard).toMatchObject({check:"outside",external_action_authorized:false,combinations:16});
+  expect(await check({...args,show:"case",at:hazard.witness,expected:digest})).toMatchObject({value:-4,total:3});
+  expect(await check({...args,show:"follow",expected:digest,journal:{plan:digest,entries:[]}}))
+    .toMatchObject({external_action_authorized:false,position:{status:"waiting",round:1}});
+  await check({...args,rule:{bound:4},expected:digest},true);
+  await rpc(key,"explain_change",{source:"packing",query:{preset:"packing"}},true);
+  await rpc(key,"save_assembly",{source:"changeover"},true);
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(key,message("tools/list"))).status).toBe(401);
+},30_000);
+
 it("accounts for a system change with one read tool and rejects mixing evidence across requests",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Explain",capabilities:["systems:read"],mcpTools:["explain_change"]});

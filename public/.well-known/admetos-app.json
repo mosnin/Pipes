@@ -541,6 +541,10 @@
         "effect": "write"
       },
       {
+        "name": "check_transition",
+        "effect": "read"
+      },
+      {
         "name": "explain_change",
         "effect": "read"
       },

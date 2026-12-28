@@ -26,7 +26,7 @@ const sections=[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Joint","Coordinate controls"],["Signals","Price information"],["Stability","Check feedback stability"],["Sweep","Search many designs"],["Placement","Place tasks"]
   ]},
   {title:"Behavior",items:[
-    ["Experiment","Compare changes"],["Contributions","Explain change"],["Schedules","Test event orders"],["Resilience","Stress operating limits"],["Calibration","Fit measurements"]
+    ["Experiment","Compare changes"],["Contributions","Explain change"],["Transition","Plan changes"],["Schedules","Test event orders"],["Resilience","Stress operating limits"],["Calibration","Fit measurements"]
   ]},
   {title:"Review",items:[["Decisions","Plan measurements"],["Evidence","Replay studies"]]}
 ] as const;

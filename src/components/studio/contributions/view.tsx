@@ -16,7 +16,7 @@ import "./contributions.css";
 const example=changeSpec.parse(packingChanges);
 
 export function Contributions() {
-  const {a,active,exercise,change}=useStudio();
+  const {a,active,exercise,change,keepTransition}=useStudio();
   const sample=useMemo(()=>sameContent(a.book,packingNetwork()),[a.book]);
   const [data,set]=useState<Draft>(()=>draft(sample?example:{
     changes:{},target:active||a.goals[0]?.variable||a.controls.keys().next().value||"",
@@ -66,6 +66,9 @@ export function Contributions() {
   };
   return <div className="st-scroll cc-board" aria-busy={busy}>
     <Head title="Explain change" detail="Compare installed settings and trace a result through nested systems.">
+      <Action disabled={busy||!quote?.runnable} onClick={()=>{
+        if(quote){keepTransition({book:a.book,spec:quote.spec});change("Transition");}
+      }}>Plan changes</Action>
       <Action onClick={()=>change("Behavior")}>Behavior</Action>
       <input hidden type="file" accept=".json" aria-label="Saved comparison" ref={picker}
         disabled={busy} onChange={e=>{const f=e.target.files?.[0];e.target.value="";if(f)compare(f);}}/>

@@ -4,6 +4,8 @@
 
 [Fleet roles](fleet-access.md) compares role plans, keeps reviewers separate and checks assignments against an approved request. [Plan a team](https://docs.admetos.si/pipes/lab#/settings?view=fleet).
 
+[System changeovers](transitions.md) compare parallel batches and test every partial completion. Rehearse a rollout with an independent review between rounds.
+
 [System contributions](contributions.md) separates the effects of shared constraints and individual settings on a measured outcome.
 
 [Sensor policy](sensor-policy.md) compares the cost of visibility, checks a controller against all possible reports and replays a numbered log offline. [Choose readings](https://docs.admetos.si/pipes/lab#/studio?example=sorter&view=watch).
@@ -203,6 +205,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Workspace connections](https://docs.admetos.si/pipes/workspace-connections) | `/systems?version={version}&view=connections` | Separate installation problems from missing tools, test shared outages and trace held tasks through nested systems. |
 | Execution | [Coordinated dispatch](https://docs.admetos.si/pipes/coordination) | `/systems` | Fixed starts, one slot per turn and a single limit. Each response must cover every future request. Separate identities handle intake and dispatch. A person reviews each sequence. |
 | Execution | [Shared capacity](https://docs.admetos.si/pipes/shared-pools) | `/systems` | One planning slot per turn. Each stream has a fixed integer demand. Search stops without a recommendation if it hits a work limit. Counts assume independent choices. No workers or equipment are booked. |
+| Evidence | [System changeovers](https://docs.admetos.si/pipes/transitions) | `/studio?example=changeover&view=transition` | Each intermediate configuration starts at the same initial state. Receipt review has no external authority. |
 | Evidence | [System contributions](https://docs.admetos.si/pipes/contributions) | `/studio?example=packing&view=contributions` |
 | Design | [Sensor policy](https://docs.admetos.si/pipes/sensor-policy) | `/studio?example=sorter&view=watch` | Check a controller that uses only the selected readings and its own memory. Outside events can preempt a command. |
 | Design | [Compare interfaces](https://docs.admetos.si/pipes/interfaces) | `/studio?example=desks&view=interfaces` | Check a public contract, inspect private moves and replay an observed sequence. Copy only a compatible protocol into a draft. |
@@ -268,7 +271,8 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 71 tools | 63,524 | 15,222 | 14,902 |
+| All 72 tools | 64,315 | 15,414 | 15,087 |
+| Check a transition, check_transition only | 792 | 194 | 187 |
 | Explain a change, explain_change only | 784 | 189 | 181 |
 | One screening tool | 412 | 105 | 103 |
 | Sweep coordination | 6,050 | 1,498 | 1,461 |
@@ -278,18 +282,18 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Worker | 6,959 | 1,733 | 1,682 |
 | Feedback | 11,780 | 2,968 | 2,890 |
 | Designer profile | 18,079 | 4,414 | 4,310 |
-| System designer grant, all profiles | 35,332 | 8,557 | 8,371 |
+| System designer grant, all profiles | 36,123 | 8,749 | 8,556 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
 | States | 8,383 | 2,059 | 1,996 |
-| Studio | 14,225 | 3,490 | 3,387 |
+| Studio | 15,016 | 3,682 | 3,572 |
 | Check sensor choices, interfaces, switching, stability, signals, controls or inventory, simulate_assembly only | 3,353 | 809 | 782 |
 | Inspection and inventory check | 4,742 | 1,138 | 1,101 |
 | Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 4,277 | 1,030 | 998 |
 | Guide profile (3 tools) | 1,384 | 315 | 307 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.5%, feedback saved 80.5%, studio saved 77.1% and worker saved 88.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 96.0% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.6%, feedback saved 80.7%, studio saved 76.1% and worker saved 88.8% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 96.1% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

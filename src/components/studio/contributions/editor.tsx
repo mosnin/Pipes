@@ -25,8 +25,8 @@ export function price(a:Assembly,data:Draft):{quote?:Quote;error?:string} {
   } catch(e) {return {error:message(e)};}
 }
 
-export function Editor({data,set,quote,error,compare,reset}:{
-  data:Draft;set:(d:Draft)=>void;quote?:Quote;error?:string;compare:()=>void;reset?:()=>void;
+export function Editor({data,set,quote,error,compare,reset,transition=false}:{
+  data:Draft;set:(d:Draft)=>void;quote?:Quote;error?:string;compare:()=>void;reset?:()=>void;transition?:boolean;
 }) {
   const {a,study}=useStudio();
   const [next,pick]=useState("");
@@ -115,7 +115,7 @@ export function Editor({data,set,quote,error,compare,reset}:{
     </div>
     <aside className="cc-notes">
       <h3>Calculation</h3>
-      <p>{data.hierarchy==="nested"?"Change each installed system as one block, then divide its effect among its parts.":"Allow settings from different systems to interleave. This can change each share."}</p>
+      <p>{transition?(data.hierarchy==="nested"?"Finish changes in each system before moving to a sibling. Every order within a round must respect that rule.":"Settings in different systems may change at the same time. Every partial completion must pass."):data.hierarchy==="nested"?"Change each installed system as one block, then divide its effect among its parts.":"Allow settings from different systems to interleave. This can change each share."}</p>
       {quote&&<dl>
         <dt>Settings</dt><dd>{quote.changes.length}</dd>
         <dt>Change sequences</dt><dd>{BigInt(quote.orders).toLocaleString("en-US")}</dd>
@@ -125,8 +125,8 @@ export function Editor({data,set,quote,error,compare,reset}:{
       </dl>}
       {error&&<p role="status">{keys.length?error:"Add at least one value that differs from the current setting."}</p>}
       {quote&&!quote.runnable&&<p role="status">Reduce the number of settings or shorten the clock.</p>}
-      <Action primary disabled={!quote?.runnable} onClick={compare}>Compare settings</Action>
-      <p>Each case runs twice with the same seed. The second run halves the time step. A drift above the limit holds the result.</p>
+      <Action primary disabled={!quote?.runnable} onClick={compare}>{transition?"Set round rules":"Compare settings"}</Action>
+      <p>Each case runs twice with the same seed. The second run halves the time step. {transition?"A drift above the limit leaves that case unresolved.":"A drift above the limit holds the result."}</p>
       <p>Only the open system supplies equations. Loading a compatible system copies the differences in its settings.</p>
     </aside>
   </div>;
