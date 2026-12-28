@@ -1,6 +1,6 @@
 ---
 name: check-timing
-version: 1.0.0
+version: 1.0.1
 description: Add time limits to nested systems, find the first response to a trigger, explain a missed deadline or reconstruct a timed experiment.
 triggers:
   - check a deadline
@@ -16,14 +16,14 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Check timing
 
 ## When to use
 
-Use the studio profile. Read with systems:read. Saving versions and recording studies require systems:write. Stay in simulation unless a user explicitly requests a write. Treat recordings as private data.
+Use the studio profile. Read with systems:read. Saving versions and recording studies require systems:design. Stay in simulation unless a user explicitly requests a write. Treat recordings as private data.
 
 ## Steps
 

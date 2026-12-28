@@ -1,3 +1,6 @@
+import { effects } from "@/domain/studio/architecture/effects";
+import { architecturePlan } from "@/domain/studio/architecture/plan";
+import { craneSearch } from "@/domain/studio/examples/crane-search";
 import { describePlacement, sealComponent, setLibrary } from "@/domain/studio/architecture/model";
 import { applyMitigations, setFaults } from "@/domain/studio/failure/editor";
 import { commissioning } from "@/domain/studio/decision/bench";
@@ -173,6 +176,11 @@ async function resolveStudy(a:Assembly, release:string, spec:Record<string,unkno
     return screenRequest(source.study);
   }
   if (!Object.hasOwn(spec,"preset")) return spec;
+  if(spec.preset==="crane"){
+    if(Object.keys(spec).length!==1 || release!==await releaseId(assemble(example("crane")).book))
+      return invalid("Use crane alone on the unmodified overhead crane.");
+    return craneSearch;
+  }
   if(spec.preset==="press") {
     if(Object.keys(spec).length!==1 || release!==await releaseId(assemble(example("shifts")).book))
       return invalid("Use press alone on the unmodified production example.");
@@ -274,7 +282,7 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis, calibration, resilience or schedules. See verify-a-design or test-schedules.", true,
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis with optional axes, calibration, resilience or schedules. See verify-a-design, compare-joint-designs or test-schedules.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()), expected:studyId.optional() },
     async ({ release, spec, expected }, { ctx, repositories }) => {
       const api=studioService(repositories);
@@ -291,8 +299,8 @@ export const STUDIO_TOOLS: McpTool[] = [
         designs:result.study.schedules!.designs,firstRegression:result.study.schedules!.regressions[0]};
       return { ...studyInfo(result), ...(result.study.reducedTiming?.length ? {reducedTiming:result.study.reducedTiming.slice(0,4)} : {}), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","fit","plan","challenges","screen","proof","timing","coverage","schedules","dispatch"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price synthesis, resilience or schedules with view plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","effects","fit","plan","challenges","screen","proof","timing","coverage","schedules","dispatch"]).default("cases"),
       dispatch:z.record(z.string(),z.unknown()).optional(),
       timing:z.record(z.string(),z.unknown()).optional(),
       spec:z.record(z.string(),z.unknown()).optional(),
@@ -311,7 +319,7 @@ export const STUDIO_TOOLS: McpTool[] = [
         const original=await api.version(ctx,release);
         const a=assemble(original.book);
         const spec=parse(studySchema,await resolveStudy(a,original.id,input,key=>api.result(ctx,key)));
-        const plan=spec.schedules?schedulePlan(a,spec).plan:resiliencePlan(a,spec);
+        const plan=spec.schedules?schedulePlan(a,spec).plan:spec.synthesis?architecturePlan(a,spec):resiliencePlan(a,spec);
         const id=await experimentId(ctx.workspaceId,original.id,engineFor(spec),spec);
         return {release:original.id,expected:id,...plan};
       }
@@ -321,8 +329,10 @@ export const STUDIO_TOOLS: McpTool[] = [
         return invalid("Use a schedule study. Include an order index for a candidate or clock.");
       if (view==="replay" && !study) invalid("Choose a study for independent replay.");
       if (!study && view==="fit") invalid("Choose a calibration study.");
-      if (!study && view==="frontier") invalid("Choose an architecture study.");
+      if (!study && (view==="frontier"||view==="effects")) invalid("Choose an architecture study.");
+      if(view==="effects"&&(index!==undefined||phase))return invalid("Use candidate with effects. This view uses only screening conditions.");
       if (!study && (view==="events" || view==="resolution")) invalid("Choose a study and a case index.");
+      if(view==="cases"&&index!==undefined&&(!study||offset))return invalid("Use a study and one case index without an offset.");
       if (!study) return page(await api.history(ctx, release), offset, limit);
       const record = await api.result(ctx, study);
       if (release && (await api.version(ctx, release)).id !== record.release) invalid("Study and version do not match.");
@@ -407,16 +417,21 @@ export const STUDIO_TOOLS: McpTool[] = [
           columns:["signal","time","observed","predicted","observedMinusPredicted","tolerances"],
           ...page(signals.flatMap(s=>s.samples.map(t=>[s.signal,t.time,t.observed,t.prediction,t.error,t.standard])),offset,limit??8)};
       }
-      if(view==="frontier") {
+      if(view==="frontier"||view==="effects") {
         const search=record.study.search;
         if(!search) return invalid("Choose an architecture study.");
         const original=await api.version(ctx,record.release);
         const family=original.book.family;
         if(!family) return invalid("The source has no design library.");
+        if(view==="effects"){
+          const {rows,...summary}=effects(record.study,family,candidate);
+          return {study,...summary,...page(rows,offset,Math.min(4,limit??4))};
+        }
         return {...info,totalDesigns:search.total,affordable:search.affordable,complete:search.complete,
           evaluated:search.evaluated,rejected:search.rejected,...page(search.frontier.map(id=>{
             const change=candidates[id].architecture!;
             return {id,cost:change.cost,risk:change.risk,instances:change.instances,method:change.method,
+              ...(change.indices?{settings:candidates[id].settings}:{}),
               placements:describePlacement(family,change.choices)};
           }),offset,limit??4)};
       }
@@ -437,7 +452,7 @@ export const STUDIO_TOOLS: McpTool[] = [
         ...(fit?{fit:{rmse:fit.rmse,peak:fit.peak,missed:fit.missed,worst:fit.worst,readings:fit.predicted.length}}:{}), ...(events ? {events:{
         attempts:events.steps.length, fired:events.fired, blocked:events.blocked, misses:events.misses, violations:events.violations
       }} : {}) })).filter((v) =>
-        (candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
+        (index===undefined||index===v.index)&&(candidate === undefined || candidate === v.candidate) && (!phase || phase === v.phase)), offset, limit ?? 4) };
     }),
   tool("derive_assembly", "Save an experiment candidate", "Save a confirmed design, exploratory candidate, order, standalone or nested dispatch draft. Never deploys.", true,
     { study: studyId, candidate: z.number().int().nonnegative().optional(),
@@ -448,7 +463,7 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(turns && (order || !result.study.schedules || !!turns.both===(candidate!==undefined)))
         return invalid("Choose a schedule study with a candidate or both designs, without an order.");
       if(order && (!result.study.schedules || candidate!==undefined)) return invalid("Choose a schedule study without a candidate.");
-      if ((result.study.resilience || result.study.schedules) && (await api.replay(ctx,study)).status!=="matched")
+      if ((result.study.resilience || result.study.schedules || result.study.search && result.study.spec.axes.length) && (await api.replay(ctx,study)).status!=="matched")
         return invalid("The recorded search no longer reproduces. Inspect the study before deriving a model.");
       if(turns) {
         const d=dispatch(result.study,turns.both?"both":candidate!,turns);

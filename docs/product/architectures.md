@@ -2,6 +2,8 @@
 
 A design can replace a whole subsystem, including its nested instances, equations and failure model. The containing system sets the requirements and the operating conditions. Fabric1 keeps one immutable comparison source, then materializes a single configuration only when requested. Use [the public exercise](https://docs.admetos.si/pipes/lab#/studio?example=pumping&view=architecture) or [the agent procedure](../../src/skills/search-architectures/SKILL.md).
 
+[Joint design](joint-design.md) compares reusable subsystems and adjustable controls in the same experiment. [Move a suspended load](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture), compare 27 configurations, test the frozen choice on reserved loads and inspect which limits fail when removing each change.
+
 ## Three stations on one grid
 
 An illustrative emergency water network has three stations. A tank starts at 350 cubic meters. Each station serves a different fraction of the district demand index. The fractions are 0.82, 1.00 and 1.24, in east, central and west order. All three tanks must retain 150 cubic meters through 20 hours. Simultaneous pump power must fit 13 kW. The probability that one or more stations lose **all** pumping service on a single emergency call must stay at or below 3.5%.

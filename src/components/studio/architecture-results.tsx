@@ -7,7 +7,10 @@ import type { Family } from "@/domain/studio/format";
 import { materialize, type Candidate, type Study, type Trial } from "@/domain/studio/study";
 import { rankMetric } from "@/domain/studio/architecture/analysis";
 import { chance } from "./fault-graph";
-import { Menu } from "./controls";
+import { Menu,toggleList } from "./controls";
+import { Motion,hasMotion } from "./joint/motion";
+import { Comparison } from "./joint/comparison";
+import { unitOf } from "@/domain/studio/evaluate";
 import { implementationName } from "./architecture-library";
 import { number, reading, useStudio } from "./context";
 
@@ -149,6 +152,13 @@ function Detail({item,family,data,inspect}:{item:Item;family:Family;data:Study;i
           <span>{variant?"+"+variant.cost:"Installed"}</span>
         </div>;
       })}
+      {data.spec.axes.map(({path})=>{
+        const before=a.controls.get(path),after=item.c.settings[path]??before;
+        return <div key={path} className="st-result">
+          <div>{a.variables.get(path)?.part.name}<small>{path}</small></div>
+          <span>{reading(after,unitOf(a,path))}<small>{before===after?"Installed":"From "+number(before)}</small></span>
+        </div>;
+      })}
     </div>
     {item.error && <p role="alert">{item.error}</p>}
     <div className="st-list">
@@ -170,6 +180,8 @@ function Detail({item,family,data,inspect}:{item:Item;family:Family;data:Study;i
 export function DesignResults({data,family}:{data:Study;family:Family}) {
   const {a}=useStudio();
   const summary=data.search!;
+  const modes=hasMotion(a)?["Motion","Effects","Frontier plot"]:["Frontier plot","Effects"];
+  const [mode,display]=useState(modes[0]);
   const [active,choose]=useState(data.selected);
   const [filter,show]=useState(summary.frontier.length?"frontier":"all");
   const [page,go]=useState(0);
@@ -193,7 +205,11 @@ export function DesignResults({data,family}:{data:Study;family:Family}) {
         <div><small>On frontier</small><strong>{summary.frontier.length}</strong></div>
         <div><small>Selected</small><strong>{idName(data.selected)}</strong></div>
       </div>
-      <Chart items={items} active={active} inspect={inspect} objective={objective}/>
+      {toggleList(modes,mode,display,"Design comparison")}
+      {mode==="Motion"?<Motion study={data} id={current.id}/>:mode==="Effects"?
+        <Comparison data={data} id={current.id} family={family} inspect={inspect}/>:
+        <Chart items={items} active={active} inspect={inspect} objective={objective}/>}
+
       <div className="st-block st-list">
         <div className="st-strip arch-filter">
           {["frontier","passing","failed","all"].map((k,i)=><Action key={k} aria-pressed={filter===k} onClick={()=>{show(k);go(0);}}>
@@ -206,7 +222,7 @@ export function DesignResults({data,family}:{data:Study;family:Family}) {
             <div className="arch-row"><span>Design · assignments</span><span>Cost</span><span>{risk?"Failure":"Pairs failed"}</span><span>{objective??"Changes"}</span></div>
             {visible.slice(page,page+10).map(({id,position:p,failed,ok,value})=><SurfaceButton key={id} surface="studioDesignRow"
               aria-label={"Inspect "+idName(id)} aria-pressed={active===id} onClick={()=>inspect(id)}>
-              <span><strong>{idName(id)}</strong> · {ok?"Passed":"Failed"}<small>{p.choices.map((j,i)=>family.slots[i].options[j-1]??"installed").join(" · ")}</small></span>
+              <span><strong>{idName(id)}</strong> · {ok?"Passed":"Failed"}<small>{[...p.choices.map((j,i)=>family.slots[i].options[j-1]??"installed"),...data.spec.axes.map(({path})=>path+" "+number(items[id].c.settings[path]??a.controls.get(path)))].join(" · ")}</small></span>
               <span>{p.cost}</span><span>{p.risk!==undefined?chance(p.risk):risk?"–":failed}</span>
               <span>{objective?number(value):p.changes}</span>
             </SurfaceButton>)}

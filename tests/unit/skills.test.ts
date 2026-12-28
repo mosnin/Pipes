@@ -1,6 +1,7 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { MCP_TOOLS } from "@/lib/mcp/tools";
-import { AGENT_CAPABILITIES } from "@/lib/protocol/capabilities";
+import { AGENT_CAPABILITIES,hasCapability } from "@/lib/protocol/capabilities";
 import { getSkill, listSkills, parseSkill, renderSkill } from "@/lib/skills/catalog";
 
 describe("skills catalog", () => {
@@ -18,6 +19,24 @@ describe("skills catalog", () => {
     for (const s of skills) {
       for (const t of s.tools) expect(tools.has(t), `${s.name} names unknown tool ${t}`).toBe(true);
       for (const c of s.capabilities) expect(capabilities.has(c), `${s.name} names unknown capability ${c}`).toBe(true);
+    }
+  });
+
+  it("links every skill with its capability list in the operator catalog",()=>{
+    const rows=readFileSync("docs/skills.md","utf8").split("\n").filter(s=>s.startsWith("| ["));
+    expect(rows.length).toBe(skills.length);
+    for(const s of skills){
+      const link="| ["+s.name+"](../src/skills/"+s.name+"/SKILL.md) | ";
+      const row=rows.find(line=>line.startsWith(link));
+      expect(row?.split(" | ").at(-1),s.name).toBe(s.capabilities.map(x=>"`"+x+"`").join(", ")+" |");
+    }
+  });
+
+  it("covers every declared tool without asking a designer for full workspace writes", () => {
+    for(const s of skills){
+      const needs=s.tools.map(name=>MCP_TOOLS.find(t=>t.name===name)!.capability);
+      for(const grant of needs)expect(hasCapability(s.capabilities,grant),s.name+" needs "+grant).toBe(true);
+      if(!needs.includes("systems:write"))expect(s.capabilities,s.name).not.toContain("systems:write");
     }
   });
 

@@ -2,6 +2,8 @@
 
 [Set up Admetos MCP](https://docs.admetos.si/pipes/mcp) · [Run a first project](https://docs.admetos.si/pipes/first-project) · [Check the installation](https://docs.admetos.si/pipes/availability)
 
+To compare components and shared numeric settings together, use [compare-joint-designs](https://docs.admetos.si/pipes/joint-design). Ask `inspect_experiment` for `view:"plan"`, pass the expected study ID on the authorized run, then page `view:"effects"` for measured single removals. Keep the reserved cases separate. Use the returned failure index for one case instead of loading all trials.
+
 To trace how much of a supply could reach a group of exits, use [bound-material-origin](https://docs.admetos.si/pipes/material-origins). The read-only simulate_assembly call accepts balance.origin. Use the ledger and calculation IDs when paging. Keep the original run for an exact replay.
 
 To compare shared and distributed storage, use [compose-shared-storage](https://docs.admetos.si/pipes/shared-stocks). Request the studio profile and systems:read. Add systems:write for an authorized save. A trial checks opening totals and computes model outcomes without deploying equipment.

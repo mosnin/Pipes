@@ -1,6 +1,6 @@
 ---
 name: analyze-reliability
-version: 1.0.0
+version: 1.0.1
 description: Model shared failure causes across nested systems, find minimal failure sets and compare mitigations under a budget.
 triggers:
   - check reliability
@@ -13,7 +13,7 @@ tools:
   - simulate_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Analyze reliability

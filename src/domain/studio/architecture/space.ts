@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Levels } from "./joint";
 import { fail, type Family } from "../format";
 
 export const synthesisSchema=z.strictObject({
@@ -13,7 +14,7 @@ export type Proposal={
   method:"base"|"exact"|"single"|"common"|"sample"|"mutation"|"crossover";
   parents:number[];
 };
-export type Architecture=Proposal & {risk?:number; shared?:number; instances?:number; checks?:number};
+export type Architecture=Proposal & {indices?:number[];risk?:number; shared?:number; instances?:number; checks?:number};
 
 const compare=(x:number[],y:number[])=>{
   for(let i=0;i<x.length;i++) if(x[i]!==y[i]) return x[i]-y[i];
@@ -23,11 +24,14 @@ const compare=(x:number[],y:number[])=>{
 // Count and unrank without materializing the Cartesian product. Branch zero
 // always retains the installed system. Prices are additive per placement,
 // distinct from the shared-cause semantics of the reliability analysis.
-export function placementSpace(family:Family,budget?:number) {
+export function placementSpace(family:Family,budget?:number,axes:Levels[]=[]) {
   const {slots,variants}=family;
   if(!slots.length) fail("Assign alternatives to at least one subsystem.");
   const fee=new Map(variants.map(v=>[v.id,v.cost]));
   const prices=slots.map(s=>[0,...s.options.map(id=>fee.get(id)??fail("Missing implementation "+id+"."))]);
+  // Tune independent host parameters as extra dimensions, without
+  // creating variants or allocating the Cartesian product.
+  for(const axis of axes)prices.push(axis.values.map(()=>0));
   const maximum=[...prices.map(()=>0),0];
   let total=1n;
   for(let i=prices.length-1;i>=0;i--) {
@@ -80,8 +84,8 @@ export function placementSpace(family:Family,budget?:number) {
 /** A seeded exploration of an archive of best designs by intervention
  * count and cost band. Only design scores are passed to observe(). A rank
  * fallback guarantees that retries never consume the evaluation budget. */
-export function discovery(family:Family,spec:Synthesis) {
-  const space=placementSpace(family,spec.budget);
+export function discovery(family:Family,spec:Synthesis,axes:Levels[]=[]) {
+  const space=placementSpace(family,spec.budget,axes);
   const {prices,total,affordable,cap,describe,decode}=space;
   const exhaustive=affordable<=BigInt(spec.trials);
   const count=exhaustive ? Number(affordable) : spec.trials;
@@ -121,7 +125,7 @@ export function discovery(family:Family,spec:Synthesis) {
       left-=m.cost;
       return k+1;
     });
-    if(v.some(Boolean)) starters.push({v,kind:"common"});
+    if(v.some(Boolean)) starters.push({v:[...v,...axes.map(()=>0)],kind:"common"});
   }
   for(const {v} of singles.slice(1)) starters.push({v,kind:"single"});
   function offer(v:number[],method:Proposal["method"],parents:number[]=[]):Proposal|undefined {

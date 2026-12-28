@@ -72,6 +72,7 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(findAreas("pipes_check_states").map(a=>a.id)).toContain("progress");
   expect(areaFor("run-feedback")?.id).toBe("feedback");
   expect(areaFor("pipes_get_benchmark")?.id).toBe("answers");
+  expect(areaFor("compare-joint-designs")?.sample).toBe("/studio?example=crane&view=architecture");
   expect(findAreas("work_project")[0].id).toBe("fleet");
   expect(findAreas("test-system-answers")[0].id).toBe("answers");
   expect(areaFor("constructor")).toBeUndefined();

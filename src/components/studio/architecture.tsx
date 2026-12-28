@@ -3,6 +3,9 @@
 import { useMemo, useState } from "react";
 import { Action, Progress, InputGroup } from "@/components/cloud/ui";
 import { Textarea } from "@/components/ui/input";
+import { AxisEditor,parseAxes } from "./joint/axes";
+import { jointAxes } from "@/domain/studio/architecture/joint";
+import { craneSearch } from "@/domain/studio/examples/crane-search";
 import { placementSpace, type Synthesis } from "@/domain/studio/architecture/space";
 import { within, type Family } from "@/domain/studio/format";
 import { studySchema, type Progress as Turn, type StudyInput } from "@/domain/studio/study";
@@ -12,7 +15,9 @@ import { Field, Head, Menu } from "./controls";
 import { AlternativeLibrary, LibraryTable, implementationName } from "./architecture-library";
 import { DesignResults } from "./architecture-results";
 import { chance } from "./fault-graph";
+import { Motion,hasMotion } from "./joint/motion";
 import "./architecture.css";
+import "./joint/joint.css";
 
 type Props={start:(spec:StudyInput)=>Promise<boolean>;progress?:Turn;stop:()=>void};
 export function Architecture({progress,stop,start}:Props) {
@@ -47,7 +52,7 @@ export function Architecture({progress,stop,start}:Props) {
   return <div className="arch">
     <Head title={"Architecture · "+a.root.name} detail={compare ?
       (result.spec.validation.length?"Only the selected design and baseline run on reserved conditions.":"Screening only. No reserved cases were supplied.") :
-      "Choose implementations for each position. Every design is tested at two time steps."}>
+      "Compare replacements and settings together. Every design runs at two time steps."}>
       {progress?<><Progress value={progress.index} total={progress.total} label={progress.phase}/><Action onClick={stop}>Stop</Action></>:
         compare?<><Action onClick={()=>adjust(true)}>Configure search</Action>
           <Action onClick={()=>change("Experiment")}>Decision log</Action><Action onClick={()=>change("Evidence")}>Evidence</Action></>:
@@ -63,7 +68,8 @@ export function Architecture({progress,stop,start}:Props) {
 function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<void>;family:Family;disabled:boolean}) {
   const {a,study,exercise,notify}=useStudio();
   const demo=a.book.root==="district" && a.controls.has("peak") && a.goals[3]?.variable==="minimum";
-  const seed:StudyInput=study?.search ? study.spec : demo ? {
+  const crane=a.book.root==="crane"&&a.goals[0]?.variable==="error"&&a.controls.has("gain")&&a.controls.has("payload")&&a.controls.has("length");
+  const seed:StudyInput=study?.search ? study.spec : crane?craneSearch:demo ? {
     synthesis:{priority:"cost",budget:15,trials:60,seed:33731},objective:{reading:3,direction:"max"},
     design:[{peak:61}],validation:[{peak:63}]
   } : {synthesis:{trials:20},exercise:exercise||undefined};
@@ -77,20 +83,25 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
   const [protocol,activate]=useState(seed.exercise??"");
   const [training,train]=useState(()=>rows(seed.design??[{}]));
   const [reserve,hold]=useState(()=>rows(seed.validation));
+  const [tuning,tune]=useState(()=>(seed.axes??[]).map(axis=>({path:axis.path,text:axis.values.join(", ")})));
   const [raw,edit]=useState<string>();
   const [position,pick]=useState(family.slots[0].path);
   const current=family.slots.find(v=>v.path===position)??family.slots[0];
-  const axes=[...a.controls.keys()].filter(key=>family.slots.some(s=>within(key,s.path))).map(path=>({path}));
+  const axes=[...a.controls.keys()].filter(key=>family.slots.some(s=>within(key,s.path))||tuning.some(t=>t.path===key)).map(path=>({path}));
   const space=useMemo(()=>{
     if(budget!=="" && (!/^\d+$/.test(budget)||Number(budget)>32e9)) return {issue:"Choose a whole-number budget."};
-    try{return {value:placementSpace(family,budget===""?undefined:Number(budget))};}
+    try{
+      const dimensions=jointAxes(a,parseAxes(tuning),[]);
+      return {value:placementSpace(family,budget===""?undefined:Number(budget),dimensions)};
+    }
     catch(e){return {issue:message(e)};}
-  },[family,budget]);
+  },[family,budget,tuning,a]);
   const trials=space.value?Math.min(Number(count),Number(space.value.affordable)):0;
   const runs=trials*Math.max(1,training.length)*2+Math.min(2,trials)*reserve.length*2;
   function request():StudyInput {
     if(!count || !random || !tolerance) throw Error("Provide the trial limit, random seed and numerical tolerance.");
     return {
+      ...(tuning.length?{axes:parseAxes(tuning)}:{}),
       synthesis:{priority,budget:budget===""?undefined:Number(budget),trials:Number(count),seed:Number(random)},
       paired:true,finer:true,maxDrift:Number(tolerance)/100,exercise:protocol||undefined,
       maxEventShift:protocol?seed.maxEventShift:undefined,
@@ -107,6 +118,7 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
         <div><small>Affordable</small><strong>{String(space.value?.affordable??"–")}</strong></div>
         <div><small>Runs at most</small><strong>{Number.isInteger(runs)?runs:"–"}</strong></div>
       </div>
+      {hasMotion(a)&&<Motion/>}
       <div className="st-block st-list">
         <div className="st-strip"><h3>Implementation choices</h3><small>Select a position</small></div>
         <LibraryTable family={family} active={current.path} select={pick}/>
@@ -176,6 +188,7 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
           <Field label="Search seed" type="number" step={1} min={0} max={4294967295} value={random} onChange={e=>rng(e.target.value)}/>
           <Field label="Maximum drift (%)" type="number" min={0} max={200} value={tolerance} onChange={e=>drift(e.target.value)}/>
         </details>
+        <AxisEditor a={a} operating={[...training,...reserve]} tuning={tuning} set={tune}/>
         <Conditions kind="Design" cases={training} set={train} axes={axes}/>
         <Conditions kind="Reserved" cases={reserve} set={hold} axes={axes}/>
         {!reserve.length && <small>Add a reserved condition to test the selection after ranking.</small>}

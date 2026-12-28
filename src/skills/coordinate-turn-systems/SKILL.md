@@ -1,6 +1,6 @@
 ---
 name: coordinate-turn-systems
-version: 1.0.0
+version: 1.0.1
 description: Coordinate nested systems under one limit. Compare when to observe requests, explain blocked responses, draft a policy and follow accepted turns.
 triggers:
   - coordinate turn systems
@@ -14,7 +14,7 @@ tools:
   - get_project
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
   - runs:write
 ---

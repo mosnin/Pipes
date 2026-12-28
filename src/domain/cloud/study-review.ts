@@ -184,6 +184,9 @@ export async function prepareReview(record: StudyRecord, replay: Recheck, histor
       " units. The study attempted "+search.evaluated+" including "+search.invalid+" invalid. Inspect the screening frontier of "+
       search.frontier+" distinct outcomes. Test the case for the selected "+search.changes+" changes at cost "+search.cost+".",
       "Identify a credible challenger or excluded class. Check interface compatibility, counted costs and sampling limits. Separate screening from confirmation.");
+    if(spec.axes.length) check("coupling","Test each proposed change","Systems engineering",
+      "Use inspect_experiment with view effects on the selected design. Inspect each recorded single removal. Keep the same operating conditions and both time steps. Identify untested combinations.",
+      "List the designs that fail after one removal, the measurements responsible and any missing comparisons. Explain interactions using screening data only.");
     if(search.risk!==undefined) check("mission","Challenge shared failures","Reliability",
       "The selected model gives a loss probability of "+search.risk+" per mission with "+search.shared+" common causes. "+
       "Check whether failures were omitted, counted more than once, or assumed independent without evidence.",

@@ -1,6 +1,6 @@
 ---
 name: replay-a-schedule
-version: 1.0.0
+version: 1.0.1
 description: Compare read-only task priorities against completed projects and retest a qualifying draft.
 triggers:
   - optimize a work queue
@@ -13,14 +13,14 @@ tools:
 capabilities:
   - systems:read
   - runs:read
-  - systems:write
+  - systems:design
 ---
 
 # Replay a schedule
 
 ## When to use
 
-A published system has competing read-only tasks and workers claim any ready role. Obtain explicit systems:read and runs:read grants. Only the draft step needs systems:write.
+A published system has competing read-only tasks and workers claim any ready role. Obtain explicit systems:read and runs:read grants. Only the draft step needs systems:design.
 
 ## Steps
 

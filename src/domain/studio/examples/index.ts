@@ -12,6 +12,7 @@ import { microgrid } from "./grid";
 import { motorExchange } from "./motors";
 import { twinTanks } from "./tanks";
 import { replenishment } from "./supply";
+import { crane } from "./crane";
 import { pumping } from "./pumping";
 import { inferenceService } from "./inference";
 import { regenerativeDrive } from "./regen";
@@ -41,7 +42,8 @@ export const EXAMPLES = [
   { id: "bursts", label:"Peak evaluation demand", domain:"Coordination", build:burstFleet },
   { id: "tanks", label: "Twin balancing tanks", domain: "Instrumentation", build: twinTanks },
   { id: "motors", label: "Motor exchange", domain: "Maintenance", build: motorExchange },
-  { id: "grid", label: "Island microgrid", domain: "Shared stocks", build: microgrid }
+  { id: "grid", label: "Island microgrid", domain: "Shared stocks", build: microgrid },
+  { id: "crane", label: "Overhead crane", domain: "Co-design", build: crane }
 ];
 export function example(id?: string | null): Book {
   return (EXAMPLES.find((x) => x.id === id) ?? EXAMPLES[0]).build();

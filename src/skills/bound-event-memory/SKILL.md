@@ -1,6 +1,6 @@
 ---
 name: bound-event-memory
-version: 1.0.0
+version: 1.0.1
 description: Find the memory needed for a finite burst and recheck counters against required commands, service bounds and capacity.
 triggers:
   - same state repeats before service
@@ -13,7 +13,7 @@ tools:
   - save_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Bound event memory

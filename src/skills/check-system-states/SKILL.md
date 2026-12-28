@@ -1,6 +1,6 @@
 ---
 name: check-system-states
-version: 1.1.0
+version: 1.1.1
 description: Coordinate concurrent machines, replay failures, check progress and evaluate an interlock before saving a system.
 triggers:
   - find an unsafe sequence
@@ -13,7 +13,7 @@ tools:
   - simulate_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Check system states

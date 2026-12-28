@@ -74,6 +74,21 @@ Use **Checks → Architecture → Search designs → Evidence → Study** to exp
 - The parser recounts affordable combinations, reconstitutes each rank, checks proposal parents and scope membership, and recomputes the screening choice, frontier and reserved comparison. It cannot reconstruct the original graph or its physics from these numeric summaries. Use the signed-in Fabric1 replay to re-evaluate the actual source.
 - A partial study shows the best observed designs. It makes no claim about untested combinations. An installation cost is in the model's units and does not represent MLflow, compute or vendor spend.
 
+## Compare equipment and controls together
+
+Use **Checks → Architecture** on the [crane](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture). Choose **Search designs → Evidence → Study**. In this connector directory try the included numeric file first.
+
+```sh
+.venv/bin/python import_evidence.py examples/crane.json --check
+.venv/bin/python import_evidence.py examples/crane.json --directory ./review --traces
+```
+
+An architecture study with shared numeric settings uses `fabric1.evidence.v9`. The axes list holds control ordinals and deduplicated levels, installed value first. Each choice vector lists component indices then level indices in request order. Only the components affect installation cost. All changed decisions count when breaking ties. The parser checks the rank, budget, prices, level identity and separation of operating cases and controls before opening MLflow.
+
+The root run records the selection. A child run for each design includes `settings_changed` and `replacements` separately. Inspect `combinations_observed`, `combinations_usable` and `combinations_expected`. Each `changeN.required` is defined only for a passing screening result with a reliable single reversal. N starts at zero and indexes the combined choice vector. Average contributions (`changeN.mean`) and `interaction` use all matched subsets, both clocks and the worst screening reading. No reserved outcome affects these metrics. Unobserved averages are absent. Missing data must never be interpreted as zero.
+
+The crane has 27 designs, 116 runs and eight matched subsets for the selected design. The selected joint delta is about −0.335423 m·s and interaction is about −0.434301 m·s. The angle and rate controller has a positive average error contribution, yet its removal fails two case pairs. These are model predictions under the stated assumptions.
+
 ## Check calibrated parameters
 
 **Checks → Calibration → Fit parameters → Evidence → Study** exports `fabric1.evidence.v5`. The download includes readings, timestamps, predictions and tolerances. Protect the file. Run the example with `examples/cooling.json` from the connector archive.
@@ -106,7 +121,7 @@ Use `examples/transfers.json` for the selected design that kept its transfer cov
 .venv/bin/python connectors/mlflow/import_evidence.py examples/suppressed.json --traces
 ```
 
-- Version seven adds a timing section around the underlying v1 through v6 or v8 study. The rule table lists owning scope, row count and implication count. The private name index stays with the operator.
+- Version seven adds a timing section around the underlying v1 through v6, v8 or v9 study. The rule table lists owning scope, row count and implication count. The private name index stays with the operator.
 - In each case, read `timing0.passed`, `timing0.misses`, `timing0.activations` and `timing0.critical_tick`. A missed trigger can coexist with a passing disjunction. The verdict covers the full expression. Inactive requirements, open intervals and failed expressions do not qualify as passes.
 - The top-level `timing_reduced_conditions` counts fewer activations per rule and implication on the same phase, condition and clock. The second study has six such comparisons across two deadlines. Inspect the `timing.t0` evaluator span under the owning system. Traces represent the reported calculations, never connected devices.
 - The importer checks scope references, time indices, trigger totals, signed boundaries, rankings, pass counts and the coverage gate. A null margin means that side is unbounded. The string `"-0"` distinguishes strict failure at equality. Numerical summaries alone cannot verify signal provenance or reproduce individual samples. Use the exact saved release and its case in Fabric1 to reconstruct them.
@@ -124,6 +139,8 @@ Choose **Checks → Schedules → Run schedules → Record or export** and expor
 - For the fleet in `orders.json`, compare `orders_passed` at both models with `longest_gap`. The first turn is East. The reference passes 6 of 32 orders and the candidate passes 32. The worst service gap increases from 24 to 45 events. The parent records 26 gains. Weigh the extra wait against the gains.
 - For the press in `press.json`, the two controllers satisfy the commands in all 16 orders. Only eight meet the 650 J limit and the associated timing check. Compare order 0 with order 5 and inspect the timing spans.
 - Conditional sensor inputs, delayed causes, target identities and proof of state exploration stay on the original system. The numeric importer checks consistency, including the recorded order of attempts. For provenance or exact replay of the controller, review the signed installation and its saved source. Neither example is a hardware test.
+
+- Version nine adds numeric settings to component choices. The rule and clock checks remain active.
 
 ## Data and trust
 

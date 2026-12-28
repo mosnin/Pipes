@@ -1,6 +1,6 @@
 ---
 name: challenge-designs
-version: 1.0.0
+version: 1.0.1
 description: Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.
 triggers:
   - challenge a candidate design
@@ -15,7 +15,7 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Challenge designs

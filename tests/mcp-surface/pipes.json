@@ -256,6 +256,11 @@
     },
     {
       "arguments": [],
+      "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
+      "name": "compare-joint-designs"
+    },
+    {
+      "arguments": [],
       "description": "Test whole-number review limits, identify lost answers and unrun rounds, and compare a draft against its parent with fresh inputs.",
       "name": "compare-review-cutoffs"
     },
@@ -2102,7 +2107,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent results. Price resilience or schedules with view plan, release and spec. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
+      "description": "Omit study for recent results. Price synthesis, resilience or schedules with view plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2179,6 +2184,7 @@
               "challenges",
               "coverage",
               "dispatch",
+              "effects",
               "events",
               "fit",
               "frontier",
@@ -2916,7 +2922,7 @@
       "name": "replay_workflow_version"
     },
     {
-      "description": "Record a design study. Use axes, synthesis, calibration, resilience or schedules. See verify-a-design or test-schedules.",
+      "description": "Record a design study. Use axes, synthesis with optional axes, calibration, resilience or schedules. See verify-a-design, compare-joint-designs or test-schedules.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {

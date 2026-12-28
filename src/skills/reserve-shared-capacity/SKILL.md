@@ -1,6 +1,6 @@
 ---
 name: reserve-shared-capacity
-version: 1.0.0
+version: 1.0.1
 description: Set a per-slot limit for nested turn systems. Compare start windows and admissible orders, draft a fitting revision and follow accepted reports.
 triggers:
   - reserve shared capacity
@@ -14,7 +14,7 @@ tools:
   - get_project
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
   - runs:write
 ---

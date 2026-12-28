@@ -186,8 +186,16 @@ export const platform: Capability[] = [
     description: "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
     boundary: "Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment.",
     routes: [["Search designs", "/studio?view=architecture"], ["Pump alternatives", "/studio?example=pumping&view=architecture"]],
-    sample: "/studio?example=pumping&view=architecture", next: ["studio", "reliability", "experiments", "study-history"],
+    sample: "/studio?example=pumping&view=architecture", next: ["codesign", "studio", "reliability", "experiments", "study-history"],
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
+  },
+  {
+    group: "Evidence", id: "codesign", title: "Joint design", guide: "joint-design",
+    description: "Compare subsystem replacements and settings in one search. Replay motion, remove changes individually and measure interactions on the screening cases.",
+    boundary: "Only the frozen choice and baseline see reserved conditions. Average effects require every matched combination. A successful simulation cannot certify a physical installation.",
+    routes: [["Overhead crane", "/studio?example=crane&view=architecture"]],
+    sample: "/studio?example=crane&view=architecture", next: ["architecture", "experiments", "study-history", "study-review", "calibration"],
+    tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["compare-joint-designs"]
   },
   {
     group: "Evidence", id: "transients", title: "Shock response", guide: "transients",

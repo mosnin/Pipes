@@ -1,6 +1,6 @@
 ---
 name: record-policy-turn
-version: 1.0.0
+version: 1.0.1
 description: Run one tested schedule as a team. Claim an intake or dispatcher turn, return one evidence reference and check the reviewed order.
 triggers:
   - run a dispatch policy
@@ -16,7 +16,7 @@ tools:
   - get_project
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
   - runs:write
 ---

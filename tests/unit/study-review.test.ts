@@ -3,6 +3,7 @@ import { expect, it, vi } from "vitest";
 import { catalog } from "@/domain/cloud/catalog";
 import { workGraph } from "@/domain/cloud/topology";
 import { overview } from "@/domain/cloud/overview";
+import { craneSearch } from "@/domain/studio/examples/crane-search";
 import { prepareReview } from "@/domain/cloud/study-review";
 import { example, balance } from "@/domain/studio/examples";
 import { coolingBench } from "@/domain/studio/calibration/bench";
@@ -104,6 +105,21 @@ it("rejects a different study, incomplete replay, cross-workspace reads and inje
   expect(copy.reviewing).toBeUndefined();
   expect(copy.id).not.toEqual(bound.id);
 });
+
+
+it("routes the joint design to a separate read-only removal check before approval",async()=>{
+  const {studio,library,ctx,writer}=await setup();
+  const {id}=await studio.save(ctx,example("crane"));
+  const record=await studio.run(ctx,id,craneSearch);
+  const review=await library.commission(writer,record.id);
+  expect(review.reviewing).toMatchObject({action:"review",confirmed:true,search:{evaluated:27,cost:6,frontier:2,changes:3}});
+  const check=review.plan.tasks.find(t=>t.id==="coupling");
+  expect(check).toMatchObject({effect:"read"});
+  expect(JSON.stringify(check)).toContain("inspect_experiment");
+  expect(review.plan.tasks.at(-2)?.needs).toContain("coupling");
+  expect(review.plan.tasks.at(-1)?.kind).toBe("approval");
+  expect(JSON.stringify(review.plan)).not.toMatch(/Overhead crane|plant\.drive/);
+},60000);
 
 it("assigns independent coverage and failure work without mistaking a confirmed sample for a full search",async()=>{
   const {studio,library,ctx,writer}=await setup();

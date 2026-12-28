@@ -1,6 +1,6 @@
 ---
 name: design-turn-policy
-version: 1.0.0
+version: 1.0.1
 description: Identify the smallest set of decisions a dispatcher needs and recheck a policy inside one tested parent.
 triggers:
   - find the minimum turns to control
@@ -13,7 +13,7 @@ tools:
   - simulate_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Design a turn policy

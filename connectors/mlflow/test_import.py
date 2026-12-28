@@ -6,7 +6,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase, main
 
-from import_evidence import load, channel_metrics, measurement_fit, timing_metrics, lost_conditions
+from import_evidence import load, channel_metrics, measurement_fit, timing_metrics, lost_conditions, intervention_metrics
 
 
 def example():
@@ -276,6 +276,55 @@ class Contract(TestCase):
         for model in p["models"]:
             model.update(parameters=[], scopes=[[-1, 2, 0, 0, 0], [0, 1, 0, 0, 1]])
         return p
+
+    def test_joint_choices_require_reproducible_levels_ranks_and_disjoint_conditions(self):
+        packet = json.loads(Path(__file__).with_name("examples").joinpath("crane.json").read_text())
+        data = self.ingest(packet)
+        self.assertTrue(data.confirmed)
+        self.assertEqual(data.selected, 17)
+        self.assertEqual(data.architecture.frontier, [17, 26])
+        for change in [
+                lambda p: p.update(format="fabric1.evidence.v4"),
+                lambda p: p["architecture"].pop("axes"),
+                lambda p: p["architecture"]["axes"][0][1].reverse(),
+                lambda p: p["architecture"]["axes"][0][1].append(85),
+                lambda p: p["architecture"]["axes"].extend(p["architecture"]["axes"]),
+                lambda p: p["architecture"]["designs"][17].update(choices=[1, 2, 1]),
+                lambda p: p["architecture"]["designs"][17].update(choices=[1, 2]),
+                lambda p: p["architecture"]["designs"][17].update(cost=5),
+                lambda p: p["models"][17].update(parameters=[[3, 85]]),
+                lambda p: p["models"][17].update(parameters=[]),
+                lambda p: p["paired"].update(baseline=[[3, 130]]),
+                lambda p: p["conditions"][0].append([3, 85]),
+                lambda p: p["architecture"].update(total="9", affordable="9"),
+                lambda p: p.update(selected=26)]:
+            candidate = copy.deepcopy(packet)
+            change(candidate)
+            with self.assertRaises(ValueError):
+                self.ingest(candidate)
+
+    def test_interventions_exclude_reserved_outcomes_and_omit_unreliable_explanations(self):
+        packet = json.loads(Path(__file__).with_name("examples").joinpath("crane.json").read_text())
+        data = self.ingest(packet)
+        effects = intervention_metrics(data, 17)
+        self.assertEqual(effects["combinations_usable"], 8)
+        self.assertEqual(effects["combinations_expected"], 8)
+        self.assertEqual(effects["attribution_complete"], 1)
+        self.assertAlmostEqual(effects["joint_delta"], -.335423, places=5)
+        self.assertAlmostEqual(effects["interaction"], -.4343, places=4)
+        self.assertAlmostEqual(effects["change1.mean"], .175052, places=5)
+        self.assertAlmostEqual(sum(effects[f"change{i}.mean"] for i in range(3)), effects["joint_delta"])
+        self.assertTrue(all(effects[f"change{i}.required"] == 1 for i in range(3)))
+        for c in data.cases:
+            if c.condition >= 2:
+                c.values[0] = 100.
+        self.assertEqual(intervention_metrics(data, 17), effects)
+        next(c for c in data.cases if c.model == 15 and c.phase == "finer").values[0] += 20.
+        partial = intervention_metrics(data, 17)
+        self.assertEqual(partial["combinations_usable"], 7)
+        self.assertNotIn("change2.required", partial)
+        self.assertNotIn("change1.mean", partial)
+        self.assertNotIn("interaction", partial)
 
     def test_architecture_recomputes_space_rank_and_frontier(self):
         source = self.configured()

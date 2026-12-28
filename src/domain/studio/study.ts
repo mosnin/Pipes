@@ -9,6 +9,7 @@ import { evaluate, type Result, type Settings } from "./evaluate";
 import { address, BOUNDS, fail, identifier, type Book } from "./format";
 import { explore } from "./states";
 import { scenario } from "./scenario";
+import { jointAxes, splitProposal, tune } from "./architecture/joint";
 import { discovery, synthesisSchema, type Architecture } from "./architecture/space";
 import { compareRank, designRank, frontier, riskReading } from "./architecture/analysis";
 import { configured, observeArchitecture, prepareSearch } from "./architecture/model";
@@ -72,7 +73,7 @@ export const requested = (study:Study) => study.request ?? study.spec;
 
 export function materialize(a: Assembly, candidate: Candidate): Book {
   if(candidate.schedule) return freezeDesign(a,candidate.schedule).model.book;
-  if(candidate.architecture) return configured(a,candidate.architecture).book;
+  if(candidate.architecture) return tune(configured(a,candidate.architecture),candidate.settings);
   const { response, settings } = candidate;
   if (response) {
     const link = a.wires.find((w) => w.id === response.link) ?? fail("Choose a valid link.");
@@ -90,6 +91,7 @@ function candidates(a: Assembly, spec: StudySpec) {
     if (!a.controls.has(path)) fail(path + " must be an adjustable parameter.");
     const all = [...new Set(values)];
     axes.set(path, all);
+    if(spec.synthesis)continue;
     if (rows.length * all.length > BOUNDS.cases) fail("Reduce the grid to fit " + BOUNDS.cases + " runs.");
     rows = rows.flatMap((row) => all.map((v) => ({ ...row, [path]: v })));
   }
@@ -195,12 +197,13 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   if (exercise && !exercise.commands.length) fail("Add at least one event before running a scenario study.");
   const policy=spec.synthesis;
   if(policy) {
-    if(spec.axes.length || spec.response) fail("Give the design search its own study. Tune parameters or signal filters separately.");
+    if(spec.response) fail("Tune signal filters separately from implementation choices.");
     if(!spec.finer || spec.paired===false) fail("Architecture comparisons require a paired replay.");
     if(policy.priority==="risk" && !a.root.definition.faults) fail("Define a failure outcome before minimizing failure probability.");
     if(policy.priority==="performance" && !spec.objective) fail("Choose a measurement to optimize for performance.");
     if(a.root.definition.faults && a.goals.length>=BOUNDS.measures) fail("Reserve one measurement for the failure probability.");
   }
+  const tuning=policy?jointAxes(a,spec.axes,[...spec.design,...spec.validation]):[];
   const choices = candidates(a, spec);
   const resilience=spec.resilience;
   const review:ChallengeReport|undefined=resilience ? {
@@ -210,7 +213,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
     spec.objective={reading:a.goals.length+Number(resilience.priority==="tail"),direction:"min"};
   checkObservations(a,spec,choices.length);
   const setup=policy ? prepareSearch(a,[...spec.design,...spec.validation]) : undefined;
-  const search=policy && setup ? discovery(setup.family,policy) : undefined;
+  const search=policy && setup ? discovery(setup.family,policy,tuning) : undefined;
   if(search && search.count<2) fail("No replacement fits this budget.");
   const size=search?.count??choices.length;
   const count = size * spec.design.length + Math.min(size, 2) * spec.validation.length;
@@ -284,10 +287,12 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   const ranking:number[][]=[];
   for(let i=0;i<size;i++) {
     if(search && setup) {
-      const proposal=search.propose();
-      const choice:Candidate={id:i,settings:{},architecture:proposal};
+      const {architecture:proposal,settings}=splitProposal(search.propose(),tuning,setup.family.slots.length);
+      const choice:Candidate={id:i,settings:i?settings:{},architecture:proposal};
       try {
-        const model=setup.compile(proposal.choices);
+        const installed=setup.compile(proposal.choices);
+        const tuned=tune(installed,choice.settings);
+        const model=tuned===installed.book?installed:assemble(tuned);
         if(model.work>work) fail("The replacement exceeds its estimated work.");
         choice.architecture=observeArchitecture(model,proposal);
         prepared={id:i,model};

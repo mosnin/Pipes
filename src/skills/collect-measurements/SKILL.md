@@ -1,6 +1,6 @@
 ---
 name: collect-measurements
-version: 1.0.0
+version: 1.0.1
 description: Turn a measurement policy into a team project. Retrieve independent trial evidence, report once and return the reviewed finding.
 triggers:
   - draft a measurement system
@@ -16,7 +16,7 @@ tools:
   - get_project
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
   - runs:write
 ---

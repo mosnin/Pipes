@@ -1,6 +1,6 @@
 ---
 name: run-feedback
-version: 1.1.0
+version: 1.1.1
 description: Combine an author with a reviewer, stop on a typed decision, and measure when another round improves or damages a result.
 triggers:
   - build a team that revises its own work
@@ -17,7 +17,7 @@ tools:
   - get_benchmark
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
 ---
 

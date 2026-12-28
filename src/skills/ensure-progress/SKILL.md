@@ -1,6 +1,6 @@
 ---
 name: ensure-progress
-version: 1.2.0
+version: 1.2.1
 description: Derive safe recurring checkpoints across nested machines, inspect failure cycles and test controls against a timed scenario.
 triggers:
   - guarantee a return
@@ -13,7 +13,7 @@ tools:
   - save_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Ensure progress

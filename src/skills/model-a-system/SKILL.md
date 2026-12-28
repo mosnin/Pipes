@@ -1,6 +1,6 @@
 ---
 name: model-a-system
-version: 1.0.0
+version: 1.0.1
 description: Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.
 triggers:
   - build a system of systems
@@ -13,7 +13,7 @@ tools:
   - run_experiment
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Model a system

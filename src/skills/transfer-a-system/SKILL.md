@@ -1,6 +1,6 @@
 ---
 name: transfer-a-system
-version: 1.1.0
+version: 1.1.1
 description: Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process.
 triggers:
   - import a Poggle graph
@@ -16,7 +16,7 @@ tools:
   - evaluate_system
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Transfer a system

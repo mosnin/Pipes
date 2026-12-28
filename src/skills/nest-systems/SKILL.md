@@ -1,6 +1,6 @@
 ---
 name: nest-systems
-version: 1.3.0
+version: 1.3.1
 description: Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.
 triggers:
   - build a system of systems
@@ -16,7 +16,7 @@ tools:
   - get_project
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
   - runs:read
 ---
 

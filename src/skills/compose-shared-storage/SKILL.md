@@ -1,6 +1,6 @@
 ---
 name: compose-shared-storage
-version: 1.0.0
+version: 1.0.1
 description: Connect child stocks to one physical owner, compare alternative installations and save a pinned draft.
 triggers:
   - share a stock across systems
@@ -12,7 +12,7 @@ tools:
   - save_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Compose shared storage

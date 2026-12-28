@@ -13,6 +13,7 @@ export const engineFor=(spec:StudySpec)=>
   spec.schedules ? "fabric1.schedules.v1" :
   spec.resilience ? "fabric1.resilience.v1" :
   spec.calibration ? "fabric1.calibration.v1" :
+  spec.synthesis && spec.axes.length ? "fabric1.codesign.v1" :
   spec.synthesis ? "fabric1.architecture.v1" :
   spec.paired ? (spec.exercise ? "fabric1.hybrid.paired.v1" : "fabric1.dynamics.paired.v1") :
     spec.exercise ? "fabric1.hybrid.v1" : STUDY_ENGINE;

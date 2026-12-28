@@ -23,7 +23,7 @@ Use separate answer tests, quality reviews and a fresh matched trial before expa
 - In **Evaluations → Schedule replay** select a published version. Compare earlier and held-back cases, review the task weights, and choose **Draft and evaluate**. The diagram shows fitted task durations applied to both orders. It contains no individual project trace.
 - Signed clients read `GET /api/cloud?learning=<version>`. To apply the returned candidate use `POST /api/cloud` with action `reprioritize`, the source `version` and its `snapshot`.
 - Agents call `measure_system` with `version`, `replay: true` and a small `limit`. Only a candidate includes `origin.snapshot`. Send the version and that snapshot to `refine_system`. The existing policy path takes one report ID instead. See the [agent procedure](../../src/skills/replay-a-schedule/SKILL.md).
-- Agents need explicit `systems:read` and `runs:read` capabilities for replay. Draft creation adds `systems:write`. A workspace grant is required. Neither responses nor diagrams contain inputs, results, notes or worker identities.
+- Agents need explicit `systems:read` and `runs:read` capabilities for replay. Draft creation adds `systems:design`. A workspace grant is required. Neither responses nor diagrams contain inputs, results, notes or worker identities.
 - The outcomes panel separately reports the absolute gap between the released control forecast and observed completion, with Brier score on completed and failed projects. All projects share one fixed forecast, so one calibration bin avoids dividing tied forecasts by their actual outcome. Cancellations are excluded.
 
 ## Reproduce

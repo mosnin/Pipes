@@ -2,6 +2,8 @@
 
 ## Fabric1 systems cloud
 
+Use [joint design](product/joint-design.md) to evaluate replacements and numeric settings under one set of requirements. With `inspect_experiment`, request `plan` for the saved release and spec, then `effects` on the recorded study. Use `cases` with the returned index for one failure. The `crane` preset requires the unmodified example. The compare-joint-designs skill covers the full sequence.
+
 Use `simulate_assembly` and `balance.origin` for [material origin bounds](product/material-origins.md). For discovery set the inner view to `inputs` or `outputs`. Select `from` and `to` groups, each with `keys` and optional `first` and `last` step indices. Keep the outer balance interval wide enough for both. Use the returned `fo_` ID in `balance.origin.expected` for history, distribution or either cut. The [bound-material-origin](../src/skills/bound-material-origin/SKILL.md) skill has a compact example.
 
 For [shared inventories](product/shared-stocks.md), use `inspect_assembly` with `view` set to `sharing` and `simulate_assembly` with `sharing.stock` set to a physical owner. To save a trial, pin both models with `patch.separate`. Read access is sufficient until the save.

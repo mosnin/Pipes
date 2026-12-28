@@ -1,6 +1,6 @@
 ---
 name: commission-review
-version: 1.0.0
+version: 1.0.1
 description: Turn a saved simulation study into a reproducible team review with independent checks and a final human decision.
 triggers:
   - start an independent experiment review
@@ -12,7 +12,7 @@ tools:
   - evaluate_system
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Commission an experiment review

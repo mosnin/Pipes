@@ -1,6 +1,6 @@
 ---
 name: simulate-events
-version: 1.1.0
+version: 1.1.1
 description: Rehearse disturbances and recovery in a nested system. Compare the event sequence, controller rules and numerical response across designs.
 triggers:
   - couple a state machine to a simulation
@@ -15,7 +15,7 @@ tools:
   - inspect_experiment
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Simulate events

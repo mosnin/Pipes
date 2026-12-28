@@ -1,6 +1,6 @@
 ---
 name: fit-a-model
-version: 1.0.0
+version: 1.0.1
 description: Calibrate nested parameters from time series, check residuals and omitted conditions, and challenge the frozen choice on independent data.
 triggers:
   - fit model parameters
@@ -15,7 +15,7 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Fit a model

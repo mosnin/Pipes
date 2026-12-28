@@ -1,6 +1,6 @@
 ---
 name: coordinate-service
-version: 1.1.0
+version: 1.1.1
 description: Guarantee recurring service to multiple systems, diagnose starvation, compare orderings and preserve external events.
 triggers:
   - coordinate shared resources
@@ -13,7 +13,7 @@ tools:
   - save_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Coordinate service

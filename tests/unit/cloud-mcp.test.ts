@@ -1025,6 +1025,46 @@ it("pages shared risks and persists a new design without changing its parent", a
   expect(await read({source:local.id,path:"east.beta"})).toMatchObject({risk:.04});
 });
 
+
+it("preflights a joint design and pages removal effects without consulting reserved loads through MCP",async()=>{
+  const {ctx,services}=await setup();
+  const token=(await services.protocol.createToken(ctx,{name:"Joint design operator",capabilities:["systems:read","systems:design"],
+    mcpTools:["inspect_assembly","save_assembly","inspect_experiment","run_experiment","derive_assembly"]})).secret;
+  const reviewer=(await services.protocol.createToken(ctx,{name:"Joint design reviewer",capabilities:["systems:read"]})).secret;
+  const base=await rpc(token,"save_assembly",{source:"crane"});
+  const request={release:base.id,spec:{preset:"crane"}};
+  const plan=await rpc(reviewer,"inspect_experiment",{view:"plan",...request});
+  expect(plan).toMatchObject({positions:2,levels:[3],total:"27",designs:27,runs:116,screening:108,reserved:8});
+  await rpc(reviewer,"inspect_experiment",{view:"plan",...request,spec:{...request.spec,design:[{}]}},true);
+  const other=await rpc(token,"save_assembly",{source:"pumping"});
+  await rpc(reviewer,"inspect_experiment",{view:"plan",...request,release:other.id},true);
+  const args={...request,expected:plan.expected};
+  await rpc(reviewer,"run_experiment",args,true);
+  await rpc(token,"run_experiment",{...args,spec:{synthesis:{trials:4}}},true);
+  const record=await rpc(token,"run_experiment",args);
+  expect(record).toMatchObject({id:plan.expected,selected:17,confirmed:true,engine:"fabric1.codesign.v1",
+    search:{evaluated:27,frontier:[17,26]},choice:{architecture:{cost:6,indices:[2]},settings:{gain:130}}});
+  const ref={study:record.id,view:"effects"};
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,limit:1})).toMatchObject({expected:"8",observed:8,usable:8,
+    complete:true,total:3,next:1,items:[{path:"plant.drive",needed:true,without:{id:8,pass:false,failed:{criteria:[0],condition:1}}}]});
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,offset:1})).toMatchObject({total:3,
+    items:[{path:"policy",needed:true,without:{id:11,missed:2}},{path:"gain",change:130,needed:true,without:{id:15}}]});
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,candidate:15})).toMatchObject({expected:"4",total:2});
+  const removed=(await rpc(reviewer,"inspect_experiment",{...ref,limit:1})).items[0].without.failed;
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,view:"cases",index:removed.index})).toMatchObject({
+    total:1,items:[{index:removed.index,candidate:8,breaches:[0],scenario:1}]});
+  await rpc(reviewer,"inspect_experiment",{...ref,view:"cases",index:removed.index,offset:2},true);
+  await rpc(reviewer,"inspect_experiment",{...ref,candidate:27},true);
+  await rpc(reviewer,"inspect_experiment",{...ref,phase:"validation"},true);
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,view:"frontier"})).toMatchObject({total:2,
+    items:[{id:17,settings:{gain:130}},{id:26,settings:{gain:130}}]});
+  expect(await rpc(reviewer,"inspect_experiment",{...ref,view:"replay"})).toMatchObject({status:"matched",cases:116});
+  await rpc(reviewer,"derive_assembly",{study:record.id},true);
+  const result=await rpc(token,"derive_assembly",{study:record.id});
+  expect(result).toMatchObject({confirmed:true,id:record.selectedRelease,parent:base.id,systems:4});
+  expect((await rpc(token,"run_experiment",args)).replayed).toBe(true);
+},90000);
+
 it("builds a design library, searches, replays and extracts a sealed architecture through MCP",async()=>{
   const {ctx,token,services}=await setup();
   const read=(await services.protocol.createToken(ctx,{name:"Design reviewer",capabilities:["systems:read"]})).secret;

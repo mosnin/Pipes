@@ -1,6 +1,6 @@
 ---
 name: design-from-scenarios
-version: 1.0.0
+version: 1.0.1
 description: Design controls from required scenarios, compare event bounds and trace contradictions or starvation.
 triggers:
   - preserve scheduled commands
@@ -13,7 +13,7 @@ tools:
   - save_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Design from scenarios

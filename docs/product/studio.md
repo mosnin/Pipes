@@ -4,6 +4,8 @@
 
 A designer can ask how a cooling system affects motor current, how a new review policy affects a support queue or how many independent teams can share a budget. All three questions need a boundary, a model of state and observations. The unit of reuse is a named system with a public interface. A particular execution of a workflow can supply evidence for a model.
 
+[Joint design](joint-design.md) compares reusable subsystems and adjustable controls in the same experiment. [Move a suspended load](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture), compare 27 configurations, test the frozen choice on reserved loads and inspect which limits fail when removing each change.
+
 [Material origins](material-origins.md) uses the stores and transfers recorded by Balance. Select one or more inputs and exits over independent time windows. View the possible contribution range, limiting routes and two complete assignments. Export the allocation and cuts for offline checking.
 
 [Shared stocks](shared-stocks.md) bind compatible inlets and outlets across children. The owning store carries the initial quantity. The diagram distinguishes active, shared and idle stores. Compare distributions at two resolutions and review each missed requirement before changing a draft.

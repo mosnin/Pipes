@@ -1,6 +1,6 @@
 ---
 name: place-channels
-version: 1.0.0
+version: 1.0.1
 description: Find low-cost sensor or actuator sites in a nested model, replay a hidden state and hand off a pinned placement for independent review.
 triggers:
   - place sensors
@@ -16,7 +16,7 @@ tools:
   - get_evaluation
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Place channels

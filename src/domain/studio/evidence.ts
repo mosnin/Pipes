@@ -1,4 +1,5 @@
 import { assemble, type Assembly } from "./assemble";
+import { jointAxes } from "./architecture/joint";
 import { scheduleEvidence } from "./schedules/evidence";
 import { kernel } from "./capacity";
 import { fail, join, parentOf, READINGS } from "./format";
@@ -14,6 +15,7 @@ export const EVIDENCE = "fabric1.evidence.v1";
 export const EVENT_EVIDENCE = "fabric1.evidence.v2";
 export const PAIRED_EVIDENCE = "fabric1.evidence.v3";
 export const SEARCH_EVIDENCE = "fabric1.evidence.v4";
+export const JOINT_EVIDENCE = "fabric1.evidence.v9";
 export const RESILIENCE_EVIDENCE = "fabric1.evidence.v6";
 export const FIT_EVIDENCE = "fabric1.evidence.v5";
 const MAX_EXPORT = 2_000_000;
@@ -99,15 +101,18 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
   const riskIndex=family && a.root.definition.faults ? checks.length : null;
   if(riskIndex!==null) checks.push({scope:0,reading:0,min:null,max:a.root.definition.faults?.limit??null,
     start:a.book.time.start,stop:a.book.time.stop});
+  const axes=study?.search && study.spec.axes.length
+    ? jointAxes(a,study.spec.axes,[]).map(x=>[names.variables.indexOf(x.path),x.values] as [number,number[]]) : undefined;
   const architecture=study?.search && study.spec.synthesis && family ? {
     total:study.search.total, affordable:study.search.affordable, complete:study.search.complete, budget:study.search.budget,
     trials:study.spec.synthesis.trials, seed:study.spec.synthesis.seed, priority:study.spec.synthesis.priority,
+    ...(axes?{axes}:{}),
     prices:family.variants.map(v=>v.cost),
     slots:family.slots.map(s=>({scope:names.systems.indexOf(s.path),
       options:s.options.map(id=>family.variants.findIndex(v=>v.id===id))})),
     designs:study.candidates.map(c=>{
-      const {choices,cost,rank,method,parents}=c.architecture??fail("Missing design data.");
-      return {choices,cost,rank,method,parents};
+      const {choices,cost,rank,method,parents,indices}=c.architecture??fail("Missing design data.");
+      return {choices:indices?[...choices,...indices]:choices,cost,rank,method,parents};
     }),riskIndex,frontier:study.search.frontier
   } : undefined;
   const resilience=study?.spec.resilience?disturbanceEvidence(a,study,names.signals):undefined;
@@ -135,7 +140,7 @@ export async function evidence(a: Assembly, report: Result, study?: Study) {
     ...(r.events ? { events:{ steps:r.events.steps,misses:r.events.misses,violations:r.events.violations } } : {}),
     capacity: r.reserves.map((p) => [p.peak, p.limit, p.declared, Number(p.native)])
   }));
-  const base = schedules ? SCHEDULE_EVIDENCE : resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE;
+  const base = schedules ? SCHEDULE_EVIDENCE : resilience ? RESILIENCE_EVIDENCE : calibration ? FIT_EVIDENCE : axes ? JOINT_EVIDENCE : architecture ? SEARCH_EVIDENCE : study?.comparison ? PAIRED_EVIDENCE : spec ? EVENT_EVIDENCE : EVIDENCE;
   const packet = {
     ...(a.timing ? { timing: {base, rules:a.timing.map(({scope,contract})=>[
       names.systems.indexOf(scope),contract.rows.length,contract.rows.filter((x)=>x.op==="implies").length

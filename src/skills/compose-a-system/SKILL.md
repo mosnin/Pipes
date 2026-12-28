@@ -1,6 +1,6 @@
 ---
 name: compose-a-system
-version: 1.6.0
+version: 1.6.1
 description: Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.
 triggers:
   - coordinate workflows
@@ -15,7 +15,7 @@ tools:
   - evaluate_system
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Compose a system

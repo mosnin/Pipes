@@ -146,7 +146,7 @@ TimingRecord = tuple[Literal["pass", "fail", "open", "untested"], Ordinal | None
 
 
 class Timing(Record):
-    base: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v8"]
+    base: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v8", "fabric1.evidence.v9"]
     rules: list[tuple[Ordinal, Ordinal, Ordinal]] = Field(min_length=1, max_length=128)
 
 
@@ -187,14 +187,18 @@ class Position(Record):
 
 
 class Design(Record):
-    choices: list[Ordinal] = Field(min_length=1, max_length=32)
+    choices: list[Ordinal] = Field(min_length=1, max_length=38)
     cost: Cost
     rank: BigCount
     method: Literal["base", "exact", "single", "common", "sample", "mutation", "crossover"]
     parents: list[Ordinal] = Field(max_length=2)
 
 
+Levels = Annotated[list[Scalar], Field(min_length=2, max_length=65)]
+
+
 class Architecture(Record):
+    axes: list[tuple[Ordinal, Levels]] | None = Field(default=None, min_length=1, max_length=6)
     total: BigCount
     affordable: BigCount
     budget: Cost
@@ -270,7 +274,7 @@ class Packet(Record):
     calibration: Calibration | None = None
     architecture: Architecture | None = None
     timing: Timing | None = None
-    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v7", "fabric1.evidence.v8"]
+    format: Literal["fabric1.evidence.v1", "fabric1.evidence.v2", "fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v7", "fabric1.evidence.v8", "fabric1.evidence.v9"]
     paired: Paired | None = None
     protocol: Controller | None = None
     sampledForcing: bool = False
@@ -453,8 +457,15 @@ def rank(data, rows):
 def validate_library(data, size):
     """Recount feasible placements from prices and reconstruct each index."""
     a = data.architecture
-    require(not data.paired.baseline)
-    require(not any(m.parameters or m.response for m in data.models))
+    require(not any(m.response for m in data.models))
+    if a.axes:
+        require(not data.models[0].parameters)
+        require(len({k for k, _ in a.axes}) == len(a.axes))
+        require(all(len(set(values)) == len(values) for _, values in a.axes))
+        require(data.paired.baseline == [(key, values[0]) for key, values in a.axes])
+        require(not ({k for k, _ in a.axes} & {k for condition in data.conditions for k, _ in condition}))
+    else:
+        require(not data.paired.baseline and not any(m.parameters for m in data.models))
     require(len(a.designs) == len(data.models))
     require(a.priority != "performance" or data.paired.objective)
     require(a.priority != "risk" or a.riskIndex is not None)
@@ -481,6 +492,7 @@ def validate_library(data, size):
         require(0 < s.scope < size and len(set(s.options)) == len(s.options))
         require(all(j < len(a.prices) for j in s.options))
         prices.append([0] + [a.prices[j] for j in s.options])
+    prices.extend([0] * len(values) for _, values in a.axes or [])
     require(math.prod(map(len, prices)) == int(a.total))
     suffix = [0] * (len(prices) + 1)
     for k in reversed(range(len(prices))):
@@ -517,8 +529,61 @@ def validate_library(data, size):
                 ordinal += count(i + 1, a.budget - cost - prices[i][j])
             cost += prices[i][selected]
         require(cost == v.cost <= a.budget and int(v.rank) == ordinal)
+        if n and a.axes:
+            levels = v.choices[len(a.slots):]
+            require(data.models[n].parameters == [
+                (key, values[index]) for (key, values), index in zip(a.axes, levels, strict=True)])
         if a.complete:
             require(n == ordinal)
+
+
+def intervention_metrics(data, number):
+    """Reconstruct the matched change sets from numeric screening cases only."""
+    arch = data.architecture
+    if not arch or not arch.axes:
+        return {}
+    target = arch.designs[number].choices
+    changed = [i for i, value in enumerate(target) if value]
+    count = len(changed)
+    full = (1 << count) - 1
+    fine = {(c.model, c.condition): c for c in data.cases if c.phase == "finer"}
+    observed = usable = 0
+    passed, readings = {}, {}
+    for model, candidate in enumerate(arch.designs):
+        if any(x and x != y for x, y in zip(candidate.choices, target, strict=True)):
+            continue
+        mask = sum(1 << i for i, key in enumerate(changed) if candidate.choices[key])
+        observed += 1
+        normal = [c for c in data.cases if c.model == model and c.phase == "design"]
+        refined = [fine[model, c.condition] for c in normal]
+        checks = [compare_steps(c, r, data.paired) for c, r in zip(normal, refined, strict=True)]
+        if not checks or any(not check["repeatable"] for check in checks):
+            continue
+        usable += 1
+        passed[mask] = all(check["pair_passed"] for check in checks)
+        if data.paired.objective:
+            k, sign = data.paired.objective
+            readings[mask] = sign * max(c.values[k] * sign for c in normal + refined)
+    complete = usable == full + 1
+    result = {"combinations_expected": full + 1, "combinations_observed": observed,
+              "combinations_usable": usable, "attribution_complete": int(complete)}
+    if 0 in readings and full in readings:
+        result["joint_delta"] = readings[full] - readings[0]
+    for i, key in enumerate(changed):
+        bit = 1 << i
+        neighbor = full ^ bit
+        if passed.get(full) and neighbor in passed:
+            result[f"change{key}.required"] = int(not passed[neighbor])
+        if complete and readings:
+            # Sum the contributions in every ordering by the number of
+            # predecessors. The evidence format permits at most 60 designs.
+            result[f"change{key}.mean"] = sum(
+                (readings[mask | bit] - value) / (count * math.comb(count - 1, mask.bit_count()))
+                for mask, value in readings.items() if not mask & bit)
+    if complete and readings:
+        result["interaction"] = result["joint_delta"] - sum(
+            readings[1 << i] - readings[0] for i in range(count))
+    return {k: v for k, v in result.items() if math.isfinite(v)}
 
 
 def retained_indices(data, number):
@@ -932,8 +997,9 @@ def load(path):
     edition = data.timing.base if data.timing else data.format
     require((data.schedules is not None) == (edition == "fabric1.evidence.v8"))
     programs = schedule_programs(data)
-    require((data.paired is not None) == (edition in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6")))
-    require((data.architecture is not None) == (edition == "fabric1.evidence.v4"))
+    require((data.paired is not None) == (edition in ("fabric1.evidence.v3", "fabric1.evidence.v4", "fabric1.evidence.v5", "fabric1.evidence.v6", "fabric1.evidence.v9")))
+    require((data.architecture is not None) == (edition in ("fabric1.evidence.v4", "fabric1.evidence.v9")))
+    require(bool(data.architecture and data.architecture.axes) == (edition == "fabric1.evidence.v9"))
     require((data.calibration is not None) == (edition == "fabric1.evidence.v5"))
     require((data.resilience is not None) == (edition == "fabric1.evidence.v6"))
     require(all(bool(c.stress) == bool(data.resilience and not c.error) for c in data.cases))
@@ -1295,6 +1361,9 @@ def push(mlflow, data, digest, experiment_name, traces):
             arch = data.architecture
             totals.update({"budget": arch.budget, "frontier_size": len(arch.frontier),
                            "search_complete": int(arch.complete), "positions": len(arch.slots)})
+            if arch.axes:
+                totals["joint_settings"] = len(arch.axes)
+                totals.update(intervention_metrics(data, data.selected))
         if data.resilience:
             t = data.resilience
             totals.update({"simulations": t.simulations, "challenge_rounds": len(t.history),
@@ -1325,9 +1394,12 @@ def push(mlflow, data, digest, experiment_name, traces):
                     a = data.architecture
                     v = a.designs[number]
                     params.update({"method": v.method, "rank": v.rank, "priority": a.priority,
-                                   "placements": ",".join(str(i) for i in v.choices)})
-                    layout = {"installation_cost": v.cost, "replacements": sum(map(bool, v.choices)),
+                                   "placements": ",".join(str(i) for i in v.choices[:len(a.slots)])})
+                    layout = {"installation_cost": v.cost, "replacements": sum(map(bool, v.choices[:len(a.slots)])),
                               "on_frontier": int(number in a.frontier)}
+                    if a.axes:
+                        layout["settings_changed"] = sum(map(bool, v.choices[len(a.slots):]))
+                        layout.update(intervention_metrics(data, number))
                     if a.riskIndex is not None:
                         target = next((c for c in members if not c.error), None)
                         if target:

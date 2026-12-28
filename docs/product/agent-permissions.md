@@ -45,7 +45,7 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 31,007 | 7,489 | 7,337 |
+| System designer, all | 32 | 32 | 31,119 | 7,511 | 7,359 |
 | System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
 | System reader, simulate_assembly | 1 | 1 | 2,034 | 498 | 482 |
 | System reader, inspect_assembly and simulate_assembly | 2 | 2 | 3,423 | 827 | 801 |

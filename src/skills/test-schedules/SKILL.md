@@ -1,6 +1,6 @@
 ---
 name: test-schedules
-version: 1.0.0
+version: 1.0.1
 description: Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.
 triggers:
   - test arrival orders
@@ -15,7 +15,7 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Test schedules

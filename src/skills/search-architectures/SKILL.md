@@ -1,6 +1,6 @@
 ---
 name: search-architectures
-version: 1.0.0
+version: 1.1.1
 description: Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.
 triggers:
   - search architecture choices
@@ -15,14 +15,14 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Search architectures
 
 ## When to use
 
-Use to change whole implementations. Use verify-a-design for tuning numbers. Request the studio MCP profile. Start read-only. Record experiments and save versions only in the intended workspace with write access.
+Use to change whole implementations. Use verify-a-design for tuning numbers alone. To vary replacements and settings in the same comparison, follow the compare-joint-designs skill. Request the studio MCP profile. Start read-only. Record experiments and save versions only in the intended workspace with write access.
 
 ## Steps
 

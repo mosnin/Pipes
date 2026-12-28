@@ -1,6 +1,6 @@
 ---
 name: verify-a-design
-version: 1.2.0
+version: 1.2.1
 description: Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate.
 triggers:
   - verify a subsystem
@@ -14,7 +14,7 @@ tools:
   - derive_assembly
 capabilities:
   - systems:read
-  - systems:write
+  - systems:design
 ---
 
 # Verify a design
