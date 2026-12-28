@@ -1,3 +1,5 @@
+import {inspectAdaptive} from "@/domain/studio/adaptive/agent";
+import {propose as saveDesign,proposedDesign} from "@/domain/studio/adaptive/record";
 import {inspectLimits} from "@/domain/studio/invariance/agent";
 import {proposed,proposal} from "@/domain/studio/invariance/record";
 import { inspectSizing, regionRequest } from "@/domain/studio/sizing/agent";
@@ -64,7 +66,7 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
-  operating:proposal.optional(),
+  operating:proposal.optional(),adaptive:proposedDesign.optional(),
   sharing:shareEdit.optional(),separate:splitEdit.optional(),
   progress:z.strictObject({rule:query.rule,cycle:query.cycle,required:query.required,counter:query.counter,preference:query.preference,exercise:query.exercise})
     .refine(p=>!!p.rule!==!!p.cycle,"Select one rule or one service cycle.").optional(),
@@ -82,7 +84,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -100,7 +102,13 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { operating, sharing, separate, path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { adaptive, operating, sharing, separate, path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  if(adaptive){
+    if(Object.keys(input).length!==1)invalid("Use a measurement plan on its own.");
+    const next=await saveDesign(a,adaptive);
+    checkTransfer(next.book);
+    return next;
+  }
   if(operating){
     if(Object.keys(input).length!==1)invalid("Use an operating proposal on its own.");
     const next=await proposed(a,operating);
@@ -246,13 +254,19 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      adaptive:z.record(z.string(),z.unknown()).optional().describe("{show,design,expected}. See design-a-measurement-policy."),
       operating:z.record(z.string(),z.unknown()).optional().describe("{show,row,value,compare,expected,spec}. See check-operating-limits."),
       sharing:z.record(z.string(),z.unknown()).optional().describe("{stock,reading?,from?,limit?,finer?,locations?,expected?}. See compose-shared-storage."),
       balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, timing, balance, sharing, operating, ...params }, tc) => {
+    async ({ source, patch, response, timing, balance, sharing, operating, adaptive, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if(adaptive){
+        if([operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
+          invalid("Use adaptive separately from the other simulations.");
+        return inspectAdaptive(a,adaptive,params.offset,params.limit);
+      }
       if(operating){
         if([sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
           invalid("Use operating separately from the other simulations.");

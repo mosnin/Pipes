@@ -210,7 +210,21 @@ export const slotSchema=z.strictObject({path:address, options:z.array(identifier
 export const familySchema=z.strictObject({
   variants:z.array(variantSchema).max(16), slots:z.array(slotSchema).max(32)
 });
-export const systemSchema=plainSystem.extend({family:familySchema.optional()});
+// A reusable measurement design, never an actuator command. The operating
+// declarations still belong to their individual component definitions.
+const sensorSchema=z.strictObject({
+  path:address, cuts:z.array(z.number()).min(1).max(10),
+  error:z.number().nonnegative().default(0), drift:z.number().nonnegative().default(0),
+  cost:z.number().int().min(1).max(100000).default(1)
+});
+export const adaptiveSchema=z.strictObject({
+  sensors:z.array(sensorSchema).max(8),
+  horizon:z.number().nonnegative().default(0),
+  tolerance:z.number().nonnegative().default(0),
+  depth:z.number().int().min(0).max(6).default(4)
+});
+export type Adaptive=z.output<typeof adaptiveSchema>;
+export const systemSchema=plainSystem.extend({family:familySchema.optional(),adaptive:adaptiveSchema.optional()});
 export type Family=z.output<typeof familySchema>;
 export type Variant=z.output<typeof variantSchema>;
 export type Book = z.output<typeof systemSchema>;

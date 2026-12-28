@@ -1,5 +1,7 @@
 # Fabric1 agent kit
 
+Use [design-a-measurement-policy](https://docs.admetos.si/pipes/measurement-policies) with `simulate_assembly` and `systems:read` to ask for one observation at a time. Pin the decision to the reviewed model. Apply only the plan with a separate `save_assembly` grant. No device is controlled.
+
 For continuous assemblies, use [check-operating-limits](https://docs.admetos.si/pipes/operating-limits) with just `simulate_assembly` and `systems:read`. Check the whole declared range, reproduce the limiting case and request a design grant only when saving a revision.
 
 Use [check-workspace-connections](https://docs.admetos.si/pipes/workspace-connections) for a version or a running project. Use `connections: {"show":"access"}` to check the installation and identify the first missing requirement. For coverage request `connections: {}`. If a check returns `block`, resolve access first. Use route numbers from the same revision and check a specific missing tool before requesting more data. Keep status, hypotheses and performed work separate.

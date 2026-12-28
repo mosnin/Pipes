@@ -43,6 +43,16 @@ export function heatLoop(){
   rack.operating={inputs:[{path:"efficiency",lo:.8,hi:1}],outputs:[{path:"rise",lo:0,hi:30}]};
   return source;
 }
+export function adaptiveCooling(){
+  const source=heatLoop();
+  const root=source.definitions[0];
+  root.name="Adaptive cooling";
+  root.note="The warmer return loop has no fixed pump setting. Use rack efficiency readings to coordinate heat transfer with the shared return.";
+  root.operating!.inputs![0].hi=5.5;
+  return {...source,adaptive:{horizon:.25,tolerance:.005,depth:2,sensors:["east","west"].map((side,i)=>({
+    path:"hall."+side+".efficiency",cuts:[.9],error:.005,drift:.02,cost:i===0?2:1
+  }))}};
+}
 export const heatLimits:Limits={
   stocks:[{path:"hall.east.heat",lo:0,hi:60},{path:"hall.west.heat",lo:0,hi:30},{path:"coolant",lo:0,hi:48}],
   inputs:[{path:"hall.east.load",lo:12,hi:32.4},{path:"hall.west.load",lo:6,hi:15.84},

@@ -1138,6 +1138,48 @@ it("limits a screening grant to a single server-calculated group through MCP",as
   expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
 },60000);
 
+it("requests one measurement at a time and versions only a reviewed design",async()=>{
+  const {ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Sensor analyst",capabilities:["systems:read"],
+    mcpTools:["simulate_assembly"]})).secret;
+  const editor=(await services.protocol.createToken(ctx,{name:"Instrument designer",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","simulate_assembly"]})).secret;
+  const original=(await rpc(editor,"save_assembly",{source:"adaptive"})).id;
+  const ask=(adaptive:object,extra:object={},error=false)=>rpc(reader,"simulate_assembly",{source:original,adaptive,...extra},error);
+  const r=await ask({});
+  expect(r).toMatchObject({status:"adaptive",source:original,cost:3,depth:2,leaves:3,fixed:false,external_action_authorized:false});
+  expect(JSON.stringify(r).length).toBeLessThan(700);
+  const {expected}=r;
+  const [east,west]=["hall.east.efficiency","hall.west.efficiency"];
+  expect(await ask({expected,show:"tree"},{limit:1})).toMatchObject({total:5,next:1,items:[{id:"r",cut:"9/10",sensor:east}]});
+  expect(await ask({expected,show:"node",id:"r0"})).toMatchObject({id:"r0",cost:2,cell:{lo:"9/8"}});
+  expect(await ask({expected,show:"sensors"})).toMatchObject({total:2,items:[{path:east,radius:"1/100"},{path:west}]});
+  const show="read";
+  await ask({show},{},true);
+  expect(await ask({expected,show})).toMatchObject({status:"read",path:east,cost:0,nextCost:2});
+  expect(await ask({expected,show,samples:[{path:east,value:.91}]})).toMatchObject({status:"read",path:west,cost:2,nextCost:1});
+  expect(await ask({expected,show,samples:[{path:east,value:.9}],hold:.25})).toMatchObject({status:"modeled",cost:2});
+  expect(await ask({expected,show,samples:[{path:east,value:.9,age:.251}]})).toMatchObject({status:"hold",reason:"expired"});
+  expect(await ask({expected,show:"duration",grid:{tick:.01,count:400}})).toMatchObject({last:"57/50",first:"23/20"});
+  expect(await ask({expected,show:"trace"},{limit:1})).toMatchObject({total:129,next:1,adaptive:{first:null},original:{first:{path:"coolant"}}});
+  expect(await ask({expected,show:"phases"},{limit:1})).toMatchObject({total:8,next:1,items:[{id:"r0"}]});
+  await ask({},{operating:{}},true);
+  await ask({show:"tree",samples:[]},{},true);
+  const design={...(await ask({expected,show:"file"})).file.design,horizon:.5};
+  const reviewed=await ask({design});
+  expect(reviewed.expected).not.toBe(expected);
+  await ask({expected,design,show},{},true);
+  const save=(who:string,id:string,error=false)=>rpc(who,"save_assembly",{source:original,patch:{adaptive:{design,expected:id}}},error);
+  await save(reader,reviewed.expected,true);
+  await save(editor,expected,true);
+  await rpc(editor,"save_assembly",{source:original,patch:{adaptive:{design,expected:reviewed.expected},settings:{pump:1.2}}},true);
+  const saved=await save(editor,reviewed.expected);
+  expect(saved.parent).toBe(original);
+  expect((await save(editor,reviewed.expected)).id).toEqual(saved.id);
+  expect(await ask({},{source:saved.id})).toMatchObject({horizon:"1/2",cost:3});
+  expect((await ask({})).expected).toBe(expected);
+},60000);
+
 it("checks all operating assumptions through one read tool and pins a reviewed setting",async()=>{
   const {ctx,services}=await setup();
   const reader=(await services.protocol.createToken(ctx,{name:"Limit reader",capabilities:["systems:read"],

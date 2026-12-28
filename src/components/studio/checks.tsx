@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import {EvaluationRail} from "./evaluation-rail";
 import { Action, Filter } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
 import { Add, Checkmark, ChevronRight, TaskList } from "@/components/ui/icon";
@@ -12,14 +13,14 @@ import { change, occurrences } from "@/domain/studio/composition";
 import { READINGS, type Measure, unprefix, within } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 import { unitOf, type Reading } from "@/domain/studio/evaluate";
-import { Field, Head, Menu, toggleList, useChoices, usePanelFocus } from "./controls";
+import { Field, Head, Menu, useChoices, usePanelFocus } from "./controls";
 import { useStudio, range, reading, readings } from "./context";
 import { Spark } from "./plot";
 import { Status } from "./inspector";
 
 const sections=[
   {title:"System requirements",items:[
-    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"]
+    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
   ]},
   {title:"System design",items:[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Sweep","Search many designs"],["Placement","Place tasks"]
@@ -32,7 +33,7 @@ const sections=[
 
 export function CheckTabs() {
   const { mode, change } = useStudio();
-  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Schedules", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Calibration", "Decisions"] as const;
+
   return <div className="st-tools-row">
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -50,7 +51,7 @@ export function CheckTabs() {
         </DropdownMenuGroup>)}
       </DropdownMenuContent>
     </DropdownMenu>
-    {toggleList(modes, mode as typeof modes[number], change, "Evaluation tools")}
+    <EvaluationRail/>
   </div>;
 }
 

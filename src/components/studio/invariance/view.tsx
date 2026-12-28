@@ -59,6 +59,7 @@ function Study({exact,setExact}:{exact:boolean;setExact:(v:boolean)=>void}){
   return <div className="st-scroll iv" aria-busy={busy}>
     <CheckTabs/>
     <Head title="Operating limits" detail={data?"Continuous model · "+r!.spec.stocks.length+" stocks · "+r!.spec.inputs.length+" varying inputs":"Check all permitted starting states and input ranges."}>
+      {s&&!s.possible&&<Action disabled={busy} onClick={()=>change("Adaptive")}>Try measurements</Action>}
       {data&&<Action disabled={busy} onClick={()=>saveFile("operating-"+data.file.expected.slice(3,11)+".json",JSON.stringify(data.file,null,2))}>Export check</Action>}
       <input hidden type="file" ref={file} accept="application/json,.json" aria-label="Operating check file" onChange={async e=>{
         const f=e.target.files?.[0];e.target.value="";

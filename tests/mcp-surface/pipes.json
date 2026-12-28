@@ -307,6 +307,11 @@
     },
     {
       "arguments": [],
+      "description": "Find a low-cost decision tree when a single setting cannot cover the declared operating range. Bound measurement error and refresh time.",
+      "name": "design-a-measurement-policy"
+    },
+    {
+      "arguments": [],
       "description": "Turn a process into a working Pipes draft, trace its branches and prepare it for human review.",
       "name": "design-a-workflow"
     },
@@ -676,7 +681,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3076,7 +3081,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3172,6 +3177,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "adaptive": {
+            "additionalProperties": {},
+            "description": "{show,design,expected}. See design-a-measurement-policy.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "balance": {
             "additionalProperties": {},
             "description": "{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin.",
@@ -3210,7 +3223,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

@@ -7,7 +7,7 @@ import { extract } from "../composition";
 import { book, component, constant, flow, outside, stock, measure, carry, output } from "./helpers";
 import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
-import {heatLoop} from "./heat-loop";
+import {heatLoop,adaptiveCooling} from "./heat-loop";
 import { cooling } from "./cooling";
 import { microgrid } from "./grid";
 import { motorExchange } from "./motors";
@@ -47,7 +47,8 @@ export const EXAMPLES = [
   { id: "grid", label: "Island microgrid", domain: "Shared stocks", build: microgrid },
   { id: "crane", label: "Overhead crane", domain: "Co-design", build: crane },
   { id: "regions", label: "Regional inference service", domain: "Capacity", build: regions },
-  { id: "thermal", label: "Shared cooling loop", domain: "Operating limits", build: heatLoop }
+  { id: "thermal", label: "Shared cooling loop", domain: "Operating limits", build: heatLoop },
+  { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];
 export function example(id?: string | null): Book {
   return (EXAMPLES.find((x) => x.id === id) ?? EXAMPLES[0]).build();

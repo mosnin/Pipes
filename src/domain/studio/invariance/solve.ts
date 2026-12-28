@@ -56,7 +56,12 @@ function simpleInside(lo:Q,hi:Q){
   }
 }
 export function checkLimits(a:Assembly,input:unknown){
-  const model=compileLimits(a,input);
+  return checkModel(compileLimits(a,input));
+}
+
+/** The adaptive solver narrows independent inputs inside this already
+ * validated model. All checks retain the original stock faces and outputs. */
+export function checkModel(model:Model){
   const {axes,initial,rates,expressions,knob,x,spec,w}=model;
   const rows:Row[]=[];
   const add=(q:Axis,k:Row["kind"],poly:Poly)=>{

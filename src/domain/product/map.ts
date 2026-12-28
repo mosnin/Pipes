@@ -194,8 +194,16 @@ export const platform: Capability[] = [
     description: "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
     boundary: "Continuous equations affine in each varying quantity. One shared setting. Check numerical integration, discrete events and physical safety separately.",
     routes: [["Shared cooling loop", "/studio?example=thermal&view=invariance"]],
-    sample: "/studio?example=thermal&view=invariance", next: ["balance", "sharing", "calibration", "experiments", "sizing"],
+    sample: "/studio?example=thermal&view=invariance", next: ["measurement-policies", "balance", "sharing", "calibration", "experiments", "sizing"],
     tools: ["simulate_assembly", "save_assembly", "inspect_assembly"], skills: ["check-operating-limits"]
+  },
+  {
+    group: "Design", id: "measurement-policies", title: "Adaptive control", guide: "measurement-policies",
+    description: "Choose a shared setting from imperfect readings. Compare measurement costs, bound the time to refresh and replay changes across nested components.",
+    boundary: "Finite threshold search for one control on a continuous model. Assumes bounded drift, error and setting tolerance. No actuator control.",
+    routes: [["Adaptive cooling", "/studio?example=adaptive&view=adaptive"]],
+    sample: "/studio?example=adaptive&view=adaptive", next: ["operating-limits", "calibration", "timing", "experiments"],
+    tools: ["simulate_assembly", "save_assembly"], skills: ["design-a-measurement-policy"]
   },
   {
     group: "Design", id: "sizing", title: "System sizing", guide: "system-sizing",
