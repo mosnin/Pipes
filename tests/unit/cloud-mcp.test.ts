@@ -1122,6 +1122,40 @@ it("limits a screening grant to a single server-calculated group through MCP",as
   expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
 },60000);
 
+it("checks all operating assumptions through one read tool and pins a reviewed setting",async()=>{
+  const {ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Limit reader",capabilities:["systems:read"],
+    mcpTools:["simulate_assembly"]})).secret;
+  const editor=(await services.protocol.createToken(ctx,{name:"Test engineer",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","simulate_assembly"]})).secret;
+  const original=(await rpc(editor,"save_assembly",{source:"thermal"})).id;
+  const ask=(operating:object,extra:object={},error=false)=>rpc(reader,"simulate_assembly",{source:original,operating,...extra},error);
+  const found=await ask({});
+  expect(found).toMatchObject({status:"outside",source:original,failed:1,first:"rate/coolant/upper",lower:"9/8",upper:"4/3",proposal:"6/5",
+    external_action_authorized:false});
+  expect(JSON.stringify(found)).not.toContain("instructions");
+  const {expected,first:row}=found;
+  expect(await ask({expected,show:"witness",row})).toMatchObject({worst:{margin:"-9",b:"72",m:"-54"}});
+  expect(await ask({expected,show:"conditions",row},{limit:2})).toMatchObject({next:2,total:9});
+  expect(await ask({expected,show:"window"})).toMatchObject({items:[{side:"lower",row:"rate/hall.east.heat/upper"},{side:"upper",row}]});
+  expect(await ask({expected,show:"replay",row,compare:1.2},{limit:1})).toMatchObject({total:65,next:1,first:null,agrees:true});
+  await ask({expected,show:"axes",value:1.2},{},true);
+  await ask({},{path:"coolant",samples:12},true);
+  const pick=async(value:number,id:string,who:string,error=false)=>rpc(who,"save_assembly",{source:original,patch:{operating:{value,expected:id}}},error);
+  const ok=await ask({value:1.2});
+  expect(ok).toMatchObject({status:"holds",value:"6/5",euler:{ceiling:"20/63"}});
+  await pick(1.5,found.expected,editor,true);
+  await pick(1.2,found.expected,editor,true);
+  await pick(1.2,ok.expected,reader,true);
+  await rpc(editor,"save_assembly",{source:original,patch:{operating:{value:1.2,expected:ok.expected},settings:{pump:1.5}}},true);
+  const chosen=await pick(1.2,ok.expected,editor);
+  expect(chosen.parent).toEqual(original);
+  expect(chosen.id).not.toEqual(original);
+  expect((await pick(1.2,ok.expected,editor)).id).toEqual(chosen.id);
+  expect(await ask({},{source:chosen.id})).toMatchObject({status:"holds",value:"6/5"});
+  expect((await ask({})).expected).toEqual(expected);
+});
+
 it("retrieves a sizing certificate, checks one failed rank, prices the replay and keeps the study reproducible",async()=>{
   const {ctx,services}=await setup();
   const token=(await services.protocol.createToken(ctx,{name:"Regional design",capabilities:["systems:read","systems:design"],

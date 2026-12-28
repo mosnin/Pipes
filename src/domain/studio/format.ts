@@ -163,7 +163,16 @@ export const contractSchema = z.strictObject({
 export type TimingRow = z.output<typeof timingRow>;
 export type TimingContract = z.output<typeof contractSchema>;
 
+export const intervalSchema=z.strictObject({path:address,lo:z.number(),hi:z.number()})
+  .refine(x=>x.lo<x.hi,"Use increasing limits.");
+export const operatingSchema=z.strictObject({
+  stocks:z.array(intervalSchema).max(128).optional(),inputs:z.array(intervalSchema).max(128).optional(),
+  outputs:z.array(intervalSchema).max(128).optional(),tune:intervalSchema.optional()
+});
+export type Operating=z.infer<typeof operatingSchema>;
+
 const definitionSchema = z.strictObject({
+  operating:operatingSchema.optional(),
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),
   links: z.array(linkSchema).max(LIMITS.edges).default([]),

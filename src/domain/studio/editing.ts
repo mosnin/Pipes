@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { assemble, type Assembly } from "./assemble";
 import { here, isolate, prune } from "./composition";
-import { fail, identifier, contractSchema, protocolSchema, linkSchema, measureSchema, partSchema, portSchema, type Book } from "./format";
+import { fail, operatingSchema, identifier, contractSchema, protocolSchema, linkSchema, measureSchema, partSchema, portSchema, type Book } from "./format";
 
 export const editSchema = z.discriminatedUnion("op", [
+  z.strictObject({ op: z.literal("operating"), value: operatingSchema.nullable() }),
   z.strictObject({ op: z.literal("contract"), value: contractSchema }),
   z.strictObject({ op: z.literal("uncheck"), id: identifier }),
   z.strictObject({ op: z.literal("protocol"), value: protocolSchema.nullable() }),
@@ -51,6 +52,7 @@ export function editDefinition(a: Assembly, path: string, edits: Edit[], local =
         if (!items.length) delete d.contracts;
         break;
       }
+      case "operating": if(change.value)d.operating=change.value;else delete d.operating;break;
       case "protocol": if (change.value) d.protocol = change.value; else delete d.protocol; break;
       case "describe": d.name = change.name; d.note = change.note || undefined; break;
       case "part":

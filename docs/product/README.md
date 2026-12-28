@@ -4,6 +4,8 @@
 
 **Release candidate · 28 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Operating limits](operating-limits.md) check the steady settings that keep all stock boundaries and output limits satisfied across varying inputs. [Inspect the cooling loop](https://docs.admetos.si/pipes/lab#/studio?example=thermal&view=invariance). Three nominal readings pass even though the installed setting can overheat the common return at the edge of its operating range.
+
 [Joint design](joint-design.md) compares reusable subsystems and adjustable controls in the same experiment. [Move a suspended load](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture), compare 27 configurations, test the frozen choice on reserved loads and inspect which limits fail when removing each change.
 
 [Material origins](material-origins.md) measures the possible contribution from a group of inputs to selected exits, even across delays. Inspect two complete allocations and the limiting transfers. Use the ledger ID to catch differences between runs.
@@ -159,6 +161,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
+| Design | [Operating limits](https://docs.admetos.si/pipes/operating-limits) | `/studio?example=thermal&view=invariance` | One shared setting for continuous, multi-affine equations. The checker covers the entire declared region. Numerical stepping and physical validation remain separate. |
 | Design | [System sizing](https://docs.admetos.si/pipes/system-sizing) | `/studio?example=regions&view=sizing` | Count configurations under nested rules, inspect limits and compare a cost frontier with simulation. |
 | Evidence | [Distributed design search](https://docs.admetos.si/pipes/distributed-search) | `/studio?example=crane&view=sweep` | Agents process pinned groups. A sampled search can miss a better design. |
 | Evidence | [Joint design](https://docs.admetos.si/pipes/joint-design) | `/studio?example=crane&view=architecture` | Only the frozen choice and baseline see reserved conditions. Average effects require every matched combination. A successful simulation cannot certify a physical installation. |
@@ -230,28 +233,30 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 60,164 | 14,384 | 14,096 |
+| All 70 tools | 60,368 | 14,434 | 14,145 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 5,985 | 1,480 | 1,444 |
+| Sweep coordination | 5,995 | 1,483 | 1,447 |
 | Queue and work only | 2,292 | 594 | 571 |
 | System and project inspection only | 2,797 | 689 | 668 |
 | Worker | 6,161 | 1,515 | 1,472 |
 | Feedback | 11,529 | 2,907 | 2,832 |
 | Designer profile | 17,898 | 4,372 | 4,270 |
-| System designer grant, all profiles | 32,770 | 7,937 | 7,775 |
+| System designer grant, all profiles | 32,974 | 7,987 | 7,824 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 6,934 | 1,712 | 1,662 |
-| Studio | 11,993 | 2,956 | 2,874 |
-| Inventory check, simulate_assembly only | 2,034 | 498 | 482 |
-| Inspection and inventory check | 3,423 | 827 | 801 |
+| States | 7,138 | 1,762 | 1,711 |
+| Studio | 12,197 | 3,006 | 2,923 |
+| Inventory check, simulate_assembly only | 2,218 | 542 | 525 |
+| Inspection and inventory check | 3,607 | 871 | 844 |
+| Limits and revision, simulate_assembly and save_assembly | 3,087 | 748 | 727 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 88.1%, feedback saved 79.8%, studio saved 79.4% and worker saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 87.8%, feedback saved 79.9%, studio saved 79.2% and worker saved 89.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
+- [Operating limits](operating-limits.md) match an [independent enumeration](../../scripts/verify-operating-limits.py) on all 360 extrema over ten cases. A separate check localizes a failed load in 96 installed queues with 576 corner evaluations. [Lean](../../kernels/invariance/Operating.lean) checks the arithmetic of the interval, the single feasible setting and the conflict.
 - [Origin bounds](review/origins.json) agree with exhaustive cuts on 2,500 networks and 283,954 complete allocations on 12,000 more. [Lean](../../kernels/origins/Origins.lean) checks the allocations against both cuts.
 - [Shared storage](review/storage.json) compares 906 designs against a separate integer controller and checks selected ranks up to 2⁶⁴. [Lean](../../kernels/storage/Storage.lean) proves both index round trips and conditional preservation of the opening inventory.
 - [Material balance](review/balances.json) checked 10,752 exact control volumes against an independent reference and 1,116 numerical windows at two resolutions. [Lean](../../kernels/balance/Balance.lean) checked 193,536 signed transfers and rejected an offsetting discrepancy.
@@ -280,7 +285,9 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Model calibration](calibration.md) recovered all nine parameter pairs at four noise levels and rejected all 36 shifted reserved runs in the [synthetic rack tests](review/calibration.json).
 - [System sizing](system-sizing.md) counts exact finite allocations and tests selected ranks under independent loads. [Independent enumeration](review/sizing-reference.json) and [engine evidence](review/sizing-check.json) cover the regional service.
 - [Distributed search](distributed-search.md) coordinates grouped screening, comparison and confirmation. [Replay evidence](review/sweep-check.json) covers 153 crane designs, a 4,097-design regional service and two sets of 4,000 generated checks.
-- [Joint design](joint-design.md) tests both topology choices and numeric settings. [Independent dynamics](review/crane-check.json) checks the 116 crane simulations and all 580 threshold decisions against a coupled mass matrix. The [protocol](review/crane-protocol.json) preserves the measurements and reserved conditions.
+- [Operating limits](operating-limits.md) check the steady settings that keep all stock boundaries and output limits satisfied across varying inputs. [Inspect the cooling loop](https://docs.admetos.si/pipes/lab#/studio?example=thermal&view=invariance). Three nominal readings pass even though the installed setting can overheat the common return at the edge of its operating range.
+
+[Joint design](joint-design.md) tests both topology choices and numeric settings. [Independent dynamics](review/crane-check.json) checks the 116 crane simulations and all 580 threshold decisions against a coupled mass matrix. The [protocol](review/crane-protocol.json) preserves the measurements and reserved conditions.
 - [Architecture search](architectures.md) selects compatible components at nested positions. A separate tank balance and a direct probability calculation checked 2,048 volumes and all 512 pass decisions in the [water network study](review/architectures.json).
 - [Field rule selection](thresholds.md) compares fixed integer thresholds on private route labels and checks a proposed change on up to ten parent projects. [Seven replay conditions](review/thresholds.json) show what happens when a policy changes or an input is missing.
 - [Route voting](voting.md) tests the trade between repeated decisions, wrong routes and additional spend. The [sensitivity study](review/vote-study.json) includes correlated mistakes and a change in input distribution.

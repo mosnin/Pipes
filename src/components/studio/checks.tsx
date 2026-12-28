@@ -19,7 +19,7 @@ import { Status } from "./inspector";
 
 const sections=[
   {title:"System requirements",items:[
-    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"]
+    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"]
   ]},
   {title:"System design",items:[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Sweep","Search many designs"],["Placement","Place tasks"]
@@ -32,7 +32,7 @@ const sections=[
 
 export function CheckTabs() {
   const { mode, change } = useStudio();
-  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Schedules", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Sweep", "Sizing", "Calibration", "Decisions"] as const;
+  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Schedules", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Calibration", "Decisions"] as const;
   return <div className="st-tools-row">
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

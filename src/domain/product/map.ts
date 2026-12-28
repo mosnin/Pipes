@@ -190,6 +190,14 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
+    group: "Design", id: "operating-limits", title: "Operating limits", guide: "operating-limits",
+    description: "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
+    boundary: "Continuous equations affine in each varying quantity. One shared setting. Check numerical integration, discrete events and physical safety separately.",
+    routes: [["Shared cooling loop", "/studio?example=thermal&view=invariance"]],
+    sample: "/studio?example=thermal&view=invariance", next: ["balance", "sharing", "calibration", "experiments", "sizing"],
+    tools: ["simulate_assembly", "save_assembly", "inspect_assembly"], skills: ["check-operating-limits"]
+  },
+  {
     group: "Design", id: "sizing", title: "System sizing", guide: "system-sizing",
     description: "Count nested resource allocations, check shared ceilings and compare cost with reserve capacity. Replay a concrete configuration.",
     boundary: "Exact counts cover the declared integer rules. Verify dynamics and assumptions separately before creating a draft.",

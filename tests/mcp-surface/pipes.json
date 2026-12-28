@@ -232,6 +232,11 @@
     },
     {
       "arguments": [],
+      "description": "Check every declared stock boundary and input range across installed components, replay a limiting case and prepare a verified setting.",
+      "name": "check-operating-limits"
+    },
+    {
+      "arguments": [],
       "description": "Check every reachable path at declared prices. Identify shared obligations and explain which limit fails before evaluating a release.",
       "name": "check-project-limits"
     },
@@ -671,7 +676,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3071,7 +3076,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3195,9 +3200,17 @@
             "minimum": 0,
             "type": "integer"
           },
+          "operating": {
+            "additionalProperties": {},
+            "description": "{show,row,value,compare,expected,spec}. See check-operating-limits.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

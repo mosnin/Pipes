@@ -1,5 +1,7 @@
 # Fabric1 agent kit
 
+For continuous assemblies, use [check-operating-limits](https://docs.admetos.si/pipes/operating-limits) with just `simulate_assembly` and `systems:read`. Check the whole declared range, reproduce the limiting case and request a design grant only when saving a revision.
+
 Use [check-workspace-connections](https://docs.admetos.si/pipes/workspace-connections) for a version or a running project. Fetch the summary first. Use route numbers from the same revision and check a specific missing tool before requesting more data. Keep status, hypotheses and performed work separate.
 
 For connected tasks, list the same supported `toolkits` in `project_queue` and the `work_project` claim. A reservation requires a new `begin` command with the same task and attempt. Stop on a hold or replay. Only work on a fresh packet under a separate approved provider grant. Never send credentials in arguments or receipts. The bundled Cloudflare worker accepts ordinary read tasks only.

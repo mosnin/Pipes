@@ -40,6 +40,7 @@ work.
 
 ## Features
 
+- [Operating limits](docs/product/operating-limits.md) check all declared stock boundaries of a continuous assembly and find the interval of settings shared by every component. [Open the cooling loop](https://docs.admetos.si/pipes/lab#/studio?example=thermal&view=invariance).
 - [Workspace connections](docs/product/workspace-connections.md) trace tool dependencies through nested systems. Editors can check shared outages, test repairs and inspect the next guarded action. Try Release desk in the public lab.
 
 - **Visual editor.** Step types include agent steps, tools, human approvals,

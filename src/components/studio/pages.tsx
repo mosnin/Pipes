@@ -18,6 +18,7 @@ import { Source } from "./source";
 import { States } from "./states";
 import { Decisions } from "./decisions";
 import { Sweep } from "./sweep/view";
+import {OperatingLimits} from "./invariance/view";
 import { Sizing } from "./sizing/view";
 import { Experiment } from "./experiment";
 
@@ -34,6 +35,7 @@ export function Pages() {
   if (mode === "Impact") return <Impact />;
   if (mode === "States" || mode === "Scenarios") return <States />;
   if (mode === "Source") return <Source />;
+  if (mode === "Invariance") return <OperatingLimits />;
   if (mode === "Sizing") return <Sizing key={JSON.stringify(a.book)} />;
   if (mode === "Sweep") return <Sweep key={JSON.stringify(a.book)} />;
   if (mode === "Checks") return <Checks />;
