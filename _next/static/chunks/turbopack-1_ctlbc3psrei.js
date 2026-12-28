@@ -1,1 +1,0 @@
-(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,{otherChunks:["static/chunks/1ofb5l2p1603k.js","static/chunks/3m5wwtilkkdnz.js","static/chunks/43hpv0718x73v.js","static/chunks/42_dcqpc7iqsk.js","static/chunks/1qskg6husidb0.js"],runtimeModuleIds:[849036]}]);
