@@ -8,7 +8,7 @@ import {documentAccess} from "@/domain/cloud/design-access";
 
 it("matches every discovery byte, including paired scopes, workflow scope and writes outside the selected profile",()=>{
   const catalog=accessCatalog();
-  expect(new Set(catalog.map(t=>t.name))).toHaveLength(68);
+  expect(new Set(catalog.map(t=>t.name))).toHaveLength(70);
   const grants=[
     ...Object.values(roles).map(r=>r.capabilities),...AGENT_CAPABILITIES.map(c=>[c]),
     ["systems:write"],["systems:read","systems:write","connections:secrets"],["runs:read","systems:read"],[],[...AGENT_CAPABILITIES]
@@ -25,7 +25,9 @@ it("matches every discovery byte, including paired scopes, workflow scope and wr
   }
   const a=planAccess(catalog,roles.designer.capabilities,"guide");
   expect(a.listed).toHaveLength(3);
-  expect(a.changes).toBe(7);
+  expect(a.changes).toBe(8);
+  const worker=planAccess(catalog,roles.designer.capabilities,"screen",undefined,["screen_sweep"]);
+  expect(worker.allowed.map(t=>t.name)).toEqual(["screen_sweep"]);
   expect(a.allowed.find(t=>t.name==="draft_system")).toMatchObject({listed:false});
   expect(a.rows.find(t=>t.name==="launch_project")?.missing).toBe("runs:write");
   expect(a.rows.find(t=>t.name==="work_project")?.missing).toBe("runs:write");

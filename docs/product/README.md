@@ -159,6 +159,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
+| Evidence | [Distributed design search](https://docs.admetos.si/pipes/distributed-search) | `/studio?example=crane&view=sweep` | Agents process pinned groups. A sampled search can miss a better design. |
 | Evidence | [Joint design](https://docs.admetos.si/pipes/joint-design) | `/studio?example=crane&view=architecture` | Only the frozen choice and baseline see reserved conditions. Average effects require every matched combination. A successful simulation cannot certify a physical installation. |
 | Evidence | [Shock response](https://docs.admetos.si/pipes/transients) | `/studio?view=response` | Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested. |
 | Evidence | [Timing contracts](https://docs.admetos.si/pipes/timing) | `/studio?view=timing` | Bounded, uniformly sampled signals. No inference between samples or safety certification. An unobserved trigger cannot confirm a response. |
@@ -221,25 +222,27 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 
 ## Agent and operator costs
 
-Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?profile=studio`, `?profile=states` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
+Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profile=feedback`, `?profile=designer`, `?profile=studio`, `?profile=states` or `?profile=guide` for narrow discovery. The server still enforces grants on each call. Read one skill on demand, get the next eligible task, return its receipt, then fetch only changed state. Keep secrets out of arguments, logs and files.
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 58,084 | 13,826 | 13,550 |
+| All 70 tools | 59,424 | 14,173 | 13,888 |
+| One screening tool | 412 | 105 | 103 |
+| Sweep coordination | 5,920 | 1,463 | 1,427 |
 | Worker | 5,732 | 1,383 | 1,342 |
 | Feedback | 11,037 | 2,783 | 2,710 |
 | Designer profile | 17,652 | 4,310 | 4,209 |
-| System designer grant, all profiles | 31,119 | 7,511 | 7,359 |
+| System designer grant, all profiles | 32,459 | 7,858 | 7,697 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
 | States | 6,934 | 1,712 | 1,662 |
-| Studio | 11,907 | 2,935 | 2,853 |
+| Studio | 11,928 | 2,939 | 2,857 |
 | Inventory check, simulate_assembly only | 2,034 | 498 | 482 |
 | Inspection and inventory check | 3,423 | 827 | 801 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 79.7%, studio saved 79.1% and worker saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 87.9%, feedback saved 80.4%, studio saved 79.3% and worker saved 90.2% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
@@ -269,6 +272,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Timing contracts](timing.md) cover 1,137,216 window comparisons, 145,248 bounds, 24 replayed cases and eight Lean results for the ordered kernel.
 - [Channel placement](placement.md) checks topology and cost on 650 graphs, compares 5,610 ranks by integer elimination and verifies 1,050 eigenvector cover problems with Structures Pro. Lean checked nine integer assignments and rejected two altered certificates in the [study](review/placement.json).
 - [Model calibration](calibration.md) recovered all nine parameter pairs at four noise levels and rejected all 36 shifted reserved runs in the [synthetic rack tests](review/calibration.json).
+- [Distributed search](distributed-search.md) coordinates grouped screening, comparison and confirmation. [Replay evidence](review/sweep-check.json) covers 153 crane designs, a 4,097-design regional service and two sets of 4,000 generated checks.
 - [Joint design](joint-design.md) tests both topology choices and numeric settings. [Independent dynamics](review/crane-check.json) checks the 116 crane simulations and all 580 threshold decisions against a coupled mass matrix. The [protocol](review/crane-protocol.json) preserves the measurements and reserved conditions.
 - [Architecture search](architectures.md) selects compatible components at nested positions. A separate tank balance and a direct probability calculation checked 2,048 volumes and all 512 pass decisions in the [water network study](review/architectures.json).
 - [Field rule selection](thresholds.md) compares fixed integer thresholds on private route labels and checks a proposed change on up to ten parent projects. [Seven replay conditions](review/thresholds.json) show what happens when a policy changes or an input is missing.

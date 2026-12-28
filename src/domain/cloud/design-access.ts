@@ -3,6 +3,8 @@ import { BENCHMARK_KIND, EVAL_KIND, PROJECT_KIND, RELEASE_KIND } from "./kinds";
 
 export const ASSEMBLY_KIND = "studio_assembly";
 export const STUDY_KIND = "studio_experiment";
+export const SWEEP_KIND = "studio_sweep";
+export const PART_KIND = "studio_sweep_part";
 export type CommitAccess = {
   capability: "systems:design" | "systems:write" | "runs:write";
   tools: readonly string[];
@@ -20,6 +22,8 @@ export function documentAccess(put: { kind: string; data: unknown; expectedRev: 
     const trial = (data as { trial?: unknown } | null)?.trial;
     return { capability: "runs:write", tools: [trial ? "launch_trials" : "launch_project"] };
   }
+  if (kind === SWEEP_KIND) return { capability: "systems:design", tools: ["run_experiment"] };
+  if (kind === PART_KIND) return { capability: "systems:design", tools: ["screen_sweep"] };
   if (expectedRev === -1) {
     if (kind === RELEASE_KIND && (data as { state?: string } | null)?.state === "draft")
       return { capability: "systems:design", tools: drafts };

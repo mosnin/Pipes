@@ -35,6 +35,7 @@ export type ObjectCard =
  */
 export const ADMETOS_OBJECTS = [
   { kind: "assembly", is: "document", path: "/studio?id={id}", description: "A saved system with all nested definitions and settings" },
+  { kind: "sweep", is: "run", path: "/studio?sweep={id}", description: "Coordinated screening and verification of candidate designs" },
   { kind: "experiment", is: "run", path: "/studio?study={id}", description: "Reproducible simulation results for one system version" },
   { kind: "monitor", is: "document", path: "/monitor?tab=service&window={id}", description: "A closed five-minute interval of service measurements" },
   { kind: "blueprint", is: "document", path: "/systems?version={id}", description: "An immutable reusable system plan" },
@@ -95,6 +96,8 @@ export function locateObject(kind: string, id: string): string | null {
 /** The events Pipes publishes. Anything not here never leaves the deployment. */
 export const ADMETOS_PUBLISHES = [
   { type: "assembly.saved", description: "A workspace saved a system version" },
+  { type: "sweep.changed", description: "A design search started, changed state or finished" },
+  { type: "sweep.screened", description: "A design search accepted one group of measurements" },
   { type: "experiment.recorded", description: "A simulation study finished with reproducible evidence" },
   { type: "monitor.window_closed", description: "Consented service counts and response times for an active workspace" },
   { type: "blueprint.testing", description: "An operator authorized bounded tests of a read-only system" },

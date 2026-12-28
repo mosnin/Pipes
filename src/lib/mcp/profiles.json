@@ -11,6 +11,18 @@
     "save_assembly",
     "get_skill"
   ],
+  "sweep": [
+    "inspect_sweep",
+    "screen_sweep",
+    "run_experiment",
+    "save_assembly",
+    "inspect_experiment",
+    "derive_assembly",
+    "get_skill"
+  ],
+  "screen": [
+    "screen_sweep"
+  ],
   "studio": [
     "inspect_assembly",
     "check_states",

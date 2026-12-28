@@ -190,11 +190,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
+    group: "Evidence", id: "sweep", title: "Distributed design search", guide: "distributed-search",
+    description: "Divide large design spaces into groups. Screen in parallel, replay one rank, compare alternatives and verify a frozen shortlist on reserved conditions.",
+    boundary: "Workers can submit only a group index. The server computes results. A sample can miss the best design. A simulation cannot certify an installation.",
+    routes: [["Crane matrix", "/studio?example=crane&view=sweep"], ["Regional inference service", "/studio?example=regions&view=sweep"]],
+    sample: "/studio?example=crane&view=sweep", next: ["codesign", "architecture", "study-history", "study-review"],
+    tools: ["save_assembly", "inspect_sweep", "screen_sweep", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["distribute-search"]
+  },
+  {
     group: "Evidence", id: "codesign", title: "Joint design", guide: "joint-design",
     description: "Compare subsystem replacements and settings in one search. Replay motion, remove changes individually and measure interactions on the screening cases.",
     boundary: "Only the frozen choice and baseline see reserved conditions. Average effects require every matched combination. A successful simulation cannot certify a physical installation.",
     routes: [["Overhead crane", "/studio?example=crane&view=architecture"]],
-    sample: "/studio?example=crane&view=architecture", next: ["architecture", "experiments", "study-history", "study-review", "calibration"],
+    sample: "/studio?example=crane&view=architecture", next: ["sweep", "architecture", "experiments", "study-history", "study-review", "calibration"],
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["compare-joint-designs"]
   },
   {

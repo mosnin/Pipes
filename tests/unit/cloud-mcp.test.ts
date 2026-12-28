@@ -162,8 +162,10 @@ it("lets a designer build and simulate without granting project, workflow, memor
   const see=await services.protocol.createToken(ctx,{name:"Reader",capabilities:["systems:read"]});
   const read=(await list(see.secret)).map(t=>t.name);
   expect(names.filter(n=>!read.includes(n)).sort()).toEqual([
-    "derive_assembly","design_system","draft_system","evaluate_system","refine_system","run_experiment","save_assembly"
+    "derive_assembly","design_system","draft_system","evaluate_system","refine_system","run_experiment","save_assembly","screen_sweep"
   ]);
+  expect((await list(key,"?profile=screen")).map(t=>t.name)).toEqual(["screen_sweep"]);
+  expect(await list(see.secret,"?profile=screen")).toEqual([]);
   expect((await list(key,"?profile=designer")).map(t=>t.name)).toContain("draft_system");
   expect((await list(key,"?profile=worker")).map(t=>t.name)).not.toContain("work_project");
   const draft=await rpc(key,"draft_system",{name:"Survey",goal:"Compare notes",steps:"Read + Verify -> Combine"});
@@ -1025,6 +1027,50 @@ it("pages shared risks and persists a new design without changing its parent", a
   expect(await read({source:local.id,path:"east.beta"})).toMatchObject({risk:.04});
 });
 
+
+it("limits a screening grant to a single server-calculated group through MCP",async()=>{
+  const {ctx,services}=await setup();
+  const token=(await services.protocol.createToken(ctx,{name:"Coordinate",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","inspect_sweep","run_experiment","inspect_experiment"]})).secret;
+  const grant=await services.protocol.createToken(ctx,{name:"Screen",capabilities:["systems:read","systems:design"],mcpTools:["screen_sweep"]});
+  const key=grant.secret;
+  const names=(await (await send(key,message("tools/list"))).json()).result.tools.map((t:{name:string})=>t.name);
+  expect(names).toEqual(["screen_sweep"]);
+  const {id:release}=await rpc(token,"save_assembly",{source:"crane"});
+  const quote=await rpc(token,"inspect_sweep",{view:"quote",release,request:{preset:"crane"}});
+  expect(quote).toMatchObject({parts:13,runs:764,screening:660,reserved:8,designs:153,complete:true});
+  const request={...(await import("@/domain/studio/examples/crane-sweep")).craneSweep,designs:9,partSize:4,finalists:6};
+  const {id}=await rpc(token,"inspect_sweep",{view:"quote",release,request});
+  const cmd=(sweep:object,refused=false)=>rpc(token,"run_experiment",{release,spec:{sweep}},refused);
+  await cmd({op:"start",request,expected:quote.id},true);
+  await cmd({op:"start",request,expected:id});
+  const status={view:"status",id};
+  await rpc(key,"inspect_sweep",status,true);
+  await rpc(key,"run_experiment",{release,spec:{sweep:{op:"pause",id,rev:0}}},true);
+  await rpc(token,"screen_sweep",{id,part:0},true);
+  await rpc(key,"screen_sweep",{id,part:0,receipt:"untrusted"},true);
+  expect(await rpc(token,"inspect_sweep",status)).toMatchObject({ready:[0,1],attempts:0,rev:0});
+  const {handleScreen}=await import("../../workers/sweep");
+  const relaySecret="s".repeat(40);
+  const relay=await handleScreen(new Request("https://relay.internal/screen",{method:"POST",headers:headers(relaySecret),body:JSON.stringify({id,part:1})}),
+    {FABRIC_MCP_URL:url,DISPATCH_SECRET:relaySecret,FABRIC_WORKER_TOKEN:key},POST);
+  const {replayed,...r}=await relay.json();
+  expect(replayed).toBe(false);
+  expect(Object.keys(r).sort()).toEqual(["attempts","id","part","receipt","state"]);
+  expect(await rpc(key,"screen_sweep",{id,part:1})).toEqual({...r,replayed:true});
+  await cmd({op:"freeze",id,rev:0},true);
+  await rpc(key,"screen_sweep",{id,part:0});
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(key,message("tools/list"))).status).toEqual(401);
+  const f=await cmd({op:"freeze",id,rev:0});
+  expect(f).toMatchObject({state:"frozen",rev:1});
+  expect(await rpc(token,"inspect_sweep",{view:"groups",id})).toMatchObject({labels:["done","done"]});
+  const top=await rpc(token,"inspect_sweep",{view:"leaderboard",id,limit:1});
+  expect(top.entries[0].rank).toBe(f.decision.rank);
+  const final=await cmd({op:"confirm",id,rev:1,decision:f.decision.id});
+  expect(final.state).toBe("finished");
+  expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
+},60000);
 
 it("preflights a joint design and pages removal effects without consulting reserved loads through MCP",async()=>{
   const {ctx,services}=await setup();

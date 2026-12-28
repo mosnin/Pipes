@@ -44,23 +44,26 @@ export function Studio(props: StudioProps) {
   const { params, guest } = useCloud();
   const { workspaceId } = useShell();
   const study = params.get("study"), requested = params.get("id");
-  const key = !guest && (study || requested) ? ["/studio/open", workspaceId, study, requested] : null;
+  const search=params.get("sweep");
+  const key = !guest && (study || requested || search) ? ["/studio/open", workspaceId, study, requested,search] : null;
   const { data, error } = useSWR(key, async () => {
     const record = study ? await fetcher<StudyRecord>("/api/studio?study=" + encodeURIComponent(study)) : undefined;
-    const id = record?.release ?? requested ?? "";
+    const open=search?await fetcher<import("@/domain/studio/sweep/types").Header>("/api/studio/sweep?id="+encodeURIComponent(search)):undefined;
+    const id = open?.quote.release ?? record?.release ?? requested ?? "";
     const version = await fetcher<Release>("/api/studio?id=" + encodeURIComponent(id));
     return { version, record };
   }, { shouldRetryOnError: false, revalidateOnFocus: false });
   const local=guest && study ? props.session?.study(study) : undefined;
-  const localVersion=guest ? props.session?.find(local?.release ?? requested ?? "") : undefined;
-  if (guest && (study || requested) && (!localVersion || study && !local)) return <div className="st-block st-list">
+  const localSearch=guest&&search?props.session?.sweeps.get(search):undefined;
+  const localVersion=guest ? props.session?.find(localSearch?.plan.quote.release ?? local?.release ?? requested ?? "") : undefined;
+  if (guest && (study || requested || search) && (!localVersion || study && !local || search && !localSearch)) return <div className="st-block st-list">
     <p role="alert">This record is unavailable in the current tab and workspace.</p>
     <CloudLink href="/studio">Open system studio</CloudLink>
   </div>;
   if (key && !data) return <div className="st-block st-list">
     {error ? <><p role="alert">{message(error)}</p><CloudLink href="/studio">Open system studio</CloudLink></> : <p role="status">Opening system…</p>}
   </div>;
-  return <Editor key={JSON.stringify([workspaceId, requested, study, params.get("example")])} {...props}
+  return <Editor key={JSON.stringify([workspaceId, requested, study, search, params.get("example")])} {...props}
     version={localVersion ?? data?.version} record={local ?? data?.record} />;
 }
 function Editor({ session, start, version, record }: StudioProps & { version?: Release; record?: StudyRecord }) {
@@ -71,7 +74,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => record ? (record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => params.has("sweep")?"Sweep":record ? (record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Sweep", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [schedulePlan,planSchedules]=useState<StudioState["schedulePlan"]>();
   const [placement, keepPlacement] = useState<StudioState["placement"]>();
   const [response,reportResponse]=useState<StudioState["response"]>();
@@ -150,7 +153,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     if (!source.length) return;
     (next ? undo : redo)((items) => [...items, current]);
     (next ? redo : undo)(source.slice(0, -1));
-    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Calibration" || mode === "Resilience" || mode === "Schedules" || mode === "Decisions" || mode === "Response" || mode === "Timing" || mode === "Placement" || mode === "Sharing" || mode === "Balance" || mode === "Origins" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
+    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Sweep" || mode === "Calibration" || mode === "Resilience" || mode === "Schedules" || mode === "Decisions" || mode === "Response" || mode === "Timing" || mode === "Placement" || mode === "Sharing" || mode === "Balance" || mode === "Origins" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
   }
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
@@ -186,7 +189,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session,record:recorded,study, remember,decision,decide,response,reportResponse,placement,keepPlacement, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Sweep", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {

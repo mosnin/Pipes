@@ -23,7 +23,7 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
   await page.getByPlaceholder("Token name").fill(name);
   await button("System designer").click();
   await button("Evaluations only").click();
-  await expect(access).toContainText("2 / 68");
+  await expect(access).toContainText("2 / 70");
   await capture("new");
   const [file]=await Promise.all([page.waitForEvent("download"),button("Export access plan").click()]);
   const plan=JSON.parse(readFileSync(await file.path(),"utf8"));
@@ -49,7 +49,7 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
     await page.getByLabel("Filter tokens").fill(name);
     await button("Review "+name).click();
     await page.getByText("Inspect tool access when active").click();
-    await expect(access).toContainText("2 / 68");
+    await expect(access).toContainText("2 / 70");
     await expect(access).toContainText("Excluded");
     await capture("review");
     expect(errors).toEqual([]);

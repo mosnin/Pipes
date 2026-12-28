@@ -43,6 +43,14 @@
         "description": "A workspace saved a system version"
       },
       {
+        "type": "com.admetos.pipes.sweep.changed",
+        "description": "A design search started, changed state or finished"
+      },
+      {
+        "type": "com.admetos.pipes.sweep.screened",
+        "description": "A design search accepted one group of measurements"
+      },
+      {
         "type": "com.admetos.pipes.experiment.recorded",
         "description": "A simulation study finished with reproducible evidence"
       },
@@ -160,6 +168,12 @@
       "is": "document",
       "url": "https://fabric1.si/studio?id={id}",
       "description": "A saved system with all nested definitions and settings"
+    },
+    {
+      "kind": "sweep",
+      "is": "run",
+      "url": "https://fabric1.si/studio?sweep={id}",
+      "description": "Coordinated screening and verification of candidate designs"
     },
     {
       "kind": "experiment",
@@ -528,6 +542,14 @@
       {
         "name": "simulate_assembly",
         "effect": "read"
+      },
+      {
+        "name": "inspect_sweep",
+        "effect": "read"
+      },
+      {
+        "name": "screen_sweep",
+        "effect": "write"
       },
       {
         "name": "run_experiment",

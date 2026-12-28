@@ -1,5 +1,7 @@
 # Fabric1 agent kit
 
+Use [distribute-search](https://docs.admetos.si/pipes/distributed-search) to share one design search. Select `FABRIC_PROFILE=sweep` for the coordinator and separate `FABRIC_PROFILE=screen` connections with a grant restricted to `screen_sweep` for workers. A discovery profile alone does not enforce permissions. Start with an `inspect_sweep` quote on a saved version. Give a worker just the search ID and one zero-based group number. After a retry keep the original receipt, freeze the decision once and review confirmation on the saved experiment before reuse.
+
 [Set up Admetos MCP](https://docs.admetos.si/pipes/mcp) · [Run a first project](https://docs.admetos.si/pipes/first-project) · [Check the installation](https://docs.admetos.si/pipes/availability)
 
 To compare components and shared numeric settings together, use [compare-joint-designs](https://docs.admetos.si/pipes/joint-design). Ask `inspect_experiment` for `view:"plan"`, pass the expected study ID on the authorized run, then page `view:"effects"` for measured single removals. Keep the reserved cases separate. Use the returned failure index for one case instead of loading all trials.

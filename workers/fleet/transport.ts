@@ -52,7 +52,19 @@ export async function readJson(input: Response | Request, max: number, parse:(ra
 }
 
 /** Operator provisioned. Task input, redirect responses and request headers cannot change the destination. */
-export function target(env: Env) {
+export function authorized(request: Request, env: Env) {
+  const secret = env.DISPATCH_SECRET;
+  if (!secret || !/^[!-~]{32,256}$/.test(secret) || secret === env.FABRIC_WORKER_TOKEN || secret === env.OPENAI_API_KEY) {
+    throw new Stop("unconfigured", 503);
+  }
+  const header = request.headers.get("authorization") ?? "";
+  const expected = "Bearer " + secret;
+  let mismatch = expected.length ^ header.length;
+  for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ header.charCodeAt(i);
+  if (mismatch) throw new Stop("authentication_required", 401);
+}
+
+export function target(env: Env, profile:"worker"|"screen"="worker") {
   let url: URL;
   try { url = new URL(env.FABRIC_MCP_URL ?? ""); } catch { throw new Stop("unconfigured", 503); }
   const direct = url.pathname === "/api/mcp";
@@ -61,7 +73,7 @@ export function target(env: Env) {
   if (url.protocol !== "https:" || url.username || url.password || url.port || url.search || url.hash || (!direct && !managed)) {
     throw new Stop("invalid_configuration", 503);
   }
-  if (direct) url.searchParams.set("profile", "worker");
+  if (direct) url.searchParams.set("profile", profile);
   return { url, managed };
 }
 
@@ -69,7 +81,17 @@ export type ToolName = "work_project" | "project_queue" | "get_skill";
 export type Call = (name: ToolName, args: Data) => Promise<Data>;
 
 export async function connect(env: Env, send: Net): Promise<Call> {
-  const { url, managed } = target(env);
+  return transport(env,send,"worker");
+}
+
+/** The screen binding can invoke only one named tool. */
+export async function connectScreen(env: Env, send: Net) {
+  const run=await transport(env,send,"screen");
+  return (id:string,part:number)=>run("screen_sweep",{id,part});
+}
+
+async function transport(env:Env,send:Net,profile:"worker"|"screen"):Promise<(name:ToolName|"screen_sweep",args:Data)=>Promise<Data>> {
+  const { url, managed } = target(env,profile);
   let token = env.FABRIC_WORKER_TOKEN;
   let mandate = env.FABRIC_MANDATE_ID;
   if (env.CREDENTIALS) {
@@ -93,7 +115,7 @@ export async function connect(env: Env, send: Net): Promise<Call> {
     const params = managed ? { name: "admetos_call", arguments: { name: "pipes_" + name, arguments: args, ...(mandate ? { mandate } : {}) } } : { name, arguments: args };
     const body = JSON.stringify({ jsonrpc: "2.0", id, method: "tools/call", params });
     const response = await send(new Request(url, {
-      method: "POST", redirect: "error", signal: AbortSignal.timeout(12_000),
+      method: "POST", redirect: "error", signal: AbortSignal.timeout(profile==="screen"?45_000:12_000),
       headers: { "content-type": "application/json", accept: "application/json, text/event-stream", authorization: "Bearer " + token }, body
     }));
     if (response.status === 429) {

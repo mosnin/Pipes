@@ -3,6 +3,8 @@ import type { Levels } from "./joint";
 import { fail, type Family } from "../format";
 
 export const synthesisSchema=z.strictObject({
+  // Fixed comparisons pin affordable ranks. Rank 0 is always the incumbent.
+  ranks:z.array(z.string().regex(/^[1-9][0-9]{0,71}$/)).min(1).max(59).optional(),
   trials:z.number().int().min(2).max(60).default(20),
   seed:z.number().int().min(0).max(0xffffffff).default(33731),
   budget:z.number().int().min(0).max(32_000_000_000).optional(),
@@ -87,6 +89,17 @@ export function placementSpace(family:Family,budget?:number,axes:Levels[]=[]) {
 export function discovery(family:Family,spec:Synthesis,axes:Levels[]=[]) {
   const space=placementSpace(family,spec.budget,axes);
   const {prices,total,affordable,cap,describe,decode}=space;
+  const ranks=spec.ranks;
+  if(ranks){
+    if(ranks.length+1!==spec.trials)fail("Count the installed design and each supplied rank exactly once.");
+    let previous=0n;
+    for(const text of ranks){
+      if(!/^[1-9][0-9]{0,71}$/.test(text))fail("Give positive decimal ranks.");
+      const rank=BigInt(text);
+      if(rank<=previous||rank>=affordable)fail("Use increasing distinct ranks inside the affordable set.");
+      previous=rank;
+    }
+  }
   const exhaustive=affordable<=BigInt(spec.trials);
   const count=exhaustive ? Number(affordable) : spec.trials;
   const proposals:Proposal[]=[], evaluated:number[][]=[];
@@ -142,6 +155,7 @@ export function discovery(family:Family,spec:Synthesis,axes:Levels[]=[]) {
     if(n!==proposals.length || n>=count) fail("Finish the current design before asking for another.");
     if(n===0) return offer(zero,"base")!;
     if(exhaustive) return offer(decode(BigInt(n)),"exact")!;
+    if(ranks)return offer(decode(BigInt(ranks[n-1])),"sample")!;
     if(n<=Math.max(2,Math.floor(count/4))) while(starters.length) {
       const row=starters.shift()!, next=offer(row.v,row.kind);
       if(next) return next;

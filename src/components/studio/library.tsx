@@ -3,7 +3,7 @@
 import { useState } from "react";
 import useSWR,{ useSWRConfig } from "swr";
 import { catalog,recheck,summarizeStudy,type LogEntry } from "@/domain/studio/ledger";
-import { study,type StudySpec } from "@/domain/studio/study";
+import { study,type StudySpec,type Study } from "@/domain/studio/study";
 import { useCloud } from "@/components/cloud/data";
 import { Action, canEdit, CloudLink, Filter, InputGroup, time } from "@/components/cloud/ui";
 import { useShell } from "@/components/shell/preferences";
@@ -29,18 +29,24 @@ export function newSession(workspace="sample") {
     if(!found) throw new Error("This version is unavailable in this tab.");
     return found;
   }
+  async function accept(release:string,computed:Study) {
+    const a=assemble(source(release).book);
+    const data=await summarizeStudy(workspace,release,a,computed);
+    const stored=records.get(data.record.id);
+    if(stored) return stored;
+    if(records.size>=80) throw new Error("This tab already has 80 experiments. Download the evidence or open another sample workspace.");
+    records.set(data.record.id,data.record);
+    log.unshift(data.log);
+    return data.record;
+  }
   return {
+    sweeps:new Map<string,import("./sweep/local").LocalSearch>(),
+    accept,
     catalog:()=>catalog(releases.slice(0,80).map(summary),log.slice(0,80),releases.length>80 || log.length>80),
     study:(id:string)=>records.get(id),
     async archive(release:string,spec:StudySpec) {
       const a=assemble(source(release).book);
-      const data=await summarizeStudy(workspace,release,a,study(a,spec));
-      const stored=records.get(data.record.id);
-      if(stored) return stored;
-      if(records.size>=80) throw new Error("This tab already has 80 experiments. Download the evidence or open another sample workspace.");
-      records.set(data.record.id,data.record);
-      log.unshift(data.log);
-      return data.record;
+      return accept(release,study(a,spec));
     },
     async check(id:string) {
       const saved=records.get(id);

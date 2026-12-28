@@ -1,5 +1,5 @@
 import { config, perform, type Packet, type Receipt } from "./perform";
-import { connect, integer, object, readJson, Stop, type Call, type Data, type Env, type Net } from "./transport";
+import { authorized, connect, integer, object, readJson, Stop, type Call, type Data, type Env, type Net } from "./transport";
 import { linePlan } from "../../src/domain/cloud/plan";
 import { screen, MODEL_VERSION } from "../../src/domain/cloud/evaluation";
 
@@ -10,18 +10,6 @@ const selection=(env:Env)=>env.TURN_MODE?{turn:true}:env.OBSERVATIONS?{measureme
 const isProject = (v: unknown): v is string => typeof v === "string" && /^prj_[0-9a-f]{32}$/.test(v);
 const error = (e: unknown) => e instanceof Stop ? e : new Stop("upstream_unavailable", 503);
 const problem = (e: Stop) => ({ error: e.code, ...(e.retry ? { retryAfter: e.retry } : {}) });
-
-function authorized(request: Request, env: Env) {
-  const secret = env.DISPATCH_SECRET;
-  if (!secret || !/^[!-~]{32,256}$/.test(secret) || secret === env.FABRIC_WORKER_TOKEN || secret === env.OPENAI_API_KEY) {
-    throw new Stop("unconfigured", 503);
-  }
-  const header = request.headers.get("authorization") ?? "";
-  const expected = "Bearer " + secret;
-  let mismatch = expected.length ^ header.length;
-  for (let i = 0; i < expected.length; i++) mismatch |= expected.charCodeAt(i) ^ header.charCodeAt(i);
-  if (mismatch) throw new Stop("authentication_required", 401);
-}
 
 function validate(work: unknown, role: string): work is Packet {
   return object(work) && work.effect === "read" && !("runId" in work) && work.role === role &&

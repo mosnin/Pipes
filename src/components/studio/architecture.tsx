@@ -53,6 +53,7 @@ export function Architecture({progress,stop,start}:Props) {
     <Head title={"Architecture · "+a.root.name} detail={compare ?
       (result.spec.validation.length?"Only the selected design and baseline run on reserved conditions.":"Screening only. No reserved cases were supplied.") :
       "Compare replacements and settings together. Every design runs at two time steps."}>
+      {!progress&&<Action onClick={()=>change("Sweep")}>Group search</Action>}
       {progress?<><Progress value={progress.index} total={progress.total} label={progress.phase}/><Action onClick={stop}>Stop</Action></>:
         compare?<><Action onClick={()=>adjust(true)}>Configure search</Action>
           <Action onClick={()=>change("Experiment")}>Decision log</Action><Action onClick={()=>change("Evidence")}>Evidence</Action></>:
@@ -65,14 +66,14 @@ export function Architecture({progress,stop,start}:Props) {
   </div>;
 }
 
-function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<void>;family:Family;disabled:boolean}) {
+export function DesignSetup({start,family,disabled,group}:{start:(spec:StudyInput)=>Promise<void>;family:Family;disabled:boolean;group?:StudyInput}) {
   const {a,study,exercise,notify}=useStudio();
   const demo=a.book.root==="district" && a.controls.has("peak") && a.goals[3]?.variable==="minimum";
   const crane=a.book.root==="crane"&&a.goals[0]?.variable==="error"&&a.controls.has("gain")&&a.controls.has("payload")&&a.controls.has("length");
-  const seed:StudyInput=study?.search ? study.spec : crane?craneSearch:demo ? {
+  const seed:StudyInput=group??(study?.search ? study.spec : crane?craneSearch:demo ? {
     synthesis:{priority:"cost",budget:15,trials:60,seed:33731},objective:{reading:3,direction:"max"},
     design:[{peak:61}],validation:[{peak:63}]
-  } : {synthesis:{trials:20},exercise:exercise||undefined};
+  } : {synthesis:{trials:20},exercise:exercise||undefined});
   const [budget,cost]=useState(String(seed.synthesis?.budget??""));
   const [count,limit]=useState(String(seed.synthesis?.trials??20));
   const [priority,prefer]=useState<Synthesis["priority"]>(seed.synthesis?.priority??"cost");
@@ -102,21 +103,21 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
     if(!count || !random || !tolerance) throw Error("Provide the trial limit, random seed and numerical tolerance.");
     return {
       ...(tuning.length?{axes:parseAxes(tuning)}:{}),
-      synthesis:{priority,budget:budget===""?undefined:Number(budget),trials:Number(count),seed:Number(random)},
+      synthesis:{priority,budget:budget===""?undefined:Number(budget),trials:group?undefined:Number(count),seed:Number(random)},
       paired:true,finer:true,maxDrift:Number(tolerance)/100,exercise:protocol||undefined,
       maxEventShift:protocol?seed.maxEventShift:undefined,
       objective:reading?{reading:Number(reading),direction}:undefined,
       design:training.length?settings(training):[{}],validation:settings(reserve)
     };
   }
-  const failed=space.issue || (trials<2?"Allow at least two affordable designs.":runs>128?"Reduce the trial limit or number of conditions to stay within 128 runs.":"");
+  const failed=space.issue || (group?"":trials<2?"Allow at least two affordable designs.":runs>128?"Reduce the trial limit or number of conditions to stay within 128 runs.":"");
   return <div className="st-two arch-grid">
     <div>
       <div className="arch-counts">
         <div><small>Positions</small><strong>{family.slots.length}</strong></div>
         <div><small>Possible</small><strong>{String(space.value?.total??"–")}</strong></div>
         <div><small>Affordable</small><strong>{String(space.value?.affordable??"–")}</strong></div>
-        <div><small>Runs at most</small><strong>{Number.isInteger(runs)?runs:"–"}</strong></div>
+        {group?<div><small>Settings</small><strong>{tuning.length}</strong></div>:<div><small>Runs at most</small><strong>{Number.isInteger(runs)?runs:"–"}</strong></div>}
       </div>
       {hasMotion(a)&&<Motion/>}
       <div className="st-block st-list">
@@ -173,9 +174,10 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
           {value:"performance",label:"Best measured performance",disabled:!a.goals.length}]}/>
         <div className="arch-fields">
           <Field type="number" step={1} min={0} max={32e9} label="Cost ceiling" value={budget} placeholder="No limit" onChange={e=>cost(e.target.value)}/>
-          <Field type="number" step={1} min={2} max={60} required label="Trial limit" value={count} onChange={e=>limit(e.target.value)}/>
+          {!group&&<Field type="number" step={1} min={2} max={60} required label="Trial limit" value={count} onChange={e=>limit(e.target.value)}/>}
         </div>
-        {failed?<p role="alert">{failed}</p>:<small>{space.value && Number(count)>=Number(space.value.affordable)?"Full comparison":"Adaptive search"} · {trials} designs including baseline</small>}
+        {!group&&seed.synthesis?.ranks&&<small>This starts a new search. Paste the exact ranks in JSON to repeat a fixed shortlist.</small>}
+        {failed?<p role="alert">{failed}</p>:group?<small>Return to the sweep to set the group size and budget.</small>:<small>{space.value && Number(count)>=Number(space.value.affordable)?"Full comparison":"Adaptive search"} · {trials} designs including baseline</small>}
         {!!a.goals.length && <>
           <Menu label={priority==="performance"?"Measurement":"Tie breaker"} options={[{value:"",label:"No additional reading"},
             ...a.goals.map((g,i)=>({value:String(i),label:g.name+" · "+g.variable}))]} value={reading} choose={metric}/>
@@ -193,7 +195,7 @@ function DesignSetup({start,family,disabled}:{start:(spec:StudyInput)=>Promise<v
         <Conditions kind="Reserved" cases={reserve} set={hold} axes={axes}/>
         {!reserve.length && <small>Add a reserved condition to test the selection after ranking.</small>}
       </>}
-      <Action primary disabled={disabled} type="submit">Run comparison</Action>
+      <Action primary disabled={disabled} type="submit">{group?"Use these conditions":"Run comparison"}</Action>
     </form>
   </div>;
 }

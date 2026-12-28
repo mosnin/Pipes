@@ -166,7 +166,7 @@ export function trial(result: Result): Trial {
   return { candidate: 0, scenario: 0, phase: "design", ...summarize(result) };
 }
 
-function score(trials: Trial[], objective?: StudySpec["objective"]): Score {
+export function score(trials: Trial[], objective?: StudySpec["objective"]): Score {
   const invalid = trials.filter((t) => !!t.error);
   const issues = trials.map((t) => Number(!!t.fit?.missed) + t.breaches.length + missedTiming(t) + t.unsafe + t.budgets + t.missing + (t.events?.misses.length ?? 0) + (t.events?.violations ?? 0));
   const direction = objective?.direction === "max" ? -1 : 1;

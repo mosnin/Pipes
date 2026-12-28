@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { objectUrn } from "@/lib/admetos/events-contract";
-import { absent, authorize, read, record } from "@/domain/cloud/catalog";
+import { absent, authorize, conflict, read, record } from "@/domain/cloud/catalog";
 import { recent } from "@/domain/cloud/window";
 import { invalid, parse } from "@/domain/cloud/plan";
 import { checkTransfer } from "@/domain/cloud/shared-text";
@@ -86,7 +86,7 @@ export function studioService(repos: RepositorySet) {
 
   /** Persist only server-computed evidence. Idempotency covers the exact
    * engine, model, grid, design split, objective and validation cases. */
-  async function run(ctx: AppContext, release: string, input: unknown, expected?:string) {
+  async function run(ctx: AppContext, release: string, input: unknown, expected?:string, guard?:import("@/lib/convex/authority").DocumentGuard) {
     authorize(ctx, "workflows.edit", "systems:design");
     const source = await version(ctx, release);
     const spec = parse(studySchema, input);
@@ -109,6 +109,7 @@ export function studioService(repos: RepositorySet) {
       invalid("Reduce the experiment size to store the complete results.");
     const committed = await repos.documents.commit({
       ...designGuard(ctx),
+      ...(guard ? {guard} : {}),
       put: { kind: STUDY, id, refId, workspaceId, data, expectedRev: -1 },
       inserts: [{ kind: LOG, workspaceId, id, refId, data: log }],
       events: [{
@@ -121,6 +122,10 @@ export function studioService(repos: RepositorySet) {
             counterexamples:analysis.resilience!.history.filter(x=>x.counterexample).length}:{}) }
       }]
     });
+    if (!committed.ok && guard) {
+      const winner=await repos.documents.get<StudyRecord>(STUDY,id);
+      if(!winner || winner.workspaceId!==workspaceId) throw conflict("The verification lease ended. Refresh the search.");
+    }
     if (!committed.ok) return { ...await result(ctx, id), replayed: true };
     await record(repos, ctx, "experiment", id, "experiment.recorded");
     return data;

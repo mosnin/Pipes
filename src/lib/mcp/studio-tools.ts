@@ -1,3 +1,6 @@
+import { inspectSweep, querySchema } from "@/domain/studio/sweep/agent";
+import { taskSchema } from "@/domain/studio/sweep/types";
+import { sweepService } from "@/domain/studio/sweep/service";
 import { effects } from "@/domain/studio/architecture/effects";
 import { architecturePlan } from "@/domain/studio/architecture/plan";
 import { craneSearch } from "@/domain/studio/examples/crane-search";
@@ -282,10 +285,18 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("check_states", "Check state machines", "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.", false,
     { source, patch:diff, ...query },
     async ({source,patch,...params},tc) => stateInspection(await revise(tc,await open(tc,source),patch),params)),
-  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis with optional axes, calibration, resilience or schedules. See verify-a-design, compare-joint-designs or test-schedules.", true,
+  tool("inspect_sweep","Inspect a design search","Quote release + request (preset crane/regions or study, designs, partSize, finalists). Then status by id. Page groups or frozen results. Replay a rank by condition.",false,
+    querySchema.shape,(args,{ctx,repositories})=>inspectSweep(repositories,ctx,args)),
+  tool("screen_sweep","Screen one group","Submit id and zero-based part. Reuse the receipt on retry. Never supplies data or selects a winner.",true,
+    taskSchema.shape,(args,{ctx,repositories})=>sweepService(repositories).work(ctx,args)),
+  tool("run_experiment", "Compare system designs", "Record a design study. Use axes, synthesis with optional axes, calibration, resilience or schedules. Use spec.sweep for start, pause, resume, freeze or confirm. See distribute-search.", true,
     { release: studioId, spec: z.record(z.string(), z.unknown()), expected:studyId.optional() },
     async ({ release, spec, expected }, { ctx, repositories }) => {
       const api=studioService(repositories);
+      if(Object.hasOwn(spec,"sweep")){
+        if(expected!==undefined||Object.keys(spec).length!==1)invalid("Pass only sweep in spec. Pin expected inside the start command.");
+        return sweepService(repositories).command(ctx,release,spec.sweep);
+      }
       let input:unknown=spec;
       if (Object.hasOwn(spec,"preset") || Object.hasOwn(spec,"screen")) {
         const original=await api.version(ctx,release);
