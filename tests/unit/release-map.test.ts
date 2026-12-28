@@ -1,11 +1,11 @@
 // @vitest-environment node
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { platformIndex } from "@/domain/product/map";
 import current from "../../docs/product/current.json";
 import evidence from "../../docs/product/review/verification.json";
-import release from "../../docs/product/review/2026-12-28/release.json";
+import release from "../../docs/product/review/2026-12-28-control/release.json";
 import audit from "../../docs/product/blueprint-audit.json";
 
 const read = (name: string) => readFileSync("docs/product/" + name, "utf8");
@@ -26,6 +26,27 @@ it("binds the reviewed source, evidence, product and challenge record to the sam
   for (const [path, digest] of Object.entries(release.digests)) {
     expect(path).toMatch(/^[A-Za-z0-9/-]+\.(md|json)$/);
     expect(createHash("sha256").update(read(path)).digest("hex"), path).toBe(digest);
+  }
+});
+
+it("assigns each Chromium suite to a single environment and includes all three samples", () => {
+  const {browsers,signed,development}=evidence;
+  expect(browsers.targets).toEqual(["build","staged","public"]);
+  expect(sum(browsers.files)).toBe(browsers.passedPerTarget);
+  expect(sum(signed.files)).toBe(signed.passed);
+  expect(sum(development.files)).toBe(development.passed);
+  expect(signed.files["tests/e2e/audit-export.spec.ts"]).toBeGreaterThan(0);
+  const groups = [browsers.files,signed.files,development.files];
+  const paths = groups.flatMap(g=>Object.keys(g));
+  expect(new Set(paths).size).toBe(paths.length);
+  expect(paths).toHaveLength(76);
+  for (const group of groups) for (const [file,count] of Object.entries(group)) {
+    expect(file).toMatch(/^tests\/e2e\/[a-zA-Z0-9-]+\.spec\.ts$/);
+    expect(count).toBeGreaterThan(0);
+    expect(Number.isInteger(count)).toBe(true);
+  }
+  if (process.env.FABRIC1_RELEASE_CANDIDATE === "1") {
+    expect(paths.sort()).toEqual(readdirSync("tests/e2e").filter(f=>f.endsWith(".spec.ts")).map(f=>"tests/e2e/"+f).sort());
   }
 });
 

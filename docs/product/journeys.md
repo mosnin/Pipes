@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 12
+# Fabric1 · blueprint 15
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -1044,6 +1044,186 @@ flowchart TD
 
 **No** · No design satisfies all rules, work is incomplete or the simulation fails. → Keep the negative result and review the assumptions.
 
+## Choose a defensible common interval or identify the information needed to adapt. · Plant designer
+
+**limit_design** · One pump serves multiple loads with uncertain transfer.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shared stocks"]
+  n0 --> n1
+  n2["Fabric1 · Operating limits"]
+  n1 --> n2
+  n3["Fabric1 · Adaptive control"]
+  n2 --> n3
+  n4["Fabric1 · Joint controls"]
+  n3 --> n4
+  n5["Fabric1 · Simulation studies"]
+  n4 --> n5
+  n5 --> q{"Does the setting remain inside every bound until the next observation?"}
+  q -->|"Yes"| b0["Test the proposal on reserved trajectories."]
+  q -->|"No"| b1["Return the witness to the designer."]
+~~~
+
+**Interruption** · A return violates a limit or one possible reading has no setting. Keep an empty intersection or an uncertified corner visible. Restore the same assembly, change a declared limit or sensor and rerun the complete study.
+
+**Proof** · Mounted bounds, affected parents, instrument age, priced settings and a replay of the limiting case.
+
+**Yes** · Every cell has a nonempty interval and the installed model passes. → Test the proposal on reserved trajectories.
+
+**No** · A return violates a limit or one possible reading has no setting. → Return the witness to the designer.
+
+## Decide whether the declared family permits repeated handoffs. · Control engineer
+
+**regime_review** · A stable service changes configuration during a shift.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shock response"]
+  n0 --> n1
+  n2["Fabric1 · Feedback stability"]
+  n1 --> n2
+  n3["Fabric1 · Regime changes"]
+  n2 --> n3
+  n4["Fabric1 · Handoff proof"]
+  n3 --> n4
+  n5["Fabric1 · Independent experiment reviews"]
+  n4 --> n5
+  n5 --> q{"Is the claimed guarantee supported over the allowed handoffs?"}
+  q -->|"Yes"| b0["Submit the model and proof to an independent reviewer."]
+  q -->|"No"| b1["Preserve the trace and propose a restriction for a separate test."]
+~~~
+
+**Interruption** · A cycle grows or a required bound remains open. Set aside a changed model, unsupported reset or inconclusive search. Reconstruct the family and recheck every edge before presenting a new hold.
+
+**Proof** · Pinned equations, installed path, clock, edge set, exact cycle evidence or checked decay bound.
+
+**Yes** · A bound covers the full graph at the proposed hold. → Submit the model and proof to an independent reviewer.
+
+**No** · A cycle grows or a required bound remains open. → Preserve the trace and propose a restriction for a separate test.
+
+## Compare committed reserves with a policy that pays for selected observations. · Service designer
+
+**price_information** · One report might change several local decisions.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Joint controls"]
+  n1["Fabric1 · Signal planning"]
+  n0 --> n1
+  n2["Fabric1 · Signal rounds"]
+  n1 --> n2
+  n3["Fabric1 · Reading review"]
+  n2 --> n3
+  n3 --> q{"Can every owner select a permitted command in time using only subscribed observations?"}
+  q -->|"Yes"| b0["Propose the policy and keep fixed decisions explicit."]
+  q -->|"No"| b1["Revisit the subscriptions or capacity."]
+~~~
+
+**Interruption** · The command changes across indistinguishable cases or there is no time to review. Save a conflicting pair, partial search or failed readiness check. Restore the installed policy and test the next information pattern at the same demand.
+
+**Proof** · Installed sites, report cuts, subscription pattern, cost split, command table and review times.
+
+**Yes** · Every reachable case has an allowed local decision with a review window. → Propose the policy and keep fixed decisions explicit.
+
+**No** · The command changes across indistinguishable cases or there is no time to review. → Revisit the subscriptions or capacity.
+
+## Rehearse, collect and confirm one occurrence while keeping the review independent. · Shift coordinator
+
+**run_signals** · Several installations need the same policy at different times.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Projects and tasks"]
+  n1["Fabric1 · Signal rounds"]
+  n0 --> n1
+  n2["Fabric1 · Signal passes"]
+  n1 --> n2
+  n3["Fabric1 · Signal Worker"]
+  n2 --> n3
+  n4["Fabric1 · Reading review"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n6["Fabric1 · Telemetry and traces"]
+  n5 --> n6
+  n6 --> q{"Does each confirmation still match a fresh reading on the reviewed occurrence?"}
+  q -->|"Yes"| b0["Pass only the reviewed output to the parent."]
+  q -->|"No"| b1["Preserve the hold and investigate the affected copy."]
+~~~
+
+**Interruption** · Reports are stale, participation overlaps or an attempt is uncertain. Isolate late or ambiguous attempts. Do not resend them to the next available agent. Recover the affected journal entries, account for unresolved exposure and recheck the remaining time.
+
+**Proof** · Occurrence, role, expected attempts, original clock, remaining exposure, receipts and independent decision.
+
+**Yes** · The independent reviewer can reproduce the result under the original limits. → Pass only the reviewed output to the parent.
+
+**No** · Reports are stale, participation overlaps or an attempt is uncertain. → Preserve the hold and investigate the affected copy.
+
+## Compare the exact procedure union with the proposed delegation and installed contract. · Workspace administrator
+
+**scope_agent** · A team wants a minimal agent role for a bounded job.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Admetos MCP and skills"]
+  n1["Fabric1 · Agent assignments"]
+  n0 --> n1
+  n2["Fabric1 · Agent permissions"]
+  n1 --> n2
+  n3["Fabric1 · Policies and audit"]
+  n2 --> n3
+  n4["Fabric1 · Audit export"]
+  n3 --> n4
+  n4 --> q{"Do the operation definitions and delegated capabilities match the intended job?"}
+  q -->|"Yes"| b0["Request a separate limited grant from the administrator."]
+  q -->|"No"| b1["Keep the differences and return them to the owner."]
+~~~
+
+**Interruption** · A scope is missing, broader or changed. Close the comparison without issuing credentials on any mismatch. Refresh discovery under the same organization and compare the revised delegation.
+
+**Proof** · Procedure identities, operation definitions, required rights, differences and a separate grant decision.
+
+**Yes** · The reviewed definitions and authority agree. → Request a separate limited grant from the administrator.
+
+**No** · A scope is missing, broader or changed. → Keep the differences and return them to the owner.
+
+## Locate blocked occurrences and determine which work can still begin. · Operations lead
+
+**restore_access** · A shared connection has been withdrawn during a project.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Operator console"]
+  n1["Fabric1 · Workspace connections"]
+  n0 --> n1
+  n2["Fabric1 · Shared outage impact"]
+  n1 --> n2
+  n3["Fabric1 · Projects and tasks"]
+  n2 --> n3
+  n4["Fabric1 · Fleet dispatch"]
+  n3 --> n4
+  n5["Fabric1 · External step authorization"]
+  n4 --> n5
+  n6["Fabric1 · Telemetry and traces"]
+  n5 --> n6
+  n7["Fabric1 · Reconcile interrupted work"]
+  n6 --> n7
+  n7 --> q{"Does the server confirm current eligibility and has any earlier effect been resolved?"}
+  q -->|"Yes"| b0["Continue only eligible work and follow delivery receipts."]
+  q -->|"No"| b1["Preserve the hold and reconcile with the owner."]
+~~~
+
+**Interruption** · A provider is unavailable or an attempt may have begun. Keep ambiguous attempts and work behind missing grants on hold. Confirm the previous outcome and recheck the provider at the correct occurrence before another attempt.
+
+**Proof** · Selected organization, provider scopes, affected paths, lease, begin decision and observed outcome.
+
+**Yes** · The current record and provider checks agree. → Continue only eligible work and follow delivery receipts.
+
+**No** · A provider is unavailable or an attempt may have begun. → Preserve the hold and reconcile with the owner.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -1236,5 +1416,50 @@ flowchart TD
   b -->|"Confirmed"| c["A reviewer can reproduce the claim, its scope and a condition that would invalidate it."]
   b -->|"Interrupted"| d["The grouping, bound, counterfactual, receipt or pinned source is missing."]
   d --> e["Recover the original release and the last complete record. Recheck affected parent and child results."]
+  e --> b
+~~~
+
+## A proposed controller affects nested systems. · Model reviewer
+
+**control_review** · limit_design, regime_review · 6 entries
+
+A successful fixed trajectory does not cover all disturbances or handoffs.
+
+~~~mermaid
+flowchart TD
+  a["A proposed controller affects nested systems."] --> b{"Engineering lead"}
+  b -->|"Confirmed"| c["Each condition has a scope, witness and decision."]
+  b -->|"Interrupted"| d["One certificate or assumption cannot be reproduced."]
+  d --> e["Recover the original model, coordinates and check. Narrow any unsupported claim."]
+  e --> b
+~~~
+
+## A reading, command or response was lost. · Incident reviewer
+
+**signal_recovery** · price_information, run_signals · 5 entries
+
+Two identical installations may be in different states.
+
+~~~mermaid
+flowchart TD
+  a["A reading, command or response was lost."] --> b{"Shift owner"}
+  b -->|"Confirmed"| c["Resolve the affected exposure without changing any unrelated installation."]
+  b -->|"Interrupted"| d["The receipt disagrees with the leased attempt or the round is closed."]
+  d --> e["Read the authoritative project and make a new decision about any remaining tasks."]
+  e --> b
+~~~
+
+## A planned assignment or reserved step cannot proceed. · On-call operator
+
+**authority_review** · scope_agent, restore_access · 4 entries
+
+A plan, credential and permission to perform an external action have different lifetimes.
+
+~~~mermaid
+flowchart TD
+  a["A planned assignment or reserved step cannot proceed."] --> b{"Workspace owner"}
+  b -->|"Confirmed"| c["The operator can distinguish missing authority, an unresolved attempt and a blocked dependency."]
+  b -->|"Interrupted"| d["Unknown identity, stale installation, failed comparison or an uncertain effect."]
+  d --> e["Recheck the same workspace and lease. Reconcile uncertainty before retry."]
   e --> b
 ~~~

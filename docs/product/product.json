@@ -1,7 +1,7 @@
 {
   "id": "fabric1",
   "record": "Engineering review for 2026-12-28",
-  "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+  "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
   "promise": "How can people and agents model a system, test a change and reuse a reviewed result?",
   "audience": "System designers, people on review duty, operators and delegated agents.",
   "workaround": "Start with an isolated model or a single procedure. Keep the original result as a reference.",
@@ -324,9 +324,9 @@
     "telemetry": {
       "name": "Telemetry and traces",
       "owner": "Fabric1",
-      "job": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
-      "acceptance": "The trace and delivery history can be correlated.",
-      "failure": "A local event is not a remote receipt.",
+      "job": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
+      "acceptance": "Trace the affected tasks, distinguish guarded dispatch from execution and observe delivery history.",
+      "failure": "Preserve provider holds, uncertain effects and missing delivery receipts as separate states.",
       "placement": "direct",
       "basis": "source",
       "facts": [
@@ -339,7 +339,7 @@
       ],
       "horizon": "Now",
       "area": "Operations",
-      "requirement": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+      "requirement": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
       "boundary": "Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials."
     },
     "plan": {
@@ -1926,6 +1926,309 @@
       "placement": "context",
       "basis": "source",
       "horizon": "Now"
+    },
+    "operating_limits": {
+      "facts": [
+        "impl_operating_limits",
+        "return_limit"
+      ],
+      "name": "Operating limits",
+      "area": "Design",
+      "job": "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
+      "requirement": "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio",
+        "sharing"
+      ],
+      "acceptance": "Each mounted limit has an inward rate or allowed value for the selected setting.",
+      "failure": "Open a witness with its component path, corner and units. Do not infer that a nominal trace covers the boundary.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Continuous equations affine in each varying quantity. One shared setting. Check numerical integration, discrete events and physical safety separately."
+    },
+    "measurement_policies": {
+      "facts": [
+        "impl_measurement_policies",
+        "late_reading"
+      ],
+      "name": "Adaptive control",
+      "area": "Design",
+      "job": "Choose a shared setting from imperfect readings. Compare measurement costs, bound the time to refresh and replay changes across nested components.",
+      "requirement": "Choose a shared setting from imperfect readings. Compare measurement costs, bound the time to refresh and replay changes across nested components.",
+      "owner": "Fabric1",
+      "needs": [
+        "operating_limits"
+      ],
+      "acceptance": "A report partition leaves a common feasible setting for every uncertainty cell until its next reading.",
+      "failure": "Withhold the setting for an ambiguous, expired or missing report.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Finite threshold search for one control on a continuous model. Assumes bounded drift, error and setting tolerance. No actuator control."
+    },
+    "joint_controls": {
+      "facts": [
+        "impl_joint_controls",
+        "shared_reserve"
+      ],
+      "name": "Joint controls",
+      "area": "Design",
+      "job": "Coordinate multiple settings across installed systems. Plot feasible pairs, compare costs, replay a binding limit and check an exact conflict or minimum.",
+      "requirement": "Coordinate multiple settings across installed systems. Plot feasible pairs, compare costs, replay a binding limit and check an exact conflict or minimum.",
+      "owner": "Fabric1",
+      "needs": [
+        "operating_limits"
+      ],
+      "acceptance": "Reconstruct the cost, independent errors and binding inequalities at every installed occurrence.",
+      "failure": "Preserve the conflicting inequalities or the computational limit. Never install a partial solution.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Linear cost with independent bounded errors on continuous controls. The certificate checks the modeled inequalities. Applying an allocation changes a draft only."
+    },
+    "stability": {
+      "facts": [
+        "impl_stability",
+        "coupled_mode"
+      ],
+      "name": "Feedback stability",
+      "area": "Evidence",
+      "job": "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
+      "requirement": "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
+      "owner": "Fabric1",
+      "needs": [
+        "studio",
+        "transients"
+      ],
+      "acceptance": "Check the full coupled dynamics and distinguish growth, marginal modes and decay.",
+      "failure": "Keep the original equations and identify the scope of any unclassified result.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Fixed continuous affine models. Up to 96 states with 20 per coupled group. Every interval excludes its root boundaries. Numerical traces cover a finite duration."
+    },
+    "switching": {
+      "facts": [
+        "impl_switching",
+        "switch_growth"
+      ],
+      "name": "Regime changes",
+      "area": "Evidence",
+      "job": "Check every allowed handoff between operating regimes, find a growing cycle and try a verified minimum hold.",
+      "requirement": "Check every allowed handoff between operating regimes, find a growing cycle and try a verified minimum hold.",
+      "owner": "Fabric1",
+      "needs": [
+        "stability"
+      ],
+      "acceptance": "Recheck an allowed growing cycle or the decay certificate for every permitted transition and hold.",
+      "failure": "An exhausted search must leave the conclusion open. Reject an altered clock or transition graph.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Two to eight regimes on one to ten affine states. Equal clocks and no resets. A failed proof search is inconclusive. No runtime changes."
+    },
+    "energy_bound": {
+      "facts": [
+        "impl_energy_bound"
+      ],
+      "name": "Handoff proof",
+      "area": "Evidence",
+      "job": "Inspect edge bounds and the common decay condition over permitted paths.",
+      "requirement": "Inspect edge bounds and the common decay condition over permitted paths.",
+      "owner": "Fabric1",
+      "needs": [
+        "switching"
+      ],
+      "acceptance": "All required edges are covered at the declared period and the bound contracts.",
+      "failure": "Return the failed edge or unsupported model to the reviewer.",
+      "placement": "specialist",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "signal_planning": {
+      "facts": [
+        "impl_signal_planning",
+        "private_cut"
+      ],
+      "name": "Signal planning",
+      "area": "Design",
+      "job": "Price each signal, set who can use it and coordinate decisions when teams see different reports. Check error, drift, expiration and losses.",
+      "requirement": "Price each signal, set who can use it and coordinate decisions when teams see different reports. Check error, drift, expiration and losses.",
+      "owner": "Fabric1",
+      "needs": [
+        "joint_controls",
+        "measurement_policies"
+      ],
+      "acceptance": "Actions agree for every pair of indistinguishable observations. Price shared subscriptions once.",
+      "failure": "Show the missing observation, gap or conflict and retain the failed knowledge pattern.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "One consistent report per signal and independent errors. Up to five signals and 47 distinct commands. A subscription describes knowledge in the model. No access grant or live dispatch."
+    },
+    "signal_rounds": {
+      "facts": [
+        "impl_signal_rounds"
+      ],
+      "name": "Signal rounds",
+      "area": "Execution",
+      "job": "Collect shared observations once. Give each controller its own evidence, check exact decisions and release one independently reviewed model summary per instance.",
+      "requirement": "Collect shared observations once. Give each controller its own evidence, check exact decisions and release one independently reviewed model summary per instance.",
+      "owner": "Fabric1",
+      "needs": [
+        "signal_planning",
+        "projects",
+        "approval"
+      ],
+      "acceptance": "Each required reading and confirmation belongs to this occurrence and remains fresh at independent review.",
+      "failure": "Close late work and refuse a participant review, stale evidence or a substituted decision.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Up to 16 rounds from four saved policies. At most 32 controls per round. A human must review before expiration. Model review cannot authorize external actions."
+    },
+    "signal_passes": {
+      "facts": [
+        "impl_signal_passes",
+        "other_copy"
+      ],
+      "name": "Signal passes",
+      "area": "Execution",
+      "job": "Assign one role in a nested signal round, rehearse lease failures and check private Worker receipts against the project.",
+      "requirement": "Assign one role in a nested signal round, rehearse lease failures and check private Worker receipts against the project.",
+      "owner": "Fabric1",
+      "needs": [
+        "signal_rounds",
+        "fleet",
+        "grants"
+      ],
+      "acceptance": "The role, project, version, next attempts, validity and maximum spend match the reviewed pass.",
+      "failure": "Stop on drift. Reconcile any missing reply against the journal before issuing more work.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Draft files need separate approval. Dedicated Cloudflare Workers run at most four tasks at once. A pass cannot actuate equipment or approve the round."
+    },
+    "signal_worker": {
+      "facts": [
+        "impl_signal_worker",
+        "parallel_pass"
+      ],
+      "name": "Signal Worker",
+      "area": "Execution",
+      "job": "Run one authorized collection or confirmation under a role-specific identity.",
+      "requirement": "Run one authorized collection or confirmation under a role-specific identity.",
+      "owner": "Fabric1",
+      "needs": [
+        "signal_passes"
+      ],
+      "acceptance": "At most four attempts run together and every receipt refers to the claimed occurrence.",
+      "failure": "Record the unresolved exposure and hand it back for reconciliation.",
+      "placement": "agent",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "signal_review": {
+      "facts": [
+        "impl_signal_review",
+        "late_review"
+      ],
+      "name": "Reading review",
+      "area": "Execution",
+      "job": "Keep a reviewed result inside its source project until a permitted independent actor approves it.",
+      "requirement": "Keep a reviewed result inside its source project until a permitted independent actor approves it.",
+      "owner": "Fabric1",
+      "needs": [
+        "signal_rounds"
+      ],
+      "acceptance": "Recheck the project clock, distinct actors, command and evidence before releasing the modeled amount.",
+      "failure": "Preserve declined evidence and leave the parent without a result.",
+      "placement": "direct",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "connections": {
+      "facts": [
+        "impl_connections",
+        "grant_session"
+      ],
+      "name": "Workspace connections",
+      "area": "Execution",
+      "job": "Check the installation and each tool grant, trace holds across nested systems, count shared outages and test repairs.",
+      "requirement": "Check the installation and each tool grant, trace holds across nested systems, count shared outages and test repairs.",
+      "owner": "Fabric1",
+      "needs": [
+        "projects",
+        "operator"
+      ],
+      "acceptance": "Resolve each required installation and tool grant for the active organization and step.",
+      "failure": "Keep the affected step and downstream dependencies held when a current server check fails.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "Editors can inspect required tools. Only a current server check permits connected work. External steps need a fresh begin and separate provider authorization."
+    },
+    "assignments": {
+      "facts": [
+        "impl_assignments",
+        "grant_diff"
+      ],
+      "name": "Agent assignments",
+      "area": "Administration",
+      "job": "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
+      "requirement": "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
+      "owner": "Fabric1",
+      "needs": [
+        "grants",
+        "skills"
+      ],
+      "acceptance": "The selected procedures resolve to reviewed tool names, effects, scopes and definitions.",
+      "failure": "Return missing, changed and excess authority for a new decision. Never create a grant from an export.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now",
+      "boundary": "The kit checks direct discovery or requested Admetos definitions. Reports are unsigned. Approvals, membership, quotas and runtime checks still apply."
+    },
+    "provider_loss": {
+      "facts": [
+        "impl_provider_loss",
+        "common_loss"
+      ],
+      "name": "Shared outage impact",
+      "area": "Execution",
+      "job": "Trace a single unavailable dependency through each mounted route and count correlated losses.",
+      "requirement": "Trace a single unavailable dependency through each mounted route and count correlated losses.",
+      "owner": "Fabric1",
+      "needs": [
+        "connections"
+      ],
+      "acceptance": "Direct holds and downstream waits stay separate. Count a shared dependency only once.",
+      "failure": "Surface unresolved routes and missing coverage instead of inferring a repair.",
+      "placement": "context",
+      "basis": "source",
+      "horizon": "Now"
+    },
+    "begin_effect": {
+      "facts": [
+        "impl_begin_effect",
+        "grant_change"
+      ],
+      "name": "External step authorization",
+      "area": "Execution",
+      "job": "Require a fresh server check before beginning the guarded step and track the resulting attempt.",
+      "requirement": "Require a fresh server check before beginning the guarded step and track the resulting attempt.",
+      "owner": "Fabric1",
+      "needs": [
+        "connections",
+        "fleet"
+      ],
+      "acceptance": "The claim, connection, scope and actual task agree immediately before begin.",
+      "failure": "Refuse a stale grant and reconcile an effect that might already have started.",
+      "placement": "automatic",
+      "basis": "source",
+      "horizon": "Now"
     }
   },
   "journeys": {
@@ -2203,733 +2506,891 @@
       "experiments",
       "study_history",
       "study_review"
+    ],
+    "limit_design": [
+      "studio",
+      "sharing",
+      "operating_limits",
+      "measurement_policies",
+      "joint_controls",
+      "experiments"
+    ],
+    "regime_review": [
+      "studio",
+      "transients",
+      "stability",
+      "switching",
+      "energy_bound",
+      "study_review"
+    ],
+    "price_information": [
+      "joint_controls",
+      "signal_planning",
+      "signal_rounds",
+      "signal_review"
+    ],
+    "run_signals": [
+      "projects",
+      "signal_rounds",
+      "signal_passes",
+      "signal_worker",
+      "signal_review",
+      "approval",
+      "telemetry"
+    ],
+    "scope_agent": [
+      "skills",
+      "assignments",
+      "grants",
+      "governance",
+      "audit"
+    ],
+    "restore_access": [
+      "operator",
+      "connections",
+      "provider_loss",
+      "projects",
+      "fleet",
+      "begin_effect",
+      "telemetry",
+      "reconcile"
     ]
   },
   "evidence": {
     "account": {
-      "spec": "6f4095e27c5c7ac6459b47eaea821177d182aa1af78a4ac1919cd0495802f267",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "97dc297e8993ff17a2b191f29c7f9f46255d18e3f7bec1844164e6f2139b870d",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "33 passing checks in tests/unit/connected-accounts.test.ts, tests/unit/admetos-members.test.ts, tests/unit/workspace-identity.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "34 passing checks in tests/unit/connected-accounts.test.ts, tests/unit/admetos-members.test.ts, tests/unit/workspace-identity.test.ts, tests/unit/connected-browser.test.ts. Limited to local tests, including shared cases."
       }
     },
     "library": {
-      "spec": "46eb069c9565c749901e568bc06100f1dc04f214c30a810ac2b9783b38704892",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "086d87a064b53975c5837cf33dc089f15494637b23b588e8022c6fe591eeb415",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "2 passing checks in tests/unit/template-comparison-detail.test.ts, tests/unit/template-usecase-navigation.test.ts. Limited to local tests, including shared cases."
       }
     },
     "editor": {
-      "spec": "9e7ca64464d9287a59b74b47b488c50118d91cfdb96fd87a16ef78d7dc4ff318",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "30026dbb55313fa79ce85ca79a5cb305015c8f8cb88c8b639e3044e1285eddea",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/preview-workflow.test.ts, tests/unit/pipe-semantics.test.ts. Limited to local tests, including shared cases."
       }
     },
     "agents": {
-      "spec": "8ed6cea9af8f15ab7a6b49a37317945f5811fcaf46f8b9669011f133c119afa2",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "3370e58e0869e164dbdec3a3b90d4eae19a314d330064bf32181a5ecb82ba2da",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "system": {
-      "spec": "76a64ae1e1792d4ea1267fe214b006a38092b8034290aad8a56f7793ed4ee5f2",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "73deea49552e4e15492c587b995834237150a40a2f10a76d83285051a7244482",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "20 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/cloud-routes.test.ts. Limited to local tests, including shared cases."
       }
     },
     "run": {
-      "spec": "27200272ec3e630e9efa7d7b84c76a99cfb7e8f6254d745f497f9e3310ad9ef9",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "ebef4cec1776bb1da17090b9d8bf21214abd989c5e7abd64e65153cf526ffcc5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "14 passing checks in tests/unit/run-engine.test.ts, tests/unit/run-version.test.ts. Limited to local tests, including shared cases."
       }
     },
     "approval": {
-      "spec": "371ddc77e3a4d23cc928bf748d476785355c41bc373426a6ecae142af6ea47e0",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "ac5f7867d6e83948c4dbf06ba16b9784a3f5d1b1766b5f24a53f0358f2c03f1f",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "23 passing checks in tests/unit/run-corrections.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
       }
     },
     "replay": {
-      "spec": "07e6ad2ac7356f90eb3d9cf2ad50a19ac726f2bb90e6d16a061f8b693799fb18",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "7502326a2b8ea857c56a4afde4a3daf7e04f1336221e1a5014db7d57d7bb38a1",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "33 passing checks in tests/unit/observed.test.ts. Limited to local tests, including shared cases."
       }
     },
     "settings": {
-      "spec": "bac2c6307904dfd2d88f244ca2d4e384190ec31dc78e0b98686b7c088bfcc91d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "a75dc6752e05fcb4fe2d075d852216d9875a41ae892cdb249d20b903be65906a",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "4 passing checks in tests/unit/workspace-identity.test.ts, tests/unit/governance-auth-settings.test.ts. Limited to local tests, including shared cases."
       }
     },
     "models": {
-      "spec": "c39df25aa8050298393cb75a4235093f32ceb26b40fa759e6ef2deddc9fc0c8a",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "37066912ef7f1b1cd2c7127f7479963f3d5b890382ea6c7efe2b4e1053fe9cef",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "19 passing checks in tests/unit/systemgraph-version.test.ts, tests/unit/systemgraph-ports.test.ts. Limited to local tests, including shared cases."
       }
     },
     "controls": {
-      "spec": "e7003fa19538b03a43bcada885bd63390308fe836da72fc309dd3297a5bbdfd7",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "5f939ee2028358110e8b5a0713a1dc99ae359f6861e7921d8433937c88a02e5a",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "handoff": {
-      "spec": "0dbe221165452ff4837dcb18452f9b904a9fab61547b30ea2c692c03684bf4f1",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "a39b6ca939f4f3950e0cf82ef2f7e87ef1ca7252cf944c712f859e9d912490dd",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "gateway": {
-      "spec": "ed2d46169ba21181476b8ddac7d5e53ef364fd51fdfac4dab8a95f7e66951304",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "eff59623242e61f6a2af665d1ece03150de402f624919217a0cb70a6fdea8552",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "skills": {
-      "spec": "98644c78599cdad4dff7fc09e85a441b987c443286bdb24485ee3f805e46f7de",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "c68798256ac45669d4687844e757231518f709b85321590e3c09026a9f566298",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "66 passing checks in tests/unit/mcp-check.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/agent-kit.test.ts, tests/unit/server-package.test.ts, tests/unit/rate-limits.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "76 passing checks in tests/unit/mcp-check.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/agent-kit.test.ts, tests/unit/server-package.test.ts, tests/unit/rate-limits.test.ts. Limited to local tests, including shared cases."
       }
     },
     "telemetry": {
-      "spec": "a1f1d0a1a5af4e68c2e033e1bdfd20c09c9d5320cdd848c205fc3a760b9d0979",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "1acb73e2132b329cfc324f2fb0817804a2bf3616333d5cd652aeac6c77c22fa8",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "22 passing checks in tests/unit/monitoring.test.ts, tests/unit/observability-trace.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "30 passing checks in tests/unit/monitoring.test.ts, tests/unit/observability-trace.test.ts, tests/unit/guard-metrics.test.ts, tests/unit/connected-browser.test.ts. Limited to local tests, including shared cases."
       }
     },
     "plan": {
-      "spec": "a4b29ecf09922ecd96b83b80aceb93e6eb3c0bcf12d675aac6ec3d1a5067707e",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "0afc0556c0e41719df51c0c35cbaa1e464fab3e14582c617be01fd3508ff4b2a",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "21 passing checks in tests/unit/agent-builder.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
       }
     },
     "evals": {
-      "spec": "87a04755e0f763745cc184ad83690cb6b3e87fb68a125316cc8a9aa6e63081b3",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "aad32ad6fbe8698f6ba669ad916efdcc3b4631ce1244f139d16836a63afb28ee",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "17 passing checks in tests/unit/simulation.test.ts, tests/unit/cloud-projects.test.ts. Limited to local tests, including shared cases."
       }
     },
     "fleet": {
-      "spec": "2ca2c1f22a8ae0c2203d8d97d74ae3c8624fa3565a78c818246b7ccc4257f414",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "18076f1228e61ad16a64bdff3885f6c9ed392d88c353a259abeff258a1b5892a",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "25 passing checks in tests/unit/cloud-dispatch.test.ts, tests/unit/fleet-worker.test.ts, tests/unit/fleet-capacity.test.ts. Limited to local tests, including shared cases."
       }
     },
     "map": {
-      "spec": "e5b1f1f7a1b658fff47e006a3852369f80c306b07a0c9d30551697d83feba06d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "5bec39a50d25aaa990804f85f3338e575fda097b1634c45f24276b81df4622c1",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "60 passing checks in tests/unit/project-directory.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "69 passing checks in tests/unit/project-directory.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
       }
     },
     "reconcile": {
-      "spec": "f2e3c8d2c1f6d64bad6d6c863247cf000b721c35675970d7926c97d52ebd9995",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "55ed2714d45bd1e5627f86ed763e76f34ff20e595274ae4fdf82b1eb500c8116",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "projection": {
-      "spec": "c8fd9e60bfa77c68852d3b635963207f6ac98b00158cdc028bd7b6a570f80ce0",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "2bf96819924e50f4d75d8b06cb0c4aa25fe4b1865a4eeaea5ae71a5f1fbcd6dc",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "updates": {
-      "spec": "f607eddbcf73714400bdd305bdb0c00448fd56d243a18d442418077a8c823777",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "ddca44fe33755e464de7d7964829a81e3f3d527c26fed84806c0b66a678201d7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "routing": {
-      "spec": "60cacdb028f83b1c35c0ebc84b4b1b274635a168f229d6e60c319237de42209c",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "1d07a2a048a87a810ae8d19b588c9daf60ef687a084c9d7453c12d21feea681b",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/routing.test.ts, tests/unit/route-votes.test.ts. Limited to local tests, including shared cases."
       }
     },
     "rules": {
-      "spec": "7324bc39feba9c34eed0b2089a5ef1ce9055923b9b6e65e94585666b9c8382d2",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "ee69c1e89851100fe811e8f2fe88d396e9b6dc6719ba17a081de4166b8735be3",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "13 passing checks in tests/unit/field-rule.test.ts, tests/unit/threshold-study.test.ts. Limited to local tests, including shared cases."
       }
     },
     "exchange": {
-      "spec": "b7117b7ce2f33fca8971946e266dd90bbb8c8f7fe7517c8e7c0610a22b4ef646",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "3a3c3cf993cc5cf579c12436832b5b64859f6defb2452c419c1b548ab5d8087f",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "7 passing checks in tests/unit/system-exchange.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "8 passing checks in tests/unit/system-exchange.test.ts. Limited to local tests, including shared cases."
       }
     },
     "procedures": {
-      "spec": "87f9a3c5f2989e824edf9d0fad26ca8715c8d1f269accc2bf5201b1b1a78b28e",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "06cb42be3cf065619d68629a8397793df78e29fcbacb015fa04c82fd8e27f04e",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "6 passing checks in tests/unit/procedures.test.ts. Limited to local tests, including shared cases."
       }
     },
     "memory": {
-      "spec": "88ab58355dbd4888a376330613a6b64f3580b9d210178106534f089785ed0690",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "b64726600528fb1bed250aec6674e7d9e92a63fc205741f310d9fd500f435448",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "19 passing checks in tests/unit/memory.test.ts, tests/unit/recall.test.ts. Limited to local tests, including shared cases."
       }
     },
     "composition": {
-      "spec": "130f7aa510b15f3e3fe0ef03d4868cb5ef8e6a841232084dc72fc06119a1060a",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "db15da4e0059250f4c0c38f0e7b59edf39e817e721bb4061acdd09d7d882fc8c",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/cloud-hierarchy.test.ts. Limited to local tests, including shared cases."
       }
     },
     "projects": {
-      "spec": "5bf2dc8434e49d12a3a4cfca4805d556b1b7af5bafac70df053b2709096fccde",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "fb49324895eabda69004afe524ee0414ab7cf368550a23f135c4564126aa3922",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "28 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/cloud-convex.test.ts. Limited to local tests, including shared cases."
       }
     },
     "loops": {
-      "spec": "d6d6379ed8b1d60a248923c61e988f77604b70f6eb38a2659aa7b058dd3ce834",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "63c19dd7535ee4d7a3925748fc52adf7b7f1055db4dfbadf129bf81494d6a21e",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "37 passing checks in tests/unit/loops.test.ts. Limited to local tests, including shared cases."
       }
     },
     "limits": {
-      "spec": "8c41b6c055948bdaa8da197e5c81e197e9cc0c878d25286ddff9976d4320c484",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "105ee3a5628de2c368c791d01c1caed762e71627f1774feb2aa8f10ab8cecc81",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "5 passing checks in tests/unit/cloud-envelope.test.ts. Limited to local tests, including shared cases."
       }
     },
     "answers": {
-      "spec": "c41e7286f342a436d052f443c6179daacd2a22378f1d91c9a5e0a2d47ef53191",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "c5e31d37aa8b591e5c4e920576bd603fdd541572e1523620f9303ed00bcb69a7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "31 passing checks in tests/unit/answer-benchmark.test.ts, tests/unit/route-votes.test.ts. Limited to local tests, including shared cases."
       }
     },
     "priorities": {
-      "spec": "30a86341d07802de285439b2b463ee039fc767c9151d1b262282bf0b7e0c3336",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "0e8195cb2b61dcf845e2090ebf54438efe46ab77c941719dbef59c5243cc00c3",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "5 passing checks in tests/unit/schedule-replay.test.ts. Limited to local tests, including shared cases."
       }
     },
     "outcomes": {
-      "spec": "92be574784cd7aacedfe52d5646690f023ea706c264cd234f0602eb06d6199fa",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "40f0cf94c7c1e48e0aa2ac3904eee132dc8cc4bed27b68b6f182b5fdc0aabba9",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "41 passing checks in tests/unit/cloud-projects.test.ts, tests/unit/answer-benchmark.test.ts. Limited to local tests, including shared cases."
       }
     },
     "schedules": {
-      "spec": "b02bd7d53e542497e85f2eceee9a1171548bb6f730114456fe565ea681cb266c",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "dee3b470427c5477894ec6dd1f9af510dda6bd3e78e05888e5e9030d8f5a77bb",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/trigger-grants.test.ts, tests/unit/cron.test.ts. Limited to local tests, including shared cases."
       }
     },
     "capacity": {
-      "spec": "5b20ec39a7976ed57a4dd43762791a5121915ec248d1b89525c1cf621b8f1949",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "4f1b68f4f90bb8c74688afc5eb57788e3610355e48e57bfd84748b4b94baf55d",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "tests": {
-      "spec": "fef1f55f6624201df4a77e0a7682f2b357c20332457989cf8105d83f99ea8f6e",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "d5357963c9c012f22fa625882b86eb5e64d98dfd426273ee47df25573c3cfd1e",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "forecast": {
-      "spec": "92acaf27c0973dce1545c913cd89bde60350c229faaf848d03f3586eb7d4fccf",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "501973dfcd9caff29538ae4a02620a7a47d3aac485419afede52fc3bb1f2acb9",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "votes": {
-      "spec": "22212b1fc845504ab0d95eb70e8226f0efd7ea3144f7c9e833594cd5401790ee",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "b08bfcf0c163dc1c533ed21aaa1e7f07d107a7f8614ae290e1d6016e66bdfae5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "studio": {
-      "spec": "489446df46041702d3e77bb88b9aeda055e1d9dafc6659971bcd88afa7df571d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "fa87961a90a2d9921224b677a754a70c3940702c907142d79f80c8eeed397f1c",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "14 passing checks in tests/unit/system-studio.test.ts. Limited to local tests, including shared cases."
       }
     },
     "states": {
-      "spec": "691ba9c28e6529f34221f423d3f5432a9bfc88916a948bf2b86153a94391693e",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "f90e43d0d7638c71e86dd085f3ec135c69cbdc8cc66b8d96a8cdf24f985f2725",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "8 passing checks in tests/unit/system-studio-states.test.ts. Limited to local tests, including shared cases."
       }
     },
     "scenarios": {
-      "spec": "b72070b033b01e8d3b9931f6b5bcd7e777b6585aff1895d93059ee19f5c25c42",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "1a4925092d88b2035f7dc1cd8719493e9d6de6c084d5599fe763814b16516ac8",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "14 passing checks in tests/unit/system-studio-hybrid.test.ts. Limited to local tests, including shared cases."
       }
     },
     "reliability": {
-      "spec": "9b3063c6c2cb4e03461c9cfe0a09931c6cb9f6f8f784fa2d065aff7fd39b8710",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "4e053b4e36cd3f4776f57eedc19ae44f2258c9ead0e063c4d223b3cbb2c353d8",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/system-studio-reliability.test.ts. Limited to local tests, including shared cases."
       }
     },
     "architecture": {
-      "spec": "7b3de545110e6379e01c73ff2ccd15dc2e5baa20b3d74002bf81f1c31064083f",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "34190aeac52825e49ee5bb68acfa0c9174619853f60a87930fea76194e018913",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/system-studio-architecture.test.ts. Limited to local tests, including shared cases."
       }
     },
     "calibration": {
-      "spec": "af45094d2258a43887a652bf64cc4c09fbbd0b74697ac98fe914af5c0551a808",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "54c1ad36e8ebf8c106abd2badd2bcc7d5ba808601d55faa44ba0d6a4ea5c7479",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/system-studio-calibration.test.ts. Limited to local tests, including shared cases."
       }
     },
     "experiments": {
-      "spec": "845b5dfdf6f6638e6395852c376b04fe6c62faab5998070c70469a207634649d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "8105305280489cd558b70ae9d0c86f373a7ba5f5109b739a1415c0a3d6d78b19",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "10 passing checks in tests/unit/system-studio-study.test.ts, tests/unit/system-studio-pairs.test.ts. Limited to local tests, including shared cases."
       }
     },
     "decisions": {
-      "spec": "bb1ea5c3b6c38f15df40c0149b1532784fa56d7341b7af45c060d65ed4d1e1af",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "3076ca32e42d9a11b219d489a2f6e645c35ec7be1ccc0e2443f319305dfe98dd",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "13 passing checks in tests/unit/system-studio-decision.test.ts. Limited to local tests, including shared cases."
       }
     },
     "measurement_projects": {
-      "spec": "cefbcb67eb6c98ec4c2e790b2ceda22dde511102a972377a5c9edd046d451a3a",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "e30aa3f33c05f03432fd4fba5d803791fa9f3e9dce29c1a31c13f502ba07e90d",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "70 passing checks in tests/unit/measurement-project.test.ts, tests/unit/observation-worker.test.ts, tests/unit/cloud-load.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "79 passing checks in tests/unit/measurement-project.test.ts, tests/unit/observation-worker.test.ts, tests/unit/cloud-load.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
       }
     },
     "study_history": {
-      "spec": "1f02282347be7b9dde0a901f9e5fddcde83d42213ad4194a5f3330b0001c571f",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "068b7beacf7c8f987251bc40c7b77c05cbe4d751d5fd341bfaa763e59b8fbec8",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "6 passing checks in tests/unit/system-studio-service.test.ts. Limited to local tests, including shared cases."
       }
     },
     "study_review": {
-      "spec": "a0ae37b7268a109655099d952265e71cd11e2f36b0f0d43fd1307d46bdebf555",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "6e6726e3b6721c03128e2cf465219ce937f082fe20bb1e95f54babdb82dffcf4",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "8 passing checks in tests/unit/study-review.test.ts. Limited to local tests, including shared cases."
       }
     },
     "resource_proof": {
-      "spec": "faebb7412999685e9596dc69a83af6f3dffd5c4cf3858210c84db8144f5aab32",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "a34c4d439faba32c48a7a65c8d4cd7af12be90ff176f270e487cbe8512aeba84",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "experiment_export": {
-      "spec": "495b10d66040d3bccd9f11b5e7afd4572b909e7cfe48998a1494d7c2ecd61827",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "a4d4496cf9b9673ee026576fe6284db9b329f8a1cd8ecb5f29d953eb71d30cdf",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "trial_reader": {
-      "spec": "f48652336b4c9eb09252ddd863d7b65da7046c1aa96f4a399a76b2cc45dbd220",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "393523bd4adde0ca19669a1b299694553e5aa0460b7e951bfe8deb76586b5d13",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "merge": {
-      "spec": "48ee4094807ba13271a77ad07b10c5593b3b76491a67972b1024899996d4d485",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "70f601cdf8f4a40f8cc628e01a7b3fc55e0b89c233ce0e0dbf307641c770f6b7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "governance": {
-      "spec": "3ed4b6859cf582a05ade48a79d16d224c05063e152ce0f2fe5718aad404d037b",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "f859b0761a8ad0df8ecc1271edcb01cc1b3eb7c3b092ea37201aa7184c2d2100",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "12 passing checks in tests/unit/agent-grants.test.ts, tests/unit/audit-evidence.test.ts, tests/unit/governance-rules.test.ts. Limited to local tests, including shared cases."
       }
     },
     "operator": {
-      "spec": "a997fe62d40c2735756da11ef82df38e0b362dbb485c6d55812ea737c7cfaade",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "03af0b5cb152c0adaef1c46fd4e6d57e883b1d8a704265c99505572368b86c1d",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "6 passing checks in tests/unit/installation-review.test.ts, tests/unit/release-review.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "7 passing checks in tests/unit/installation-review.test.ts, tests/unit/release-review.test.ts. Limited to local tests, including shared cases."
       }
     },
     "sharing": {
-      "spec": "60097f33574e8a2946a9695ee0270f764788115c80f735a78f581a8cfe337124",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "50beae9c5971fc3a88c46954c1ddbc27da66782816b8b0b6ece45da7e38a6eeb",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "10 passing checks in tests/unit/studio-sharing.test.ts. Limited to local tests, including shared cases."
       }
     },
     "delivery": {
-      "spec": "af1fdaa88faf1b76dfed47270b578d630f301b290bec62581ee69db7c12f5025",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "7e3acebdb6a1c6426e95f0a6cb2186cdeefd35870f8ce179cfbdc944e0e40e19",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "audit": {
-      "spec": "41dfab846cd4c32c66b8f2ab256d9096ce0994a010a50554443388b699f61323",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "ab5e37bc4758132eada01364ab0ac3ac697e2e2abdfe53d51223728f67996707",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "edge": {
-      "spec": "eba5ea2b214be98be5151424bd667280fd5c90e3fb464e2aa199622dedbe5ec9",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "d0eb9adf0fd3207ad1cb63a1de22cc5bf004b667477411f989bff7f379369085",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "transients": {
-      "spec": "3a6682966e1aae3f6f5262418932008f82d752fccd27f103c640b85a0397bec1",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "e2ff2ddbe6010f2e616c61629fdbe189fa9a0f8415af0be41e5753cfaf8f0d75",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "20 passing checks in tests/unit/system-studio-response.test.ts. Limited to local tests, including shared cases."
       }
     },
     "resilience": {
-      "spec": "80d31f7e84165cffa955c02bc2eabe56a9d89b94de736226d5d2363bd0b36940",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "4d920d431085b0b605591bb2ddcb813066457d3da5c13b55e3694816857bc2f0",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "11 passing checks in tests/unit/system-studio-resilience.test.ts. Limited to local tests, including shared cases."
       }
     },
     "regression": {
-      "spec": "44b27d6aa3dc707ab75b1ed6888dedd42a55f9fd493aeb2f6cc4c463cc9ff69d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "908480dfabd2da8cad6b16f42bc7e9489510670f2f82280dd79e681922f3e167",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "upgrades": {
-      "spec": "2fe6c7f837d31bc4a1b7af3cf625820b761855a638b56c7597be8a6ca72fd143",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "20a0581ee2ec8988495f9d40b094a7a5f4c5ad7adb5b795ef9ea0c7e2e326205",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "10 passing checks in tests/unit/cloud-upgrades.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "11 passing checks in tests/unit/cloud-upgrades.test.ts. Limited to local tests, including shared cases."
       }
     },
     "adoption": {
-      "spec": "8be83746587d036fe31f5b947b2f5aa6a4a768394019f0653784dc5abf7fb2f5",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "e3b42eeb090cfaf7a34340304457834bab9dc5ad35571d1454137eb909af6c21",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "16 passing checks in tests/unit/loop-adoption.test.ts, tests/unit/delivery-windows.test.ts. Limited to local tests, including shared cases."
       }
     },
     "placement": {
-      "spec": "417dfe9bad8e44c5ff6964b3d7b46bb8f039a3de5a2fb9c5d858442e54db6237",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "f22db1ae812c03540c38e2153c1114c71f42901f537f76663bd9c1eb220b3239",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/placement.test.ts. Limited to local tests, including shared cases."
       }
     },
     "timing": {
-      "spec": "bdb9190c28c2f5220769977ce070502a07c06b92892cb38f3d88bff77dd19c1c",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "3e508e195943d2428bf06bbdfa91771b6a15cfd940055ccc003e36a6e0a721e4",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/system-studio-timing.test.ts. Limited to local tests, including shared cases."
       }
     },
     "review_channels": {
-      "spec": "1a900094310c900e91cebdf404c131d9d9ef6e5232fb21b9c475034e0f001331",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "fefc9df1a1b2dc60702cc785e3e34e6a58c1956ee1279a30d53a4a1ad0cba372",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "feedback": {
-      "spec": "519e2fadd864aaa81c974e7363053b1ef2412ff65167bfffba407e069d577273",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "c0ea3f6f171576941feed2ebdb456ceb77887869d956ae170496914da91968dd",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "13 passing checks in tests/unit/cloud-feedback.test.ts, tests/unit/feedback-route.test.ts, tests/unit/feedback-service.test.ts. Limited to local tests, including shared cases."
       }
     },
     "cutoffs": {
-      "spec": "688b31fc721e232fd24cfd9204e3373a9eed22cca4d9613d841e9139568a7d58",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "f45989046439a9de6a368b90935e9e2cd1aeb32200692498660164f34a2453e6",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "8 passing checks in tests/unit/cutoff-study.test.ts. Limited to local tests, including shared cases."
       }
     },
     "progress": {
-      "spec": "83c25701ebbf5220f27d7f92293f2f154cfbdc11f4339d3dd51916b3fd645af5",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "db3882e213aaadf56bb3cc292b1b3acfdb7e2cc9adad3ba66480551949c8666c",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/system-studio-progress.test.ts. Limited to local tests, including shared cases."
       }
     },
     "cycles": {
-      "spec": "e306e3216fa89905a5e071211add4b34fab770a1d68c67e77a176d50e86ca5a4",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "2fcb73e4e757e0cf88e4e9f38fa376306aca37013978bbb104113e9be1faaf80",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "7 passing checks in tests/unit/system-studio-cycle.test.ts. Limited to local tests, including shared cases."
       }
     },
     "observer": {
-      "spec": "329e2ec2be4ca725fba8aea5c9bf6a0434c1a27a7b9fc5eafc3cb040a8c65f6a",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "154851f61575a828e4d5669f64a2ea1fd80c45512e16c362e8f85673156df35b",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "requirements": {
-      "spec": "8cdf0f24767a1cbf7471d12c260759c94daf1ca648e3d70287d8bfc71857de31",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "105ff7224f5505223d7d8d32738205ff3a331aea32836766b62371ae65250314",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "10 passing checks in tests/unit/system-studio-requirements.test.ts. Limited to local tests, including shared cases."
       }
     },
     "event_memory": {
-      "spec": "5e1234954dbc7098184168346bf31dd5eab23b1d995d4d17efdee6352308ea70",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "2688a3a83cc8be8ed46e5245278911700ef4b47e8e7e105a510b3c4fe51089d9",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "12 passing checks in tests/unit/system-studio-counter.test.ts. Limited to local tests, including shared cases."
       }
     },
     "schedule_tests": {
-      "spec": "9b9cf8aae5510dba8b0aff74e917f88a0a7a1de8cbad7c5678c46d4aef79fa88",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "5aa431ef46c104701e2de2d062ffc6b4a53fab52b38e455291477614c0604fb3",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "15 passing checks in tests/unit/system-studio-schedules.test.ts. Limited to local tests, including shared cases."
       }
     },
     "turn_policies": {
-      "spec": "a8a44d13dd2bd7816be304c14135f5c042af9e5482b11a8eccdc2e1674860825",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "2c954557f63736ded928111e6b7735b935b244f98badb5c6121f46766ed04fd7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "12 passing checks in tests/unit/studio-dispatch.test.ts. Limited to local tests, including shared cases."
       }
     },
     "turn_projects": {
-      "spec": "ec56cf8ee44fbbb2acb244db7f5a62618d262bc341232245986d026e899e3c91",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "dc88f87cb8e43360bd4cd7f124da0d171f81c64e6ce7cdf883e412f6c4cc8879",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "72 passing checks in tests/unit/turn-projects.test.ts, tests/unit/turn-worker.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/cloud-convex.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "81 passing checks in tests/unit/turn-projects.test.ts, tests/unit/turn-worker.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/cloud-convex.test.ts. Limited to local tests, including shared cases."
       }
     },
     "policy_component": {
-      "spec": "5aa4dac742d898ca73ba4ec93655c7e10c4c1db963c41f6427aac4345680e351",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "cfdc1edf60e54cdcd193cb751b60ad39b3164eac1a2b145c662b286fe79239f5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "turn_transcript": {
-      "spec": "9dd75393c0ae87fddb9e2c6f3b6f3cf9d540d06efb984c1e57cb2603a891cc31",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "1233ee33fc352a9962e46f36bef816e169d0e22be1aacf1103e83b66949aa6d5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "shared_pools": {
-      "spec": "73b1795ce7ec7681277b933e92a1cb17d850797416c7e49c23df9bdc140bb391",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "99b8245feac8cb449ad070de917f48d3157843acdb762b1b59d41a24706cdb38",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "14 passing checks in tests/unit/shared-pools.test.ts, tests/unit/turn-projects.test.ts. Limited to local tests, including shared cases."
       }
     },
     "coordination": {
-      "spec": "00b37b93b2b64ceacbbee3d48557c9bee10854ffdbd5cc97f08b9b2b1a94baf0",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "5a78d4f35df5be04573d16b77e7fdf2b83276ae990b4c30f53a2cdea1aacf2a0",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "3 passing checks in tests/unit/coordination.test.ts. Limited to local tests, including shared cases."
       }
     },
     "operating_range": {
-      "spec": "8d8870170c6a29023aecfc4a6719db5ba1c83af6e2d50319b3e2fc2b93f83418",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "db946fbb1f5aeb91f3a8e3178a8efbd1cd2da3bdea2210bfa8c800929f477c60",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "12 passing checks in tests/unit/operating-mix.test.ts, tests/unit/schedule-replay.test.ts. Limited to local tests, including shared cases."
       }
     },
     "grants": {
-      "spec": "42fd66813b9f3fc56b53486e40d5f184dae31e257b35daa0e147684312f7ec08",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "65f14b3b51078aa0e165cfed22a5f3ba8d69ada5ae6e4e21a32f97e544ca524e",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "56 passing checks in tests/unit/access-plan.test.ts, tests/unit/agent-grants.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "73 passing checks in tests/unit/access-plan.test.ts, tests/unit/agent-grants.test.ts, tests/unit/cloud-mcp.test.ts, tests/unit/connected-browser.test.ts, tests/unit/assignments.test.ts. Limited to local tests, including shared cases."
       }
     },
     "agent_studies": {
-      "spec": "1fb6cd2a36734b6f2d2710419f4bcad585cad749c6f09355321fd36470b85c57",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "75e40dbe195baac9ae0f916376333bbbeb69ebab961222944ba7ba44f473a385",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "12 passing checks in tests/unit/study-session.test.ts, tests/unit/agent-kit.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "13 passing checks in tests/unit/study-session.test.ts, tests/unit/agent-kit.test.ts. Limited to local tests, including shared cases."
       }
     },
     "study_batches": {
-      "spec": "f3dbbf8c6a656aea3917b66bba96a12eecc8914995c7546a4057c0ef4dac340f",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "a40ce502630510545b7dad4d62e628be149f63a3b438347c29a5f3455972936b",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "6 passing checks in tests/unit/study-batch.test.ts. Limited to local tests, including shared cases."
       }
     },
     "study_tracking": {
-      "spec": "287aea6615e12d23ef3f47331574ef35bfe425c0aaf8b0e99b94eaade6361eb8",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "179bff7c77673a765cafef3c139bca4d8bd5cef67f4fca176d8866611411f3b5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "3 passing checks in tests/unit/study-tracking.test.ts. Limited to local tests, including shared cases."
       }
     },
     "study_import": {
-      "spec": "bc5bee5cfb17624c4086c2a9dcf3095ee35c3c59cd2ca9c42b954ca1d129cb7e",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "e87683e0ffcc77ac10fe1970bf97e5a1c313864e35217412fe535c66c3eca1c8",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "balance": {
-      "spec": "c3412497ebef348a156a6c0312948bf81770ee04f01100899a3087223fb08b5d",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "a84eca07c31a401491a9aa9d6ce27f857bcbb38c766c22d1af9943575e60ecb3",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "12 passing checks in tests/unit/studio-boundary.test.ts. Limited to local tests, including shared cases."
       }
     },
     "origins": {
-      "spec": "0dfe538e942b22fe79660bed47595922b5c0c9e1e85795dd8df0c1ed10f6d2fb",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "ff0a23457f1ba831542f6afe7ca16e594d21a79c7b2e5bedfd0e80a9c6c82e36",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "10 passing checks in tests/unit/studio-origins.test.ts. Limited to local tests, including shared cases."
       }
     },
     "codesign": {
-      "spec": "b218700b03f0331a49a454b5096aaeffae140e83e6ce7a0302c7a5649318eb00",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "eab949150245fda715d398989b3135a15b4dcf1c947358115b4890fca7897cd4",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "9 passing checks in tests/unit/studio-codesign.test.ts. Limited to local tests, including shared cases."
       }
     },
     "sweep": {
-      "spec": "6e58f649bbaee8cf416cf3a46d4d7c2e0222a9707855c7684d2e028d7d104a1b",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "4cc26fb13856251063cc3f176a7619f7840ad17fc340da6afa4302427c94c2b5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "observation": "27 passing checks in tests/unit/studio-sweep.test.ts, tests/unit/studio-sweep-service.test.ts, tests/unit/studio-ranks.test.ts, tests/unit/sweep-worker.test.ts, tests/unit/cloud-convex.test.ts. Limited to local tests, including shared cases."
       }
     },
     "sizing": {
-      "spec": "95a668fde3ee1364a4513c5d625dda90b30ee8fcccb1360eee5505f896f541f3",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed",
+      "spec": "da26982d7eb26a2cebd02cbe7b4f2a0b51df3d39d75c61780363ee98639576cf",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
       "verified": {
         "report": "review/verification.json",
-        "commit": "719e241a35f63f5de08db504258879f45419f6ed",
-        "observation": "56 passing checks in tests/unit/studio-sizing.test.ts, tests/unit/studio-ranks.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "65 passing checks in tests/unit/studio-sizing.test.ts, tests/unit/studio-ranks.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
       }
     },
     "search_lease": {
-      "spec": "8910b15fb469bffd6c4f50fcb5dfbe546ebefd1aac29b251c1bd513ce36e47dc",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "7595ae5c578307043d69858b76cd5f1325061659a6e39c8a757f554c7d848d05",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     },
     "sizing_witness": {
-      "spec": "d436fddda51560ce8c27e9eb530e6ecd711c775246ba2e222430d078037a6540",
-      "commit": "719e241a35f63f5de08db504258879f45419f6ed"
+      "spec": "d15297fa32784ca2ce924212d80801cfc1f5d3843303b48b1a24810b780500e7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
+    },
+    "operating_limits": {
+      "spec": "c112a825c4e577d9a24fb3dc956c5b9bc1b15c2faace64f6d5b2aa4ec9bb3c01",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "10 passing checks in tests/unit/operating-limits.test.ts, tests/unit/operating-reference.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "measurement_policies": {
+      "spec": "7fe868eeabcbc5c23f94484c7f7d13133da2c4b2601a7fe8243f2b9b4d9e0e24",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "10 passing checks in tests/unit/adaptive.test.ts, tests/unit/adaptive-reference.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "joint_controls": {
+      "spec": "78a58019174006593e6df5f84e7c79e3cf401c87ffbec2c6a4d4adf01050939c",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "18 passing checks in tests/unit/joint-simplex.test.ts, tests/unit/joint-reference.test.ts, tests/unit/joint-sample.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "stability": {
+      "spec": "d3647973114654c770d021ac48ff615da69e76c56b918fa62e12992a3881d02d",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "8 passing checks in tests/unit/stability.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "switching": {
+      "spec": "fd3a152bb5ac0c1d3fc247a6064f3aa39c82c1c201bcee1aff6298ed3af4ccbc",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "8 passing checks in tests/unit/switching.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "energy_bound": {
+      "spec": "95599b3590b1a8407625be9fdba0cd66b67aae8552983be012c7256e237c50d7",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
+    },
+    "signal_planning": {
+      "spec": "59f4be018c1d21efb9225ea24b68f3c07bd8dcadd63e23a09f1ca633e6e108f0",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "14 passing checks in tests/unit/recourse.test.ts, tests/unit/signal-scheduler.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "signal_rounds": {
+      "spec": "6b52c703cbe6ebce69a94104fed5480cdbf5c43c332498d8cab00721d08c66a9",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "19 passing checks in tests/unit/signal-round.test.ts, tests/unit/signal-round-convex.test.ts, tests/unit/signal-scheduler.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "signal_passes": {
+      "spec": "a1059d69436de9e7c946f51d2b6a7c3250beb6b50c4408932cedfab4983d83c1",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "8 passing checks in tests/unit/signal-pass.test.ts, tests/unit/signal-pass-convex.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "signal_worker": {
+      "spec": "91849fc7fb12480f4471a135a5dde452b1cbee76df41413536539b7bb58cddba",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
+    },
+    "signal_review": {
+      "spec": "4ee9e9074b738b8226055863fa56da9c242d5e17dcdbb47c2b5332a4e244db6a",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
+    },
+    "connections": {
+      "spec": "ab52fa002727cd07a050941404deca5221a95701f749641f9ed8ea17b21913e5",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "48 passing checks in tests/unit/connection-access.test.ts, tests/unit/connected-providers.test.ts, tests/unit/cloud-providers.test.ts, tests/unit/cloud-connections-local.test.ts, tests/unit/cloud-impact.test.ts, tests/unit/cloud-loss.test.ts, tests/unit/guard-metrics.test.ts, tests/unit/dispatch-drill.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "assignments": {
+      "spec": "5d8deb497acccdc3f31a0eb0b956cfedf8316fd0474623a11f148cc754800ac1",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+      "verified": {
+        "report": "review/verification.json",
+        "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "observation": "71 passing checks in tests/unit/assignments.test.ts, tests/unit/agent-kit.test.ts, tests/unit/cloud-mcp.test.ts. Limited to local tests, including shared cases."
+      }
+    },
+    "provider_loss": {
+      "spec": "174ccbdd5c64a938b2dab7f8101fdaa00d4e8a0597a94eb8c545c79369875d01",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
+    },
+    "begin_effect": {
+      "spec": "da3ae3e3a54bbfc8b09362b78db46151a223b4e3da543c7694b79a5268ebdb99",
+      "commit": "0a9f54b05483feb4bd61e27afb3d6d778587eded"
     }
   },
   "discovery": {
@@ -3155,8 +3616,8 @@
         ]
       },
       "impl_editor": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/components/editor/EditorCanvas.tsx",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/components/editor/EditorCanvas.tsx",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Connect inputs, agents, decision rules, human approvals, subsystems and outputs. Edit the same workflow in the graph or table.",
         "stage": "source",
         "supports": [
@@ -3164,8 +3625,8 @@
         ]
       },
       "impl_library": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/templates/catalog.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/templates/catalog.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Start from a template or transfer a workflow between workspaces with a portable definition.",
         "stage": "source",
         "supports": [
@@ -3173,8 +3634,8 @@
         ]
       },
       "impl_system": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/catalog.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/catalog.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compose a directed task graph with role assignments, parallel work, ordering constraints and frozen workflow references.",
         "stage": "source",
         "supports": [
@@ -3182,8 +3643,8 @@
         ]
       },
       "impl_routing": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/paths.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/paths.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Choose one path, run the appropriate team and join the active results. Check branches and compare one call with bounded voting on private cases.",
         "stage": "source",
         "supports": [
@@ -3191,8 +3652,8 @@
         ]
       },
       "impl_rules": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/rule.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/rule.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Choose a route from a typed field. Test thresholds before replacing an agent. Compare a proposed rule with recent parent decisions.",
         "stage": "source",
         "supports": [
@@ -3200,8 +3661,8 @@
         ]
       },
       "impl_exchange": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/exchange.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/exchange.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Move a plan between workspaces or import a Poggle workflow. Review every task and choose local workflow bindings before saving.",
         "stage": "source",
         "supports": [
@@ -3209,8 +3670,8 @@
         ]
       },
       "impl_procedures": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/procedures.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/procedures.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Import an Everest or Heat Ray procedure. Let agents prepare evidence for each human decision. Prepare an Operate checklist or supervise a project there.",
         "stage": "source",
         "supports": [
@@ -3218,8 +3679,8 @@
         ]
       },
       "impl_plan": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/synthesis.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/synthesis.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Turn a goal, independent checks and reusable components into a draft. Compare graph structures on simulated scenarios. Inspect builder changes before applying them.",
         "stage": "source",
         "supports": [
@@ -3227,8 +3688,8 @@
         ]
       },
       "impl_models": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/services/system_graph.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/services/system_graph.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Model stocks, flows and feedback, check the equations, simulate trajectories and inspect what an agent can observe.",
         "stage": "source",
         "supports": [
@@ -3236,8 +3697,8 @@
         ]
       },
       "impl_memory": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/memory/service.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/memory/service.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Keep instructions and reusable facts close to a workflow. Choose decision policies for routing and review.",
         "stage": "source",
         "supports": [
@@ -3245,8 +3706,8 @@
         ]
       },
       "impl_composition": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/hierarchy.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/hierarchy.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compose published teams as separate instances. Trace selected results, ordering constraints, approvals and measured charges at every level.",
         "stage": "source",
         "supports": [
@@ -3254,8 +3715,8 @@
         ]
       },
       "impl_projects": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/projects.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/projects.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Run a published system against an input. Follow task dependencies, leases, cost reservations, approvals and linked workflow runs.",
         "stage": "source",
         "supports": [
@@ -3263,8 +3724,8 @@
         ]
       },
       "impl_run": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/runs/service.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/runs/service.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Execute a frozen workflow one step at a time. Read the current step, report the result and follow the event journal across handoffs.",
         "stage": "source",
         "supports": [
@@ -3272,8 +3733,8 @@
         ]
       },
       "impl_approval": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/runtime.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/runtime.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Review pending decisions and inspect uncertain operations. Reconcile the recorded effect before releasing downstream work.",
         "stage": "source",
         "supports": [
@@ -3281,8 +3742,8 @@
         ]
       },
       "impl_loops": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/loops/service.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/loops/service.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Pin a procedure to an objective, compare revisions and authorize starts. Follow each activation to the first affected run and compare delivery by trigger.",
         "stage": "source",
         "supports": [
@@ -3290,8 +3751,8 @@
         ]
       },
       "impl_limits": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/envelope.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/envelope.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Check every reachable path against its project budget and optional limits for reviews, leases and external actions. Inspect a conflict and export a path to Systems Pro.",
         "stage": "source",
         "supports": [
@@ -3299,8 +3760,8 @@
         ]
       },
       "impl_evals": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/evaluation.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/evaluation.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Search scheduling policies under normal, slow and outage conditions. Compare paired reliability, P95 duration and estimated spend.",
         "stage": "source",
         "supports": [
@@ -3308,8 +3769,8 @@
         ]
       },
       "impl_answers": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/benchmark.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/benchmark.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
         "stage": "source",
         "supports": [
@@ -3317,8 +3778,8 @@
         ]
       },
       "impl_replay": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/observed/replay.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/observed/replay.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Rehearse a change on recent starts, compare each case, inspect corrections and require a passing review before a person changes the active version.",
         "stage": "source",
         "supports": [
@@ -3326,8 +3787,8 @@
         ]
       },
       "impl_priorities": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/learning.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/learning.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare task priorities on completed projects. Check a later group separately, inspect the queue and retest a new draft.",
         "stage": "source",
         "supports": [
@@ -3335,8 +3796,8 @@
         ]
       },
       "impl_outcomes": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/evidence.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/evidence.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
         "stage": "source",
         "supports": [
@@ -3344,8 +3805,8 @@
         ]
       },
       "impl_schedules": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/triggers/authority.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/triggers/authority.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Start workflows from UTC schedules or authenticated inbound requests. Send signed run events to a reviewed HTTPS endpoint.",
         "stage": "source",
         "supports": [
@@ -3353,8 +3814,8 @@
         ]
       },
       "impl_fleet": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/transaction.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/transaction.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Find eligible work by role, claim a lease, load only its direct inputs and return a measured receipt. Run multiple performers through the same queue.",
         "stage": "source",
         "supports": [
@@ -3362,8 +3823,8 @@
         ]
       },
       "impl_reconcile": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/runtime.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/runtime.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Match a receipt to its attempt without repeating an effect.",
         "stage": "source",
         "supports": [
@@ -3371,8 +3832,8 @@
         ]
       },
       "impl_capacity": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/capacity.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/capacity.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Estimate shared role capacity under arrival bursts and retries.",
         "stage": "source",
         "supports": [
@@ -3380,8 +3841,8 @@
         ]
       },
       "impl_tests": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/testing.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/testing.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Allow only the reviewed test window and project count.",
         "stage": "source",
         "supports": [
@@ -3389,8 +3850,8 @@
         ]
       },
       "impl_forecast": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/shadow.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/shadow.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare recent routing choices with a proposed field rule.",
         "stage": "source",
         "supports": [
@@ -3398,8 +3859,8 @@
         ]
       },
       "impl_votes": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/vote-study.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/vote-study.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare one or several samples under the same budget.",
         "stage": "source",
         "supports": [
@@ -3407,8 +3868,8 @@
         ]
       },
       "impl_studio": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/assemble.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/assemble.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
         "stage": "source",
         "supports": [
@@ -3416,8 +3877,8 @@
         ]
       },
       "impl_states": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/states.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/states.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
         "stage": "source",
         "supports": [
@@ -3425,8 +3886,8 @@
         ]
       },
       "impl_scenarios": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/scenario.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/scenario.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Simulate physical changes and discrete events on one clock. Connect measurements to actions and machine states to settings. Inject a disturbance and compare the recovery across designs.",
         "stage": "source",
         "supports": [
@@ -3434,8 +3895,8 @@
         ]
       },
       "impl_reliability": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/failure/network.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/failure/network.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Connect failure outcomes across reusable systems, track common causes, find minimal sets, test observations and compare safeguards under a budget.",
         "stage": "source",
         "supports": [
@@ -3443,8 +3904,8 @@
         ]
       },
       "impl_architecture": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/architecture/analysis.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/architecture/analysis.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Install reusable components at compatible positions. Search within a budget and compare cost, performance and failure probability. Test the selected configuration on reserved conditions.",
         "stage": "source",
         "supports": [
@@ -3452,8 +3913,8 @@
         ]
       },
       "impl_calibration": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/calibration/profile.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/calibration/profile.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Fit nested parameters to time series. Compare readings, residuals and plausible ranges. Leave out whole conditions to check stability and reserve separate traces for confirmation.",
         "stage": "source",
         "supports": [
@@ -3461,8 +3922,8 @@
         ]
       },
       "impl_experiments": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/study.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/study.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
         "stage": "source",
         "supports": [
@@ -3470,8 +3931,8 @@
         ]
       },
       "impl_decisions": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/decision/policy.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/decision/policy.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Choose the next test under a worst-case budget. Compare admissible actions across plausible nested models, explore overlapping readings and replay the resulting decision.",
         "stage": "source",
         "supports": [
@@ -3479,8 +3940,8 @@
         ]
       },
       "impl_measurement_projects": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/measurement-plan.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/measurement-plan.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Turn a model comparison into reusable work. Request one independent record at a time, branch on the reading and pass a reviewed finding to a parent system.",
         "stage": "source",
         "supports": [
@@ -3488,8 +3949,8 @@
         ]
       },
       "impl_study_history": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/service.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/service.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Record a comparison, repeat it against the same source and check how many reserved conditions have already been used. Follow the selected design to a saved version.",
         "stage": "source",
         "supports": [
@@ -3497,8 +3958,8 @@
         ]
       },
       "impl_study_review": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/study-review.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/study-review.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
         "stage": "source",
         "supports": [
@@ -3506,8 +3967,8 @@
         ]
       },
       "impl_resource_proof": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/kernels/resource/README.md",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/kernels/resource/README.md",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Check additive resource obligations against the reference kernel.",
         "stage": "source",
         "supports": [
@@ -3515,8 +3976,8 @@
         ]
       },
       "impl_experiment_export": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/connectors/mlflow/README.md",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/connectors/mlflow/README.md",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Import reviewed numerical records into a selected tracking store.",
         "stage": "source",
         "supports": [
@@ -3524,8 +3985,8 @@
         ]
       },
       "impl_trial_reader": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/workers/observations/index.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/workers/observations/index.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Match the assigned conditions to a tenant-specific R2 object.",
         "stage": "source",
         "supports": [
@@ -3533,8 +3994,8 @@
         ]
       },
       "impl_merge": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/runtime.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/runtime.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Pass one mutually exclusive result to a consuming system.",
         "stage": "source",
         "supports": [
@@ -3542,8 +4003,8 @@
         ]
       },
       "nested_check": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/measurement-project.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/measurement-project.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A result link passes a note. A wait-only link withholds it. Neither grants permission for an external action.",
         "stage": "source",
         "supports": [
@@ -3551,8 +4012,8 @@
         ]
       },
       "lease_race": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/cloud-load.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/cloud-load.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Eight competing readers receive one eligible lease and three duplicate reports produce one charge.",
         "stage": "source",
         "supports": [
@@ -3560,8 +4021,8 @@
         ]
       },
       "model_limit": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/measurement-projects.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/measurement-projects.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "All eight example paths were reached. A discrepancy stops the project even with retry budget.",
         "stage": "source",
         "supports": [
@@ -3569,8 +4030,8 @@
         ]
       },
       "impl_gateway": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/public/.well-known/admetos-app.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/public/.well-known/admetos-app.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Delegate an authorized call through the installed application identity.",
         "stage": "source",
         "supports": [
@@ -3578,8 +4039,8 @@
         ]
       },
       "impl_agents": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/services/agent_builder.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/services/agent_builder.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Plan edits and review proposals before applying them.",
         "stage": "source",
         "supports": [
@@ -3587,8 +4048,8 @@
         ]
       },
       "impl_handoff": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/services/handoff_export.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/services/handoff_export.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Transfer a reviewed design for implementation.",
         "stage": "source",
         "supports": [
@@ -3596,8 +4057,8 @@
         ]
       },
       "impl_controls": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/rails/gate.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/rails/gate.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Check workflow policy, limits and stops.",
         "stage": "source",
         "supports": [
@@ -3605,8 +4066,8 @@
         ]
       },
       "impl_account": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/lib/admetos/flow.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/lib/admetos/flow.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Sign in through Admetos, switch organizations, manage access and check the active account and security settings.",
         "stage": "source",
         "supports": [
@@ -3614,8 +4075,8 @@
         ]
       },
       "impl_settings": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/components/shell/workspace-menu.tsx",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/components/shell/workspace-menu.tsx",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Set appearance, density, sidebar choices, notifications and sounds. Review billing, workspace usage and feedback.",
         "stage": "source",
         "supports": [
@@ -3623,8 +4084,8 @@
         ]
       },
       "impl_governance": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/permissions/grants.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/permissions/grants.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Set limits, approval rules and stop switches. Review, pause and revoke local client grants. Export filtered activity and verify a signed record offline.",
         "stage": "source",
         "supports": [
@@ -3632,8 +4093,8 @@
         ]
       },
       "impl_skills": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/lib/mcp/cloud-tools.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/lib/mcp/cloud-tools.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
         "stage": "source",
         "supports": [
@@ -3641,8 +4102,8 @@
         ]
       },
       "impl_operator": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/app/api/admin/release/route.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/app/api/admin/release/route.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Review support activity, product signals, deployment checks and open issues.",
         "stage": "source",
         "supports": [
@@ -3650,8 +4111,8 @@
         ]
       },
       "impl_map": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/topology.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/topology.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
         "stage": "source",
         "supports": [
@@ -3659,17 +4120,17 @@
         ]
       },
       "impl_telemetry": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/metrics.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
-        "finding": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/metrics.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
         "stage": "source",
         "supports": [
           "telemetry"
         ]
       },
       "impl_updates": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/components/shell/activity.tsx",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/components/shell/activity.tsx",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Surface the selected workspace activity using the operator preferences.",
         "stage": "source",
         "supports": [
@@ -3677,8 +4138,8 @@
         ]
       },
       "impl_projection": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/lib/admetos/graph.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/lib/admetos/graph.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Project scoped opaque links for optional Neo4j traversal.",
         "stage": "source",
         "supports": [
@@ -3686,8 +4147,8 @@
         ]
       },
       "impl_sharing": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/sharing/partition.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/sharing/partition.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Share one physical quantity through paired ports, inspect standalone defaults and compare independent arrangements across nested installations.",
         "stage": "source",
         "supports": [
@@ -3695,8 +4156,8 @@
         ]
       },
       "impl_delivery": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/lib/admetos/outbox.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/lib/admetos/outbox.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Track published metadata through outbox and acknowledgment.",
         "stage": "source",
         "supports": [
@@ -3704,8 +4165,8 @@
         ]
       },
       "impl_audit": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/lib/audit/signing.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/lib/audit/signing.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Verify a signed, filtered activity record with the pinned key.",
         "stage": "source",
         "supports": [
@@ -3713,8 +4174,8 @@
         ]
       },
       "impl_edge": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/workers/fleet/index.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/workers/fleet/index.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Claim read-only tasks through the assigned workspace identity.",
         "stage": "source",
         "supports": [
@@ -3722,17 +4183,17 @@
         ]
       },
       "public_check": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/check-deployment.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
-        "finding": "Anonymous discovery and a matching registration do not establish a configured session provider or event delivery.",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/check-deployment.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Public issuer discovery alone cannot prove that the client has the required connection scope or event and tool declarations.",
         "stage": "source",
         "supports": [
           "operator"
         ]
       },
       "impl_transients": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/response/run.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/response/run.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
         "stage": "source",
         "supports": [
@@ -3740,8 +4201,8 @@
         ]
       },
       "impl_resilience": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/resilience/run.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/resilience/run.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare parameter changes under signed disturbances. Challenge the leader, rerank against new failures and test a frozen choice on separate cases.",
         "stage": "source",
         "supports": [
@@ -3749,8 +4210,8 @@
         ]
       },
       "impl_regression": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/resilience/proof.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/resilience/proof.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Reproduce all known rejections with the fewest tested cases.",
         "stage": "source",
         "supports": [
@@ -3758,8 +4219,8 @@
         ]
       },
       "adverse_case": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/resilience.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/resilience.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A joint shock takes the chosen design past its distance limit. A new choice passes the reported reserved cases.",
         "stage": "source",
         "supports": [
@@ -3767,8 +4228,8 @@
         ]
       },
       "trace_scope": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/server-package.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/server-package.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A development server can serve local files missing from a production trace.",
         "stage": "source",
         "supports": [
@@ -3776,8 +4237,8 @@
         ]
       },
       "impl_upgrades": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/upgrade.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/upgrade.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Find every indexed use of a component. Replace one nested instance, compare result access by route and review resource limits at each parent.",
         "stage": "source",
         "supports": [
@@ -3785,8 +4246,8 @@
         ]
       },
       "impl_adoption": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/loops/follow-up.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/loops/follow-up.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare existing and proposed procedures on the same recorded starts. Inspect the decision and follow real delivery before and after activation.",
         "stage": "source",
         "supports": [
@@ -3794,8 +4255,8 @@
         ]
       },
       "impl_placement": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/placement/search.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/placement/search.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Choose sensor and actuator sites across nested stocks. Compare structural coverage with local observability or controllability, replay hidden changes and remove channels one at a time.",
         "stage": "source",
         "supports": [
@@ -3803,8 +4264,8 @@
         ]
       },
       "impl_timing": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/temporal/monitor.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/temporal/monitor.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Check limits, deadlines and interlocks in every nested instance. Inspect a partial recording, replay the deciding sample and catch designs that suppress their triggers.",
         "stage": "source",
         "supports": [
@@ -3812,8 +4273,8 @@
         ]
       },
       "impl_review_channels": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/placement-plan.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/placement-plan.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Delegate model, placement, numerical and operating checks against the pinned source.",
         "stage": "source",
         "supports": [
@@ -3821,8 +4282,8 @@
         ]
       },
       "mutable_parent": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/upgrades.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/upgrades.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Across 81 replacements, the modeled result pairs agreed with the simulated deliveries.",
         "stage": "source",
         "supports": [
@@ -3830,8 +4291,8 @@
         ]
       },
       "mixed_runs": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/loop-adoption.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/loop-adoption.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A correction after review can change an admission journal.",
         "stage": "source",
         "supports": [
@@ -3839,8 +4300,8 @@
         ]
       },
       "hidden_mode": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/placement.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/placement.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Checking reachability alone can miss a cancelling pair of tank levels.",
         "stage": "source",
         "supports": [
@@ -3848,8 +4309,8 @@
         ]
       },
       "trigger_loss": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/system-studio-timing.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/system-studio-timing.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Meeting every displayed deadline can coincide with fewer triggering samples.",
         "stage": "source",
         "supports": [
@@ -3857,8 +4318,8 @@
         ]
       },
       "impl_feedback": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/feedback.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/feedback.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Pair an author with a reviewer. Revise an answer across nested teams and trace how each review changes quality and cost.",
         "stage": "source",
         "supports": [
@@ -3866,8 +4327,8 @@
         ]
       },
       "impl_cutoffs": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/cutoff-study.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/cutoff-study.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare release rules on recorded reviews, inspect every changed trial and retest a draft against its parent on new inputs.",
         "stage": "source",
         "supports": [
@@ -3875,8 +4336,8 @@
         ]
       },
       "impl_progress": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/progress.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/progress.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Guarantee repeated visits across nested state machines. Inspect return bounds, see where an external event can force a loop and test proposed controls under load.",
         "stage": "source",
         "supports": [
@@ -3884,8 +4345,8 @@
         ]
       },
       "impl_cycles": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/service-cycle.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/service-cycle.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Coordinate teams, machines and nested systems that share resources. Track who is due. Trace each longest wait and compare orders under load.",
         "stage": "source",
         "supports": [
@@ -3893,8 +4354,8 @@
         ]
       },
       "impl_observer": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/rotation.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/rotation.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Track the due condition for each occurrence and all synchronized events that move it.",
         "stage": "source",
         "supports": [
@@ -3902,8 +4363,8 @@
         ]
       },
       "bad_review": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/feedback.md",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/feedback.md",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A reviewer can replace a correct answer even if the replacement meets the deadline.",
         "stage": "source",
         "supports": [
@@ -3911,8 +4372,8 @@
         ]
       },
       "cutoff_loss": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/cutoff-study.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/cutoff-study.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Earlier acceptance can improve the recorded cases while losing on new shipments.",
         "stage": "source",
         "supports": [
@@ -3920,8 +4381,8 @@
         ]
       },
       "unfair_path": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/system-studio-progress.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/system-studio-progress.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A safe state can be visited indefinitely without handing off a finished pair.",
         "stage": "source",
         "supports": [
@@ -3929,8 +4390,8 @@
         ]
       },
       "starvation": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/system-studio-cycle.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/system-studio-cycle.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Two locally reviewed labs can starve one another. Both tested parent orders meet the state rules.",
         "stage": "source",
         "supports": [
@@ -3938,8 +4399,8 @@
         ]
       },
       "frozen_child": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/kernels/progress/Cycles.lean",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/kernels/progress/Cycles.lean",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Completed rounds imply recurring visits under unbounded local progress.",
         "stage": "source",
         "supports": [
@@ -3947,8 +4408,8 @@
         ]
       },
       "impl_requirements": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/requirements.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/requirements.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Design controls from scheduled commands and sensor responses. Compare both shifts, identify conflicting requests and inspect the cost in events.",
         "stage": "source",
         "supports": [
@@ -3956,8 +4417,8 @@
         ]
       },
       "impl_event_memory": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/counter.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/counter.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Distinguish repeated visits during a work burst. Check the minimum needed for a repeated state. Compare a shared count with independent counters inside reusable subsystems.",
         "stage": "source",
         "supports": [
@@ -3965,8 +4426,8 @@
         ]
       },
       "impl_schedule_tests": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/schedules/run.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/schedules/run.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Combine command streams from nested teams, compare fixed designs, reconstruct the first missed command and keep the order as a requirement.",
         "stage": "source",
         "supports": [
@@ -3974,8 +4435,8 @@
         ]
       },
       "impl_turn_policies": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/schedules/dispatch.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/schedules/dispatch.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service.",
         "stage": "source",
         "supports": [
@@ -3983,8 +4444,8 @@
         ]
       },
       "impl_turn_projects": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/turns.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/turns.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Run a tested dispatch policy one choice at a time. Track the orders still possible, verify each choice and release the approved transcript to a parent system.",
         "stage": "source",
         "supports": [
@@ -3992,8 +4453,8 @@
         ]
       },
       "impl_policy_component": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/schedules/component.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/schedules/component.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Fold prefixes with identical remaining choices into a reusable state machine.",
         "stage": "source",
         "supports": [
@@ -4001,8 +4462,8 @@
         ]
       },
       "impl_turn_transcript": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/turn-log.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/turn-log.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Recover each local turn from the pinned policy and the accepted task results.",
         "stage": "source",
         "supports": [
@@ -4010,8 +4471,8 @@
         ]
       },
       "shift_conflict": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/system-studio-requirements.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/system-studio-requirements.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Identical observations can carry incompatible commands.",
         "stage": "source",
         "supports": [
@@ -4019,8 +4480,8 @@
         ]
       },
       "memory_limit": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/event-memory.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/event-memory.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "All 288 tested sizes fit their selected requirements. None passed the longer twelve or mirrored shift.",
         "stage": "source",
         "supports": [
@@ -4028,8 +4489,8 @@
         ]
       },
       "reserved_order": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/docs/product/review/schedule-tests.json",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/docs/product/review/schedule-tests.json",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Eight of sixteen orders satisfy the press limit. Repeated testing of the same orders informs design.",
         "stage": "source",
         "supports": [
@@ -4037,8 +4498,8 @@
         ]
       },
       "least_authority": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-dispatch.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-dispatch.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Permission to control the same number of turns can yield different viable orders.",
         "stage": "source",
         "supports": [
@@ -4046,8 +4507,8 @@
         ]
       },
       "dispatch_reuse": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/studio-dispatch.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/studio-dispatch.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A prefix can share a policy state only if the available continuations agree.",
         "stage": "source",
         "supports": [
@@ -4055,8 +4516,8 @@
         ]
       },
       "worker_role": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/turn-worker.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/turn-worker.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Intake and dispatch have different choices even when both can see a queue.",
         "stage": "source",
         "supports": [
@@ -4064,8 +4525,8 @@
         ]
       },
       "local_order": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-turn-projects.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-turn-projects.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Four instances of one definition can produce different orders in the same project.",
         "stage": "source",
         "supports": [
@@ -4073,8 +4534,8 @@
         ]
       },
       "impl_shared_pools": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/reservations/solve.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/reservations/solve.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Share a resource across independently run systems. Compare start windows, peak demand and retained orders. Inspect a peak, draft the chosen plan and follow turn reports.",
         "stage": "source",
         "supports": [
@@ -4082,8 +4543,8 @@
         ]
       },
       "impl_coordination": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/coordinated/game.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/coordinated/game.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Let nested systems respond to requests together. Compare what can be decided now with what requires a later observation. Rehearse a response and follow the reported demand.",
         "stage": "source",
         "supports": [
@@ -4091,8 +4552,8 @@
         ]
       },
       "impl_operating_range": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/cloud/stress/assess.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/stress/assess.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Vary the service mix on every path, locate a missed deadline in a nested component and retest a scheduling proposal under the reviewed limits.",
         "stage": "source",
         "supports": [
@@ -4100,8 +4561,8 @@
         ]
       },
       "impl_grants": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/permissions/grants.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/permissions/grants.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Choose a role or specific MCP tools for an agent. Compare discovery size and effective permissions. Export a plan, then issue or review a grant.",
         "stage": "source",
         "supports": [
@@ -4109,8 +4570,8 @@
         ]
       },
       "impl_agent_studies": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/integrations/fabric1/study.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/integrations/fabric1/study.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Start from a goal, pinned components, a version or a report. Plan the calls, pause at a checkpoint and retest one qualified change.",
         "stage": "source",
         "supports": [
@@ -4118,8 +4579,8 @@
         ]
       },
       "impl_study_batches": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/integrations/fabric1/batch.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/integrations/fabric1/batch.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Test a nested system with its pinned definitions. Budget parallel work, compare target margins and continue unstarted studies.",
         "stage": "source",
         "supports": [
@@ -4127,8 +4588,8 @@
         ]
       },
       "impl_study_tracking": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/integrations/fabric1/metrics.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/integrations/fabric1/metrics.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Separate observed tool times from simulated service behavior. Recheck counts offline and compare the original assessment with a retest in MLflow.",
         "stage": "source",
         "supports": [
@@ -4136,8 +4597,8 @@
         ]
       },
       "impl_study_import": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/connectors/mlflow/import_studies.py",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/connectors/mlflow/import_studies.py",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Send validated numeric studies to a selected MLflow experiment with explicit operator action.",
         "stage": "source",
         "supports": [
@@ -4145,8 +4606,8 @@
         ]
       },
       "equal_histories": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-coordination.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-coordination.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A schedule picked after all requests are known can exaggerate the available choices.",
         "stage": "source",
         "supports": [
@@ -4154,8 +4615,8 @@
         ]
       },
       "design_grant": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/access-plan.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/access-plan.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A design assignment needs a different scope from a project worker.",
         "stage": "source",
         "supports": [
@@ -4163,8 +4624,8 @@
         ]
       },
       "incomplete_batch": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/study-batch.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/study-batch.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A fleet can spend its budget before starting the final installation.",
         "stage": "source",
         "supports": [
@@ -4172,8 +4633,8 @@
         ]
       },
       "time_axes": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/connectors/mlflow/test_studies.py",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/connectors/mlflow/test_studies.py",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Concurrent tool calls and model time cannot be added to estimate user latency.",
         "stage": "source",
         "supports": [
@@ -4181,8 +4642,8 @@
         ]
       },
       "impl_balance": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/boundary/audit.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/boundary/audit.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Reconcile stocks, transport and direct changes across installed systems. Combine separate branches, isolate an interval and trace a discrepancy to a store or transfer.",
         "stage": "source",
         "supports": [
@@ -4190,8 +4651,8 @@
         ]
       },
       "impl_origins": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/origins/solve.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/origins/solve.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Bound how much of a delivery could come from selected inputs. Compare two feasible allocations, see which movements limit the range and export a certificate for Lean.",
         "stage": "source",
         "supports": [
@@ -4199,8 +4660,8 @@
         ]
       },
       "impl_codesign": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/architecture/joint.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/architecture/joint.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Compare subsystem replacements and settings in one search. Replay motion, remove changes individually and measure interactions on the screening cases.",
         "stage": "source",
         "supports": [
@@ -4208,8 +4669,8 @@
         ]
       },
       "impl_sweep": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/sweep/service.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/sweep/service.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Divide large design spaces into groups. Screen in parallel, replay one rank, compare alternatives and verify a frozen shortlist on reserved conditions.",
         "stage": "source",
         "supports": [
@@ -4217,8 +4678,8 @@
         ]
       },
       "impl_sizing": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/sizing/solve.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/sizing/solve.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Count nested resource allocations, check shared ceilings and compare cost with reserve capacity. Replay a concrete configuration.",
         "stage": "source",
         "supports": [
@@ -4226,8 +4687,8 @@
         ]
       },
       "impl_search_lease": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/sweep/reduce.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/sweep/reduce.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Let a restricted identity claim one group and commit its server-calculated result once.",
         "stage": "source",
         "supports": [
@@ -4235,8 +4696,8 @@
         ]
       },
       "impl_sizing_witness": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/src/domain/studio/sizing/inspect.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/sizing/inspect.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Recover each installed definition, contribution and exported value for a chosen decimal rank.",
         "stage": "source",
         "supports": [
@@ -4244,8 +4705,8 @@
         ]
       },
       "stock_partition": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-storage.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-storage.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Sharing a store changes the model, even when its total capacity is unchanged.",
         "stage": "source",
         "supports": [
@@ -4253,8 +4714,8 @@
         ]
       },
       "delay_inventory": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-balances.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-balances.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Material in transit can explain an apparent deficit at a component boundary.",
         "stage": "source",
         "supports": [
@@ -4262,8 +4723,8 @@
         ]
       },
       "source_bounds": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-origins.mjs",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-origins.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "The same transfers can support more than one origin history.",
         "stage": "source",
         "supports": [
@@ -4271,8 +4732,8 @@
         ]
       },
       "coupled_gain": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-crane.py",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-crane.py",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "Equipment, feedback and gain can change one another's effects.",
         "stage": "source",
         "supports": [
@@ -4280,8 +4741,8 @@
         ]
       },
       "expired_work": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/studio-sweep-service.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/studio-sweep-service.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A worker can finish after its group has been reassigned.",
         "stage": "source",
         "supports": [
@@ -4289,8 +4750,8 @@
         ]
       },
       "nested_spare": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/scripts/verify-sizing.py",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/scripts/verify-sizing.py",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "A design inside the global power budget can fail several regional rate requirements.",
         "stage": "source",
         "supports": [
@@ -4298,12 +4759,264 @@
         ]
       },
       "mounted_setting": {
-        "source": "https://github.com/mosnin/Pipes/blob/719e241a35f63f5de08db504258879f45419f6ed/tests/unit/studio-sizing.test.ts",
-        "revision": "719e241a35f63f5de08db504258879f45419f6ed",
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/studio-sizing.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
         "finding": "The same definition can inherit different values through several installed ancestors.",
         "stage": "source",
         "supports": [
           "sizing_witness"
+        ]
+      },
+      "impl_operating_limits": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/invariance/solve.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
+        "stage": "source",
+        "supports": [
+          "operating_limits"
+        ]
+      },
+      "impl_measurement_policies": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/adaptive/search.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Choose a shared setting from imperfect readings. Compare measurement costs, bound the time to refresh and replay changes across nested components.",
+        "stage": "source",
+        "supports": [
+          "measurement_policies"
+        ]
+      },
+      "impl_joint_controls": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/joint/study.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Coordinate multiple settings across installed systems. Plot feasible pairs, compare costs, replay a binding limit and check an exact conflict or minimum.",
+        "stage": "source",
+        "supports": [
+          "joint_controls"
+        ]
+      },
+      "impl_stability": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/stability/solve.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
+        "stage": "source",
+        "supports": [
+          "stability"
+        ]
+      },
+      "impl_switching": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/switching/assess.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Check every allowed handoff between operating regimes, find a growing cycle and try a verified minimum hold.",
+        "stage": "source",
+        "supports": [
+          "switching"
+        ]
+      },
+      "impl_energy_bound": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/switching/energy.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Inspect edge bounds and the common decay condition over permitted paths.",
+        "stage": "source",
+        "supports": [
+          "energy_bound"
+        ]
+      },
+      "return_limit": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/operating-reference.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Increasing flow can relieve a rack while overloading the return.",
+        "stage": "source",
+        "supports": [
+          "operating_limits"
+        ]
+      },
+      "late_reading": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/adaptive-reference.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A setting selected from a fresh reading may be infeasible by the next observation.",
+        "stage": "source",
+        "supports": [
+          "measurement_policies"
+        ]
+      },
+      "shared_reserve": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/joint-reference.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Separate local choices can compete for one reserve.",
+        "stage": "source",
+        "supports": [
+          "joint_controls"
+        ]
+      },
+      "coupled_mode": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/stability.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A stable component need not stabilize the feedback loop in which it runs.",
+        "stage": "source",
+        "supports": [
+          "stability"
+        ]
+      },
+      "switch_growth": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/switching.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A repeating sequence can amplify an error even when each mode decays in isolation.",
+        "stage": "source",
+        "supports": [
+          "switching"
+        ]
+      },
+      "impl_signal_planning": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/studio/recourse/search.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Price each signal, set who can use it and coordinate decisions when teams see different reports. Check error, drift, expiration and losses.",
+        "stage": "source",
+        "supports": [
+          "signal_planning"
+        ]
+      },
+      "impl_signal_rounds": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/signals/round.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Collect shared observations once. Give each controller its own evidence, check exact decisions and release one independently reviewed model summary per instance.",
+        "stage": "source",
+        "supports": [
+          "signal_rounds"
+        ]
+      },
+      "impl_signal_passes": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/signals/pass.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Assign one role in a nested signal round, rehearse lease failures and check private Worker receipts against the project.",
+        "stage": "source",
+        "supports": [
+          "signal_passes"
+        ]
+      },
+      "impl_signal_worker": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/workers/signals/index.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Run one authorized collection or confirmation under a role-specific identity.",
+        "stage": "source",
+        "supports": [
+          "signal_worker"
+        ]
+      },
+      "impl_signal_review": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/signals/protocol.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Keep a reviewed result inside its source project until a permitted independent actor approves it.",
+        "stage": "source",
+        "supports": [
+          "signal_review"
+        ]
+      },
+      "private_cut": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/recourse.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A cheaper command can require a report the local owner cannot see.",
+        "stage": "source",
+        "supports": [
+          "signal_planning"
+        ]
+      },
+      "late_review": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/signal-round.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "The oldest relevant observation can expire before the global deadline.",
+        "stage": "source",
+        "supports": [
+          "signal_review"
+        ]
+      },
+      "parallel_pass": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/signal-pass.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A missing network reply can conceal a claim or submission that was recorded.",
+        "stage": "source",
+        "supports": [
+          "signal_worker"
+        ]
+      },
+      "other_copy": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/signal-pass-convex.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A shared definition and valid role cannot prove the intended occurrence.",
+        "stage": "source",
+        "supports": [
+          "signal_passes"
+        ]
+      },
+      "impl_connections": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/providers/check.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Check the installation and each tool grant, trace holds across nested systems, count shared outages and test repairs.",
+        "stage": "source",
+        "supports": [
+          "connections"
+        ]
+      },
+      "impl_assignments": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/integrations/fabric1/assignment.mjs",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
+        "stage": "source",
+        "supports": [
+          "assignments"
+        ]
+      },
+      "impl_provider_loss": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/providers/loss.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Trace a single unavailable dependency through each mounted route and count correlated losses.",
+        "stage": "source",
+        "supports": [
+          "provider_loss"
+        ]
+      },
+      "impl_begin_effect": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/src/domain/cloud/runtime.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "Require a fresh server check before beginning the guarded step and track the resulting attempt.",
+        "stage": "source",
+        "supports": [
+          "begin_effect"
+        ]
+      },
+      "grant_diff": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/assignments.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "The union of several procedures can exceed a proposed delegation or include a changed tool definition.",
+        "stage": "source",
+        "supports": [
+          "assignments"
+        ]
+      },
+      "common_loss": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/cloud-loss.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A single dependency can block many steps and multiple otherwise independent routes.",
+        "stage": "source",
+        "supports": [
+          "provider_loss"
+        ]
+      },
+      "grant_change": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/cloud-connections-local.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A provider check can be superseded between reservation and the attempted effect.",
+        "stage": "source",
+        "supports": [
+          "begin_effect"
+        ]
+      },
+      "grant_session": {
+        "source": "https://github.com/mosnin/Pipes/blob/0a9f54b05483feb4bd61e27afb3d6d778587eded/tests/unit/connected-browser.test.ts",
+        "revision": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+        "finding": "A correctly formed plan alone cannot establish the active organization or effective grant.",
+        "stage": "source",
+        "supports": [
+          "connections"
         ]
       }
     },
@@ -4763,7 +5476,7 @@
         "role": "Operations owner",
         "gain": "Compare matched starts and follow the admitted work.",
         "journey": "verify_loop",
-        "subject": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+        "subject": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
         "test": "Rehearsal pair, approval, immutable activation, trigger mix, costs and recorded outcomes.",
         "falsifier": "The cohort is incomplete or the trigger mix has no support.",
         "stop": "Keep the activated cohort separate from later runs.",
@@ -4917,7 +5630,7 @@
         "role": "Evidence reviewer",
         "gain": "Find the original and repeated measurement without exporting workspace text.",
         "journey": "repeat_study",
-        "subject": "Follow run latency, failed paths, project capacity, usage, trace retention and event delivery. Set service alerts and sharing for MCP and workspace calls.",
+        "subject": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
         "test": "Numeric record, recomputed totals, selected experiment, run identity and repeat import counts.",
         "falsifier": "A case is absent, a timing basis differs or the store is unavailable.",
         "stop": "Keep the local record.",
@@ -4990,6 +5703,120 @@
           "experiments": "context",
           "study_history": "context",
           "study_review": "context"
+        }
+      },
+      "limit_design": {
+        "role": "Plant designer",
+        "gain": "Choose a defensible common interval or identify the information needed to adapt.",
+        "journey": "limit_design",
+        "subject": "Test changes to parameters and control structures, compare resource demand and behavior, reserve independent conditions and recheck one or every design at half the time step.",
+        "test": "Mounted bounds, affected parents, instrument age, priced settings and a replay of the limiting case.",
+        "falsifier": "A return violates a limit or one possible reading has no setting.",
+        "stop": "Keep an empty intersection or an uncertified corner visible.",
+        "resume": "Restore the same assembly, change a declared limit or sensor and rerun the complete study.",
+        "method": "interaction",
+        "placement": {
+          "studio": "direct",
+          "sharing": "context",
+          "operating_limits": "context",
+          "measurement_policies": "context",
+          "joint_controls": "context",
+          "experiments": "context"
+        }
+      },
+      "regime_review": {
+        "role": "Control engineer",
+        "gain": "Decide whether the declared family permits repeated handoffs.",
+        "journey": "regime_review",
+        "subject": "Turn a saved experiment into parallel tasks for a review team. Check reproducibility, validation, numerical stability, resources and state changes before a person reviews the report.",
+        "test": "Pinned equations, installed path, clock, edge set, exact cycle evidence or checked decay bound.",
+        "falsifier": "A cycle grows or a required bound remains open.",
+        "stop": "Set aside a changed model, unsupported reset or inconclusive search.",
+        "resume": "Reconstruct the family and recheck every edge before presenting a new hold.",
+        "method": "interaction",
+        "placement": {
+          "studio": "direct",
+          "transients": "context",
+          "stability": "context",
+          "switching": "context",
+          "energy_bound": "specialist",
+          "study_review": "context"
+        }
+      },
+      "price_information": {
+        "role": "Service designer",
+        "gain": "Compare committed reserves with a policy that pays for selected observations.",
+        "journey": "price_information",
+        "subject": "Keep a reviewed result inside its source project until a permitted independent actor approves it.",
+        "test": "Installed sites, report cuts, subscription pattern, cost split, command table and review times.",
+        "falsifier": "The command changes across indistinguishable cases or there is no time to review.",
+        "stop": "Save a conflicting pair, partial search or failed readiness check.",
+        "resume": "Restore the installed policy and test the next information pattern at the same demand.",
+        "method": "interaction",
+        "placement": {
+          "joint_controls": "context",
+          "signal_planning": "context",
+          "signal_rounds": "context",
+          "signal_review": "direct"
+        }
+      },
+      "run_signals": {
+        "role": "Shift coordinator",
+        "gain": "Rehearse, collect and confirm one occurrence while keeping the review independent.",
+        "journey": "run_signals",
+        "subject": "Follow run latency, failed paths, usage and event delivery. Compare service errors with connection holds, rehearse a fallback and set alerts for guarded commands.",
+        "test": "Occurrence, role, expected attempts, original clock, remaining exposure, receipts and independent decision.",
+        "falsifier": "Reports are stale, participation overlaps or an attempt is uncertain.",
+        "stop": "Isolate late or ambiguous attempts. Do not resend them to the next available agent.",
+        "resume": "Recover the affected journal entries, account for unresolved exposure and recheck the remaining time.",
+        "method": "interaction",
+        "placement": {
+          "projects": "direct",
+          "signal_rounds": "context",
+          "signal_passes": "context",
+          "signal_worker": "agent",
+          "signal_review": "direct",
+          "approval": "direct",
+          "telemetry": "direct"
+        }
+      },
+      "scope_agent": {
+        "role": "Workspace administrator",
+        "gain": "Compare the exact procedure union with the proposed delegation and installed contract.",
+        "journey": "scope_agent",
+        "subject": "Verify a signed, filtered activity record with the pinned key.",
+        "test": "Procedure identities, operation definitions, required rights, differences and a separate grant decision.",
+        "falsifier": "A scope is missing, broader or changed.",
+        "stop": "Close the comparison without issuing credentials on any mismatch.",
+        "resume": "Refresh discovery under the same organization and compare the revised delegation.",
+        "method": "interaction",
+        "placement": {
+          "skills": "agent",
+          "assignments": "context",
+          "grants": "context",
+          "governance": "direct",
+          "audit": "specialist"
+        }
+      },
+      "restore_access": {
+        "role": "Operations lead",
+        "gain": "Locate blocked occurrences and determine which work can still begin.",
+        "journey": "restore_access",
+        "subject": "Match a receipt to its attempt without repeating an effect.",
+        "test": "Selected organization, provider scopes, affected paths, lease, begin decision and observed outcome.",
+        "falsifier": "A provider is unavailable or an attempt may have begun.",
+        "stop": "Keep ambiguous attempts and work behind missing grants on hold.",
+        "resume": "Confirm the previous outcome and recheck the provider at the correct occurrence before another attempt.",
+        "method": "interaction",
+        "placement": {
+          "operator": "specialist",
+          "connections": "context",
+          "provider_loss": "context",
+          "projects": "direct",
+          "fleet": "direct",
+          "begin_effect": "automatic",
+          "telemetry": "direct",
+          "reconcile": "context"
         }
       }
     },
