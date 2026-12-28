@@ -2,6 +2,8 @@
 
 ## Fabric1 systems cloud
 
+Use `simulate_assembly` and `balance.origin` for [material origin bounds](product/material-origins.md). For discovery set the inner view to `inputs` or `outputs`. Select `from` and `to` groups, each with `keys` and optional `first` and `last` step indices. Keep the outer balance interval wide enough for both. Use the returned `fo_` ID in `balance.origin.expected` for history, distribution or either cut. The [bound-material-origin](../src/skills/bound-material-origin/SKILL.md) skill has a compact example.
+
 For [shared inventories](product/shared-stocks.md), use `inspect_assembly` with `view` set to `sharing` and `simulate_assembly` with `sharing.stock` set to a physical owner. To save a trial, pin both models with `patch.separate`. Read access is sufficient until the save.
 
 The [client kit](../integrations/fabric1/README.md) supports direct MCP and the Admetos gateway. Confirm the deployment advertises the tools you need. A client can request `?profile=guide`, `?profile=designer` or `?profile=worker` for smaller discovery. The profile filters the list. Identity, installation, capabilities and workspace membership govern every operation.

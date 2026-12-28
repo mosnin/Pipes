@@ -350,6 +350,10 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     expect(applied.isError,JSON.stringify(applied)).toBeFalsy();
     expect(JSON.stringify(applied)).toContain("fs_");
     await expect(states.call("run_experiment",{source:"line"})).rejects.toThrow("outside_profile");
+    const origins=await studio.call("simulate_assembly",{source:"water",balance:{origin:{view:"history"}},offset:960,limit:1});
+    expect(origins.isError,JSON.stringify(origins)).toBeFalsy();
+    expect(JSON.stringify(origins)).toContain("atMaximum");
+    expect(JSON.stringify(origins)).toContain("fo_");
     const saved = await studio.call("save_assembly", { source: "water" });
     expect(saved.isError, JSON.stringify(saved)).toBeFalsy();
     expect(JSON.stringify(saved)).toContain("fs_");
@@ -669,6 +673,38 @@ it("limits a stock comparison to a read grant and saves the exact reviewed insta
   for(const options of [{path:""},{events:false},{timing:{}},{settings:{}},{loop:true},{balance:{}},{samples:2},{offset:0},
     {sharing:{...sharing,unknown:true}},{sharing:{...sharing,expected:page.id,finer:true}}])
     await rpc(read,"simulate_assembly",{source,sharing,...options},true);
+});
+
+it("pins material origins over a read-only grant and rejects mixed, stale and unscoped pages",async()=>{
+  const {ctx,services,token}=await setup();
+  const analyst=await services.protocol.createToken(ctx,{name:"Origin reader",capabilities:["systems:read"],mcpTools:["simulate_assembly"]});
+  const read=analyst.secret,source=(await rpc(token,"save_assembly",{source:"water"})).id;
+  const call=(origin:Record<string,unknown>,params:Record<string,unknown>={},reject=false)=>
+    rpc(read,"simulate_assembly",{source,balance:{origin},...params},reject);
+  const q=await call({});
+  expect(q).toMatchObject({source,unit:"m^3",interval:[0,960],verified:true,supply:8880,demand:9000,
+    from:{keys:["direct/rain"]},to:{keys:["direct/supply"]}});
+  expect(q.id).toMatch(/^fo_[a-f0-9]{64}$/);
+  expect(q.balance).toMatch(/^fb_[a-f0-9]{64}$/);
+  expect(q.minimum).toBeCloseTo(4997.85,6);
+  expect(JSON.stringify(q).length).toBeLessThan(1000);
+  const inputs=await call({}, {balance:{expected:q.balance,origin:{view:"inputs"}},limit:1});
+  expect(inputs).toMatchObject({total:4,next:1,items:[{key:"direct/rain"}]});
+  expect(inputs.ledger).toMatch(/^fl_[a-f0-9]{64}$/);
+  const more=await call({expected:inputs.ledger,view:"inputs"},{offset:1,limit:1});
+  expect(more.items).toMatchObject([{key:"open/source.volume"}]);
+  await call({expected:"fl_"+"0".repeat(64),view:"outputs"},{},true);
+  const group={expected:q.id,from:q.from,to:q.to};
+  const history=await call({...group,view:"history"},{offset:959,limit:2});
+  expect(history).toMatchObject({total:961,id:q.id});
+  expect(history.items[1]).toEqual([960,48,8880,9000,q.minimum,q.maximum]);
+  const summary=await call({from:{keys:["direct/rain"],first:480},to:{keys:["direct/supply"],last:480}});
+  expect(summary).toMatchObject({supply:4440,demand:4200,minimum:0,maximum:0,aggregate:[0,4200]});
+  for(const args of [{from:{keys:["direct/rain","direct/rain"]}},{to:{keys:["numeric/transfer"]}},
+    {...group,from:{keys:["direct/rain"],last:480}},{view:"outputs",expected:q.id},{format:"file"}])await call(args,{},true);
+  for(const params of [{offset:2},{loop:true},{balance:{origin:{},view:"links"}},{balance:{first:1,expected:q.balance,origin:{}}}])
+    await call({},params,true);
+  await rpc(read,"save_assembly",{source},true);
 });
 
 it("reconciles a fleet over read scope and refuses mixed requests and stale pages",async()=>{

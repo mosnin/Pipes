@@ -249,6 +249,7 @@ const surfaces = {
   systemCurrent: "sys-current focus-ring",
   systemEntry: "sys-entry focus-ring",
   cutoffRow: "cut-grid cut-option focus-ring",
+  originPort: "so-port focus-ring",
   stockBranch: "ss-branch focus-ring",
   stockMember: "ss-member focus-ring",
   stockDesign: "ss-design focus-ring",

@@ -22,7 +22,7 @@ import { Experiment } from "./experiment";
 export function Pages() {
   const { mode, a, exercise, scope } = useStudio();
   if (mode === "Sharing") return <Sharing key={JSON.stringify([a.book,exercise,scope.path])}/>;
-  if (mode === "Balance") return <Balance key={JSON.stringify([a.book,exercise])}/>;
+  if (mode === "Balance"||mode==="Origins") return <Balance origins={mode==="Origins"} key={JSON.stringify([a.book,exercise,mode])}/>;
   if (mode === "Feedback") return <Feedback />;
   if (mode === "Timing") return <Timing key={JSON.stringify(a.book)} />;
   if (mode === "Placement") return <Placement key={JSON.stringify(a.book)} />;

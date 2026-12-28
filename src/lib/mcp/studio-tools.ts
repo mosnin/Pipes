@@ -225,7 +225,7 @@ export const STUDIO_TOOLS: McpTool[] = [
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
       sharing:z.record(z.string(),z.unknown()).optional().describe("{stock,reading?,from?,limit?,finer?,locations?,expected?}. See compose-shared-storage."),
-      balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected}. See reconcile-a-system."),
+      balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
     async ({ source, patch, response, timing, balance, sharing, ...params }, tc) => {

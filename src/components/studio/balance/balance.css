@@ -139,7 +139,9 @@
   .sb-keys { gap:5px 10px; }
   .sb-caption { gap:2px 6px; }
   .sb-band-head { gap:4px; }
-  .sb-select { gap:5px; }
+  .sb-select { flex-wrap:wrap;gap:1px 7px; }
+  .sb-select .sb-link { flex:none; }
+  .sb-select [data-slot=select-trigger] { max-width:100%; }
   .sb-select h2 { font-size:13px; }
   .sb-flag { font-size:11px; }
   .sb-table-scroll { max-height:258px; }

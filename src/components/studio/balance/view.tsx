@@ -11,12 +11,13 @@ import { treeDelta } from "@/domain/studio/boundary/record";
 import { evaluate, prettyUnit } from "@/domain/studio/evaluate";
 import { message, useStudio } from "../context";
 import { toggleList } from "../controls";
+import { Origins } from "../origins/view";
 import { BalanceDiagram, HistoryChart, precise, signed } from "./diagram";
 import { Stores, Transfers, Discrepancy, type Target } from "./ledger";
 import { Diagnostics, SystemTree, TimeEntry, RecordTools } from "./balance-controls";
 import "./balance.css";
 
-const views=["Diagram","Stores","Transfers"] as const;
+const views=["Diagram","Stores","Transfers","Origins"] as const;
 type View=typeof views[number];
 const empty:string[]=[];
 function Overview({b}:{b:Audit}){
@@ -28,11 +29,11 @@ function Overview({b}:{b:Audit}){
     </div>)}
   </div>;
 }
-export function Balance(){
+export function Balance({origins=false}:{origins?:boolean}){
   const {a,scope,exercise,enter,change}=useStudio();
   const [group,setGroup]=useState({at:"",members:empty});
   const [anchor,setAnchor]=useState("");
-  const [view,show]=useState<View>("Diagram");
+  const [view,show]=useState<View>(origins?"Origins":"Diagram");
   const [target,focus]=useState<Target>();
   const [first,start]=useState(0),[until,stop]=useState<number>();
   const [drawer,toggle]=useState(false);
@@ -62,7 +63,7 @@ export function Balance(){
   function navigate(path:string,members:string[]=[]){
     setGroup({at:path,members});
     focus(undefined);
-    if(path!==scope.path)enter(path,"Balance");
+    if(path!==scope.path)enter(path,origins?"Origins":"Balance");
     if(!members.length)toggle(false);
   }
   if(!state.run||!analysis.b)return <section className="sb-empty-state">
@@ -117,6 +118,7 @@ export function Balance(){
           <span className="grow"/>
           <span className="sb-flag" data-alert={!b.totals.consistent}>{b.totals.consistent?"Reconciled":"Gap detected"}</span>
         </div>
+        {view==="Origins"?<Origins key={key} b={b} account={q} run={state.run}/>:<>
         <Overview b={b}/>
         <Discrepancy b={b}/>
         {view==="Diagram"?<>
@@ -128,6 +130,7 @@ export function Balance(){
           </div>
         </>:view==="Stores"?<Stores key={key} b={b} target={target}/>:<Transfers key={key} b={b} target={target}/>}
         <HistoryChart b={b} unit={timeUnit} setEdge={edge}/>
+        </>}
       </div>
     </div>
     <aside aria-label="Balance inspector" className="sb-aside">

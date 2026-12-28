@@ -4,6 +4,8 @@
 
 **Release candidate · 28 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Material origins](material-origins.md) measures the possible contribution from a group of inputs to selected exits, even across delays. Inspect two complete allocations and the limiting transfers. Use the ledger ID to catch differences between runs.
+
 [Shared stocks](shared-stocks.md) give installed systems one physical inventory. Compare the outcome when storage stays shared, separates by site or splits only in part of a hierarchy. Replay a design by its source, rank and candidate ID.
 
 [Material balance](material-balance.md) compares material crossing installed boundaries with stocks and delay stages. Open Motor exchange and isolate both repair cells to see local accumulation during an outage.
@@ -142,6 +144,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Evidence | [Material origins](https://docs.admetos.si/pipes/material-origins) | `/studio?example=water&view=origins` | Keep the input and output windows, ledger, both limits and the two cut certificates. |
 | Design | [Shared stocks](https://docs.admetos.si/pipes/shared-stocks) | `/studio?example=grid&view=sharing` | Check both opening totals and the model requirements before reusing a design. |
 | Evidence | [Material balance](https://docs.admetos.si/pipes/material-balance) | `/studio?example=motors&view=balance` | A closed numerical account can still miss its operating targets. Mixed inventories do not preserve item identity. Local file checks compare results without proving origin. |
 | Evidence | [Dispatch policies](https://docs.admetos.si/pipes/turn-policies) | `/studio?example=shifts&view=schedules` | Choose outside turns, inspect the remaining decisions, and protect progress in a nested draft. |
@@ -219,24 +222,25 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 57,939 | 13,797 | 13,521 |
+| All 68 tools | 57,972 | 13,804 | 13,528 |
 | Worker | 5,732 | 1,383 | 1,342 |
 | Feedback | 11,037 | 2,783 | 2,710 |
 | Designer profile | 17,652 | 4,310 | 4,209 |
-| System designer grant, all profiles | 30,974 | 7,482 | 7,330 |
+| System designer grant, all profiles | 31,007 | 7,489 | 7,337 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 6,901 | 1,705 | 1,655 |
-| Studio | 11,762 | 2,906 | 2,824 |
-| Inventory check, simulate_assembly only | 2,001 | 491 | 475 |
-| Inspection and inventory check | 3,390 | 820 | 794 |
+| States | 6,934 | 1,712 | 1,662 |
+| Studio | 11,795 | 2,913 | 2,831 |
+| Inventory check, simulate_assembly only | 2,034 | 498 | 482 |
+| Inspection and inventory check | 3,423 | 827 | 801 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 79.7%, studio saved 79.3% and worker saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
+- [Origin bounds](review/origins.json) agree with exhaustive cuts on 2,500 networks and 283,954 complete allocations on 12,000 more. [Lean](../../kernels/origins/Origins.lean) checks the allocations against both cuts.
 - [Shared storage](review/storage.json) compares 906 designs against a separate integer controller and checks selected ranks up to 2⁶⁴. [Lean](../../kernels/storage/Storage.lean) proves both index round trips and conditional preservation of the opening inventory.
 - [Material balance](review/balances.json) checked 10,752 exact control volumes against an independent reference and 1,116 numerical windows at two resolutions. [Lean](../../kernels/balance/Balance.lean) checked 193,536 signed transfers and rejected an offsetting discrepancy.
 - [Coordinated dispatch](review/coordination.json) checked 272,682 orders, including 7,100 partial waves across the prefix checks. [Lean results](../../kernels/progress/Coordination.lean) cover the model for observation timing. [Reproduce the study](coordination.md#reproduce-the-checks).

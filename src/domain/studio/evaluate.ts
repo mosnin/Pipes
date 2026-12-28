@@ -19,7 +19,7 @@ export type Report = Result & { feedback: LoopReport; dominance?: Dominance };
 
 export function prettyUnit(unit: string | undefined) {
   const known = new Map([
-    ["1", ""], ["s", "s"], ["1/s", "s⁻¹"], ["1/s^2", "s⁻²"], ["rev/min", "rpm"],
+    ["m^2", "m²"], ["m^3", "m³"], ["m^3/hour", "m³/h"], ["1", ""], ["s", "s"], ["1/s", "s⁻¹"], ["1/s^2", "s⁻²"], ["rev/min", "rpm"],
     ["kg*m^2/s^3/a", "V"], ["kg*m^2/s^2/a", "N·m/A"], ["kg*m^2/s^3/a^2", "Ω"],
     ["kg*m^2/s^2/a^2", "H"], ["kg*m^2/s^2/k", "J/K"], ["kg*m^2/s^3/k", "W/K"],
     ["kg*m*m/s^2", "N·m"], ["kg*m^2/s^3", "W"], ["kg*m^2/s^2", "J"], ["kg*m^2", "kg·m²"],

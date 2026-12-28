@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { inspectOrigin } from "../origins/agent";
 import { balanceId } from "./record";
 import type { Assembly } from "../assemble";
 import { evaluate, type Settings } from "../evaluate";
@@ -12,6 +13,7 @@ const index = z.number().int().min(0).max(20000);
 const options = z.strictObject({
   view:z.enum(["summary","quantities","stores","crossings","links","history"]).default("summary"),
   stock:address.optional(), also:z.array(address).max(31).default([]), first:index.optional(), last:index.optional(),
+  origin:z.record(z.string(),z.unknown()).optional(),
   expected:z.string().regex(/^fb_[0-9a-f]{64}$/).optional()
 });
 
@@ -22,9 +24,10 @@ type Args = {
 export async function inspectBalance(a:Assembly,args:Args){
   const parsed=options.safeParse(args.balance);
   if(!parsed.success)fail(parsed.error.issues[0]?.message??"Check the balance options.");
-  const {view,stock,also,expected,first,last}=parsed.data;
+  const {view,stock,also,expected,first,last,origin}=parsed.data;
+  if(origin&&view!=="summary")fail("Set the view inside balance.origin for tracing requests.");
   const {path="",offset=0,limit=12,exercise,settings}=args;
-  if(view==="summary"&&(args.offset!==undefined||args.limit!==undefined))fail("Paging requires a detailed balance view.");
+  if(view==="summary"&&(!origin||!origin.view||origin.view==="summary")&&(args.offset!==undefined||args.limit!==undefined))fail("Paging requires a detailed balance view.");
   function page<T>(rows:T[]){
     const items:T[]=[];
     let budget=20000;
@@ -53,6 +56,7 @@ export async function inspectBalance(a:Assembly,args:Args){
   const result=audit(report.run,group,path,first,last,also);
   const id=await balanceId(source,result,settings,exercise);
   if(expected&&expected!==id)fail("The balance calculation changed. Review the source, settings, selection and interval.");
+  if(origin)return inspectOrigin(origin,report.run,group,result,source,id,page);
   const {history:h,sections,entries,totals}=result;
   const common={id,unit:group.unit};
   if(view==="stores")return {...common,...page(entries.map(({name:_name,owner:_owner,...item})=>item))};

@@ -2,6 +2,8 @@
 
 [Set up Admetos MCP](https://docs.admetos.si/pipes/mcp) · [Run a first project](https://docs.admetos.si/pipes/first-project) · [Check the installation](https://docs.admetos.si/pipes/availability)
 
+To trace how much of a supply could reach a group of exits, use [bound-material-origin](https://docs.admetos.si/pipes/material-origins). The read-only simulate_assembly call accepts balance.origin. Use the ledger and calculation IDs when paging. Keep the original run for an exact replay.
+
 To compare shared and distributed storage, use [compose-shared-storage](https://docs.admetos.si/pipes/shared-stocks). Request the studio profile and systems:read. Add systems:write for an authorized save. A trial checks opening totals and computes model outcomes without deploying equipment.
 
 To check one physical account, use [reconcile-a-system](https://docs.admetos.si/pipes/material-balance) with the studio profile and systems:read. A known source takes one simulate_assembly call. Put the primary installed system in path and other disjoint systems in balance.also. Retain the returned id when paging.

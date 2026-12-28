@@ -216,6 +216,11 @@
     },
     {
       "arguments": [],
+      "description": "Bound how much of a selected supply can reach chosen exits through nested stores, delays and transfers.",
+      "name": "bound-material-origin"
+    },
+    {
+      "arguments": [],
       "description": "Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.",
       "name": "challenge-designs"
     },
@@ -3029,7 +3034,7 @@
         "properties": {
           "balance": {
             "additionalProperties": {},
-            "description": "{view,stock,also,first,last,expected}. See reconcile-a-system.",
+            "description": "{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin.",
             "propertyNames": {
               "type": "string"
             },

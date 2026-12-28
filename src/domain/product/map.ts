@@ -94,11 +94,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "simulate_assembly", "save_assembly"], skills: ["compose-shared-storage"]
   },
   {
+    group: "Evidence", id: "origins", title: "Material origins", guide: "material-origins",
+    description: "Bound how much of a delivery could come from selected inputs. Compare two feasible allocations, see which movements limit the range and export a certificate for Lean.",
+    boundary: "The model allows free routing within recorded steps and pooled delay storage. It cannot establish identity or guarantee a physical mixing rule.",
+    routes: [["Material origins", "/studio?view=origins"], ["Water supply", "/studio?example=water&view=origins"], ["Island microgrid", "/studio?example=grid&view=origins"]],
+    sample: "/studio?example=water&view=origins", next: ["balance", "sharing", "studio", "experiments"],
+    tools: ["simulate_assembly"], skills: ["bound-material-origin"]
+  },
+  {
     group: "Evidence", id: "balance", title: "Material balance", guide: "material-balance",
     description: "Reconcile stocks, transport and direct changes across installed systems. Combine separate branches, isolate an interval and trace a discrepancy to a store or transfer.",
     boundary: "A closed numerical account can still miss its operating targets. Mixed inventories do not preserve item identity. Local file checks compare results without proving origin.",
     routes: [["Material balance", "/studio?view=balance"], ["Motor exchange", "/studio?example=motors&view=balance"], ["Water distribution", "/studio?example=water&view=balance"]],
-    sample: "/studio?example=motors&view=balance", next: ["sharing", "studio", "scenarios", "transients", "timing", "experiments", "calibration"],
+    sample: "/studio?example=motors&view=balance", next: ["origins", "sharing", "studio", "scenarios", "transients", "timing", "experiments", "calibration"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["reconcile-a-system"]
   },
   {

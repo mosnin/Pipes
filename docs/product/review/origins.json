@@ -1,0 +1,370 @@
+{
+  "seed": 720129,
+  "cyclic": {
+    "ledgers": 2500,
+    "objectives": 5000,
+    "cuts": 184108,
+    "peakScans": 3941
+  },
+  "direct": {
+    "ledgers": 12000,
+    "allocations": 283954,
+    "ambiguous": 6939,
+    "peakAllocations": 13860,
+    "distinctScores": 22707
+  },
+  "cases": [
+    {
+      "model": "water",
+      "source": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+      "balance": "fb_6b5780b14466037ab27a95bc1ffc44edb865c53493ec67cc0121125f7c9ebf19",
+      "ledger": "fl_153b052b3350b92f28f83ba2db7b5c0fd8e5be4854dd3869ca15ecda45c5c505",
+      "unit": "m^3",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_7875ff4950c8d113f44853d708ff5f18fdfc8f50fe270861f4ec6d4a04ce4287",
+      "from": {
+        "keys": [
+          "direct/rain"
+        ],
+        "first": 0,
+        "last": 960
+      },
+      "to": {
+        "keys": [
+          "direct/supply"
+        ],
+        "first": 0,
+        "last": 960
+      },
+      "supply": 8880,
+      "demand": 9000,
+      "minimum": 4997.849999999929,
+      "maximum": 7749.341946230793,
+      "aggregate": [
+        4997.849999999929,
+        8880
+      ],
+      "width": 2751.4919462308635,
+      "roundoff": [
+        7.009637315036343e-11,
+        6.38147312770343e-11
+      ],
+      "verified": true,
+      "storeIntervals": 2880,
+      "arcs": 9352,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "water",
+      "source": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+      "balance": "fb_6b5780b14466037ab27a95bc1ffc44edb865c53493ec67cc0121125f7c9ebf19",
+      "ledger": "fl_153b052b3350b92f28f83ba2db7b5c0fd8e5be4854dd3869ca15ecda45c5c505",
+      "unit": "m^3",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_cb2696f30dcd845f1de201e53d83112d40daebf77086a418371348df1f86c043",
+      "from": {
+        "keys": [
+          "direct/rain"
+        ],
+        "first": 0,
+        "last": 240
+      },
+      "to": {
+        "keys": [
+          "direct/supply"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "supply": 2220,
+      "demand": 4200,
+      "minimum": 0,
+      "maximum": 2220,
+      "aggregate": [
+        0,
+        2220
+      ],
+      "width": 2220,
+      "roundoff": [
+        7.009637315036343e-11,
+        6.38147312770343e-11
+      ],
+      "verified": true,
+      "storeIntervals": 2880,
+      "arcs": 9352,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "water",
+      "source": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+      "balance": "fb_6b5780b14466037ab27a95bc1ffc44edb865c53493ec67cc0121125f7c9ebf19",
+      "ledger": "fl_153b052b3350b92f28f83ba2db7b5c0fd8e5be4854dd3869ca15ecda45c5c505",
+      "unit": "m^3",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_add6377ee2a9c602fd1678e3bb05271847140a63b651028e6015d1323a7f3dcb",
+      "from": {
+        "keys": [
+          "direct/rain"
+        ],
+        "first": 240,
+        "last": 480
+      },
+      "to": {
+        "keys": [
+          "direct/supply"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "supply": 2220,
+      "demand": 4200,
+      "minimum": 0,
+      "maximum": 1297.85908680867,
+      "aggregate": [
+        0,
+        2220
+      ],
+      "width": 1297.85908680867,
+      "roundoff": [
+        7.009637315036343e-11,
+        6.38147312770343e-11
+      ],
+      "verified": true,
+      "storeIntervals": 2880,
+      "arcs": 9352,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "water",
+      "source": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+      "balance": "fb_6b5780b14466037ab27a95bc1ffc44edb865c53493ec67cc0121125f7c9ebf19",
+      "ledger": "fl_153b052b3350b92f28f83ba2db7b5c0fd8e5be4854dd3869ca15ecda45c5c505",
+      "unit": "m^3",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_ca175dc1b0c1f49a87169774d3a80681927ca03f05dd8c9b04109dfea86efd81",
+      "from": {
+        "keys": [
+          "direct/rain"
+        ],
+        "first": 480,
+        "last": 720
+      },
+      "to": {
+        "keys": [
+          "direct/supply"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "supply": 2220,
+      "demand": 4200,
+      "minimum": 0,
+      "maximum": 0,
+      "aggregate": [
+        0,
+        2220
+      ],
+      "width": 0,
+      "roundoff": [
+        7.009637315036343e-11,
+        6.38147312770343e-11
+      ],
+      "verified": true,
+      "storeIntervals": 2880,
+      "arcs": 9352,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "water",
+      "source": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+      "balance": "fb_6b5780b14466037ab27a95bc1ffc44edb865c53493ec67cc0121125f7c9ebf19",
+      "ledger": "fl_153b052b3350b92f28f83ba2db7b5c0fd8e5be4854dd3869ca15ecda45c5c505",
+      "unit": "m^3",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_066e07378a3423ef6cf7a99ad0793f8696f4f3c8b3d0fa079ab836cb96019df9",
+      "from": {
+        "keys": [
+          "direct/rain"
+        ],
+        "first": 720,
+        "last": 960
+      },
+      "to": {
+        "keys": [
+          "direct/supply"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "supply": 2220,
+      "demand": 4200,
+      "minimum": 0,
+      "maximum": 0,
+      "aggregate": [
+        0,
+        2220
+      ],
+      "width": 0,
+      "roundoff": [
+        7.009637315036343e-11,
+        6.38147312770343e-11
+      ],
+      "verified": true,
+      "storeIntervals": 2880,
+      "arcs": 9352,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "grid",
+      "source": "fs_1b4ab2b8bceff7103d7ca1d8fc956fb3b076fd9e94e3ef5dc6cfa2097a52d94f",
+      "balance": "fb_483da3f2bb12a625c9dfdb2483b5264f62f6c083b89d15a3ddbb8465a5d81a15",
+      "ledger": "fl_7e196c276e050609c39e107407a8d01451840515e7b97f4f877595c3f65fa9fa",
+      "unit": "kwh",
+      "interval": [
+        0,
+        960
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_4a5892532deebf84aef8035d64ac56f47f3a056642fd81ee8cfdf2c4b28936c0",
+      "from": {
+        "keys": [
+          "send/north.shop.generation"
+        ],
+        "first": 0,
+        "last": 960
+      },
+      "to": {
+        "keys": [
+          "direct/north.clinic.supply"
+        ],
+        "first": 0,
+        "last": 960
+      },
+      "supply": 275.0197416655988,
+      "demand": 174.25,
+      "minimum": 0,
+      "maximum": 151.21095327339597,
+      "aggregate": [
+        0,
+        174.25
+      ],
+      "width": 151.21095327339597,
+      "roundoff": [
+        2.467519018429846e-12,
+        2.5028021485136843e-12
+      ],
+      "verified": true,
+      "storeIntervals": 4800,
+      "arcs": 17049,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "motors",
+      "source": "fs_5c18a30da0bc1efd5fcb1e7de739b642dc4fe71c24fab1a2836b8bb2c4815e7e",
+      "balance": "fb_94679b175f6f4cb03426581635080f95cb6694b0092f8e43b269aaa098d249a2",
+      "ledger": "fl_1bcb9ccb3b454eccd32eb5750abc5a27fc375e2f628d15b0faee5692fd4afaf6",
+      "unit": "motor",
+      "interval": [
+        0,
+        560
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_abbe04217dfc5a0e6a028f9de2874c6ad2f7d06cc93f80daca055c3637bac60c",
+      "from": {
+        "keys": [
+          "open/fleet.active"
+        ],
+        "first": 0,
+        "last": 560
+      },
+      "to": {
+        "keys": [
+          "close/fleet.active"
+        ],
+        "first": 0,
+        "last": 560
+      },
+      "supply": 300,
+      "demand": 297.5943725148715,
+      "minimum": 179.1540927945865,
+      "maximum": 297.5943725148715,
+      "aggregate": [
+        179.1540927945865,
+        297.5943725148715
+      ],
+      "width": 118.44027972028503,
+      "roundoff": [
+        5.311997369750188e-12,
+        4.604405398622724e-12
+      ],
+      "verified": true,
+      "storeIntervals": 9520,
+      "arcs": 31405,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    },
+    {
+      "model": "company",
+      "source": "fs_5fe8b4aad5d3bbc484a9da5cc4070a58acd4e0593f083abc081f5b7b79710891",
+      "balance": "fb_7e83f82501adcad5f5c48da11c7b93da031dbd7f83c877c691c83915a6490751",
+      "ledger": "fl_1ddff265e606be89ad1a0664d7169b6c91965a1ca4fc6891b52f45cea4b47974",
+      "unit": "lead",
+      "interval": [
+        0,
+        480
+      ],
+      "format": "fabric1.origins.v1",
+      "id": "fo_07324f7680a5111ac28dea51e0a19764d685d67997b833573af990dccc219e89",
+      "from": {
+        "keys": [
+          "direct/sales.inbound"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "to": {
+        "keys": [
+          "direct/sales.reviewed"
+        ],
+        "first": 0,
+        "last": 480
+      },
+      "supply": 4640.339536184814,
+      "demand": 4362.005824014339,
+      "minimum": 4202.005824014336,
+      "maximum": 4362.005824014339,
+      "aggregate": [
+        4202.005824014336,
+        4362.005824014339
+      ],
+      "width": 160.0000000000029,
+      "roundoff": [
+        2.9034552539997094e-12,
+        2.6565416533230746e-12
+      ],
+      "verified": true,
+      "storeIntervals": 480,
+      "arcs": 1902,
+      "interpretation": "Divisible recorded volumes. Free routing inside a step, delay inventory pooled. No identity, FIFO or provenance assertion."
+    }
+  ]
+}
