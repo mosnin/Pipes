@@ -47,6 +47,7 @@ async function publicReport() {
   const [discovery, actual, health] = await Promise.all([
     get(issuer + "/.well-known/openid-configuration"), get(app + "/.well-known/admetos-app.json"), get(app + "/api/health")
   ]);
+  const {observe}=await jiti.import("../src/domain/product/contracts/evidence.ts");
   const rows = [];
   function compare(key, name, record, ok, note) {
     rows.push({ key, name, status: !record ? "unavailable" : ok ? "matched" : "different", note });
@@ -65,10 +66,26 @@ async function publicReport() {
       : "Declared identity, callbacks, scopes and agent permissions.");
   compare("events", "Event contract", actual, isDeepStrictEqual(actual?.events, expected.events),
     "Declared subscriptions and publications in this revision.");
+  compare("objects","Object declarations",actual,isDeepStrictEqual(actual?.objects,expected.objects),
+    "Object types, data classes and workspace links.");
   compare("tools", "MCP contract", actual, isDeepStrictEqual(actual?.mcp, expected.mcp),
     "The public manifest lists " + toolCount + " tools. This revision lists " + expected.mcp.tools.length + ".");
+  // Include a bounded comparison for the product map. Never retain the
+  // observed provider values, including unexpected identifiers and URLs.
+  let installation;
+  if(actual){
+    try{
+      installation=await observe(actual,{at:Date.now(),source:"public",
+        accounts:rows[0].status,service:rows[1].status});
+      const identity=installation.sections.find(row=>row.key==="product");
+      compare("identity","Product declarations",actual,!identity.changed.length,
+        "Product identity and endpoint declarations.");
+    }catch{
+      compare("identity","Product declarations",actual,false,"Could not compare this manifest.");
+    }
+  }else compare("identity","Product declarations",actual,false,"The public registration was unavailable.");
   return {
-    version: 1, target, ok: rows.every((row) => row.status === "matched"), rows,
+    installation,version: 1, target, ok: rows.every((row) => row.status === "matched"), rows,
     scope: "Public declarations only. Run an authenticated sign-in, a scoped MCP read and event delivery before rollout."
   };
 }

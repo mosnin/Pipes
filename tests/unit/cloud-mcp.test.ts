@@ -218,6 +218,53 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("accepts a local clock summary for a quoted model and rejects the event log",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Rate review",capabilities:["systems:read"],mcpTools:["plan_repairs"]});
+  const ask=(query:object,refused=false)=>rpc(grant.secret,"plan_repairs",{source:"inference",query},refused);
+  const {ref}=await ask({preset:"inference",show:"quote"});
+  const q={preset:"inference",expected:ref};
+  const layout=await ask({...q,show:"rate-layout"});
+  expect(layout).toMatchObject({request:ref,sizes:[1,1,1,1,3,3],crews:1});
+  const {clockExample}=await import("@/domain/studio/repairs/rates/example");
+  const {tallyClocks}=await import("../../integrations/fabric1/clocks.mjs");
+  const log=clockExample(ref);
+  const clocks=await tallyClocks(log);
+  const input={...q,show:"rate-review",clocks};
+  const summary=await ask(input);
+  expect(summary).toMatchObject({request:ref,reference:clocks.reference,flagged:5,validation:"candidate",external_action_authorized:false});
+  expect(JSON.stringify(summary)).not.toContain(grant.secret);
+  expect(summary).not.toHaveProperty("changes");
+  await ask({...input,clocks:{...clocks,peak:0}},true);
+  await ask({...input,clocks:{...log,changes:[]}},true);
+  await ask({...input,expected:undefined},true);
+  await rpc(grant.secret,"save_assembly",{source:"inference"},true);
+});
+
+it("checks a nested part's outage budget with the same single-tool grant and pin",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Parts study",capabilities:["systems:read"],mcpTools:["plan_repairs"]});
+  const ask=(query:object,refused=false)=>rpc(grant.secret,"plan_repairs",{source:"inference",query},refused);
+  const path="east.alpha";
+  const causes=await ask({show:"causes",path});
+  expect(causes.items).toHaveLength(1);
+  const spec={hours:2,crews:1,reviews:1,groups:[{id:"part",name:"Replica",failed:1,
+    causes:[causes.items[0].key],failPerHour:0,repairPerHour:1}],
+    policies:[{id:"only",name:"Restore",priority:["part"]}]};
+  const {digest:expected}=await ask({spec,path});
+  const request={spec,path,risk:{budget:60,level:.95,allowed:.4},expected};
+  await ask({...request,show:"exposure",expected:undefined},true);
+  await ask({...request,show:"exposure",spec:{...spec,hours:3}},true);
+  expect(await ask({...request,show:"exposure-cost"})).toMatchObject({within:true,states:2,periods:1});
+  const decision=await ask({...request,show:"exposure"});
+  expect(decision.risk.chance).toBeCloseTo(Math.exp(-1),8);
+  expect(decision.risk.status).toBe("within");
+  expect(decision.tail.minutes).toBe(120);
+  const file=await ask({...request,show:"exposure-file"});
+  expect(file.record).toMatchObject({policy:expected,reference:decision.reference,external_action_authorized:false});
+  expect(JSON.stringify(file)).not.toContain(grant.secret);
+});
+
 it("restricts repair lookups to one granted tool and requires a matching reviewed policy",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Repair lookup",capabilities:["systems:read"],mcpTools:["plan_repairs"]});

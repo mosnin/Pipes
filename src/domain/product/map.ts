@@ -194,7 +194,23 @@ export const platform: Capability[] = [
     description: "Share repair crews across a nested failure tree. Compare fixed priorities with periodic reviews and measure outages, queues and recovery.",
     boundary: "Independent exponential clocks, interruptible work and complete observations. Synthetic rates in examples. Advisory only.",
     routes: [["Repair study", "/studio?view=reliability&panel=repairs"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs"]],
-    sample: "/studio?example=inference&view=reliability&panel=repairs", next: ["reliability", "states", "scenarios", "studio", "placement", "transients"],
+    sample: "/studio?example=inference&view=reliability&panel=repairs", next: ["repair-rates", "outage-risk", "reliability", "states", "scenarios", "studio", "placement", "transients"],
+    tools: ["plan_repairs"], skills: ["plan-repairs"]
+  },
+  {
+    group: "Evidence", id: "repair-rates", title: "Rate evidence", guide: "repair-rates",
+    description: "Estimate hourly failure and repair rates using time under observation. Check a proposed change against a later period before trying it in a study.",
+    boundary: "One installation per log. A constant rate during observed exposure and comparable members within each group are assumptions. Summaries are unsigned.",
+    routes: [["Rate evidence", "/studio?view=reliability&panel=repairs&report=rates"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs&report=rates"]],
+    sample: "/studio?example=inference&view=reliability&panel=repairs&report=rates", next: ["repairs", "outage-risk", "monitoring", "reliability"],
+    tools: ["plan_repairs"], skills: ["plan-repairs"]
+  },
+  {
+    group: "Evidence", id: "outage-risk", title: "Outage budgets", guide: "outage-risk",
+    description: "Estimate the chance of exceeding a downtime budget. Inspect percentiles, average loss in severe incidents and the effect of staffing.",
+    boundary: "The study uses the selected repair rule and rate model. Approximation limits cover the calculation. Real incident rates and operating conditions require independent evidence.",
+    routes: [["Outage budgets", "/studio?view=reliability&panel=repairs&report=outage"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs&report=outage"]],
+    sample: "/studio?example=inference&view=reliability&panel=repairs&report=outage", next: ["repair-rates", "repairs", "reliability", "decisions", "monitoring"],
     tools: ["plan_repairs"], skills: ["plan-repairs"]
   },
   {
@@ -659,8 +675,16 @@ export const platform: Capability[] = [
     description: "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
     boundary: "The kit checks direct discovery or requested Admetos definitions. Reports are unsigned. Approvals, membership, quotas and runtime checks still apply.",
     routes: [["Plan a grant", "/settings/tokens"], ["Skills", "/agents?tab=skills"]],
-    sample: "/settings?view=assignment", next: ["fleet-access", "grants", "protocol", "fleet", "governance"],
+    sample: "/settings?view=assignment", next: ["installation", "fleet-access", "grants", "protocol", "fleet", "governance"],
     tools: ["list_skills", "get_skill"], skills: ["check-an-assignment"]
+  },
+  {
+    group: "Administration", id: "installation", title: "Installation coverage", guide: "installation-coverage",
+    description: "Compare the release manifest with a deployment and one discovery report. Identify missing declarations across skills and platform areas.",
+    boundary: "Offline comparison of public declarations and optional unsigned evidence. Live permissions, sign-in and successful calls require separate verification.",
+    routes: [["Compare installations", "/map?view=product&panel=installation"], ["Agent assignments", "/settings/tokens?view=assignment"]],
+    sample: "/map?view=product&panel=installation", next: ["assignments", "fleet-access", "grants", "operator", "protocol"],
+    tools: [], skills: []
   },
   {
     group: "Administration", id: "grants", title: "Agent permissions", guide: "agent-permissions",

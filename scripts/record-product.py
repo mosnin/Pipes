@@ -649,9 +649,9 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
     probes = json.loads(contracts.read_text())
     check(probes["target"] == "public" and probes["ok"] is False, "Review new deployment before changing this record")
     status = {probe["key"]: probe["status"] for probe in probes["rows"]}
-    check(len(probes["rows"]) == 5 and status == {
+    check(len(probes["rows"]) == 7 and status == {
         "issuer": "matched", "registration": "different", "auth": "different", "events": "different",
-        "tools": "different"}, "Reassess rollout")
+        "tools": "different", "identity": "matched", "objects": "different"}, "Reassess rollout")
     return {"source": REV, "date": DATE, "organizationAuthorized": False,
             "scope": "Internal engineering record. Counts describe the tested release. No end-user records or raw logs.",
             "connected": {"scope": "Local tests with isolated Convex, load cases and repository contracts. Includes the separately completed signed session test.",

@@ -982,7 +982,7 @@
           "plan_repairs"
         ],
         "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
-        "proof": "25374478152e93ad35a81ede2259d5ea09d2087aecccb4f42b0cd55e524a8963"
+        "proof": "39391297fe96bde113e5c3e0a43b13be238ef24ecd816b425f980e254e862b0c"
       },
       "reconcile-a-system": {
         "tools": [

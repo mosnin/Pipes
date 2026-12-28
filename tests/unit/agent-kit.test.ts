@@ -27,7 +27,7 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "repairs.mjs", "observations.mjs", "watch.mjs", "fleet.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "repairs.mjs", "outages.mjs", "clocks.mjs", "observations.mjs", "watch.mjs", "fleet.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
   expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools, assignments:expect.any(Object), descriptors:expect.any(Array), families:expect.any(Object) });
@@ -44,6 +44,8 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
     writeFileSync(join(dir, "study.mjs"), read("study.mjs"));
     writeFileSync(join(dir, "signals.mjs"), read("signals.mjs"));
     writeFileSync(join(dir, "repairs.mjs"), read("repairs.mjs"));
+    writeFileSync(join(dir, "clocks.mjs"), read("clocks.mjs"));
+    writeFileSync(join(dir, "outages.mjs"), read("outages.mjs"));
     writeFileSync(join(dir, "observations.mjs"), read("observations.mjs"));
     writeFileSync(join(dir, "metrics.mjs"), read("metrics.mjs"));
     writeFileSync(join(dir, "batch.mjs"), read("batch.mjs"));

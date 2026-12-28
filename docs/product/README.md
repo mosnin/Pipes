@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [40 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Installation coverage](installation-coverage.md) compares a release with a registration and an optional agent listing. [Plan a review](https://docs.admetos.si/pipes/lab#/map?view=product&panel=installation) to cover required skills within a tool budget.
+
 [Fleet roles](fleet-access.md) compares role plans, keeps reviewers separate and checks assignments against an approved request. [Plan a team](https://docs.admetos.si/pipes/lab#/settings?view=fleet).
 
 [Handoff observers](handoff-observers.md) collect one original record through a private Worker and reconcile uncertain replies against the project.
@@ -75,6 +77,10 @@
 [Model calibration](calibration.md) compares measured traces with nested simulations and checks whether more than one parameter set explains the observations. [Fit the rack model](https://docs.admetos.si/pipes/lab#/studio?example=cooling&view=calibration) to synthetic temperatures and heat removal.
 
 [Architecture search](architectures.md) compares nested implementations by cost, performance and mission risk. [Choose pumps for a district](https://docs.admetos.si/pipes/lab#/studio?example=pumping&view=architecture) and inspect the reserved comparison.
+
+[Rate evidence](repair-rates.md) separates operating, queue, active work and unknown time. Compare original and fitted assumptions on later observations. [Check a 90-day history](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability&panel=repairs&report=rates).
+
+[Outage budgets](outage-risk.md) compare the probability of lost time, the mean of the worst shifts and different staffing levels. [Inspect the eight-hour shift](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability&panel=repairs&report=outage).
 
 [Repair planning](repairs.md) uses separate hourly rates to compare shared crews and inspection priorities on a nested failure tree. [Inspect an eight-hour disruption](https://docs.admetos.si/pipes/lab#/studio?example=inference&view=reliability&panel=repairs).
 

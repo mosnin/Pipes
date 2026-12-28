@@ -121,6 +121,7 @@ export function ProductMap({ data }: { data: Overview }) {
     : error ? "Deployment status unavailable" : "Checking deployment";
   return <>
     <CloudTitle title="Product map" subline={platform.length + " areas / " + index.tools + " MCP tools / " + index.skills + " skills"}>
+      <Jump href="/map?view=product&panel=installation">Installation coverage</Jump>
       <Jump href="/map">Graph of work</Jump>
       <a download="fabric1-product-map.json" className="cloud-action" href={"data:application/json;charset=utf-8," + encodeURIComponent(reference)}>Export JSON</a>
     </CloudTitle>

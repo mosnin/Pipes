@@ -16,7 +16,7 @@ Use a trusted process with the intended server environment already loaded. Run `
 | --- | --- |
 | `npm run -s check:deployment -- --access` | Production origin, Admetos client, session, key separation, explicit provider mode and storage settings |
 | `npm run -s check:deployment -- --organization --json` | Access plus gateway address, event configuration, revocation keys and scheduler. Optional features are listed separately. |
-| `npm run -s check:deployment -- --public` | Three anonymous reads at the official domains. Compares Accounts discovery, public service indicators, callback and permission declarations, event contracts and MCP definitions against the checked-out manifest. |
+| `npm run -s check:deployment -- --public` | Three anonymous reads at the official domains. Compares Accounts discovery, public service indicators, callback and permission declarations, event contracts, objects, product identity and MCP definitions against the checked-out manifest. Import the JSON report into [Installation coverage](installation-coverage.md) to inspect dependencies. |
 
 The command returns 0 for a match, 1 for missing or different evidence, and 2 for a usage error. It never displays an environment value or provider body. Prefix with `NODE_USE_ENV_PROXY=1` if the Node version and network require it. For a controlled deployment on another domain, use the local checks and verify that domain's registration with its operator. The public mode always targets `fabric1.si` and `admetos.si`.
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { OrganizationLinks } from "./directory";
+import type {AssignmentBook} from "../../../integrations/fabric1/assignment.mjs";
+import {Installation} from "./installation/view";
 import { ProductMap } from "./product-map";
 import { Select } from "@/components/ui/select";
 import { SurfaceButton } from "@/components/ui/button";
@@ -122,7 +124,7 @@ function Focus({ node, graph, choose, canSync }: {
   </div>;
 }
 
-export function WorkMap() {
+export function WorkMap({book}:{book:AssignmentBook}) {
   const { params } = useCloud();
   const { data, error, mutate } = useRecord("overview");
   const [query, setQuery] = useState("");
@@ -140,6 +142,7 @@ export function WorkMap() {
       nav.scrollTop+=item.top-viewport.top-(viewport.height-item.height)/2;
   },[selection,graph,kind,query]);
   if (!data) return <Loading error={error} retry={mutate} />;
+  if(params.get("view")==="product"&&params.get("panel")==="installation")return <Installation book={book}/>;
   if (params.get("view") === "product") return <ProductMap data={data} />;
   const visible = graph.nodes.filter((n) => (!kind || n.kind === kind) && (n.title + " " + n.key).toLowerCase().includes(query.toLowerCase()));
   const selected = visible.find((n) => n.key === selection) ?? visible[0];

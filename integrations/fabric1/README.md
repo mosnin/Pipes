@@ -45,6 +45,8 @@ node client.mjs manifest < admetos-app.json > installation.json
 FABRIC_PROFILE=full node client.mjs coverage > coverage.json
 ```
 
+Use **Add agent listing** in [Installation coverage](https://docs.admetos.si/pipes/installation-coverage) to intersect the second report with a registration. Supply the raw public registration or the repository deployment check as the declaration. The first report only compares tools.
+
 These two reports describe coverage. Successful exit means a report was produced. Use `check` to test one assignment. Keep reports internal. Never replace `catalog.json` with a report. None of these checks certify service behavior, current membership, tool argument values, safety or release approval.
 
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
@@ -166,6 +168,42 @@ The sample asks for the fifth inspection, four hours into the incident. The grou
 Long-running clients can import `repairPolicy` from `./repairs.mjs`, pass a parsed document and the independent digest, and reuse `policy.choice(step, counts)`. Only read counts after matching `policy.groups`, `source`, `path`, `periodHours` and `reviews` against the installation. Require current complete observations. Invalidate the installed policy when a dependency, staffing, rate, rule or target changes. Keep an operator-controlled expiry and revocation check.
 
 The local check binds source, path, study and all choice rows. Explanatory results and timestamps are outside that digest. The lookup neither recomputes a forecast nor grants permission. Its typed API has no actuator. Recompute the file in the studio to verify the entire report.
+
+### Review observed rates without sending the event log
+
+Get a quote with `plan_repairs`. Set `expected` to its `frq_` reference and use `rate-layout` to check group order and sizes. Match those parts to a single authorized installation. Fix observation rules, the split and coverage before reading results. See the [clock log format](https://docs.admetos.si/pipes/repair-rates). To reduce an approved local file in the unpacked kit, use Node 22 or later.
+
+```sh
+node --input-type=module - clock-log.json "$REVIEWED_REQUEST" <<'JS'
+import {readFile,writeFile} from "node:fs/promises";
+import {tallyClocks,checkClocks} from "./clocks.mjs";
+const [file,expected]=process.argv.slice(2);
+const log=JSON.parse(await readFile(file,"utf8"));
+const data=await checkClocks(await tallyClocks(log),expected);
+await writeFile("clock-totals.json",JSON.stringify(data)+"\n",{flag:"wx",mode:0o600});
+console.log(data.reference);
+JS
+```
+
+Review the disclosure. It contains counts, exposure, layout, crew limits, duration, split and content references. Keep the raw history private. Use `show: "rate-review"` with the authorized aggregate in `clocks` and the same model and quote pin. `rate-estimates` pages the per-group numbers. `rate-draft` returns replacement hourly rates by group and a candidate reference. Verify the resulting scenario using the candidate reference on the next quote. A better score in one period does not authorize applying the change. Never infer active repair time from errors, queue time, holds or missing data.
+
+### Check an outage budget offline
+
+Use the same `plan-repairs` grant. Copy the reviewed `frp_` digest to `expected` for `show: "exposure-cost"`. Include `risk: {budget:35, allowed:0.2, level:0.95}`. The units are minutes down and fractions. If the estimate fits, ask for `exposure` once or use `exposure-file` to check many targets. Export curve in Repairs → Budgets produces the same record. Verify the `foc_` reference by a separate trusted path. From the kit directory with Node 22 or later, run
+
+```sh
+node --input-type=module - fabric1-outage-curve.json "$REVIEWED_CURVE" <<'JS'
+import {readFile} from "node:fs/promises";
+import {outageReport} from "./outages.mjs";
+const [file,expected]=process.argv.slice(2);
+const report=await outageReport(JSON.parse(await readFile(file,"utf8")),expected);
+const decision=report.risk(35,.2);
+const severe=report.tail(.95);
+console.log(decision.status,decision.low,decision.high,severe.minutes,severe.worst);
+JS
+```
+
+`risk` measures strictly more total downtime than the target, including multiple interruptions. `tail` returns the quantile and the mean of the worst fraction. The calculation needs no network or secret. Recompute after changing the horizon, rates, staffing or review policy. An unsigned file, its reference, a numerical result and a forecast do not authorize external work.
 
 ## Compare a system and its components
 

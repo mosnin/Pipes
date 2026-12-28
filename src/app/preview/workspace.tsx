@@ -219,7 +219,7 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
             change={() => { void mutate("guest:/api/cloud"); }} /> :
             <div className="cloud" key={hash}>
               {page === "/projects" && <ProjectsView />}
-              {page === "/map" && <WorkMap />}
+              {page === "/map" && <WorkMap book={book} />}
               {page === "/systems" && <SystemsView />}
               {page === "/agents" && <Agents skills={skills} />}
               {page === "/evaluations" && <EvaluationsView />}

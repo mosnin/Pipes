@@ -27,8 +27,11 @@ With hourly review, any interruption has probability 37.53% and the probability 
 2. East power, West power and one East replica are down. Restoring West power first yields 129.09 expected minutes down over the remaining four hours. Power first would prioritize East power and give 131.27 minutes. Replicas first would give 155.40 minutes. These alternatives switch only the current ranking. All use optimal continuation among the allowed rankings.
 3. Select **Repair West power** to examine the adjacent state. The system is available even while East has two faults. Selecting a neighbor poses a new observation at that same hour. A queued repair has zero rate until it receives service.
 4. Select **Compare runs** to test another crew or a different review cadence. Recent runs belong to this open panel. **Export policy** keeps the specification, all decisions, time series and checks. **Load or verify** recomputes before comparing the file. Keep the source assembly separately.
+5. Select **Budgets** for [outage risk](outage-risk.md). This uses the same inspection rule to calculate the probability of more than 35 minutes down, across any number of outages. A policy meeting a limit on the mean may still miss this second target.
 
 Choosing **Edit study** changes assumptions. The repair study neither reads temporary failure evidence nor translates probabilities on the fault tree into rates. Supply current starting counts and measured clocks. A change to an assembly always requires a new review. The sample rates describe an illustrative disruption. They imply no operational service guarantee.
+
+6. Select **Rate evidence** to [check hourly rates](repair-rates.md) against a local clock log. Use a reserved later period before deciding which draft to test.
 
 ## Specify a study
 

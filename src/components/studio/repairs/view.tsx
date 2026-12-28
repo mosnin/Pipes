@@ -8,6 +8,9 @@ import {dispatcher,repairSchema,type RepairModel} from "@/domain/studio/repairs/
 import {exampleRepair} from "@/domain/studio/repairs/example";
 import {message,useStudio} from "../context";
 import {Head,saveFile,toggleList} from "../controls";
+import {useCloud} from "@/components/cloud/data";
+import {RatePanel} from "./rates/view";
+import {OutageStudy} from "./outage/view";
 import {Editor} from "./editor";
 import {States} from "./states";
 import {Overview,Summary,Ledger} from "./report";
@@ -15,7 +18,7 @@ import {amount,pct,time} from "./plot";
 import type {Job,Reply,Result} from "./worker";
 import "./repairs.css";
 
-const tabs=["Outages","State explorer","Activity","Compare runs"] as const;
+const tabs=["Outages","Budgets","Rate evidence","State explorer","Activity","Compare runs"] as const;
 type Tab=typeof tabs[number];
 type Row=Pick<Result["record"],"digest"|"model"|"summary">;
 
@@ -40,7 +43,8 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
   const [review,setReview]=useState(0);
   const [state,select]=useState(0);
   const [file,result]=useState<Result>();
-  const [page,visit]=useState<Tab>("Outages");
+  const {params}=useCloud();
+  const [page,visit]=useState<Tab>(()=>params.get("report")==="rates"?"Rate evidence":params.get("report")==="outage"?"Budgets":"Outages");
   const [error,warn]=useState("");
   const [history,remember]=useState<Row[]>([]);
   const input=useRef<HTMLInputElement>(null);
@@ -90,7 +94,7 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
       detail="Choose a repair priority at each review to reduce expected downtime.">
       {!editing&&file&&<Action onClick={()=>edit(true)}>Edit study</Action>}
       {!working&&<Action onClick={()=>input.current?.click()}>Load or verify</Action>}
-      {!editing&&file&&<Action onClick={()=>saveFile("fabric1-repair-policy.json",JSON.stringify(file.record,null,2))}><Download/>Export policy</Action>}
+      {!editing&&file&&page!=="Budgets"&&page!=="Rate evidence"&&<Action onClick={()=>saveFile("fabric1-repair-policy.json",JSON.stringify(file.record,null,2))}><Download/>Export policy</Action>}
       <input hidden type="file" accept="application/json,.json" ref={input} onChange={e=>{
         const f=e.target.files?.[0];e.target.value="";if(f)void load(f);
       }}/>
@@ -112,9 +116,14 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
         </div>
         <span>{seed.example&&canonicalJson(r.index.model)===canonicalJson(seed.model)?"Synthetic rates":"Study inputs"}</span>
       </div>
-      <Summary r={r}/>
+      {page!=="Budgets"&&page!=="Rate evidence"&&<Summary r={r}/>}
       {toggleList(tabs,page,visit,"Repair planning")}
       {page==="Outages"&&<Overview r={r} at={review} select={setReview} inspect={s=>{select(s);visit("State explorer");}}/>}
+      {page==="Budgets"&&<OutageStudy key={file.record.digest} r={r}
+        auto={seed.example&&canonicalJson(r.index.model)===canonicalJson(seed.model)}
+        apply={crews=>run({...r.index.model,crews})}/>}
+      {page==="Rate evidence"&&<RatePanel key={file.record.ref} index={r.index} request={file.record.ref}
+        demo={seed.example&&canonicalJson(r.index.model)===canonicalJson(seed.model)} apply={model=>run(model)}/>}
       {page==="State explorer"&&<States r={r} step={Math.min(r.index.model.reviews-1,review)}
         chooseStep={setReview} state={state} select={select}/>}
       {page==="Activity"&&<Ledger r={r} digest={file.record.digest}/>}

@@ -8,6 +8,8 @@ An Owner or Admin may enable measurement. The default is off. Alerts and transfe
 
 A policy change starts a new reporting period, clears the local aggregate history and retires the previous grant. Removing or replacing the authorizing membership, losing its administrator role or changing the linked organization invalidates its grant. Reauthorize explicitly. The outbox checks the grant, organization and active period again when claiming a queued measurement. An already claimed or delivered transmission may have left the service. Changes to this policy leave ordinary product events, audit entries and independent downstream retention untouched.
 
+[Rate evidence](repair-rates.md) uses a dedicated local history of component states. A sampled request span, an agent hold or a service error counter cannot identify the time in active repair. Use separate records of component transitions and unobserved intervals. A rate review sends no telemetry from the public lab.
+
 ## What counts
 
 - One authenticated MCP tool invocation counts as one call. Discovery, pings, transport errors before tool dispatch, unrelated APIs and unauthenticated requests are outside this metric. Each accepted batch element is measured independently.
