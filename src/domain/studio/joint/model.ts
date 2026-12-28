@@ -80,11 +80,32 @@ export function agreements(a: Assembly, draft: unknown = a.root.definition.joint
 }
 
 export function compileJoint(a: Assembly, draft?: unknown, pins: Pins = {}) {
+  return condition(prepareJoint(a, draft, pins));
+}
+export function prepareJoint(a: Assembly, draft?: unknown, pins: Pins = {}) {
   const { design, spec, limits, euler } = agreements(a, draft);
   const checked = pinsSchema.safeParse(pins);
   if (!checked.success) fail("Use finite control values for pins.");
   const { controls } = design;
   const m = compileFamily(a, spec, controls);
+  return { m, design, limits, euler, pins: checked.data };
+}
+export type Prepared = ReturnType<typeof prepareJoint>;
+
+// Condition only independent disturbances, never driven inputs, states or
+// requirements. Retain the full-domain expression checks and cumulative caps.
+export function condition(input: Prepared, ranges: ReadonlyMap<string, readonly [Q,Q]> = new Map()) {
+  const { m, design, limits, euler, pins } = input;
+  const spec = m.spec;
+  const box = new Map(m.box);
+  for (const [path, range] of ranges) {
+    const axis = m.axes.get(path);
+    if (!axis || axis.kind !== "input" || range[0].cmp(axis.lo) < 0 ||
+      range[1].cmp(axis.hi) > 0 || range[0].cmp(range[1]) > 0)
+      fail("Only narrow a declared independent input interval at " + path + ".");
+    box.set(path, range);
+  }
+  const { controls } = design;
   const n = controls.length;
   const index = new Map(controls.map((q, i) => [q.path, i]));
   for (const id of Object.keys(pins)) if (!index.has(id)) fail("Unknown pinned control " + id + ".");
@@ -143,7 +164,7 @@ export function compileJoint(a: Assembly, draft?: unknown, pins: Pins = {}) {
       return { column, factors, c };
     });
     w.add(count * (n + ids.length + 1 + terms.reduce((v, t) => v + t.factors.length + 1, 0)));
-    const ranges = ids.map(k => m.box.get(k) ?? fail("Supply the range of " + k + "."));
+    const ranges = ids.map(k => box.get(k) ?? fail("Supply the range of " + k + "."));
     const active = new Map<string, Face>();
     for (let mask = 0; mask < count; mask++) {
       const corner = new Map(ids.map((k, j) => [k, ranges[j][(mask >> j) & 1]]));
@@ -188,7 +209,7 @@ export function compileJoint(a: Assembly, draft?: unknown, pins: Pins = {}) {
       if (euler) expand(q, "step", side, sum(scale(out(face), m.step.neg(), w), constant(q.hi.minus(q.lo)), w, true));
     }
   }
-  return { rows, axes, costs, original, design, spec, pins: checked.data, euler, step: m.step, timeUnit: m.timeUnit,
+  return { rows, axes, costs, original, design, spec, pins, euler, step: m.step, timeUnit: m.timeUnit,
     work: { corners: w.corners, expansion: w.used }, limits };
 }
 export type Problem = ReturnType<typeof compileJoint>;

@@ -91,7 +91,7 @@ export function Timing() {
         {input ? <Action onClick={()=>{setInput(undefined);reset();}}>Return to simulation</Action> :
           toggleList(clocks,grid,v=>{switchGrid(v);reset();},"Simulation clock")}
         <div className="st-actions">
-          <Action aria-pressed={opened} onClick={()=>files(!opened)}>Signals</Action>
+          <Action aria-pressed={opened} onClick={()=>files(!opened)}>Signal files</Action>
           <Action onClick={()=>edit("new")}>New contract</Action>
           <Action primary onClick={()=>{edit("edit"); scroll();}}>Edit contract</Action>
         </div>

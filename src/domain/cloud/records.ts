@@ -10,6 +10,8 @@ import type { ReplayOrigin } from "./learning";
 import type { Study } from "./synthesis";
 import type { Evaluation } from "./evaluation";
 import { inputsFor, type Plan } from "./plan";
+import { nextExpiry } from "./signals/protocol";
+import { signalRequest } from "./signals/round";
 import { turnRequest } from "./turns";
 import { observationRequest, ticketFor } from "./measurement";
 import { status, type Project, type Change } from "./runtime";
@@ -92,24 +94,26 @@ export function packet(p: Project, plan: Plan, taskId: string, hierarchy?: Hiera
   const item = p.work[taskId];
   const feedback = feedbackContext(hierarchy,task,plan);
   const turn=task.turn?turnRequest(plan,p,task):undefined;
-  const hide=turn?.owner==="dispatcher";
+  const signal=signalRequest(plan,p,task);
+  const hide=!!signal||turn?.owner==="dispatcher";
   const inputs = inputsFor(task).filter((id) => p.work[id].phase === "done").map((id) => ({ id, output: p.work[id].result,
     ...(p.work[id].route ? { route: p.work[id].route } : {}) }));
   return { taskId, ...(feedback.length ? {feedback}:{}), ...(task.skills.includes("place-channels") ? { placementSystem: instance?.version ?? p.version } : {}), ...(instance ? {instance}:{}), attempt: item.attempt, until: item.until, ...(item.runId ? { runId: item.runId } : {}),
     title: task.title, instructions: task.instructions ?? task.title, doneWhen: task.doneWhen,
+    ...(signal?{signal}:{}),
     ...(turn?{turn}:{}),
     ...(task.measurement?{measurement:observationRequest(task.measurement,ticketFor(p.id,taskId,item.attempt))}:{}),
     ...(!task.measurement && task.routes?{routes:task.routes}:{}),
     ...(task.voteLimit ? { voteLimit: task.voteLimit } : {}),
     ...(task.toolkit?{toolkit:task.toolkit}:{}),
     role: task.role, skills: task.skills, effect: task.effect, costLimitMicros: task.costMicros,
-    goal: plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
+    goal: signal?"Review a modeled decision. No external action.":plan.goal, input: hide?"":p.input, inputs:hide?[]:inputs };
 }
 
 export function response(p: Project, plan: Plan, change: Change, at: number, replayed = false, hierarchy?:Hierarchy) {
   const item = change.taskId ? p.work[change.taskId] : undefined;
   const task = change.taskId ? plan.tasks.find(t=>t.id===change.taskId) : undefined;
-  const active = task && item && item.attempt === change.attempt && p.state === "running" &&
+  const active = task && item && item.attempt === change.attempt && p.state === "running" && at < nextExpiry(plan,p) &&
     (item.phase === "waiting" || (item.phase === "leased" && (item.until ?? 0) > at));
   const reserve = active && change.type === "claimed" && requiresBegin(task) && item.begunAt===undefined;
   // Historical acknowledgements never yield a new provider work packet.

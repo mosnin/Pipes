@@ -5,7 +5,7 @@ import {SurfaceButton} from "@/components/ui/button";
 import {ChevronLeft,ChevronRight} from "@/components/ui/icon";
 import {useStudio} from "./context";
 
-const tools=["Checks","Timing","Capacity","Experiment","Schedules","Resilience","Placement","Evidence","Reliability","Architecture","Sweep","Sizing","Invariance","Adaptive","Joint","Calibration","Decisions"] as const;
+const tools=["Checks","Timing","Capacity","Experiment","Schedules","Resilience","Placement","Evidence","Reliability","Architecture","Sweep","Sizing","Invariance","Adaptive","Joint","Signals","Stability","Calibration","Decisions"] as const;
 
 // Keep native horizontal scrolling and keyboard focus. Align the current
 // tool on entry and trim just the partial labels at the viewport edges.

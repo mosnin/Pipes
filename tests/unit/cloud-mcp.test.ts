@@ -1138,6 +1138,55 @@ it("limits a screening grant to a single server-calculated group through MCP",as
   expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
 },60000);
 
+
+it("prices information and shares restricted observations through a pinned signal policy",async()=>{
+  const {ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Signal reader",capabilities:["systems:read"],
+    mcpTools:["simulate_assembly"]})).secret;
+  const editor=(await services.protocol.createToken(ctx,{name:"Signal planner",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","simulate_assembly"]})).secret;
+  const original=(await rpc(editor,"save_assembly",{source:"shifting"})).id;
+  const ask=(recourse:object,extra:object={},error=false)=>rpc(reader,"simulate_assembly",{source:original,recourse,...extra},error);
+  const r=await ask({});
+  expect(r).toMatchObject({winner:"s11",source:original,alternatives:4,horizon:.5,
+    minimum:"11607/140",selected:{status:"optimal",commands:10},external_action_authorized:false});
+  expect(JSON.stringify(r).length).toBeLessThan(850);
+  const {expected}=r;
+  const control="east.queue.local";
+  expect(await ask({show:"sets"},{limit:1})).toMatchObject({total:4,next:1,items:[{key:"s00",total:"2426/25"}]});
+  expect(await ask({expected,show:"rules",control},{offset:3})).toMatchObject({
+    total:4,next:null,items:[{control,exact:"69/10",key:"11"}]});
+  expect(await ask({expected,show:"reports"},{limit:1})).toMatchObject({
+    total:4,next:1,items:[{key:"c00",bins:[{path:"shift",hi:"1/10"},{path:"priority",hi:"1/10"}]}]});
+  for(const show of ["proof","tie"]) expect((await ask({show,expected},{limit:1})).items[0].id).toBeTruthy();
+  const v={value:1,age:.25};
+  const packet={control,readings:{shift:v,priority:v},hold:.25};
+  const consult={show:"decide",packet,expected};
+  const d=await ask(consult);
+  expect(d.decision).toMatchObject({control,key:"11",exact:"69/10",remaining:"1/4",external_action_authorized:false});
+  expect(JSON.stringify(d)).not.toContain("west");
+  await ask({show:"decide",packet},{},true);
+  await ask({...consult,packet:{...packet,hold:.251}},{},true);
+  await ask({...consult,packet:{...packet,control:"remote"}},{},true);
+  await ask({show:"sets"},{offset:1},true);
+  await ask({expected,inspect:"s10"},{},true);
+  await ask({expected},{joint:{}},true);
+  const file=(await ask({expected,show:"file"})).file;
+  const plan={...file.plan,budget:.4};
+  const revised=await ask({plan});
+  expect(revised).toMatchObject({winner:"s10",minimum:"4397/50"});
+  const save=(who:string,recourse:object,error=false)=>rpc(who,"save_assembly",{source:original,patch:{recourse}},error);
+  const proposed={plan,expected:revised.expected};
+  await save(reader,proposed,true);
+  await save(editor,{expected,plan},true);
+  await rpc(editor,"save_assembly",{source:original,patch:{recourse:proposed,settings:{remote:1}}},true);
+  const next=await save(editor,proposed);
+  expect(next.parent).toBe(original);
+  expect((await save(editor,proposed)).id).toBe(next.id);
+  expect((await ask({},{source:next.id})).minimum).toBe("4397/50");
+  expect((await ask({})).expected).toBe(expected);
+},60000);
+
 it("coordinates repeated installations through a paged read, verifies proof and pins before saving",async()=>{
   const {ctx,services}=await setup();
   const reader=(await services.protocol.createToken(ctx,{name:"Allocation reader",capabilities:["systems:read"],
@@ -2192,6 +2241,177 @@ it("reserves a shared pool through MCP, preserves outside inputs and enforces th
   expect(await slots()).toMatchObject({reported:2,remaining:"12",items:[{recorded:2,possible:2},{recorded:2,possible:6}]});
   expect((await rpc(token,"get_project",{project,pool:"cells"})).items[0].observed).toEqual([2,2,null,null]);
 },60_000);
+
+
+it("claims only pinned, affordable jobs through the low-context kit and recovers a lost acknowledgement",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const versions=catalog({repos,runs:createRunService(repos),now:Date.now});
+  const {id:source}=await rpc(token,"save_assembly",{source:"shifting"});
+  const {expected,inspect}=await rpc(token,"simulate_assembly",{source,recourse:{}});
+  const {version}=await rpc(token,"draft_system",{signals:{source,expected,inspect,hold:.25}});
+  const score=await rpc(token,"evaluate_system",{version,seed:11,trials:128});
+  await versions.review(ctx,version,"publish",score.id);
+  const {id:project}=await rpc(token,"launch_project",{version,key:"job-kit"});
+  const {client}=await import(/* @vite-ignore */ path.resolve("integrations/fabric1/client.mjs"));
+  const profiles=(await import("@/lib/mcp/profiles.json")).default;
+  const sent:string[]=[];
+  let lost=false;
+  async function session(role:string){
+    const grant=await services.protocol.createToken(ctx,{name:"Signal "+role,
+      capabilities:["runs:read","runs:write"],mcpTools:["project_queue","work_project"]});
+    return client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:url,FABRIC_TOKEN:grant.secret,FABRIC_PROFILE:"worker"},
+      async(input:URL,init:RequestInit)=>{
+        const frame=JSON.parse(String(init.body));
+        const result=await POST(new Request(input,init));
+        if(frame.method==="tools/call"){
+          const q=frame.params.arguments;
+          sent.push(q.key);
+          if(q.op==="report"&&!lost){lost=true;throw new TypeError("connection closed after commit");}
+        }
+        return result;
+      });
+  }
+  const a=await session("Collector"),b=await session("Controller");
+  const one={project,role:"Collector",tasks:["sample1","sample2"],batch:"round1",parallel:2,expected,budgetMicros:20000};
+  const read=vi.fn(async(q:{kind:string;ticket:string;path:string;unit:string;issuedAt:number})=>({
+    value:q.path==="shift"?1.2345678:-1,unit:q.unit,atMs:q.issuedAt,evidence:"obs_"+q.path,costMicros:105
+  }));
+  const low=await a.signalJobs({...one,batch:"check1",budgetMicros:0},read);
+  expect(low).toMatchObject({status:"partial",calls:2,committedMicros:0,unresolvedMicros:0});
+  expect((await a.signalJobs({...one,batch:"check2",expected:"frc_"+"a".repeat(64)},read)).status).toBe("partial");
+  expect(read).not.toHaveBeenCalled();
+  const done=await a.signalJobs(one,read);
+  expect(done).toMatchObject({status:"complete",calls:5,committedMicros:210,unresolvedMicros:0,external_action_authorized:false});
+  expect(read).toHaveBeenCalledTimes(2);
+  expect(sent.length-new Set(sent).size).toBe(1);
+  expect(JSON.stringify(done)).not.toMatch(/1\.2345678|obs_shift|ticket|evidence/);
+  const replay=await a.signalJobs(one,read);
+  expect(replay).toMatchObject({status:"stopped",reason:"check_prior_attempt"});
+  expect(read).toHaveBeenCalledTimes(2);
+  const two={...one,role:"Controller",tasks:["control1","control2","control3","control4"],budgetMicros:40000};
+  const confirm=vi.fn(async(q:{kind:string;ticket:string;key:string;exact:string;path:string})=>({
+    key:q.key,exact:q.exact,costMicros:30,evidence:"ack_"+q.path
+  }));
+  expect(await b.signalJobs(two,confirm)).toMatchObject({status:"complete",calls:8,committedMicros:120,unresolvedMicros:0});
+  expect(confirm).toHaveBeenCalledTimes(4);
+  expect(confirm.mock.calls.map(([q])=>q.key).sort()).toEqual(["*","*","10","10"]);
+  const audit=await rpc(token,"get_project",{project,signals:"review"});
+  expect(audit).toMatchObject({records:"consistent",key:"c10",complete:true,approved:false,total:"22549/280"});
+  expect(audit.reference).toMatch(/^fra_[a-f0-9]{64}$/);
+},60000);
+
+
+it("pins an exact stability report and keeps a checked whole-system correction through MCP",async()=>{
+  const {token}=await setup();
+  const {id:source}=await rpc(token,"save_assembly",{source:"regulator"});
+  const inspect=(stability:object,page:object={},deny=false)=>rpc(token,"simulate_assembly",{source,stability,...page},deny);
+  const r=await inspect({});
+  expect(r).toMatchObject({source,growing:2,axis:0,decaying:4,whole:"growing",states:6,roots:1,scopes:9,minimal:1,external_action_authorized:false});
+  const expected=r.expected;
+  const page=await inspect({show:"tree",expected},{limit:2});
+  expect(page).toMatchObject({total:9,next:2});
+  expect(page.items[1]).toMatchObject({path:"east",growing:0,axis:0,decaying:3});
+  await inspect({show:"subsets"},{},true);
+  await inspect({show:"tree",expected},{offset:2,recourse:{}},true);
+  const both=await inspect({show:"subsets",expected},{offset:2,limit:1});
+  expect(both.items[0]).toMatchObject({paths:["east","west"],minimal:true,growing:2});
+  const bands=await inspect({show:"range",expected});
+  expect(bands.items[0]).toMatchObject({lower:{included:"0"},upper:{lo:"8",hi:"8"},growing:0});
+  const samples=await inspect({show:"samples",expected,step:240},{limit:1});
+  expect(samples.items[0].deviation).toBeCloseTo(1.486629,5);
+  expect(samples).toMatchObject({coarseWarning:false,time:24,next:1});
+  const plan={settings:{gain:6}};
+  await inspect({plan,expected},{},true);
+  const write=(q:object,deny=false)=>rpc(token,"save_assembly",{source,patch:{stability:q}},deny);
+  await write({plan,expected},true);
+  const partial={scope:"east",settings:{gain:6}};
+  await write({plan:partial,expected:(await inspect({plan:partial})).expected},true);
+  const boundary={settings:{gain:8}};
+  await write({plan:boundary,expected:(await inspect({plan:boundary})).expected},true);
+  const pass=await inspect({plan});
+  expect(pass).toMatchObject({proposal:true,decaying:6});
+  const version=await write({plan,expected:pass.expected});
+  expect(version.id).not.toBe(source);
+  expect(await rpc(token,"simulate_assembly",{source:version.id,stability:{}})).toMatchObject({setting:"6",whole:"decaying"});
+  expect((await inspect({})).expected).toBe(expected);
+},60_000);
+
+it("runs a priced signal round through separate MCP identities and withholds private observations",async()=>{
+  const {ctx,repos,token,services}=await setup();
+  const runtime={repos,runs:createRunService(repos),now:Date.now};
+  const {projects}=await import("@/domain/cloud/projects");
+  const versions=catalog(runtime),jobs=projects(runtime);
+  const {id:source}=await rpc(token,"save_assembly",{source:"shifting"});
+  const {expected,inspect}=await rpc(token,"simulate_assembly",{source,recourse:{}});
+  const signals={source,expected,inspect,hold:.25};
+  const worker=async(name:string)=>(await services.protocol.createToken(ctx,{name,capabilities:["runs:read","runs:write"]})).secret;
+  const collector=await worker("Signal collector"),controller=await worker("Local controller");
+  await rpc(collector,"draft_system",{signals},true);
+  for(const patch of [{expected:"frc_"+"0".repeat(64)},{inspect:"s00"},{hold:.5},{costs:[]}])
+    await rpc(token,"draft_system",{signals:{...signals,...patch}},true);
+  await rpc(token,"draft_system",{signals,steps:"other"},true);
+  const draft=await rpc(token,"draft_system",{signals}),{version}=draft;
+  expect(draft).toMatchObject({state:"draft",tasks:7,signals,review:"review",external_action_authorized:false});
+  expect((await rpc(token,"draft_system",{signals})).version).toBe(version);
+  const plan=structuredClone((await versions.version(ctx,version)).plan);
+  plan.tasks[0].durationMs+=120;
+  expect((await versions.draft(ctx,{plan,parent:version})).plan.tasks).toHaveLength(7);
+  const changed=plan.tasks.find(t=>t.signal?.kind==="confirm")!.signal!;
+  if(changed.kind!=="confirm")throw Error();
+  changed.rules[0].exact="9";
+  await expect(versions.draft(ctx,{plan,parent:version})).rejects.toThrow("stored rules differ");
+  const launch={version,input:"This must stay outside all packets.",key:"batchA"};
+  await rpc(token,"launch_project",launch,true);
+  const report=await rpc(token,"evaluate_system",{version,seed:11,trials:512});
+  expect(report.control.freshness.expired).toBe(0);
+  expect(report.control.freshness.p05MarginMs).toBeGreaterThan(0);
+  const tight=await rpc(token,"draft_system",{signals:{...signals,hold:.49999}});
+  const miss=await rpc(token,"evaluate_system",{version:tight.version,seed:11,trials:128});
+  expect(miss).toMatchObject({verdict:"hold",control:{passed:0,freshness:{expired:128}}});
+  await expect(versions.review(ctx,tight.version,"publish",miss.id)).rejects.toThrow();
+  await versions.review(ctx,version,"publish",report.id);
+  const {id:project}=await rpc(token,"launch_project",launch);
+  const task=(who:string,body:object,error=false)=>rpc(who,"work_project",{project,...body},error);
+  const queue=(who:string,body:object,error=false)=>rpc(who,"project_queue",{readOnly:true,...body},error);
+  expect((await queue(collector,{})).ready).toEqual([]);
+  expect((await queue(controller,{turn:true})).ready).toEqual([]);
+  await queue(collector,{signal:true,turn:true},true);
+  await task(controller,{op:"claim",key:"mixed",measurement:true,signal:true},true);
+  expect(await task(collector,{op:"claim",key:"none"})).not.toHaveProperty("work");
+  for(const id of ["control3","sample1","sample2","control1","control2","control4"]){
+    const read=id.startsWith("sample");
+    const who=read?collector:controller, role=read?"Collector":"Controller";
+    const flag={signal:true,role};
+    expect((await queue(who,flag)).ready).toMatchObject([{id:project,roles:[role]}]);
+    if(id!=="control3")expect((await queue(read?controller:collector,flag)).ready).toEqual([]);
+    const body={op:"claim",taskId:id,key:"claim"+id,...flag};
+    const {work}=await task(who,body);
+    expect(work).toMatchObject({taskId:id,attempt:1,input:"",inputs:[],signal:{kind:read?"collect":"confirm",expected}});
+    expect(JSON.stringify(work)).not.toContain("private-");
+    expect(JSON.stringify(work)).not.toContain(launch.input);
+    const q=work.signal;
+    if(!read)expect(q).toMatchObject({key:id==="control1"||id==="control2"?"10":"*"});
+    const receipt={ticket:q.ticket,evidence:"private-"+id,...(read?{unit:q.unit,value:id==="sample1"?1.2345:0,atMs:q.issuedAt}:
+      {key:q.key,exact:q.exact})};
+    const send={op:"report",taskId:id,attempt:work.attempt,key:"report"+id,success:true,costMicros:23,result:JSON.stringify(receipt)};
+    const wrong=read?{value:99}:{exact:"99"};
+    await task(who,{...send,key:"bad"+id,result:JSON.stringify({...receipt,...wrong})},true);
+    await task(who,send);
+    expect((await task(who,send)).replayed).toBe(true);
+    expect((await task(who,body)).work).toBeUndefined();
+  }
+  await rpc(collector,"get_project",{project,signals:"review"},true);
+  await rpc(controller,"get_project",{project,taskId:"sample1"},true);
+  const evidence=await rpc(token,"get_project",{project,signals:"control3",limit:2});
+  expect(evidence).toMatchObject({project,version,count:6,key:"c10",complete:true,approved:false,next:2,
+    items:[{kind:"reading",index:1},{kind:"reading",index:0}],external_action_authorized:false});
+  expect(JSON.stringify(evidence)).not.toContain("1.2345");
+  await jobs.execute(ctx,project,{op:"decide",taskId:"review",approve:true,result:"Checked."},"confirmed");
+  const result=await rpc(token,"get_project",{project,signals:"review",offset:2});
+  expect(result).toMatchObject({status:"completed",approved:true,total:"22549/280",next:null});
+  expect(result.items.map((i:{key:string})=>i.key)).toEqual(["10","10","*","*"]);
+  expect(JSON.stringify((await jobs.detail(ctx,project)).project)).not.toContain("1.2345");
+},60000);
 
 it("runs dispatch turns through separate MCP identities and releases only a reviewed transcript",async()=>{
   const {ctx,repos,token,services}=await setup();

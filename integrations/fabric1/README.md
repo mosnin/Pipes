@@ -1,5 +1,31 @@
 # Fabric1 agent kit
 
+Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
+
+### Run a bounded signal assignment
+
+In a trusted Node 22+ process, create a client from the included catalog with a worker profile and a grant restricted to `work_project` and optionally `project_queue`. Start with the project, exact task IDs and policy reference from the coordinator. No model call is required. Keep actor credentials separate. The following example uses your evidence store's read adapter. It must be authorized for the assigned instrument, verify the ticket and return a real observation in the named unit.
+
+```js
+const result = await worker.signalJobs({
+  project, expected, role: "Collector", tasks: ["sample1", "sample2"],
+  batch: requestId, parallel: 2, leaseSeconds: 120, budgetMicros: 20000
+}, async (q, lease) => {
+  const r = await readAuthorizedInstrument(q.path, q.ticket, lease.expires)
+  return {unit: r.unit, value: r.value, atMs: r.timeMs, evidence: r.id, costMicros: r.charge}
+}, {signal: controller.signal})
+```
+
+A Controller adapter receives only the category posts and exact command for its assignment. After checking the rule independently, return `{key,exact,evidence,costMicros}`. No actuation. Either adapter may return `{unavailable:true,costMicros}` to record a failed attempt. Keep each adapter idempotent by ticket and respect the lease and abort signal.
+
+The helper checks the remote schema first. It reserves an equal maximum share of the budget for each listed task, including tasks in flight. The server matches this ceiling, policy, role and project during claim. Split the request if the tasks need different limits. One request can cover 1–32 named tasks with up to eight concurrent calls. Each task is offered once per pass. A lost report can be sent one more time with the same key. No prior claim is handed to the adapter again. A fresh pass after checking the old lease needs a new batch ID.
+
+Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a partial, paused or stopped pass. A `check` row requires reconciliation before further claims. `unresolvedMicros` is the reserved upper bound for unresolved attempts on this pass. Consult the project ledger for actual charges. `calls` counts work calls including retries and excludes discovery. No automatic publication, approval, renewal or resampling occurs.
+
+Use [check-stability](https://docs.admetos.si/pipes/stability) to check a system of coupled regions. Send `simulate_assembly` with `{"source":"regulator","stability":{}}`, then page only the required evidence with the returned expected reference. A new draft needs the full model to pass at the proposed setting. No actuation.
+
+Use [share-signals](https://docs.admetos.si/pipes/signal-planning) to compare subscriptions and select commands under partial information. Start with `simulate_assembly`, `systems:read` and `{"source":"shifting","recourse":{}}`. Keep the inspected signal set and expected ID together. Use the same report for every subscriber. The decision view accepts only that control’s readings. It does not grant access to systems or dispatch commands.
+
 Use [coordinate-controls](https://docs.admetos.si/pipes/joint-controls) with `simulate_assembly` and `systems:read` to find the least-cost combination of settings across nested systems. Request only the binding rows or a trace. Apply a rechecked decimal allocation to a draft using a separate design grant.
 
 Use [design-a-measurement-policy](https://docs.admetos.si/pipes/measurement-policies) with `simulate_assembly` and `systems:read` to ask for one observation at a time. Pin the decision to the reviewed model. Apply only the plan with a separate `save_assembly` grant. No device is controlled.

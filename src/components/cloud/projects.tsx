@@ -1,5 +1,7 @@
 "use client";
 
+import { canReviewSignals } from "@/domain/cloud/signals/protocol";
+import { SignalForm, SignalReview } from "./signal-round";
 import {requiresBegin} from "@/domain/cloud/providers/check";
 import { inputsFor } from "@/domain/cloud/plan";
 
@@ -92,9 +94,9 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
   const { actor,guest } = useCloud();
   const { project, info, plan } = data;
   const sequence=turnSequence(plan,task);
-  const hide=sequence&&task.turn&&turnOwner(sequence.table,task.turn.step)==="dispatcher";
+  const hide=!!task.signal||sequence&&task.turn&&turnOwner(sequence.table,task.turn.step)==="dispatcher";
   const eligible=eligibleDuty(project,plan,task,{type:"user",id:actor});
-  const independent=canReviewTurns(plan,project,task,actor);
+  const independent=canReviewTurns(plan,project,task,actor)&&canReviewSignals(plan,project,task,actor);
   const item = project.work[task.id];
   const [result, setResult] = useState("");
   const [route, setRoute] = useState("");
@@ -145,25 +147,27 @@ function WorkPanel({ data, task, state, act, busy, edit,step }: {
         return <div key={key}><small>{upstream.title}</small><EvidenceReading work={project.work[key]}/></div>;
       })}</div>
     </details>}
-    {(!sequence || task.kind==="approval" || task.turn && !item.turn) && item.result && <div><small>Last result</small><EvidenceReading work={item}/></div>}
+    {task.signal&&<SignalReview {...{plan,project,task}}/>}
+    {!task.signal&&(!sequence || task.kind==="approval" || task.turn && !item.turn) && item.result && <div><small>Last result</small><EvidenceReading work={item}/></div>}
     {item.turn&&<div><small>Recorded stream</small><p>{"ABCD"[item.turn.lane]} · {item.turn.evidence}</p></div>}
     {item.runId && <Jump href={"/runs/" + item.runId}>Open workflow run</Jump>}
     {open && edit && <>
       {running && state === "ready" && <>
         {task.effect === "external" && <Notice role="status">This task can change another system. Check previous receipts before acting.</Notice>}
         {step&&<Action disabled={busy || info.active>=plan.policy.parallelism || info.remaining<task.costMicros}
-          onClick={step}>Simulate this turn</Action>}
+          onClick={step}>{task.signal?"Simulate this task":"Simulate this turn"}</Action>}
         {!eligible && <Notice role="status">This task needs another identity. {guest?"Use Simulate team to continue.":"Ask another worker to claim it."}</Notice>}
         <Action primary disabled={!eligible || busy || info.active >= plan.policy.parallelism || info.remaining < task.costMicros}
-          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : unstarted?"Reserve task":"Claim task"}</Action>
+          onClick={() => act({ op: "claim", taskId, leaseSeconds: 300, ...(task.signal?{signal:true}:{}), ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) })}>{task.kind === "workflow" ? "Start pinned workflow" : unstarted?"Reserve task":"Claim task"}</Action>
         {info.active >= plan.policy.parallelism && <small>All execution slots are occupied.</small>}
       </>}
       {current&&unstarted&&<>
         <Notice role="status">Reservation only. {guest?"Check before simulating delivery. No message will be sent.":"Check access immediately before acting. This step does not contact the recipient."}</Notice>
         <Action primary disabled={busy||!running} onClick={()=>act({op:"begin",taskId,attempt})}>Check and begin</Action>
       </>}
-      {state==="review"&&!independent&&<Notice role="status">{guest?"You played a worker. This sample decision will use the separate reviewer role.":"Ask a person who did not claim a turn to review this order."}</Notice>}
-      {needsReport&&task.turn?<TurnForm {...{plan,project,task,act,busy,running}}/>:needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
+      {state==="review"&&!independent&&<Notice role="status">{guest?"You played a worker. This sample decision will use the separate reviewer role.":task.signal?"Ask a person who did not work on this signal round to review it.":"Ask a person who did not claim a turn to review this order."}</Notice>}
+      {needsReport&&task.signal?<SignalForm {...{plan,project,task,act,busy,running}}/>:
+      needsReport&&task.turn?<TurnForm {...{plan,project,task,act,busy,running}}/>:needsReport && task.measurement?<MeasurementForm project={project} task={task} act={act} busy={busy} running={running}/>:
       (needsReport || (running && state === "review" && (independent||guest)) || state === "uncertain") &&
         <form className="cloud-form" onSubmit={(e) => { e.preventDefault(); if (!invalid && !needsRoute) void submit(true); }}>
           {state === "uncertain" && <InputGroup label="Verified outcome" description="Only return a task to the queue after verifying that the action never happened.">
@@ -219,11 +223,12 @@ function ProjectWorkspace({ data, edit }: { data: ProjectDetail; edit: boolean }
   const states = Object.fromEntries(plan.tasks.map((task) => [task.id, info.ready.includes(task.id) ? "ready" : info.reviews.includes(task.id) ? "review" : project.work[task.id].phase]));
   const focus = info.uncertain[0] ?? plan.tasks.find(t=>["failed","rejected"].includes(states[t.id]))?.id ?? info.reviews[0] ?? plan.tasks.find((t) => states[t.id] === "leased")?.id ?? info.ready[0] ?? plan.tasks.find((t) => states[t.id] === "waiting")?.id;
   const task = plan.tasks.find((t) => t.id === choice) ?? plan.tasks.find((t) => t.id === focus) ?? plan.tasks.at(-1)!;
-  const step=sampleTurn&&guest&&task.turn?async()=>{
+  const step=sampleTurn&&guest&&(task.turn||task.signal)?async()=>{
     if(stepping)return;
     advance(true);
     try{
       await sampleTurn(project.id,task.id);
+      if(task.signal){choose("");return;}
       const sequence=turnSequence(plan,task)!;
       choose(sequence.tasks[task.turn!.step]?.id??sequence.review.id);
     }finally{advance(false);}

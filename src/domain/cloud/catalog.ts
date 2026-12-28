@@ -144,6 +144,13 @@ export function catalog({ repos, runs, now }: Runtime) {
     if ((input.plan == null) === (input.brief == null)) invalid("Supply one structured plan or one brief.");
     const plan = input.plan ? planOf(input.plan) : linePlan(parse(briefSchema, input.brief));
     checkSharedText(plan);
+    if(plan.tasks.some(t=>t.signal)){
+      authorize(ctx);
+      const {verifySources}=await import("./signals/compile");
+      const {studioService,asRequestError}=await import("@/domain/studio/service");
+      const service=studioService(repos);
+      try{await verifySources(plan,id=>service.version(ctx,id));}catch(error){return asRequestError(error);}
+    }
     const previous = input.parent ? await version(ctx, input.parent) : null;
     const pins: Record<string, string> = {};
     const workflows = [...new Set(plan.tasks.flatMap((task) => task.workflowId ? [task.workflowId] : []))];
@@ -345,6 +352,8 @@ export function catalog({ repos, runs, now }: Runtime) {
         ...(testing ? { data: { projects: testing.limit, expiresAt: testing.expiresAt, maxCostMicros: testing.maxCostMicros } } : {}),
         links: [...Object.keys(data.pins).map((workflowId) => ({ rel: "from" as const, urn: objectUrn("workflow", workflowId) })),
           ...(data.placement ? [{ rel:"about" as const, urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.placement.source)) }] : []),
+          ...await Promise.all([...new Set(data.plan.tasks.flatMap(t=>t.signal?.kind==="review"?[t.signal.request.source]:[]))]
+            .map(async source=>({rel:"about" as const,urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,source))}))),
           ...(data.turns ? [
             {rel:"about" as const,urn:objectUrn("assembly",await (await import("@/domain/studio/ledger")).subjectId(ctx.workspaceId,data.turns.source))},
             {rel:"about" as const,urn:objectUrn("experiment",data.turns.study)}
@@ -369,6 +378,20 @@ export function catalog({ repos, runs, now }: Runtime) {
     const history = await studio.history(ctx, record.release);
     const { reviewing, plan } = await prepareReview(record, proof, history, policy);
     return draft(ctx, { plan }, { pins: {}, reviewing });
+  }
+
+  async function signals(ctx:AppContext,raw:unknown,policy?:unknown){
+    authorize(ctx,"workflows.edit","systems:design");
+    authorize(ctx);
+    const {spec}=await import("./signals/protocol");
+    const {compileRound}=await import("./signals/compile");
+    const {studioService,asRequestError}=await import("@/domain/studio/service");
+    const request=parse(spec,raw);
+    const source=await studioService(repos).version(ctx,request.source);
+    try{
+      const plan=await compileRound(source,request,policy);
+      return draft(ctx,{plan},{pins:{}});
+    }catch(error){return asRequestError(error);}
   }
 
   async function turns(ctx:AppContext,raw:unknown,policy?:unknown) {
@@ -437,7 +460,7 @@ export function catalog({ repos, runs, now }: Runtime) {
     return draft(ctx,{parent:parent.id,plan},origin);
   }
 
-  return { draft, reserve, coordinate, commission, turns, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
+  return { draft, reserve, coordinate, commission, turns, signals, measurements, placement, feedback, combine, design, evaluateVersion, refine, review, reprioritize, upgrade, usages,
     async impact(ctx: AppContext, input: unknown, offset?: number, limit?: number) { return pageChange(await inspect(ctx, input), offset, limit); },
     async learning(ctx: AppContext, id: string) { return (await replay(ctx, id)).study; },
     async version(ctx: AppContext, id: string) { authorize(ctx); return version(ctx, id); },

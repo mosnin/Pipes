@@ -2,6 +2,12 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [28 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Feedback stability](stability.md) checks a system at each nested boundary and finds every interval of strict decay for one setting. [Try Fleet dispatcher](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=stability) to see why two stable regions oscillate together.
+
+[Signal rounds](signal-rounds.md) turns a saved signal policy into independent collector and controller tasks. [Try the project](https://docs.admetos.si/pipes/lab#/studio?example=shifting&view=signals&panel=round) to inspect time remaining, confirm a local decision and check a review file.
+
+[Signal planning](signal-planning.md) compares the cost of sharing noisy signals across nested controls, with a different view for each controller. [Try shifting demand](https://docs.admetos.si/pipes/lab#/studio?example=shifting&view=signals) and decide whether either signal is worth its fee.
+
 [Joint controls](joint-controls.md) coordinates independent settings under one cost and shared limits. [Try the regional service](https://docs.admetos.si/pipes/lab#/studio?example=regional&view=joint), pin an allocation and verify the resulting proof.
 
 **Release candidate · 28 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
@@ -166,6 +172,9 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Design | [Operating limits](https://docs.admetos.si/pipes/operating-limits) | `/studio?example=thermal&view=invariance` | One shared setting for continuous, multi-affine equations. The checker covers the entire declared region. Numerical stepping and physical validation remain separate. |
+| Evidence | [Feedback stability](https://docs.admetos.si/pipes/stability) | `/studio?example=regulator&view=stability` | Nested boundaries, exact mode counts, stable intervals, paired traces. Fixed affine dynamics. |
+| Execution | [Signal rounds](https://docs.admetos.si/pipes/signal-rounds) | `/studio?example=shifting&view=signals&panel=round` | One category per shared observation. The required hold limits review time. Independent human decision, no direct actuation. |
+| Design | [Signal planning](https://docs.admetos.si/pipes/signal-planning) | `/studio?example=shifting&view=signals` | Commands depend only on the subscribed categories in a consistent broadcast. One fee per signal. |
 | Design | [Joint controls](https://docs.admetos.si/pipes/joint-controls) | `/studio?example=regional&view=joint` | A linear objective with bounded independent error. Applying commands changes a draft. |
 | Design | [Adaptive control](https://docs.admetos.si/pipes/measurement-policies) | `/studio?example=adaptive&view=adaptive` | Finite threshold search with bounded error and drift. One control. No actuation. |
 | Design | [System sizing](https://docs.admetos.si/pipes/system-sizing) | `/studio?example=regions&view=sizing` | Count configurations under nested rules, inspect limits and compare a cost frontier with simulation. |
@@ -239,26 +248,26 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 60,745 | 14,522 | 14,230 |
+| All 70 tools | 61,670 | 14,755 | 14,451 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 6,010 | 1,487 | 1,451 |
-| Queue and work only | 2,292 | 594 | 571 |
-| System and project inspection only | 2,811 | 693 | 672 |
-| Worker | 6,168 | 1,517 | 1,474 |
-| Feedback | 11,543 | 2,911 | 2,836 |
-| Designer profile | 17,905 | 4,374 | 4,272 |
-| System designer grant, all profiles | 33,344 | 8,073 | 7,907 |
+| Sweep coordination | 6,029 | 1,493 | 1,456 |
+| Queue and work only | 2,620 | 680 | 653 |
+| System and project inspection only | 2,874 | 710 | 688 |
+| Worker | 6,559 | 1,620 | 1,572 |
+| Feedback | 11,780 | 2,968 | 2,890 |
+| Designer profile | 18,079 | 4,414 | 4,310 |
+| System designer grant, all profiles | 33,878 | 8,203 | 8,030 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 7,501 | 1,846 | 1,792 |
-| Studio | 12,560 | 3,090 | 3,004 |
-| Read joint controls, a measurement policy or inventory, simulate_assembly only | 2,551 | 618 | 598 |
-| Inspection and inventory check | 3,940 | 947 | 917 |
-| Limits, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,435 | 828 | 804 |
+| States | 7,861 | 1,936 | 1,877 |
+| Studio | 12,920 | 3,180 | 3,089 |
+| Check stability, signals, controls or inventory, simulate_assembly only | 2,873 | 696 | 673 |
+| Inspection and inventory check | 4,262 | 1,025 | 992 |
+| Limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,776 | 912 | 884 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 87.3%, feedback saved 80.0%, studio saved 78.7% and worker saved 89.6% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 79.9%, studio saved 78.4% and worker saved 89.0% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool profile costs 680 o200k_base tokens, 95.4% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

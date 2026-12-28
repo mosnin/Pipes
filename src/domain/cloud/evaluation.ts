@@ -1,9 +1,10 @@
+import { SignalClock } from "./signals/clock";
 import { gate, pathsOf } from "./paths";
 import { pairedDifference, seededUniform, wilson } from "@/domain/evals/estimators";
 import { failureLimit, dependents, rankTasks, type Plan, type Policy, type Task } from "./plan";
 
 export type Scenario = { seed: number; profile: "normal" | "slow" | "outage" };
-export type Trial = Scenario & { path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
+export type Trial = Scenario & { freshness?:ReturnType<SignalClock["result"]>; path?: number; elapsedMs: number; costMicros: number; attempts: number; reason: "passed" | "failure" | "budget" | "deadline"; task?: string };
 export type Settings = Pick<Policy, "parallelism" | "attempts">;
 
 /** A task and attempt see identical environment draws in both policies, irrespective of queue order. */
@@ -21,6 +22,7 @@ export type ScheduleObserver = {
   refused:(task:string,attempt:number,at:number)=>void;
 };
 export function simulator(plan: Plan, paths = pathsOf(plan), watch?:ScheduleObserver) {
+  const timed=plan.tasks.some(t=>t.signal);
   const choices = paths.map((p) => new Map(p.decisions.map((d) => [d.task, d.route])));
   const children = dependents(plan);
   const priorities = rankTasks(plan);
@@ -40,10 +42,11 @@ export function simulator(plan: Plan, paths = pathsOf(plan), watch?:ScheduleObse
     const samples = plan.tasks.map(() => 0);
     const ready = plan.tasks.filter((t) => !t.needs.length).sort(order);
     const active: Active[] = [];
+    const clock=timed?new SignalClock():undefined;
     let elapsedMs = 0;
     let costMicros = 0;
     let attempts = 0;
-    const result = (reason: Trial["reason"], task?: string): Trial => ({ ...input, ...(routed ? { path: path + 1 } : {}), reason, elapsedMs, costMicros, attempts, ...(task ? { task } : {}) });
+    const result = (reason: Trial["reason"], task?: string): Trial => ({ ...input, ...(routed ? { path: path + 1 } : {}), reason, elapsedMs, costMicros, attempts, ...(clock?{freshness:clock.result(elapsedMs)}:{}), ...(task ? { task } : {}) });
     while (ready.length || active.length) {
       while (ready.length && active.length < policy.parallelism) {
         const task = ready.shift()!;
@@ -66,15 +69,24 @@ export function simulator(plan: Plan, paths = pathsOf(plan), watch?:ScheduleObse
         const failure = task.failureRate * (input.profile === "outage" ? 2.5 : 1);
         const duration = Math.ceil(task.durationMs * (0.75 + draw() * 0.5) * (input.profile === "slow" ? 2 : 1));
         watch?.start(task.id,attempt,elapsedMs,elapsedMs+duration);
-        active.push({ task, end: elapsedMs + duration, failed: draw() < failure });
+        const failed=draw()<failure;
+        if(!failed)clock?.start(task,elapsedMs);
+        active.push({ task, end: elapsedMs + duration, failed });
       }
       active.sort((a, b) => b.end - a.end);
       const next = active.pop()!;
       elapsedMs = Math.min(next.end, policy.deadlineMs);
-      if (next.end > policy.deadlineMs) {
+      if(clock&&clock.expiry<=elapsedMs){
+        elapsedMs=clock.expiry;
+        const review=clock.review!;
+        if(next.task.id===review||active.some(a=>a.task.id===review))watch?.end(review,"deadline");
+        return result("deadline",review);
+      }
+      if (next.end > policy.deadlineMs || (clock&&next.end===policy.deadlineMs)) {
         watch?.end(next.task.id,"deadline");
         return result("deadline", next.task.id);
       }
+      if(!next.failed)clock?.close(next.task,elapsedMs);
       const pos = index.get(next.task.id)!;
       if (next.failed) {
         if (tries[pos] - samples[pos] >= failureLimit(next.task, policy)) {
@@ -127,10 +139,13 @@ function metrics(rows: Trial[]) {
   const cost = sum("costMicros");
   const failures: Record<string, number> = {};
   for (const row of rows) if (row.reason !== "passed") {
-    const reason = row.reason + "/" + row.task;
+    const reason = (row.freshness?.expired?"signal_expired":row.reason) + "/" + row.task;
     failures[reason] = (failures[reason] ?? 0) + 1;
   }
+  const margins=rows[0]?.freshness?rows.flatMap(r=>r.reason==="passed"&&r.freshness?.marginMs!==undefined?[r.freshness.marginMs]:[]).sort((a,b)=>a-b):undefined;
   return {
+    ...(margins?{freshness:{expired:rows.filter(r=>!!r.freshness?.expired).length,
+      reviewedPasses:margins.length,p05MarginMs:margins.length?margins[Math.ceil(margins.length*.05)-1]:null}}:{}),
     samples: n, passed, interval: wilson(passed, n), p95Ms: p95.elapsedMs, meanCostMicros: Math.round(cost / n),
     perSuccessMicros: passed ? Math.round(cost / passed) : null, attempts: sum("attempts"), failures,
     // All three draws must pass. Non-overlapping triplets, no mixing with historical user outcomes.
@@ -140,7 +155,7 @@ function metrics(rows: Trial[]) {
 
 type Score = ReturnType<typeof metrics>;
 export const MODEL_VERSION = "fabric-scheduler-v2";
-export const routeModel = (plan: Plan) => plan.tasks.some((t) => t.routes) ? "fabric-scheduler-routes-v1" : MODEL_VERSION;
+export const routeModel = (plan: Plan) => plan.tasks.some(t=>t.signal)?"fabric-scheduler-signals-v1":plan.tasks.some((t) => t.routes) ? "fabric-scheduler-routes-v1" : MODEL_VERSION;
 export const objectives = ["balanced", "latency", "cost", "reliability"] as const;
 export type Objective = typeof objectives[number];
 export type EvalOptions = { seed?: number; trials?: number; rounds?: number; objective?: Objective };

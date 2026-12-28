@@ -1,3 +1,4 @@
+import {fleetRegulator} from "./regulator";
 import { burstFleet, evaluationFleet, evaluationLab } from "./lab";
 import { pressLine, productionShifts } from "./line";
 import { transferTiming } from "./transfers";
@@ -8,6 +9,7 @@ import { book, component, constant, flow, outside, stock, measure, carry, output
 import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
 import {heatLoop,adaptiveCooling} from "./heat-loop";
+import { shiftingService } from "./shifting";
 import { regionalService } from "./regional-service";
 import { cooling } from "./cooling";
 import { microgrid } from "./grid";
@@ -49,7 +51,9 @@ export const EXAMPLES = [
   { id: "crane", label: "Overhead crane", domain: "Co-design", build: crane },
   { id: "regions", label: "Regional inference service", domain: "Capacity", build: regions },
   { id: "thermal", label: "Shared cooling loop", domain: "Operating limits", build: heatLoop },
+  { id: "shifting", label: "Shifting demand", domain: "Signal planning", build: shiftingService },
   { id: "regional", label: "Regional service", domain: "Joint controls", build: regionalService },
+  { id: "regulator", label:"Fleet dispatcher", domain:"Feedback stability", build:fleetRegulator },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];
 export function example(id?: string | null): Book {

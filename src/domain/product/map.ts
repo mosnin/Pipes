@@ -202,8 +202,16 @@ export const platform: Capability[] = [
     description: "Coordinate multiple settings across installed systems. Plot feasible pairs, compare costs, replay a binding limit and check an exact conflict or minimum.",
     boundary: "Linear cost with independent bounded errors on continuous controls. The certificate checks the modeled inequalities. Applying an allocation changes a draft only.",
     routes: [["Regional service", "/studio?example=regional&view=joint"]],
-    sample: "/studio?example=regional&view=joint", next: ["operating-limits", "measurement-policies", "sizing", "codesign", "experiments"],
+    sample: "/studio?example=regional&view=joint", next: ["signal-planning", "operating-limits", "measurement-policies", "sizing", "codesign", "experiments"],
     tools: ["simulate_assembly", "save_assembly"], skills: ["coordinate-controls"]
+  },
+  {
+    group: "Design", id: "signal-planning", title: "Signal planning", guide: "signal-planning",
+    description: "Price each signal, set who can use it and coordinate decisions when teams see different reports. Check error, drift, expiration and losses.",
+    boundary: "One consistent report per signal and independent errors. Up to five signals and 47 distinct commands. A subscription describes knowledge in the model. No access grant or live dispatch.",
+    routes: [["Shifting demand", "/studio?example=shifting&view=signals"]],
+    sample: "/studio?example=shifting&view=signals", next: ["signal-rounds", "joint-controls", "measurement-policies", "operating-limits", "experiments"],
+    tools: ["simulate_assembly", "save_assembly"], skills: ["share-signals"]
   },
   {
     group: "Design", id: "measurement-policies", title: "Adaptive control", guide: "measurement-policies",
@@ -238,11 +246,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["compare-joint-designs"]
   },
   {
+    group: "Evidence", id: "stability", title: "Feedback stability", guide: "stability",
+    description: "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
+    boundary: "Fixed continuous affine models. Up to 96 states with 20 per coupled group. Every interval excludes its root boundaries. Numerical traces cover a finite duration.",
+    routes: [["Fleet dispatcher", "/studio?example=regulator&view=stability"]],
+    sample: "/studio?example=regulator&view=stability", next: ["transients", "placement", "operating-limits", "composition", "calibration"],
+    tools: ["simulate_assembly", "save_assembly"], skills: ["check-stability"]
+  },
+  {
     group: "Evidence", id: "transients", title: "Shock response", guide: "transients",
     description: "Measure how disturbances grow or fade across nested systems. Test signed combinations of stock changes, compare recovery and identify hidden directions.",
     boundary: "Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested.",
     routes: [["Shock response", "/studio?view=response"], ["Replenishment network", "/studio?example=supply&view=response"]],
-    sample: "/studio?example=supply&view=response", next: ["placement", "resilience", "studio", "scenarios", "decisions", "calibration", "reliability", "experiments"],
+    sample: "/studio?example=supply&view=response", next: ["stability", "placement", "resilience", "studio", "scenarios", "decisions", "calibration", "reliability"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["measure-transients"]
   },
   {
@@ -276,6 +292,14 @@ export const platform: Capability[] = [
     routes: [["Measurement plan", "/studio?view=decisions"], ["Commission a rack", "/studio?example=cooling&view=decisions"]],
     sample: "/studio?example=cooling&view=decisions", next: ["measurement-projects", "placement", "calibration", "experiments", "studio", "study-review", "reliability"],
     tools: ["inspect_assembly", "plan_measurements", "inspect_experiment"], skills: ["plan-measurements"]
+  },
+  {
+    group: "Execution", id: "signal-rounds", title: "Signal rounds", guide: "signal-rounds",
+    description: "Collect shared observations once. Give each controller its own evidence, check exact decisions and release one independently reviewed model summary per instance.",
+    boundary: "Up to 16 rounds from four saved policies. At most 32 controls per round. A human must review before expiration. Model review cannot authorize external actions.",
+    routes: [["Signal project", "/studio?example=shifting&view=signals&panel=round"], ["Projects", "/projects"], ["Reviews", "/projects?review=1"]],
+    sample: "/studio?example=shifting&view=signals&panel=round", next: ["signal-planning", "joint-controls", "composition", "fleet", "projects", "reviews"],
+    tools: ["simulate_assembly", "draft_system", "evaluate_system", "launch_project", "project_queue", "work_project", "get_project"], skills: ["confirm-signal-round"]
   },
   {
     group: "Execution", id: "turn-projects", title: "Turn projects", guide: "turn-projects",

@@ -241,7 +241,23 @@ export const adaptiveSchema=z.strictObject({
   depth:z.number().int().min(0).max(6).default(4)
 });
 export type Adaptive=z.output<typeof adaptiveSchema>;
-export const systemSchema=plainSystem.extend({family:familySchema.optional(),adaptive:adaptiveSchema.optional()});
+// A signal is a measured independent input. Each control observes only a
+// specified subset of the reported bins. Plans travel with the whole study.
+// Control definitions and physical limits continue to travel with components.
+export const recourseSchema = z.strictObject({
+  signals: z.array(z.strictObject({
+    path: address, cuts: z.array(z.number()).min(1).max(4),
+    error: z.number().nonnegative().default(0),
+    drift: z.number().nonnegative().default(0),
+    fee: z.number().nonnegative().default(0),
+    seenBy: z.array(address).min(1).max(47)
+  })).max(5),
+  horizon: z.number().nonnegative().default(0),
+  budget: z.number().nonnegative().optional(),
+  spans: z.record(address, z.number().nonnegative()).default({})
+});
+export type Recourse = z.output<typeof recourseSchema>;
+export const systemSchema=plainSystem.extend({family:familySchema.optional(),adaptive:adaptiveSchema.optional(),recourse:recourseSchema.optional()});
 export type Family=z.output<typeof familySchema>;
 export type Variant=z.output<typeof variantSchema>;
 export type Book = z.output<typeof systemSchema>;

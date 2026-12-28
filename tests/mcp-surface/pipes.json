@@ -242,6 +242,11 @@
     },
     {
       "arguments": [],
+      "description": "Check whether disturbances decay in a nested system, isolate feedback between components and find every stable interval for a setting.",
+      "name": "check-stability"
+    },
+    {
+      "arguments": [],
       "description": "Coordinate concurrent machines, replay failures, check progress and evaluate an interlock before saving a system.",
       "name": "check-system-states"
     },
@@ -289,6 +294,11 @@
       "arguments": [],
       "description": "Connect child stocks to one physical owner, compare alternative installations and save a pinned draft.",
       "name": "compose-shared-storage"
+    },
+    {
+      "arguments": [],
+      "description": "Collect a shared observation once, confirm a local model decision and check the independent review before the readings expire.",
+      "name": "confirm-signal-round"
     },
     {
       "arguments": [],
@@ -459,6 +469,11 @@
       "arguments": [],
       "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
       "name": "search-architectures"
+    },
+    {
+      "arguments": [],
+      "description": "Compare signal costs and choose safe commands for nested controls when each can see only part of the available information.",
+      "name": "share-signals"
     },
     {
       "arguments": [],
@@ -686,7 +701,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -1169,7 +1184,7 @@
       "name": "design_system"
     },
     {
-      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, upgrade. Only a person can publish.",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, upgrade. Only a person can publish.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1271,6 +1286,14 @@
           "pool": {
             "additionalProperties": {},
             "description": "From get_system pool show draft or coordinate",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "signals": {
+            "additionalProperties": {},
+            "description": "{source,expected,inspect,hold} from a saved recourse summary",
             "propertyNames": {
               "type": "string"
             },
@@ -1762,7 +1785,7 @@
       "name": "get_product_map"
     },
     {
-      "description": "Use taskId for one result, scope for totals, turns with a task ID for the order ledger, pool for demand or feedback for rounds (empty path for root).",
+      "description": "Use taskId for one result, scope for totals, turns or signals with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1802,6 +1825,11 @@
           },
           "scope": {
             "maxLength": 400,
+            "type": "string"
+          },
+          "signals": {
+            "maxLength": 160,
+            "minLength": 1,
             "type": "string"
           },
           "taskId": {
@@ -2734,7 +2762,7 @@
       "name": "plan_measurements"
     },
     {
-      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2757,6 +2785,9 @@
           "role": {
             "maxLength": 48,
             "type": "string"
+          },
+          "signal": {
+            "type": "boolean"
           },
           "toolkits": {
             "items": {
@@ -3086,7 +3117,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3236,7 +3267,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3245,6 +3276,14 @@
           "path": {
             "maxLength": 2200,
             "type": "string"
+          },
+          "recourse": {
+            "additionalProperties": {},
+            "description": "{show,plan,inspect,expected}. See share-signals.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "response": {
             "additionalProperties": {},
@@ -3293,6 +3332,14 @@
               }
             ],
             "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "stability": {
+            "additionalProperties": {},
+            "description": "{show,plan,expected}. See check-stability.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           },
           "timing": {
             "additionalProperties": {},
@@ -3465,7 +3512,7 @@
       "name": "validate_workflow"
     },
     {
-      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence.",
+      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -3521,6 +3568,28 @@
           "route": {
             "maxLength": 48,
             "type": "string"
+          },
+          "signal": {
+            "type": "boolean"
+          },
+          "signalGuard": {
+            "additionalProperties": false,
+            "properties": {
+              "cap": {
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "expected": {
+                "pattern": "^frc_[a-f0-9]{64}$",
+                "type": "string"
+              }
+            },
+            "required": [
+              "cap",
+              "expected"
+            ],
+            "type": "object"
           },
           "success": {
             "type": "boolean"

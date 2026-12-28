@@ -1,4 +1,7 @@
 import { plants,incoming } from "./plants";
+import { checkedJson } from "@/domain/cloud/rule";
+import { canReviewSignals, spec as signalSpec,groups as signalGroups } from "@/domain/cloud/signals/protocol";
+import { compileRound,verifySources } from "@/domain/cloud/signals/compile";
 import { canReviewTurns } from "@/domain/cloud/turns";
 import { compileTurns, turnSpec } from "@/domain/cloud/turn-plan";
 import { dispatchPlan, dispatchSpec } from "@/domain/cloud/measurement-plan";
@@ -127,8 +130,27 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     const event = { projectId: p.id, rev: p.rev, at: p.updatedAt, actor: actor.id, actorType: actor.type, changes, state: p.state };
     log.set(p.id, [event, ...log.get(p.id) ?? []].slice(0, 120));
   }
+  // Optional synthetic values are confined to standalone sample systems.
+  // A composed project can use project input for another purpose.
+  function sampleValues(v:Version,text:string) {
+    const result=new Map<string,number>();
+    if(!text.trim()||!v.plan.tasks.every(t=>t.signal))return result;
+    const rounds=signalGroups(v.plan);
+    if(rounds.length!==1)return result;
+    const value=checkedJson(text,true);
+    if(!value||typeof value!=="object"||Array.isArray(value))throw new Error("Use a JSON object of sample readings or leave the input blank.");
+    for(const [key,reading] of Object.entries(value)){
+      const task=rounds[0].samples.find(t=>t.signal.path===key);
+      if(!task)throw new Error("Use only the signal names shown in Signals.");
+      if(typeof reading!=="number"||reading<task.signal.lo||reading>task.signal.hi)
+        throw new Error("Set "+key+" between "+task.signal.lo+" and "+task.signal.hi+".");
+      result.set(key,reading);
+    }
+    return result;
+  }
   function launch(id: string, input: string, trial?: Trial, at = Date.now()) {
     const v = version(id);
+    sampleValues(v,input);
     const charged = authorizeStart(v, trial, at);
     const started: Change[] = [{ type: "started" }];
     const p = startProject({ id: uid("prj"), input, version: id }, { at, actor: person, plan: v.plan }, started);
@@ -193,13 +215,22 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       const p = project(id);
       const plan = version(p.version).plan;
       const info = projectInfo(p, plan, Date.now());
-      const task = plan.tasks.find((t) => !held.has(t.id)&&(!selected||selected===t.id&&t.turn)&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
+      const task = plan.tasks.find((t) => !held.has(t.id)&&(!selected||selected===t.id&&(t.turn||t.signal))&&info.ready.includes(t.id) && t.effect === "read" && t.costMicros <= info.remaining);
       if (!task || info.active >= plan.policy.parallelism) break;
       const agent: Identity = { type: "agent", id: "sample-" + task.role +
         (task.duties?.length ? "-" + task.duties.map(d=>d.side).join("-") : "") };
-      const job = execute(id, { op: "claim", taskId: task.id, ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) }, agent);
+      const job = execute(id, { op: "claim", taskId: task.id, ...(task.signal?{signal:true}:{}), ...(task.turn?{turn:true}:{}), ...(task.measurement?{measurement:true}:{}) }, agent);
       if(job.change.type==="connection_hold")held.add(task.id);
       if (!job.work) continue;
+      if(job.work.signal) {
+        const q=job.work.signal,attempt=job.work.attempt;
+        const value=q.kind==="collect"?sampleValues(version(p.version),p.input).get(q.path)??(q.lo/2+q.hi/2):undefined;
+        const proof=q.kind==="collect"?{value,atMs:q.issuedAt,unit:q.unit}:{key:q.key,exact:q.exact};
+        const result=JSON.stringify({ticket:q.ticket,evidence:"sample_"+task.id+"_"+attempt,...proof});
+        execute(id,{op:"report",taskId:task.id,attempt,result,success:true,
+          costMicros:Math.floor(task.costMicros*.6)},agent);
+        continue;
+      }
       if(job.work.turn) {
         const {ticket,turn,owner,choices}=job.work.turn;
         // A short sample input such as A??B supplies outside requests
@@ -539,6 +570,14 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         next.turns=turns;
         return next;
       }
+      case "signals": {
+        const input=signalSpec.parse(body.request);
+        const release=studio?.find?.(input.source);
+        if(!release)throw new Error("Save this system in this workspace first.");
+        const plan=await compileRound(release,input,body.policy);
+        const repeat=Array.from(versions.values()).find(v=>!v.parent&&canonicalJson(v.plan)===canonicalJson(plan));
+        return repeat??draft(plan);
+      }
       case "measurements": {
         const input=dispatchSpec.parse(body.request);
         const release=studio?.find?.(input.source);
@@ -603,7 +642,15 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         const grade = test(next.id, proposal.confirmation);
         return { version: versionInfo(next), evaluation: reportInfo(grade), study: next.study };
       }
-      case "draft": return draft(body.plan, body.parent);
+      case "draft": {
+        const plan=planOf(body.plan);
+        if(plan.tasks.some(t=>t.signal))await verifySources(plan,async id=>{
+          const saved=studio?.find?.(id);
+          if(!saved)throw new Error("Save this signal source in this workspace first.");
+          return saved;
+        });
+        return draft(plan,body.parent);
+      }
       case "evaluate": return test(body.version, body.options);
       case "review": {
         const v = version(body.version);
@@ -658,7 +705,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
           const p=project(body.project),plan=version(p.version).plan;
           const {taskId}=body.command;
           const task=plan.tasks.find(t=>t.id===taskId);
-          if(task && !canReviewTurns(plan,p,task,person.id))
+          if(task && (!canReviewTurns(plan,p,task,person.id)||!canReviewSignals(plan,p,task,person.id)))
             return execute(body.project,body.command,{id:"sample-reviewer",type:"user"});
         }
         return execute(body.project, body.command);

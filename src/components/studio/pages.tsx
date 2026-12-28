@@ -18,6 +18,8 @@ import { Source } from "./source";
 import { States } from "./states";
 import { Decisions } from "./decisions";
 import { Sweep } from "./sweep/view";
+import { StabilityView } from "./stability/view";
+import { SignalView } from "./signals/view";
 import { JointView } from "./joint-controls/view";
 import {AdaptiveView} from "./adaptive/view";
 import {OperatingLimits} from "./invariance/view";
@@ -37,6 +39,8 @@ export function Pages() {
   if (mode === "Impact") return <Impact />;
   if (mode === "States" || mode === "Scenarios") return <States />;
   if (mode === "Source") return <Source />;
+  if (mode === "Stability") return <StabilityView key={JSON.stringify(a.book)} />;
+  if (mode === "Signals") return <SignalView key={JSON.stringify(a.book)} />;
   if (mode === "Joint") return <JointView key={JSON.stringify(a.book)} />;
   if (mode === "Adaptive") return <AdaptiveView key={JSON.stringify(a.book)} />;
   if (mode === "Invariance") return <OperatingLimits />;

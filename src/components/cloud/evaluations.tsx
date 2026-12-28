@@ -164,6 +164,11 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
     ["Three consecutive passes", (s) => percent(s.passThree)], ["P95 duration", (s) => duration(s.p95Ms)],
     ["Mean cost", (s) => cost(s.meanCostMicros)], ["Cost per success", costPer], ["Task attempts", (s) => s.attempts]
   ];
+  if(r.control.freshness)comparison.push(
+    ["Expired signal rounds",s=>s.freshness?.expired??0],
+    ["Passes with a review",s=>s.freshness?.reviewedPasses??0],
+    ["P05 time left at review",s=>s.freshness?.p05MarginMs==null?"No reviews":duration(s.freshness.p05MarginMs)]
+  );
   const refine = async () => {
     const next = await submit("refine", { report: result.id });
     if (next) go("/evaluations?report=" + next.evaluation.id);
@@ -214,6 +219,9 @@ export function EvaluationDetails({ result, version, data }: { result: Report; v
               <tbody>{comparison.map(([name, measure]) => <tr key={name}><td>{name}</td><td>{measure(r.control)}</td><td>{measure(r.candidate)}</td></tr>)}</tbody></table></div>
           </Section>
           {version.state === "published" && <Outcomes version={version} />}
+          {r.control.freshness&&<Section title="Observation lifetime">
+            <Quiet>Each reading starts at the beginning of its successful collection attempt. A trial fails if any review ends too late for the required hold. The fifth percentile uses the smallest margin per passing trial with a review. Simulated delays include retries. Evidence quality is outside this test.</Quiet>
+          </Section>}
           <Section title="Paired outcomes"><Quiet>Pass rate change {difference(r.delta.estimate)}. The paired 95% interval spans {difference(r.delta.lower)} to {difference(r.delta.upper)}.
             {" "}{r.gains} gains and {r.regressions} regressions across the same inputs.</Quiet></Section>
           <Section title="Candidate under stress"><div className="cloud-table"><table><thead><tr><th>Conditions</th><th>Cases</th><th>Passes</th><th>Pass rate</th></tr></thead>

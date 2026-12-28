@@ -210,7 +210,7 @@ export interface DocumentsRepository {
   /** Read-only comparison against recent parent projects, without exporting their inputs. */
   compareDecision?(workspaceId: string, version: string): Promise<import("@/domain/cloud/shadow").Shadow | null>;
   /** Production queues page through the role and deadline indexes inside one read transaction. */
-  findWork?<T>(input: { workspaceId: string; toolkits?:string[];principal?: string; cursor?: string; role?: string; readOnly: boolean; measurement?: boolean; turn?:boolean; limit: number; now: number }):
+  findWork?<T>(input: { workspaceId: string; toolkits?:string[];principal?: string; cursor?: string; role?: string; readOnly: boolean; measurement?: boolean; turn?:boolean; signal?:boolean; limit: number; now: number }):
     Promise<{ ready: T[]; due: string[]; more: boolean; cursor?: string }>;
   get<T>(kind: string, id: string): Promise<StoredDocument<T> | null>;
   put<T>(input: { kind: string; id: string; workspaceId: string; refId?: string; data: T }): Promise<StoredDocument<T>>;

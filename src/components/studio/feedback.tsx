@@ -72,6 +72,7 @@ export function Feedback() {
       {toggleList(["All", "Balancing", "Reinforcing", "Delayed"], kind, mode, "Feedback filters")}
       <Action onClick={()=>change("Placement")}>Placement</Action>
       <Action onClick={()=>change("Response")}>Shock response</Action>
+      <Action onClick={()=>change("Stability")}>Stability</Action>
     </Head>
     <div className="st-two">
       <div>

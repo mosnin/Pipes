@@ -1,5 +1,6 @@
 "use client";
 
+import {SignalLedger} from "./signal-round";
 import {Connections} from "./connections";
 import {measurementLayout} from "@/domain/cloud/measurement-layout";
 import {SharedPool} from "./pool/view";
@@ -67,14 +68,16 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
   const showPool=turns&&!!(coordinated||pool||(!project&&version));
   const checkedVersion=project?.version??version;
   const connections=inspectConnections&&checkedVersion&&plan.tasks.some(t=>t.toolkit);
-  type Tab = "connections"|"pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
+  const signals=plan.tasks.some(t=>t.signal?.kind==="review");
+  type Tab = "signals"|"connections"|"pool" | "turns" | "feedback" | "graph" | "list" | "levels" | "matrix" | "limits";
   const choices: [Tab,string][] = hierarchy ? [["levels","Structure"],["matrix","Matrix"],["graph","Graph"],["list","Tasks"]] : [["graph","Graph"],["list","Tasks"]];
   if(showPool)choices.unshift(["pool",coordinated?"Coordination":"Shared pool"]);
   if(turns)choices.unshift(["turns","Turns"]);
   if (feedback) choices.unshift(["feedback","Feedback"]);
+  if(signals)choices.unshift(["signals","Signals"]);
   if(connections)choices.push(["connections","Connections"]);
   if(!project) choices.push(["limits","Limits"]);
-  const [mode, setMode] = useState<Tab>(connections&&connectionView?"connections":initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":turns?"turns":"graph");
+  const [mode, setMode] = useState<Tab>(connections&&connectionView?"connections":initialTask && initialTask===selected && !project ? (hierarchy ? "levels" : "graph") : showPool&&(poolView||pool||coordinated)?"pool":limits && !project ? "limits" : feedback ? "feedback" : hierarchy?"levels":signals?"signals":turns?"turns":"graph");
   const [opened,markOpened]=useState(mode==="pool");
   const changeView=(tab:Tab)=>{if(tab==="pool")markOpened(true);onPoolChange?.(tab==="pool");setMode(tab);};
   const [zoom, setScale] = useState<number | null>(null);
@@ -168,6 +171,7 @@ export function PlanGraph({ plan, selected, initialTask, choose, project, hierar
       }}/></div>}
     {mode==="connections"&&connections&&checkedVersion?
       <Connections {...{plan,hierarchy,project,selected,pick}} version={checkedVersion}/>:
+    mode==="signals"&&signals?<SignalLedger {...{plan,selected,pick,hierarchy,project,states}}/>:
     mode==="pool"&&showPool?null:mode==="turns" && turns?<TurnLedger {...{plan,selected,pick,hierarchy,project,states}}/>: mode === "feedback" && hierarchy && feedback ? <FeedbackView {...{plan,hierarchy,version,project,pick}}/> : mode === "limits" && !project ? <EnvelopeCheck {...{plan,hierarchy,version,pick}} /> : hierarchy && (mode==="levels" || mode==="matrix") ? <SystemLevels {...{plan,hierarchy,project,selected,initialTask,pick,states}} matrix={mode==="matrix"} /> : mode === "graph" ?
       <div className="plan-viewport" tabIndex={0} role="region" aria-label="Task dependencies">
         <div className="plan-size" style={{ width: w * scale, height: h * scale }}>

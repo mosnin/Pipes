@@ -224,9 +224,13 @@ function SystemVersion({ value, data }: { value: Version; data: Overview }) {
           {value.state === "testing" && <TestAccess version={value} data={data} edit={edit} />}
           {(published || value.state === "testing") && value.evaluationId && <CloudLink className="ref" href={"/evaluations?report=" + value.evaluationId}>View release evidence</CloudLink>}
           {edit && published && <form id="start-project" className="cloud-form" onSubmit={(e) => { e.preventDefault(); void launch(); }}>
-            <InputGroup label="Project input" description={value.turns?guest?"Optional sample requests, one letter per turn. Use ? for any stream. Dispatcher choices follow the policy.":"Give intake a reference to the requests. The dispatcher receives the observed prefix only.":"Shared with workers on this project. Include only the context they need."}>
+            <InputGroup label="Project input" description={plan.tasks.every(t=>t.signal)&&plan.tasks.filter(t=>t.signal?.kind==="review").length===1?
+              guest?"Optional JSON of sample readings. Simulated collectors use the middle of each omitted range.":"Project reference only. Collectors and controllers receive a scoped assignment without this text.":
+              value.turns?guest?"Optional sample requests, one letter per turn. Use ? for any stream. Dispatcher choices follow the policy.":"Give intake a reference to the requests. The dispatcher receives the observed prefix only.":"Shared with workers on this project. Include only the context they need."}>
               <Textarea density="compact" autoFocus={params.has("launch")} maxLength={16384} value={input} rows={4} placeholder="Objective, constraints or a reference…" onChange={(e) => setInput(e.target.value)} />
             </InputGroup>
+            {guest&&plan.tasks.every(t=>t.signal)&&plan.tasks.filter(t=>t.signal?.kind==="review").length===1&&
+              <Action type="button" onClick={()=>setInput(JSON.stringify(Object.fromEntries(plan.tasks.flatMap(t=>t.signal?.kind==="collect"?[[t.signal.path,t.signal.hi]]:[]))))}>Use upper bounds</Action>}
             {guest&&params.get("network")==="plants"&&<small>Leave input blank for four sample orders. Start the project and select Turns to follow each press.</small>}
             {dispatchInput?.(id) && <small>Sample shipment · Enter the forecast in JSON. Only simulated workers handle it.</small>}
             <ProjectRules plan={plan} input={input} onExample={setInput} />

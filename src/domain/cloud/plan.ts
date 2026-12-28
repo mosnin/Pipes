@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { toolkit } from "./providers/check";
+import { groups as signalGroups, signalSchema, validateSignals } from "./signals/protocol";
 import { turnSchema, validateTurns } from "./turns";
 import { measurementRoutes, measurementSchema } from "./measurement";
 import { ruleIssue, ruleSchema } from "./rule";
@@ -19,6 +20,7 @@ const taskSchema = z.strictObject({
   rule: ruleSchema.optional(),
   measurement: measurementSchema.optional(),
   turn: turnSchema.optional(),
+  signal: signalSchema.optional(),
   needs: z.array(key).max(CLOUD_LIMITS.dependencies).default([]),
   /** A scheduling edge can delay a task without transferring a prior worker's answer. */
   waitOnly: z.array(key).max(CLOUD_LIMITS.dependencies).optional(),
@@ -107,7 +109,7 @@ export function planOf(raw: unknown): Plan {
     if (task.guard && task.kind !== "merge") invalid("Only an automatic result can require a final check.");
     if (task.duties && (task.kind !== "agent" || task.effect !== "read" ||
       new Set(task.duties.map(d => d.group)).size !== task.duties.length ||
-      task.duties.some(d => byId.get(d.group)?.kind !== "merge"))) {
+      task.duties.some(d => byId.get(d.group)?.kind !== "merge" && !(task.signal && byId.get(d.group)?.signal?.kind==="review")))) {
       invalid("Use distinct result anchors for read-only team duties.");
     }
     if (task.merge?.length === 1 && task.kind !== "merge") invalid("A single conditional result must be automatic.");
@@ -164,7 +166,13 @@ export function planOf(raw: unknown): Plan {
   if (new TextEncoder().encode(JSON.stringify(plan)).length > 240_000) invalid("Split this plan into smaller reusable systems.");
   const sorted = { ...plan, tasks: ordered };
   validateTurns(sorted);
+  validateSignals(sorted);
   const paths=pathsOf(sorted);
+  if(sorted.tasks.some(t=>t.signal))for(const g of signalGroups(sorted)){
+    const members=[...g.samples,...g.controls,g.review];
+    if(paths.some(p=>members.some(t=>p.skipped.includes(t.id)!==p.skipped.includes(g.review.id))))
+      invalid("Activate or skip a complete signal round together on each path.");
+  }
   const entries=sorted.tasks.flatMap(t=>t.turn?.agreement?.input.cells.map(c=>c.id)??[]);
   if(entries.length&&paths.some(p=>entries.some(id=>p.skipped.includes(id))))
     invalid("Each coordinated sequence must run on every path.");

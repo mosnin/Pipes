@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {signalGuard} from "@/domain/cloud/signals/protocol";
 import {supportedTools} from "@/domain/cloud/providers/check";
 import type { McpTool, ToolContext } from "./tools";
 import { authorize, catalog, reportInfo, type Report, type VersionInfo } from "@/domain/cloud/catalog";
@@ -72,7 +73,7 @@ function tool<T extends z.ZodRawShape>(name: string, title: string, description:
 
 function scorecard(entry: Report) {
   const { model, objective, trials, control, candidate, regressions, gains, selected, verdict, examples } = entry.report;
-  const summary = (s: typeof control) => ({ passed: s.passed, lower95: s.interval.lower, pass3: s.passThree, p95Ms: s.p95Ms, perSuccessMicros: s.perSuccessMicros });
+  const summary = (s: typeof control) => ({ passed: s.passed, lower95: s.interval.lower, pass3: s.passThree, p95Ms: s.p95Ms, perSuccessMicros: s.perSuccessMicros, ...(s.freshness?{freshness:s.freshness}:{}) });
   return { id: entry.id, version: entry.version, model, objective, trials, control: summary(control), candidate: summary(candidate),
     ...(entry.report.byPath ? { paths: entry.report.byPath.length,
       held: entry.report.byPath.filter((p) => !p.control.meets).map((p) => p.number),
@@ -184,13 +185,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       return { version: version.id, state: version.state, tasks: version.count, report: evaluation.id,
         lower95: evaluation.lower, selectedWidth: study.selected, structures: study.candidates.length, warnings: study.warnings };
     }),
-  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, upgrade. Only a person can publish.",
+  tool("draft_system", "Draft a system", "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, upgrade. Only a person can publish.",
     "systems:design", {
       feedback: z.record(z.string(), z.unknown()).optional().describe("{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal."),
       placement: z.record(z.string(), z.unknown()).optional().describe("{source,spec?,expected} from inspect_assembly placement"),
       upgrade: z.record(z.string(), z.unknown()).optional().describe("{root,path,replacement,review} from get_system impact"),
       pool:z.record(z.string(),z.unknown()).optional().describe("From get_system pool show draft or coordinate"),
       turns:z.record(z.string(),z.unknown()).optional().describe("From inspect_experiment dispatch show project"),
+      signals:z.record(z.string(),z.unknown()).optional().describe("{source,expected,inspect,hold} from a saved recourse summary"),
       measurements:z.record(z.string(),z.unknown()).optional().describe("{source,expected,spec?,study?} from plan_measurements"),
       experiment: z.string().regex(/^sx_[a-f0-9]{32}$/).optional(),
       name: z.string().min(1).max(100).optional(), goal: z.string().min(1).max(1200).optional(), steps: z.string().max(24000).optional(),
@@ -198,7 +200,14 @@ export const CLOUD_TOOLS: McpTool[] = [
       policy: policySchema.partial().optional(), parent: version.optional(),
       wiring: z.record(z.string(),z.unknown()).optional().describe("{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}"),
       source: z.looseObject({}).optional(), includeText: z.boolean().optional(), assist: z.boolean().optional(), bindings: z.record(z.string(), key).optional()
-    }, async ({ pool, turns, feedback, placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+    }, async ({ signals, pool, turns, feedback, placement, upgrade, measurements, experiment, name, goal, steps, tasks, policy, parent, wiring, source, includeText, assist, bindings }, { ctx, versions }) => {
+      if(signals){
+        if([pool,turns,feedback,placement,upgrade,measurements,experiment,name,goal,steps,tasks,parent,wiring,source,includeText,assist,bindings].some(v=>v!==undefined))
+          invalid("Use signals on its own with an optional policy.");
+        const v=await versions.signals(ctx,signals,policy);
+        const review=v.plan.tasks.find(t=>t.signal?.kind==="review")!;
+        return {version:v.id,state:v.state,tasks:v.plan.tasks.length,review:review.id,signals,external_action_authorized:false};
+      }
       if(pool){
         if([turns,feedback,placement,upgrade,measurements,experiment,name,goal,steps,tasks,policy,parent,wiring,source,includeText,assist,bindings].some(t=>t!==undefined))
           invalid("Use the shared capacity proposal alone.");
@@ -357,9 +366,15 @@ export const CLOUD_TOOLS: McpTool[] = [
   tool("launch_project", "Launch a project", "Start one project from a published version. Reuse the same key and input on retries.",
     "runs:write", { version, key, input: z.string().max(16384).optional() },
     async ({ version, input, key }, { ctx, jobs }) => progress(await jobs.start(ctx, version, input ?? "", key))),
-  tool("get_project", "Read project status", "Use taskId for one result, scope for totals, turns with a task ID for the order ledger, pool for demand or feedback for rounds (empty path for root).",
-    "runs:read", { project, connections,taskId: key.optional(),turns:key.optional(),pool:z.enum(["slots","cells","waves"]).optional(),scope,feedback:scope,offset,limit }, async ({ project, connections, taskId,turns,scope,feedback,pool,offset,limit }, { ctx, jobs,repos }) => {
+  tool("get_project", "Read project status", "Use taskId for one result, scope for totals, turns or signals with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
+    "runs:read", { project, connections,taskId: key.optional(),turns:key.optional(),signals:key.optional(),pool:z.enum(["slots","cells","waves"]).optional(),scope,feedback:scope,offset,limit }, async ({ project, connections, taskId,turns,signals,scope,feedback,pool,offset,limit }, { ctx, jobs,repos }) => {
       const detail = await jobs.detail(ctx, project);
+      if(signals!==undefined){
+        authorize(ctx);
+        if([connections,scope,feedback,pool,taskId,turns].some(x=>x!==undefined))invalid("Use signals with one assignment.");
+        const {roundPage}=await import("@/domain/cloud/signals/agent");
+        return roundPage(detail.plan,detail.project,signals,offset,limit);
+      }
       if(connections){
         if([scope,feedback,pool,taskId,turns].some(x=>x!==undefined))invalid("Use connections on its own.");
         const {inspectConnections}=await import("@/lib/admetos/inspection");
@@ -402,6 +417,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       if (taskId) {
         if (!Object.hasOwn(detail.project.work, taskId)) throw new RunError("not_found", "Task not found.");
         const { phase, attempt, until, runId, result, charged, route, joinedFrom, connection,begunAt } = detail.project.work[taskId];
+        if(detail.plan.tasks.find(t=>t.id===taskId)?.signal)authorize(ctx);
         const votes = detail.project.work[taskId].votes;
         return { project, taskId, phase, attempt, until, runId, result, charged, route, ...(connection?{connection,begunAt}:{}), ...(joinedFrom ? {joinedFrom} : {}), ...(votes ? { votesReceived: votes.length } : {}) };
       }
@@ -409,13 +425,13 @@ export const CLOUD_TOOLS: McpTool[] = [
       const rounds = ctx.actorType !== "agent" || hasCapability(ctx.capabilities, "systems:read") ? feedbackScopes(detail.hierarchy).map(s => s.path) : [];
       return { ...progress(detail.info), ...(rounds.length ? {feedbackPaths:rounds}:{}), ...(detail.placement ? { placement: detail.placement } : {}), ...(detail.turns?{turns:detail.turns}:{}), ...(detail.measuring ? {measuring:detail.measuring}:{}), ...(detail.reviewing ? { reviewing:detail.reviewing } : {}), children };
     }),
-  tool("project_queue", "Find available work", "Find work and due syncs. Match role, readOnly, toolkits and turn or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
-    "runs:read", { role: z.string().max(48).optional(), toolkits:supportedTools.optional(),readOnly: z.boolean().optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), limit, cursor:z.string().min(1).max(4096).optional() }, async ({ role, limit, readOnly, measurement, cursor, turn, toolkits }, { ctx, repos }) => {
-      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement, cursor, turn,toolkits??[]);
+  tool("project_queue", "Find available work", "Find work and due syncs. Match role, readOnly, toolkits and turn, signal or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+    "runs:read", { role: z.string().max(48).optional(), toolkits:supportedTools.optional(),readOnly: z.boolean().optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), signal:z.boolean().optional(), limit, cursor:z.string().min(1).max(4096).optional() }, async ({ role, limit, readOnly, measurement, cursor, turn, signal, toolkits }, { ctx, repos }) => {
+      const q = await queue(repos, ctx, Date.now(), role, limit, readOnly, measurement, cursor, turn,toolkits??[],signal);
       return { ...q, ready: q.ready.map(({ id, roles, rev }) => ({ id, roles, rev })) };
     }),
-  tool("work_project", "Work on a project", "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence.",
-    "runs:write", { project, key, toolkits:supportedTools.optional(),op: z.enum(["claim", "begin", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(),
+  tool("work_project", "Work on a project", "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round.",
+    "runs:write", { project, key, toolkits:supportedTools.optional(),op: z.enum(["claim", "begin", "renew", "report", "sync"]), taskId: key.optional(), role: key.optional(), measurement:z.boolean().optional(), turn:z.boolean().optional(), signal:z.boolean().optional(),signalGuard:signalGuard.optional(),
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
       result: z.string().max(2048).optional(), route: z.string().max(48).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),

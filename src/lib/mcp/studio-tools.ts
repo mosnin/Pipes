@@ -1,3 +1,7 @@
+import {inspectStability} from "@/domain/studio/stability/agent";
+import {propose as saveStability,proposal as stabilityProposal} from "@/domain/studio/stability/record";
+import { inspectRecourse } from "@/domain/studio/recourse/agent";
+import { propose as saveRecourse, proposal as recourseProposal } from "@/domain/studio/recourse/record";
 import { inspectJoint } from "@/domain/studio/joint/agent";
 import { propose as saveJoint, proposal as jointProposal } from "@/domain/studio/joint/record";
 import {inspectAdaptive} from "@/domain/studio/adaptive/agent";
@@ -68,7 +72,7 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
-  joint:jointProposal.optional(),operating:proposal.optional(),adaptive:proposedDesign.optional(),
+  stability:stabilityProposal.optional(),recourse:recourseProposal.optional(),joint:jointProposal.optional(),operating:proposal.optional(),adaptive:proposedDesign.optional(),
   sharing:shareEdit.optional(),separate:splitEdit.optional(),
   progress:z.strictObject({rule:query.rule,cycle:query.cycle,required:query.required,counter:query.counter,preference:query.preference,exercise:query.exercise})
     .refine(p=>!!p.rule!==!!p.cycle,"Select one rule or one service cycle.").optional(),
@@ -86,7 +90,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -104,7 +108,19 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { joint, adaptive, operating, sharing, separate, path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { stability, recourse, joint, adaptive, operating, sharing, separate, path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  if(stability){
+    if(Object.keys(input).length!==1)invalid("Use the reviewed stability setting on its own.");
+    const next=await saveStability(a,stability);
+    checkTransfer(next.book);
+    return next;
+  }
+  if(recourse){
+    if(Object.keys(input).length!==1)invalid("Use a signal plan on its own.");
+    const next=await saveRecourse(a,recourse);
+    checkTransfer(next.book);
+    return next;
+  }
   if(joint){
     if(Object.keys(input).length!==1)invalid("Use a joint proposal on its own.");
     const next=await saveJoint(a,joint);
@@ -262,6 +278,8 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      stability:z.record(z.string(),z.unknown()).optional().describe("{show,plan,expected}. See check-stability."),
+      recourse:z.record(z.string(),z.unknown()).optional().describe("{show,plan,inspect,expected}. See share-signals."),
       joint:z.record(z.string(),z.unknown()).optional().describe("{show,design,pins,expected}. See coordinate-controls."),
       adaptive:z.record(z.string(),z.unknown()).optional().describe("{show,design,expected}. See design-a-measurement-policy."),
       operating:z.record(z.string(),z.unknown()).optional().describe("{show,row,value,compare,expected,spec}. See check-operating-limits."),
@@ -269,8 +287,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, timing, balance, sharing, operating, adaptive, joint, ...params }, tc) => {
+    async ({ source, patch, response, timing, balance, sharing, operating, adaptive, joint, recourse, stability, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if(stability){
+        if([recourse,joint,adaptive,operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
+          invalid("Use stability separately from other simulations.");
+        return inspectStability(a,stability,params.offset,params.limit);
+      }
+      if(recourse){
+        if([joint,adaptive,operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
+          invalid("Use recourse separately from the other simulations.");
+        return inspectRecourse(a,recourse,params.offset,params.limit);
+      }
       if(joint){
         if([adaptive,operating,sharing,timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.exercise].some(x=>x!==undefined))
           invalid("Use joint separately from the other simulations.");

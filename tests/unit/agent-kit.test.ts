@@ -27,7 +27,7 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "signals.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
   expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools });
@@ -41,6 +41,7 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   try {
     writeFileSync(join(dir, "client.mjs"), read("client.mjs"));
     writeFileSync(join(dir, "study.mjs"), read("study.mjs"));
+    writeFileSync(join(dir, "signals.mjs"), read("signals.mjs"));
     writeFileSync(join(dir, "metrics.mjs"), read("metrics.mjs"));
     writeFileSync(join(dir, "batch.mjs"), read("batch.mjs"));
     writeFileSync(join(dir, "catalog.json"), read("catalog.json"));
@@ -181,4 +182,44 @@ it("limits message size, recovers framing, honors retry hints and keeps credenti
   expect(output[2].error?.data?.retryAfterSeconds).toBe(19);
   expect(output[3].id).toBe("ok");
   expect(JSON.stringify(output)).not.toContain(token);
+});
+
+it("does not claim against older schemas, leaked context, stale posts or invalid worker adapters",async()=>{
+  const {runSignalJobs}=await import(/* @vite-ignore */ resolve("integrations/fabric1/signals.mjs"));
+  const input={project:"prj_"+"1".repeat(32),expected:"frc_"+"d".repeat(64),tasks:["control1"],role:"Controller",batch:"check",budgetMicros:25};
+  const signal={expected:input.expected,unit:"V",timeUnit:"s",hold:1,kind:"confirm",ticket:input.project+".control1.1",
+    path:"east",posts:[{path:"v",index:1,validThrough:105}],key:"1",exact:"1/3"};
+  const work={signal,taskId:"control1",role:input.role,attempt:1,input:"",inputs:[],until:109,costLimitMicros:20,effect:"read"};
+  const schema={op:{},project:{},role:{},readOnly:{},taskId:{},leaseSeconds:{},key:{},attempt:{},result:{},costMicros:{},success:{},
+    signal:{type:"boolean"},signalGuard:{type:"object",properties:{expected:{},cap:{}}}};
+  const jobs:Record<string,unknown>[]=[];
+  const tools=async()=>[{name:"work_project",inputSchema:{properties:schema}}];
+  const fixture=(item:object)=>({tools,call:async(name:string,cmd:Record<string,unknown>)=>{
+    jobs.push(cmd);
+    return {structuredContent:{projectId:input.project,replayed:false,state:"running",change:{
+      type:"claimed",taskId:"control1",attempt:1},work:item}};
+  }});
+  const approve={key:"1",exact:"1/3",evidence:"ref_1",costMicros:3};
+  let callbacks=0;
+  const adapt=()=>{callbacks++;return approve;};
+  const opts={now:()=>100};
+  expect(await runSignalJobs({...fixture(work),tools:async()=>[]},input,adapt,opts)).toMatchObject({status:"stopped",calls:0});
+  expect(await runSignalJobs(fixture(work),{...input,tasks:["a","a"]},adapt,opts)).toMatchObject({reason:"check_assignment",calls:0});
+  const cancel=new AbortController();
+  cancel.abort();
+  expect(await runSignalJobs(fixture(work),input,adapt,{...opts,signal:cancel.signal})).toMatchObject({status:"paused",calls:0});
+  expect(jobs).toEqual([]);
+  for(const item of [{...work,until:100},{...work,costLimitMicros:26},{...work,input:"private context"},
+    {...work,effect:"external"},{...work,signal:{...signal,key:"0"}},{...work,signal:{...signal,ticket:"other"}},
+    {...work,signal:{...signal,posts:[{path:"v",index:1,validThrough:99}]}}]){
+    expect(await runSignalJobs(fixture(item),input,adapt,opts)).toMatchObject({status:"stopped",calls:1});
+  }
+  expect(callbacks).toBe(0);
+  for(const cb of [()=>({...approve,costMicros:21}),()=>({...approve,exact:"0.3333"}),
+    ()=>({...approve,notes:"sensitive"}),()=>{throw Error("sensitive");}]){
+    const result=await runSignalJobs(fixture(work),input,cb,opts);
+    expect(result).toMatchObject({status:"stopped",calls:1,unresolvedMicros:20});
+    expect(JSON.stringify(result)).not.toMatch(/sensitive|ref_1|1\/3/);
+  }
+  expect(jobs.every(q=>q.op==="claim"&&q.signal===true&&q.readOnly===true)).toBe(true);
 });

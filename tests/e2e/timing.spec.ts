@@ -82,7 +82,7 @@ for(const width of [1440,390,320]) test("reconstructs a missed deadline and edit
   await expect(button("Inspect contract reserve.ceiling")).toContainText("fail");
   await button("Undo").click();
   await button("Inspect contract recovery").click();
-  await button("Signals").click();
+  await button("Signal files").click();
   const file=JSON.parse(await download("Export signals"));
   expect(file.origin).toBe("simulated");
   expect(file.signals).toHaveLength(3);

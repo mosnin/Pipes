@@ -57,6 +57,9 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(areaFor("compose-shared-storage")?.sample).toBe("/studio?example=grid&view=sharing");
   expect(areaFor("reconcile-a-system")?.sample).toBe("/studio?example=motors&view=balance");
   expect(areaFor("track-study-evidence")).toMatchObject({id:"study-tracking",guide:"study-tracking",tools:["get_evaluation"]});
+  expect(areaFor("check-stability")).toMatchObject({id:"stability",sample:"/studio?example=regulator&view=stability",guide:"stability"});
+  expect(areaFor("confirm-signal-round")).toMatchObject({id:"signal-rounds",sample:"/studio?example=shifting&view=signals&panel=round",guide:"signal-rounds"});
+  expect(areaFor("share-signals")).toMatchObject({id:"signal-planning",sample:"/studio?example=shifting&view=signals",guide:"signal-planning"});
   expect(areaFor("coordinate-controls")).toMatchObject({id:"joint-controls",sample:"/studio?example=regional&view=joint",guide:"joint-controls"});
   expect(areaFor("design-a-measurement-policy")).toMatchObject({id:"measurement-policies",sample:"/studio?example=adaptive&view=adaptive",guide:"measurement-policies"});
   expect(areaFor("check-operating-limits")).toMatchObject({id:"operating-limits",sample:"/studio?example=thermal&view=invariance",guide:"operating-limits"});

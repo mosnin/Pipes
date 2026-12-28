@@ -6,7 +6,7 @@ import type { Project } from "./runtime";
 // when it excludes many ready tasks. Never return this index in a work offer.
 export type Restrictions = {
   pools: string[][];
-  jobs: { role: string; toolkit?:string;after?:number;turn?:boolean; read: boolean; avoid: number[] }[];
+  jobs: { role: string; toolkit?:string;after?:number;turn?:boolean;signal?:boolean; read: boolean; avoid: number[] }[];
 };
 
 export function dutyHistory(plan: Plan, p: Project) {
@@ -35,7 +35,7 @@ export function restrictions(plan: Plan, p: Project, tasks: Task[]): Restriction
   const ids = new Map<Set<string>, number>();
   const jobs = tasks.map(t => ({
     ...(t.toolkit?{toolkit:t.toolkit,after:offerAfter(p.work[t.id].connection)}:{}),
-    ...(t.turn?{turn:true}:{}), role: t.role, read: t.kind === "agent" && t.effect === "read",
+    ...(t.turn?{turn:true}:{}), ...(t.signal?{signal:true}:{}), role: t.role, read: t.kind === "agent" && t.effect === "read",
     avoid: opposite(t).map(pool => {
       if (!ids.has(pool)) ids.set(pool, ids.size);
       return ids.get(pool)!;

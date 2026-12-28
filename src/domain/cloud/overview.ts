@@ -61,18 +61,19 @@ export async function reviews(repos: RepositorySet, ctx: AppContext) {
   return { items, more: rows.length > 100 };
 }
 
-export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false, cursor?: string, turn=false,toolkits?:string[]) {
+export async function queue(repos: RepositorySet, ctx: AppContext, now: number, role?: string, limit = 10, readOnly = false, measurement = false, cursor?: string, turn=false,toolkits?:string[],signal=false) {
   authorize(ctx, "workflows.view", "runs:read");
+  if(signal&&(measurement||turn))throw new RunError("bad_request","Select only signal work.");
   if(measurement&&turn)throw new RunError("bad_request","Choose either turn work or measurements.");
   const size = Math.max(1, Math.min(30, Math.trunc(limit)));
   const principal = ctx.actorType + ":" + ctx.actorId;
   const supported=toolkits??(ctx.actorType==="agent"?[]:undefined);
-  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ ...(supported?{toolkits:supported}:{}),workspaceId: ctx.workspaceId, now, role, readOnly, principal, ...(cursor ? { cursor } : {}), ...(measurement?{measurement}:{}), ...(turn?{turn}:{}), limit: size });
+  if (repos.documents.findWork) return repos.documents.findWork<QueueEntry>({ ...(supported?{toolkits:supported}:{}),workspaceId: ctx.workspaceId, now, role, readOnly, principal, ...(cursor ? { cursor } : {}), ...(measurement?{measurement}:{}), ...(turn?{turn}:{}), ...(signal?{signal}:{}), limit: size });
   // Local stores have no secondary tables. Filter before applying a bound, just as the production index does.
   const active = (await repos.documents.list<QueueEntry>(QUEUE_INDEX, { workspaceId: ctx.workspaceId }))
     .filter((r) => r.workspaceId === ctx.workspaceId && r.refId !== "closed");
   const ready = active.flatMap((r) => {
-    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement, principal, turn,supported,now);
+    const offer = r.refId === "ready" && eligible(r.data, role, readOnly, measurement, principal, turn,supported,now,signal);
     return offer ? [offer] : [];
   }).sort((a, b) => a.updatedAt - b.updatedAt);
   const due = active.filter((r) => r.data.nextCheck <= now).sort((a, b) => a.data.nextCheck - b.data.nextCheck).map((r) => r.id);

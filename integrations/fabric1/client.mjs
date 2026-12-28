@@ -186,7 +186,11 @@ export function client(catalog, env = process.env, send = fetch) {
       assignment.items.every(i=>Object.keys(i.source).every(k=>["report","version"].includes(k))),"check_pinned_reports");
     return assignment;
   }
-  return { tools, call, doctor, profile, study, batch, assembly };
+  async function signalJobs(request,adapter,{signal}={}){
+    const {runSignalJobs}=await import("./signals.mjs");
+    return runSignalJobs({tools,call},request,adapter,{signal});
+  }
+  return { tools, call, doctor, profile, study, batch, assembly, signalJobs };
 }
 
 export async function dispatch(frame, connection) {
