@@ -1,5 +1,20 @@
 # Fabric1 agent kit
 
+## Plan access across a fleet
+
+Inspect `plan-fleet-access` locally. Put one short ID, trust zone, explicit mode and one to eight installed skills per job. Keep independent jobs in different zones or add an `apart` pair. The public [fleet planner](https://docs.admetos.si/pipes/lab#/settings?view=fleet) exports this request. The [guide](https://docs.admetos.si/pipes/fleet-access) explains the exact limits and evidence.
+
+```sh
+umask 077
+node client.mjs fleet-plan --brief < request.json
+node client.mjs fleet-plan < request.json > plan.json
+node -e 'const read=p=>JSON.parse(require("fs").readFileSync(p)); console.log(JSON.stringify({request:read("request.json"),plan:read("plan.json")}))' | node client.mjs fleet-check
+```
+
+The commands above are offline. Keep the approved request independently. A matched plan only proves local reproducibility. Review every additional read and every tool with side effects, then extract an assignment from the verified plan with `node client.mjs fleet-role dispatch < plan.json > dispatch.json`, substituting your job ID for `dispatch`. Names identify local jobs. They carry no authority. The assignment covers the whole role. Keep the plan out of agent prompts and use separate principals, short grants, an explicit MCP allowlist and live authorization checks.
+
+A ready plan has at most 96 jobs, with at most 4,096 count combinations per connected component. Jobs with identical skills, mode, zone and forbidden neighbors count together. `blocked` includes a conflicting subset or a job that exceeds its byte limit. `bounded` means the exact search would be too large. Neither yields a deployable assignment. Never widen access automatically. `fleet-plan` and `fleet-check` exit 2 for an unsuccessful decision. Malformed command arguments and unsafe extraction exit 1.
+
 ## Plan an assignment
 
 Use the [assignment guide](https://docs.admetos.si/pipes/assignments) or run the following with Node 22 or later. Use a trusted copy of this kit. Supply the organization endpoint and access token through the approved secret store before checking the result.

@@ -924,6 +924,14 @@
         "description": "Find low-cost sensor or actuator sites in a nested model, replay a hidden state and hand off a pinned placement for independent review.",
         "proof": "35e211f14c747c2df320dc0a603a3e610671230fa51e985bd4fb5adff59c82e2"
       },
+      "plan-fleet-access": {
+        "tools": [
+          "list_skills",
+          "get_skill"
+        ],
+        "description": "Plan MCP roles for a fleet. Compare extra access and context size, check separation rules and export one assignment for review.",
+        "proof": "7175bd062a918296619483d6937447ee136ef953242a789edf53f87a34dce756"
+      },
       "plan-measurements": {
         "tools": [
           "inspect_assembly",

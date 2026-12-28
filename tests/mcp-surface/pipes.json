@@ -417,6 +417,11 @@
     },
     {
       "arguments": [],
+      "description": "Plan MCP roles for a fleet. Compare extra access and context size, check separation rules and export one assignment for review.",
+      "name": "plan-fleet-access"
+    },
+    {
+      "arguments": [],
       "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
       "name": "plan-measurements"
     },

@@ -380,6 +380,34 @@ async function output(value) {
 }
 
 async function main([command = "help", subject, ...rest]) {
+  if (command === "fleet-plan" || command === "fleet-role" || command === "fleet-check") {
+    const { planFleet, checkFleet } = await import("./fleet.mjs");
+    const { assignments: book } = localCatalog();
+    check(!rest.length, "send_arguments_as_JSON_on_stdin");
+    const input = json(process.stdin.isTTY ? "" : await bounded(process.stdin, command === "fleet-plan" ? MAX_IN : MAX_OUT));
+    if (command === "fleet-plan") {
+      check(subject === undefined || subject === "--brief", "check_fleet_options");
+      const plan = planFleet(book, input);
+      if (plan.status !== "ready") process.exitCode = 2;
+      if (!subject || plan.status === "invalid") return output(plan);
+      const { source, options, roles, ...summary } = plan;
+      return output({ ...summary, format: "fabric1.fleet-summary.v1",
+        ...(roles && { roles: roles.map(r => ({ jobs: r.jobs, tools: r.assignment.mcpTools.length })) }) });
+    }
+    if (command === "fleet-check") {
+      check(!subject && object(input) && Object.keys(input).length === 2 &&
+        Object.hasOwn(input, "request") && Object.hasOwn(input, "plan"), "supply_request_and_plan");
+      const plan = checkFleet(book, input.plan, input.request);
+      if (!plan) process.exitCode = 2;
+      return output({ status: plan ? "matched" : "different", external_action_authorized: false });
+    }
+    check(subject, "provide_job_id");
+    const plan = checkFleet(book, input);
+    check(plan, "check_fleet_plan");
+    const role = plan.roles.find(r => r.jobs.some(j => j.id === subject));
+    check(role, "unknown_job");
+    return output(role.assignment);
+  }
   if(command==="manifest"||command==="coverage"){
     check(!subject&&!rest.length,"send_arguments_as_JSON_on_stdin");
     const catalog=localCatalog();
@@ -464,7 +492,7 @@ async function main([command = "help", subject, ...rest]) {
     return output(result);
   }
   check(!rest.length, "send_arguments_as_JSON_on_stdin");
-  if (command === "help") return output({ commands: ["manifest < admetos-app.json", "coverage", "assign < skills.json", "check < assignment.json", "config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
+  if (command === "help") return output({ commands: ["fleet-plan [--brief] < jobs.json", "fleet-check < comparison.json", "fleet-role JOB < plan.json", "manifest < admetos-app.json", "coverage", "assign < skills.json", "check < assignment.json", "config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
     "call TOOL < request.json", "study-plan [draft] < study.json", "study [--capture] < study.json", "study-step [--capture] < study.json", "study-draft [--capture] < study.json", "metrics < captured.json",
     "batch-from-report < selection.json", "batch-pending < saved.json", "batch-plan [draft] < batch.json", "batch BUDGET [PARALLEL] [--brief|--capture] < batch.json", "batch-draft BUDGET [PARALLEL] [--brief|--capture] < batch.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
   if (command === "config") {

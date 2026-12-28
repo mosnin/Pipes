@@ -6,6 +6,7 @@ import { Mark } from "@/components/brand/logo";
 import { Button, SurfaceButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
+import { FleetPlanner } from "@/components/settings/fleet/FleetPlanner";
 import { SampleAccess } from "@/components/settings/AccessPlanner";
 import type { ToolAccess } from "@/lib/protocol/access";
 import { CheckRow } from "@/components/settings/check-row";
@@ -108,15 +109,24 @@ export function SampleNotifications({ space, update }: Options) {
     data={data && activityFeed(data.projects.filter((p) => !p.trial), data.runs, data.reports, data.versions, 16)} />;
 }
 
-export function SampleSettings({ directory, create, items, catalog, access, book, assignment }: { book:AssignmentBook; assignment:boolean; directory: Directory; create: () => void; items: NavItem[]; catalog:ToolAccess[]; access:boolean }) {
+export function SampleSettings({ directory, create, items, catalog, access, book, fleet, assignment }: { book:AssignmentBook; fleet:boolean; assignment:boolean; directory: Directory; create: () => void; items: NavItem[]; catalog:ToolAccess[]; access:boolean }) {
   const { space, update, reset } = directory;
   const { settings } = space;
   const { theme, setTheme } = useTheme();
   const [confirm, ask] = useState(false);
   const sounds = useSoundsEnabled();
+  if(fleet)return <>
+    <CloudTitle title="Fleet roles" subline="Group jobs by the access they need. Compare the cost of shared and separate roles.">
+      <Jump href="/settings">Settings</Jump>
+      <Jump href="/settings?view=assignment">Agent access</Jump>
+      <Jump href="/map?view=product&area=fleet-access">Product map</Jump>
+    </CloudTitle>
+    <div className="cloud-pad"><FleetPlanner book={book}/></div>
+  </>;
   if(access||assignment)return <>
     <CloudTitle title="Agent access" subline="Preview a workspace grant. No token is created.">
       <Jump href="/settings">Settings</Jump>
+      <Jump href="/settings?view=fleet">Fleet roles</Jump>
       <Jump href={assignment?"/map?view=product&area=assignments":"/map?view=product&area=grants"}>Product map</Jump>
     </CloudTitle>
     <Section title="Tool permissions"><SampleAccess key={String(assignment)} book={book} catalog={catalog} expanded={assignment}/></Section>
@@ -124,6 +134,7 @@ export function SampleSettings({ directory, create, items, catalog, access, book
   return <>
     <CloudTitle title="Settings" subline={space.name + " / Sample workspace"}>
       <Jump href="/settings?view=access">Agent access</Jump>
+      <Jump href="/settings?view=fleet">Fleet roles</Jump>
       <Jump href="/map?view=product&area=workspace">Product map</Jump>
       {directory.spaces.length < maxWorkspaces && <Action primary onClick={create}>New workspace</Action>}
     </CloudTitle>

@@ -1,0 +1,82 @@
+{
+  "format": "fabric1.fleet.v1",
+  "jobs": [
+    {
+      "id": "timing",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "check-timing"
+      ]
+    },
+    {
+      "id": "sensors",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "choose-readings"
+      ]
+    },
+    {
+      "id": "safety",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "simulate-events"
+      ]
+    },
+    {
+      "id": "dispatch",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "test-schedules"
+      ]
+    },
+    {
+      "id": "calibration",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "plan-measurements"
+      ]
+    },
+    {
+      "id": "capacity",
+      "mode": "read",
+      "zone": "plant",
+      "skills": [
+        "size-a-system"
+      ]
+    },
+    {
+      "id": "plant",
+      "mode": "task",
+      "zone": "plant",
+      "skills": [
+        "check-stability"
+      ]
+    },
+    {
+      "id": "handoffs",
+      "mode": "task",
+      "zone": "plant",
+      "skills": [
+        "verify-handoffs"
+      ]
+    }
+  ],
+  "apart": [
+    [
+      "plant",
+      "handoffs"
+    ]
+  ],
+  "limits": {
+    "roles": 6,
+    "reads": 1,
+    "bytes": 12000,
+    "perRole": 3
+  },
+  "priority": "access"
+}

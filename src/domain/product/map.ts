@@ -598,11 +598,19 @@ export const platform: Capability[] = [
     sample: "/agents?tab=skills", next: ["assignments", "grants", "fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
   },
   {
+    group: "Administration", id: "fleet-access", title: "Fleet roles", guide: "fleet-access",
+    description: "Group skill requests into independent roles. Compare extra reads and descriptor bytes or isolate a smallest group that cannot fit.",
+    boundary: "Local planning only. A role needs separate approval, identity and runtime checks. Up to 96 jobs and 4,096 count combinations per connected group.",
+    routes: [["Plan roles", "/settings/tokens?view=fleet"], ["Check a grant", "/settings/tokens"]],
+    sample: "/settings?view=fleet", next: ["assignments", "grants", "fleet", "governance"],
+    tools: ["list_skills", "get_skill"], skills: ["plan-fleet-access"]
+  },
+  {
     group: "Administration", id: "assignments", title: "Agent assignments", guide: "assignments",
     description: "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
     boundary: "The kit checks direct discovery or requested Admetos definitions. Reports are unsigned. Approvals, membership, quotas and runtime checks still apply.",
     routes: [["Plan a grant", "/settings/tokens"], ["Skills", "/agents?tab=skills"]],
-    sample: "/settings?view=assignment", next: ["grants", "protocol", "fleet", "governance"],
+    sample: "/settings?view=assignment", next: ["fleet-access", "grants", "protocol", "fleet", "governance"],
     tools: ["list_skills", "get_skill"], skills: ["check-an-assignment"]
   },
   {

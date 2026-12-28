@@ -224,7 +224,7 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
               {page === "/agents" && <Agents skills={skills} />}
               {page === "/evaluations" && <EvaluationsView />}
               {page === "/monitor" && <Monitor />}
-              {page === "/settings" && <SampleSettings book={book} assignment={transport.params.get("view")==="assignment"} catalog={catalog} access={transport.params.get("view")==="access"} directory={directory} create={create} items={pages} />}
+              {page === "/settings" && <SampleSettings book={book} fleet={transport.params.get("view")==="fleet"} assignment={transport.params.get("view")==="assignment"} catalog={catalog} access={transport.params.get("view")==="access"} directory={directory} create={create} items={pages} />}
             </div>}
         </main>
       </div>

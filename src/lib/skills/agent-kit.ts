@@ -19,6 +19,7 @@ export function agentKit(skills: Record<string, Uint8Array>): Record<string, Uin
     "fabric1/.claude-plugin/plugin.json": json(claude),
     "fabric1/.mcp.json": json(connection),
     "fabric1/assignment.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/assignment.mjs")),
+    "fabric1/fleet.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/fleet.mjs")),
     "fabric1/watch.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/watch.mjs")),
     "fabric1/signals.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/signals.mjs")),
     "fabric1/metrics.mjs": readFileSync(path.join(process.cwd(), "integrations/fabric1/metrics.mjs")),

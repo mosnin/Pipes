@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [40 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Fleet roles](fleet-access.md) compares role plans, keeps reviewers separate and checks assignments against an approved request. [Plan a team](https://docs.admetos.si/pipes/lab#/settings?view=fleet).
+
 [Sensor policy](sensor-policy.md) compares the cost of visibility, checks a controller against all possible reports and replays a numbered log offline. [Choose readings](https://docs.admetos.si/pipes/lab#/studio?example=sorter&view=watch).
 
 [Compare interfaces](interfaces.md) tests whether a replacement preserves callers’ and peers’ event choices through nested systems. [Inspect a hidden refusal](https://docs.admetos.si/pipes/lab#/studio?example=desks&view=interfaces).
@@ -234,6 +236,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Operations | [Telemetry and traces](https://docs.admetos.si/pipes/traces) | `/monitor` | Recorded work is visible locally. Cross-product telemetry requires an installed app, a linked organization and event credentials. |
 | Operations | [Schedules and webhooks](https://docs.admetos.si/pipes/triggers) | `/systems/{workflow}/triggers` | The editor who authorizes the trigger must keep access. Deployment needs a scheduler and signing material. |
 | Operations | [Admetos MCP and skills](https://docs.admetos.si/pipes/mcp) | `/settings/agents` | The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions. |
+| Administration | [Fleet roles](https://docs.admetos.si/pipes/fleet-access) | `/settings/tokens?view=fleet` | Offline plans never issue a credential. Enforce the split with separate principals and grants. |
 | Administration | [Agent permissions](https://docs.admetos.si/pipes/agent-permissions) | `/settings/tokens` | The preview issues no token. Restricted grants use direct MCP only. Current membership and workspace rules still apply. Admetos mandates are managed separately. |
 | Administration | [Organization and identity](https://docs.admetos.si/pipes/access) | `/settings/account` | The signed organization and current membership determine access. Account migration requires proof of both identities. |
 | Administration | [Policies and audit](https://docs.admetos.si/pipes/audit) | `/settings/trust` | Permission and policy checks apply at the service boundary. Certification requires independent assessment and operational evidence. |

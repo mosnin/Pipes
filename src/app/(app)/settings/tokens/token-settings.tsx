@@ -10,6 +10,7 @@ import { Field, Input } from "@/components/ui/input";
 import { RelativeTime } from "@/components/ledger/relative-time";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
 import type { AssignmentBook } from "../../../../../integrations/fabric1/assignment.mjs";
+import { FleetPlanner } from "@/components/settings/fleet/FleetPlanner";
 import { AccessPlanner } from "@/components/settings/AccessPlanner";
 import { validDesignGrant, type ToolAccess } from "@/lib/protocol/access";
 import { apiErrorMessage } from "@/components/shell/api-error";
@@ -60,7 +61,8 @@ function useTokenList() {
   return { tokens, selected, setSelected, inspect, now, load, loadError, loaded };
 }
 
-export default function TokensSettingsPage({catalog,book}:{catalog:ToolAccess[];book:AssignmentBook}) {
+export default function TokensSettingsPage({catalog,book,initialFleet=false}:{catalog:ToolAccess[];book:AssignmentBook;initialFleet?:boolean}) {
+  const [fleet,setFleet] = useState<boolean | undefined>(initialFleet || undefined);
   const fieldId = useId();
   const { tokens, selected, setSelected, inspect, now, load, loadError, loaded } = useTokenList();
   const [query, setQuery] = useState("");
@@ -106,9 +108,12 @@ export default function TokensSettingsPage({catalog,book}:{catalog:ToolAccess[];
     <SettingsShell
       title="API tokens"
       description="Review local REST and MCP clients. Manage organization agents in Admetos Govern."
-      actions={loaded && !loadError && tokens.length > 0 ? <Button variant={show ? "ghost" : "primary"} onClick={() => { setShowForm(!show); setSecret(null); setAuthHeader(null); }}>
+      actions={<>
+        <Button variant="secondary" aria-pressed={!!fleet} onClick={() => setFleet(!fleet)}>Fleet roles</Button>
+        {!fleet && loaded && !loadError && tokens.length > 0 ? <Button variant={show ? "ghost" : "primary"} onClick={() => { setShowForm(!show); setSecret(null); setAuthHeader(null); }}>
         {show ? "Cancel" : "New token"}
       </Button> : undefined}
+      </>}
     >
       {loadError && <Banner role="critical" title={loadError}><Button onClick={() => void load()}>Retry</Button></Banner>}
       {secret ? (
@@ -125,7 +130,17 @@ export default function TokensSettingsPage({catalog,book}:{catalog:ToolAccess[];
         </Banner>
       ) : null}
 
-      {show && <SettingsSection title="New token">
+      {fleet !== undefined && <div hidden={!fleet} className="min-w-0">
+        <FleetPlanner book={book} apply={canCreate && loaded && !busy && !loadError && !secret ? (plan,roleName) => {
+          setCapabilities(plan.capabilities);
+          setTools(plan.mcpTools);
+          setName(roleName);
+          setShowForm(true);
+          setError(null);
+          setFleet(false);
+        } : undefined} />
+      </div>}
+      {!fleet && show && <SettingsSection title="New token">
         {!canCreate ? (
           <PlanNote title="API tokens are on the Pro plan" className="mb-3">
             {billing ? `This workspace is on the ${billing.plan} plan. REST and MCP access start on Pro.` : null}
