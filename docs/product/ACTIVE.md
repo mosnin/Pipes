@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 28 journeys](journeys.md) · [Read the decision record](review/2026-12-27/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 34 journeys](journeys.md) · [Read the decision record](review/2026-12-28/decisions.md)
 
-**27 December 2026 · Revision 10.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/b1490fef98a33e9a370f1d6e48acb2c6a06af916), a released [sample build](https://github.com/mosnin/Pipes/tree/16998334300af630412a8ca6153b434cad355ced) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/a47ec21609f72885186fb103e1416936ae6f9e16). Organization rollout remains on hold.
+**28 December 2026 · Revision 12.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/719e241a35f63f5de08db504258879f45419f6ed), a released [sample build](https://github.com/mosnin/Pipes/tree/1afe53d28a2a258d154b1e6b6840d27b47b70951) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/1bffeeb28698b2bd862a5abca73565d5cad22fb0). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -45,6 +45,26 @@ flowchart TB
 
 The same component can appear at multiple levels. Definitions supply common behavior. Instance paths separate local state and settings. A feedback edge can connect components without creating an infinite containment chain. A running project keeps its original definitions even if an author revises the library.
 
+## Follow a design through several levels
+
+1. In [Regional service](https://docs.admetos.si/pipes/lab#/studio?example=regions&view=sizing), expand the service, East and one processor. There are four choices at each of 32 labelled positions. Each region sums its local processors and returns the surplus above its own minimum. The network takes the smallest surplus and checks the shared supply.
+2. Compare the [sampled proposal](distributed-search.md) with the [exact allocation](system-sizing.md). The earlier choice used 42,350 W and satisfied the shared ceiling but missed the new rate requirements at three sites. The cheapest feasible allocation costs 52 and uses 41,900 W. At 41,000 W the exact count is zero. Moving the supply above 41,900 W does not by itself increase the minimum local reserve.
+3. Pin the release, policy and selected rank. Reconstruct each installed unit and compare the baseline and candidate on four design loads and two separate reserved loads. The candidate passed its twelve runs. A different queue discipline, demand model or deadline requires a new check.
+4. For coupled behavior, [replace crane parts and tune the controller together](joint-design.md). Revert changes one by one and jointly. For larger studies, [split the search](distributed-search.md) across scoped workers. Check the committed group receipts, freeze the decision and recheck the selected cases before using a result.
+
+## Trace physical quantities
+
+- [Shared storage](shared-stocks.md) determines whether two instances draw on one quantity. Keep the actual grouping and initial inventory with the model.
+- [Material balance](material-balance.md) accounts for opening and closing levels, ingress, egress and transit contents. Check the enclosing ledger and the installed component before explaining a deficit.
+- [Material origins](material-origins.md) compares two complete histories consistent with the same measurements. A range is often the strongest justified statement. A flow ledger cannot by itself establish perfect mixing or uniquely identify a source.
+
+## Run studies with agents
+
+- Plan a [minimal grant](agent-permissions.md) for each role. Use the guide profile to find the relevant skill. Read the effective permissions before assigning work. A worker can be limited to one server-calculated screening group.
+- Inspect the [operating range](operating-range.md) and decide which measurements could change the recommendation. Start one [agent study](studies/README.md) or [compare a parent and its pinned components](studies/batches.md) with shared call, concurrency and error limits.
+- Preserve the scope of unstarted and failed work. After an interruption check the receipt or checkpoint, reconcile uncertain effects and only then issue the next call. [Study tracking](studies/tracking.md) separates call time, simulated behavior and import time. The operator chooses whether to send numeric evidence to MLflow.
+- For work that competes for a machine, compare [reservation windows](shared-pools.md) with [decisions that depend on observed requests](coordination.md). Keep outside requests in every comparison. Look for two equal histories requiring different actions before approving a plan.
+
 ## Trace the same decision through two plants
 
 1. In [Four production turns](https://docs.admetos.si/pipes/lab#/studio?example=shifts&view=schedules), compare 16 possible orders. Select **Dispatch policy**. Of the eight passing orders, six can be guaranteed when intake chooses turns 1 and 4 and the dispatcher answers on 2 and 3. An earlier decision cannot depend on the last request.
@@ -78,12 +98,12 @@ The same component can appear at multiple levels. Definitions supply common beha
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 56 areas, 68 tool names, 47 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 80 components along 28 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 123 facts and 41 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 923 paths from revision 3, including 115 with direct citations. The other 808 have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,278 checks across 179 files with a disposable local provider. 127 browser cases each on the staged and public sample. Product Pro detected 213 deliberate map defects. Shared suites count once in the total. |
-| Is the organization ready? | [Release manifest](review/2026-12-27/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 69 areas, 70 tool names, 60 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 95 components along 34 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 149 facts and 54 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 1,181 paths from revision 3, including 153 with direct citations. The other 1,028 have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,394 checks across 195 files with a disposable local provider. 180 browser cases each on the staged and public sample. Product Pro detected 260 deliberate map defects. Shared suites count once in the total. |
+| Is the organization ready? | [Release manifest](review/2026-12-28/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic
 
@@ -101,4 +121,4 @@ PRODUCT_PRO=/path/to/product-pro python3 -B scripts/record-product.py
 FABRIC1_RELEASE_CANDIDATE=1 npx vitest run tests/unit/product-map.test.ts tests/unit/release-map.test.ts
 ```
 
-The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2026-12-27/decisions.md) explains how to capture a new review.
+The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2026-12-28/decisions.md) explains how to capture a new review.

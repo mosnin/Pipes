@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 10
+# Fabric1 · blueprint 12
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -505,7 +505,7 @@ flowchart TD
 ~~~mermaid
 flowchart TD
   n0["Fabric1 · Projects and tasks"]
-  n1["Fabric1 · Admetos work sharing"]
+  n1["Fabric1 · Shared stocks"]
   n0 --> n1
   n2["Fabric1 · Graph of work"]
   n1 --> n2
@@ -868,6 +868,182 @@ flowchart TD
 
 **No** · A receipt is missing, a choice does not replay or a reviewer declines. → Hold that output and show the exact stopping point.
 
+## Authorize only a plan the cells can follow as requests arrive. · Plant scheduler
+
+**share_machine** · Several cells need the same limited equipment.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Reusable dispatch machine"]
+  n1["Fabric1 · Shared capacity"]
+  n0 --> n1
+  n2["Fabric1 · Coordinated dispatch"]
+  n1 --> n2
+  n3["Fabric1 · Turn projects"]
+  n2 --> n3
+  n4["Fabric1 · Order reconstruction"]
+  n3 --> n4
+  n5["Fabric1 · Approvals and recovery"]
+  n4 --> n5
+  n5 --> q{"Can the cells share equipment under every declared request?"}
+  q -->|"Yes"| b0["Return the approved local result."]
+  q -->|"No"| b1["Keep that request and redesign the commitment."]
+~~~
+
+**Interruption** · The peak is excessive or an outside request makes the plan impossible. Pause at the first conflict. Reopen the affected prefix with the same observed requests and limits.
+
+**Proof** · Proposed offsets, peak, observable history, winning responses and each accepted report.
+
+**Yes** · Each branch meets its target and the review accepts the reported order. → Return the approved local result.
+
+**No** · The peak is excessive or an outside request makes the plan impossible. → Keep that request and redesign the commitment.
+
+## Locate the limiting component without exceeding the agreed allowance. · Study coordinator
+
+**test_fleet** · A proposed policy has to serve a parent and several pinned components.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Agent permissions"]
+  n1["Fabric1 · Operating range"]
+  n0 --> n1
+  n2["Fabric1 · Agent studies"]
+  n1 --> n2
+  n3["Fabric1 · Study batches"]
+  n2 --> n3
+  n4["Fabric1 · Study evidence"]
+  n3 --> n4
+  n4 --> q{"Does every required component meet the service target under the agreed assumptions?"}
+  q -->|"Yes"| b0["Submit the bounded comparison for review."]
+  q -->|"No"| b1["Return the failed path or the missing comparison."]
+~~~
+
+**Interruption** · A target failed or the allowance expired. Record a checkpoint and pending scope. Recheck versions and remaining calls before resuming outstanding studies.
+
+**Proof** · Identity, permitted operations, pinned versions, call receipts, case counts and first shortfall.
+
+**Yes** · Every assessment is complete and its margin meets the target. → Submit the bounded comparison for review.
+
+**No** · A target failed or the allowance expired. → Return the failed path or the missing comparison.
+
+## Find the original and repeated measurement without exporting workspace text. · Evidence reviewer
+
+**repeat_study** · Another team wants to reproduce a scheduling result.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Study batches"]
+  n1["Fabric1 · Study evidence"]
+  n0 --> n1
+  n2["MLflow operator · MLflow study history"]
+  n1 --> n2
+  n3["Fabric1 · Telemetry and traces"]
+  n2 --> n3
+  n3 --> q{"Do the measures refer to the same cases?"}
+  q -->|"Yes"| b0["Retain the tracking reference."]
+  q -->|"No"| b1["Keep the original evidence and investigate."]
+~~~
+
+**Interruption** · A case is absent, a timing basis differs or the store is unavailable. Keep the local record. Compare the received metrics to the record and retry the same import only after review.
+
+**Proof** · Numeric record, recomputed totals, selected experiment, run identity and repeat import counts.
+
+**Yes** · All case totals match and each acknowledged record appears once. → Retain the tracking reference.
+
+**No** · A case is absent, a timing basis differs or the store is unavailable. → Keep the original evidence and investigate.
+
+**MLflow operator** · Approved numerical evidence and the target experiment. → study_tracking. Review the verified local file while the external store is unavailable.
+
+## Track a quantity across nested storage and bound what could have reached a selected exit. · Process engineer
+
+**account_material** · Two subsystems claim the same inventory.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shared stocks"]
+  n0 --> n1
+  n2["Fabric1 · Material balance"]
+  n1 --> n2
+  n3["Fabric1 · Material origins"]
+  n2 --> n3
+  n4["Fabric1 · Independent experiment reviews"]
+  n3 --> n4
+  n4 --> q{"Is the claimed origin supported by all feasible histories?"}
+  q -->|"Yes"| b0["Retain the bounded statement."]
+  q -->|"No"| b1["Retain both extremes or correct the missing flow."]
+~~~
+
+**Interruption** · A feasible history violates the claim or the ledger fails to reconcile. Hold an incomplete claim. Return to the first unreconciled interval and inspect each physical store.
+
+**Proof** · Storage groups, opening and closing inventories, transfer intervals, feasible allocations and limiting cuts.
+
+**Yes** · The lower bound covers the claim and the two witnesses replay. → Retain the bounded statement.
+
+**No** · A feasible history violates the claim or the ledger fails to reconcile. → Retain both extremes or correct the missing flow.
+
+## Spread a fixed search across workers while preserving an independent test. · Design lead
+
+**search_designs** · The team needs to compare coupled equipment and settings.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Architecture search"]
+  n1["Fabric1 · Joint design"]
+  n0 --> n1
+  n2["Fabric1 · Agent permissions"]
+  n1 --> n2
+  n3["Fabric1 · Distributed design search"]
+  n2 --> n3
+  n4["Fabric1 · Search group receipt"]
+  n3 --> n4
+  n5["Fabric1 · Simulation studies"]
+  n4 --> n5
+  n6["Fabric1 · Independent experiment reviews"]
+  n5 --> n6
+  n6 --> q{"Did the frozen choice reproduce on the agreed cases?"}
+  q -->|"Yes"| b0["Prepare a separate draft and its assumptions."]
+  q -->|"No"| b1["Keep the failed case and do not promote the result."]
+~~~
+
+**Interruption** · Coverage is incomplete or a replay or reserved case fails. Pause claims and preserve outstanding groups. Recover receipts, reassign expired claims and replay the named rank.
+
+**Proof** · Pinned design and case order, ranks, committed groups, frozen decision, paired results and held cases.
+
+**Yes** · Every group is complete and the retained comparison passes independent review. → Prepare a separate draft and its assumptions.
+
+**No** · Coverage is incomplete or a replay or reserved case fails. → Keep the failed case and do not promote the result.
+
+## Price a feasible installation and test the weakest subsystem against fresh demand. · Capacity planner
+
+**size_network** · A regional design failed even though its total power was below the ceiling.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Architecture search"]
+  n1["Fabric1 · System sizing"]
+  n0 --> n1
+  n2["Fabric1 · Ranked installation"]
+  n1 --> n2
+  n3["Fabric1 · Simulation studies"]
+  n2 --> n3
+  n4["Fabric1 · Experiment history"]
+  n3 --> n4
+  n5["Fabric1 · Independent experiment reviews"]
+  n4 --> n5
+  n5 --> q{"Does the selected installation satisfy every constraint and the independent cases?"}
+  q -->|"Yes"| b0["Record the evidence for a separate engineering decision."]
+  q -->|"No"| b1["Keep the negative result and review the assumptions."]
+~~~
+
+**Interruption** · No design satisfies all rules, work is incomplete or the simulation fails. Record the first blocking boundary or computational limit. Reopen the same release and compare an explicit change of one bound.
+
+**Proof** · Integer field definitions, counts, limits, price and reserve, exact rank, recompiled assignment and test outcomes.
+
+**Yes** · The rank is reproducible and confirmed by the paired study. → Record the evidence for a separate engineering decision.
+
+**No** · No design satisfies all rules, work is incomplete or the simulation fails. → Keep the negative result and review the assumptions.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -1030,5 +1206,35 @@ flowchart TD
   b -->|"Confirmed"| c["A reviewer can trace a proposed result back to the tested orders and each authorized choice."]
   b -->|"Interrupted"| d["A change of actor, order or source invalidates the reconstruction."]
   d --> e["Recover the original study, inspect the affected prefix and resume under the recorded owner."]
+  e --> b
+~~~
+
+## A scheduling proposal covers multiple services. · Reviewer
+
+**fleet_studies** · share_machine, test_fleet, repeat_study · 6 entries
+
+Fleet completion requires both operational coverage and attributable observations.
+
+~~~mermaid
+flowchart TD
+  a["A scheduling proposal covers multiple services."] --> b{"Workspace owner"}
+  b -->|"Confirmed"| c["Each scoped component has a result or an explicit outstanding decision."]
+  b -->|"Interrupted"| d["A worker loses its grant, its receipt, its budget or the observed request."]
+  d --> e["Use the last verified study record and reconcile remaining scope before making more calls."]
+  e --> b
+~~~
+
+## A proposal changes a nested physical system. · Verification lead
+
+**engineering_review** · account_material, search_designs, size_network · 7 entries
+
+A feasible allocation can still fail after installation.
+
+~~~mermaid
+flowchart TD
+  a["A proposal changes a nested physical system."] --> b{"Model owner"}
+  b -->|"Confirmed"| c["A reviewer can reproduce the claim, its scope and a condition that would invalidate it."]
+  b -->|"Interrupted"| d["The grouping, bound, counterfactual, receipt or pinned source is missing."]
+  d --> e["Recover the original release and the last complete record. Recheck affected parent and child results."]
   e --> b
 ~~~

@@ -15,8 +15,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
 BASE = "88f079db8059844064a5842f092f9744f1389d0e"
-REV = "b1490fef98a33e9a370f1d6e48acb2c6a06af916"
-DATE = "2026-12-27"
+REV = "719e241a35f63f5de08db504258879f45419f6ed"
+DATE = "2026-12-28"
 OWNER = "mosnin/Pipes"
 
 
@@ -689,6 +689,205 @@ def round_trips():
              ("cell_review", "Project", "tests/unit/turn-projects.test.ts", "Replay a local order", "one transcript")])
 
 
+def distributed_work():
+    revise("A reusable controller can still overload a shared machine, lose an observation or run outside the agent's grant.",
+           "Shared turn studies, grant restrictions and the bounded study client at " + REV,
+           "Carry operating assumptions, permission scope, remaining calls and retained evidence across each boundary.",
+           "Replay a joint commitment, change one observed request, exhaust a batch budget and repeat the import.")
+    area("shared-pools", "src/domain/cloud/reservations/solve.ts", "turn_projects policy_component",
+         "Align each installation to a common clock and recover its allowed orders and shared peak.",
+         "An unmeasured load, undeclared overlap or incompatible order needs a new review.")
+    area("coordination", "src/domain/cloud/coordinated/game.ts", "shared_pools",
+         "Replay the same decision for equal histories and preserve every allowed future request.",
+         "Keep a counterexample if a planner needs a request that the workers cannot yet observe.")
+    area("operating-range", "src/domain/cloud/stress/assess.ts", "priorities evals",
+         "Find the first missed path under a stated change of demand and compare both policies under that mix.",
+         "Report a path without adequate evidence as unresolved. Keep the original limits for a retest.")
+    area("grants", "src/domain/permissions/grants.ts", "account skills governance",
+         "Compare the proposed tool list with effective permissions, then verify the issued identity.",
+         "A smaller discovery response cannot authorize an action. Reject a revoked or unrelated grant.")
+    area("agent-studies", "integrations/fabric1/study.mjs", "grants operating_range plan",
+         "Retain the plan, completed calls, first shortfall and the remaining budget across a restart.",
+         "Stop before unsupported writes or an unaffordable comparison. Resolve uncertain effects before retry.")
+    area("study-batches", "integrations/fabric1/batch.mjs", "agent_studies composition",
+         "Keep each study on its pinned target and honor the shared call, concurrency and error budgets.",
+         "Show unstarted work separately. A passing parent cannot clear a failed child.")
+    area("study-tracking", "integrations/fabric1/metrics.mjs", "study_batches telemetry",
+         "Recompute the numeric record and distinguish measured client time from simulated performance.",
+         "Quarantine mismatched totals and keep recording time separate from execution time.")
+    part("study_import", "MLflow study history", "Evidence", "elsewhere",
+         "Send validated numeric studies to a selected MLflow experiment with explicit operator action.",
+         "Load the resulting measurements, phases and cases twice and compare counts.",
+         "Block the import on invalid input and reopen the local evidence.",
+         "connectors/mlflow/import_studies.py", "study_tracking", "MLflow operator")
+    for key, node, path, finding, test, consequence in [
+        ("equal_histories", "coordination", "scripts/verify-coordination.mjs",
+         "A schedule picked after all requests are known can exaggerate the available choices.",
+         "Vary the hidden suffix and compare the action available at each common prefix.",
+         "Keep only decisions available from observed requests."),
+        ("design_grant", "grants", "tests/unit/access-plan.test.ts",
+         "A design assignment needs a different scope from a project worker.",
+         "Invoke a tool omitted from the named grant even when its capability is present.",
+         "Fail closed at discovery, invocation and persistence."),
+        ("incomplete_batch", "study_batches", "tests/unit/study-batch.test.ts",
+         "A fleet can spend its budget before starting the final installation.",
+         "Interrupt a batch, inspect the checkpoint and resume from the remaining calls.",
+         "Keep the untested installation outside the conclusion."),
+        ("time_axes", "study_tracking", "connectors/mlflow/test_studies.py",
+         "Concurrent tool calls and model time cannot be added to estimate user latency.",
+         "Reconstruct the numeric evidence and import it twice into an isolated tracking store.",
+         "Keep measured tool durations and modeled service durations in separate series.")
+    ]:
+        fact(key, path, finding, challenged="impl_" + node, test=test, consequence=consequence)
+        board["nodes"][node]["facts"].append(key)
+
+    journey("share_machine", "Plant scheduler", "Several cells need the same limited equipment.",
+            "Authorize only a plan the cells can follow as requests arrive.",
+            "policy_component shared_pools coordination turn_projects turn_transcript approval",
+            "Proposed offsets, peak, observable history, winning responses and each accepted report.",
+            "Pause at the first conflict.", "Reopen the affected prefix with the same observed requests and limits.",
+            "Can the cells share equipment under every declared request?",
+            "Each branch meets its target and the review accepts the reported order.", "Return the approved local result.",
+            "The peak is excessive or an outside request makes the plan impossible.", "Keep that request and redesign the commitment.")
+    journey("test_fleet", "Study coordinator", "A proposed policy has to serve a parent and several pinned components.",
+            "Locate the limiting component without exceeding the agreed allowance.",
+            "grants operating_range agent_studies study_batches study_tracking",
+            "Identity, permitted operations, pinned versions, call receipts, case counts and first shortfall.",
+            "Record a checkpoint and pending scope.", "Recheck versions and remaining calls before resuming outstanding studies.",
+            "Does every required component meet the service target under the agreed assumptions?",
+            "Every assessment is complete and its margin meets the target.", "Submit the bounded comparison for review.",
+            "A target failed or the allowance expired.", "Return the failed path or the missing comparison.")
+    journey("repeat_study", "Evidence reviewer", "Another team wants to reproduce a scheduling result.",
+            "Find the original and repeated measurement without exporting workspace text.",
+            "study_batches study_tracking study_import telemetry",
+            "Numeric record, recomputed totals, selected experiment, run identity and repeat import counts.",
+            "Keep the local record.", "Compare the received metrics to the record and retry the same import only after review.",
+            "Do the measures refer to the same cases?",
+            "All case totals match and each acknowledged record appears once.", "Retain the tracking reference.",
+            "A case is absent, a timing basis differs or the store is unavailable.", "Keep the original evidence and investigate.",
+            [("study_import", "Approved numerical evidence and the target experiment.", "study_tracking",
+              "Review the verified local file while the external store is unavailable.")])
+    support("fleet_studies", "Reviewer", "Workspace owner", "A scheduling proposal covers multiple services.",
+            "Each scoped component has a result or an explicit outstanding decision.",
+            "A worker loses its grant, its receipt, its budget or the observed request.",
+            "Use the last verified study record and reconcile remaining scope before making more calls.",
+            "Fleet completion requires both operational coverage and attributable observations.",
+            "share_machine test_fleet repeat_study",
+            "shared_pools coordination operating_range grants agent_studies study_batches study_tracking study_import",
+            [("align_pool", "Project", "scripts/verify-pools.mjs", "Recheck a pooled commitment", "one installation group"),
+             ("coordinated_play", "Project", "src/domain/cloud/coordinated/play.ts", "Replay observed actions", "one request history"),
+             ("stress_path", "Study", "src/domain/cloud/stress/retest.ts", "Repeat a stress test", "one demand envelope"),
+             ("restricted_run", "Agent", "tests/unit/cloud-mcp.test.ts", "Recheck permitted operations", "one identity"),
+             ("continue_studies", "Agent", "scripts/verify-study-batches.mjs", "Resume unstarted work", "one batch"),
+             ("check_import", "Evidence", "connectors/mlflow/test_studies.py", "Check received measurements", "one import")])
+
+
+def engineered_systems():
+    revise("A parent can accept a cheaper part and still miss a local limit or double count a shared store.",
+           "Conservation checks, attribution bounds, joint design and rank reconstruction at " + REV,
+           "Trace each physical quantity and compare the whole assembly before carrying a result across a boundary.",
+           "Unshare a stock, replay both source extremes, undo a joint change and retest a rejected design under fresh loads.")
+    area("sharing", "src/domain/studio/sharing/partition.ts", "studio architecture",
+         "Count each physical store once and preserve the selected grouping through materialization.",
+         "Reject incompatible units or initial values. Ask the owner which stores really are the same.")
+    area("balance", "src/domain/studio/boundary/audit.ts", "studio sharing",
+         "Explain the change in each inventory using external transfers, delay contents and changes of state.",
+         "Keep a discrepancy visible. Missing observations or an untracked transfer block the claim.")
+    area("origins", "src/domain/studio/origins/solve.ts", "balance",
+         "Realize both bounds with consistent allocations and verify the cut at each extreme.",
+         "Keep a range when the ledger cannot identify a unique source. Do not substitute an assumed mixing law.")
+    area("codesign", "src/domain/studio/architecture/joint.ts", "architecture experiments",
+         "Test equipment and control settings together and reconstruct each reversal on the same cases.",
+         "Treat an incomplete reversal as unresolved. Interaction effects depend on the model and the specified comparison.")
+    area("sweep", "src/domain/studio/sweep/service.ts", "codesign grants",
+         "Reassemble ranked groups without duplicates, freeze the shortlist and reproduce the chosen cases on the pinned source.",
+         "Pause on a lost lease or changed release. A failed replay or missing group keeps confirmation unavailable.")
+    area("sizing", "src/domain/studio/sizing/solve.ts", "architecture experiments",
+         "Count labelled assignments under local and shared limits, materialize a witness and retest it on independent cases.",
+         "Reject unbounded work. A static count cannot establish behavior or safety.")
+    part("search_lease", "Search group receipt", "Execution", "context",
+         "Let a restricted identity claim one group and commit its server-calculated result once.",
+         "Repeat after a lost reply and verify the stored receipt and aggregate counts.",
+         "A stale worker may still have a result. Reject its commit after a pause, expiry or replacement.",
+         "src/domain/studio/sweep/reduce.ts", "sweep")
+    part("sizing_witness", "Ranked installation", "Evidence", "context",
+         "Recover each installed definition, contribution and exported value for a chosen decimal rank.",
+         "Rebuild the pinned assembly, compute its demand and inspect every local rule.",
+         "An ancestor setting can change the value of a reused component. Require the original release and policy.",
+         "src/domain/studio/sizing/inspect.ts", "sizing")
+    for key, node, path, finding, test, consequence in [
+        ("stock_partition", "sharing", "scripts/verify-storage.mjs",
+         "Sharing a store changes the model, even when its total capacity is unchanged.",
+         "Enumerate small partitions and compare their independent and combined behavior.",
+         "Retain the physical grouping and the initial amounts with the result."),
+        ("delay_inventory", "balance", "scripts/verify-balances.mjs",
+         "Material in transit can explain an apparent deficit at a component boundary.",
+         "Reconcile the same interval including and excluding the transport stages.",
+         "Preserve delay contents when comparing parent and child ledgers."),
+        ("source_bounds", "origins", "scripts/verify-origins.mjs",
+         "The same transfers can support more than one origin history.",
+         "Check the two feasible allocations independently against the limiting cuts.",
+         "Report a range unless both extremes coincide."),
+        ("coupled_gain", "codesign", "scripts/verify-crane.py",
+         "Equipment, feedback and gain can change one another's effects.",
+         "Replay the overhead crane with each subset of changes reversed on the design loads.",
+         "Report the joint result and its single-change counterfactuals together."),
+        ("expired_work", "search_lease", "tests/unit/studio-sweep-service.test.ts",
+         "A worker can finish after its group has been reassigned.",
+         "Expire or pause a claim and attempt to complete the old and replacement work.",
+         "Use the committed receipt and guard the final comparison against duplicate submission."),
+        ("nested_spare", "sizing", "scripts/verify-sizing.py",
+         "A design inside the global power budget can fail several regional rate requirements.",
+         "Enumerate all four local libraries and convolve their counts under the common ceiling.",
+         "Check each regional rate as well as the total power before running the selected comparison."),
+        ("mounted_setting", "sizing_witness", "tests/unit/studio-sizing.test.ts",
+         "The same definition can inherit different values through several installed ancestors.",
+         "Change a top-level setting in a seven-level system and recover the lowest component value.",
+         "Read the mounted release before classifying a replacement.")
+    ]:
+        fact(key, path, finding, challenged="impl_" + node, test=test, consequence=consequence)
+        board["nodes"][node]["facts"].append(key)
+
+    journey("account_material", "Process engineer", "Two subsystems claim the same inventory.",
+            "Track a quantity across nested storage and bound what could have reached a selected exit.",
+            "studio sharing balance origins study_review",
+            "Storage groups, opening and closing inventories, transfer intervals, feasible allocations and limiting cuts.",
+            "Hold an incomplete claim.", "Return to the first unreconciled interval and inspect each physical store.",
+            "Is the claimed origin supported by all feasible histories?",
+            "The lower bound covers the claim and the two witnesses replay.", "Retain the bounded statement.",
+            "A feasible history violates the claim or the ledger fails to reconcile.", "Retain both extremes or correct the missing flow.")
+    journey("search_designs", "Design lead", "The team needs to compare coupled equipment and settings.",
+            "Spread a fixed search across workers while preserving an independent test.",
+            "architecture codesign grants sweep search_lease experiments study_review",
+            "Pinned design and case order, ranks, committed groups, frozen decision, paired results and held cases.",
+            "Pause claims and preserve outstanding groups.", "Recover receipts, reassign expired claims and replay the named rank.",
+            "Did the frozen choice reproduce on the agreed cases?",
+            "Every group is complete and the retained comparison passes independent review.", "Prepare a separate draft and its assumptions.",
+            "Coverage is incomplete or a replay or reserved case fails.", "Keep the failed case and do not promote the result.")
+    journey("size_network", "Capacity planner", "A regional design failed even though its total power was below the ceiling.",
+            "Price a feasible installation and test the weakest subsystem against fresh demand.",
+            "architecture sizing sizing_witness experiments study_history study_review",
+            "Integer field definitions, counts, limits, price and reserve, exact rank, recompiled assignment and test outcomes.",
+            "Record the first blocking boundary or computational limit.", "Reopen the same release and compare an explicit change of one bound.",
+            "Does the selected installation satisfy every constraint and the independent cases?",
+            "The rank is reproducible and confirmed by the paired study.", "Record the evidence for a separate engineering decision.",
+            "No design satisfies all rules, work is incomplete or the simulation fails.", "Keep the negative result and review the assumptions.")
+    support("engineering_review", "Verification lead", "Model owner", "A proposal changes a nested physical system.",
+            "A reviewer can reproduce the claim, its scope and a condition that would invalidate it.",
+            "The grouping, bound, counterfactual, receipt or pinned source is missing.",
+            "Recover the original release and the last complete record. Recheck affected parent and child results.",
+            "A feasible allocation can still fail after installation.",
+            "account_material search_designs size_network",
+            "sharing balance origins codesign sweep search_lease sizing sizing_witness",
+            [("group_stock", "Studio", "src/domain/studio/sharing/compare.ts", "Compare physical groupings", "one store partition"),
+             ("balance_interval", "Studio", "src/domain/studio/boundary/record.ts", "Recover the opening ledger", "one interval"),
+             ("bound_source", "Studio", "src/domain/studio/origins/evidence.ts", "Check the feasible extremes", "one selected exit"),
+             ("reverse_design", "Study", "src/domain/studio/architecture/effects.ts", "Reverse a set of changes", "one comparison"),
+             ("review_group", "Agent", "workers/sweep/index.ts", "Request the next bounded search group", "one restricted grant"),
+             ("price_limit", "Study", "src/domain/studio/sizing/tree.ts", "Recompile shared limits", "one installation tree"),
+             ("verify_rank", "Study", "scripts/verify-sizing.mjs", "Replay the selected design", "one pinned assignment")])
+
+
 def product(name, rec, *, baseline=False):
     """Create a comparison view, marked retrospective for the older record."""
     c = rec["current"]
@@ -770,6 +969,8 @@ def records():
     revision_control()
     coordination()
     round_trips()
+    distributed_work()
+    engineered_systems()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -791,6 +992,12 @@ def records():
 # diff. More than one rule may call for a regression check. These are review
 # assignments, never substitutes for direct citations or passed tests.
 CHECKS = {
+    "observations": ("share_machine test_fleet repeat_study", "verify shared reservations, observed decisions, case budgets, grant separation and study import",
+                     r"(shared-pool|coordinat|reservations|operating-range|operating-mix|regime-mix|operating-bounds|/stress/|study-cases|/stud(y|ies)|study-batch|study-session|agent-stud|limited-grant|access-plan|study-tracking|metrics\.mjs|/mlflow/|/grants|design-access|/permissions|verify-pools|scheduling-examples)"),
+    "quantities": ("account_material", "test shared model partitions, delayed transfers, conservation and feasible origin bounds",
+                   r"(sharing|shared-stock|balance|storage|origin|studio-boundary|/boundary/|kernels/storage|Storage\.lean)"),
+    "configuration": ("size_network search_designs", "compare coupled changes, partition ranks, reclaim stale leases and retest a materialized allocation",
+                      r"(sizing|sweep|codesign|joint-design|crane|region|/architecture/|studio-ranks|Sizing\.lean)"),
     "orders": ("distinguish_visits reserve_turns run_cells", "verify required visits, event memory, order coverage, turn authority and local approvals",
                r"(requirements|from-scenarios|memory|counter|schedule-test|schedule-workspace|/schedules/|studio-schedule|turn-|/turns|[tT]urn[A-Z]|verify-schedules|studio-dispatch|dispatch-worker|verify-dispatch|Orders\.lean)"),
     "service": ("coordinate challenge_cutoff", "compare adverse waits, missing reviews, repeated grants and independent paired grades",
@@ -852,6 +1059,13 @@ def change_index(companion):
 # Explicit release checks, bound to one source identity. These are focused
 # checks of a user action or boundary, not production service guarantees.
 TESTS = {
+    "grants": "access-plan agent-grants cloud-mcp", "agent-studies": "study-session agent-kit",
+    "study-batches": "study-batch", "study-tracking": "study-tracking",
+    "shared-pools": "shared-pools turn-projects", "coordination": "coordination",
+    "operating-range": "operating-mix schedule-replay", "sharing": "studio-sharing",
+    "balance": "studio-boundary", "origins": "studio-origins", "codesign": "studio-codesign",
+    "sweep": "studio-sweep studio-sweep-service studio-ranks sweep-worker cloud-convex",
+    "sizing": "studio-sizing studio-ranks cloud-mcp",
     "requirements": "system-studio-requirements", "event-memory": "system-studio-counter",
     "schedule-tests": "system-studio-schedules", "turn-policies": "studio-dispatch",
     "turn-projects": "turn-projects turn-worker cloud-mcp cloud-convex",
@@ -946,8 +1160,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "16998334300af630412a8ca6153b434cad355ced",
-            "docs": "a47ec21609f72885186fb103e1416936ae6f9e16",
+    return {"source": REV, "review": DATE, "preview": "1afe53d28a2a258d154b1e6b6840d27b47b70951",
+            "docs": "1bffeeb28698b2bd862a5abca73565d5cad22fb0",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "organization": {"status": "hold", "decision": "Owner decision pending",
@@ -1003,7 +1217,7 @@ def outputs():
     summary = controls["blueprint"]
     guide = payload[controls["artifacts"]["guide"]]
     for number, label in [(len(LINKS), "areas"), (INDEX["tools"], "tool names"), (INDEX["skills"], "skills"),
-                          (summary["nodes"], "components"), (summary["journeys"], "paths. Read"),
+                          (summary["nodes"], "components"), (summary["journeys"], "paths. Read"), (summary["journeys"], "journeys]"),
                           (summary["facts"], "facts"), (summary["operations"], "support operations"),
                           (changes["files"], "paths from"), (changes["direct"], "with direct citations"),
                           (sum(audit["attempts"].values()), "deliberate map defects"),

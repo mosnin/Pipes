@@ -1,14 +1,15 @@
 {
   "base": "88f079db8059844064a5842f092f9744f1389d0e",
-  "head": "b1490fef98a33e9a370f1d6e48acb2c6a06af916",
+  "head": "719e241a35f63f5de08db504258879f45419f6ed",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 923,
-  "direct": 115,
-  "supplemental": 808,
+  "files": 1181,
+  "direct": 153,
+  "supplemental": 1028,
   "withoutOutcome": [],
   "retest": [
+    "account_material",
     "challenge",
     "challenge_cutoff",
     "compose",
@@ -28,17 +29,46 @@
     "modeling",
     "observe",
     "recover",
+    "repeat_study",
     "replace",
     "reserve_turns",
     "respond",
     "rollout",
     "routing_review",
     "run_cells",
+    "search_designs",
     "share",
+    "share_machine",
+    "size_network",
+    "test_fleet",
     "tracking",
     "verify_loop"
   ],
   "controls": {
+    "observations": {
+      "review": "verify shared reservations, observed decisions, case budgets, grant separation and study import",
+      "journeys": [
+        "share_machine",
+        "test_fleet",
+        "repeat_study"
+      ],
+      "files": 102
+    },
+    "quantities": {
+      "review": "test shared model partitions, delayed transfers, conservation and feasible origin bounds",
+      "journeys": [
+        "account_material"
+      ],
+      "files": 61
+    },
+    "configuration": {
+      "review": "compare coupled changes, partition ranks, reclaim stale leases and retest a materialized allocation",
+      "journeys": [
+        "size_network",
+        "search_designs"
+      ],
+      "files": 80
+    },
     "orders": {
       "review": "verify required visits, event memory, order coverage, turn authority and local approvals",
       "journeys": [
@@ -46,7 +76,7 @@
         "reserve_turns",
         "run_cells"
       ],
-      "files": 63
+      "files": 65
     },
     "service": {
       "review": "compare adverse waits, missing reviews, repeated grants and independent paired grades",
@@ -54,7 +84,7 @@
         "coordinate",
         "challenge_cutoff"
       ],
-      "files": 52
+      "files": 55
     },
     "entry": {
       "review": "login, membership, organization changes and empty state",
@@ -62,7 +92,7 @@
         "first_run",
         "rollout"
       ],
-      "files": 48
+      "files": 53
     },
     "client": {
       "review": "tool discovery, permissions, limited context and grant withdrawal",
@@ -71,7 +101,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 72
+      "files": 97
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -80,7 +110,7 @@
         "compose",
         "govern"
       ],
-      "files": 90
+      "files": 97
     },
     "standing": {
       "review": "repeat work under triggers and stop authority",
@@ -98,7 +128,7 @@
         "respond",
         "share"
       ],
-      "files": 231
+      "files": 298
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -107,7 +137,7 @@
         "load_review",
         "handoffs"
       ],
-      "files": 102
+      "files": 105
     },
     "change": {
       "review": "verify routes, approvals, score and fresh cases on a reviewed change",
@@ -115,7 +145,7 @@
         "routing_review",
         "interchange"
       ],
-      "files": 108
+      "files": 113
     },
     "review": {
       "review": "verify hidden changes, timing, activation records and nested replacements",
@@ -134,7 +164,7 @@
         "design_trade",
         "challenge"
       ],
-      "files": 293
+      "files": 396
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
@@ -143,7 +173,7 @@
         "tracking",
         "challenge"
       ],
-      "files": 138
+      "files": 166
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -151,7 +181,7 @@
         "govern",
         "rollout"
       ],
-      "files": 57
+      "files": 61
     },
     "delivery": {
       "review": "isolated sample, client packaging, shell, build data and publication",
@@ -160,12 +190,19 @@
         "dispatch",
         "rollout"
       ],
-      "files": 161
+      "files": 197
     }
   },
   "directCitations": {
     "connectors/mlflow/README.md": [
       "after/source/impl_experiment_export"
+    ],
+    "connectors/mlflow/import_studies.py": [
+      "after/source/impl_study_import"
+    ],
+    "connectors/mlflow/test_studies.py": [
+      "after/source/time_axes",
+      "after/support/fleet_studies"
     ],
     "docs/product/feedback.md": [
       "after/source/bad_review"
@@ -188,6 +225,15 @@
     "docs/product/review/upgrades.json": [
       "after/source/mutable_parent"
     ],
+    "integrations/fabric1/batch.mjs": [
+      "after/source/impl_study_batches"
+    ],
+    "integrations/fabric1/metrics.mjs": [
+      "after/source/impl_study_tracking"
+    ],
+    "integrations/fabric1/study.mjs": [
+      "after/source/impl_agent_studies"
+    ],
     "kernels/progress/Cycles.lean": [
       "after/source/frozen_child"
     ],
@@ -207,14 +253,41 @@
     "scripts/server-package.ts": [
       "after/support/repeat"
     ],
+    "scripts/verify-balances.mjs": [
+      "after/source/delay_inventory"
+    ],
+    "scripts/verify-coordination.mjs": [
+      "after/source/equal_histories"
+    ],
+    "scripts/verify-crane.py": [
+      "after/source/coupled_gain"
+    ],
     "scripts/verify-dispatch.mjs": [
       "after/source/least_authority"
     ],
     "scripts/verify-memory.mjs": [
       "after/support/turn_review"
     ],
+    "scripts/verify-origins.mjs": [
+      "after/source/source_bounds"
+    ],
+    "scripts/verify-pools.mjs": [
+      "after/support/fleet_studies"
+    ],
     "scripts/verify-requirements.mjs": [
       "after/support/turn_review"
+    ],
+    "scripts/verify-sizing.mjs": [
+      "after/support/engineering_review"
+    ],
+    "scripts/verify-sizing.py": [
+      "after/source/nested_spare"
+    ],
+    "scripts/verify-storage.mjs": [
+      "after/source/stock_partition"
+    ],
+    "scripts/verify-study-batches.mjs": [
+      "after/support/fleet_studies"
     ],
     "scripts/verify-turn-projects.mjs": [
       "after/source/local_order"
@@ -242,6 +315,12 @@
     ],
     "src/domain/cloud/catalog.ts": [
       "after/source/impl_system"
+    ],
+    "src/domain/cloud/coordinated/game.ts": [
+      "after/source/impl_coordination"
+    ],
+    "src/domain/cloud/coordinated/play.ts": [
+      "after/support/fleet_studies"
     ],
     "src/domain/cloud/cutoff-study.ts": [
       "after/source/impl_cutoffs",
@@ -294,6 +373,9 @@
     "src/domain/cloud/projects.ts": [
       "after/source/impl_projects"
     ],
+    "src/domain/cloud/reservations/solve.ts": [
+      "after/source/impl_shared_pools"
+    ],
     "src/domain/cloud/rule.ts": [
       "after/source/impl_rules"
     ],
@@ -306,8 +388,13 @@
       "after/source/impl_forecast"
     ],
     "src/domain/cloud/sharing.ts": [
-      "after/source/impl_sharing",
       "after/support/trust"
+    ],
+    "src/domain/cloud/stress/assess.ts": [
+      "after/source/impl_operating_range"
+    ],
+    "src/domain/cloud/stress/retest.ts": [
+      "after/support/fleet_studies"
     ],
     "src/domain/cloud/study-review.ts": [
       "after/source/impl_study_review"
@@ -358,6 +445,7 @@
     ],
     "src/domain/permissions/grants.ts": [
       "after/source/impl_governance",
+      "after/source/impl_grants",
       "after/support/trust"
     ],
     "src/domain/rails/gate.ts": [
@@ -378,8 +466,20 @@
     "src/domain/studio/architecture/analysis.ts": [
       "after/source/impl_architecture"
     ],
+    "src/domain/studio/architecture/effects.ts": [
+      "after/support/engineering_review"
+    ],
+    "src/domain/studio/architecture/joint.ts": [
+      "after/source/impl_codesign"
+    ],
     "src/domain/studio/assemble.ts": [
       "after/source/impl_studio"
+    ],
+    "src/domain/studio/boundary/audit.ts": [
+      "after/source/impl_balance"
+    ],
+    "src/domain/studio/boundary/record.ts": [
+      "after/support/engineering_review"
     ],
     "src/domain/studio/calibration/profile.ts": [
       "after/source/impl_calibration"
@@ -392,6 +492,12 @@
     ],
     "src/domain/studio/failure/network.ts": [
       "after/source/impl_reliability"
+    ],
+    "src/domain/studio/origins/evidence.ts": [
+      "after/support/engineering_review"
+    ],
+    "src/domain/studio/origins/solve.ts": [
+      "after/source/impl_origins"
     ],
     "src/domain/studio/pairs.ts": [
       "after/support/assurance"
@@ -451,11 +557,32 @@
     "src/domain/studio/service.ts": [
       "after/source/impl_study_history"
     ],
+    "src/domain/studio/sharing/compare.ts": [
+      "after/support/engineering_review"
+    ],
+    "src/domain/studio/sharing/partition.ts": [
+      "after/source/impl_sharing"
+    ],
+    "src/domain/studio/sizing/inspect.ts": [
+      "after/source/impl_sizing_witness"
+    ],
+    "src/domain/studio/sizing/solve.ts": [
+      "after/source/impl_sizing"
+    ],
+    "src/domain/studio/sizing/tree.ts": [
+      "after/support/engineering_review"
+    ],
     "src/domain/studio/states.ts": [
       "after/source/impl_states"
     ],
     "src/domain/studio/study.ts": [
       "after/source/impl_experiments"
+    ],
+    "src/domain/studio/sweep/reduce.ts": [
+      "after/source/impl_search_lease"
+    ],
+    "src/domain/studio/sweep/service.ts": [
+      "after/source/impl_sweep"
     ],
     "src/domain/studio/temporal/case.ts": [
       "after/support/revision"
@@ -480,8 +607,14 @@
     "src/lib/mcp/cloud-tools.ts": [
       "after/source/impl_skills"
     ],
+    "tests/unit/access-plan.test.ts": [
+      "after/source/design_grant"
+    ],
     "tests/unit/cloud-load.test.ts": [
       "after/source/lease_race"
+    ],
+    "tests/unit/cloud-mcp.test.ts": [
+      "after/support/fleet_studies"
     ],
     "tests/unit/cutoff-study.test.ts": [
       "after/source/cutoff_loss"
@@ -497,6 +630,15 @@
     ],
     "tests/unit/studio-dispatch.test.ts": [
       "after/source/dispatch_reuse"
+    ],
+    "tests/unit/studio-sizing.test.ts": [
+      "after/source/mounted_setting"
+    ],
+    "tests/unit/studio-sweep-service.test.ts": [
+      "after/source/expired_work"
+    ],
+    "tests/unit/study-batch.test.ts": [
+      "after/source/incomplete_batch"
     ],
     "tests/unit/system-studio-cycle.test.ts": [
       "after/source/starvation"
@@ -522,6 +664,9 @@
     "workers/observations/index.ts": [
       "after/source/impl_trial_reader",
       "after/support/assurance"
+    ],
+    "workers/sweep/index.ts": [
+      "after/support/engineering_review"
     ]
   },
   "columns": [
@@ -544,21 +689,57 @@
     ],
     "connectors/mlflow/README.md": [
       "A",
+      "observations",
       "evidence",
       "delivery"
     ],
+    "connectors/mlflow/examples/crane.json": [
+      "A",
+      "observations",
+      "configuration",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/schedule-assembly.json": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/schedule-partial.json": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/schedule-retest.json": [
+      "A",
+      "observations",
+      "evidence"
+    ],
     "connectors/mlflow/import_evidence.py": [
       "A",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_studies.py": [
+      "A",
+      "observations",
       "change",
       "evidence"
     ],
     "connectors/mlflow/requirements.txt": [
       "A",
+      "observations",
       "orders",
       "evidence"
     ],
     "connectors/mlflow/test_import.py": [
       "A",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_studies.py": [
+      "A",
+      "observations",
       "evidence"
     ],
     "connectors/poggle/activation-suite.json": [
@@ -637,6 +818,11 @@
       "A",
       "delivery"
     ],
+    "docs/product/agent-permissions.md": [
+      "A",
+      "editor",
+      "delivery"
+    ],
     "docs/product/architectures.md": [
       "A",
       "model",
@@ -665,6 +851,11 @@
     "docs/product/capacity.md": [
       "A",
       "dispatch",
+      "delivery"
+    ],
+    "docs/product/coordination.md": [
+      "A",
+      "observations",
       "delivery"
     ],
     "docs/product/current.json": [
@@ -702,6 +893,10 @@
       "dispatch",
       "delivery"
     ],
+    "docs/product/distributed-search.md": [
+      "A",
+      "delivery"
+    ],
     "docs/product/event-memory.md": [
       "A",
       "orders",
@@ -728,8 +923,23 @@
       "M",
       "delivery"
     ],
+    "docs/product/joint-design.md": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
     "docs/product/journeys.md": [
       "M",
+      "delivery"
+    ],
+    "docs/product/material-balance.md": [
+      "A",
+      "quantities",
+      "delivery"
+    ],
+    "docs/product/material-origins.md": [
+      "A",
+      "quantities",
       "delivery"
     ],
     "docs/product/measurement-projects.md": [
@@ -746,6 +956,11 @@
     "docs/product/nested-execution.md": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/operating-range.md": [
+      "A",
+      "observations",
       "delivery"
     ],
     "docs/product/placement.md": [
@@ -813,6 +1028,11 @@
       "model",
       "delivery"
     ],
+    "docs/product/review/balances.json": [
+      "A",
+      "quantities",
+      "delivery"
+    ],
     "docs/product/review/calibration.json": [
       "A",
       "evidence",
@@ -835,6 +1055,21 @@
     ],
     "docs/product/review/change-scope.json": [
       "A",
+      "delivery"
+    ],
+    "docs/product/review/coordination.json": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/review/crane-check.json": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
+    "docs/product/review/crane-protocol.json": [
+      "A",
+      "configuration",
       "delivery"
     ],
     "docs/product/review/decisions.json": [
@@ -900,6 +1135,11 @@
       "evidence",
       "delivery"
     ],
+    "docs/product/review/origins.json": [
+      "A",
+      "quantities",
+      "delivery"
+    ],
     "docs/product/review/paired.json": [
       "A",
       "delivery"
@@ -913,6 +1153,11 @@
     "docs/product/review/regenerative.json": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/review/regions-protocol.json": [
+      "A",
+      "configuration",
       "delivery"
     ],
     "docs/product/review/required-scenarios.json": [
@@ -975,10 +1220,30 @@
       "service",
       "delivery"
     ],
+    "docs/product/review/shared-pools.json": [
+      "A",
+      "observations",
+      "delivery"
+    ],
     "docs/product/review/simulation-times.json": [
       "A",
       "editor",
       "model",
+      "delivery"
+    ],
+    "docs/product/review/sizing-check.json": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
+    "docs/product/review/sizing-protocol.json": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
+    "docs/product/review/sizing-reference.json": [
+      "A",
+      "configuration",
       "delivery"
     ],
     "docs/product/review/standby.json": [
@@ -989,6 +1254,21 @@
     "docs/product/review/state-machines.json": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/review/storage.json": [
+      "A",
+      "quantities",
+      "delivery"
+    ],
+    "docs/product/review/sweep-check.json": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
+    "docs/product/review/sweep-protocol.json": [
+      "A",
+      "configuration",
       "delivery"
     ],
     "docs/product/review/thresholds.json": [
@@ -1043,9 +1323,55 @@
       "orders",
       "delivery"
     ],
+    "docs/product/shared-pools.md": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/shared-stocks.md": [
+      "A",
+      "quantities",
+      "delivery"
+    ],
     "docs/product/state-machines.md": [
       "A",
       "model",
+      "delivery"
+    ],
+    "docs/product/studies/README.md": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/studies/agent-cases.json": [
+      "A",
+      "observations",
+      "editor",
+      "delivery"
+    ],
+    "docs/product/studies/assembly.json": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/studies/batch.json": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/studies/batches.md": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/studies/goal.json": [
+      "A",
+      "observations",
+      "delivery"
+    ],
+    "docs/product/studies/tracking.md": [
+      "A",
+      "observations",
       "delivery"
     ],
     "docs/product/studio.md": [
@@ -1055,17 +1381,24 @@
     ],
     "docs/product/study-history.md": [
       "A",
+      "observations",
       "evidence",
       "delivery"
     ],
     "docs/product/study-review.md": [
       "A",
+      "observations",
       "evidence",
       "delivery"
     ],
     "docs/product/system-files.md": [
       "A",
       "change",
+      "delivery"
+    ],
+    "docs/product/system-sizing.md": [
+      "A",
+      "configuration",
       "delivery"
     ],
     "docs/product/test-access.md": [
@@ -1108,9 +1441,17 @@
       "change",
       "delivery"
     ],
+    "docs/protocol.md": [
+      "M",
+      "client"
+    ],
     "docs/rbac.md": [
       "M",
       "settings"
+    ],
+    "docs/security.md": [
+      "M",
+      "entry"
     ],
     "docs/skills.md": [
       "M",
@@ -1133,13 +1474,49 @@
       "client",
       "delivery"
     ],
+    "integrations/fabric1/batch.d.mts": [
+      "A",
+      "client"
+    ],
+    "integrations/fabric1/batch.mjs": [
+      "A",
+      "client"
+    ],
     "integrations/fabric1/client.mjs": [
       "A",
       "client"
     ],
+    "integrations/fabric1/metrics.d.mts": [
+      "A",
+      "client",
+      "operations"
+    ],
+    "integrations/fabric1/metrics.mjs": [
+      "A",
+      "observations",
+      "client",
+      "operations"
+    ],
+    "integrations/fabric1/study.d.mts": [
+      "A",
+      "observations",
+      "client",
+      "evidence"
+    ],
+    "integrations/fabric1/study.mjs": [
+      "A",
+      "observations",
+      "client",
+      "evidence"
+    ],
     "jiggicons.icons.json": [
       "M",
       "delivery"
+    ],
+    "kernels/balance/Balance.lean": [
+      "A",
+      "quantities",
+      "model"
     ],
     "kernels/feedback/Cutoff.lean": [
       "A",
@@ -1154,6 +1531,32 @@
       "operations",
       "model",
       "settings"
+    ],
+    "kernels/origins/Origins.lean": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "kernels/origins/README.md": [
+      "A",
+      "quantities",
+      "model",
+      "delivery"
+    ],
+    "kernels/origins/test_verify.py": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "kernels/origins/verify.py": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "kernels/progress/Coordination.lean": [
+      "A",
+      "service",
+      "model"
     ],
     "kernels/progress/Cycles.lean": [
       "A",
@@ -1171,12 +1574,22 @@
       "service",
       "model"
     ],
+    "kernels/progress/Pool.lean": [
+      "A",
+      "service",
+      "model"
+    ],
     "kernels/progress/Progress.lean": [
       "A",
       "service",
       "model"
     ],
     "kernels/progress/Requirements.lean": [
+      "A",
+      "service",
+      "model"
+    ],
+    "kernels/progress/Studies.lean": [
       "A",
       "service",
       "model"
@@ -1216,6 +1629,21 @@
     ],
     "kernels/resource/verify.sh": [
       "A",
+      "model"
+    ],
+    "kernels/sizing/Sizing.lean": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "kernels/storage/Storage.lean": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "kernels/sweep/Sweep.lean": [
+      "A",
+      "configuration",
       "model"
     ],
     "kernels/timing/Timing.lean": [
@@ -1313,13 +1741,23 @@
       "A",
       "evidence"
     ],
+    "scripts/scheduling-examples.mjs": [
+      "A",
+      "observations"
+    ],
     "scripts/server-package.ts": [
       "A",
       "delivery"
     ],
     "scripts/study-capacity.mjs": [
       "A",
+      "observations",
       "dispatch",
+      "evidence"
+    ],
+    "scripts/study-cases.py": [
+      "A",
+      "observations",
       "evidence"
     ],
     "scripts/sync-jiggicons.mjs": [
@@ -1334,9 +1772,21 @@
       "A",
       "model"
     ],
+    "scripts/verify-balances.mjs": [
+      "A",
+      "quantities"
+    ],
     "scripts/verify-calibration.mjs": [
       "A",
       "evidence"
+    ],
+    "scripts/verify-coordination.mjs": [
+      "A",
+      "observations"
+    ],
+    "scripts/verify-crane.py": [
+      "A",
+      "configuration"
     ],
     "scripts/verify-cutoffs.mjs": [
       "A",
@@ -1388,6 +1838,14 @@
       "A",
       "model"
     ],
+    "scripts/verify-operating-bounds.py": [
+      "A",
+      "observations"
+    ],
+    "scripts/verify-origins.mjs": [
+      "A",
+      "quantities"
+    ],
     "scripts/verify-paired.mjs": [
       "A",
       "review"
@@ -1397,6 +1855,10 @@
       "review",
       "evidence"
     ],
+    "scripts/verify-pools.mjs": [
+      "A",
+      "observations"
+    ],
     "scripts/verify-progress.mjs": [
       "A",
       "service"
@@ -1404,6 +1866,10 @@
     "scripts/verify-regenerative.mjs": [
       "A",
       "model"
+    ],
+    "scripts/verify-regime-mix.mjs": [
+      "A",
+      "observations"
     ],
     "scripts/verify-requirements.mjs": [
       "A",
@@ -1429,6 +1895,14 @@
       "A",
       "orders"
     ],
+    "scripts/verify-sizing.mjs": [
+      "A",
+      "configuration"
+    ],
+    "scripts/verify-sizing.py": [
+      "A",
+      "configuration"
+    ],
     "scripts/verify-standby.mjs": [
       "A",
       "model"
@@ -1437,6 +1911,23 @@
       "A",
       "service",
       "model"
+    ],
+    "scripts/verify-storage.mjs": [
+      "A",
+      "quantities"
+    ],
+    "scripts/verify-study-agent.mjs": [
+      "A",
+      "evidence"
+    ],
+    "scripts/verify-study-batches.mjs": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "scripts/verify-sweep.mjs": [
+      "A",
+      "configuration"
     ],
     "scripts/verify-timing.mjs": [
       "A",
@@ -1512,6 +2003,11 @@
       "client",
       "settings"
     ],
+    "src/app/(app)/settings/tokens/token-settings.tsx": [
+      "A",
+      "client",
+      "settings"
+    ],
     "src/app/(app)/settings/trust/page.tsx": [
       "M",
       "settings"
@@ -1522,6 +2018,7 @@
     ],
     "src/app/(app)/systems/[systemId]/architecture/page.tsx": [
       "A",
+      "configuration",
       "editor",
       "model"
     ],
@@ -1739,6 +2236,12 @@
       "change",
       "model"
     ],
+    "src/app/api/studio/sweep/route.ts": [
+      "A",
+      "configuration",
+      "change",
+      "model"
+    ],
     "src/app/api/systems/[systemId]/graph/route.ts": [
       "M",
       "editor",
@@ -1779,6 +2282,11 @@
     ],
     "src/app/preview/invoice-fixture.ts": [
       "A",
+      "delivery"
+    ],
+    "src/app/preview/operating-mix.ts": [
+      "A",
+      "observations",
       "delivery"
     ],
     "src/app/preview/page.tsx": [
@@ -2003,6 +2511,39 @@
       "A",
       "operations"
     ],
+    "src/components/cloud/pool/chart.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/compare.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/coordination.tsx": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/pool/edit.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/pool.css": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/timeline.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/view.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/pool/wave.css": [
+      "A",
+      "operations"
+    ],
     "src/components/cloud/product-map.tsx": [
       "A",
       "operations"
@@ -2014,6 +2555,7 @@
     ],
     "src/components/cloud/review-origin.tsx": [
       "A",
+      "quantities",
       "operations",
       "evidence"
     ],
@@ -2035,6 +2577,92 @@
       "A",
       "operations",
       "change"
+    ],
+    "src/components/cloud/stress/agent-study.css": [
+      "A",
+      "observations",
+      "editor",
+      "operations",
+      "evidence",
+      "delivery"
+    ],
+    "src/components/cloud/stress/agent-study.tsx": [
+      "A",
+      "observations",
+      "editor",
+      "operations",
+      "evidence",
+      "delivery"
+    ],
+    "src/components/cloud/stress/batch-form.tsx": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/batch-rows.tsx": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/batch.css": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/batch.tsx": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/replay-case.tsx": [
+      "A",
+      "observations",
+      "operations",
+      "change"
+    ],
+    "src/components/cloud/stress/stress-worker.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/stress.css": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/study-bridge.ts": [
+      "A",
+      "observations",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/stress/study-form.tsx": [
+      "A",
+      "observations",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/stress/study-metrics.tsx": [
+      "A",
+      "observations",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/stress/study.tsx": [
+      "A",
+      "observations",
+      "operations",
+      "evidence"
+    ],
+    "src/components/cloud/stress/triangle.tsx": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/components/cloud/stress/use-batch.ts": [
+      "A",
+      "observations",
+      "operations"
     ],
     "src/components/cloud/system-exchange.tsx": [
       "A",
@@ -2194,12 +2822,21 @@
       "M",
       "entry"
     ],
+    "src/components/settings/AccessPlanner.tsx": [
+      "A",
+      "settings"
+    ],
     "src/components/settings/AuditDownload.tsx": [
       "A",
       "settings"
     ],
     "src/components/settings/TokenReview.tsx": [
       "A",
+      "settings"
+    ],
+    "src/components/settings/access.css": [
+      "A",
+      "entry",
       "settings"
     ],
     "src/components/settings/account-view.tsx": [
@@ -2279,6 +2916,31 @@
     ],
     "src/components/studio/atlas.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/balance/balance-controls.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/balance/balance.css": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/balance/diagram.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/balance/ledger.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/balance/view.tsx": [
+      "A",
+      "quantities",
       "model"
     ],
     "src/components/studio/behavior.tsx": [
@@ -2431,6 +3093,22 @@
       "A",
       "model"
     ],
+    "src/components/studio/joint/axes.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/joint/comparison.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/joint/joint.css": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/joint/motion.tsx": [
+      "A",
+      "model"
+    ],
     "src/components/studio/library.tsx": [
       "A",
       "model"
@@ -2441,6 +3119,36 @@
     ],
     "src/components/studio/mobile.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/origins/charts.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/origins/endpoints.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/origins/origins.css": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/origins/tables.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/origins/view.tsx": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/components/studio/origins/worker.ts": [
+      "A",
+      "quantities",
       "model"
     ],
     "src/components/studio/pages.tsx": [
@@ -2600,6 +3308,96 @@
       "service",
       "model"
     ],
+    "src/components/studio/sharing/editor.tsx": [
+      "A",
+      "quantities",
+      "editor",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sharing/review.tsx": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sharing/storage.css": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sharing/tree.tsx": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sharing/view.tsx": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sharing/worker.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/sizing/config.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/hierarchy.tsx": [
+      "A",
+      "configuration",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/sizing/limits.tsx": [
+      "A",
+      "configuration",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/sizing/review.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/rules.tsx": [
+      "A",
+      "configuration",
+      "change",
+      "model"
+    ],
+    "src/components/studio/sizing/sizing.css": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/tradeoffs.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/use-sizing.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/view.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sizing/worker.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
     "src/components/studio/source.tsx": [
       "A",
       "model"
@@ -2622,6 +3420,66 @@
     ],
     "src/components/studio/studio.tsx": [
       "A",
+      "model"
+    ],
+    "src/components/studio/sweep/board.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/confirm.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/local.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/locations.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/matrix.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/remote.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/review.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/sample.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/space.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/sweep.css": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/view.tsx": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/worker.ts": [
+      "A",
+      "configuration",
       "model"
     ],
     "src/components/studio/timing-chart.tsx": [
@@ -2743,6 +3601,31 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/coordinated/agent.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/coordinated/blocks.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/coordinated/draft.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/coordinated/game.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/coordinated/play.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
     "src/domain/cloud/cutoff-study.ts": [
       "A",
       "service",
@@ -2753,6 +3636,11 @@
       "A",
       "operations",
       "evidence"
+    ],
+    "src/domain/cloud/design-access.ts": [
+      "A",
+      "observations",
+      "operations"
     ],
     "src/domain/cloud/directory.ts": [
       "A",
@@ -2890,6 +3778,47 @@
       "A",
       "operations"
     ],
+    "src/domain/cloud/reservations/agent.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/draft.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/frontier.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/local.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/measure.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/schema.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/solve.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/reservations/systems-pro.ts": [
+      "A",
+      "observations",
+      "editor",
+      "operations"
+    ],
     "src/domain/cloud/rule.ts": [
       "A",
       "operations",
@@ -2914,10 +3843,73 @@
     ],
     "src/domain/cloud/sharing.ts": [
       "A",
+      "quantities",
       "operations"
+    ],
+    "src/domain/cloud/stress/assess.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/assignment.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/binomial.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/counts.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/geometry.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/levels.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/library.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/retest.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/schema.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/server.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/timeline.ts": [
+      "A",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/stress/trials.ts": [
+      "A",
+      "observations",
+      "operations",
+      "evidence"
     ],
     "src/domain/cloud/study-review.ts": [
       "A",
+      "observations",
       "operations",
       "evidence"
     ],
@@ -2955,6 +3947,11 @@
       "operations"
     ],
     "src/domain/cloud/turn-plan.ts": [
+      "A",
+      "orders",
+      "operations"
+    ],
+    "src/domain/cloud/turn-policy.ts": [
       "A",
       "orders",
       "operations"
@@ -3073,6 +4070,7 @@
     ],
     "src/domain/permissions/grants.ts": [
       "A",
+      "observations",
       "client"
     ],
     "src/domain/product/map.ts": [
@@ -3190,22 +4188,68 @@
     ],
     "src/domain/studio/architecture/analysis.ts": [
       "A",
+      "configuration",
       "model"
     ],
     "src/domain/studio/architecture/declarations.ts": [
       "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/architecture/effects.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/architecture/joint.ts": [
+      "A",
+      "configuration",
       "model"
     ],
     "src/domain/studio/architecture/model.ts": [
       "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/architecture/plan.ts": [
+      "A",
+      "configuration",
       "model"
     ],
     "src/domain/studio/architecture/space.ts": [
       "A",
+      "configuration",
       "model"
     ],
     "src/domain/studio/assemble.ts": [
       "A",
+      "model"
+    ],
+    "src/domain/studio/boundary/agent.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/boundary/audit.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model",
+      "settings"
+    ],
+    "src/domain/studio/boundary/bands.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/boundary/catalog.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/boundary/record.ts": [
+      "A",
+      "quantities",
       "model"
     ],
     "src/domain/studio/calibration/bench.ts": [
@@ -3301,7 +4345,26 @@
       "A",
       "model"
     ],
+    "src/domain/studio/examples/crane-search.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/examples/crane-sweep.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/examples/crane.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
     "src/domain/studio/examples/drive.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/grid.ts": [
       "A",
       "model"
     ],
@@ -3329,12 +4392,26 @@
       "A",
       "model"
     ],
+    "src/domain/studio/examples/motors.ts": [
+      "A",
+      "model"
+    ],
     "src/domain/studio/examples/pumping.ts": [
       "A",
       "model"
     ],
     "src/domain/studio/examples/regen.ts": [
       "A",
+      "model"
+    ],
+    "src/domain/studio/examples/regions-sizing.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/examples/regions.ts": [
+      "A",
+      "configuration",
       "model"
     ],
     "src/domain/studio/examples/research.ts": [
@@ -3411,6 +4488,37 @@
       "A",
       "orders",
       "editor",
+      "model"
+    ],
+    "src/domain/studio/origins/agent.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/origins/evidence.ts": [
+      "A",
+      "quantities",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/origins/exact.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/origins/flow.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/origins/ledger.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "src/domain/studio/origins/solve.ts": [
+      "A",
+      "quantities",
       "model"
     ],
     "src/domain/studio/pairs.ts": [
@@ -3596,6 +4704,7 @@
     ],
     "src/domain/studio/schedules/coordination.ts": [
       "A",
+      "observations",
       "orders",
       "standing",
       "model"
@@ -3686,6 +4795,74 @@
       "A",
       "model"
     ],
+    "src/domain/studio/sharing/compare.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sharing/curve.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sharing/editing.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sharing/inspect.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sharing/model.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sharing/partition.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/sizing/agent.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sizing/inspect.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sizing/policy.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sizing/solve.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sizing/study.ts": [
+      "A",
+      "observations",
+      "configuration",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/sizing/tree.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
     "src/domain/studio/state-agent.ts": [
       "A",
       "service",
@@ -3701,8 +4878,39 @@
     ],
     "src/domain/studio/study.ts": [
       "A",
+      "observations",
       "model",
       "evidence"
+    ],
+    "src/domain/studio/sweep/agent.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/plan.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/reduce.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/review.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/service.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/types.ts": [
+      "A",
+      "configuration",
+      "model"
     ],
     "src/domain/studio/temporal/agent.ts": [
       "A",
@@ -3982,9 +5190,18 @@
       "M",
       "change"
     ],
+    "src/lib/protocol/access.ts": [
+      "A",
+      "entry",
+      "client"
+    ],
     "src/lib/protocol/auth.ts": [
       "M",
       "entry",
+      "client"
+    ],
+    "src/lib/protocol/capabilities.ts": [
+      "M",
       "client"
     ],
     "src/lib/protocol/errors.ts": [
@@ -4042,6 +5259,11 @@
       "orders",
       "client"
     ],
+    "src/skills/bound-material-origin/SKILL.md": [
+      "A",
+      "quantities",
+      "client"
+    ],
     "src/skills/challenge-designs/SKILL.md": [
       "A",
       "client"
@@ -4071,6 +5293,11 @@
       "client",
       "evidence"
     ],
+    "src/skills/compare-joint-designs/SKILL.md": [
+      "A",
+      "configuration",
+      "client"
+    ],
     "src/skills/compare-review-cutoffs/SKILL.md": [
       "A",
       "service",
@@ -4080,9 +5307,21 @@
       "A",
       "client"
     ],
+    "src/skills/compose-shared-storage/SKILL.md": [
+      "A",
+      "quantities",
+      "client"
+    ],
     "src/skills/coordinate-service/SKILL.md": [
       "A",
+      "observations",
       "service",
+      "client"
+    ],
+    "src/skills/coordinate-turn-systems/SKILL.md": [
+      "A",
+      "observations",
+      "orders",
       "client"
     ],
     "src/skills/design-a-workflow/SKILL.md": [
@@ -4100,12 +5339,21 @@
       "orders",
       "client"
     ],
+    "src/skills/distribute-search/SKILL.md": [
+      "A",
+      "client"
+    ],
     "src/skills/ensure-progress/SKILL.md": [
       "A",
       "service",
       "client"
     ],
     "src/skills/evaluate-a-system/SKILL.md": [
+      "A",
+      "client",
+      "change"
+    ],
+    "src/skills/evaluate-without-launch/SKILL.md": [
       "A",
       "client",
       "change"
@@ -4144,8 +5392,16 @@
       "client",
       "evidence"
     ],
+    "src/skills/reconcile-a-system/SKILL.md": [
+      "A",
+      "client"
+    ],
     "src/skills/record-policy-turn/SKILL.md": [
       "A",
+      "client"
+    ],
+    "src/skills/remember-what-matters/SKILL.md": [
+      "M",
       "client"
     ],
     "src/skills/replay-a-schedule/SKILL.md": [
@@ -4153,7 +5409,18 @@
       "client",
       "change"
     ],
+    "src/skills/reserve-shared-capacity/SKILL.md": [
+      "A",
+      "client",
+      "dispatch",
+      "model"
+    ],
     "src/skills/review-experiment/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
+    "src/skills/run-a-study/SKILL.md": [
       "A",
       "client",
       "evidence"
@@ -4163,12 +5430,26 @@
       "service",
       "client"
     ],
+    "src/skills/run-study-batch/SKILL.md": [
+      "A",
+      "observations",
+      "client",
+      "evidence"
+    ],
     "src/skills/search-architectures/SKILL.md": [
       "A",
       "client",
       "model"
     ],
     "src/skills/simulate-events/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/size-a-system/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/stress-test-a-policy/SKILL.md": [
       "A",
       "client"
     ],
@@ -4187,6 +5468,11 @@
       "operations",
       "dispatch"
     ],
+    "src/skills/track-study-evidence/SKILL.md": [
+      "A",
+      "client",
+      "evidence"
+    ],
     "src/skills/transfer-a-system/SKILL.md": [
       "A",
       "client"
@@ -4201,10 +5487,22 @@
       "client",
       "dispatch"
     ],
+    "tests/e2e/access-plan.spec.ts": [
+      "A",
+      "observations",
+      "entry"
+    ],
     "tests/e2e/agent-grants.spec.ts": [
       "A",
       "client",
       "editor",
+      "delivery"
+    ],
+    "tests/e2e/agent-study.spec.ts": [
+      "A",
+      "observations",
+      "editor",
+      "evidence",
       "delivery"
     ],
     "tests/e2e/architecture.spec.ts": [
@@ -4217,9 +5515,21 @@
       "operations",
       "settings"
     ],
+    "tests/e2e/balance.spec.ts": [
+      "A",
+      "quantities"
+    ],
     "tests/e2e/calibration.spec.ts": [
       "A",
       "evidence"
+    ],
+    "tests/e2e/codesign.spec.ts": [
+      "A",
+      "configuration"
+    ],
+    "tests/e2e/coordination.spec.ts": [
+      "A",
+      "observations"
     ],
     "tests/e2e/cutoffs.spec.ts": [
       "A",
@@ -4261,6 +5571,10 @@
       "entry",
       "settings"
     ],
+    "tests/e2e/limited-grant.spec.ts": [
+      "A",
+      "observations"
+    ],
     "tests/e2e/loop-activation.spec.ts": [
       "A",
       "standing",
@@ -4274,6 +5588,14 @@
     "tests/e2e/monitoring.spec.ts": [
       "A",
       "operations"
+    ],
+    "tests/e2e/operating-mix.spec.ts": [
+      "A",
+      "observations"
+    ],
+    "tests/e2e/origins.spec.ts": [
+      "A",
+      "quantities"
     ],
     "tests/e2e/paired-study.spec.ts": [
       "A",
@@ -4303,8 +5625,13 @@
     ],
     "tests/e2e/project-sharing.spec.ts": [
       "A",
+      "quantities",
       "operations",
       "dispatch"
+    ],
+    "tests/e2e/region-sweep.spec.ts": [
+      "A",
+      "configuration"
     ],
     "tests/e2e/reliability.spec.ts": [
       "A",
@@ -4346,6 +5673,19 @@
       "A",
       "standing"
     ],
+    "tests/e2e/shared-pools.spec.ts": [
+      "A",
+      "observations"
+    ],
+    "tests/e2e/sharing.spec.ts": [
+      "A",
+      "quantities",
+      "operations"
+    ],
+    "tests/e2e/sizing.spec.ts": [
+      "A",
+      "configuration"
+    ],
     "tests/e2e/studio-scenarios.spec.ts": [
       "A",
       "model"
@@ -4362,9 +5702,23 @@
       "A",
       "model"
     ],
+    "tests/e2e/study-batch.spec.ts": [
+      "A",
+      "observations",
+      "evidence"
+    ],
     "tests/e2e/study-review.spec.ts": [
       "A",
+      "observations",
       "evidence"
+    ],
+    "tests/e2e/sweep-session.spec.ts": [
+      "A",
+      "configuration"
+    ],
+    "tests/e2e/sweep.spec.ts": [
+      "A",
+      "configuration"
     ],
     "tests/e2e/system-exchange.spec.ts": [
       "A",
@@ -4408,6 +5762,11 @@
     "tests/support/convex-world.ts": [
       "A",
       "dispatch"
+    ],
+    "tests/unit/access-plan.test.ts": [
+      "A",
+      "observations",
+      "entry"
     ],
     "tests/unit/admetos-events.test.ts": [
       "M",
@@ -4460,6 +5819,7 @@
     ],
     "tests/unit/agent-storage.test.ts": [
       "A",
+      "quantities",
       "editor",
       "delivery"
     ],
@@ -4529,6 +5889,10 @@
     "tests/unit/connected-accounts.test.ts": [
       "A",
       "entry"
+    ],
+    "tests/unit/coordination.test.ts": [
+      "A",
+      "observations"
     ],
     "tests/unit/cron.test.ts": [
       "M",
@@ -4611,6 +5975,10 @@
       "M",
       "operations"
     ],
+    "tests/unit/operating-mix.test.ts": [
+      "A",
+      "observations"
+    ],
     "tests/unit/paths.test.ts": [
       "A",
       "editor"
@@ -4670,14 +6038,83 @@
       "A",
       "delivery"
     ],
+    "tests/unit/shared-pools.test.ts": [
+      "A",
+      "observations"
+    ],
+    "tests/unit/skills.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/studio-boundary.test.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "tests/unit/studio-codesign.test.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
     "tests/unit/studio-dispatch.test.ts": [
       "A",
       "orders",
       "model"
     ],
+    "tests/unit/studio-origins.test.ts": [
+      "A",
+      "quantities",
+      "model"
+    ],
+    "tests/unit/studio-ranks.test.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "tests/unit/studio-sharing.test.ts": [
+      "A",
+      "quantities",
+      "operations",
+      "model"
+    ],
+    "tests/unit/studio-sizing.test.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "tests/unit/studio-sweep-service.test.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "tests/unit/studio-sweep.test.ts": [
+      "A",
+      "configuration",
+      "model"
+    ],
+    "tests/unit/study-batch.test.ts": [
+      "A",
+      "observations",
+      "evidence"
+    ],
     "tests/unit/study-review.test.ts": [
       "A",
+      "observations",
       "evidence"
+    ],
+    "tests/unit/study-session.test.ts": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "tests/unit/study-tracking.test.ts": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "tests/unit/sweep-worker.test.ts": [
+      "A",
+      "configuration"
     ],
     "tests/unit/system-exchange.test.ts": [
       "A",
@@ -4848,6 +6285,19 @@
       "A",
       "operations",
       "evidence"
+    ],
+    "workers/sweep/README.md": [
+      "A",
+      "configuration",
+      "delivery"
+    ],
+    "workers/sweep/index.ts": [
+      "A",
+      "configuration"
+    ],
+    "workers/sweep/wrangler.jsonc": [
+      "A",
+      "configuration"
     ]
   }
 }

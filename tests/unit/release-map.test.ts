@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { platformIndex } from "@/domain/product/map";
 import current from "../../docs/product/current.json";
 import evidence from "../../docs/product/review/verification.json";
-import release from "../../docs/product/review/2026-12-27/release.json";
+import release from "../../docs/product/review/2026-12-28/release.json";
 import audit from "../../docs/product/blueprint-audit.json";
 
 const read = (name: string) => readFileSync("docs/product/" + name, "utf8");
