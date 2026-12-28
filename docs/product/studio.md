@@ -4,6 +4,8 @@
 
 A designer can ask how a cooling system affects motor current, how a new review policy affects a support queue or how many independent teams can share a budget. All three questions need a boundary, a model of state and observations. The unit of reuse is a named system with a public interface. A particular execution of a workflow can supply evidence for a model.
 
+[Material balance](material-balance.md) groups installed systems over one time interval, checks hidden transport inventory and follows transfers through public ports.
+
 ## Structure
 
 ```mermaid

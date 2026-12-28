@@ -2,6 +2,8 @@
 
 [Set up Admetos MCP](https://docs.admetos.si/pipes/mcp) · [Run a first project](https://docs.admetos.si/pipes/first-project) · [Check the installation](https://docs.admetos.si/pipes/availability)
 
+To check one physical account, use [reconcile-a-system](https://docs.admetos.si/pipes/material-balance) with the studio profile and systems:read. A known source takes one simulate_assembly call. Put the primary installed system in path and other disjoint systems in balance.also. Retain the returned id when paging.
+
 Unzip into a directory you trust. Review the files and use one connection per client. The skill folders, Codex and Claude Code plugin manifests, command line and standard I/O bridge come from the same release. The kit contains no account, installed client, access grant or model. Never give an agent a deployment secret.
 
 ## Compare a system and its components

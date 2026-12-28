@@ -346,6 +346,11 @@
     },
     {
       "arguments": [],
+      "description": "Reconcile inventories across installed subsystems, including transport delays, reverse flows and adjustments.",
+      "name": "reconcile-a-system"
+    },
+    {
+      "arguments": [],
       "description": "Run one tested schedule as a team. Claim an intake or dispatcher turn, return one evidence reference and check the reviewed order.",
       "name": "record-policy-turn"
     },
@@ -3012,10 +3017,18 @@
       "name": "search_memory"
     },
     {
-      "description": "Simulate a patch. Pick one path, exercise for events, timing:{} for deadlines or response:{} for shocks. See check-timing or measure-transients.",
+      "description": "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "balance": {
+            "additionalProperties": {},
+            "description": "{view,stock,also,first,last,expected}. See reconcile-a-system.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "events": {
             "type": "boolean"
           },

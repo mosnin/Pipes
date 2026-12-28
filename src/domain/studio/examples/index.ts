@@ -8,6 +8,7 @@ import { book, component, constant, flow, outside, stock, measure, carry, output
 import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
 import { cooling } from "./cooling";
+import { motorExchange } from "./motors";
 import { twinTanks } from "./tanks";
 import { replenishment } from "./supply";
 import { pumping } from "./pumping";
@@ -37,7 +38,8 @@ export const EXAMPLES = [
   { id: "lab", label:"Shared evaluation lab", domain:"AI operations", build:evaluationLab },
   { id: "fleet", label:"Evaluation fleet", domain:"Coordination", build:evaluationFleet },
   { id: "bursts", label:"Peak evaluation demand", domain:"Coordination", build:burstFleet },
-  { id: "tanks", label: "Twin balancing tanks", domain: "Instrumentation", build: twinTanks }
+  { id: "tanks", label: "Twin balancing tanks", domain: "Instrumentation", build: twinTanks },
+  { id: "motors", label: "Motor exchange", domain: "Maintenance", build: motorExchange }
 ];
 export function example(id?: string | null): Book {
   return (EXAMPLES.find((x) => x.id === id) ?? EXAMPLES[0]).build();

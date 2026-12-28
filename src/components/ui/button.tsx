@@ -249,6 +249,10 @@ const surfaces = {
   systemCurrent: "sys-current focus-ring",
   systemEntry: "sys-entry focus-ring",
   cutoffRow: "cut-grid cut-option focus-ring",
+  balanceLink: "sb-link focus-ring",
+  balanceCombine: "sb-combine focus-ring",
+  balancePick: "sb-pick focus-ring",
+  balanceBand: "sb-band focus-ring",
   studioCell: "st-cell focus-ring",
   studioTile: "st-tile focus-ring",
   primary: "cloud-action primary", secondary: "cloud-action", danger: "cloud-action danger"

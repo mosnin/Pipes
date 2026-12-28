@@ -119,7 +119,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const enter: StudioState["enter"] = (path, view) => {
     visit(path); clear(path);
     if (typeof document !== "undefined") document.querySelector(".st-body")?.scrollTo(0, 0);
-    change(view ?? (mode === "Matrix" || mode === "Schematic" ? mode : "Map"));
+    change(view ?? (mode === "Matrix" || mode === "Schematic" || mode === "Balance" ? mode : "Map"));
   };
   const select: StudioState["select"] = (path, wire) => {
     if (mode !== "Map" && mode !== "Schematic") change("Map");

@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Reconcile two repair cells during an outage](https://docs.admetos.si/pipes/lab#/studio?example=motors&view=balance) · [Control volumes and accounting rules](docs/product/material-balance.md)
+
 [Check study evidence offline or in MLflow](docs/product/studies/tracking.md) · [Numeric importer](connectors/mlflow/import_studies.py)
 
 [Check a whole assembly and its parts](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10) · [Study batches, call budgets and confidence](docs/product/studies/batches.md)

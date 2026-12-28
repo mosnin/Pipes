@@ -32,12 +32,22 @@ export type SimulateOptions = {
   sampledForcing?: boolean;
   /** Integrate material links with the same stages used to update stocks. */
   account?: boolean;
+  /** Optional private solver ledger for reviewing subwindows and boundaries. */
+  traceTransfers?: boolean;
   method?: IntegrationMethod;
   dt?: number;
   stop?: number;
   seed?: number;
   /** Constant values to use instead of the drawn ones, by id. */
   overrides?: Record<string, number>;
+};
+
+/** Movement and adjustments have one value per solver interval. Stored
+ * amount has a value at both ends. Keep this off remote run receipts. */
+export type MaterialTrace = {
+  movement: Record<string, Float64Array>;
+  stored: Record<string, Float64Array>;
+  adjustments: Record<string, Float64Array>;
 };
 
 export type SimulationResult = {
@@ -56,6 +66,7 @@ export type SimulationResult = {
   /** Net flow across the model boundary at each time (from clouds minus into clouds). */
   boundary: number[];
   transfers?: Record<string, number>;
+  material?: MaterialTrace;
 };
 
 export function tableLookup(table: TablePoint[], x: number): number {
@@ -440,7 +451,7 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       [...h, [t, before.slots[rt.indices.get(pipelines[j].from)!]] as const]);
     return { ...state, stocks, pipes };
   }
-  return { publicStep, advance, observeAt, perturb, indices:rt.indices };
+  return { publicStep, advance, observeAt, perturb, indices:rt.indices, delays:rt.delays };
 }
 
 export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): SimulationResult {
@@ -462,8 +473,26 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
       code: "impulse", severity: "error", message: "Choose finite changes to visible stocks at a step before the end."
     }], ...empty };
   }
-  const { publicStep:stepper, observeAt, advance, perturb, indices } = stepperOf(compiled, { ...opts, method, dt });
-  const transfers: Record<string, number> | undefined = opts.account ? {} : undefined;
+  const account=!!(opts.account||opts.traceTransfers);
+  const { publicStep:stepper, observeAt, advance, perturb, indices, delays } = stepperOf(compiled, { ...opts, method, dt, account });
+  const transfers: Record<string, number> | undefined = account ? {} : undefined;
+  const stores=opts.traceTransfers ? delays.filter(d=>d.kind==="material") : [];
+  const links=opts.traceTransfers ? compiled.graph.edges.filter(e=>e.kind==="material") : [];
+  if(opts.traceTransfers&&(steps+1)*(stores.length+links.length+compiled.stocks.length)>3_000_000)
+    return {ok:false,status:"refused",problems:[...problems,{code:"trace_size",severity:"error",
+      message:"Shorten the recorded interval before tracing all transfers."}],...empty};
+  const material:MaterialTrace|undefined=opts.traceTransfers ? {
+    movement:Object.fromEntries(links.map(e=>[e.id,new Float64Array(steps)])),
+    stored:Object.fromEntries(stores.map(d=>[d.edgeId,new Float64Array(steps+1)])),
+    adjustments:Object.create(null)
+  }:undefined;
+  const adjust=(amounts:Readonly<Record<string,number>>,k:number,factor:number)=>{
+    if(!material||k<0||k>=steps)return;
+    for(const [id,v] of Object.entries(amounts)){
+      if(!v||!compiled.stocks.includes(id))continue;
+      (material.adjustments[id]??=new Float64Array(steps))[k]+=v*factor;
+    }
+  };
   const recorded = compiled.graph.nodes.filter((n) => n.kind !== "cloud" && n.kind !== "system").map((n) => n.id);
   const delayIds = compiled.delays.map((d) => d.edgeId);
   const series: Record<string, number[]> = Object.fromEntries(recorded.map((id) => [id, []]));
@@ -489,6 +518,11 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     for (const {data, slot} of traces) data.push(ev.slots[slot]);
     for (const id of delayIds) delayed[id].push(ev.delayOut[id]);
     transit.push(stepper.held(st));
+    if(material)for(const d of stores){
+      let total=0;
+      for(let s=0;s<d.stages;s++)total+=st.stocks[d.offset+s];
+      material.stored[d.edgeId][st.step]=total;
+    }
     let net=0;
     for (const b of edges) net += b.sign * (b.edgeId in ev.delayOut && b.sign < 0 ? ev.delayOut[b.edgeId] : ev.slots[b.slot]);
     boundary.push(net);
@@ -498,7 +532,12 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
   let prior = NONE;
   for (let k = 0; k <= steps; k++) {
     const t = start + k * dt;
-    if (jump?.step === k) state = perturb(state, jump.changes, prior);
+    if (jump?.step === k) {
+      state = perturb(state, jump.changes, prior);
+      // Samples include the jump at k. The change belongs to (k-1,k].
+      // A jump at zero is already in the opening inventory.
+      if(material)adjust(jump.changes,k-1,1);
+    }
     const inputs = opts.sample?.(t, k, (given) => observe(state,given)) ?? NONE;
     prior = inputs;
     if (k === steps) {
@@ -507,7 +546,11 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     }
     const { next, ev, transfer } = advance(state, inputs, dt, jump?.step === k);
     record(ev, t, state);
-    if (transfers && transfer) for (const [key, v] of Object.entries(transfer)) transfers[key] = (transfers[key] ?? 0) + v;
+    if (transfers && transfer) for (const [key, v] of Object.entries(transfer)) {
+      transfers[key] = (transfers[key] ?? 0) + v;
+      if(material)material.movement[key][k]=v;
+    }
+    if(material&&inputs.rates)adjust(inputs.rates,k,dt);
     if (next.stocks.some((v) => !Number.isFinite(v))) {
       status = "diverged";
       out.push({ code: "diverged", severity: "error", message: `The run stopped at time ${+(t + dt).toPrecision(6)}: a value became infinite or undefined. Check for division by zero, or lower dt.` });
@@ -515,5 +558,5 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     }
     state = next;
   }
-  return { ok: status === "completed", status, problems: out, method, dt, times, series, delayed, transit, boundary, ...(transfers ? { transfers } : {}) };
+  return { ok: status === "completed", status, problems: out, method, dt, times, series, delayed, transit, boundary, ...(transfers ? { transfers } : {}), ...(material ? {material} : {}) };
 }

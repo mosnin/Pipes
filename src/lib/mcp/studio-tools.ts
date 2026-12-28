@@ -16,6 +16,7 @@ import { invalid, parse } from "@/domain/cloud/plan";
 import { checkTransfer } from "@/domain/cloud/shared-text";
 import { createModelService } from "@/domain/dynamics/service";
 import { responseSummary } from "@/domain/studio/response/agent";
+import { inspectBalance } from "@/domain/studio/boundary/agent";
 import { inspect, inspectArgs, page, simulateSummary, windowArgs } from "@/domain/studio/agent";
 import { assemble, type Assembly } from "@/domain/studio/assemble";
 import { applySettings, extract, isolate, nest } from "@/domain/studio/composition";
@@ -211,13 +212,19 @@ export const STUDIO_TOOLS: McpTool[] = [
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);
     }),
-  tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, timing:{} for deadlines or response:{} for shocks. See check-timing or measure-transients.", false,
+  tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected}. See reconcile-a-system."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, timing, ...params }, tc) => {
+    async ({ source, patch, response, timing, balance, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if (balance) {
+        if ([timing,response,params.events,params.loop,params.samples].some(x=>x!==undefined))
+          invalid("Use balance separately from timing, series, events, loops or shock response.");
+        return inspectBalance(a,{balance,...params});
+      }
       if (timing) {
         if ([response,params.events,params.path,params.loop,params.samples].some((x)=>x!==undefined))
           invalid("Use timing separately from series, events, loops or shock response.");

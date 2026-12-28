@@ -7,6 +7,7 @@ The [client kit](../integrations/fabric1/README.md) supports direct MCP and the 
 | Job | Tools to request |
 | --- | --- |
 | Discover | `get_product_map`, `get_skill`, `list_skills` |
+| [Reconcile a nested model](product/material-balance.md) | `simulate_assembly` with `balance`. Add `inspect_assembly` for installed paths. Use `systems:read`. |
 | Inspect and build | `list_systems`, `get_system`, `design_system`, `draft_system` |
 | [Run a study batch](product/studies/batches.md) | Use `get_evaluation` with `stress.show=batch` to prepare read-only assignments from pinned reports. The kit checks up to 32 studies with fixed comparison counts and an operator-supplied budget. |
 | [Run an agent study](product/studies/README.md) | Start with `design_system`, `draft_system` plus `evaluate_system`, a version or a saved report. Check with `get_evaluation`. An authorized retest adds `refine_system` and one new read. |

@@ -8,6 +8,7 @@ Give each client a separate identity. In the workspace, an Admin or Owner can us
 
 | Assignment | Start with | Keep |
 | --- | --- | --- |
+| Reconcile installed quantities | Limit the grant to systems:read | `simulate_assembly`. Add `inspect_assembly` for discovery |
 | Assess a known version | System designer, then Evaluations only | `evaluate_system`, `get_evaluation` |
 | Design from a brief and compare evidence | System designer, then Limit to listed tools | `design_system`, `evaluate_system`, `get_evaluation`, `refine_system`, `get_system` |
 | Run a parameter study on a known assembly | System designer, then Limit to listed tools | `run_experiment`, `inspect_experiment` |
@@ -44,8 +45,10 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 30,572 | 7,388 | 7,236 |
+| System designer, all | 32 | 32 | 30,722 | 7,423 | 7,270 |
 | System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
+| System reader, simulate_assembly | 1 | 1 | 1,793 | 442 | 427 |
+| System reader, inspect_assembly and simulate_assembly | 2 | 2 | 3,172 | 769 | 744 |
 | Stress test reader, all | 1 | 1 | 709 | 178 | 174 |
 | Stress test designer, all | 3 | 3 | 2,099 | 523 | 513 |
 | Evaluations only, all | 2 | 2 | 1,309 | 322 | 316 |

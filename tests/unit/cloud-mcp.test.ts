@@ -314,6 +314,10 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const nested = await studio.call("inspect_assembly", { source: "drive", path: "cooling.pack" });
     expect(nested.isError, JSON.stringify(nested)).toBeFalsy();
     expect(JSON.stringify(nested)).toContain("cooling.pack.coil");
+    const share = await studio.call("simulate_assembly", {source:"motors",path:"depot.east",
+      balance:{also:["depot.west"],first:160,last:320}});
+    expect(share.isError,JSON.stringify(share)).toBeFalsy();
+    expect(JSON.stringify(share)).toContain("65.073");
     const checked = await studio.call("check_states", { source:"drive",view:"interlock" });
     expect(JSON.stringify(checked)).toContain("cooling.pack");
     const states=client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"states",FABRIC_TOKEN:"managed-fixture-token"},
@@ -633,6 +637,26 @@ it("forecasts fleet demand with compact MCP results without starting a project",
   await rpc(token, "measure_system", { version, replay: true, capacity }, true);
   await rpc(token, "measure_system", { version, capacity: { ...capacity, projects: 129 } }, true);
   expect((await rpc(token, "list_projects", {})).items).toEqual([]);
+});
+
+it("reconciles a fleet over read scope and refuses mixed requests and stale pages",async()=>{
+  const {ctx,services,token}=await setup();
+  const analyst=await services.protocol.createToken(ctx,{name:"Balance reader",capabilities:["systems:read"],mcpTools:["simulate_assembly"]});
+  const saved=await rpc(token,"save_assembly",{source:"motors"});
+  const read=analyst.secret,source=saved.id;
+  const params={source,path:"depot.east",balance:{also:["depot.west"],first:160,last:320}};
+  const result=await rpc(read,"simulate_assembly",params);
+  expect(result).toMatchObject({source,unit:"motor",interval:[160,320],consistent:true,stores:8,negative:0});
+  expect(result.delta).toBeCloseTo(65.0735,3);
+  expect(result.id).toMatch(/^fb_[0-9a-f]{64}$/);
+  const detail={...params,balance:{...params.balance,view:"crossings",expected:result.id},limit:1};
+  expect(await rpc(read,"simulate_assembly",detail)).toMatchObject({id:result.id,total:6,next:1});
+  await rpc(read,"simulate_assembly",{...detail,settings:{"depot.split":.47}},true);
+  for(const args of [{events:false},{loop:true},{samples:5},{timing:{}},{response:{}},
+    {path:"depot"},{path:"depot.west.test.queue"},{balance:{extra:true}},{balance:{first:2,last:1}}])
+    await rpc(read,"simulate_assembly",{...params,...args},true);
+  await rpc(read,"save_assembly",{source},true);
+  await rpc(read,"inspect_assembly",{source},true);
 });
 
 it("performs a scoped studio round trip with small results and no implicit deployment", async () => {

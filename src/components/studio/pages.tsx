@@ -2,6 +2,7 @@
 
 import { useStudio } from "./context";
 import { Build } from "./build";
+import { Balance } from "./balance/view";
 import { Feedback } from "./feedback";
 import { Timing } from "./timing";
 import { Placement } from "./placement";
@@ -18,7 +19,8 @@ import { Decisions } from "./decisions";
 import { Experiment } from "./experiment";
 
 export function Pages() {
-  const { mode, a } = useStudio();
+  const { mode, a, exercise } = useStudio();
+  if (mode === "Balance") return <Balance key={JSON.stringify([a.book,exercise])}/>;
   if (mode === "Feedback") return <Feedback />;
   if (mode === "Timing") return <Timing key={JSON.stringify(a.book)} />;
   if (mode === "Placement") return <Placement key={JSON.stringify(a.book)} />;
