@@ -6,6 +6,7 @@ import type {Report,Version} from "../records";
 import {instanceOf} from "../hierarchy";
 import {caseSummary,explain} from "./timeline";
 import {claimSchema,mixSchema} from "./schema";
+import {trialCounts} from "./counts";
 import {challenge} from "./trials";
 import {assess,describeDecision,decisionReceipt,evidence} from "./assess";
 
@@ -13,6 +14,7 @@ const query=mixSchema.extend({
   path:z.number().int().min(1).max(32).optional(),
   incident:z.enum(["normal","slow","outage"]).optional(),
   offset:z.number().int().min(0).optional(),
+  counts:z.literal(true).optional(),
   show:z.enum(["summary","paths","region"]).default("summary")
 });
 
@@ -20,6 +22,7 @@ const query=mixSchema.extend({
  * enter a model's context. Detail is restricted to a requested path. */
 export async function inspectStress(source:Version,report:Report,raw:unknown) {
   const q=parse(query,raw);
+  if(q.counts&&(q.show!=="summary"||q.path!==undefined))invalid("Choose numeric counts or a path detail.");
   if(q.path!==undefined&&q.show!=="summary")invalid("Choose one path or a full table.");
   if(q.incident&&!q.path||q.offset!==undefined&&!q.incident)invalid("For a failure use path and incident. Offset pages its trace.");
   const study=await challenge(source,report,q.comparisons);
@@ -48,7 +51,7 @@ export async function inspectStress(source:Version,report:Report,raw:unknown) {
     columns:["path","status","lowest","lower","shiftLimit","losses"],
     rows:policy.proposed.rows.map((r,i)=>[r.path,r.status,r.min.rate,r.worst.rate,r.limit,
       study.paths[i].cells.reduce((sum,c)=>sum+c.losses,0)])};
-  return summary;
+  return q.counts?{...summary,counts:trialCounts(study)}:summary;
 }
 
 export async function verifyStress(source:Version,report:Report,raw:unknown){

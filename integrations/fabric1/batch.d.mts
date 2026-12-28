@@ -23,5 +23,5 @@ export function validBounds(budget:unknown,parallel:unknown):boolean;
 export function batchId(request:Batch):Promise<string>;
 export function remainingBatch(batch:Batch,result:BatchResult):Promise<Batch|undefined>;
 export function runBatch(input:unknown,send:CallStudy,options:{
-  budget:number;parallel?:number;draft?:boolean;signal?:AbortSignal;onEvent?:(event:BatchStep)=>void
+  budget:number;parallel?:number;draft?:boolean;capture?:boolean;signal?:AbortSignal;onEvent?:(event:BatchStep)=>void
 }):Promise<BatchResult>;

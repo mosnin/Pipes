@@ -363,7 +363,7 @@ export const platform: Capability[] = [
     description: "Start from a goal, pinned components, a version or a report. Plan the calls, pause at a checkpoint and retest one qualified change.",
     boundary: "Up to five tool calls per invocation. A checkpoint carries no authority. Simulation and draft checks leave publication and live work separate.",
     routes: [["New study", "/evaluations?view=agent"], ["Study a report", "/evaluations?report={report}&view=agent"]],
-    sample: "/evaluations?example=recovery&view=agent", next: ["study-batches", "operating-range", "composition", "grants", "outcomes"],
+    sample: "/evaluations?example=recovery&view=agent", next: ["study-batches", "study-tracking", "operating-range", "composition", "grants", "outcomes"],
     tools: ["design_system", "draft_system", "evaluate_system", "get_evaluation", "refine_system"], skills: ["run-a-study"]
   },
   {
@@ -371,8 +371,16 @@ export const platform: Capability[] = [
     description: "Test a nested system with its pinned definitions. Budget parallel work, compare target margins and continue unstarted studies.",
     boundary: "Up to 32 studies share a fixed error allowance. Each component runs separately. Installed adaptations are tested inside the assembly.",
     routes: [["Plan a batch", "/evaluations?view=batch"], ["Check an assembly", "/evaluations?report={report}&view=batch"]],
-    sample: "/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10", next: ["agent-studies", "operating-range", "composition", "grants", "upgrades"],
+    sample: "/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10", next: ["agent-studies", "study-tracking", "operating-range", "composition", "grants", "upgrades"],
     tools: ["get_evaluation", "evaluate_system", "design_system", "draft_system", "refine_system"], skills: ["run-study-batch"]
+  },
+  {
+    group: "Evidence", id: "study-tracking", title: "Study evidence", guide: "study-tracking",
+    description: "Separate observed tool times from simulated service behavior. Recheck counts offline and compare the original assessment with a retest in MLflow.",
+    boundary: "Download a numeric file for private review. Recording is opt-in. Reconstructed traces describe simulated work and cannot establish production service levels.",
+    routes: [["Study a report", "/evaluations?view=agent"], ["Compare assignments", "/evaluations?view=batch"]],
+    sample: "/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10", next: ["study-batches", "agent-studies", "operating-range", "outcomes"],
+    tools: ["get_evaluation"], skills: ["track-study-evidence"]
   },
   {
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",

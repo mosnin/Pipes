@@ -2,7 +2,9 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [28 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
-**Release candidate · 27 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
+**Release candidate · 28 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
+
+[Study evidence](studies/tracking.md) separates observed calls from simulated case costs. A numeric export supports independent checks and optional MLflow recording.
 
 [Study batches](studies/batches.md) check a nested system and its original components under one planned error allowance. Each agent can work within a call limit, export evidence and hand off unstarted studies.
 
@@ -167,6 +169,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Standing objectives](https://docs.admetos.si/pipes/loops) | `/agents?tab=loops` | Only a human administrator can activate a proposal. A configured scheduler and continuing authorization are required for timed starts. |
 | Evidence | [Activation review](https://docs.admetos.si/pipes/adoption) | `/agents?tab=loops` | Rehearsal tests the recorded paths. Trigger mix and unknown outcomes limit interpretation of the follow-up. |
 | Evidence | [Route limits](https://docs.admetos.si/pipes/route-limits) | `/systems?version={version}&view=limits` | Static estimates use declared prices and do not reserve funds, set policy or approve work. |
+| Evidence | [Study evidence](https://docs.admetos.si/pipes/study-tracking) | `/evaluations?view=agent` | Download a numeric file for private review. Recording is opt-in. Reconstructed traces describe simulated work and cannot establish production service levels. |
 | Evidence | [Study batches](https://docs.admetos.si/pipes/study-batches) | `/evaluations?view=batch` | Up to 32 studies share a fixed error allowance. Each component runs separately. Installed adaptations are tested inside the assembly. |
 | Evidence | [Agent studies](https://docs.admetos.si/pipes/agent-studies) | `/evaluations?view=agent` | Up to five tool calls per invocation. A checkpoint carries no authority. Simulation and draft checks leave publication and live work separate. |
 | Evidence | [Operating range](https://docs.admetos.si/pipes/operating-range) | `/evaluations?report={report}&view=stress` | Paired synthetic trials and single-case probes. The confidence bounds assume a fixed pair of schedules and independent trials within each condition. |
@@ -208,14 +211,14 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 57,488 | 13,691 | 13,415 |
+| All 68 tools | 57,537 | 13,703 | 13,427 |
 | Worker | 5,732 | 1,383 | 1,342 |
-| Feedback | 10,988 | 2,771 | 2,698 |
-| Designer profile | 17,603 | 4,298 | 4,197 |
-| System designer grant, all profiles | 30,523 | 7,376 | 7,224 |
-| Report reader, get_evaluation only | 660 | 166 | 162 |
-| Three-tool study grant | 2,050 | 511 | 501 |
-| Evaluations only grant, all profiles | 1,260 | 310 | 304 |
+| Feedback | 11,037 | 2,783 | 2,710 |
+| Designer profile | 17,652 | 4,310 | 4,209 |
+| System designer grant, all profiles | 30,572 | 7,388 | 7,236 |
+| Report reader, get_evaluation only | 709 | 178 | 174 |
+| Three-tool study grant | 2,099 | 523 | 513 |
+| Evaluations only grant, all profiles | 1,309 | 322 | 316 |
 | States | 6,499 | 1,611 | 1,561 |
 | Studio | 11,360 | 2,812 | 2,730 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |

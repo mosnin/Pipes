@@ -66,7 +66,7 @@ export function useBatch(workspace:string,edit:boolean){
         const response=await bridge(name,args);
         if(name!=="get_evaluation")wrote=true;
         return response;
-      },{budget,parallel,draft,signal:controller.signal,onEvent:event});
+      },{budget,parallel,draft,capture:true,signal:controller.signal,onEvent:event});
       if(!here())return;
       finish(result);
       if(result.counts?.pending){

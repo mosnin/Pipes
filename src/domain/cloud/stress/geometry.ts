@@ -17,35 +17,7 @@ export function checkMix(p:Triple,shift:number) {
     throw new Error("Use three whole percentages totaling 100 and a shift from 0 to 100.");
 }
 
-/** On the probability simplex the total variation budget is the amount
- * that can move. Fill a least successful regime, taking first from the
- * most successful. One destination always has room for every useful move.
- * No mass needs to travel between equal rates. This also produces a witness. */
-export function adverse(center:Triple,rates:Triple,shift:number) {
-  const weights:Triple=[...center];
-  const [low,mid,high]=[...axes].sort((a,b)=>rates[a]-rates[b]||a-b);
-  let remaining=shift;
-  for(const i of [high,mid]){
-    if(rates[i]===rates[low])continue;
-    const move=Math.min(weights[i],remaining);
-    weights[i]-=move;
-    weights[low]+=move;
-    remaining-=move;
-  }
-  return {weights,rate:mean(weights,rates),moved:shift-remaining};
-}
-
-/** Largest whole percentage-point radius with every direction admissible.
- * null means even the center misses the target. 100 covers the simplex. */
-export function tolerance(center:Triple,rates:Triple,target:number) {
-  let yes=-1,no=101;
-  while(no-yes>1){
-    const at=Math.floor((yes+no)/2);
-    if(adverse(center,rates,at).rate>=target)yes=at;
-    else no=at;
-  }
-  return yes<0?null:yes;
-}
+export {adverse,tolerance} from "../../../../integrations/fabric1/metrics.mjs";
 
 /** Half-plane clipping in barycentric coordinates. Keep lower-dimensional
  * faces, including a single qualifying mix. The graph is informational.

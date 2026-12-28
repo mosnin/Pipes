@@ -96,7 +96,7 @@ function overview(rows){
 // Commit the worst-case tool count for a whole item before the first call.
 // Completion can return unused capacity. Statistical allocation is fixed
 // even if a reservation is never consumed. Failed requests are charged.
-export async function runBatch(raw,send,{budget,parallel=2,draft=false,signal,onEvent}={}){
+export async function runBatch(raw,send,{budget,parallel=2,draft=false,capture=false,signal,onEvent}={}){
   const plan=planBatch(raw,draft===true);
   if(plan.error||!validBounds(budget,parallel))return {format:receipt,status:"invalid",
     reason:plan.error??"check_call_budget",calls:0,rows:[],...(plan.at?{at:plan.at}:{})};
@@ -139,7 +139,7 @@ export async function runBatch(raw,send,{budget,parallel=2,draft=false,signal,on
           throw new Error("interrupted");
         }
         return await send(method,args);
-      },{draft,signal:controller.signal,onCheckpoint:(checkpoint,step)=>emit(i,"record",{checkpoint,step})});
+      },{draft,capture,signal:controller.signal,onCheckpoint:(checkpoint,step)=>emit(i,"record",{checkpoint,step})});
       if(withdrawn)result.steps.pop();
       row.status=result.status;
       row.result=result;

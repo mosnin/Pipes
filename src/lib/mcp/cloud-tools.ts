@@ -264,7 +264,7 @@ export const CLOUD_TOOLS: McpTool[] = [
     async ({ version, ...options }, { ctx, versions }) => scorecard(await versions.evaluateVersion(ctx, version, options))),
   tool("get_evaluation", "Read an evaluation", "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
     "systems:read", { report: id, full: z.boolean().optional(),
-      stress: z.looseObject({comparisons:z.number().int().min(2).max(64).optional()}).optional().describe("{mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.") },
+      stress: z.looseObject({comparisons:z.number().int().min(2).max(64).optional(),counts:z.literal(true).optional()}).optional().describe("{counts?,mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.") },
     async ({ report, full, stress }, { ctx, versions }) => {
       const result = await versions.report(ctx, report);
       if(stress!==undefined){

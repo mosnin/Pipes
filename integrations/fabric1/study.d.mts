@@ -1,3 +1,4 @@
+import type {Counts} from "./metrics.mjs";
 import type { CompositionInput } from "@/domain/cloud/hierarchy";
 import type { Goal } from "@/domain/cloud/synthesis";
 import type { Triple } from "@/domain/cloud/stress/geometry";
@@ -14,10 +15,11 @@ type Source = {source:{version:string;report:string;expected?:string;target?:num
 export type StudyRequest = Assignment & Source;
 type Boundary = {path:number; bound:number; mix:Triple; limit:number|null};
 export type Finding = {
+  counts?:Counts;
   version:string; report:string; expected:string; verdict:Assessment["verdict"]; paths:number; target:number;
   trials:number; versionState:"draft"|"testing"|"published"|"retired"; schedule:Options; current:Boundary; proposed:Boundary; gains:number; losses:number;
 };
-export type StudyStep = {tool:StudyMethod;ok:boolean};
+export type StudyStep = {tool:StudyMethod;ok:boolean;elapsedMs?:number};
 export type Outcome = "invalid"|"stopped"|"paused"|"held"|"proposal"|"current"|"confirmed";
 export type StudyResult = {
   format:"fabric1.study-result.v1"; status:Outcome; reason?:string; steps:StudyStep[];
@@ -30,5 +32,5 @@ export function planStudy(input:unknown,draft?:boolean):{
 };
 export function toolOutput(response:unknown):Record<string,unknown>;
 export function runStudy(request:unknown,send:CallStudy,options?:{
-  draft?:boolean; stopAfter?:number; signal?:AbortSignal; onCheckpoint?:(request:StudyRequest,step:number)=>void
+  draft?:boolean; capture?:boolean; stopAfter?:number; signal?:AbortSignal; onCheckpoint?:(request:StudyRequest,step:number)=>void
 }):Promise<StudyResult>;

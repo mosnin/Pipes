@@ -1,5 +1,6 @@
 // Shared by the browser and the dependency-free MCP client. Recipes are data.
 // Never dispatch a tool name from a file, a report, an error or a handoff.
+import {countsFor} from "./metrics.mjs";
 const versionKey = /^bp_[a-f0-9]{32}$/;
 const reportKey = /^ev_[a-f0-9]{32}$/;
 const fingerprint = /^[0-9a-f]{64}$/;
@@ -149,6 +150,7 @@ function readEvidence(data, request) {
  * A lost response gets an exact input checkpoint for a later, explicit retry. */
 export async function runStudy(raw, send, options = {}) {
   const draft = options.draft === true;
+  const capture=options.capture===true;
   const plan = planStudy(raw,draft);
   const steps = [];
   const cap = options.stopAfter ?? plan.maximum;
@@ -170,7 +172,10 @@ export async function runStudy(raw, send, options = {}) {
     if (options.signal?.aborted) throw new Invalid("interrupted");
     active = {tool,ok:false};
     steps.push(active);
-    const result = await send(tool,structuredClone(args));
+    const started=capture?performance.now():0;
+    let result;
+    try {result=await send(tool,structuredClone(args));}
+    finally{if(capture)active.elapsedMs=Math.max(0,Math.round(performance.now()-started));}
     requireThat(object(result) && !result.isError,"request_refused");
     return structuredClone(result);
   };
@@ -180,8 +185,15 @@ export async function runStudy(raw, send, options = {}) {
     if (options.onCheckpoint && next) options.onCheckpoint(structuredClone(next),steps.length);
   };
   const pause = () => steps.length>=cap || options.signal?.aborted;
-  const decision = async request => readEvidence(await call("get_evaluation",
-    {report:request.source.report,stress:range}),request);
+  const decision = async request => {
+    const data=await call("get_evaluation",{report:request.source.report,stress:capture?{...range,counts:true}:range});
+    const reading=readEvidence(data,request);
+    if(capture){
+      try{reading.counts=countsFor(data.counts,{...reading,cells:data.cells},range);}
+      catch{throw new Invalid("check_study_counts");}
+    }
+    return reading;
+  };
   try {
     if (options.signal?.aborted) throw new Invalid("interrupted");
     if (s.design) {
@@ -240,6 +252,8 @@ export async function runStudy(raw, send, options = {}) {
     const confirmation=await decision(next);
     requireThat(confirmation.target===initial.target && confirmation.paths===initial.paths &&
       confirmation.trials===initial.trials && confirmation.expected!==initial.expected,"different_target");
+    if(capture)requireThat(initial.counts.policies[1].every((v,i)=>v===confirmation.counts.policies[0][i]),
+      "different_evaluation");
     next=point(confirmation.version,confirmation.report,{...gate,expected:confirmation.expected});
     done();
     if (confirmation.versionState!=="draft") return end("held",{reason:"not_a_draft",confirmation});

@@ -159,6 +159,8 @@ it("uses one discovery for the assigned route, stops an outdated service and rea
   expect(await api.batch(batch,{budget:4})).toMatchObject({status:"stopped",calls:0,reason:"update_service"});
   expect(log.splice(0)).toEqual(["list"]);
   Object.assign(properties.stress.properties,{comparisons:{type:"integer"}});
+  expect(await api.batch(batch,{budget:4,capture:true})).toMatchObject({status:"stopped",calls:0,reason:"update_service"});
+  expect(log.splice(0)).toEqual(["list"]);
   const result=await api.batch(batch,{budget:4,parallel:2});
   expect(result).toMatchObject({status:"stopped",calls:2});
   expect(log.splice(0)).toEqual(["list","evaluate_system","evaluate_system"]);

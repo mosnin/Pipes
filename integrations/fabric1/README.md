@@ -20,6 +20,21 @@ The file format is `{"format":"fabric1.study-batch.v1","mix":[70,20,10],"shift":
 
 Check status, coverage, held rows, losses and the smallest target margin. Use `--brief` only for a non-resumable summary. Keep full results private. To work offline on pending items, send `{"request":<original batch>,"result":<full result>}` to `node client.mjs batch-pending` on stdin. The 2 MiB envelope limit includes both objects. Inspect the returned subset or JSON `null` when none remain. It excludes every started item, keeps the original comparison count and confers no authority. A digest checks consistency. Verify authorship separately. Verify records and pause intervals separately. Use a trusted single-study checkpoint for an interrupted item. Each invocation has its own call budget. Avoid overlapping work across clients.
 
+## Record study evidence
+
+Run `study --capture` on a saved report with only `get_evaluation` and `systems:read`. To capture several such reports use `batch 5 2 --capture`, after checking the complete plan. Keep the receipt private. A goal or an assembly can write new records.
+
+```sh
+umask 077
+node client.mjs study-plan < request.json
+node client.mjs study --capture < request.json > receipt.json
+node client.mjs metrics < receipt.json > study.json
+```
+
+The last command is offline. It checks counts and recomputes bounds and decisions. Only fixed enums and numbers survive, including measured call times and simulated case costs. A successful assessment is required. Keep client.mjs, study.mjs, batch.mjs and metrics.mjs together. Do not combine `--brief` and `--capture`. A normal study keeps its smaller response.
+
+The [MLflow connector](https://docs.admetos.si/pipes/fabric1-mlflow.zip) checks study.json with `python import_studies.py study.json --check`. Use `track-study-evidence` or the [guide](https://docs.admetos.si/pipes/study-tracking) to record a local review. No import occurs automatically. Keep identifiers, notes, grants and private lookups out of tracker tags.
+
 ## Run a bounded study
 
 Open [Agent studies](https://docs.admetos.si/pipes/agent-studies) or use **Evaluations → Agent study**. Assign a goal with checks, an assembly of pinned publications, a version or a scheduling report. Fix the service mix and allowable shift first. **Save request** can include a private goal. Use only IDs and grants from your current workspace. Keep `study.mjs` beside `client.mjs`.

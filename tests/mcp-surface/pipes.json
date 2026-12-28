@@ -441,6 +441,11 @@
     },
     {
       "arguments": [],
+      "description": "Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment.",
+      "name": "track-study-evidence"
+    },
+    {
+      "arguments": [],
       "description": "Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process.",
       "name": "transfer-a-system"
     },
@@ -1592,12 +1597,16 @@
           },
           "stress": {
             "additionalProperties": {},
-            "description": "{mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.",
+            "description": "{counts?,mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.",
             "properties": {
               "comparisons": {
                 "maximum": 64,
                 "minimum": 2,
                 "type": "integer"
+              },
+              "counts": {
+                "const": true,
+                "type": "boolean"
               }
             },
             "type": "object"

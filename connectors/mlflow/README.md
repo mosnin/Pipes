@@ -2,7 +2,34 @@
 
 This optional Python connector takes the numeric file downloaded from **System studio → Checks → Evidence**. It works with [MLflow 3.19.0](https://github.com/mlflow/mlflow/tree/v3.19.0). No MLflow service or SDK is required to run the studio.
 
-## Import locally
+## Import an agent study or batch
+
+Use **Evaluations → Agent study** or **Study batch**. Run a check, expand **Timing and MLflow evidence** and download the numeric file. In the agent kit, use `--capture` and convert the private receipt offline with `node client.mjs metrics < receipt.json > study.json`. Never pass a raw report, request or receipt to the tracker.
+
+The following commands assume a private folder, Python 3.12 and the files of this connector. Run them here with the three synthetic examples or supply your own numeric file. Use a new virtual environment if needed.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python import_studies.py examples/schedule-assembly.json --check
+.venv/bin/python import_studies.py examples/schedule-partial.json --check
+.venv/bin/python import_studies.py examples/schedule-retest.json --check
+.venv/bin/python import_studies.py examples/schedule-assembly.json --directory ./review --traces
+.venv/bin/mlflow ui --backend-store-uri "sqlite:///$PWD/review/fabric1.db" --host 127.0.0.1
+```
+
+The first three checks use SciPy to recalculate the count totals, confidence limits, service mix, limiting path and decision. The fourth writes runs, metric histories, reconstructed traces and one arithmetic assessment per assignment with evidence. Omit `--traces` for runs only. No network destination is accepted from a packet. The importer supports local SQLite by default and a separately configured HTTPS tracking server only with `--remote`. Keep a single writer for each packet.
+
+Open **Fabric1 scheduling studies**. The five-report example has 6,144 path cases. **Assignment 1 → Source 1** shows path 2 below the 90 percent requirement at a lower bound of 88.94046 percent. Use the history of `slow.proposed.deadline` to see deadline misses per path. The two-call example has three pending rows and retains the original ten comparisons. The retest has two assessments in one assignment. It is a different experiment.
+
+- `tool_time_ms` sums elapsed time at the calling client. Calls can overlap. The MLflow span clock records reconstruction. The p95s and costs in path metrics describe simulated cases.
+- Check `status.*`, `with_evidence` and `failed_calls` before comparing `latest_margin_pp`. A positive margin alone cannot authorize release. Step numbers on condition metrics identify paths. Inspect the original receipt privately for names.
+- Only enumerated outcomes and numerical fields are accepted. The checker cannot establish input provenance, independence, the prior gate bit, or actual elapsed time. Protect the export as sensitive operational data. Keep source IDs, goals and tokens outside the tracker.
+- The importer accepts up to 2,000,000 bytes in `fabric1.schedule-metrics.v1`. Repeated normalized JSON with the same mode and experiment reuses a completed run. Different timings are a new record. Use `FABRIC1_MLFLOW_LOCAL=1 .venv/bin/python -B -m unittest discover` to verify a fresh local tracker.
+
+Read the [complete scheduling evidence guide](https://docs.admetos.si/pipes/study-tracking) before using a remote tracker.
+
+## Import a studio experiment locally
 
 Use a separate environment and an access-controlled directory outside version control. The example assumes Python 3.12 and a download named `fabric1-evidence.json` in the working directory.
 

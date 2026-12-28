@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Check study evidence offline or in MLflow](docs/product/studies/tracking.md) · [Numeric importer](connectors/mlflow/import_studies.py)
+
 [Check a whole assembly and its parts](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10) · [Study batches, call budgets and confidence](docs/product/studies/batches.md)
 
 [Run an agent study](https://docs.admetos.si/pipes/lab#/evaluations?example=recovery&view=agent) · [Checkpoint and resume a nested study](docs/product/studies/README.md)

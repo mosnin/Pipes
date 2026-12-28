@@ -10,6 +10,7 @@ import {Saved} from "@/components/ui/icon";
 import {planStudy,runStudy,type StudyResult,type StudyRequest,type StudyMethod,type Finding,type Outcome} from "../../../../integrations/fabric1/study.mjs";
 import {useCloud} from "../data";
 import {Action,CloudTitle,Jump,Modes,Notice,Section,canEdit,percent,short} from "../ui";
+import {StudyMetrics} from "./study-metrics";
 import {studyBridge} from "./study-bridge";
 import {fromLink,useStudyForm,comparisonQuery} from "./study-form";
 import type {Limits} from "@/domain/cloud/stress/assess";
@@ -24,6 +25,7 @@ const title:Record<Outcome,string>={
   held:"Hold for review",proposal:"Proposal ready",current:"Current schedule supported",confirmed:"New draft checked"
 };
 export const advice:Record<string,string>={
+  check_study_counts:"The numeric trials do not match the report. Stop and verify the source before continuing.",
   different_evidence:"The report, version or range changed. Open the source report and repeat its checks.",
   inconsistent_boundary:"The path counts, lower bounds or service mix disagree. Inspect the source report before resuming.",
   different_evaluation:"The trials, objective or random seed do not match the assignment. Keep the source and inspect the report.",
@@ -141,7 +143,7 @@ function Assignment({data,report,range}:Props&{range:Limits}){
         const response=await bridge(name,args);
         if(name!=="get_evaluation")changed=true;
         return response;
-      },{draft:permission,signal:controller.signal,stopAfter:one?1:undefined,
+      },{draft:permission,capture:true,signal:controller.signal,stopAfter:one?1:undefined,
         onCheckpoint:(q,n)=>{if(mounted.current){store(q);mark(n);}}});
       if(mounted.current){
         finish(outcome);
@@ -222,6 +224,7 @@ function Assignment({data,report,range}:Props&{range:Limits}){
                 <Download data={result} file="result" label="Export result"/>
                 {result.record&&"report" in result.record.source&&<Jump href={"/evaluations?report="+result.record.source.report}>Read confirmation</Jump>}
               </div>
+              <StudyMetrics result={result}/>
             </>}
           </div>
           {result?.initial&&<Evidence name="Source" record={result.initial} range={limits}/>}

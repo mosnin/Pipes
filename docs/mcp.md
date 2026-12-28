@@ -20,6 +20,10 @@ For [schedule replay](product/schedule-replay.md), pass `version` and `replay: t
 
 For [route voting](product/voting.md), run a repeated route benchmark. Read `voting.origin` in `get_benchmark` and pass only `benchmark` to `refine_system` to create a draft and scheduling report. After a person authorizes tests or publishes it, compare that version with its published parent on fresh inputs. Use the same decision as both outputs and the route grader. Read `review.signal`, `review.extraCostMicros`, votes and splits alongside the paired evidence.
 
+## Verify scheduling counts
+
+Request `get_evaluation` with `stress.counts` set to true in a summary. Preserve the original `mix`, `shift` and `comparisons`. Counts are opt-in. Do not combine the flag with a batch assignment, named path or detailed incident. The [tracking skill](../src/skills/track-study-evidence/SKILL.md) uses a read-only report. The client checks support before any writing study, strips identifiers offline and never contacts MLflow. See [study evidence](product/studies/tracking.md).
+
 ## Workflow connection
 
 Pipes runs a Model Context Protocol server at:

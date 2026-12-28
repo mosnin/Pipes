@@ -82,6 +82,17 @@ for(const width of [1440,390,320,1280])test("checks one assembly and its origina
   expect(result).toMatchObject({status:"complete",calls:5,peak:2,comparisons:10});
   expect(result.rows[0]).toMatchObject({id:"System",status:"held",result:{reason:"uncertain"}});
   expect(result.rows.every(r=>r.result?.initial?.expected&&r.result.comparisons===10)).toBe(true);
+  const tracking=page.locator(".study-metrics");
+  await tracking.locator("summary").click();
+  await expect(tracking.getByRole("table",{name:"Observed call times"})).toContainText("Read evidence");
+  await expect(tracking).toContainText("6,144");
+  const numeric=await download<import("../../integrations/fabric1/metrics.mjs").ScheduleMetrics>("Download MLflow evidence");
+  expect(numeric).toMatchObject({format:"fabric1.schedule-metrics.v1",batch:1,calls:5,comparisons:10});
+  expect(numeric.rows.map(row=>row.outcome)).toEqual(["held","current","current","current","current"]);
+  expect(numeric.rows[0].readings[0].proposed[1]).toBeCloseTo(.8894046,8);
+  expect(JSON.stringify(numeric)).not.toMatch(/bp_|ev_|[0-9a-f]{64}|desk|workspace|service/i);
+  await capture("metrics",".study-metrics");
+  await tracking.locator("summary").click();
   const comparison=page.getByRole("region",{name:"Assembly comparison"});
   await expect(comparison).toContainText("Only the assembly falls short");
   await expect(comparison).toContainText("4 of 4 original versions");

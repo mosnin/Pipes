@@ -93,6 +93,10 @@ jq -n --slurpfile q batch.json --slurpfile r result.json \
 
 The offline command checks the canonical request digest, row order, IDs and comparison count. It returns JSON `null` if no pending rows remain. The digest identifies the request. An untrusted result can lie about progress. Confirm the records before granting a new budget. A paused job authorizes no automatic retry.
 
+## Review timing and case counts
+
+[Download numeric evidence](tracking.md) for MLflow or independent recalculation. Keep the original family size, including pending assignments. Timing sums observed calls. The per-path numbers are simulated.
+
 ## Statistical contract
 
 Declare N studies and two potential assessments per study, source and fresh retest. The family size F defaults to 2N. An explicit count must be between 2N and 64, so a partial continuation can retain the original size. A study with P paths, three service conditions and either one unchanged schedule or two distinct schedules has C = P × 3 × schedules cells. Each one-sided exact binomial lower bound uses a tail probability of 0.05 / (F × C). All cells are computed before choosing the adverse mix. The common region and every path use these same bounds. Rounding is conservative.

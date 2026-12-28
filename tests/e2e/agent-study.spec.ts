@@ -88,6 +88,16 @@ for(const width of [1440,390,320,1280])test("hands off a bounded study, rechecks
   await expect(page.locator(".handoff-steps [data-step=Complete]")).toHaveCount(3);
   await expect(page.locator(".handoff-evidence")).toHaveCount(2);
   await capture("checked",".handoff-evidence");
+  const tracking=page.locator(".study-metrics");
+  await tracking.locator("summary").click();
+  await expect(tracking.getByRole("table",{name:"Observed call times"})).toContainText("Retest");
+  await expect(tracking).toContainText("3,072");
+  const numeric=await download("Download MLflow evidence");
+  expect(numeric).toMatchObject({format:"fabric1.schedule-metrics.v1",batch:0,calls:3,comparisons:1});
+  expect(numeric.rows[0].readings.map((r:{verdict:string})=>r.verdict)).toEqual(["review","unchanged"]);
+  expect(JSON.stringify(numeric)).not.toMatch(/bp_|ev_|[0-9a-f]{64}|version|desk|workspace|service/i);
+  await capture("metrics",".study-metrics");
+  await tracking.locator("summary").click();
   const file=await download("Export result");
   expect(file).toMatchObject({format:"fabric1.study-result.v1",status:"confirmed",mix:[70,20,10],shift:10,
     initial:{verdict:"review",...checkpoint.source},confirmation:{verdict:"unchanged",paths:2,losses:0}});

@@ -46,3 +46,14 @@
   .handoff-facts small { font-size:10.5px; }
   .handoff-facts strong { font-size:15px; }
 }
+
+.study-metrics > .handoff-content { padding-inline:0; }
+.study-metrics table { width:100%; font-size:12px; font-variant-numeric:tabular-nums; border-collapse:collapse; }
+.study-metrics th, .study-metrics td { text-align:right; font-weight:400; padding:7px 2px; border-bottom:1px solid var(--line-hairline); }
+.study-metrics th:first-child { text-align:left; }
+.study-metrics td:last-child { white-space:nowrap; }
+.study-metrics thead { color:var(--text-secondary); }
+@container (max-width:380px) {
+  .study-metrics table { font-size:11px; }
+  .study-metrics .handoff-facts { grid-template-columns:.85fr 1.1fr 1.15fr; }
+}

@@ -2053,11 +2053,14 @@ it("rechecks a nested scheduling claim at the tool boundary and keeps publicatio
   await expect(only.assembly({report,shift:10,draft:true})).rejects.toThrow();
   expect(assigned.items.every((t:{source:{report:string}})=>t.source.report)).toBe(true);
   await rpc(read,"get_evaluation",{report,stress:{show:"batch",path:1}},true);
-  const single=await only.batch(cohort,{budget:1});
+  const {schedulingMetrics}=await import("../../integrations/fabric1/metrics.mjs");
+  const single=await only.batch(cohort,{budget:1,capture:true});
   expect(single,JSON.stringify(single)).toMatchObject({status:"complete",calls:1,counts:{held:1},comparisons:4,
     rows:[{id:"Service",status:"held",result:{reason:"uncertain",comparisons:4}}]});
   expect(await only.batch(cohort,{budget:3,draft:true})).toMatchObject({status:"stopped",reason:"check_workspace_and_grant",calls:0});
-  const family=await retest.batch({...cohort,shift:0},{budget:3,draft:true});
+  expect(schedulingMetrics(single)).toMatchObject({batch:1,comparisons:4,calls:1,rows:[{outcome:"held"}]});
+  const family=await retest.batch({...cohort,shift:0},{budget:3,draft:true,capture:true});
+  expect(schedulingMetrics(family).rows[0].readings).toHaveLength(2);
   expect(family,JSON.stringify(family)).toMatchObject({status:"complete",calls:3,counts:{confirmed:1},comparisons:4});
   const checked=await versions.version(ctx,family.rows[0].result.confirmation.version);
   expect(checked).toMatchObject({state:"draft",parent:source.id,stress:{comparisons:4,shift:0,
@@ -2065,11 +2068,14 @@ it("rechecks a nested scheduling claim at the tool boundary and keeps publicatio
   expect(checked.id).not.toBe(draft.version);
   const refused=await only.study(planned.resume,{draft:true});
   expect(refused).toMatchObject({status:"stopped",reason:"check_workspace_and_grant",steps:[],missing:["refine_system"]});
-  const run=await retest.study(planned.resume,{draft:true});
+  const run=await retest.study(planned.resume,{draft:true,capture:true});
   expect(run.status,JSON.stringify(run)).toBe("confirmed");
   expect(run.steps.every((s:{ok:boolean})=>s.ok)).toBe(true);
   expect(run.steps).toHaveLength(3);
   expect(run.confirmation?.version).toBe(draft.version);
+  const exported=schedulingMetrics(run);
+  expect(exported.rows[0].readings.map(r=>r.verdict)).toEqual(["review","unchanged"]);
+  expect(JSON.stringify(exported)).not.toMatch(/bp_|ev_|[0-9a-f]{64}/);
   expect((await versions.version(ctx,draft.version)).state).toBe("draft");
   const result=await versions.version(ctx,draft.version);
   expect(result.hierarchy).toEqual(source.hierarchy);

@@ -9,6 +9,7 @@ import {fromLink} from "./study-form";
 import {Download,advice} from "./agent-study";
 import {useBatchForm,type BatchProps} from "./batch-form";
 import {useBatch} from "./use-batch";
+import {StudyMetrics} from "./study-metrics";
 import {BatchRows} from "./batch-rows";
 import type {Limits} from "@/domain/cloud/stress/assess";
 import "./batch.css";
@@ -145,6 +146,7 @@ function Planner(props:BatchProps&{range:Limits}){
                 <Download data={rest} compact file="pending" label="Save pending work"/>
               </>}
             </div>
+            <StudyMetrics result={result}/>
             {rest&&<small>Only unstarted studies continue. Save interrupted studies from their individual rows.</small>}
           </>}
         </>}
