@@ -292,6 +292,11 @@
     },
     {
       "arguments": [],
+      "description": "Coordinate independent controls across nested systems, price shared limits and verify a minimum or a conflict under bounded error.",
+      "name": "coordinate-controls"
+    },
+    {
+      "arguments": [],
       "description": "Guarantee recurring service to multiple systems, diagnose starvation, compare orderings and preserve external events.",
       "name": "coordinate-service"
     },
@@ -681,7 +686,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3081,7 +3086,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3200,6 +3205,14 @@
             "pattern": "^[a-z][a-z0-9_]{0,63}$",
             "type": "string"
           },
+          "joint": {
+            "additionalProperties": {},
+            "description": "{show,design,pins,expected}. See coordinate-controls.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "limit": {
             "maximum": 40,
             "minimum": 1,
@@ -3223,7 +3236,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

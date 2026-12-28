@@ -23,7 +23,7 @@ const sections=[
     ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
   ]},
   {title:"System design",items:[
-    ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Sweep","Search many designs"],["Placement","Place tasks"]
+    ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Joint","Coordinate controls"],["Sweep","Search many designs"],["Placement","Place tasks"]
   ]},
   {title:"Behavior",items:[
     ["Experiment","Compare changes"],["Schedules","Test event orders"],["Resilience","Stress operating limits"],["Calibration","Fit measurements"]

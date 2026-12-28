@@ -37,6 +37,24 @@ for(const width of [1440,390,1024,320])test("separates stopped dispatch, fallbac
   await expect(status).toContainText("Begin threshold reached");
   await expect(inspect.locator("dd")).toHaveText(["32","8","0"]);
   await snapshot("loss");
+  // Move straight to the next selector during the first one's exit.
+  // A delayed focus restore must never dismiss the new menu.
+  const first=page.getByLabel("Interrupt at",{exact:true});
+  const second=page.getByLabel("Access change",{exact:true});
+  await first.focus();
+  await first.press("Enter");
+  await expect(page.getByRole("menuitemradio",{name:"Claim",exact:true})).toBeVisible();
+  await page.evaluate(()=>{
+    document.querySelector<HTMLElement>('[role="menuitemradio"][aria-checked="true"]')!.click();
+    document.querySelector<HTMLElement>('[aria-label="Access change"]')!.dispatchEvent(
+      new PointerEvent("pointerdown",{bubbles:true,button:0,pointerType:"mouse"}));
+  });
+  await expect(page.getByRole("menuitemradio",{name:"Claim",exact:true})).toHaveCount(0);
+  // Radix restores focus on a timer after the old panel has gone.
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>setTimeout(resolve,0))));
+  await expect(second).toHaveAttribute("aria-expanded","true");
+  await page.keyboard.press("Escape");
+  await expect(second).toBeFocused();
   await pick("Interrupt at","Claim");
   await pick("Access change","Check failed");
   await pick("Projects affected","24 of 40");

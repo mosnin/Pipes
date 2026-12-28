@@ -1,5 +1,7 @@
 # Fabric1 agent kit
 
+Use [coordinate-controls](https://docs.admetos.si/pipes/joint-controls) with `simulate_assembly` and `systems:read` to find the least-cost combination of settings across nested systems. Request only the binding rows or a trace. Apply a rechecked decimal allocation to a draft using a separate design grant.
+
 Use [design-a-measurement-policy](https://docs.admetos.si/pipes/measurement-policies) with `simulate_assembly` and `systems:read` to ask for one observation at a time. Pin the decision to the reviewed model. Apply only the plan with a separate `save_assembly` grant. No device is controlled.
 
 For continuous assemblies, use [check-operating-limits](https://docs.admetos.si/pipes/operating-limits) with just `simulate_assembly` and `systems:read`. Check the whole declared range, reproduce the limiting case and request a design grant only when saving a revision.

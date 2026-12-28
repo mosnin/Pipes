@@ -171,7 +171,24 @@ export const operatingSchema=z.strictObject({
 });
 export type Operating=z.infer<typeof operatingSchema>;
 
+// Bounds on installed controls and independent actuator error. Named shared
+// limits use the installed values. Pins, by contrast, constrain only the
+// requested centres of the commands in a single what-if study.
+export const jointControlSchema = z.strictObject({
+  path: address, lo: z.number(), hi: z.number(),
+  cost: z.number().default(1), tolerance: z.number().nonnegative().default(0)
+}).refine(x => x.lo < x.hi, "Use increasing control bounds.");
+export const jointSchema = z.strictObject({
+  controls: z.array(jointControlSchema).min(1).max(48),
+  limits: z.array(z.strictObject({
+    name, factors: z.record(address, z.number()), max: z.number()
+  })).max(128).default([]),
+  euler: z.boolean().default(false)
+});
+export type Joint = z.output<typeof jointSchema>;
+
 const definitionSchema = z.strictObject({
+  joint:jointSchema.optional(),
   operating:operatingSchema.optional(),
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
   parts: z.array(partSchema).max(LIMITS.nodes),

@@ -32,7 +32,8 @@ for(const width of [1440,390,1024,320])test("inspects a nested allocation and co
     const menu=by("All evaluation tools");
     await menu.focus();
     await menu.press("Enter");
-    await expect(page.getByRole("menuitem")).toHaveCount(16);
+    await expect(page.getByRole("menuitem")).toHaveCount(17);
+    await expect(page.getByRole("menuitem",{name:/Coordinate controls/})).toBeVisible();
     await expect(page.getByRole("menuitem",{name:/Design a measurement policy/})).toBeVisible();
     await expect(page.getByRole("menuitem",{name:/Allocate shared limits/})).toBeVisible();
     await shot("menu");

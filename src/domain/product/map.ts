@@ -194,8 +194,16 @@ export const platform: Capability[] = [
     description: "Find one setting that keeps every installed component inside its limits. Inspect stock boundaries, trace the tightest constraint and replay that case.",
     boundary: "Continuous equations affine in each varying quantity. One shared setting. Check numerical integration, discrete events and physical safety separately.",
     routes: [["Shared cooling loop", "/studio?example=thermal&view=invariance"]],
-    sample: "/studio?example=thermal&view=invariance", next: ["measurement-policies", "balance", "sharing", "calibration", "experiments", "sizing"],
+    sample: "/studio?example=thermal&view=invariance", next: ["joint-controls", "measurement-policies", "balance", "sharing", "calibration", "experiments", "sizing"],
     tools: ["simulate_assembly", "save_assembly", "inspect_assembly"], skills: ["check-operating-limits"]
+  },
+  {
+    group: "Design", id: "joint-controls", title: "Joint controls", guide: "joint-controls",
+    description: "Coordinate multiple settings across installed systems. Plot feasible pairs, compare costs, replay a binding limit and check an exact conflict or minimum.",
+    boundary: "Linear cost with independent bounded errors on continuous controls. The certificate checks the modeled inequalities. Applying an allocation changes a draft only.",
+    routes: [["Regional service", "/studio?example=regional&view=joint"]],
+    sample: "/studio?example=regional&view=joint", next: ["operating-limits", "measurement-policies", "sizing", "codesign", "experiments"],
+    tools: ["simulate_assembly", "save_assembly"], skills: ["coordinate-controls"]
   },
   {
     group: "Design", id: "measurement-policies", title: "Adaptive control", guide: "measurement-policies",

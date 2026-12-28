@@ -39,6 +39,7 @@ export function extract(a: Assembly, path: string): Book {
   // internal guards and its local state machines travel with the component.
   delete book.scenarios;
   delete book.family;
+  delete book.adaptive;
   // Carry the effective settings of this occurrence, including overrides
   // applied several boundaries above it. Never capture live input signals.
   const root = book.definitions.find((d) => d.id === book.root)!;

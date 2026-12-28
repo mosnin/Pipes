@@ -130,6 +130,16 @@ export function Select({
       </DropdownMenuTrigger>
       <DropdownMenuContent
         id={`${triggerId}-list`}
+        onCloseAutoFocus={(event) => {
+          // Unmount runs after the exit animation. A different field or
+          // menu may already have received focus in that time.
+          const panel = event.target as HTMLElement;
+          const doc = panel.ownerDocument;
+          const active = doc.activeElement;
+          if (active && active !== doc.body && active !== doc.documentElement && !panel.contains(active)) {
+            event.preventDefault();
+          }
+        }}
         align={align}
         className={cn(
           "max-h-[320px] min-w-[var(--radix-dropdown-menu-trigger-width)] overflow-y-auto",

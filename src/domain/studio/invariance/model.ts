@@ -25,14 +25,17 @@ export function readLimits(input:unknown){
 }
 
 export function compileLimits(a:Assembly,input:unknown){
-  const spec=readLimits(input);
+  return compileFamily(a,readLimits(input));
+}
+export function compileFamily(a:Assembly,spec:Limits,controls:Range[]=[]){
   control(a,spec.settings);
   const {compiled:c,problems,blackBoxes}=compile(a.root.graph);
   if(!c)fail(problems.find(p=>p.severity==="error")?.message??"Check the system equations.");
   if(blackBoxes.length)fail("Open all components to check their continuous operating limits.");
   if(c.delays.length)fail("Operating limits require explicit stocks. Replace hidden delays with explicit storage or use a simulation.");
   if(c.tables.size)fail("Table lookups require a separate bound. Use a multi-affine equation.");
-  if(!c.stocks.length||c.stocks.length>caps.variables)fail("Use between 1 and 128 stocks.");
+  if((!c.stocks.length&&!controls.length)||c.stocks.length>caps.variables)
+    fail(controls.length?"Use at most 128 stocks.":"Use between 1 and 128 stocks.");
   const box:Domain=new Map();
   const axes=new Map<string,Axis>();
   const stocks=new Set(c.stocks);
@@ -62,6 +65,7 @@ export function compileLimits(a:Assembly,input:unknown){
   quantities(spec.stocks,"stock");
   quantities(spec.inputs,"input");
   if(spec.tune)quantities([spec.tune],"setting");
+  quantities(controls,"setting");
   quantities(spec.outputs,"output");
   for(const path of stocks)if(!box.has(path))fail("Include the limits of "+path+".");
   const w=new Work();

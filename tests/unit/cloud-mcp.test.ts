@@ -1138,6 +1138,48 @@ it("limits a screening grant to a single server-calculated group through MCP",as
   expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
 },60000);
 
+it("coordinates repeated installations through a paged read, verifies proof and pins before saving",async()=>{
+  const {ctx,services}=await setup();
+  const reader=(await services.protocol.createToken(ctx,{name:"Allocation reader",capabilities:["systems:read"],
+    mcpTools:["simulate_assembly"]})).secret;
+  const editor=(await services.protocol.createToken(ctx,{name:"Capacity planner",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","simulate_assembly"]})).secret;
+  const original=(await rpc(editor,"save_assembly",{source:"regional"})).id;
+  const ask=(joint:object,extra:object={},error=false)=>rpc(reader,"simulate_assembly",{source:original,joint,...extra},error);
+  const r=await ask({});
+  expect(r).toMatchObject({status:"optimal",source:original,controls:4,rows:30,proofTerms:4,cost:"2426/25",
+    failed:2,decimal:true,external_action_authorized:false});
+  expect(JSON.stringify(r).length).toBeLessThan(700);
+  const {expected,first:row}=r;
+  const axes=["east.queue.local","west.queue.local"];
+  expect(await ask({expected,show:"controls"},{limit:1})).toMatchObject({
+    total:4,next:1,items:[{path:axes[0],proposed:"151/25",cost:5}]});
+  expect(await ask({expected,show:"proof"},{offset:1,limit:1})).toMatchObject({
+    status:"optimal",total:4,items:[{name:"Shared reserve",multiplier:"5/4"}],next:2});
+  expect(await ask({expected,show:"condition",row})).toMatchObject({kind:"rate",proposed:"0",side:"upper"});
+  expect(await ask({expected,show:"trace",row},{limit:1})).toMatchObject({
+    total:193,next:1,current:{agrees:true,first:.125},proposed:{agrees:true,first:null}});
+  expect(await ask({expected,show:"projection",axes},{limit:3})).toMatchObject({total:10,next:3});
+  expect(await ask({expected,show:"allocation"})).toMatchObject({settings:{remote:13.8,mobile:3.8},extra:"0"});
+  await ask({show:"allocation"},{},true);
+  await ask({show:"controls"},{offset:1},true);
+  await ask({expected},{adaptive:{}},true);
+  const pins={remote:14}, conflict=await ask({pins});
+  expect(conflict.status).toBe("infeasible");
+  await ask({expected,pins},{},true);
+  const save=(who:string,joint:object,error=false)=>rpc(who,"save_assembly",{source:original,patch:{joint}},error);
+  const allocation={expected,save:"allocation"};
+  await save(reader,allocation,true);
+  await save(editor,{...allocation,pins},true);
+  await save(editor,{...allocation,pins,expected:conflict.expected},true);
+  await rpc(editor,"save_assembly",{source:original,patch:{joint:allocation,settings:{remote:4}}},true);
+  const next=await save(editor,allocation);
+  expect(next.parent).toBe(original);
+  expect((await save(editor,allocation)).id).toBe(next.id);
+  expect(await ask({},{source:next.id})).toMatchObject({failed:0,currentCost:"2426/25"});
+  expect((await ask({})).expected).toBe(expected);
+},60000);
+
 it("requests one measurement at a time and versions only a reviewed design",async()=>{
   const {ctx,services}=await setup();
   const reader=(await services.protocol.createToken(ctx,{name:"Sensor analyst",capabilities:["systems:read"],

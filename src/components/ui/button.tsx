@@ -233,6 +233,7 @@ const surfaces = {
   studioInstallRow: "sw-map-line focus-ring",
   studioBoundary: "sz-branch-row focus-ring",
   studioTradeoff: "sz-trade-row focus-ring",
+  studioControlPoint: "jc-point focus-ring",
   studioPolicyRow: "ac-branch focus-ring",
   studioOperatingBand: "iv-band iv-select focus-ring",
   studioOperatingRow: "iv-constraint iv-select focus-ring",

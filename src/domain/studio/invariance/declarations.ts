@@ -10,6 +10,13 @@ export function declared(a:Assembly){
 // A driven input is an obligation for its enclosing system, never a free
 // disturbance with which to restrict the parent's space of allowed states.
 export function inherited(a:Assembly){
+  const {spec,declarations,tunes}=collectLimits(a);
+  if(tunes.length>1)fail("Choose one independent setting for the full system or open Joint controls to coordinate multiple settings.");
+  if(tunes.length)spec.tune=tunes[0];
+  return {spec,declarations};
+}
+export function collectLimits(a:Assembly){
+  const tunes:Range[]=[];
   const declarations:Declaration[]=[];
   const spec:Limits={stocks:[],inputs:[],outputs:[],settings:{}};
   const byId=new Map<string,Range>();
@@ -36,8 +43,8 @@ export function inherited(a:Assembly){
         declarations.push({owner:scope.path,definition:scope.definition.id,source,path:target,set:key,lo,hi,connected});
         const prev=byId.get(target);
         if(key==="tune"){
-          if(prev||spec.tune)fail("Choose one independent setting for the full system. Declare shared settings at their common source.");
-          spec.tune=range;
+          if(prev)fail("Choose one independent setting for the full system. Declare shared settings at their common source.");
+          tunes.push(range);
         }else if(prev){
           if(!spec[key].includes(prev)||key==="inputs")
             fail("Use one independent role or input range for "+target+".");
@@ -49,5 +56,5 @@ export function inherited(a:Assembly){
       }
     }
   }
-  return {spec,declarations};
+  return {spec,declarations,tunes};
 }
