@@ -20,6 +20,7 @@ import { Monitor } from "@/components/cloud/monitor";
 import { Studio } from "@/components/studio/studio";
 import { WorkflowPreview } from "./workflow-preview";
 import type { Walk } from "@/domain/simulation/paths";
+import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
 import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, type Directory } from "./space-controls";
 
 import type {ToolAccess} from "@/lib/protocol/access";
@@ -79,7 +80,7 @@ function SampleSearch({ controller }: { controller: ReturnType<typeof useSearchD
   return <SearchDialog controller={controller} isAdmin={false} sample={{ data, pages }} />;
 }
 
-function Workspace({ skills, directory, catalog }: { skills: Skills; directory: Directory; catalog:ToolAccess[] }) {
+function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; skills: Skills; directory: Directory; catalog:ToolAccess[] }) {
   const { mutate } = useSWRConfig();
   const { resolvedTheme, setTheme } = useTheme();
   const { space, update } = directory;
@@ -223,7 +224,7 @@ function Workspace({ skills, directory, catalog }: { skills: Skills; directory: 
               {page === "/agents" && <Agents skills={skills} />}
               {page === "/evaluations" && <EvaluationsView />}
               {page === "/monitor" && <Monitor />}
-              {page === "/settings" && <SampleSettings catalog={catalog} access={transport.params.get("view")==="access"} directory={directory} create={create} items={pages} />}
+              {page === "/settings" && <SampleSettings book={book} assignment={transport.params.get("view")==="assignment"} catalog={catalog} access={transport.params.get("view")==="access"} directory={directory} create={create} items={pages} />}
             </div>}
         </main>
       </div>
@@ -233,7 +234,7 @@ function Workspace({ skills, directory, catalog }: { skills: Skills; directory: 
   </CloudContext.Provider>;
 }
 
-export function PublicWorkspace({ skills, catalog }: { skills: Skills; catalog:ToolAccess[] }) {
+export function PublicWorkspace({ skills, catalog, book }: { book:AssignmentBook; skills: Skills; catalog:ToolAccess[] }) {
   const [spaces, setSpaces] = useState(() => [
     makeSpace("demo", "Fabric1", "support"), makeSpace("research", "Research", "research")
   ]);
@@ -260,6 +261,6 @@ export function PublicWorkspace({ skills, catalog }: { skills: Skills; catalog:T
   };
   // Each visit gets a fresh client cache. Only the workspace's own in-memory records survive a switch.
   return <SWRConfig key={selected + ":" + resetCount} value={{ provider: () => new Map(), revalidateOnFocus: false, dedupingInterval: 0 }}>
-    <Workspace catalog={catalog} skills={skills} directory={directory} />
+    <Workspace book={book} catalog={catalog} skills={skills} directory={directory} />
   </SWRConfig>;
 }

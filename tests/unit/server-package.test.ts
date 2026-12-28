@@ -6,8 +6,8 @@ import {afterEach,beforeEach,describe,it,expect} from "vitest";
 import {checkPackage} from "../../scripts/server-package";
 
 const routes=["api/mcp/route","api/skills/route","api/runs/[runId]/route","preview/page","(app)/agents/page",
-  "(app)/loops/[loopId]/page","(app)/settings/agents/page"];
-const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/signals.mjs","integrations/fabric1/study.mjs","integrations/fabric1/batch.mjs","integrations/fabric1/metrics.mjs"];
+  "(app)/loops/[loopId]/page","(app)/settings/agents/page","(app)/settings/tokens/page"];
+const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/assignment.mjs","integrations/fabric1/signals.mjs","integrations/fabric1/study.mjs","integrations/fabric1/batch.mjs","integrations/fabric1/metrics.mjs"];
 const runtime=[".next/server/chunks/app.js","node_modules/library/index.js"];
 const skills=["src/skills/alpha/SKILL.md","src/skills/beta/SKILL.md"];
 
@@ -31,7 +31,7 @@ describe("Production function packaging",()=>{
 
   it("counts shared dependencies exactly once",()=>{
     const files=new Set([...skills,...runtime,...client]).size;
-    expect(checkPackage(root)).toMatchObject({ok:true,routes:8,skills:2,skillRoutes:7,files,bytes:files,unrelated:0});
+    expect(checkPackage(root)).toMatchObject({ok:true,routes:9,skills:2,skillRoutes:8,files,bytes:files,unrelated:0});
   });
 
   it("rejects local state and development assets without exposing their names or contents",()=>{

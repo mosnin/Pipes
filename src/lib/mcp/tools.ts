@@ -334,12 +334,34 @@ export const MCP_TOOLS: McpTool[] = [
   {
     name: "list_skills",
     title: "List skills",
-    description: "List the procedures Pipes ships for agents working inside it: walking a run, reporting a step, choosing a route, recovering from a refusal, remembering facts, reviewing and designing workflows. Load one with get_skill before a task it covers.",
+    description: "Find agent procedures. With mode read, list accessible read steps. With mode task, require every declared tool. Filter by query. No arguments returns the original catalog. Load one with get_skill.",
     capability: "systems:read",
     effect: "read",
-    inputSchema: obj({}),
+    inputSchema: obj({
+      mode:{type:"string",enum:["read","task"]},query:{type:"string",maxLength:80},
+      offset:{type:"integer",minimum:0,maximum:10000},limit:{type:"integer",minimum:1,maximum:8}
+    }),
     annotations: { readOnlyHint: true },
-    handler: async () => ({ skills: listSkills().map((s) => ({ name: s.name, description: s.description, triggers: s.triggers, tools: s.tools })) })
+    handler: async (args, {ctx}) => {
+      const all=listSkills();
+      if(!Object.keys(args).length)
+        return {skills:all.map((s)=>({name:s.name,description:s.description,triggers:s.triggers,tools:s.tools}))};
+      const {mode="task",query="",offset=0,limit=5}=args;
+      if(Object.keys(args).some(k=>!["mode","query","offset","limit"].includes(k))||
+         !["task","read"].includes(mode)||typeof query!=="string"||query.length>80||
+         !Number.isSafeInteger(offset)||offset<0||offset>10000||!Number.isSafeInteger(limit)||limit<1||limit>8)
+        throw new RunError("bad_request","Use read or task, up to 80 query characters, an offset and a limit from 1 to 8.");
+      const allowed=new Set(availableTools(ctx).map(t=>t.name));
+      const needle=query.trim().toLowerCase().replace(/^pipes_/,"").replaceAll("-"," ");
+      const items=all.flatMap(skill=>{
+        if(![skill.name.replaceAll("-"," "),...skill.triggers,skill.description,...skill.tools]
+          .some(text=>text.toLowerCase().includes(needle)))return [];
+        const tools=skill.tools.filter(name=>mode==="task"||!WRITE_TOOLS.has(name));
+        if(!tools.length||!tools.every(name=>allowed.has(name)))return [];
+        return [{name:skill.name,tools,...(skill.tools.length>tools.length?{omitted:skill.tools.length-tools.length}:{})}];
+      });
+      return {mode,total:items.length,skills:items.slice(offset,offset+limit),...(items.length>offset+limit?{next:offset+limit}:{})};
+    }
   },
   {
     name: "get_skill",

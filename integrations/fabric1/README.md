@@ -1,5 +1,37 @@
 # Fabric1 agent kit
 
+## Plan an assignment
+
+Use the [assignment guide](https://docs.admetos.si/pipes/assignments) or run the following with Node 22 or later. Use a trusted copy of this kit. Supply the organization endpoint and access token through the approved secret store before checking the result.
+
+```sh
+umask 077
+unset FABRIC_PROFILE FABRIC_ASSIGNMENT
+printf '%s\n' '{"mode":"read","skills":["verify-handoffs","check-stability"]}' | node client.mjs assign > assignment.json
+node client.mjs check < assignment.json > check.json
+```
+
+The first command needs no network. Review the exact `mcpTools`, `capabilities`, `changes` and `omitted` fields. Use `task` only if all tool effects are intended. Stop on a nonzero exit. On direct Fabric1 use an MCP-only grant with exactly these tools. On Admetos, checking uses `admetos_describe` only for requested tools. Your administrator must restrict the account and mandate separately. Existing authorization still applies to every call.
+
+For the approved assignment, keep the file under operator control. Use the kit bridge in your agent host with `FABRIC_ASSIGNMENT` set to its absolute path and `FABRIC_PROFILE` unset. For a one-off invocation, use the same environment.
+
+```sh
+export FABRIC_ASSIGNMENT="$PWD/assignment.json"
+node client.mjs list
+printf '%s\n' '{"source":"handoff","switching":{}}' | node client.mjs call simulate_assembly
+```
+
+For a managed process using the module directly, pass a parsed assignment as the fourth argument to `client(catalog, env, fetch, plan)`. The local bridge checks definitions before exposing tools and before each mutation. It rejects changed inputs, unavailable tools, or extra direct listings. Use the scoped stdio process for this filter. The plugin's default remote connection does not read local files.
+
+An operator can compare all tools with a saved public Fabric1 manifest, or with authenticated discovery, in a separate process with `FABRIC_ASSIGNMENT` unset.
+
+```sh
+node client.mjs manifest < admetos-app.json > installation.json
+FABRIC_PROFILE=full node client.mjs coverage > coverage.json
+```
+
+These two reports describe coverage. Successful exit means a report was produced. Use `check` to test one assignment. Keep reports internal. Never replace `catalog.json` with a report. None of these checks certify service behavior, current membership, tool argument values, safety or release approval.
+
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
 
 ### Run a bounded signal assignment

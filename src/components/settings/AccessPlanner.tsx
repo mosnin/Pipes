@@ -6,10 +6,12 @@ import {Input} from "@/components/ui/input";
 import {Select} from "@/components/ui/select";
 import {AGENT_CAPABILITIES} from "@/lib/protocol/capabilities";
 import {accessProfiles, planAccess, roleFor, roles, validDesignGrant, type AccessRole, type ToolAccess} from "@/lib/protocol/access";
+import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
+import {AssignmentPlanner} from "./AssignmentPlanner";
 import {CheckRow} from "./check-row";
 import "./access.css";
 
-type Props={catalog:ToolAccess[];capabilities:string[];change?:(items:string[])=>void;workflow?:string;tools?:string[];limit?:(next:string[]|undefined)=>void};
+type Props={book:AssignmentBook;expanded?:boolean;catalog:ToolAccess[];capabilities:string[];change?:(items:string[])=>void;workflow?:string;tools?:string[];limit?:(next:string[]|undefined)=>void};
 const roleKeys=Object.keys(roles) as AccessRole[];
 const descriptions:Record<AccessRole,string>={
   reader:"Read systems and schema. No tools that change data.",
@@ -20,13 +22,13 @@ const views=["All","Allowed","Changes","Blocked"];
 const profiles=[{value:"full",label:"All profiles"},...accessProfiles.map(p=>({value:p,label:p[0].toUpperCase()+p.slice(1)}))];
 const fmt=(v:number)=>v.toLocaleString("en-US");
 
-export function SampleAccess({catalog}:{catalog:ToolAccess[]}){
+export function SampleAccess({catalog,book,expanded}:{catalog:ToolAccess[];book:AssignmentBook;expanded:boolean}){
   const [capabilities,change]=useState<string[]>(roles.designer.capabilities);
   const [tools,limit]=useState<string[]>();
-  return <div className="cloud-pad"><AccessPlanner {...{catalog,capabilities,change,tools,limit}}/></div>;
+  return <div className="cloud-pad"><AccessPlanner {...{book,expanded,catalog,capabilities,change,tools,limit}}/></div>;
 }
 
-export function AccessPlanner({catalog,capabilities,change,workflow,tools,limit}:Props){
+export function AccessPlanner({book,expanded,catalog,capabilities,change,workflow,tools,limit}:Props){
   const role=roleFor(capabilities);
   const [profile,select]=useState("full");
   const [query,find]=useState("");
@@ -60,6 +62,9 @@ export function AccessPlanner({catalog,capabilities,change,workflow,tools,limit}
     find("");show("All");
   }
   return <section className="ag-access" aria-label="Tool access">
+    <AssignmentPlanner book={book} expanded={expanded} plan={plan} tools={tools} apply={change&&limit?(a=>{
+      change([...a.capabilities]);limit([...a.mcpTools]);find("");show("Allowed");select("full");
+    }):undefined}/>
     {change&&<>
       <div className="ag-presets" role="group" aria-label="Permission presets">
         {roleKeys.map(key=><Button type="button" key={key} size="sm" aria-pressed={role===key}

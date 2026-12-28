@@ -1,5 +1,6 @@
 import {expect,test} from "@playwright/test";
 import {readFileSync} from "node:fs";
+import {spawnSync} from "node:child_process";
 
 for (const width of [1440,390]) test("issues just the selected MCP tools and shows them on review at "+width,async({page,baseURL})=>{
   test.skip(!process.env.FABRIC1_DISPOSABLE||!/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL??""),"Disposable local workspace only.");
@@ -23,6 +24,18 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
   await page.getByPlaceholder("Token name").fill(name);
   await button("System designer").click();
   await button("Evaluations only").click();
+  await button("Build from skills").click();
+  const panel=page.getByRole("region",{name:"Skill assignment"});
+  await panel.getByLabel("Find a skill").fill("evaluate without launch");
+  await panel.getByRole("checkbox",{name:"Evaluate without launch"}).click();
+  await button("Use exact tools").click();
+  await expect(access).toContainText("1 / 70");
+  await button("All steps").click();
+  await button("Use exact tools").click();
+  const [pinFile]=await Promise.all([page.waitForEvent("download"),button("Export assignment").click()]);
+  const pin=JSON.parse(readFileSync(await pinFile.path(),"utf8"));
+  expect(pin.mcpTools).toEqual(["evaluate_system","get_evaluation"]);
+  await button("Hide assignment").click();
   await expect(access).toContainText("2 / 70");
   await capture("new");
   const [file]=await Promise.all([page.waitForEvent("download"),button("Export access plan").click()]);
@@ -34,6 +47,13 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
   expect(!!data?.id).toBe(true);
   try{
     await button("Hide token").click();
+    const probe=spawnSync(process.execPath,["tests/support/grant-probe.mjs"],{
+      input:JSON.stringify({baseURL,secret:data.secret,assignment:pin}),encoding:"utf8",timeout:34000,
+      env:{NODE_ENV:"test",FABRIC1_DISPOSABLE:"1"}
+    });
+    expect(probe.status).toBe(0);
+    const check=JSON.parse(probe.stdout);
+    expect(check).toMatchObject({status:"matched",required:2,matched:2,extra:0,scope:"direct_listing"});
     const actual=await page.evaluate(async token=>{
       const headers={authorization:"Bearer "+token,"Content-Type":"application/json"};
       const call=async(method:string,params:object={})=>{
@@ -51,9 +71,23 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
     await page.getByText("Inspect tool access when active").click();
     await expect(access).toContainText("2 / 70");
     await expect(access).toContainText("Excluded");
+    await access.getByRole("button",{name:"Build from skills"}).click();
+    const review=access.getByRole("region",{name:"Skill assignment"});
+    await review.getByLabel("Find a skill").fill("evaluate without launch");
+    await review.getByRole("checkbox",{name:"Evaluate without launch"}).click();
+    await review.getByRole("button",{name:"All steps"}).click();
+    await expect(review).toContainText("Matches the selected MCP grant.");
+    await review.locator(".as-check summary").click();
+    await review.getByLabel("Assignment report").setInputFiles({name:"check.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(check))});
+    await expect(review).toContainText("Definitions match");
+    await review.getByText("No other tools listed.").scrollIntoViewIfNeeded();
     await capture("review");
     expect(errors).toEqual([]);
   }finally{
-    await page.evaluate(id=>fetch("/api/settings/tokens/"+encodeURIComponent(id)+"/revoke",{method:"POST"}).then(r=>r.ok),data.id);
+    const revoked=await page.evaluate(id=>fetch("/api/settings/tokens/"+encodeURIComponent(id)+"/revoke",{method:"POST"}).then(r=>r.ok),data.id);
+    expect(revoked).toBe(true);
+    const denied=await fetch(baseURL+"/api/mcp",{method:"POST",headers:{"Content-Type":"application/json",authorization:"Bearer "+data.secret},
+      redirect:"error",body:JSON.stringify({jsonrpc:"2.0",id:2,method:"tools/list",params:{}})});
+    expect([401,403]).toContain(denied.status);
   }
 });

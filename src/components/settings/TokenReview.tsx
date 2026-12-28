@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { ToolAccess } from "@/lib/protocol/access";
+import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
 import { AccessPlanner } from "./AccessPlanner";
 import { AGENT_CAPABILITIES, hasCapability } from "@/lib/protocol/capabilities";
 import { grantStatus, reviewDue, type GrantChange, type TokenSummary } from "@/domain/permissions/grants";
@@ -15,9 +16,10 @@ import { useToast } from "@/components/ui/toast";
 export type GrantRow = TokenSummary & { usageCount: number; creatorName?: string; reviewerName?: string };
 const date = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
-export function TokenReview({ token, now, stale, close, refresh, catalog }: {
+export function TokenReview({ token, now, stale, close, refresh, catalog, book }: {
+  book:AssignmentBook;
   catalog: ToolAccess[];
-  token: GrantRow; now: number; stale: boolean; close: () => void; refresh: () => Promise<void>;
+  token: GrantRow; now: number; stale: boolean; close: () => void; refresh: () => Promise<unknown>;
 }) {
   const [days, setDays] = useState<7 | 30 | 90>(30);
   const [busy, setBusy] = useState(false);
@@ -51,15 +53,15 @@ export function TokenReview({ token, now, stale, close, refresh, catalog }: {
       ? { method: "POST" }
       : { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }).catch(() => null);
     const data = await res?.json().catch(() => null);
-    setBusy(false);
     if (!data?.ok) {
+      setBusy(false);
       setError(apiErrorMessage(data, "Access could not be updated. Check the token again."));
       await refresh();
       return;
     }
     toast({ review: "Review recorded", pause: "Token paused", resume: "Token resumed", revoke: "Token revoked" }[input.action]);
-    close();
     await refresh();
+    close();
   }
   return <Dialog open onOpenChange={(value) => { if (!value && !busy) close(); }}>
     <DialogContent>
@@ -83,7 +85,7 @@ export function TokenReview({ token, now, stale, close, refresh, catalog }: {
         </div>
         <details>
           <summary className="cursor-pointer t-caption-medium text-ink">Inspect tool access when active</summary>
-          <div className="pt-3"><AccessPlanner catalog={catalog} capabilities={token.capabilities} workflow={token.systemId} tools={token.mcp?.tools}/></div>
+          <div className="pt-3"><AccessPlanner book={book} catalog={catalog} capabilities={token.capabilities} workflow={token.systemId} tools={token.mcp?.tools}/></div>
         </details>
         {open && <div className="flex flex-col gap-2">
           <h3 className="t-caption-medium text-ink">Access review</h3>

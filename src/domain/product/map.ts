@@ -571,14 +571,22 @@ export const platform: Capability[] = [
     description: "Discover allowed tools, select a compact profile and load individual procedures as needed. Connect internal agents and external clients.",
     boundary: "The gateway prefixes names with pipes_. The direct endpoint uses bare names. Discovery profiles do not change permissions.",
     routes: [["Connect an agent", "/settings/agents"], ["Skills", "/agents?tab=skills"], ["API tokens", "/settings/tokens"]],
-    sample: "/agents?tab=skills", next: ["grants", "fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
+    sample: "/agents?tab=skills", next: ["assignments", "grants", "fleet", "builder", "access"], tools: ["get_product_map", "list_skills", "get_skill"], skills: ["walk-a-run", "work-a-project"]
+  },
+  {
+    group: "Administration", id: "assignments", title: "Agent assignments", guide: "assignments",
+    description: "Combine skills into a restricted assignment, compare tools against a grant and check the installed MCP definitions before dispatch.",
+    boundary: "The kit checks direct discovery or requested Admetos definitions. Reports are unsigned. Approvals, membership, quotas and runtime checks still apply.",
+    routes: [["Plan a grant", "/settings/tokens"], ["Skills", "/agents?tab=skills"]],
+    sample: "/settings?view=assignment", next: ["grants", "protocol", "fleet", "governance"],
+    tools: ["list_skills", "get_skill"], skills: ["check-an-assignment"]
   },
   {
     group: "Administration", id: "grants", title: "Agent permissions", guide: "agent-permissions",
     description: "Choose a role or specific MCP tools for an agent. Compare discovery size and effective permissions. Export a plan, then issue or review a grant.",
     boundary: "The preview issues no token. Restricted grants use direct MCP only. Current membership and workspace rules still apply. Admetos mandates are managed separately.",
     routes: [["API tokens", "/settings/tokens"], ["Connect an agent", "/settings/agents"]],
-    sample: "/settings?view=access", next: ["protocol", "access", "governance", "fleet", "simulations"],
+    sample: "/settings?view=access", next: ["assignments", "protocol", "access", "governance", "fleet", "simulations"],
     tools: ["evaluate_system", "get_evaluation"], skills: ["evaluate-without-launch"]
   },
   {

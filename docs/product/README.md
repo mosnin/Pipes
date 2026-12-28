@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [28 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Agent assignments](assignments.md) combines skills into an exact tool list and checks actual discovery before dispatch. [Plan access](https://docs.admetos.si/pipes/lab#/settings?view=assignment).
+
 [Regime changes](switching.md) finds handoffs that amplify a disturbance and verifies timing guards across all allowed paths. [Try Dispatch handoff](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=switching).
 
 [Feedback stability](stability.md) checks a system at each nested boundary and finds every interval of strict decay for one setting. [Try Fleet dispatcher](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=stability) to see why two stable regions oscillate together.
@@ -251,7 +253,7 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 61,855 | 14,802 | 14,496 |
+| All 70 tools | 62,004 | 14,846 | 14,539 |
 | One screening tool | 412 | 105 | 103 |
 | Sweep coordination | 6,039 | 1,496 | 1,459 |
 | Queue and work only | 2,620 | 680 | 653 |
@@ -259,7 +261,7 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Worker | 6,559 | 1,620 | 1,572 |
 | Feedback | 11,780 | 2,968 | 2,890 |
 | Designer profile | 18,079 | 4,414 | 4,310 |
-| System designer grant, all profiles | 34,063 | 8,250 | 8,075 |
+| System designer grant, all profiles | 34,212 | 8,294 | 8,118 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
@@ -268,7 +270,7 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Check switching, stability, signals, controls or inventory, simulate_assembly only | 3,038 | 737 | 712 |
 | Inspection and inventory check | 4,427 | 1,066 | 1,031 |
 | Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,951 | 956 | 926 |
-| Guide profile (3 tools) | 1,235 | 271 | 264 |
+| Guide profile (3 tools) | 1,384 | 315 | 307 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 79.9%, studio saved 78.4% and worker saved 89.0% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool profile costs 680 o200k_base tokens, 95.4% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 

@@ -336,6 +336,27 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
     const profiles = (await import("@/lib/mcp/profiles.json")).default;
     const bridge = client({ profiles, tools: manifest.mcp.tools }, { FABRIC_MCP_URL: origin + "/acme", FABRIC_TOKEN: "managed-fixture-token" },
       (input: URL, init: RequestInit) => gateway.fetch(new Request(input, init)));
+    const {assignmentBook}=await import("@/lib/skills/assignments");
+    const {toolDescriptors}=await import("@/lib/mcp/tools");
+    const {assignment}=await import("../../integrations/fabric1/assignment.mjs");
+    const assignments=assignmentBook();
+    const chosen=assignment(assignments,{mode:"read",skills:["check-stability","verify-handoffs"]});
+    const descriptors=toolDescriptors();
+    const requested:string[]=[];
+    const scoped=client({profiles,tools:manifest.mcp.tools,descriptors,assignments},
+      {FABRIC_MCP_URL:origin+"/acme",FABRIC_TOKEN:"managed-fixture-token"},
+      (input:URL,init:RequestInit)=>{
+        requested.push(JSON.parse(String(init.body)).params.name);
+        return gateway.fetch(new Request(input,init));
+      },chosen);
+    expect(await scoped.verify()).toMatchObject({status:"matched",matched:1,scope:"client_filter",requests:1});
+    expect(requested).toEqual(["admetos_describe"]);
+    expect((await scoped.tools()).map((t:{name:string})=>t.name)).toEqual(["simulate_assembly"]);
+    const growth=await scoped.call("simulate_assembly",{source:"handoff",switching:{}});
+    expect(growth.isError).not.toBe(true);
+    expect(JSON.stringify(growth.structuredContent)).toContain("cycle");
+    await expect(scoped.call("save_assembly",{})).rejects.toThrow("outside_profile");
+    expect(requested.filter(t=>t==="admetos_call")).toHaveLength(1);
     expect(await bridge.doctor()).toMatchObject({ available: 3, missingOrRestricted: [] });
     const area = await bridge.call("get_product_map", { area: "projects" });
     expect(area.isError).toBeFalsy();

@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
 import { RelativeTime } from "@/components/ledger/relative-time";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
+import type { AssignmentBook } from "../../../../../integrations/fabric1/assignment.mjs";
 import { AccessPlanner } from "@/components/settings/AccessPlanner";
 import { validDesignGrant, type ToolAccess } from "@/lib/protocol/access";
 import { apiErrorMessage } from "@/components/shell/api-error";
@@ -38,8 +39,10 @@ function useTokenList() {
       setLoadError(apiErrorMessage(data, "Could not load API tokens."));
       return;
     }
-    setTokens(data.data);
+    const fresh:GrantRow[]=data.data;
+    setTokens(fresh);
     setLoadError("");
+    return fresh;
   }, []);
   useEffect(() => {
     void load();
@@ -48,13 +51,16 @@ function useTokenList() {
     return () => { window.clearInterval(tick); window.removeEventListener("focus", load); };
   }, [load]);
   const inspect = useCallback(async (token: GrantRow) => {
-    await load();
-    setSelected({ id: token.id, revision: token.revision ?? 0 });
+    // Bind the decision to the record displayed on open. The table might
+    // still show the revision from before our own most recent update.
+    const rows=await load();
+    const fresh=rows?.find(row=>row.id===token.id);
+    if(fresh)setSelected({id:fresh.id,revision:fresh.revision??0});
   }, [load]);
   return { tokens, selected, setSelected, inspect, now, load, loadError, loaded };
 }
 
-export default function TokensSettingsPage({catalog}:{catalog:ToolAccess[]}) {
+export default function TokensSettingsPage({catalog,book}:{catalog:ToolAccess[];book:AssignmentBook}) {
   const fieldId = useId();
   const { tokens, selected, setSelected, inspect, now, load, loadError, loaded } = useTokenList();
   const [query, setQuery] = useState("");
@@ -142,7 +148,7 @@ export default function TokensSettingsPage({catalog}:{catalog:ToolAccess[]}) {
                   options={[...durations.map((d) => ({ value: String(d), label: d === 1 ? "1 day" : d + " days" })), { value: "none", label: "No expiration" }]} />
               </Field>
               </div>
-              <AccessPlanner catalog={catalog} capabilities={capabilities} change={setCapabilities} tools={mcpTools} limit={setTools} />
+              <AccessPlanner book={book} catalog={catalog} capabilities={capabilities} change={setCapabilities} tools={mcpTools} limit={setTools} />
             </div>
             {error ? (
               <div role="alert" className="px-4 pb-4">
@@ -168,7 +174,7 @@ export default function TokensSettingsPage({catalog}:{catalog:ToolAccess[]}) {
           Review due · {tokens.filter(due).length}
         </Button>
       </div>}
-      {current && <TokenReview catalog={catalog} key={current.id + "-" + current.revision} token={current} now={now}
+      {current && <TokenReview book={book} catalog={catalog} key={current.id + "-" + current.revision} token={current} now={now}
         stale={(current.revision ?? 0) !== selected?.revision} close={() => setSelected(undefined)} refresh={load} />}
       {loadError ? null : loaded && tokens.length > 0 && !matches.length ? (
         <p className="t-body text-ink-3">No tokens match these filters.</p>

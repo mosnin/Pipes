@@ -2,6 +2,8 @@
 
 [Try the planner](https://docs.admetos.si/pipes/lab#/settings?view=access) · [Set up the client](https://docs.admetos.si/pipes/agent-permissions) · [Evaluation skill](../../src/skills/evaluate-without-launch/SKILL.md)
 
+For a named job, start with [Agent assignments](assignments.md). Compare the desired skill list with this grant before making changes.
+
 ## Choose what the agent may do
 
 Give each client a separate identity. In the workspace, an Admin or Owner can use **Settings → API tokens**. Check the workspace first. Confirm the person creating the token can continue to act there. Choose a short expiration. A preview only produces a plan.
@@ -45,10 +47,10 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 31,119 | 7,511 | 7,359 |
-| System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
-| System reader, simulate_assembly | 1 | 1 | 2,034 | 498 | 482 |
-| System reader, inspect_assembly and simulate_assembly | 2 | 2 | 3,423 | 827 | 801 |
+| System designer, all | 34 | 34 | 34,212 | 8,294 | 8,118 |
+| System designer, Guide | 34 | 3 | 1,384 | 315 | 307 |
+| System reader, simulate_assembly | 1 | 1 | 3,038 | 737 | 712 |
+| System reader, inspect_assembly and simulate_assembly | 2 | 2 | 4,427 | 1,066 | 1,031 |
 | Stress test reader, all | 1 | 1 | 709 | 178 | 174 |
 | Stress test designer, all | 3 | 3 | 2,099 | 523 | 513 |
 | Evaluations only, all | 2 | 2 | 1,309 | 322 | 316 |

@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 for (const width of [1440, 390]) test("manages a client grant from the workspace at " + width + "px", async ({ page, baseURL }) => {
   test.skip(!process.env.FABRIC1_DISPOSABLE || !/^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(baseURL ?? ""), "Disposable local workspace only.");
   test.setTimeout(160000);
+  page.setDefaultTimeout(18000);
   await page.setViewportSize({ width, height: width === 390 ? 844 : 920 });
   await page.addInitScript(() => { localStorage.setItem("pipes.intros", "off"); localStorage.setItem("theme", "dark"); });
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -42,6 +43,27 @@ for (const width of [1440, 390]) test("manages a client grant from the workspace
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 30000 });
     await button("Review " + name).click();
     await expect(page.getByText("Reviewer", { exact: true })).toBeVisible();
+    // A later review in a second client must invalidate this dialog,
+    // including when the table has not received a focus refresh.
+    if (width === 1440) {
+      const updated = await page.evaluate(async (id: string) => {
+        const rows = (await (await fetch("/api/settings/tokens", { cache: "no-store" })).json()).data;
+        const grant = rows.find((row: { id: string }) => row.id === id);
+        if (!grant) return false;
+        return (await fetch("/api/settings/tokens/" + encodeURIComponent(id), { method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "review", revision: grant.revision ?? 0, days: 30 }) })).ok;
+      }, data.id);
+      expect(updated).toBe(true);
+      await button("Pause token").click();
+      await expect(page.getByText(/Another administrator changed this token/)).toBeVisible();
+      await expect(button("Pause token")).toHaveCount(0);
+      await expect(button("Record review")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Revoke.*hold/ })).toHaveCount(0);
+      expect(await active()).toBe(true);
+      await button("Done").click();
+      await button("Review " + name).click();
+    }
     await button("Pause token").click();
     await expect(page.getByRole("dialog")).toHaveCount(0, { timeout: 30000 });
     expect(await active()).toBe(false);

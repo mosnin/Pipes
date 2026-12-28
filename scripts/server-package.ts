@@ -6,9 +6,9 @@ import { join, relative, resolve, dirname, sep } from "node:path";
  * or unrelated files. This is packaging evidence, not a runtime health test. */
 const catalogRoutes = [
   "api/skills/route", "api/mcp/route", "api/runs/[runId]/route", "preview/page",
-  "(app)/agents/page", "(app)/loops/[loopId]/page", "(app)/settings/agents/page"
+  "(app)/agents/page", "(app)/loops/[loopId]/page", "(app)/settings/agents/page", "(app)/settings/tokens/page"
 ];
-const clientFiles = ["integrations/fabric1/client.mjs", "integrations/fabric1/signals.mjs", "integrations/fabric1/study.mjs", "integrations/fabric1/batch.mjs", "integrations/fabric1/metrics.mjs", "integrations/fabric1/README.md"];
+const clientFiles = ["integrations/fabric1/client.mjs", "integrations/fabric1/assignment.mjs", "integrations/fabric1/signals.mjs", "integrations/fabric1/study.mjs", "integrations/fabric1/batch.mjs", "integrations/fabric1/metrics.mjs", "integrations/fabric1/README.md"];
 
 export function auditRoutes(traces: Map<string,Set<string>>, skills:string[]) {
   const allowed = new Set([...skills, ...clientFiles]);

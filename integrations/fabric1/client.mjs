@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Requires Node 22+. No external modules. Tool arguments come only from stdin.
 // A configured organization is the sole authority for entitlement and execution.
-import { readFileSync } from "node:fs";
+import {assignment,canonical,contract,coverage,declarations,review} from "./assignment.mjs";
+import { readFileSync,statSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { randomUUID } from "node:crypto";
+import { randomUUID,createHash } from "node:crypto";
 import { once } from "node:events";
 
 const MAX_IN = 512 * 1024;
@@ -44,15 +45,39 @@ async function bounded(stream, max) {
   return Buffer.concat(data).toString("utf8");
 }
 
-export function client(catalog, env = process.env, send = fetch) {
+const digest=descriptor=>createHash("sha256").update(contract(descriptor)).digest("hex");
+function validated(catalog,saved) {
+  try{
+    const pin=review(catalog.assignments,saved);
+    if(pin&&pin.mcpTools.every((name,i)=>{
+      const tool=catalog.descriptors.find(d=>d.name===name);
+      return tool&&digest(tool)===pin.contracts[i]&&catalog.tools.some(t=>t.name===name&&t.effect===catalog.assignments.tools[name].effect);
+    }))return pin;
+  }catch{ /* Only the category leaves this process. */ }
+  throw new Fault("check_assignment_and_kit");
+}
+
+const localCatalog=()=>json(readFileSync(new URL("./catalog.json",import.meta.url),"utf8"));
+function installedClient(catalog=localCatalog()){
+  const file=process.env.FABRIC_ASSIGNMENT;
+  if(file===undefined)return client(catalog);
+  const stat=statSync(file);
+  check(stat.isFile()&&stat.size<=MAX_IN,"check_assignment_file");
+  return client(catalog,process.env,fetch,json(readFileSync(file,"utf8")));
+}
+
+export function client(catalog, env = process.env, send = fetch, saved) {
   const { url, managed } = destination(env.FABRIC_MCP_URL);
-  const profile = env.FABRIC_PROFILE || "guide";
+  const pin=saved===undefined?undefined:validated(catalog,saved);
+  check(!env.FABRIC_ASSIGNMENT||saved!==undefined,"load_reviewed_assignment");
+  check(!pin||env.FABRIC_PROFILE===undefined,"choose_assignment_or_profile");
+  const profile = pin?"assigned":env.FABRIC_PROFILE || "guide";
   const token = env.FABRIC_TOKEN;
   const mandate = env.FABRIC_MANDATE_ID;
   check(mandate === undefined || (managed && /^mnd_[0-9a-z]{26}$/.test(mandate)), "check_mandate_and_gateway");
   check(typeof token === "string" && token.length >= 16 && token.length < 32768 && !/\s/.test(token), "missing_or_invalid_FABRIC_TOKEN");
-  check(profile === "full" || Object.hasOwn(catalog.profiles, profile), "unknown_profile");
-  const allowed = new Set(profile === "full" ? catalog.tools.map((t) => t.name) : catalog.profiles[profile]);
+  check(pin || profile === "full" || Object.hasOwn(catalog.profiles, profile), "unknown_profile");
+  const allowed = new Set(pin?pin.mcpTools:profile === "full" ? catalog.tools.map((t) => t.name) : catalog.profiles[profile]);
   const effects = new Map(catalog.tools.map(({ name, effect }) => [name, effect]));
   const permitted = (name) => typeof name === "string" && allowed.has(name) && effects.has(name);
   async function rpc(method, params, list = false) {
@@ -60,7 +85,7 @@ export function client(catalog, env = process.env, send = fetch) {
     // Invocations always take the policy-aware admetos_call path.
     const target = new URL(url);
     if (managed && list) target.pathname += "/all";
-    if (!managed && profile !== "full") target.searchParams.set("profile", profile);
+    if (!pin && !managed && profile !== "full") target.searchParams.set("profile", profile);
     const id = randomUUID();
     const body = JSON.stringify({ jsonrpc: "2.0", id, method, params });
     check(Buffer.byteLength(body) <= MAX_IN, "message_too_large");
@@ -79,7 +104,90 @@ export function client(catalog, env = process.env, send = fetch) {
     check(!packet.error && object(packet.result), "request_refused");
     return packet.result;
   }
+  // A pinned peer gets only descriptors from the reviewed local kit. The remote
+  // catalog is evidence, never a command, a new tool or an instruction source.
+  async function verify() {
+    check(pin,"choose_assignment");
+    let requests=0;
+    let bytes=0;
+    const seen=new Set();
+    const found=new Map();
+    const evidence=id=>({name:"admetos_describe",arguments:{name:"pipes_"+id}});
+    function collect(name,descriptor) {
+      check(!seen.has(name),"invalid_catalog");
+      seen.add(name);
+      if(permitted(name))found.set(name,descriptor);
+    }
+    if(managed){
+      // The gateway resolves one installed, authorized definition at a time.
+      // Never fetch unrelated products, run an operation or consume a mandate.
+      for(let start=0;start<pin.mcpTools.length;start+=3){
+        await Promise.all(pin.mcpTools.slice(start,start+3).map(async name=>{
+          requests++;
+          const result=await rpc("tools/call",evidence(name));
+          bytes+=Buffer.byteLength(JSON.stringify(result));
+          if(result.isError)return;
+          const d=result.structuredContent;
+          check(object(d)&&d.app==="pipes"&&d.name==="pipes_"+name,"invalid_catalog");
+          collect(name,d);
+        }));
+      }
+    } else {
+      // Always request unfiltered direct discovery. A matching profile can
+      // hide capabilities that this assignment was never meant to receive.
+      let cursor;
+      do {
+        check(requests<12,"catalog_incomplete");
+        requests++;
+        const result=await rpc("tools/list",cursor?{cursor}:{},true);
+        bytes+=Buffer.byteLength(JSON.stringify(result));
+        check(Array.isArray(result.tools),"missing_catalog");
+        for(const d of result.tools){
+          check(object(d)&&typeof d.name==="string"&&d.name.length>0&&d.name.length<=128,"invalid_catalog");
+          collect(d.name,d);
+        }
+        cursor=result.nextCursor;
+        check(cursor==null||typeof cursor==="string"&&cursor.length<=4096,"invalid_cursor");
+      }while(cursor);
+    }
+    const missing=[],changed=[];
+    pin.mcpTools.forEach((name,i)=>{
+      if(!found.has(name)){missing.push(name);return;}
+      try{
+        if(digest(found.get(name))!==pin.contracts[i])changed.push(name);
+      } catch { changed.push(name); }
+    });
+    const extra=managed?undefined:seen.size-found.size;
+    return {format:"fabric1.assignment-check.v1",connection:managed?"Admetos":"Fabric1",
+      assignment:createHash("sha256").update(canonical(pin)).digest("hex"),checkedAt:Date.now(),
+      status:missing.length||changed.length||extra?"blocked":"matched",
+      scope:managed?"client_filter":"direct_listing",required:allowed.size,
+      matched:allowed.size-missing.length-changed.length,missing,changed,
+      ...(managed?{}:{extra}),requests,resultBytes:bytes};
+  }
+  let verified;
+  async function checked() {
+    if(!pin)return;
+    // Coalesce simultaneous workers. Recheck before each mutation and at least
+    // once a minute for discovery and reads. A failed check invalidates the cache.
+    if(!verified||Date.now()-verified.at>=60000){
+      const finding=verify();
+      verified={at:Date.now(),finding};
+    }
+    const active=verified;
+    try{
+      const report=await active.finding;
+      check(report.status==="matched","assignment_blocked");
+    }catch(error){
+      if(verified===active)verified=undefined;
+      throw error;
+    }
+  }
   async function tools() {
+    if(pin){
+      await checked();
+      return structuredClone(pin.mcpTools.map(name=>catalog.descriptors.find(d=>d.name===name)));
+    }
     const found = new Map();
     let cursor;
     for (let page = 0; page < 12; page++) {
@@ -102,6 +210,10 @@ export function client(catalog, env = process.env, send = fetch) {
   async function call(name, args = {}) {
     check(permitted(name), "outside_profile", -32602);
     check(object(args), "expected_arguments_object", -32602);
+    if(pin){
+      if(effects.get(name)!=="read")verified=undefined;
+      await checked();
+    }
     const params = managed ? { name: "admetos_call", arguments: { name: "pipes_" + name, arguments: args, ...(mandate && { mandate }) } } : { name, arguments: args };
     const result = await rpc("tools/call", params);
     check(Array.isArray(result.content) || object(result.structuredContent), "invalid_tool_result");
@@ -190,7 +302,10 @@ export function client(catalog, env = process.env, send = fetch) {
     const {runSignalJobs}=await import("./signals.mjs");
     return runSignalJobs({tools,call},request,adapter,{signal});
   }
-  return { tools, call, doctor, profile, study, batch, assembly, signalJobs };
+  return { tools, call, doctor, profile, study, batch, assembly, signalJobs,verify:()=>{
+    verified=undefined;
+    return verify();
+  }};
 }
 
 export async function dispatch(frame, connection) {
@@ -250,6 +365,40 @@ async function output(value) {
 }
 
 async function main([command = "help", subject, ...rest]) {
+  if(command==="manifest"||command==="coverage"){
+    check(!subject&&!rest.length,"send_arguments_as_JSON_on_stdin");
+    const catalog=localCatalog();
+    const id=createHash("sha256").update(canonical(catalog.assignments)).digest("hex");
+    let report;
+    if(command==="manifest"){
+      const input=json(process.stdin.isTTY?"":await bounded(process.stdin,MAX_IN));
+      report=declarations(catalog.assignments,input,id,Date.now());
+    }else{
+      check(process.env.FABRIC_PROFILE==="full"&&process.env.FABRIC_ASSIGNMENT===undefined,"use_full_discovery_for_coverage");
+      const rows=await installedClient(catalog).tools();
+      const observed=new Map();
+      for(const row of rows){
+        try {observed.set(row.name,digest(row));} catch {observed.set(row.name,"");}
+      }
+      report=coverage(catalog.assignments,destination(process.env.FABRIC_MCP_URL).managed?"Admetos":"Fabric1",observed,id,Date.now());
+    }
+    check(report,"check_manifest_or_catalog");
+    return output(report);
+  }
+  if(command==="assign"||command==="check"){
+    check(!subject&&!rest.length,"send_arguments_as_JSON_on_stdin");
+    const catalog=localCatalog();
+    const input=json(process.stdin.isTTY?"":await bounded(process.stdin,MAX_IN));
+    if(command==="assign"){
+      const result=assignment(catalog.assignments,input);
+      if(result.error)process.exitCode=2;
+      return output(result);
+    }
+    check(process.env.FABRIC_ASSIGNMENT===undefined,"use_one_assignment");
+    const report=await client(catalog,process.env,fetch,input).verify();
+    if(report.status!=="matched")process.exitCode=2;
+    return output(report);
+  }
   if(command==="metrics"){
     check(!subject&&!rest.length,"send_arguments_as_JSON_on_stdin");
     const {schedulingMetrics}=await import("./metrics.mjs");
@@ -267,7 +416,7 @@ async function main([command = "help", subject, ...rest]) {
       const next=await remainingBatch(input.request,input.result).catch(()=>{throw new Fault("check_saved_inputs");});
       return output(next??null);
     }
-    const session=client(json(readFileSync(new URL("./catalog.json",import.meta.url),"utf8")));
+    const session=installedClient();
     return output(await session.assembly(input));
   }
   if(["batch-plan","batch","batch-draft"].includes(command)){
@@ -284,7 +433,7 @@ async function main([command = "help", subject, ...rest]) {
     if(brief||capture)rest.pop();
     const budget=Number(subject),parallel=Number(rest[0]??2);
     check(rest.length<=1&&validBounds(budget,parallel),"check_call_budget");
-    const connection=client(json(readFileSync(new URL("./catalog.json",import.meta.url),"utf8")));
+    const connection=installedClient();
     const controller=new AbortController();
     const stop=()=>controller.abort();
     process.once("SIGINT",stop);
@@ -300,10 +449,11 @@ async function main([command = "help", subject, ...rest]) {
     return output(result);
   }
   check(!rest.length, "send_arguments_as_JSON_on_stdin");
-  if (command === "help") return output({ commands: ["config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
+  if (command === "help") return output({ commands: ["manifest < admetos-app.json", "coverage", "assign < skills.json", "check < assignment.json", "config", "doctor", "list", "describe TOOL", "map [AREA]", "skill NAME",
     "call TOOL < request.json", "study-plan [draft] < study.json", "study [--capture] < study.json", "study-step [--capture] < study.json", "study-draft [--capture] < study.json", "metrics < captured.json",
     "batch-from-report < selection.json", "batch-pending < saved.json", "batch-plan [draft] < batch.json", "batch BUDGET [PARALLEL] [--brief|--capture] < batch.json", "batch-draft BUDGET [PARALLEL] [--brief|--capture] < batch.json", "stdio"], settings: ["FABRIC_MCP_URL", "FABRIC_TOKEN", "FABRIC_PROFILE=guide|states|studio|designer|feedback|worker|full", "FABRIC_MANDATE_ID (optional, gateway only)"] });
   if (command === "config") {
+    check(process.env.FABRIC_ASSIGNMENT===undefined,"use_stdio_for_assignment");
     const { url } = destination(process.env.FABRIC_MCP_URL);
     return output({ mcpServers: { fabric1: { type: "http", url } } });
   }
@@ -317,13 +467,12 @@ async function main([command = "help", subject, ...rest]) {
       if (plan.error) process.exitCode=2;
       return output(plan);
     }
-    const connection = client(json(readFileSync(new URL("./catalog.json", import.meta.url), "utf8")));
+    const connection = installedClient();
     const result = await connection.study(recipe,{draft,one:command==="study-step",capture:subject==="--capture"});
     if (["invalid","stopped"].includes(result.status)) process.exitCode=2;
     return output(result);
   }
-  const catalog = json(readFileSync(new URL("./catalog.json", import.meta.url), "utf8"));
-  const session = client(catalog);
+  const session = installedClient();
   if (command === "stdio") return serve(session, process.stdin, output);
   if (command === "doctor") return output(await session.doctor());
   if (command === "list") return output((await session.tools()).map((t) => t.name));

@@ -27,10 +27,10 @@ async function download() {
 
 it("delivers both plugin manifests, the approved catalog and exactly the public skills", async () => {
   const { files, catalog, read } = await download();
-  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "study.mjs", "signals.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
+  const expected = [".claude-plugin/plugin.json", ".codex-plugin/plugin.json", ".mcp.json", "client.mjs", "assignment.mjs", "study.mjs", "signals.mjs", "batch.mjs", "metrics.mjs", "catalog.json", "README.md"];
   for (const skill of listSkills()) expected.push("skills/" + skill.name + "/SKILL.md");
   expect(Object.keys(files).sort()).toEqual(expected.map((f) => "fabric1/" + f).sort());
-  expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools });
+  expect(catalog).toEqual({ profiles, tools: manifest.mcp.tools, assignments:expect.any(Object), descriptors:expect.any(Array) });
   const names = new Set(manifest.mcp.tools.map((t) => t.name));
   for (const group of Object.values(profiles)) expect(group.every((n) => names.has(n))).toBe(true);
   expect(JSON.parse(read(".codex-plugin/plugin.json")).mcpServers).toBe("./.mcp.json");
@@ -39,6 +39,7 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   expect(GET(new Request("https://fabric1.si/api/skills?kit=agent&name=walk-a-run")).status).toBe(400);
   const dir = mkdtempSync(join(tmpdir(), "kit-"));
   try {
+    writeFileSync(join(dir, "assignment.mjs"), read("assignment.mjs"));
     writeFileSync(join(dir, "client.mjs"), read("client.mjs"));
     writeFileSync(join(dir, "study.mjs"), read("study.mjs"));
     writeFileSync(join(dir, "signals.mjs"), read("signals.mjs"));
