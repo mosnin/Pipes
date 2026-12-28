@@ -1,0 +1,111 @@
+{
+  "version": "fabric1.sizing.v1",
+  "source": "regions",
+  "basis": {
+    "reference": "regions-protocol.json",
+    "prior": "sweep-check.json",
+    "preserve": "The rejected reserved load from the sampled search is now a design case. Neither of the new reserved cases may select the allocation.",
+    "library": "Four regions, each with eight independent installations of one of four processors. No non-processor reservations. Unit costs from the library.",
+    "claim": "Count every labelled position assignment satisfying all declared integer bounds. Minimize installation cost, then maximize the minimum regional surplus, then minimize changes, then unbudgeted rank. Check a separately selected more resilient allocation as a sensitivity study using design cases only.",
+    "independent": "Exhaust each of four sets of 65,536 ordered placements. Check the root distribution independently by enumerating local histograms and convolving integer counts. Check the selected result by paired RK4 and by a closed-form queue solution.",
+    "operating": "Each region begins with 12 jobs and has six hours to reduce its backlog to at most two. Incoming work is constant. Spare capacity of 5/3 jobs per hour is necessary and sufficient in the fluid model. Round demand plus this spare capacity up to a whole number. Retain power at or below 50,000 W.",
+    "validation": "Check the selected cheapest assignment against the installed system at the original and halved time steps. Every local queue and the network peak final backlog must be at most two and power must be within budget. Keep held-out results separate and report drift."
+  },
+  "policy": {
+    "fields": [
+      {
+        "id": "rate",
+        "unit": "job/hour",
+        "combine": "sum",
+        "source": {
+          "constant": "rate"
+        }
+      },
+      {
+        "id": "power",
+        "unit": "W",
+        "combine": "sum",
+        "source": {
+          "reservation": "power"
+        }
+      }
+    ],
+    "rules": [
+      {
+        "path": "north",
+        "field": "rate",
+        "min": 98,
+        "export": "surplus"
+      },
+      {
+        "path": "east",
+        "field": "rate",
+        "min": 103,
+        "export": "surplus"
+      },
+      {
+        "path": "south",
+        "field": "rate",
+        "min": 98,
+        "export": "surplus"
+      },
+      {
+        "path": "west",
+        "field": "rate",
+        "min": 103,
+        "export": "surplus"
+      },
+      {
+        "path": "",
+        "field": "rate",
+        "combine": "min"
+      },
+      {
+        "path": "",
+        "field": "power",
+        "max": 50000
+      }
+    ],
+    "axis": {
+      "field": "rate",
+      "direction": "max"
+    }
+  },
+  "cases": {
+    "design": [
+      {
+        "load": 92,
+        "shift": 0.03
+      },
+      {
+        "load": 94,
+        "shift": -0.03
+      },
+      {
+        "load": 96,
+        "shift": 0.05
+      },
+      {
+        "load": 96,
+        "shift": -0.05
+      }
+    ],
+    "validation": [
+      {
+        "load": 94.5,
+        "shift": -0.0375
+      },
+      {
+        "load": 95.75,
+        "shift": 0.042
+      }
+    ],
+    "objective": {
+      "reading": 4,
+      "direction": "min"
+    },
+    "paired": true,
+    "finer": true,
+    "maxDrift": 0.01
+  }
+}

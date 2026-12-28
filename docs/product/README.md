@@ -159,6 +159,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System scenarios](https://docs.admetos.si/pipes/scenarios) | `/studio?example=regulated&view=scenarios` | Sensors sample before commands. Short events between samples can go undetected. Timed scenarios complement the separate finite state checks. |
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
+| Design | [System sizing](https://docs.admetos.si/pipes/system-sizing) | `/studio?example=regions&view=sizing` | Count configurations under nested rules, inspect limits and compare a cost frontier with simulation. |
 | Evidence | [Distributed design search](https://docs.admetos.si/pipes/distributed-search) | `/studio?example=crane&view=sweep` | Agents process pinned groups. A sampled search can miss a better design. |
 | Evidence | [Joint design](https://docs.admetos.si/pipes/joint-design) | `/studio?example=crane&view=architecture` | Only the frozen choice and baseline see reserved conditions. Average effects require every matched combination. A successful simulation cannot certify a physical installation. |
 | Evidence | [Shock response](https://docs.admetos.si/pipes/transients) | `/studio?view=response` | Up to eight sources and sixteen signals. Each test simulates one mix in both directions over a finite window. Long-term stability remains untested. |
@@ -226,18 +227,18 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 59,424 | 14,173 | 13,888 |
+| All 70 tools | 59,489 | 14,190 | 13,905 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 5,920 | 1,463 | 1,427 |
+| Sweep coordination | 5,985 | 1,480 | 1,444 |
 | Worker | 5,732 | 1,383 | 1,342 |
 | Feedback | 11,037 | 2,783 | 2,710 |
 | Designer profile | 17,652 | 4,310 | 4,209 |
-| System designer grant, all profiles | 32,459 | 7,858 | 7,697 |
+| System designer grant, all profiles | 32,524 | 7,875 | 7,714 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
 | States | 6,934 | 1,712 | 1,662 |
-| Studio | 11,928 | 2,939 | 2,857 |
+| Studio | 11,993 | 2,956 | 2,874 |
 | Inventory check, simulate_assembly only | 2,034 | 498 | 482 |
 | Inspection and inventory check | 3,423 | 827 | 801 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
@@ -272,6 +273,7 @@ Measured from serialized descriptors on the release branch including task decisi
 - [Timing contracts](timing.md) cover 1,137,216 window comparisons, 145,248 bounds, 24 replayed cases and eight Lean results for the ordered kernel.
 - [Channel placement](placement.md) checks topology and cost on 650 graphs, compares 5,610 ranks by integer elimination and verifies 1,050 eigenvector cover problems with Structures Pro. Lean checked nine integer assignments and rejected two altered certificates in the [study](review/placement.json).
 - [Model calibration](calibration.md) recovered all nine parameter pairs at four noise levels and rejected all 36 shifted reserved runs in the [synthetic rack tests](review/calibration.json).
+- [System sizing](system-sizing.md) counts exact finite allocations and tests selected ranks under independent loads. [Independent enumeration](review/sizing-reference.json) and [engine evidence](review/sizing-check.json) cover the regional service.
 - [Distributed search](distributed-search.md) coordinates grouped screening, comparison and confirmation. [Replay evidence](review/sweep-check.json) covers 153 crane designs, a 4,097-design regional service and two sets of 4,000 generated checks.
 - [Joint design](joint-design.md) tests both topology choices and numeric settings. [Independent dynamics](review/crane-check.json) checks the 116 crane simulations and all 580 threshold decisions against a coupled mass matrix. The [protocol](review/crane-protocol.json) preserves the measurements and reserved conditions.
 - [Architecture search](architectures.md) selects compatible components at nested positions. A separate tank balance and a direct probability calculation checked 2,048 volumes and all 512 pass decisions in the [water network study](review/architectures.json).

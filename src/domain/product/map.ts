@@ -190,11 +190,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["search-architectures"]
   },
   {
+    group: "Design", id: "sizing", title: "System sizing", guide: "system-sizing",
+    description: "Count nested resource allocations, check shared ceilings and compare cost with reserve capacity. Replay a concrete configuration.",
+    boundary: "Exact counts cover the declared integer rules. Verify dynamics and assumptions separately before creating a draft.",
+    routes: [["Regional allocation", "/studio?example=regions&view=sizing"]],
+    sample: "/studio?example=regions&view=sizing", next: ["sweep", "architecture", "study-history", "study-review"],
+    tools: ["save_assembly", "inspect_experiment", "run_experiment", "derive_assembly"], skills: ["size-a-system"]
+  },
+  {
     group: "Evidence", id: "sweep", title: "Distributed design search", guide: "distributed-search",
     description: "Divide large design spaces into groups. Screen in parallel, replay one rank, compare alternatives and verify a frozen shortlist on reserved conditions.",
     boundary: "Workers can submit only a group index. The server computes results. A sample can miss the best design. A simulation cannot certify an installation.",
     routes: [["Crane matrix", "/studio?example=crane&view=sweep"], ["Regional inference service", "/studio?example=regions&view=sweep"]],
-    sample: "/studio?example=crane&view=sweep", next: ["codesign", "architecture", "study-history", "study-review"],
+    sample: "/studio?example=crane&view=sweep", next: ["sizing", "codesign", "architecture", "study-history", "study-review"],
     tools: ["save_assembly", "inspect_sweep", "screen_sweep", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["distribute-search"]
   },
   {

@@ -215,6 +215,15 @@
 .st-actions, .st-segments, .st-cap-row { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
 .st-actions > button { flex: none; }
 .st-actions > button svg { width: 14px; height: 14px; }
+.st-tools-row { display:flex; align-items:center; gap:5px; padding-inline-start:calc(var(--pad) - 4px); border-bottom:1px solid var(--line-border); min-width:0; }
+.st-tools-row > button { flex-shrink:0; color:var(--text-secondary); }
+.st-tools-row > .st-segments { min-width:0; flex:1; border:0; padding-inline-start:3px; padding-block:6px; }
+.st-tools-menu { width:min(328px,calc(100vw - 20px)); overflow-y:auto; overscroll-behavior:contain; max-height:min(75dvh,var(--radix-dropdown-menu-content-available-height,610px)); }
+.st-tools-menu .st-tool-name { width:91px; flex:none; }
+.st-tools-menu .st-tool-action { color:var(--text-tertiary); font-size:11.5px; flex:1; }
+@media (pointer:coarse) {
+  .st-tools-row > button,.st-tools-menu [role="menuitem"] { min-height:44px; }
+}
 .st-segments { gap: 4px; padding: 8px var(--pad); border-bottom: 1px solid var(--line-border); overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
 .st-segments > button { flex: none; padding: 5px 9px; border-radius: 6px; color: var(--text-tertiary); font-size: 12px; display: inline-flex; gap: 5px; align-items: center; }
 .st-segments > button:hover { color: var(--text-primary); background: var(--state-hover); }

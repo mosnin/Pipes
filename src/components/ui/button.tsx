@@ -231,6 +231,8 @@ const surfaces = {
   studioTransition: "pr-edge focus-ring",
   studioActivation: "tt-event focus-ring",
   studioInstallRow: "sw-map-line focus-ring",
+  studioBoundary: "sz-branch-row focus-ring",
+  studioTradeoff: "sz-trade-row focus-ring",
   studioSweepCell: "sw-cell focus-ring",
   studioSweepRow: "sw-columns focus-ring",
   studioDesignPoint: "arch-point focus-ring",

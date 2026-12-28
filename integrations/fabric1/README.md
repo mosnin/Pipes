@@ -1,5 +1,7 @@
 # Fabric1 agent kit
 
+Use [size-a-system](https://docs.admetos.si/pipes/system-sizing) for a nested library with declared integer limits. Read `inspect_experiment` with view sizing, then request one boundary, cost trade-off or assignment. A stored study already pins the policy. Use `FABRIC_PROFILE=studio`, check live discovery and choose the narrowest workspace grant. Keep ranks and counts as strings.
+
 Use [distribute-search](https://docs.admetos.si/pipes/distributed-search) to share one design search. Select `FABRIC_PROFILE=sweep` for the coordinator and separate `FABRIC_PROFILE=screen` connections with a grant restricted to `screen_sweep` for workers. A discovery profile alone does not enforce permissions. Start with an `inspect_sweep` quote on a saved version. Give a worker just the search ID and one zero-based group number. After a retry keep the original receipt, freeze the decision once and review confirmation on the saved experiment before reuse.
 
 [Set up Admetos MCP](https://docs.admetos.si/pipes/mcp) · [Run a first project](https://docs.admetos.si/pipes/first-project) · [Check the installation](https://docs.admetos.si/pipes/availability)

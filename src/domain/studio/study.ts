@@ -16,12 +16,15 @@ import { configured, observeArchitecture, prepareSearch } from "./architecture/m
 import { profile, type FitProfile } from "./calibration/profile";
 import { calibrationSchema, checkObservations, matchTrace, repeatedValidation, type Fit } from "./calibration/observations";
 import { compareSteps, type Comparison } from "./pairs";
+import { checkSizing } from "./sizing/inspect";
+import { sizingSchema } from "./sizing/policy";
 import { checkResilience, distinctDirections, resilienceSchema } from "./resilience/spec";
 import { additions, challenge, runStress, type Stress, type ChallengeReport } from "./resilience/run";
 
 const values = z.array(z.number()).min(1).max(64);
 const condition = z.record(address, z.number()).refine((v) => Object.keys(v).length <= 16);
 export const studySchema = z.strictObject({
+  sizing:sizingSchema.optional(),
   schedules:scheduleSchema.optional(),synthesis:synthesisSchema.optional(),calibration:calibrationSchema.optional(),resilience:resilienceSchema.optional(),
   exercise:identifier.optional(), maxEventShift:z.number().nonnegative().optional(),
   axes: z.array(z.strictObject({ path: address, values })).max(6).default([]),
@@ -189,6 +192,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   const checked = studySchema.safeParse(input);
   if (!checked.success) fail("Invalid study · " + checked.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message).join(", "));
   const request = checked.data;
+  checkSizing(a,request);
   if(request.schedules) return yield* runSchedules(a,request,trial);
   // Never mutate the request or feed computed rows back into its identity.
   const spec = request.resilience ? structuredClone(request) : request;

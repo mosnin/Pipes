@@ -74,7 +74,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => params.has("sweep")?"Sweep":record ? (record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Sweep", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => params.has("sweep")?"Sweep":record ? (record.study.spec.sizing ? "Sizing" : record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Scenarios", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [schedulePlan,planSchedules]=useState<StudioState["schedulePlan"]>();
   const [placement, keepPlacement] = useState<StudioState["placement"]>();
   const [response,reportResponse]=useState<StudioState["response"]>();
@@ -189,7 +189,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session,record:recorded,study, remember,decision,decide,response,reportResponse,placement,keepPlacement, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Sweep", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" ? "States" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {

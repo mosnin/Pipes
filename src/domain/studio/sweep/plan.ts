@@ -95,7 +95,7 @@ export async function price(a:Assembly,input:unknown,workspace=""){
   if(!parsed.success)fail("Check the search request. "+parsed.error.issues.slice(0,2).map(v=>v.path.join(".")+" "+v.message).join(", "));
   const request=parsed.data, spec=request.study, family=a.book.family;
   const policy=spec.synthesis;
-  if(!family||!policy||spec.calibration||spec.resilience||spec.schedules||spec.response)
+  if(!family||!policy||spec.sizing||spec.calibration||spec.resilience||spec.schedules||spec.response)
     return fail("Use an implementation library with a synthesis policy and optional host settings.");
   if(policy.ranks)fail("The search assigns its own ranks.");
   // A single study's trial limit has no meaning for the whole fleet.

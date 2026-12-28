@@ -10,6 +10,7 @@ import { study,materialize,requested,type Study,type StudySpec } from "./study";
 export const INDEX="studio_index",LOG="studio_history";
 export const STUDY_ENGINE="fabric1.dynamics.v1";
 export const engineFor=(spec:StudySpec)=>
+  spec.sizing ? "fabric1.sizing.v1" :
   spec.schedules ? "fabric1.schedules.v1" :
   spec.resilience ? "fabric1.resilience.v1" :
   spec.calibration ? "fabric1.calibration.v1" :

@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { Action, Filter } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
-import { Add, ChevronRight } from "@/components/ui/icon";
+import { Add, Checkmark, ChevronRight, TaskList } from "@/components/ui/icon";
+import {
+  DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuGroup,
+  DropdownMenuLabel, DropdownMenuItem
+} from "@/components/ui/dropdown-menu";
 import { change, occurrences } from "@/domain/studio/composition";
 import { READINGS, type Measure, unprefix, within } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
@@ -13,10 +17,41 @@ import { useStudio, range, reading, readings } from "./context";
 import { Spark } from "./plot";
 import { Status } from "./inspector";
 
+const sections=[
+  {title:"System requirements",items:[
+    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"]
+  ]},
+  {title:"System design",items:[
+    ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Sweep","Search many designs"],["Placement","Place tasks"]
+  ]},
+  {title:"Behavior",items:[
+    ["Experiment","Compare changes"],["Schedules","Test event orders"],["Resilience","Stress operating limits"],["Calibration","Fit measurements"]
+  ]},
+  {title:"Review",items:[["Decisions","Plan measurements"],["Evidence","Replay studies"]]}
+] as const;
+
 export function CheckTabs() {
   const { mode, change } = useStudio();
-  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Schedules", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Sweep", "Calibration", "Decisions"] as const;
-  return toggleList(modes, mode as typeof modes[number], change, "Evaluation tools");
+  const modes = ["Checks", "Timing", "Capacity", "Experiment", "Schedules", "Resilience", "Placement", "Evidence", "Reliability", "Architecture", "Sweep", "Sizing", "Calibration", "Decisions"] as const;
+  return <div className="st-tools-row">
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <SurfaceButton type="button" surface="icon" title="All evaluation tools" aria-label="All evaluation tools">
+          <TaskList/>
+        </SurfaceButton>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start" studioTools collisionPadding={10} outline>
+        {sections.map(({title,items})=><DropdownMenuGroup key={title}>
+          <DropdownMenuLabel>{title}</DropdownMenuLabel>
+          {items.map(([name,action])=><DropdownMenuItem key={name} onSelect={()=>change(name)} textValue={name}>
+            <span className="st-tool-name">{name}</span><span className="st-tool-action">{action}</span>
+            {mode===name&&<Checkmark/>}
+          </DropdownMenuItem>)}
+        </DropdownMenuGroup>)}
+      </DropdownMenuContent>
+    </DropdownMenu>
+    {toggleList(modes, mode as typeof modes[number], change, "Evaluation tools")}
+  </div>;
 }
 
 type Edit = { scope: string; index: number };

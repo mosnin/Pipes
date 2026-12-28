@@ -53,16 +53,17 @@ const overlaySurface = [
 
 export function DropdownMenuContent({
   outline = false,
+  studioTools = false,
   className,
   sideOffset = 6,
   ...props
-}: ComponentProps<typeof DropdownMenuPrimitive.Content> & { outline?: boolean }): ReactNode {
+}: ComponentProps<typeof DropdownMenuPrimitive.Content> & { outline?: boolean; studioTools?: boolean }): ReactNode {
   const menuLayer = useMenuLayer();
   return (
     <DropdownMenuPrimitive.Portal>
       <DropdownMenuPrimitive.Content
         sideOffset={sideOffset}
-        className={cn(menuLayer, overlaySurface, overlayMotion, outline && "border border-border", className)}
+        className={cn(menuLayer, overlaySurface, overlayMotion, outline && "border border-border", studioTools && "st-tools-menu", className)}
         {...props}
       />
     </DropdownMenuPrimitive.Portal>

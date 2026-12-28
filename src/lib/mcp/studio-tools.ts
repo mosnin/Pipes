@@ -1,3 +1,4 @@
+import { inspectSizing, regionRequest } from "@/domain/studio/sizing/agent";
 import { inspectSweep, querySchema } from "@/domain/studio/sweep/agent";
 import { taskSchema } from "@/domain/studio/sweep/types";
 import { sweepService } from "@/domain/studio/sweep/service";
@@ -179,6 +180,7 @@ async function resolveStudy(a:Assembly, release:string, spec:Record<string,unkno
     return screenRequest(source.study);
   }
   if (!Object.hasOwn(spec,"preset")) return spec;
+  if(spec.preset==="regions")return regionRequest(release,spec);
   if(spec.preset==="crane"){
     if(Object.keys(spec).length!==1 || release!==await releaseId(assemble(example("crane")).book))
       return invalid("Use crane alone on the unmodified overhead crane.");
@@ -310,8 +312,8 @@ export const STUDIO_TOOLS: McpTool[] = [
         designs:result.study.schedules!.designs,firstRegression:result.study.schedules!.regressions[0]};
       return { ...studyInfo(result), ...(result.study.reducedTiming?.length ? {reducedTiming:result.study.reducedTiming.slice(0,4)} : {}), selectedRelease: result.choice, choice: selected, ...(result.study.fit?{fit:fitFacts(result.study.fit,selected.id)}:{}), ...(result.study.search?{search:result.study.search}:{}), comparison:result.study.comparison, verification:result.study.verification, failures: failures.slice(0, 8), totalFailed: failures.length, largestDrift };
     }),
-  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Price synthesis, resilience or schedules with view plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
-    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","effects","fit","plan","challenges","screen","proof","timing","coverage","schedules","dispatch"]).default("cases"),
+  tool("inspect_experiment", "Inspect simulation evidence", "Omit study for recent results. Use sizing with release + spec (policy or regions preset) or a saved sizing study. Price a comparison with plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.", false,
+    { study: studyId.optional(), release: studioId.optional(), view: z.enum(["cases", "candidates", "spec", "events", "replay", "resolution","frontier","effects","fit","plan","challenges","screen","proof","timing","coverage","schedules","dispatch","sizing"]).default("cases"),
       dispatch:z.record(z.string(),z.unknown()).optional(),
       timing:z.record(z.string(),z.unknown()).optional(),
       spec:z.record(z.string(),z.unknown()).optional(),
@@ -324,6 +326,10 @@ export const STUDIO_TOOLS: McpTool[] = [
       if ((view==="timing" || view==="coverage") && (!study || candidate!==undefined || phase))
         return invalid("Choose a study without candidate or phase filters.");
       const api = studioService(repositories);
+      if(view==="sizing"){
+        if(index!==undefined||phase||candidate!==undefined)invalid("Use sizing without trial filters.");
+        return inspectSizing(api,ctx,{study,release,input,offset,limit});
+      }
       if (view==="plan") {
         if (!release || !input || study || index!==undefined || phase || candidate!==undefined)
           return invalid("Use release and spec to price an experiment before running it.");

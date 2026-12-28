@@ -447,6 +447,11 @@
     },
     {
       "arguments": [],
+      "description": "Count exact nested resource allocations, price reserve capacity and compare a selected rank against the installed system.",
+      "name": "size-a-system"
+    },
+    {
+      "arguments": [],
       "description": "Read a step's limits before starting it, and plan the work so it finishes inside them.",
       "name": "stay-inside-the-rails"
     },
@@ -2118,7 +2123,7 @@
       "name": "inspect_assembly"
     },
     {
-      "description": "Omit study for recent results. Price synthesis, resilience or schedules with view plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
+      "description": "Omit study for recent results. Use sizing with release + spec (policy or regions preset) or a saved sizing study. Price a comparison with plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2205,6 +2210,7 @@
               "resolution",
               "schedules",
               "screen",
+              "sizing",
               "spec",
               "timing"
             ],

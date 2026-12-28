@@ -134,7 +134,7 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
       load(book.book, book.id);
       remember(record.study,record);
       rehearse(record.study.spec.exercise ?? "");
-      change(record.study.schedules?"Schedules":record.study.resilience?"Resilience":record.study.fit?"Calibration":record.study.search?"Architecture":"Experiment");
+      change(record.study.spec.sizing?"Sizing":record.study.schedules?"Schedules":record.study.resilience?"Resilience":record.study.fit?"Calibration":record.study.search?"Architecture":"Experiment");
     } catch (e) { notify(message(e), true); }
     finally { mark(false); }
   }

@@ -1072,6 +1072,40 @@ it("limits a screening grant to a single server-calculated group through MCP",as
   expect(await rpc(token,"inspect_experiment",{view:"replay",study:final.final.study})).toMatchObject({status:"matched"});
 },60000);
 
+it("retrieves a sizing certificate, checks one failed rank, prices the replay and keeps the study reproducible",async()=>{
+  const {ctx,services}=await setup();
+  const token=(await services.protocol.createToken(ctx,{name:"Regional design",capabilities:["systems:read","systems:design"],
+    mcpTools:["save_assembly","inspect_experiment","run_experiment","derive_assembly"]})).secret;
+  const reader=(await services.protocol.createToken(ctx,{name:"Allocator",capabilities:["systems:read"],mcpTools:["inspect_experiment"]})).secret;
+  const {id:release}=await rpc(token,"save_assembly",{source:"regions"});
+  const view="sizing",preset="regions",rank="6149196531285513642";
+  const ask=(args:object={},extra:object={})=>rpc(reader,"inspect_experiment",{release,view,spec:{preset,...args},...extra});
+  const result=await ask();
+  expect(result).toMatchObject({domain:"18446744073709551616",feasible:"3844496948949796617",optimal:"313600",
+    best:{rank,cost:52},positions:32,frontier:12});
+  expect(JSON.stringify(result).length).toBeLessThan(750);
+  expect(await ask({show:"limits",field:"power"},{limit:1})).toMatchObject({items:[{value:41900,ways:"313600",minimum:52}],next:1});
+  expect(await ask({show:"frontier"},{limit:1,offset:1})).toMatchObject({items:[{cost:56,value:1}]});
+  expect(await ask({show:"assignment",path:"east",rank:"14129926622496892199"},{limit:1})).toMatchObject({
+    feasible:false,items:[{path:"east",values:[102,10650],local:false}]});
+  const request={release,spec:{preset,rank}};
+  const plan=await rpc(reader,"inspect_experiment",{...request,view:"plan"});
+  expect(plan).toMatchObject({positions:32,designs:2,screening:16,reserved:8,runs:24});
+  const job={...request,expected:plan.expected};
+  await rpc(reader,"run_experiment",job,true);
+  await rpc(token,"run_experiment",{...job,spec:{preset,rank:"6150322431192618410"}},true);
+  await rpc(reader,"inspect_experiment",{release,view,spec:{preset,rank}},true);
+  const record=await rpc(token,"run_experiment",job);
+  expect(record.id).toEqual(plan.expected);
+  expect(record.confirmed).toBe(true);
+  const study=record.id;
+  expect(await rpc(reader,"inspect_experiment",{study,view})).toMatchObject({selected:rank,requested:rank,confirmed:true});
+  expect(await rpc(reader,"inspect_experiment",{study,view:"replay"})).toMatchObject({status:"matched"});
+  await rpc(reader,"inspect_experiment",{study,view,spec:{preset}},true);
+  const other=await rpc(token,"save_assembly",{source:"crane"});
+  await rpc(reader,"inspect_experiment",{release:other.id,view,spec:{preset}},true);
+},120000);
+
 it("preflights a joint design and pages removal effects without consulting reserved loads through MCP",async()=>{
   const {ctx,services}=await setup();
   const token=(await services.protocol.createToken(ctx,{name:"Joint design operator",capabilities:["systems:read","systems:design"],
