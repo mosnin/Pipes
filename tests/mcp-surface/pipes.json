@@ -527,6 +527,11 @@
     },
     {
       "arguments": [],
+      "description": "Prove decay under every allowed regime change, find a growing cycle or check a longer minimum hold for a nested system.",
+      "name": "verify-handoffs"
+    },
+    {
+      "arguments": [],
       "description": "Handle a step that a person has to approve, without guessing the answer or spinning.",
       "name": "wait-for-approval"
     },
@@ -701,7 +706,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3117,7 +3122,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3267,7 +3272,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3336,6 +3341,14 @@
           "stability": {
             "additionalProperties": {},
             "description": "{show,plan,expected}. See check-stability.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "switching": {
+            "additionalProperties": {},
+            "description": "{show,plan,scope,expected}. See verify-handoffs.",
             "propertyNames": {
               "type": "string"
             },

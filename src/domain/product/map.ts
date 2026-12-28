@@ -246,11 +246,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["compare-joint-designs"]
   },
   {
+    group: "Evidence", id: "switching", title: "Regime changes", guide: "switching",
+    description: "Check every allowed handoff between operating regimes, find a growing cycle and try a verified minimum hold.",
+    boundary: "Two to eight regimes on one to ten affine states. Equal clocks and no resets. A failed proof search is inconclusive. No runtime changes.",
+    routes: [["Dispatch handoff", "/studio?example=handoff&view=stability&panel=switching"]],
+    sample: "/studio?example=handoff&view=stability&panel=switching", next: ["stability", "timing", "transients", "scenarios", "progress"],
+    tools: ["simulate_assembly", "save_assembly"], skills: ["verify-handoffs"]
+  },
+  {
     group: "Evidence", id: "stability", title: "Feedback stability", guide: "stability",
     description: "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
     boundary: "Fixed continuous affine models. Up to 96 states with 20 per coupled group. Every interval excludes its root boundaries. Numerical traces cover a finite duration.",
     routes: [["Fleet dispatcher", "/studio?example=regulator&view=stability"]],
-    sample: "/studio?example=regulator&view=stability", next: ["transients", "placement", "operating-limits", "composition", "calibration"],
+    sample: "/studio?example=regulator&view=stability", next: ["switching", "transients", "placement", "operating-limits", "composition", "calibration"],
     tools: ["simulate_assembly", "save_assembly"], skills: ["check-stability"]
   },
   {

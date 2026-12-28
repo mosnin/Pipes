@@ -17,7 +17,8 @@ export const planSchema=z.strictObject({
 export type Plan=z.output<typeof planSchema>;
 export const includes=(owner:string,path:string)=>!path||owner===path||owner.startsWith(path+".");
 export function initial(a:Assembly):Plan{
-  return planSchema.parse(a.book.root==="regulator"&&a.controls.has("gain")?{sweep:{path:"gain",lo:0,hi:16}}:{});
+  return planSchema.parse(a.book.root==="handoff"&&a.controls.has("phase")?{sweep:{path:"phase",lo:0,hi:1}}:
+    a.book.root==="regulator"&&a.controls.has("gain")?{sweep:{path:"gain",lo:0,hi:16}}:{});
 }
 function parse(a:Assembly,raw?:unknown){
   if(raw===undefined)return initial(a);

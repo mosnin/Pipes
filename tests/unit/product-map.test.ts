@@ -57,6 +57,7 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(areaFor("compose-shared-storage")?.sample).toBe("/studio?example=grid&view=sharing");
   expect(areaFor("reconcile-a-system")?.sample).toBe("/studio?example=motors&view=balance");
   expect(areaFor("track-study-evidence")).toMatchObject({id:"study-tracking",guide:"study-tracking",tools:["get_evaluation"]});
+  expect(areaFor("verify-handoffs")).toMatchObject({id:"switching",guide:"switching"});
   expect(areaFor("check-stability")).toMatchObject({id:"stability",sample:"/studio?example=regulator&view=stability",guide:"stability"});
   expect(areaFor("confirm-signal-round")).toMatchObject({id:"signal-rounds",sample:"/studio?example=shifting&view=signals&panel=round",guide:"signal-rounds"});
   expect(areaFor("share-signals")).toMatchObject({id:"signal-planning",sample:"/studio?example=shifting&view=signals",guide:"signal-planning"});

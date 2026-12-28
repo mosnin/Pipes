@@ -41,6 +41,7 @@ export function extract(a: Assembly, path: string): Book {
   delete book.family;
   delete book.adaptive;
   delete book.recourse;
+  delete book.switching;
   // Carry the effective settings of this occurrence, including overrides
   // applied several boundaries above it. Never capture live input signals.
   const root = book.definitions.find((d) => d.id === book.root)!;

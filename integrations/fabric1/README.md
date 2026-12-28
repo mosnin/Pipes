@@ -22,6 +22,8 @@ The helper checks the remote schema first. It reserves an equal maximum share of
 
 Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a partial, paused or stopped pass. A `check` row requires reconciliation before further claims. `unresolvedMicros` is the reserved upper bound for unresolved attempts on this pass. Consult the project ledger for actual charges. `calls` counts work calls including retries and excludes discovery. No automatic publication, approval, renewal or resampling occurs.
 
+Use [verify-handoffs](https://docs.admetos.si/pipes/switching) to verify a regime graph. Send `simulate_assembly` with `{"source":"handoff","switching":{}}`. Reuse `expected` with `show:"witness"` for one growing cycle or `"floor"` to retrieve a verified hold policy. Recheck the whole system before saving any proposal. The check applies to paired deviations, continuous states and the modeled minimum holds. Runtime actions are out of scope.
+
 Use [check-stability](https://docs.admetos.si/pipes/stability) to check a system of coupled regions. Send `simulate_assembly` with `{"source":"regulator","stability":{}}`, then page only the required evidence with the returned expected reference. A new draft needs the full model to pass at the proposed setting. No actuation.
 
 Use [share-signals](https://docs.admetos.si/pipes/signal-planning) to compare subscriptions and select commands under partial information. Start with `simulate_assembly`, `systems:read` and `{"source":"shifting","recourse":{}}`. Keep the inspected signal set and expected ID together. Use the same report for every subscriber. The decision view accepts only that control’s readings. It does not grant access to systems or dispatch commands.

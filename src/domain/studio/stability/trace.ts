@@ -12,7 +12,7 @@ export const defaultShock=(a:Assembly,r:Analysis):Disturbance=>({
 
 // An affine model obeys f(x+d)-f(x)=A d even away from equilibrium.
 // Cross-check every column with the actual simulator, including lag memory.
-export function confirm(a:Assembly,r:Analysis){
+export function confirm(a:Assembly,r:Pick<Analysis,"coordinates"|"matrix"|"offset"> & {plan:Pick<Analysis["plan"],"settings">}){
   const {compiled:c}=compile(a.root.graph);
   if(!c)fail("Recheck the original equations.");
   const sim=finiteDynamics(c,{overrides:r.plan.settings,sampledForcing:a.book.sampledForcing},0);

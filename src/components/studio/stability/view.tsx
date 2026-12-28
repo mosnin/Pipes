@@ -12,6 +12,7 @@ import {Chart,Boundaries,status} from "./chart";
 import {Proof,Settings,Impulse} from "./plan";
 import {Subsets,RangeTable,TestSetting} from "./range";
 import {useStability} from "./use-stability";
+import {SwitchView} from "../switching/view";
 import type {Ready} from "./worker";
 import "../invariance/limits.css";
 import "./stability.css";
@@ -25,6 +26,12 @@ function csv({result:r,trace}:Ready){
   saveFile("disturbance.csv",rows.join("\n")+"\n","text/csv");
 }
 export function StabilityView(){
+  const {a}=useStudio();
+  const {params}=useCloud();
+  const [switching,setSwitching]=useState(()=>params.get("panel")==="switching"||(!params.has("panel")&&!!a.book.switching));
+  return switching?<SwitchView fixed={()=>setSwitching(false)}/>:<FixedView switching={()=>setSwitching(true)}/>;
+}
+function FixedView({switching}:{switching:()=>void}){
   const {a,change}=useStudio();
   const {guest,params}=useCloud();
   const {role}=useShell();
@@ -62,6 +69,7 @@ export function StabilityView(){
           try{const text=await file.text();select("Dynamics");run({kind:"restore",text});}
           catch{warn("Could not read this stability file.");}
         }}/>
+      <Action onClick={switching}>Regime changes</Action>
       <Action disabled={!!busy} onClick={()=>input.current?.click()}>Open replay</Action>
       {data&&<Action disabled={!!busy} onClick={()=>saveFile(name+".json",JSON.stringify(data.file))}>Export replay</Action>}
       {data&&canKeep&&<Action primary onClick={()=>run({kind:"save",file:data.file})}>Keep settings</Action>}

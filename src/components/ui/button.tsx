@@ -237,6 +237,7 @@ const surfaces = {
   studioControlPoint: "jc-point focus-ring",
   studioPolicyRow: "ac-branch focus-ring",
   studioOperatingBand: "iv-band iv-select focus-ring",
+  studioHandoff: "swt-cell focus-ring",
   studioStabilityScope: "fb-boundary iv-select focus-ring",
   studioWave: "fb-wave iv-select focus-ring",
   studioSubsystem: "fb-subset iv-select focus-ring",

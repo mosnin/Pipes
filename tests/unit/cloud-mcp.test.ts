@@ -2301,6 +2301,38 @@ it("claims only pinned, affordable jobs through the low-context kit and recovers
 },60000);
 
 
+
+it("pins a switching policy to the reviewed whole-system hold and protects the root across agents",async()=>{
+  const {token}=await setup();
+  const {id:source}=await rpc(token,"save_assembly",{source:"handoff"});
+  const call=(switching:object,page:object={},deny=false)=>rpc(token,"simulate_assembly",{source,switching,...page},deny);
+  const write=(q:object,deny=false)=>rpc(token,"save_assembly",{source,patch:{switching:q}},deny);
+  const r=await call({});
+  expect(r).toMatchObject({source,result:"cycle",edges:2,regimes:2,states:4,unit:"h",limited:false,origin:true,
+    floor:{ticks:43,hold:2.15,tight:true},external_action_authorized:false});
+  const expected=r.expected;
+  await call({show:"tree"},{},true);
+  await call({show:"tree",expected},{stability:{}},true);
+  expect(await call({show:"regimes",expected},{limit:1})).toMatchObject({next:1,items:[{id:"staff",decaying:4}]});
+  expect(await call({show:"witness",expected})).toMatchObject({cycle:[{id:"staff",duration:1},{id:"work",duration:1}],bound:{kind:"negative"}});
+  const t=await call({show:"samples",step:160,expected},{limit:1});
+  expect(t.items[0].value).toBeCloseTo(-25.6382029355,7);
+  expect(t.items[0].guard).toBeCloseTo(-.8990496486,7);
+  const f=await call({show:"floor",expected}),plan=f.plan;
+  await write({plan,expected},true);
+  const west=await call({scope:"west",plan});
+  expect(west).toMatchObject({result:"common",proposal:false});
+  await write({plan,expected:west.expected},true);
+  const pass=await call({plan});
+  expect(pass).toMatchObject({result:"dwell",proposal:true});
+  const forms=await call({show:"energy",expected:pass.expected,plan});
+  expect(forms).toMatchObject({total:2,scaleBits:112,next:1});
+  const version=await write({plan,expected:pass.expected});
+  expect(version.id).not.toBe(source);
+  expect(await rpc(token,"simulate_assembly",{source:version.id,switching:{}})).toMatchObject({result:"dwell",proposal:false});
+  expect((await call({})).expected).toBe(expected);
+},90_000);
+
 it("pins an exact stability report and keeps a checked whole-system correction through MCP",async()=>{
   const {token}=await setup();
   const {id:source}=await rpc(token,"save_assembly",{source:"regulator"});

@@ -253,8 +253,10 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
         </div>
         {graph && inspector && <Inspector tab={tab} />}
       </div>
-      <div className="st-foot"><span>{a.book.method.toUpperCase()} · {a.book.time.start}–{a.book.time.stop} {a.book.time.unit} · Δt {a.book.time.dt}</span>
-        <span>{report ? report.run.times.length.toLocaleString("en-US") + " samples" : "Simulation unavailable"}</span>
+      <div className="st-foot">{mode==="Stability"?<span>Model clock · Δt {a.book.time.dt} {a.book.time.unit}</span>:<>
+          <span>{a.book.method.toUpperCase()} · {a.book.time.start}–{a.book.time.stop} {a.book.time.unit} · Δt {a.book.time.dt}</span>
+          <span>{report ? report.run.times.length.toLocaleString("en-US") + " samples" : "Simulation unavailable"}</span>
+        </>}
         {timedExercise && <span title={activeScenario?.name}>{timedExercise}</span>}
         <span className="grow" />
         <CloudLink href="/systems">Agent systems</CloudLink>

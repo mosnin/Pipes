@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [28 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Regime changes](switching.md) finds handoffs that amplify a disturbance and verifies timing guards across all allowed paths. [Try Dispatch handoff](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=switching).
+
 [Feedback stability](stability.md) checks a system at each nested boundary and finds every interval of strict decay for one setting. [Try Fleet dispatcher](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=stability) to see why two stable regions oscillate together.
 
 [Signal rounds](signal-rounds.md) turns a saved signal policy into independent collector and controller tasks. [Try the project](https://docs.admetos.si/pipes/lab#/studio?example=shifting&view=signals&panel=round) to inspect time remaining, confirm a local decision and check a review file.
@@ -172,6 +174,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Evidence | [System reliability](https://docs.admetos.si/pipes/reliability) | `/studio?view=reliability` | The model assumes independent basic causes except explicit shared identities. Estimates describe one mission under the supplied assumptions and exclude repairs. A partial search cannot certify an optimum. |
 | Evidence | [Architecture search](https://docs.admetos.si/pipes/architectures) | `/studio?view=architecture` | Only the baseline and the frozen selection run on reserved conditions. A partial search can miss better designs. The result is a model and never a deployment. |
 | Design | [Operating limits](https://docs.admetos.si/pipes/operating-limits) | `/studio?example=thermal&view=invariance` | One shared setting for continuous, multi-affine equations. The checker covers the entire declared region. Numerical stepping and physical validation remain separate. |
+| Evidence | [Regime changes](https://docs.admetos.si/pipes/switching) | `/studio?example=handoff&view=stability&panel=switching` | Mode graphs, checked growth cycles, decay proofs and minimum holds. No resets. |
 | Evidence | [Feedback stability](https://docs.admetos.si/pipes/stability) | `/studio?example=regulator&view=stability` | Nested boundaries, exact mode counts, stable intervals, paired traces. Fixed affine dynamics. |
 | Execution | [Signal rounds](https://docs.admetos.si/pipes/signal-rounds) | `/studio?example=shifting&view=signals&panel=round` | One category per shared observation. The required hold limits review time. Independent human decision, no direct actuation. |
 | Design | [Signal planning](https://docs.admetos.si/pipes/signal-planning) | `/studio?example=shifting&view=signals` | Commands depend only on the subscribed categories in a consistent broadcast. One fee per signal. |
@@ -248,23 +251,23 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 61,670 | 14,755 | 14,451 |
+| All 70 tools | 61,855 | 14,802 | 14,496 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 6,029 | 1,493 | 1,456 |
+| Sweep coordination | 6,039 | 1,496 | 1,459 |
 | Queue and work only | 2,620 | 680 | 653 |
 | System and project inspection only | 2,874 | 710 | 688 |
 | Worker | 6,559 | 1,620 | 1,572 |
 | Feedback | 11,780 | 2,968 | 2,890 |
 | Designer profile | 18,079 | 4,414 | 4,310 |
-| System designer grant, all profiles | 33,878 | 8,203 | 8,030 |
+| System designer grant, all profiles | 34,063 | 8,250 | 8,075 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 7,861 | 1,936 | 1,877 |
-| Studio | 12,920 | 3,180 | 3,089 |
-| Check stability, signals, controls or inventory, simulate_assembly only | 2,873 | 696 | 673 |
-| Inspection and inventory check | 4,262 | 1,025 | 992 |
-| Limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,776 | 912 | 884 |
+| States | 8,046 | 1,983 | 1,922 |
+| Studio | 13,105 | 3,227 | 3,134 |
+| Check switching, stability, signals, controls or inventory, simulate_assembly only | 3,038 | 737 | 712 |
+| Inspection and inventory check | 4,427 | 1,066 | 1,031 |
+| Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,951 | 956 | 926 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 79.9%, studio saved 78.4% and worker saved 89.0% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool profile costs 680 o200k_base tokens, 95.4% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.

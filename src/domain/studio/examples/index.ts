@@ -1,3 +1,4 @@
+import {rotatingDispatch} from "./handoff";
 import {fleetRegulator} from "./regulator";
 import { burstFleet, evaluationFleet, evaluationLab } from "./lab";
 import { pressLine, productionShifts } from "./line";
@@ -53,6 +54,7 @@ export const EXAMPLES = [
   { id: "thermal", label: "Shared cooling loop", domain: "Operating limits", build: heatLoop },
   { id: "shifting", label: "Shifting demand", domain: "Signal planning", build: shiftingService },
   { id: "regional", label: "Regional service", domain: "Joint controls", build: regionalService },
+  { id: "handoff", label:"Dispatch handoff", domain:"Switching", build:rotatingDispatch },
   { id: "regulator", label:"Fleet dispatcher", domain:"Feedback stability", build:fleetRegulator },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];

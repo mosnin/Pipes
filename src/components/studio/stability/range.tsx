@@ -89,7 +89,7 @@ export function Subsets({s,solve,busy,exact}:Props){
         <Action disabled={busy||!s.plan.keep} onClick={()=>keep(s.groups.map(g=>g.path))}>All</Action>
       </div>
       {s.groups.map(g=><label className="fb-choice" key={g.path}>
-        <input type="checkbox" disabled={busy||(groups.length===1&&groups.includes(g))} checked={groups.includes(g)}
+        <Input type="checkbox" density="compact" disabled={busy||(groups.length===1&&groups.includes(g))} checked={groups.includes(g)}
           onChange={e=>keep(e.target.checked?[...groups.map(t=>t.path),g.path]:groups.filter(t=>t!==g).map(t=>t.path))}/>
         <span>{g.name}<small>{g.path}</small></span></label>)}
       <div className="st-strip"><h3>Combinations</h3>

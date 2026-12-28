@@ -257,7 +257,26 @@ export const recourseSchema = z.strictObject({
   spans: z.record(address, z.number().nonnegative()).default({})
 });
 export type Recourse = z.output<typeof recourseSchema>;
-export const systemSchema=plainSystem.extend({family:familySchema.optional(),adaptive:adaptiveSchema.optional(),recourse:recourseSchema.optional()});
+export const switchingSchema=z.strictObject({
+  modes:z.array(z.strictObject({
+    id:identifier,
+    name:title(60),
+    settings:z.record(address,z.number()).refine(s=>Object.keys(s).length<=48,"Use up to 48 settings in a regime."),
+    hold:z.number().nonnegative().max(1e6),
+    next:z.array(identifier).max(7)
+  })).min(2).max(8)
+}).superRefine(({modes},ctx)=>{
+  const ids=new Set(modes.map(m=>m.id));
+  if(ids.size!==modes.length)ctx.addIssue({code:"custom",message:"Use distinct regime identifiers."});
+  for(const [index,m] of modes.entries()){
+    if(m.hold>0&&m.hold<1e-6)
+      ctx.addIssue({code:"custom",path:["modes",index,"hold"],message:"Choose zero or a minimum hold of at least 0.000001."});
+    if(new Set(m.next).size!==m.next.length||m.next.some(t=>!ids.has(t)||t===m.id))
+      ctx.addIssue({code:"custom",path:["modes",index,"next"],message:"Each handoff must point to a different listed regime, once."});
+  }
+});
+export type Switching=z.output<typeof switchingSchema>;
+export const systemSchema=plainSystem.extend({switching:switchingSchema.optional(),family:familySchema.optional(),adaptive:adaptiveSchema.optional(),recourse:recourseSchema.optional()});
 export type Family=z.output<typeof familySchema>;
 export type Variant=z.output<typeof variantSchema>;
 export type Book = z.output<typeof systemSchema>;
