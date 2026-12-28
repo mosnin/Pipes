@@ -32,10 +32,10 @@ async function rpc(token: string, name: string, args: object, refused = false) {
   expect(result.result.isError, result.result.content[0]?.text).toBeFalsy();
   return result.result.structuredContent;
 }
-async function setup() {
+async function setup(externalId = "mock|test") {
   const repos = createMockRepositories();
   const services = createBoundedServices(repos);
-  const user = await repos.users.provision({ externalId: "mock|test", name: "A", email: "member@example.test" });
+  const user = await repos.users.provision({ externalId, name: "A", email: "member@example.test" });
   const ctx = { ...user, plan: "Builder" as const };
   await repos.entitlements.upsertPlanState({ workspaceId: ctx.workspaceId, plan: ctx.plan, status: "active" });
   const issue = async (name: string, systemId?: string) => (await services.protocol.createToken(ctx, {
@@ -2322,6 +2322,55 @@ it("claims only pinned, affordable jobs through the low-context kit and recovers
 },60000);
 
 
+
+it("compares hidden behavior over MCP, rejects stale copies and rechecks both versions in the correct workspace",async()=>{
+  const {token}=await setup();
+  const {id:source}=await rpc(token,"save_assembly",{source:"desks"});
+  const call=(interfaces:object,page:object={},deny=false)=>rpc(token,"simulate_assembly",{source,interfaces,...page},deny);
+  const write=(q:object,deny=false)=>rpc(token,"save_assembly",{source,patch:{interfaces:q}},deny);
+  const plan={reference:"standard",candidate:"express",relation:"peer",visibility:"boundary"};
+  expect(await call({show:"positions"},{limit:2})).toMatchObject({source,total:16,next:2});
+  const r=await call({plan});
+  expect(r).toMatchObject({source,result:"differs",pairs:2,admitted:1,failure:{event:"cancel",cause:"refused"},external_action_authorized:false});
+  const base={plan,expected:r.expected};
+  await call({plan,show:"trace"},{},true);
+  await call({...base,show:"trace"},{switching:{}},true);
+  await call({...base,show:"trace",other:"drive"},{},true);
+  expect(await call({...base,show:"history"})).toMatchObject({items:["submit"],total:1});
+  expect(await call({...base,show:"trace"},{offset:1})).toMatchObject({items:[{event:"team.agent.prepare",private:true}],enabled:false,supported:1,states:2});
+  expect(await call({...base,show:"offers"})).toMatchObject({before:1,after:2,total:3});
+  const observed=await call({...base,show:"diagram",at:1});
+  expect(observed).toMatchObject({raw:4,observed:3,states:3,via:["submit"],total:3});
+  expect(await call({...base,show:"follow",history:["submit","cancel","approve"]})).toMatchObject({
+    profile:observed.profile,at:0,accepted:2,conditional:[1],stop:{i:2,reason:"unavailable"},external_action_authorized:false
+  });
+  expect(await call({...base,show:"vector",state:2})).toMatchObject({items:[{path:"team.agent",state:"sealed"}]});
+  await call({...base,show:"vector",state:0},{},true);
+  expect(await call({...base,show:"alternatives"},{limit:2})).toMatchObject({total:4,next:2,items:[{path:"express"},{path:"checked",match:{status:"refines"}}]});
+  await write(base,true);
+  const tested={...plan,candidate:"checked"};
+  const {expected,result}=await call({plan:tested});
+  expect(result).toBe("refines");
+  const choice={plan:tested,expected};
+  expect(await call({...choice,show:"review"})).toMatchObject({copy:true,changed:["standard.team.agent"],external_action_authorized:false});
+  expect(await call({...choice,show:"file"})).toMatchObject({file:{source,expected,proof:{outcome:"refines"}}});
+  await call({...choice,show:"review",other:source},{},true);
+  await rpc(token,"save_assembly",{source,patch:{interfaces:choice,local:true}},true);
+  const version=await write(choice);
+  expect(version.id).not.toBe(source);
+  await rpc(token,"save_assembly",{source:version.id,patch:{interfaces:choice}},true);
+  const compare={plan:{...plan,reference:"",candidate:""},other:version.id};
+  const whole=await call(compare);
+  expect(whole).toMatchObject({source,candidateSource:version.id,result:"refines"});
+  expect(await call({...compare,show:"pairs",expected:whole.expected},{limit:1})).toMatchObject({next:1});
+  expect(await call({...compare,show:"states",expected:whole.expected,side:"after",at:0})).toMatchObject({pair:0,items:[{id:0}]});
+  const colleague=await setup();
+  expect((await rpc(colleague.token,"simulate_assembly",{source:"desks",interfaces:compare})).result).toBe("refines");
+  const stranger=await setup("mock|another-tenant");
+  expect(stranger.ctx.workspaceId).not.toBe(colleague.ctx.workspaceId);
+  await rpc(stranger.token,"simulate_assembly",{source:"desks",interfaces:compare},true);
+  expect((await call({plan})).expected).toBe(r.expected);
+},90_000);
 
 it("pins a switching policy to the reviewed whole-system hold and protects the root across agents",async()=>{
   const {token}=await setup();

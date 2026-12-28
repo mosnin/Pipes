@@ -282,6 +282,11 @@
     },
     {
       "arguments": [],
+      "description": "Test replacements across nested systems. Find private steps that break public guarantees and copy compatible event logic into one draft.",
+      "name": "compare-interfaces"
+    },
+    {
+      "arguments": [],
       "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
       "name": "compare-joint-designs"
     },
@@ -716,7 +721,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3154,7 +3159,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3273,6 +3278,14 @@
             "pattern": "^[a-z][a-z0-9_]{0,63}$",
             "type": "string"
           },
+          "interfaces": {
+            "additionalProperties": {},
+            "description": "{show,plan,other,expected}. See compare-interfaces.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "joint": {
             "additionalProperties": {},
             "description": "{show,design,pins,expected}. See coordinate-controls.",
@@ -3304,7 +3317,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

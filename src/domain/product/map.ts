@@ -110,11 +110,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["reconcile-a-system"]
   },
   {
+    group: "Evidence", id: "interfaces", title: "Interface comparison", guide: "interfaces",
+    description: "Compare two nested systems, explain a refused command, scan sibling alternatives and check an event protocol before copying it.",
+    boundary: "Finite public histories and private steps. Copying needs peer agreement, matching positions and checks through the root. Timing and physical results stay separate.",
+    routes: [["Request desks", "/studio?example=desks&view=interfaces"], ["Current system", "/studio?view=interfaces"]],
+    sample: "/studio?example=desks&view=interfaces", next: ["states", "progress", "scenarios", "timing", "architecture", "studio"],
+    tools: ["simulate_assembly","save_assembly"], skills: ["compare-interfaces"]
+  },
+  {
     group: "Evidence", id: "states", title: "State machines", guide: "states",
     description: "Coordinate events across nested systems. Check safety, recovery and progress. Replay an unsafe transition, a deadlock or a cycle. Recheck proposed controls and export Mermaid or TLA+.",
     boundary: "A partial search cannot establish safety. Guarantees cover the declared finite model. Interlocks apply to a draft only.",
     routes: [["State machines", "/studio?view=states"], ["Thermal trip", "/studio?example=drive&view=states"], ["Peer review", "/studio?example=research&view=states"]],
-    sample: "/studio?example=drive&view=states", next: ["progress", "cycles", "scenarios", "studio", "experiments", "simulations"],
+    sample: "/studio?example=drive&view=states", next: ["interfaces", "progress", "cycles", "scenarios", "studio", "experiments", "simulations"],
     tools: ["check_states", "inspect_assembly", "save_assembly"], skills: ["check-system-states"]
   },
   {

@@ -34,6 +34,16 @@ These two reports describe coverage. Successful exit means a report was produced
 
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
 
+### Check a replacement before changing a system
+
+[Compare two installed protocols](https://docs.admetos.si/pipes/interfaces) with a grant for `simulate_assembly` only. The procedure is in `skills/compare-interfaces/SKILL.md`. Start with a single public question.
+
+```json
+{"source":"desks","interfaces":{"plan":{"reference":"standard","candidate":"express","relation":"peer","visibility":"boundary"}}}
+```
+
+The candidate can refuse cancellation after submission. Retain the plan and `expected` from the response. Add `"show":"follow","history":["submit","cancel"]` inside `interfaces`. A possible history can include a conditional input. Use the diagram to see choices and the evidence to reproduce a result. A separate design grant, rechecked containment and human review are needed to promote any change. No history, diagram or evidence file grants permission to act.
+
 ### Rehearse a guarded Worker pass
 
 The [signal pass guide](https://docs.admetos.si/pipes/signal-passes) covers the executor, private storage, lost reports and review. The kit's general signal runner accepts a bounded list. The separate Cloudflare Worker adds a server-checked pass for the specific role, next attempts, project version and review occurrence. Keep this distinction when integrating a client. A broad token can submit other commands.

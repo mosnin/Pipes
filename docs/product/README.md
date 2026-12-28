@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [40 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Compare interfaces](interfaces.md) tests whether a replacement preserves callers’ and peers’ event choices through nested systems. [Inspect a hidden refusal](https://docs.admetos.si/pipes/lab#/studio?example=desks&view=interfaces).
+
 [Signal passes](signal-passes.md) let a team rehearse a handoff, authorize a separate Worker for each side and reconcile ambiguous replies against the ledger.
 
 [Agent assignments](assignments.md) combine skills into an exact tool list and check actual discovery before dispatch. [Plan access](https://docs.admetos.si/pipes/lab#/settings?view=assignment).
@@ -195,6 +197,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Execution | [Workspace connections](https://docs.admetos.si/pipes/workspace-connections) | `/systems?version={version}&view=connections` | Separate installation problems from missing tools, test shared outages and trace held tasks through nested systems. |
 | Execution | [Coordinated dispatch](https://docs.admetos.si/pipes/coordination) | `/systems` | Fixed starts, one slot per turn and a single limit. Each response must cover every future request. Separate identities handle intake and dispatch. A person reviews each sequence. |
 | Execution | [Shared capacity](https://docs.admetos.si/pipes/shared-pools) | `/systems` | One planning slot per turn. Each stream has a fixed integer demand. Search stops without a recommendation if it hits a work limit. Counts assume independent choices. No workers or equipment are booked. |
+| Design | [Compare interfaces](https://docs.admetos.si/pipes/interfaces) | `/studio?example=desks&view=interfaces` | Check a public contract, inspect private moves and replay an observed sequence. Copy only a compatible protocol into a draft. |
 | Execution | [Signal passes](https://docs.admetos.si/pipes/signal-passes) | `/studio?example=shifting&view=signals&panel=round` | Each pass covers one role and one round. Only an operator can provision a private execution. The public lab rehearses on a copy. |
 | Execution | [Turn projects](https://docs.admetos.si/pipes/turn-projects) | `/studio?example=shifts&view=schedules` | A turn records one evidence reference. The model clock describes simulated slots. Separate identities handle intake and dispatch. An independent person reviews each order. No equipment is connected. |
 | Execution | [Measurement projects](https://docs.admetos.si/pipes/measurement-projects) | `/studio?example=cooling&view=decisions` | The server checks trial references and classifies readings. A person checks original evidence. A finding grants no permission to operate equipment. |
@@ -256,27 +259,27 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 70 tools | 62,404 | 14,959 | 14,649 |
+| All 70 tools | 62,596 | 15,001 | 14,690 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 6,039 | 1,496 | 1,459 |
+| Sweep coordination | 6,050 | 1,498 | 1,461 |
 | Queue and work only | 3,020 | 793 | 763 |
 | Signal pass with work only | 2,285 | 608 | 587 |
 | System and project inspection only | 2,874 | 710 | 688 |
 | Worker | 6,959 | 1,733 | 1,682 |
 | Feedback | 11,780 | 2,968 | 2,890 |
 | Designer profile | 18,079 | 4,414 | 4,310 |
-| System designer grant, all profiles | 34,212 | 8,294 | 8,118 |
+| System designer grant, all profiles | 34,404 | 8,336 | 8,159 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 8,046 | 1,983 | 1,922 |
-| Studio | 13,105 | 3,227 | 3,134 |
-| Check switching, stability, signals, controls or inventory, simulate_assembly only | 3,038 | 737 | 712 |
-| Inspection and inventory check | 4,427 | 1,066 | 1,031 |
-| Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 3,951 | 956 | 926 |
+| States | 8,238 | 2,025 | 1,963 |
+| Studio | 13,297 | 3,269 | 3,175 |
+| Check interfaces, switching, stability, signals, controls or inventory, simulate_assembly only | 3,208 | 775 | 749 |
+| Inspection and inventory check | 4,597 | 1,104 | 1,068 |
+| Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 4,132 | 996 | 965 |
 | Guide profile (3 tools) | 1,384 | 315 | 307 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.7%, feedback saved 80.2%, studio saved 78.4% and worker saved 88.4% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 95.9% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.5%, feedback saved 80.2%, studio saved 78.2% and worker saved 88.4% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 793 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 608, 95.9% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 

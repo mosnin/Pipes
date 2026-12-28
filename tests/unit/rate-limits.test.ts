@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createOAuthService } from "@/domain/oauth/service";
 import { createSwitchService } from "@/domain/rails/switches";
@@ -66,6 +66,9 @@ describe("/api/oauth/token", () => {
 });
 
 describe("/api/mcp", () => {
+  // Compiling the complete MCP tool graph on the first import is setup.
+  // Keep that variable cost outside the clock for the 62-request exercise.
+  beforeAll(async () => { await import("@/app/api/mcp/route"); });
   it("answers failing bearers from an address past the limit with a JSON-RPC refusal, and serves a valid token from it", async () => {
     const { client, code, verifier } = await oauthClient();
     const token = await (await (await import("@/app/api/oauth/token/route")).POST(grant({ grant_type: "authorization_code", code, client_id: client.clientId, redirect_uri: REDIRECT, code_verifier: verifier }))).json();

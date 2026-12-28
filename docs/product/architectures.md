@@ -1,5 +1,7 @@
 # Architecture search
 
+Use [interface comparison](interfaces.md) to check the discrete event contract of a candidate independently. A peer result cannot override the structural requirements of this search.
+
 A design can replace a whole subsystem, including its nested instances, equations and failure model. The containing system sets the requirements and the operating conditions. Fabric1 keeps one immutable comparison source, then materializes a single configuration only when requested. Use [the public exercise](https://docs.admetos.si/pipes/lab#/studio?example=pumping&view=architecture) or [the agent procedure](../../src/skills/search-architectures/SKILL.md).
 
 [Joint design](joint-design.md) compares reusable subsystems and adjustable controls in the same experiment. [Move a suspended load](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture), compare 27 configurations, test the frozen choice on reserved loads and inspect which limits fail when removing each change.

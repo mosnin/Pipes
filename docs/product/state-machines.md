@@ -2,6 +2,8 @@
 
 The state model answers questions about order, synchronization, failures, recovery and progress. The solver measures quantities over time. Treat each result as conditional on its assumptions. A successful search establishes a property of the finite model only. Equipment, operators and production agents may behave differently.
 
+[Compare interfaces](interfaces.md) before substituting a nested machine. Replay a hidden input refusal, inspect a reduced public model and check the containing systems before editing one installation.
+
 ## Two ways to try it
 
 | Model | Failure | Result |

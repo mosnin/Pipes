@@ -9,6 +9,7 @@ import { extract } from "../composition";
 import { book, component, constant, flow, outside, stock, measure, carry, output } from "./helpers";
 import { electricDrive, regulatedDrive } from "./drive";
 import { serviceCompany } from "./company";
+import { deskBench } from "./desks";
 import {heatLoop,adaptiveCooling} from "./heat-loop";
 import { shiftingService } from "./shifting";
 import { regionalService } from "./regional-service";
@@ -56,6 +57,7 @@ export const EXAMPLES = [
   { id: "regional", label: "Regional service", domain: "Joint controls", build: regionalService },
   { id: "handoff", label:"Dispatch handoff", domain:"Switching", build:rotatingDispatch },
   { id: "regulator", label:"Fleet dispatcher", domain:"Feedback stability", build:fleetRegulator },
+  { id: "desks", label:"Request desks", domain:"Service interfaces", build:deskBench },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];
 export function example(id?: string | null): Book {

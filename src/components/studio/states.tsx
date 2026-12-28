@@ -10,13 +10,14 @@ import { machineDiagram, stateDiagram, tla } from "@/domain/studio/state-export"
 import type { ModeRule } from "@/domain/studio/format";
 import { useCloud } from "@/components/cloud/data";
 import { ProgressPanel } from "./progress";
+import { InterfaceView } from "./interfaces/view";
 import { Scenarios } from "./scenarios";
 import { StateChart } from "./state-chart";
 import { MachineBuilder } from "./state-builder";
 import { useStudio, message } from "./context";
 import { Field, Head, Menu, saveFile, toggleList } from "./controls";
 
-const modes = ["Reachability","Machines","Scenarios","Interlocks","Progress policy","Export"] as const;
+const modes = ["Reachability","Machines","Scenarios","Interfaces","Interlocks","Progress policy","Export"] as const;
 type View = typeof modes[number];
 type Props = { graph: Exploration; go: (v:View) => void };
 const names:Record<ModeRule["kind"],string> = {
@@ -57,10 +58,18 @@ function start(g:Exploration) {
 }
 
 export function States() {
-  const { a,mode } = useStudio();
+  const { a,mode,change } = useStudio();
   const { params } = useCloud();
-  const [view, go] = useState<View>(mode === "Scenarios" ? "Scenarios" : params.get("panel")==="progress" ? "Progress policy" : a.network ? "Reachability" : "Machines");
-  const g = useMemo(() => a.network ? explore(a) : undefined,[a]);
+  const [view, select] = useState<View>(mode === "Interfaces" ? "Interfaces" : mode === "Scenarios" ? "Scenarios" : params.get("panel")==="progress" ? "Progress policy" : a.network ? "Reachability" : "Machines");
+  const go = (next:View) => {
+    if(next === "Interfaces" && mode!=="Interfaces") change("Interfaces");
+    else select(next);
+  };
+  const g = useMemo(() => a.network && view!=="Interfaces" ? explore(a) : undefined,[a,view]);
+  if (view==="Interfaces") return <div className="st-scroll st-states">
+    {toggleList(modes,view,go,"Discrete systems")}
+    <InterfaceView key={JSON.stringify(a.book)} />
+  </div>;
   const active = g ? view : "Machines";
   return <div className="st-scroll st-states">
     {g && toggleList(modes,active,go, "Discrete systems")}
