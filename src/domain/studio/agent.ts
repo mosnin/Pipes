@@ -6,6 +6,7 @@ import { analyze, evaluate, unitOf, type Report, type Result, type Settings } fr
 import { balance, extremes } from "./analysis";
 import { inspectFailure } from "./failure/agent";
 import { impact } from "./impact";
+import { stockInfo } from "./sharing/inspect";
 import { diagram } from "./exchange";
 import { classifyBehaviour } from "@/domain/dynamics/modes";
 
@@ -13,7 +14,7 @@ export function page<T>(rows: T[], offset = 0, limit = 12) {
   const end = Math.min(offset + limit, rows.length);
   return { total: rows.length, items: rows.slice(offset, end), next: rows.length > end ? end : undefined };
 }
-export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals","placement","contracts"] as const;
+export const views = ["summary", "parts", "links", "ports", "instances", "controls", "checks", "book", "definition", "protocol", "scenarios", "mermaid", "impact", "reliability","architecture","signals","placement","contracts","sharing"] as const;
 export const windowArgs = {
   offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(40).optional()
 };
@@ -48,6 +49,11 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
   }
   const s = here(a, path), d = s.definition;
   switch (view) {
+    case "sharing": {
+      if(reverse!==undefined||shared!==undefined||target&&path)fail("Inspect one path or one shared stock target.");
+      const {rows,...meta}=stockInfo(a,s,target);
+      return {...meta,...take<unknown>(rows)};
+    }
     case "book": return a.book;
     case "definition": return d;
     case "scenarios": return take(a.book.scenarios ?? []);
@@ -72,6 +78,7 @@ export function inspect(a: Assembly, options: z.output<typeof inspectArgs>) {
     case "summary": return {
       path, name: s.name, definition: d.id, instances: occurrences(a, d.id).length, parts: d.parts.length,
       ...(a.timing ? {timing:a.timing.filter(p=>within(p.scope,path)).length} : {}),
+      ...(a.sharing?{sharedStocks:d.sharedStocks?.length??0,physicalOwners:a.sharing.byOwner.size}:{}),
       links: s.wires.length, ports: s.ports.length, checks: d.measures.length, pools: a.book.pools?.length ?? 0,
       ...(a.network ? { machines:a.network.regions.length, rules:a.network.rules.length, scenarios:(a.book.scenarios ?? []).map((v) => v.id) } : {}),
       ...(path ? {} : { time: a.book.time, method:a.book.method, ...(a.book.sampledForcing ? {sampledForcing:true} : {}), systems: a.scopes.size, variables: a.variables.size, allLinks: a.wires.length, allChecks: a.goals.length }),

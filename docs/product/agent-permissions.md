@@ -45,10 +45,10 @@ Measured on the release branch from the UTF-8 JSON array returned by `tools/list
 
 | Grant and profile | Allowed | Listed | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| System designer, all | 32 | 32 | 30,722 | 7,423 | 7,270 |
+| System designer, all | 32 | 32 | 30,974 | 7,482 | 7,330 |
 | System designer, Guide | 32 | 3 | 1,235 | 271 | 264 |
-| System reader, simulate_assembly | 1 | 1 | 1,793 | 442 | 427 |
-| System reader, inspect_assembly and simulate_assembly | 2 | 2 | 3,172 | 769 | 744 |
+| System reader, simulate_assembly | 1 | 1 | 2,001 | 491 | 475 |
+| System reader, inspect_assembly and simulate_assembly | 2 | 2 | 3,390 | 820 | 794 |
 | Stress test reader, all | 1 | 1 | 709 | 178 | 174 |
 | Stress test designer, all | 3 | 3 | 2,099 | 523 | 513 |
 | Evaluations only, all | 2 | 2 | 1,309 | 322 | 316 |

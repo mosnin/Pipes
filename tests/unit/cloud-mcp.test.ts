@@ -318,6 +318,9 @@ it.skipIf(!platform)("routes a signed Accounts exchange through Admetos gateway 
       balance:{also:["depot.west"],first:160,last:320}});
     expect(share.isError,JSON.stringify(share)).toBeFalsy();
     expect(JSON.stringify(share)).toContain("65.073");
+    const banks=await studio.call("simulate_assembly",{source:"grid",sharing:{stock:"energy",from:"3",limit:1}});
+    expect(banks.isError,JSON.stringify(banks)).toBeFalsy();
+    expect(JSON.stringify(banks)).toContain("60.549");
     const checked = await studio.call("check_states", { source:"drive",view:"interlock" });
     expect(JSON.stringify(checked)).toContain("cooling.pack");
     const states=client({profiles,tools:manifest.mcp.tools},{FABRIC_MCP_URL:origin+"/acme",FABRIC_PROFILE:"states",FABRIC_TOKEN:"managed-fixture-token"},
@@ -637,6 +640,35 @@ it("forecasts fleet demand with compact MCP results without starting a project",
   await rpc(token, "measure_system", { version, replay: true, capacity }, true);
   await rpc(token, "measure_system", { version, capacity: { ...capacity, projects: 129 } }, true);
   expect((await rpc(token, "list_projects", {})).items).toEqual([]);
+});
+
+it("limits a stock comparison to a read grant and saves the exact reviewed installation",async()=>{
+  const {ctx,services,token}=await setup();
+  const analyst=await services.protocol.createToken(ctx,{name:"Storage reader",capabilities:["systems:read"],mcpTools:["inspect_assembly","simulate_assembly"]});
+  const saved=await rpc(token,"save_assembly",{source:"grid"});
+  const read=analyst.secret,source=saved.id;
+  const summary=await rpc(read,"inspect_assembly",{source,view:"sharing",target:"south.clinic.energy",limit:1});
+  expect(summary).toMatchObject({owner:"energy",totalDesigns:"5",total:6,next:1});
+  const sharing={stock:"energy",limit:2,locations:true};
+  const page=await rpc(read,"simulate_assembly",{source,sharing});
+  expect(page).toMatchObject({source,metric:{unit:"kwh"},total:"5",next:"2",original:{value:0,opening:160}});
+  const next=await rpc(read,"simulate_assembly",{source,sharing:{...sharing,from:page.next,expected:page.id}});
+  const [north,south]=next.entries;
+  expect(north.result.value).toBeCloseTo(116.823,2);
+  expect(south.result.value).toBeCloseTo(60.55,2);
+  const separate={source,stock:"energy",index:"3",expected:south.id};
+  await rpc(read,"save_assembly",{source,patch:{separate}},true);
+  await rpc(token,"save_assembly",{source,patch:{separate:{...separate,index:"2"}}},true);
+  await rpc(token,"save_assembly",{source,patch:{separate,settings:{}}},true);
+  const draft=await rpc(token,"save_assembly",{source,patch:{separate}});
+  expect(draft).toMatchObject({id:south.id,parent:source});
+  const local={source,patch:{sharing:{stock:"energy",path:"north",members:["shop.charge"]}}};
+  const revised=await rpc(token,"save_assembly",local);
+  expect(await rpc(read,"inspect_assembly",{source:revised.id,view:"sharing",target:"energy"})).toMatchObject({total:5});
+  expect(await rpc(read,"inspect_assembly",{source:revised.id,view:"sharing",path:"south"})).toMatchObject({items:[{joined:2},{},{}]});
+  for(const options of [{path:""},{events:false},{timing:{}},{settings:{}},{loop:true},{balance:{}},{samples:2},{offset:0},
+    {sharing:{...sharing,unknown:true}},{sharing:{...sharing,expected:page.id,finer:true}}])
+    await rpc(read,"simulate_assembly",{source,sharing,...options},true);
 });
 
 it("reconciles a fleet over read scope and refuses mixed requests and stale pages",async()=>{

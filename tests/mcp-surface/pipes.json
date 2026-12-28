@@ -261,6 +261,11 @@
     },
     {
       "arguments": [],
+      "description": "Connect child stocks to one physical owner, compare alternative installations and save a pinned draft.",
+      "name": "compose-shared-storage"
+    },
+    {
+      "arguments": [],
       "description": "Guarantee recurring service to multiple systems, diagnose starvation, compare orderings and preserve external events.",
       "name": "coordinate-service"
     },
@@ -635,7 +640,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2079,6 +2084,7 @@
               "protocol",
               "reliability",
               "scenarios",
+              "sharing",
               "signals",
               "summary"
             ],
@@ -2948,7 +2954,7 @@
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3051,7 +3057,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.",
+            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3080,6 +3086,14 @@
             },
             "propertyNames": {
               "maxLength": 2145,
+              "type": "string"
+            },
+            "type": "object"
+          },
+          "sharing": {
+            "additionalProperties": {},
+            "description": "{stock,reading?,from?,limit?,finer?,locations?,expected?}. See compose-shared-storage.",
+            "propertyNames": {
               "type": "string"
             },
             "type": "object"

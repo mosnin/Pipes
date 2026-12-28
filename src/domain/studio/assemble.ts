@@ -1,3 +1,4 @@
+import { shareStocks, type Sharing } from "./sharing/model";
 import { validateFamily } from "./architecture/declarations";
 import { timingPrograms } from "./temporal/resolve";
 import { validateScenarios } from "./scenario";
@@ -9,13 +10,14 @@ import { parseUnit, sameUnit } from "@/domain/dynamics/units";
 import { BOUNDS, MAX_QUANTITY, fail, join, readBook, type Book, type Definition, type Element, type Link, type Measure, type Part, type Use } from "./format";
 
 export type Variable = { path: string; owner: string; part: Element };
-export type Wire = Link & { id: string; scope: string; source: string; target: string; implicit: boolean; initial?: boolean };
+export type Wire = Link & { id: string; scope: string; source: string; target: string; implicit: boolean; initial?: boolean; shared?:boolean; local?:{source:string;target:string} };
 export type Scope = {
   path: string; definition: Definition; name: string; instance?: Use;
   children: Map<string, Scope>; ports: Port[]; wires: Wire[]; graph: SystemGraph;
 };
 export type Goal = Measure & { scope: string; variable: string };
 export type Assembly = {
+  sharing?:Sharing;
   timing?: ReturnType<typeof timingPrograms>;
   faults?: FailureNetwork; network?: Network; book: Book; root: Scope; scopes: Map<string, Scope>; variables: Map<string, Variable>;
   controls: Map<string, number>; wires: Wire[]; goals: Goal[]; work: number;
@@ -224,6 +226,7 @@ export function assemble(input: unknown): Assembly {
   const network = compileProtocol(root, scopes);
   const faults=compileFailures({scopes});
   const result: Assembly = { book, root, scopes, variables, controls, wires, goals, work, network, ...(faults ? {faults} : {}) };
+  shareStocks(result);
   validateScenarios(result);
   const programs = timingPrograms(result);
   if (programs.length) {

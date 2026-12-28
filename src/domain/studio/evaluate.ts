@@ -23,7 +23,7 @@ export function prettyUnit(unit: string | undefined) {
     ["kg*m^2/s^3/a", "V"], ["kg*m^2/s^2/a", "N·m/A"], ["kg*m^2/s^3/a^2", "Ω"],
     ["kg*m^2/s^2/a^2", "H"], ["kg*m^2/s^2/k", "J/K"], ["kg*m^2/s^3/k", "W/K"],
     ["kg*m*m/s^2", "N·m"], ["kg*m^2/s^3", "W"], ["kg*m^2/s^2", "J"], ["kg*m^2", "kg·m²"],
-    ["a", "A"], ["k", "K"], ["a/s", "A/s"], ["usd", "USD"]
+    ["a", "A"], ["k", "K"], ["a/s", "A/s"], ["usd", "USD"], ["kwh", "kWh"], ["kwh/hour", "kW"]
   ]);
   return unit ? known.get(unit) ?? unit : "";
 }

@@ -2,6 +2,8 @@
 
 ## Fabric1 systems cloud
 
+For [shared inventories](product/shared-stocks.md), use `inspect_assembly` with `view` set to `sharing` and `simulate_assembly` with `sharing.stock` set to a physical owner. To save a trial, pin both models with `patch.separate`. Read access is sufficient until the save.
+
 The [client kit](../integrations/fabric1/README.md) supports direct MCP and the Admetos gateway. Confirm the deployment advertises the tools you need. A client can request `?profile=guide`, `?profile=designer` or `?profile=worker` for smaller discovery. The profile filters the list. Identity, installation, capabilities and workspace membership govern every operation.
 
 | Job | Tools to request |

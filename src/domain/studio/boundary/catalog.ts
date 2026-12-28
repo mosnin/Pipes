@@ -115,7 +115,8 @@ export function checkSelection(a:Assembly,scope:string,also:readonly string[]=[]
 export function choose(a:Assembly,scope:string,anchor?:string,also:readonly string[]=[],sets=accounts(a)){
   checkSelection(a,scope,also);
   const options=sets.filter(set=>covers(set,scope,also));
-  const selected=anchor?options.find(set=>set.stocks.some(s=>s.path===anchor)):options[0];
+  const path=anchor&&(a.sharing?.members.get(anchor)?.owner??anchor);
+  const selected=path?options.find(set=>set.stocks.some(s=>s.path===path)):options[0];
   if(!selected)fail("Choose a stock in a quantity that crosses or occupies this system.");
   return selected;
 }

@@ -123,6 +123,14 @@ function Properties() {
   const series = report?.run.series[path];
   const adjustable = a.controls.has(path);
   const expression = part && (formula(part) ?? (part.kind === "stock" ? part.initial : ""));
+  const binding=a.sharing?.members.get(path);
+  if (connection && connection.shared) return <div className="st-block st-list">
+    <h2>Shared stock</h2>
+    <p>The same quantity is available at both addresses. Changing a delay would create a different model.</p>
+    <h3>Physical stock</h3><Pick path={connection.source}>{connection.source}</Pick>
+    <h3>Reads through</h3><Pick path={connection.target}>{connection.target}</Pick>
+    <Action onClick={()=>enter(parentOf(connection.source),"Sharing")}>Inspect sharing</Action>
+  </div>;
   if (connection) return <>
     <div className="st-block st-caption"><h2>{connection.label ?? "Connection"}</h2>
       <p>{connection.kind} · {connection.implicit ? "From equation" : "Explicit link"}</p>
@@ -152,6 +160,12 @@ function Properties() {
       <div className="st-strip"><h2>{describe(a, path)}</h2><Tool title="Close selection" onClick={() => choose("overview")}><Dismiss /></Tool></div>
       <span className="st-muted">{child ? "System" : part && terms[part.kind]}</span><code>{path || "root"}</code>
       {part?.note && <p>{part.note}</p>}
+      {binding&&<div className="st-list">
+        <h3>Shared at</h3><Pick path={binding.owner}>{binding.owner}</Pick>
+        <p>The local initial value of {binding.fallback} applies only when this instance runs separately.</p>
+        <Action onClick={()=>enter(parentOf(binding.via),"Sharing")}>Inspect sharing</Action>
+      </div>}
+      {a.sharing?.byOwner.has(path)&&<Action onClick={()=>enter(owner.path,"Sharing")}>Inspect sharing</Action>}
       {variable && scope.path !== owner.path && <div className="st-inline">
         <SurfaceButton onClick={() => enter(owner.path)}>Open {owner.name} <ChevronRight /></SurfaceButton>
       </div>}

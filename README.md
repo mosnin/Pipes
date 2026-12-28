@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Compare five storage designs](https://docs.admetos.si/pipes/lab#/studio?example=grid&view=sharing) · [Composing physical stocks](docs/product/shared-stocks.md)
+
 [Reconcile two repair cells during an outage](https://docs.admetos.si/pipes/lab#/studio?example=motors&view=balance) · [Control volumes and accounting rules](docs/product/material-balance.md)
 
 [Check study evidence offline or in MLflow](docs/product/studies/tracking.md) · [Numeric importer](connectors/mlflow/import_studies.py)

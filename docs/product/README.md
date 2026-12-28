@@ -4,6 +4,8 @@
 
 **Release candidate · 28 December 2026.** Fabric1 is the workspace for modeling nested systems, testing interventions, creating procedures, assigning work to people and agents, and deciding which version deserves another run. Admetos calls this product `pipes`. That identifier stays stable across Accounts, signed grants, resource URNs, the event bus, skill links and MCP. Existing workflow URLs retain the word `systems`.
 
+[Shared stocks](shared-stocks.md) give installed systems one physical inventory. Compare the outcome when storage stays shared, separates by site or splits only in part of a hierarchy. Replay a design by its source, rank and candidate ID.
+
 [Material balance](material-balance.md) compares material crossing installed boundaries with stocks and delay stages. Open Motor exchange and isolate both repair cells to see local accumulation during an outage.
 
 [Study evidence](studies/tracking.md) separates observed calls from simulated case costs. A numeric export supports independent checks and optional MLflow recording.
@@ -76,6 +78,7 @@
 
 | Team | First useful result | Evidence to keep |
 | --- | --- | --- |
+| Systems designer | Compare service loss for a shared battery and separate banks. | [Storage comparison](shared-stocks.md) |
 | Systems engineer | Follow the two repair cells, combine separate installations and compare storage with transfers. | [Balance record](material-balance.md), unresolved stores, full model checks and local replay. |
 | Model designer | Open the drivetrain, follow a thermal path, compare operating conditions and derive a candidate. | Version, ports, checks, failed cases and half-step comparison |
 | One operator | Edit [Support Triage](https://docs.admetos.si/pipes/edit-sample), add a billing path and check its route. Save a version and export the definition. | Graph version, selected pipe, diagnostic and simulation result |
@@ -139,6 +142,7 @@ The [map source](../../src/domain/product/map.ts) connects the signed routes, ex
 | Design | [Checklists and approvals](https://docs.admetos.si/pipes/procedures) | `/systems?new=1&import=1&example=sop` | Imported procedures need fresh review. Operate handoffs produce arguments only. The destination requires separate permission. |
 | Design | [Agent design](https://docs.admetos.si/pipes/build-from-goal) | `/systems?design=1` | The goal planner searches a bounded set of structures. Assistant runs use workspace budgets, permissions and approval rules. |
 | Design | [System studio](https://docs.admetos.si/pipes/studio) | `/studio` | The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe. |
+| Design | [Shared stocks](https://docs.admetos.si/pipes/shared-stocks) | `/studio?example=grid&view=sharing` | Check both opening totals and the model requirements before reusing a design. |
 | Evidence | [Material balance](https://docs.admetos.si/pipes/material-balance) | `/studio?example=motors&view=balance` | A closed numerical account can still miss its operating targets. Mixed inventories do not preserve item identity. Local file checks compare results without proving origin. |
 | Evidence | [Dispatch policies](https://docs.admetos.si/pipes/turn-policies) | `/studio?example=shifts&view=schedules` | Choose outside turns, inspect the remaining decisions, and protect progress in a nested draft. |
 | Evidence | [Schedule comparisons](https://docs.admetos.si/pipes/schedule-tests) | `/studio?example=bursts&view=schedules` | Test up to 64 orders on fixed policies. Exposed cases remain useful for regression. A service guarantee alone cannot establish physical limits. |
@@ -215,25 +219,26 @@ Request `/api/mcp?profile=worker`, `?profile=feedback`, `?profile=designer`, `?p
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 68 tools | 57,687 | 13,738 | 13,461 |
+| All 68 tools | 57,939 | 13,797 | 13,521 |
 | Worker | 5,732 | 1,383 | 1,342 |
 | Feedback | 11,037 | 2,783 | 2,710 |
 | Designer profile | 17,652 | 4,310 | 4,209 |
-| System designer grant, all profiles | 30,722 | 7,423 | 7,270 |
+| System designer grant, all profiles | 30,974 | 7,482 | 7,330 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 6,649 | 1,646 | 1,595 |
-| Studio | 11,510 | 2,847 | 2,764 |
-| Inventory check, simulate_assembly only | 1,793 | 442 | 427 |
-| Inspection and inventory check | 3,172 | 769 | 744 |
+| States | 6,901 | 1,705 | 1,655 |
+| Studio | 11,762 | 2,906 | 2,824 |
+| Inventory check, simulate_assembly only | 2,001 | 491 | 475 |
+| Inspection and inventory check | 3,390 | 820 | 794 |
 | Guide profile (3 tools) | 1,235 | 271 | 264 |
 
 Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The states profile saved 88.0%, feedback saved 79.7%, studio saved 79.3% and worker saved 89.9% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
-- [Material balance](review/balances.json) checked 10,752 exact control volumes against an independent reference and 1,074 numerical windows at two resolutions. [Lean](../../kernels/balance/Balance.lean) checked 193,536 signed transfers and rejected an offsetting discrepancy.
+- [Shared storage](review/storage.json) compares 906 designs against a separate integer controller and checks selected ranks up to 2⁶⁴. [Lean](../../kernels/storage/Storage.lean) proves both index round trips and conditional preservation of the opening inventory.
+- [Material balance](review/balances.json) checked 10,752 exact control volumes against an independent reference and 1,116 numerical windows at two resolutions. [Lean](../../kernels/balance/Balance.lean) checked 193,536 signed transfers and rejected an offsetting discrepancy.
 - [Coordinated dispatch](review/coordination.json) checked 272,682 orders, including 7,100 partial waves across the prefix checks. [Lean results](../../kernels/progress/Coordination.lean) cover the model for observation timing. [Reproduce the study](coordination.md#reproduce-the-checks).
 - [Shared capacity checks](review/shared-pools.json) compared 225,763 policy subsets and 213,369 joint plans with independent enumeration. [Five Lean results](../../kernels/progress/Pool.lean) cover the slot model and safe pruning. [Reproduce the checks](shared-pools.md#verification).
 - [Turn project checks](review/turn-projects.json) replayed all 1,296 combinations across four press cells and 256 outside request patterns. The larger exercise used 20 cells and 120 tasks per project. [Private worker setup](../../workers/fleet/turns.md) covers separate identities and evidence retention.

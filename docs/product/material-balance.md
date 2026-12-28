@@ -75,7 +75,7 @@ lean -DwarningAsError=true --run kernels/balance/Balance.lean < /tmp/fabric1-bal
 npx vitest run tests/unit/studio-boundary.test.ts
 ```
 
-The independent [shift register calculation](../../scripts/verify-balances.mjs) compares 48 generated networks with the actual Euler solver using integral inputs. It checks each stage of a transport chain, direct adjustments, returns, every nonempty group of four reused subsystems and the enclosing model. The [record](review/balances.json) covers 10,752 control volumes with 193,536 signed transfers. A second sweep covers all 21 examples at both time steps. The maximum reported gap is an absolute diagnostic across different units.
+The independent [shift register calculation](../../scripts/verify-balances.mjs) compares 48 generated networks with the actual Euler solver using integral inputs. It checks each stage of a transport chain, direct adjustments, returns, every nonempty group of four reused subsystems and the enclosing model. The [record](review/balances.json) covers 10,752 control volumes with 193,536 signed transfers. A second sweep covers all 22 examples at both time steps. The maximum reported gap is an absolute diagnostic across different units.
 
 The [Lean 4 checker](../../kernels/balance/Balance.lean) proves cancellation, reverse orientation, stored delay, adjacent windows and disjoint composition over integer quantities. The cut law follows from the individual stock laws. The executable rejects an offsetting error at two stores even if the total is unchanged. Its scope excludes the model parser, solver implementation and floating point error.
 

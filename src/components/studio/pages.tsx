@@ -2,6 +2,7 @@
 
 import { useStudio } from "./context";
 import { Build } from "./build";
+import { Sharing } from "./sharing/view";
 import { Balance } from "./balance/view";
 import { Feedback } from "./feedback";
 import { Timing } from "./timing";
@@ -19,7 +20,8 @@ import { Decisions } from "./decisions";
 import { Experiment } from "./experiment";
 
 export function Pages() {
-  const { mode, a, exercise } = useStudio();
+  const { mode, a, exercise, scope } = useStudio();
+  if (mode === "Sharing") return <Sharing key={JSON.stringify([a.book,exercise,scope.path])}/>;
   if (mode === "Balance") return <Balance key={JSON.stringify([a.book,exercise])}/>;
   if (mode === "Feedback") return <Feedback />;
   if (mode === "Timing") return <Timing key={JSON.stringify(a.book)} />;

@@ -169,6 +169,7 @@ const definitionSchema = z.strictObject({
   links: z.array(linkSchema).max(LIMITS.edges).default([]),
   measures: z.array(measureSchema).max(128).default([]),
   reservations: z.array(reservation).max(16).optional(),
+  sharedStocks:z.array(z.strictObject({stock:identifier,members:z.array(endpoint).min(1).max(128)})).max(128).optional(),
   protocol: protocolSchema.optional(),
   contracts: z.array(contractSchema).max(32).optional(),
   faults:faultSchema.optional(),

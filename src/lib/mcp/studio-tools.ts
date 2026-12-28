@@ -22,6 +22,8 @@ import { assemble, type Assembly } from "@/domain/studio/assemble";
 import { applySettings, extract, isolate, nest } from "@/domain/studio/composition";
 import { editDefinition, editSchema } from "@/domain/studio/editing";
 import { EXAMPLES, example, blank } from "@/domain/studio/examples";
+import { applySharing, applySplit, shareEdit, splitEdit } from "@/domain/studio/sharing/editing";
+import { compareStorage } from "@/domain/studio/sharing/compare";
 import { fromDynamics } from "@/domain/studio/exchange";
 import { address, identifier, scenarioSchema, slotSchema, type Variant } from "@/domain/studio/format";
 import { setScenario } from "@/domain/studio/scenario";
@@ -53,6 +55,7 @@ const offset = windowArgs.offset, limit = windowArgs.limit;
 const settings = z.record(address, z.number());
 const path = z.string().max(2200);
 const changes = z.strictObject({
+  sharing:shareEdit.optional(),separate:splitEdit.optional(),
   progress:z.strictObject({rule:query.rule,cycle:query.cycle,required:query.required,counter:query.counter,preference:query.preference,exercise:query.exercise})
     .refine(p=>!!p.rule!==!!p.cycle,"Select one rule or one service cycle.").optional(),
   family:z.strictObject({
@@ -69,7 +72,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -87,7 +90,13 @@ async function open(tc: ToolContext, value: z.infer<typeof source>) {
 
 async function revise(tc: ToolContext, a: Assembly, input?: unknown) {
   if (!input) return a;
-  const { path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  const { sharing, separate, path, local, insert, edits, settings, faults, mitigate, family, interlock, progress:policy, scenario, removeScenario, timing, extract: take } = parse(changes, input);
+  if (sharing||separate) {
+    if (Object.keys(input).length!==1) invalid("Use sharing or separate as the only patch.");
+    const updated=sharing?applySharing(a,sharing):await applySplit(a,separate);
+    checkTransfer(updated.book);
+    return updated;
+  }
   if (policy) {
     if (Object.keys(input).length!==1) invalid("Use a progress proposal as the only patch.");
     const target=policy.cycle ? trackCycle(a,policy.cycle) : {a,id:policy.rule!};
@@ -215,11 +224,17 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("simulate_assembly", "Simulate a nested system", "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.", false,
     { source, patch: diff, settings: settings.optional(), path: path.optional(), exercise:identifier.optional(),events:z.boolean().optional(),
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
+      sharing:z.record(z.string(),z.unknown()).optional().describe("{stock,reading?,from?,limit?,finer?,locations?,expected?}. See compose-shared-storage."),
       balance: z.record(z.string(),z.unknown()).optional().describe("{view,stock,also,first,last,expected}. See reconcile-a-system."),
       timing: z.record(z.string(),z.unknown()).optional().describe("{view,contract?,row?,through?,expected?}. See check-timing."),
       response: z.record(z.string(), z.unknown()).optional().describe("Optional {view,spec,expected,sign,index}. See measure-transients.") },
-    async ({ source, patch, response, timing, balance, ...params }, tc) => {
+    async ({ source, patch, response, timing, balance, sharing, ...params }, tc) => {
       const a = await revise(tc, await open(tc, source), patch);
+      if(sharing){
+        if([timing,balance,response,params.events,params.loop,params.samples,params.path,params.settings,params.offset,params.limit].some(x=>x!==undefined))
+          invalid("Use sharing by itself. Put settings in patch and page with sharing.from and sharing.limit.");
+        return compareStorage(a,sharing,params.exercise);
+      }
       if (balance) {
         if ([timing,response,params.events,params.loop,params.samples].some(x=>x!==undefined))
           invalid("Use balance separately from timing, series, events, loops or shock response.");

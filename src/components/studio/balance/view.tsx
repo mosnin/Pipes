@@ -69,6 +69,7 @@ export function Balance(){
     <h2>Material balance</h2><p>{analysis.issue}</p>
     <div className="sb-actions">{scope.path&&<Action onClick={()=>navigate("")}>Whole system</Action>}
       <Action onClick={()=>change("Map")}>Open map</Action>
+      <Action onClick={()=>change("Sharing")}>Shared stocks</Action>
       {!state.sets?.length&&<Action onClick={()=>change("Library")}>Browse example systems</Action>}
     </div>
   </section>;
@@ -90,6 +91,7 @@ export function Balance(){
       <div className="sb-toolbar">
         <div className="sb-select">
           <h2>Balance</h2>
+          <SurfaceButton surface="balanceLink" onClick={()=>change("Sharing")}>Shared stocks</SurfaceButton>
           {options.length===1?<span title={q.anchor}>{unit}</span>:
             <Select aria-label="Quantity to balance" variant="quiet" size="sm" value={q.anchor}
               options={options.map(s=>({value:s.anchor,label:(prettyUnit(s.unit)||"unitless")+" · "+s.anchor}))}

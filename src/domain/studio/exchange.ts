@@ -69,9 +69,10 @@ export function diagram(a: Assembly, path = "", levels = BOUNDS.depth + 1): stri
       if (p.kind === "system" && !visible.has(key)) group(here.children.get(p.id)!, gap + "  ");
       else {
         const node = "n" + seq++;
-        const [start, end] = p.kind === "stock" ? ["[", "]"] : p.kind === "system" ? ["[[", "]]"] :
+        const alias=a.sharing?.members.get(key);
+        const [start, end] = alias ? ["(",")"] : p.kind === "stock" ? ["[", "]"] : p.kind === "system" ? ["[[", "]]"] :
           p.kind === "flow" ? ["{", "}"] : ["(", ")"];
-        lines.push(gap + "  " + node + start + '"' + clean(p.name) + '"' + end);
+        lines.push(gap + "  " + node + start + '"' + clean(p.name+(alias?" · shared at "+alias.owner:"")) + '"' + end);
         nodes.set(key, node);
       }
     }

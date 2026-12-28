@@ -82,15 +82,23 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
+  },
+  {
+    group: "Design", id: "sharing", title: "Shared stocks", guide: "shared-stocks",
+    description: "Share one physical quantity through paired ports, inspect standalone defaults and compare independent arrangements across nested installations.",
+    boundary: "Each comparison checks opening inventory and the material balance. Real constraints such as line capacity must be included in the model. Changes affect a draft.",
+    routes: [["Shared stocks", "/studio?view=sharing"], ["Island microgrid", "/studio?example=grid&view=sharing"]],
+    sample: "/studio?example=grid&view=sharing", next: ["balance", "studio", "architecture", "transients", "experiments"],
+    tools: ["inspect_assembly", "simulate_assembly", "save_assembly"], skills: ["compose-shared-storage"]
   },
   {
     group: "Evidence", id: "balance", title: "Material balance", guide: "material-balance",
     description: "Reconcile stocks, transport and direct changes across installed systems. Combine separate branches, isolate an interval and trace a discrepancy to a store or transfer.",
     boundary: "A closed numerical account can still miss its operating targets. Mixed inventories do not preserve item identity. Local file checks compare results without proving origin.",
     routes: [["Material balance", "/studio?view=balance"], ["Motor exchange", "/studio?example=motors&view=balance"], ["Water distribution", "/studio?example=water&view=balance"]],
-    sample: "/studio?example=motors&view=balance", next: ["studio", "scenarios", "transients", "timing", "experiments", "calibration"],
+    sample: "/studio?example=motors&view=balance", next: ["sharing", "studio", "scenarios", "transients", "timing", "experiments", "calibration"],
     tools: ["inspect_assembly", "simulate_assembly"], skills: ["reconcile-a-system"]
   },
   {
