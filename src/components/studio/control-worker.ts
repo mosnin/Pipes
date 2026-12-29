@@ -1,4 +1,5 @@
 import {ready} from "./calculation";
+import {receive as histories} from "./reach/worker";
 import {receive as propagation} from "./propagation/worker";
 import {receive as contracts} from "./contracts/worker";
 import {receive as merge} from "./merge/worker";
@@ -12,6 +13,7 @@ import {receive as switching} from "./switching/worker";
 import {receive as stability} from "./stability/worker";
 
 export type Task =
+  | ({view:"histories"} & Parameters<typeof histories>[0]["data"])
   | ({view:"propagation"} & Parameters<typeof propagation>[0]["data"])
   | ({view:"contracts"} & Parameters<typeof contracts>[0]["data"])
   | ({view:"merge"} & Parameters<typeof merge>[0]["data"])
@@ -26,6 +28,7 @@ export type Task =
 
 self.onmessage = ({data}: MessageEvent<Task>) => {
   switch(data.view){
+    case "histories": return histories({data});
     case "propagation": return propagation({data});
     case "contracts": return contracts({data});
     case "merge": return merge({data});

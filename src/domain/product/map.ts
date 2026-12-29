@@ -390,11 +390,19 @@ export const platform: Capability[] = [
     tools: ["simulate_assembly", "save_assembly"], skills: ["verify-handoffs"]
   },
   {
+    group: "Evidence", id: "load-history", title: "Load histories", guide: "load-history",
+    description: "Find and replay changing loads that can break a limit, compare constant inputs and test one setting across the entire system.",
+    boundary: "Up to 16 fixed affine states, independent bounded input rates and equal initial states. The guarantee applies to deviations. Unresolved bounds give no permission to act.",
+    routes: [["Rotating frames", "/studio?example=drift&view=stability&panel=histories"], ["Current system", "/studio?view=stability&panel=histories"]],
+    sample: "/studio?example=drift&view=stability&panel=histories", next: ["propagation", "stability", "transients", "switching", "operating-limits"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["replay-load-history"]
+  },
+  {
     group: "Evidence", id: "propagation", title: "Feedback propagation", guide: "propagation",
     description: "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
     boundary: "Up to 96 affine stock or finite lag states with independent rate bounds. Limits concern deviations under fixed settings. Comparison can leave signed feedback unresolved.",
     routes: [["Rework network", "/studio?example=rework&view=stability&panel=propagation"], ["Current system", "/studio?view=stability&panel=propagation"]],
-    sample: "/studio?example=rework&view=stability&panel=propagation", next: ["stability", "transients", "switching", "port-contracts", "operating-limits"],
+    sample: "/studio?example=rework&view=stability&panel=propagation", next: ["load-history", "stability", "transients", "switching", "port-contracts", "operating-limits"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["bound-feedback"]
   },
   {
@@ -691,8 +699,16 @@ export const platform: Capability[] = [
     group: "Evidence", id: "answers", title: "Answer tests", guide: "answers",
     description: "Register reference answers, run the same inputs on one or two versions and measure consistent correctness, cost and regressions.",
     boundary: "A person can allow bounded tests for 24 hours or publish a read-only candidate. Baselines must be published. Keep answer keys out of worker context.",
-    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["systems", "feedback", "cutoffs", "fleet", "outcomes"],
+    routes: [["Answer tests", "/evaluations?view=answers"]], sample: "/evaluations?view=answers", next: ["review-agreement", "systems", "feedback", "cutoffs", "fleet"],
     tools: ["register_benchmark", "launch_trials", "get_benchmark", "refine_system"], skills: ["test-system-answers"]
+  },
+  {
+    group: "Evidence", id: "review-agreement", title: "Case families", guide: "review-agreement",
+    description: "Compare two versions against private reference answers, group related cases and detect regressions hidden by repeated examples.",
+    boundary: "Published baseline and authorized read-only candidate. Up to 120 projects. Families must be independent. A passing comparison requires human review.",
+    routes: [["Compare case families", "/evaluations?view=answers"], ["Register cases", "/evaluations?new=test"]],
+    sample: "/evaluations?view=answers", next: ["answers", "cutoffs", "outcomes", "fleet", "systems"],
+    tools: ["register_benchmark", "launch_trials", "get_benchmark", "get_system"], skills: ["check-review-agreement"]
   },
   {
     group: "Evidence", id: "cutoffs", title: "Review cutoffs", guide: "review-cutoffs",

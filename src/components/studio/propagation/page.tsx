@@ -51,7 +51,7 @@ function Forecast({before,after}:{before:Stable;after:Stable}){
     <Comparison p={before} exact={false} values={after.env.bound}/>
   </details>;
 }
-export function PropagationPage({back}:{back:()=>void}){
+export function PropagationPage({back,histories}:{back:()=>void;histories:()=>void}){
   const {a,load,change,update,notify}=useStudio();
   const {guest}=useCloud(),{role}=useShell();
   const c=usePropagation(a.book);
@@ -98,6 +98,7 @@ export function PropagationPage({back}:{back:()=>void}){
     <Head title="Feedback propagation" detail={a.root.name+" · Persistent rate changes"}>
       <Action onClick={back}>Stability</Action>
       {!trial&&<>
+        {current&&!editing&&<Action onClick={histories} disabled={busy}>Load histories</Action>}
         {current&&!editing&&<Action onClick={modify} disabled={busy}>Edit loads</Action>}
         <Action onClick={()=>file.current?.click()} disabled={busy}>Open report</Action>
         <input type="file" aria-label="Feedback report" accept=".json,application/json" hidden ref={file}

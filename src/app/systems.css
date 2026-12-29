@@ -206,6 +206,8 @@
 
 .test-pair, .test-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
 .test-row { grid-template-columns:16px minmax(0,1fr) minmax(0,1fr) auto; align-items:center; padding:12px var(--gutter); }
+.test-row.family-fields > label:last-of-type { grid-column:2 / 4; }
+.test-row.family-fields > button { grid-column:4; grid-row:1; }
 .test-row + .test-row { border-top:1px solid var(--line-hairline); }
 .trial-cells { display:flex; align-items:center; flex-wrap:wrap; gap:5px; max-width:415px; }
 .cloud-table .trial-link { display:inline-block; padding:3px 7px; text-transform:capitalize; font-size:11.5px; border:1px solid var(--line-hairline); color:var(--text-tertiary); border-radius:5px; white-space:nowrap; }
@@ -216,7 +218,7 @@
 @container (max-width: 620px) {
   .test-pair { grid-template-columns:minmax(0,1fr); }
   .test-row { grid-template-columns:16px minmax(0,1fr); row-gap:8px; align-items:start; }
-  .test-row > :is(label,button) { grid-column:2; }
+  .test-row > :is(label,button), .test-row.family-fields > :is(label:last-of-type,button) { grid-column:2; grid-row:auto; }
   .test-row button { justify-self:start; }
   .trial-cells { max-width:118px; }
 }

@@ -140,6 +140,10 @@ workflow version or the design now and stores the comparison, which
 
 ## System models
 
+Use [case families](product/review-agreement.md) to find regressions hidden by repeated inputs. Register two versions with agreement and a private family on every row. Use `get_benchmark` with benchmark for progress. On completion send only benchmark and `split: "summary"` for the holdout decision, or request all, development or holdout. Review evidence separately from deployment.
+
+Use [load histories](product/load-history.md) to compare changing and constant inputs. Start with `inspect_assembly` on the source, `view: "structure"` and `structure: {"histories":{}}`. For a result page, repeat the grid and optional search with expected and show. Preview the returned selection alone. A requested draft needs `save_assembly` with the original source and `patch.loadHistory` containing selection and checked from that preview.
+
 Use [feedback propagation](product/propagation.md) for independent rate disturbances in a fixed affine system. With `inspect_assembly`, pass `view: "structure"` and `structure: {"propagation":{}}`. Fetch `show: "states"` with the summary’s `expected`. Set `choice` to its suggestion for a new preview. To create a draft use `save_assembly` with the same source and `patch.propagation` containing the original `base`, the same choice and `checked` from the preview’s `expected`. Include the same custom `plan` on every call when testing new rates. A limit concerns deviations from the matching nominal system.
 
 Use [port contracts](product/port-contracts.md) to compare public bounds with local equations and the installed model. In `inspect_assembly`, pass `view: "structure"` and `structure: {"portContracts":{}}`. For automated refinement send `edit: {"expected":"<original result>","refine":8}` inside `portContracts`. Reuse that edit with the candidate stamp for detail pages. Only a designer can save a new draft. The `check-port-contracts` skill gives the complete sequence.

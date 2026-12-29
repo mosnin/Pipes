@@ -175,17 +175,17 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     (next ? redo : undo)(source.slice(0, -1));
     remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "Contracts" || mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Sweep" || mode === "Calibration" || mode === "Resilience" || mode === "Schedules" || mode === "Decisions" || mode === "Response" || mode === "Contributions" || mode === "Transition" || mode === "Timing" || mode === "Placement" || mode === "Sharing" || mode === "Balance" || mode === "Origins" || mode === "Invariance" || mode === "Adaptive" || mode === "Joint" || mode === "Signals" || mode === "Interfaces" || mode === "Watch" || mode === "Stability" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
   }
-  const load = (book: Book, release?: string) => {
+  const load: StudioState["load"] = (book, release, historyInput) => {
     const next = assemble(book).book;
-    commit({ book: next, release });
+    commit({ book: next, release, historyInput });
     enter("", "Map"); notify(""); pin(undefined); focusTiming(""); rehearse("");
   };
-  const update: StudioState["update"] = (fn, note = "Updated system", view, path) => {
+  const update: StudioState["update"] = (fn, note = "Updated system", view, path, historyInput) => {
     try {
       const book = assemble(fn()).book;
       if (!sameContent(current.book, book)) {
         if (!reference && report) pin(report);
-        commit({ book, release: current.release, message: note });
+        commit({ book, release: current.release, message: note, historyInput });
       }
       if (view) go(view);
       if (path !== undefined) { visit(path); clear(path); }
@@ -196,13 +196,14 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   async function save(path: string) {
     try {
       const record = await lib.save(extract(a, path), path ? undefined : current.release);
-      if (!path) set((latest) => latest === current ? { book: latest.book, release: record.id } : latest);
+      if (!path) set((latest) => latest === current ? { book: latest.book, release: record.id, historyInput: latest.historyInput } : latest);
       chime(Saved);
       notify(record.name + " saved to the " + (guest ? "sample" : "workspace") + " library.");
     } catch (e) { notify(message(e), true); }
   }
   const library = () => { openLibrary("insert"); change("Library"); };
   const model: StudioState = {
+    historyInput:current.historyInput,
     a, scope, selected, report, error, step, time, active, enter, select, edit, choose:choosePanel, levels, plot, dirty,
     exercise:activeScenario?.id ?? "", rehearse, timingPath, focusTiming,
     transition:transition&&sameContent(transition.book,a.book)?transition:undefined,keepTransition,

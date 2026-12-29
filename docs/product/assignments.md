@@ -62,13 +62,13 @@ If the identity can call `list_skills`, try `{"query":"handoff","mode":"read","l
 
 | Selection | Listed | Can change data | UTF-8 bytes |
 | --- | ---: | ---: | ---: |
-| Check stability and verify handoffs, read | 1 | 0 | 3,353 |
-| Both procedures, all steps | 2 | 1 | 4,277 |
+| Check stability and verify handoffs, read | 1 | 0 | 3,411 |
+| Both procedures, all steps | 2 | 1 | 4,282 |
 | Both plus confirm signal round, all steps | 8 | 5 | 11,558 |
 | Dispatch a signal pass, all steps | 1 | 1 | 2,497 |
-| Full discovery with every permission | 73 | See manifest | 65,592 |
+| Full discovery with every permission | 73 | See manifest | 66,905 |
 
-The first listing is 809 o200k_base tokens. Full discovery is 15,734. These are serialized descriptor arrays from this release, excluding headers, protocol envelopes, instructions, results and model calls. A grant can reduce context while adding network checks. Use the whole-catalog report for occasional operator review, and the assignment check for a narrow job.
+The first listing is 825 o200k_base tokens. Full discovery is 16,042. These are serialized descriptor arrays from this release, excluding headers, protocol envelopes, instructions, results and model calls. A grant can reduce context while adding network checks. Use the whole-catalog report for occasional operator review, and the assignment check for a narrow job.
 
 ### From a local plan to a gateway call
 

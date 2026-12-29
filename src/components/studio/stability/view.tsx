@@ -13,6 +13,7 @@ import {Proof,Settings,Impulse} from "./plan";
 import {Subsets,RangeTable,TestSetting} from "./range";
 import {useStability} from "./use-stability";
 import {SwitchView} from "../switching/view";
+import {Histories} from "../reach/page";
 import {PropagationPage} from "../propagation/page";
 import {TestPlan} from "../diagnosis/view";
 import {MatchView} from "../equivalence/view";
@@ -29,14 +30,17 @@ function csv({result:r,trace}:Ready){
   saveFile("disturbance.csv",rows.join("\n")+"\n","text/csv");
 }
 export function StabilityView(){
-  const {a}=useStudio();
+  const {a,historyInput}=useStudio();
   const {params}=useCloud();
   const [switching,setSwitching]=useState(()=>params.get("panel")==="switching"||(!params.has("panel")&&!!a.book.switching));
+  const [history,setHistory]=useState(()=>!!historyInput||params.get("panel")==="histories"||(!params.has("panel")&&params.get("example")==="drift"&&!!a.book.propagation));
   const [match,setMatch]=useState(()=>params.get("panel")==="match");
   const [propagation,setPropagation]=useState(()=>params.get("panel")==="propagation"||(!params.has("panel")&&!!a.book.propagation));
   const [lab,setLab]=useState(()=>params.get("panel")==="experiments");
   const compare=()=>setMatch(true);
-  if(propagation)return <PropagationPage back={()=>setPropagation(false)}/>;
+  const feedback=()=>{setPropagation(true);setHistory(false);};
+  if(history)return <Histories feedback={feedback} back={()=>{setHistory(false);setPropagation(false);}}/>;
+  if(propagation)return <PropagationPage back={()=>setPropagation(false)} histories={()=>setHistory(true)}/>;
   if(lab)return <TestPlan back={()=>{setLab(false);compare();}}/>;
   const fixed=()=>{setMatch(false);setSwitching(false);};
   const regimes=()=>{setMatch(false);setSwitching(true);};

@@ -31,6 +31,7 @@ import { changeover } from "./changeover";
 import { packingNetwork } from "./packing";
 import { researchProgram } from "./research";
 
+import {drift} from "./drift";
 import {rework} from "./rework";
 import {powertrain,conservation} from "./powertrain";
 
@@ -39,6 +40,7 @@ export const EXAMPLES = [
   { id: "company", label: "Service company", domain: "Business", build: serviceCompany },
   { id: "water", label: "Water distribution", domain: "Engineering", build: waterNetwork },
   { id: "research", label: "Research program", domain: "Research", build: researchProgram },
+  { id:"drift", label:"Rotating frames", domain:"Disturbances", build:drift },
   { id:"rework", label:"Rework network", domain:"Feedback", build:rework },
   { id: "powertrain", label:"Twin powertrain", domain:"Port contracts", build:powertrain },
   { id:"conservation", label:"Bus power limits", domain:"Contract refinement", build:conservation },

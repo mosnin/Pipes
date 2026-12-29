@@ -273,6 +273,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"histories")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Check load histories on one complete assembly.");
+          const {inspect}=await import("@/domain/studio/reach/agent");
+          return inspect(await open(tc,source),options.structure.histories,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"propagation")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Check propagation on one complete assembly.");
@@ -330,6 +336,13 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {saveMerge}=await import("@/domain/studio/merge/contract");
         const approved=parse(saveMerge.omit({base:true}),patch.merge);
         return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
+      if(patch&&Object.hasOwn(patch,"loadHistory")){
+        if(Object.keys(patch).length!==1)return invalid("Save the checked setting without another patch.");
+        const {save}=await import("@/domain/studio/reach/record");
+        const next=await save(await open(tc,source),patch.loadHistory);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,next.book,parent);
       }
       if(patch&&Object.hasOwn(patch,"propagation")){
         if(Object.keys(patch).length!==1)return invalid("Save propagation settings without another patch.");

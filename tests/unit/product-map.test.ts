@@ -49,8 +49,8 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
     expect(areaFor(area.id)).toBe(area);
     for (const s of area.skills) expect(findAreas(s)[0]?.skills).toContain(s);
   }
-  expect(findAreas("register_benchmark").map((a) => a.id)).toEqual(["answers", "routing", "rules", "cutoffs"]);
-  expect(findAreas("get_benchmark").map((a) => a.id)).toEqual(["answers", "rules", "feedback", "cutoffs"]);
+  expect(findAreas("register_benchmark").map((a) => a.id)).toEqual(["answers", "routing", "rules", "review-agreement", "cutoffs"]);
+  expect(findAreas("get_benchmark").map((a) => a.id)).toEqual(["answers", "rules", "feedback", "review-agreement", "cutoffs"]);
   expect(areaFor("compare-review-cutoffs")?.id).toBe("cutoffs");
   expect(areaFor("design-from-scenarios")?.sample).toBe("/studio?example=fleet&view=states&panel=progress&cycle=all&preference=direct&required=handover,west");
   expect(areaFor("bound-material-origin")?.sample).toBe("/studio?example=water&view=origins");

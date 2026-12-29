@@ -14,7 +14,7 @@ function describe(a:Assembly,items:ReturnType<typeof family>["coordinates"]){
     return {id:i,...v,scope:owner?.name??v.owner,definition:owner?.definition.id};
   });
 }
-export function study(a:Assembly,raw?:Propagation){
+export function problem(a:Assembly,raw?:Propagation){
   const result=propagationSchema.safeParse(raw??a.book.propagation);
   if(!result.success)fail("Specify a nonnegative rate for each selected state and an optional nonnegative deviation limit.");
   const plan=result.data;
@@ -29,6 +29,10 @@ export function study(a:Assembly,raw?:Propagation){
   const rates=rows.map(x=>decimal(x?.rate??0));
   const limits=rows.map(x=>x?.limit===undefined?undefined:decimal(x.limit));
   const {matrix,offset}=f.at(f.value);
+  return {f,plan,states,matrix,offset,rates,limits};
+}
+export function study(a:Assembly,raw?:Propagation){
+  const {f,plan,states,matrix,offset,rates,limits}=problem(a,raw);
   const r=resolve(matrix);
   const base={plan,coordinates:states,unit:f.unit,matrix,pivots:r.pivots,signs:r.signs};
   if(r.kind==="obstruction")return {...base,mode:"obstruction" as const,

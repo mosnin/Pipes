@@ -7,6 +7,7 @@ import { areaFor, platform } from "@/domain/product/map";
 import { benchmarks, batchSchema } from "@/domain/cloud/benchmarks";
 import { capacitySchema, planCapacity } from "@/domain/cloud/capacity";
 import { benchmarkSchema } from "@/domain/cloud/benchmark";
+import { compactAgreement } from "@/domain/cloud/agreement";
 import { challenge } from "@/domain/cloud/synthesis";
 import { hasCapability } from "@/lib/protocol/capabilities";
 import { feedbackLedger, feedbackScopes } from "@/domain/cloud/feedback-log";
@@ -333,19 +334,27 @@ export const CLOUD_TOOLS: McpTool[] = [
         (b.seen - b.completed) - (a.seen - a.completed) || b.seen - a.seen);
       return { ...summary, ...(observed ? { pathCount: paths!.length, pathsSeen: observed.length, paths: observed.slice(0, limit ?? 5) } : {}), taskCount: tasks.length, tasks: tasks.slice(0, limit ?? 5) };
     }),
-  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds for entry routes or cutoffs for reviewed answers. Reuse key. No dispatch. 120 trials max.",
+  tool("register_benchmark", "Register an answer test", "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds, cutoffs or agreement with a private case family on each row. Reuse key. No dispatch. 120 trials max.",
     "systems:write", { key, ...benchmarkSchema.shape }, async ({ key, ...spec }, { ctx, tests }) => tests.register(ctx, spec, key)),
   tool("launch_trials", "Launch answer trials", "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
     "runs:write", batchSchema.shape, async (batch, { ctx, tests }) => tests.launch(ctx, batch)),
-  tool("get_benchmark", "Read answer tests", "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. cutoff pages differences as [slot,round,result]. No answers. Needs systems:read and runs:read.",
-    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), cutoff: z.number().int().optional(), offset, limit },
-    async ({ benchmark, full, cutoff, offset, limit }, { ctx, tests }) => {
+  tool("get_benchmark", "Read answer tests", "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. Use split=summary for a compact family decision or a named split for details. cutoff pages [slot,round,result]. No answers. Needs systems:read and runs:read.",
+    "runs:read", { benchmark: id.optional(), full: z.boolean().optional(), split:z.enum(["summary","all","development","holdout"]).optional(), cutoff: z.number().int().optional(), offset, limit },
+    async ({ benchmark, full, split, cutoff, offset, limit }, { ctx, tests }) => {
+      if(split&&(!benchmark||full||cutoff!==undefined||offset!==undefined||limit!==undefined))
+        invalid("Give only benchmark and split for family agreement.");
       if ((cutoff !== undefined && (!benchmark || full)) || (offset !== undefined && cutoff === undefined))
         invalid("Use cutoff with a benchmark, optional offset and limit. Omit full.");
       if (!benchmark) return { items: (await tests.list(ctx, limit ?? 5)).map(({ id, name, version, cases, trials }) => ({ id, name, version, cases, trials })) };
       const result = await tests.result(ctx, benchmark);
       if (full) return result;
-      const { trials, cutoffs, ...summary } = result;
+      const { trials, cutoffs, agreement, ...summary } = result;
+      if(split){
+        if(!agreement)invalid("Choose a complete paired test registered for family agreement.");
+        if(split==="summary")return compactAgreement(agreement);
+        return {benchmark,split,method:agreement.method,reason:agreement.reason,minimum:agreement.minimum,
+          reference:agreement.reference,review:agreement.review,report:agreement[split]};
+      }
       if (cutoff !== undefined) {
         const row = cutoffs?.points.find(p => p.value === cutoff);
         if (!row) invalid("Choose a cutoff from a completed comparison.");
@@ -356,7 +365,7 @@ export const CLOUD_TOOLS: McpTool[] = [
       const compact = cutoffs ? { ...cutoffs, points: cutoffs.points.map(p =>
         [p.value,p.correct,p.possible,p.unknown,p.costMicros,p.upperMicros]),
         columns: ["value","correct","possible","unknown","costMicros","upperMicros"] } : undefined;
-      return { ...summary, ...(compact ? { cutoffs: compact } : {}), next: trials.find((t) => !t.project)?.slot ?? null };
+      return { ...summary, ...(agreement ? {agreement:compactAgreement(agreement)}:{}), ...(compact ? { cutoffs: compact } : {}), next: trials.find((t) => !t.project)?.slot ?? null };
     }),
   tool("refine_system", "Confirm a candidate", "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
     "systems:design", { report: id.optional(), benchmark: id.optional(), version: version.optional(), snapshot: z.string().regex(/^[0-9a-f]{64}$/).optional(),

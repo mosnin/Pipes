@@ -8,6 +8,7 @@ import type { Version } from "@/domain/cloud/records";
 import { reviewSignal } from "@/domain/cloud/cutoff-study";
 import { feedbackExit } from "@/domain/cloud/feedback";
 import { cutoffSchema, CASE_LIMIT, TRIAL_LIMIT, eligibleOutputs, maximumCost, testable, graders, type BenchmarkSpec } from "@/domain/cloud/benchmark";
+import { familySchema, heldOut, normalizeFamily } from "@/domain/cloud/agreement";
 import { remainingTests } from "@/domain/cloud/testing";
 import { thresholdSchema, thresholdTarget, type Thresholds } from "@/domain/cloud/threshold-study";
 import { shortRule, thresholdOps } from "./field-rule";
@@ -36,11 +37,16 @@ export function AnswerTests({ data }: { data: Overview }) {
       {tests.data.length ? <div className="cloud-table"><table><thead><tr>
         <th>Test</th><th>Version</th><th>Cases</th><th>Projects</th><th>Max cost</th><th>Registered</th>
       </tr></thead><tbody>{tests.data.map((t) => <tr key={t.id}>
-        <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{t.retestOf ? "Parent comparison" : t.cutoffs ? "Review cutoffs" : t.thresholds ? "Field rule" : names[t.grader]} / {t.repetitions}×</small></td>
+        <td><CloudLink href={page(t.id)}>{t.name}</CloudLink><small className="summary">{t.agreement ? "Case families" : t.retestOf ? "Parent comparison" : t.cutoffs ? "Review cutoffs" : t.thresholds ? "Field rule" : names[t.grader]} / {t.repetitions}×</small></td>
         <td>{label(t.version, data)}{t.baseline && <small className="summary">vs. {short(t.baseline)}</small>}</td>
         <td>{t.cases}</td><td>{t.trials}</td><td>{cost(t.maxCostMicros)}</td><td>{time(t.createdAt)}</td>
       </tr>)}</tbody></table></div> : <Quiet>No tests yet. Choose a published or test-only version with read-only agent tasks to grade its answers.
         {exampleBenchmark && " Run the sample to compare two support routers in this tab."}</Quiet>}
+    </Section>
+    <Section title="Case families" actions={exampleBenchmark && (
+      <Action onClick={() => void exampleBenchmark("agreement").then(id=>go(page(id))).catch(e=>setError(e.message))}>Try 96 routing trials</Action>
+    )}>
+      <Quiet>Do more correct answers mean better coverage? Group related inputs, compare two versions and check for regressions on separate incidents.</Quiet>
     </Section>
     <Section title="Route voting" actions={exampleBenchmark && (
       <Action onClick={() => void exampleBenchmark("votes").then((id) => go(page(id))).catch((e) => setError(e.message))}>Try 60 simulated decisions</Action>
@@ -117,6 +123,15 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const [values, setValues] = useState("");
   const [repetitions, setRepetitions] = useState(1);
   const [cases, setCases] = useState<BenchmarkSpec["cases"]>([{ input: "", expected: "" }]);
+  const [grouped,setGrouped]=useState(false);
+  const [reference,setReference]=useState<"registered"|"reviewed">("registered");
+  const [minimum,setMinimum]=useState("80");
+  const familyKeys=[...new Set(cases.map(c=>normalizeFamily(c.family??"")).filter(Boolean))];
+  const held=familyKeys.filter(heldOut).length;
+  const familyIssue=!grouped?"":!baseline?"Choose a published baseline for the family comparison.":
+    cases.some(c=>!familySchema.safeParse(c.family).success)?"Give every case a private family key.":
+    familyKeys.length<2?"Use at least two independent families.":
+    !/^\d{1,3}$/.test(minimum)||Number(minimum)>100?"Enter a whole percentage from 0 to 100.":"";
   const [importError, setImportError] = useState("");
   const candidate = useRecord("version", version);
   const control = useRecord("version", baseline);
@@ -140,13 +155,13 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
   const left = candidate.data ? remainingTests(candidate.data, at) : 0;
   const key = version + "/" + output;
   const f = candidate.data?.hierarchy?.feedback;
-  const signal = !compareReview && grader !== "route" && f && output === feedbackExit(f) ? reviewSignal(f) : undefined;
+  const signal = !grouped && !compareReview && grader !== "route" && f && output === feedbackExit(f) ? reviewSignal(f) : undefined;
   const studying = signal && study === key;
   const cutoffs = studying ? cutoffSchema.safeParse(alternatives.split(",").map(s =>
     /^-?\d+$/.test(s.trim()) ? Number(s) : NaN)).data : undefined;
   const cutoffIssue = studying && (!cutoffs || cutoffs.includes(signal.value) || new Set(cutoffs).size !== cutoffs.length)
     ? "Choose 1 to 12 different whole numbers. Leave out the current cutoff." : "";
-  const eligible = routes && !baseline && candidate.data && thresholdTarget(candidate.data.plan, output);
+  const eligible = !grouped && routes && !baseline && candidate.data && thresholdTarget(candidate.data.plan, output);
   const testingRule = eligible && study === key;
   const numbers = values.split(",").map((s) => /^-?\d+$/.test(s.trim()) ? Number(s) : NaN);
   const thresholds = testingRule ? thresholdSchema.safeParse({ field, op, values: numbers }).data : undefined;
@@ -157,7 +172,7 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
     ? "Choose a version with a decision on every path." :
     routes && cases.some((c) => c.expected.trim() && !routes.includes(c.expected.trim()))
       ? "Choose a declared route name for each case." : unavailable ? "Choose versions without external actions or workflow tasks." : total > TRIAL_LIMIT
-    ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : ruleIssue || cutoffIssue;
+    ? "Reduce repetitions or cases to stay within 120 projects." : !incomplete && checks.size < cases.length ? "Each input must be unique." : familyIssue || ruleIssue || cutoffIssue;
   const update = (i: number, change: Partial<BenchmarkSpec["cases"][number]>) => {
     clear();
     setCases(cases.map((c, j) => i === j ? { ...c, ...change } : c));
@@ -166,14 +181,22 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
     try {
       if (file.size > 220_000) throw new Error();
       const rows: unknown = JSON.parse(await file.text());
-      if (!Array.isArray(rows) || !rows.length || rows.length > CASE_LIMIT || rows.some((r) =>
-        typeof r?.input !== "string" || typeof r?.expected !== "string" || Object.keys(r).length !== 2)) throw new Error();
+      if (!Array.isArray(rows) || !rows.length || rows.length > CASE_LIMIT) throw new Error();
+      const families=typeof rows[0]?.family==="string";
+      if(rows.some(r=>typeof r?.input!=="string"||typeof r?.expected!=="string"||
+        Object.keys(r).length!==(families?3:2)||(families&&!familySchema.safeParse(r.family).success)))throw new Error();
+      clear();
       setCases(rows);
+      setGrouped(families);
+      setReference("registered");
+      if(families)setStudy("");
       setImportError("");
-    } catch { setImportError("Choose a JSON array with 1 to 64 pairs of input and expected strings, up to 220 KB."); }
+    } catch { setImportError("Use 1 to 64 rows with input and expected strings. Include a family string on every row or none. Limit the file to 220 KB."); }
   };
   async function register() {
-    const spec = { name, version, output, grader, repetitions, cases, ...(thresholds ? { thresholds } : {}), ...(cutoffs ? { cutoffs } : {}),
+    const spec = { name, version, output, grader, repetitions,
+      cases:grouped?cases:cases.map(({input,expected})=>({input,expected})),
+      ...(grouped?{agreement:{reference,minimum:Number(minimum)}}:{}), ...(thresholds ? { thresholds } : {}), ...(cutoffs ? { cutoffs } : {}),
       ...(baseline ? { baseline, baselineOutput } : {}), ...(grader === "number" ? { tolerance: Number(tolerance) } : {}) };
     const info = await submit("register", { spec });
     if (info) go(page(info.id));
@@ -206,6 +229,24 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
           {followUp && <p className="quiet">Use new cases from the traffic you expect. Both versions will see the same inputs.
             Reusing selection or confirmation cases can inflate the measured improvement.</p>}
           {compareReview && guest && candidate.data && <FreshShipments version={candidate.data} left={left}/>}
+          <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={grouped}
+            onChange={e=>{ setGrouped(e.target.checked); setStudy(""); clear(); }} /> Compare case families</label>
+          {grouped && <>
+            <p className="quiet">Use one private key for every variation of the same incident. Both versions run all cases.
+              A family passes when every answer matches across all repetitions.</p>
+            <div className="test-pair">
+              <InputGroup label="Reference answers"><Select size="sm" aria-label="Reference answers" value={reference}
+                onValueChange={v=>{setReference(v as typeof reference); clear();}}
+                options={[{value:"registered",label:"As registered"},{value:"reviewed",label:"Independently reviewed"}]} /></InputGroup>
+              <InputGroup label="Minimum reliability (%)"><Input density="compact" aria-label="Minimum reliability (%)"
+                type="number" min={0} max={100} step={1} value={minimum} required
+                onChange={e=>{setMinimum(e.target.value); clear();}} /></InputGroup>
+            </div>
+            <small>“Independently reviewed” is your declaration. The minimum applies to the lower 95% Wilson bound on holdout families.</small>
+            <p className="quiet" role="status">{familyKeys.length} families · {familyKeys.length-held} development · {held} holdout</p>
+            <small>Keep keys stable. Aim for at least 2 development and 6 holdout families.
+              A fixed split keeps related examples together. Reserve new cases for a final check.</small>
+          </>}
           {signal && <label className="flex items-center gap-2"><Input density="compact" type="checkbox" checked={!!studying}
             onChange={(e) => { setStudy(e.target.checked ? key : ""); clear(); }} /> Compare review cutoffs</label>}
           {studying && <InputGroup label="Alternative cutoffs"
@@ -237,7 +278,7 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
         </div>
         <Section title={"Cases / " + cases.length} actions={<Action disabled={cases.length === CASE_LIMIT}
           onClick={() => setCases([...cases, { input: "", expected: "" }])}>Add case</Action>}>
-          {cases.map((item, i) => <div className="test-row" key={i}>
+          {cases.map((item, i) => <div className={grouped?"test-row family-fields":"test-row"} key={i}>
             <small>{i + 1}</small>
             <InputGroup label="Input"><Textarea density="compact" rows={2} aria-label={"Input " + (i + 1)} required maxLength={16384}
               value={item.input} onChange={(e) => update(i, { input: e.target.value })} /></InputGroup>
@@ -246,16 +287,19 @@ export function NewAnswerTest({ data, target }: { data: Overview; target?: strin
                 options={routes.map((value) => ({ value, label: value }))} onValueChange={(value) => update(i, { expected: value })} />
               : <Textarea density="compact" rows={2} aria-label={"Expected answer " + (i + 1)} required maxLength={2048}
               value={item.expected} onChange={(e) => update(i, { expected: e.target.value })} />}</InputGroup>
+            {grouped && <InputGroup label="Family key"><Input density="compact" aria-label={"Family key "+(i+1)}
+              placeholder="incident-12" autoComplete="off" maxLength={80} required value={item.family??""}
+              onChange={e=>update(i,{family:e.target.value})} /></InputGroup>}
             <Action aria-label={"Remove case " + (i + 1)} disabled={cases.length === 1} onClick={() => setCases(cases.filter((_, j) => i !== j))}>Remove</Action>
           </div>)}
           <details className="cloud-pad"><summary>Import cases</summary><div className="cloud-form pt-3">
-            <InputGroup label="Replace the current cases with a JSON array" description={'[{"input":"Missing invoice","expected":"Billing"}]'}>
+            <InputGroup label="Replace the current cases with a JSON array" description={'[{"input":"Missing invoice","expected":"Billing"}] · Add a "family" key to all rows to compare families.'}>
               <Input density="compact" type="file" accept="application/json,.json" onChange={(e) => {
                 if (e.target.files?.[0]) void readFile(e.target.files[0]); e.target.value = "";
               }} />
             </InputGroup>
-            <Notice>{importError}</Notice>
           </div></details>
+          {importError&&<div className="cloud-pad"><Notice>{importError}</Notice></div>}
         </Section>
       </div>
       <aside className="cloud-panel">

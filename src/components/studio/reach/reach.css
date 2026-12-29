@@ -1,0 +1,81 @@
+.lh-grid{padding:10px var(--pad);border-bottom:1px solid var(--line-border);background:var(--surface-rail)}
+.lh :is(.lh-grid,.lh-form,.lh-trial,.lh-step,.lh-dual,.pg-stats,.lh-track){font-variant-numeric:tabular-nums}
+.lh .pg-stats{gap:12px}
+.lh .pg-stats b{font-size:13px}
+.lh .pg-states > button:disabled{opacity:1}
+.lh-track .pg-line{gap:2px 16px}
+.lh-track .pg-line>div{color:var(--text-secondary)}
+.lh-track line.lh-switch{stroke:var(--accent)}
+.lh-key{display:flex;gap:5px 18px;flex-wrap:wrap;padding:6px 0}
+.lh-key i{display:inline-block;border-top:2px solid var(--info-text);width:13px;margin:0 5px 3px 0}
+.lh-key .lh-changes{border-color:var(--accent);border-style:dotted;border-width:2px 0 0}
+.lh-key .lh-dash{border-color:var(--text-secondary);border-top-style:dashed}
+.lh-key .lh-threshold{border-color:var(--caution-text);border-top-style:dashed}
+.lh :is(.lh-dual,.lh-form,.lh-trial,.lh-step){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 20px;align-items:start;margin-top:12px
+}
+.lh .lh-dual>div{display:grid;gap:4px}
+.lh .lh-form{grid-template-columns:repeat(2,minmax(0,210px)) auto;align-items:end;justify-content:start}
+.lh :is(.lh-form,.lh-trial,.lh-dual,.lh-step)>*{min-width:0;max-width:100%}
+.lh :is(.lh-step,.lh-trial){padding-top:9px;border-top:1px solid var(--line-border);margin-top:9px}
+.lh .lh-step{grid-template-columns:minmax(100px,32%) minmax(0,1fr)}
+.lh .lh-step .pg-line{gap:2px 15px}
+.lh .lh-step .pg-line+.pg-line{margin-top:6px}
+.lh .lh-step b[data-sign="-"]{color:var(--caution-text)}
+.lh .lh-step b[data-sign="+"]{color:var(--info-text)}
+.lh .lh-trial{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
+.lh .lh-trial>div:last-child{text-align:end}
+@container studio (max-width:640px){
+  .lh .lh-form{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .lh .lh-form>button{grid-column:1/-1;justify-self:start}
+  .lh .lh-step{grid-template-columns:minmax(0,1fr);gap:4px}
+  .lh .lh-trial{grid-template-columns:1fr 1fr}
+  .lh .lh-trial>div:first-child{grid-column:1/-1}
+  .lh .lh-grid{gap:6px}
+  .lh .pg-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+}
+@container studio (max-width:380px){
+  .lh .lh-dual{grid-template-columns:minmax(0,1fr)}
+  .lh .lh-form{display:flex;flex-wrap:wrap;align-items:flex-end}
+  .lh .pg-states .pg-line>span{font-size:11px}
+  .lh .pg-stats b{font-size:12px}
+}
+
+.lh .lh-read{color:var(--text-secondary);padding-top:7px;min-height:27px}
+.lh .lh-read b{color:var(--text-primary)}
+.lh .lh-key .lh-rate{border-color:var(--text-secondary)}
+.lh .lh-track svg{margin-top:12px}
+.lh .lh-track input[type=range]{display:block;margin-left:64px;width:calc(100% - 69px);box-shadow:none}
+.lh .lh-track{container-type:inline-size}
+@container (max-width:319px){
+  .lh .lh-track input[type=range]{margin-left:45px;width:calc(100% - 50px)}
+}
+.lh .lh-mobile{display:none}
+@container studio (max-width:640px){
+  .lh .st-header{gap:6px 9px;padding-block:8px}
+  .lh .st-header h2{font-size:13px}
+  .lh .st-header>div:first-child>p,.lh .lh-wide,.lh .pg-states>.pg-line,.lh .pg-states>p{display:none}
+  .lh .lh-mobile{display:inline}
+  .lh .st-header .st-actions{gap:4px}
+  .lh .st-header .st-actions>button,.lh .pg-summary>button,.lh .lh-grid button{font-size:11.5px;padding-inline:7px}
+  .lh .pg-summary,.lh .lh-grid{padding-block:6px;gap:4px 10px}
+  .lh .pg-states{position:static;grid-template-columns:none;display:flex;flex-direction:row;gap:4px;
+    overflow-y:hidden;overflow-x:auto;scroll-snap-type:x proximity;align-items:stretch;padding:6px 8px;max-height:none}
+  .lh .pg-states>button{flex:0 0 clamp(129px,45%,188px);scroll-snap-align:center}
+  .lh .pg-states>button .pg-line{gap:3px}
+  .lh .pg-states>button .pg-level{margin-block:5px}
+  .lh .pg-states>button b{overflow-wrap:anywhere}
+  .lh .pg-states>button small{font-size:10.5px}
+  .lh .pg-panel .st-block{padding-block:10px}
+  .lh .pg-panel .pg-stats{margin-top:10px;gap:6px 12px}
+  .lh .pg-plot{margin-top:9px;padding-top:9px}
+  .lh .lh-grid .st-actions{gap:5px}
+  .lh .pg-nav .st-segments{padding-block:0}
+  .lh .pg-summary>button{margin-inline-start:auto}
+}
+@container studio (max-width:365px){
+  .lh .lh-grid,.lh .pg-summary{font-size:11px}
+  .lh .lh-grid>div:first-child{max-width:43%}
+  .lh .pg-nav{gap:5px}
+  .lh .pg-nav>button{font-size:11.5px;padding-inline:7px}
+}

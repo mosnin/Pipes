@@ -1,4 +1,5 @@
 import { z } from "zod";
+import {agreementSchema,agreementStudy,familySchema,labelId,normalizeFamily,validateFamilies} from "./agreement";
 import type { Hierarchy } from "./hierarchy";
 import { cutoffStudy, freezeCutoffs, type CutoffContract } from "./cutoff-study";
 import { feedbackExit } from "./feedback";
@@ -24,12 +25,14 @@ export const cutoffSchema = z.array(z.number().int()).min(1).max(12).describe("O
 export const benchmarkSchema = z.strictObject({
   name: z.string().trim().min(1).max(100),
   version, output: task, baseline: version.optional(), baselineOutput: task.optional(),
+  agreement: agreementSchema.optional(),
   thresholds: thresholdSchema.optional(),
   cutoffs: cutoffSchema.optional(),
   grader: z.enum(graders), tolerance: z.number().finite().min(0).optional(),
   repetitions: z.number().int().min(1).max(5),
   cases: z.array(z.strictObject({
     input: z.string().trim().min(1).max(CLOUD_LIMITS.inputs),
+    family: familySchema.optional(),
     expected: z.string().trim().min(1).max(CLOUD_LIMITS.result)
   })).min(1).max(CASE_LIMIT)
 });
@@ -55,7 +58,9 @@ function inputOverlap(cases: BenchmarkSpec["cases"], prior: Benchmark) {
   const keys = (rows: BenchmarkSpec["cases"]) => spec
     ? rows.map((c) => thresholdInput(spec, c.input)?.toString() ?? "invalid") : inputKeys(rows);
   const known = new Set(keys(prior.cases)), current = keys(cases);
-  return { source: prior.info.id, ...(spec ? { field: spec.field } : {}), repeated: current.filter((key) => known.has(key)).length,
+  const families=new Set(prior.cases.flatMap(c=>c.family?[normalizeFamily(c.family)]:[]));
+  const sharedFamilies=new Set(cases.flatMap(c=>c.family&&families.has(normalizeFamily(c.family))?[normalizeFamily(c.family)]:[])).size;
+  return { source: prior.info.id, ...(sharedFamilies?{sharedFamilies}:{}), ...(spec ? { field: spec.field } : {}), repeated: current.filter((key) => known.has(key)).length,
     duplicates: cases.length - new Set(current).size };
 }
 
@@ -103,6 +108,7 @@ export function matches(rule: Rule, actual: string, expected: string): boolean {
 
 export function validateBenchmark(raw: unknown) {
   const spec = parse(benchmarkSchema, raw);
+  validateFamilies(spec,spec.agreement?inputKeys(spec.cases):[]);
   if (spec.baseline === spec.version || Boolean(spec.baseline) !== Boolean(spec.baselineOutput))
     invalid("Choose a different baseline version and select its output task.");
   if (spec.grader !== "number" && spec.tolerance !== undefined) invalid("Only numeric answers take an absolute tolerance.");
@@ -176,6 +182,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark, hierarch
   let route: string | undefined;
   let decision: { spent: number; tokens?: number } | undefined;
   let feedback: FeedbackGrades | undefined;
+  let category:number|undefined;
   if (completed || (closed && suite && hierarchy?.feedback)) {
     if (!suite || p.trial!.benchmark !== suite.info.id) invalid("Missing grading rule.");
     const { version, index, output } = assignment(suite.info, slot);
@@ -191,7 +198,11 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark, hierarch
         decision = { spent: work.charged, ...(work.usage?.receipts === 1 ? { tokens: work.usage.inputTokens + work.usage.outputTokens } : {}) };
       }
       pass = matches(suite.info, route ?? "", row.expected);
-    } else if (completed) pass = matches(suite.info, p.work[output]?.result ?? "", row.expected);
+    } else if (completed) {
+      const actual=p.work[output]?.result??"";
+      pass=matches(suite.info,actual,row.expected);
+      category=labelId(suite,actual);
+    }
   }
   const usage = combineMeters(...Object.values(p.work).map((w) => w.usage));
   const cost = capacity(p, plan);
@@ -202,7 +213,7 @@ export function observeTrial(p: Project, plan: Plan, suite?: Benchmark, hierarch
     votes += sample.length;
     if (tally(sample, t.voteLimit).state === "split") splits++;
   }
-  return { slot, project: p.id, state: p.state, closed, ...(feedback ? {feedback} : {}), costMicros: cost.spent, reserved: cost.reserved,
+  return { slot, project: p.id, state: p.state, closed, ...(category!==undefined?{labelId:category}:{}), ...(feedback ? {feedback} : {}), costMicros: cost.spent, reserved: cost.reserved,
     elapsedMs: Math.max(0, (p.assessment?.endedAt ?? p.updatedAt) - p.createdAt),
     ...(votes ? { votes, splits } : {}), ...(usage.receipts ? { usage } : {}),
     ...(route ? { route } : {}), ...(decision ? { decision } : {}), ...(closed ? { pass } : {}) };
@@ -270,15 +281,17 @@ export function benchmarkResult(info: BenchmarkInfo, observations: Observation[]
     trials.filter(t => !t.baseline).map(t => ({index:t.index,observation:seen.get(t.slot)}))) : undefined;
   const voting = complete && !retest && !info.thresholds && !cutoffs ? voteStudy(info, trials, seen) : undefined;
   const threshold = complete && info.thresholds ? thresholdStudy(info, suite, seen) : undefined;
+  const agreement=complete?agreementStudy(info,suite,trials,seen,pairedTail):undefined;
   const review = retest ? {
     ...retest,
-    signal: retest.duplicates || retest.repeated ? "overlap" as const :
+    signal: retest.duplicates || retest.repeated || retest.sharedFamilies ? "overlap" as const :
       !comparison || !candidate ? "pending" as const :
       comparison.losses || candidate.executionFailures || baseline?.executionFailures ? "hold" as const :
-      comparison.gains && comparison.p < 0.05 ? "improved" as const : "inconclusive" as const,
+      (info.agreement ? agreement?.review : comparison.gains && comparison.p < 0.05) ?
+        "improved" as const : "inconclusive" as const,
     extraCostMicros: candidate && baseline ? candidate.costMicros - baseline.costMicros : null
   } : undefined;
-  return { info, trials, candidate, baseline, comparison, complete, ...(cutoffs ? { cutoffs } : {}), ...(review ? { review } : {}), ...(voting ? { voting } : {}), ...(threshold ? { threshold } : {}), started: seen.size, closed,
+  return { info, trials, candidate, baseline, comparison, complete, ...(agreement?{agreement}:{}), ...(cutoffs ? { cutoffs } : {}), ...(review ? { review } : {}), ...(voting ? { voting } : {}), ...(threshold ? { threshold } : {}), started: seen.size, closed,
     costMicros: observations.reduce((n, o) => n + o.costMicros, 0), reserved: observations.reduce((n, o) => n + o.reserved, 0) };
 }
 export type BenchmarkResult = ReturnType<typeof benchmarkResult>;

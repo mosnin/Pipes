@@ -387,8 +387,10 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     voteExample = info.id;
     return info.id;
   }
-  function exampleBenchmark() {
-    if (example) return example;
+  let groupedExample: string | undefined;
+  function exampleBenchmark(grouped=false) {
+    const previous=grouped ? groupedExample : example;
+    if (previous) return previous;
     function classifier(name: string, instructions: string, classify: (s: string) => string) {
       const plan = draft({ name, goal: "Route support tickets to Billing, Access or Support.",
         tasks: [{ id: "route", role: "Triage", title: "Classify the request", instructions, failureRate: 0, costMicros: 1500 }] });
@@ -400,6 +402,32 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       (s) => /invoice/i.test(s) ? "Billing" : /password/i.test(s) ? "Access" : "Support");
     const version = classifier("Expanded routing", "Route invoices and charges to Billing. Route passwords and sign-in errors to Access. Otherwise return Support.",
       (s) => /invoice|charg/i.test(s) ? "Billing" : /password|sign in/i.test(s) ? "Access" : "Support");
+    if (grouped) {
+      const registerCase = (family:string,expected:string,...inputs:string[]) => inputs.map(input => ({ input, expected, family }));
+      const info=register({ name:"Support routing by incident", baseline, version, output:"route", baselineOutput:"route",
+        grader:"label", repetitions:2, agreement:{reference:"registered",minimum:60}, cases:[
+          ...registerCase("order-dispute", "Billing",
+            "My card was charged twice", "Two charges for the same order", "The charge went through twice",
+            "I see a second charge for one item", "Why was I charged again?", "I have duplicate charges",
+            "Please reverse the extra charge", "Check this double charge", "My statement has another charge",
+            "Can you explain the repeated charge?", "Two charges and one delivery", "An extra charge appeared today"),
+          ...registerCase("missing-accessory", "Support", "The charger is missing"),
+          ...registerCase("power-loss", "Support", "It stops charging after a minute"),
+          ...registerCase("compatibility", "Support", "Is the wireless charger compatible?"),
+          ...registerCase("safety", "Support", "The cable gets hot when charging"),
+          ...registerCase("tax", "Billing", "My invoice shows the wrong tax"),
+          ...registerCase("receipt", "Billing", "Please resend my invoice"),
+          ...registerCase("address", "Billing", "How do I change the invoice address?"),
+          ...registerCase("lockout", "Access", "I forgot my password"),
+          ...registerCase("rotation", "Access", "Update my password"),
+          ...registerCase("delivery", "Support", "Where is my package?"),
+          ...registerCase("return", "Support", "Can I return the item?"),
+          ...registerCase("hours", "Support", "When is the store open?")
+        ] });
+      for(let slot=0;slot<info.trials;slot+=4) trials(info.id,slot,4,info.maxCostMicros);
+      groupedExample=info.id;
+      return info.id;
+    }
     const info = register({ name: "Support routing accuracy", baseline, version, output: "route", baselineOutput: "route",
       grader: "label", repetitions: 2, cases: [
         { input: "My invoice shows the wrong tax", expected: "Billing" },

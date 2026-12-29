@@ -157,7 +157,7 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
       return id;
     },
     exampleBenchmark: async (mode) => {
-      const id = mode === "votes" ? sample().exampleVotes() : mode === "threshold" ? sample().exampleThreshold() : sample().exampleBenchmark();
+      const id = mode === "votes" ? sample().exampleVotes() : mode === "threshold" ? sample().exampleThreshold() : sample().exampleBenchmark(mode === "agreement");
       chime(PlayCircle);
       await mutate((key) => typeof key === "string" && key.startsWith("guest:"));
       return id;
@@ -244,7 +244,36 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
   </CloudContext.Provider>;
 }
 
+// A single lost global sheet can leave a hydrated workspace without its
+// layout. Retry only failed same-origin build assets, once per link. Retain
+// the original path and cascade position so relative fonts keep working.
+function recoverPreviewStyles(){
+  const retry=(node:EventTarget|null)=>{
+    if(!(node instanceof HTMLLinkElement)||node.rel!=="stylesheet"||node.disabled||
+        node.dataset.styleRetried||!node.isConnected||!node.href)return;
+    const url=new URL(node.href);
+    if(url.origin!==location.origin||!/(?:^|\/)_next\/static\/chunks\/[a-zA-Z0-9_.~-]+\.css$/.test(url.pathname))return;
+    // Chromium can retain a sheet after an HTTP error with zero rules,
+    // or a restricted rule list after an aborted connection.
+    try{ if(node.sheet?.cssRules.length)return; } catch { /* retry once */ }
+    node.dataset.styleRetried="true";
+    // Force a fresh same-origin load while retaining all other attributes.
+    url.searchParams.set("retry","1");
+    node.href=url.href;
+  };
+  const failed=(e:Event)=>retry(e.target);
+  const recover=()=>document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"][data-precedence="next"]').forEach(retry);
+  document.addEventListener("error",failed,true);
+  if(document.readyState==="complete")recover();
+  else window.addEventListener("load",recover,{once:true});
+  return ()=>{
+    document.removeEventListener("error",failed,true);
+    window.removeEventListener("load",recover);
+  };
+}
+
 export function PublicWorkspace({ catalog, book }: { book:AssignmentBook; catalog:ToolAccess[] }) {
+  useEffect(recoverPreviewStyles,[]);
   const skills = Object.entries(book.skills).map(([name,{description}])=>({name,description}));
   const [spaces, setSpaces] = useState(() => [
     makeSpace("demo", "Fabric1", "support"), makeSpace("research", "Research", "research")

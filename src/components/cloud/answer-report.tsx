@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { BenchmarkResult } from "@/domain/cloud/benchmark";
+import { AgreementView } from "./agreement-view";
 import { FeedbackFlow } from "./feedback-flow";
 import { shortRule } from "./field-rule";
 import { useAction, useCloud, useRecord } from "./data";
@@ -93,7 +94,7 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
   const { review, info, comparison } = result;
   if (!review) return null;
   const descriptions = {
-    overlap: "Some inputs match the original test or each other. Use this run for debugging and choose new cases before judging improvement.",
+    overlap: "Some inputs or families match the original test or each other. Use this run for debugging and choose new cases before judging improvement.",
     pending: "No matching inputs found. Check that cases reflect current traffic before launching.",
     hold: "Hold for review. Inspect lost cases and execution failures before using this version.",
     improved: "The decision improved these cases without any losses. Check extra cost and latency against your targets.",
@@ -103,7 +104,7 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
   return <Section title="Comparison with parent" actions={edit && review.signal === "overlap" ?
     <Jump href={"/evaluations?new=test&candidate=" + info.version}>Compare fresh cases</Jump> :
     <CloudLink className="ref" href={"/systems?version="+info.version}>View candidate</CloudLink>}>
-    <Quiet>{descriptions[review.signal]}
+    <Quiet>{descriptions[review.signal]}{review.sharedFamilies ? " Shared families with source · "+review.sharedFamilies+"." : ""}
       {result.baseline && result.candidate && <> On {info.cases} cases, the parent got {result.baseline.consistent} right and the candidate got {result.candidate.consistent} right across every repetition.</>}</Quiet>
     <div className="cloud-pad">
       <Facts values={[
@@ -113,7 +114,7 @@ function FreshCases({ result, edit }: { result: BenchmarkResult; edit: boolean }
       ]} />
     </div>
     <Quiet>We check {review.field ? <><code>{review.field}</code> values</> : "normalized text"} against the <CloudLink className="ref" href={"/evaluations?benchmark=" + review.source}>source test</CloudLink>.{" "}
-      {!review.field && "Paraphrases may pass. "}Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs. Repeated testing can inflate the result.</Quiet>
+      {!review.field && "Paraphrases may pass. "}{info.agreement?"Improvement requires the full family comparison to pass.":"Improvement requires a two-sided paired p-value below 0.05 with no losses or failed runs."} Repeated testing can inflate the result.</Quiet>
   </Section>;
 }
 
@@ -122,7 +123,7 @@ function Comparison({ result }: { result: BenchmarkResult }) {
   const { candidate, baseline, comparison, info } = result;
   const rows: [string, (a: Arm) => string | number][] = [
     ["Every repetition correct", (a) => a.consistent + " / " + info.cases],
-    ["95% Wilson interval", (a) => percent(a.passAll.lower) + " to " + percent(a.passAll.upper)],
+    ...(!info.agreement ? [["95% Wilson interval", (a:Arm) => percent(a.passAll.lower) + " to " + percent(a.passAll.upper)] as [string,(a:Arm)=>string]] : []),
     ["Correct answers", (a) => a.passed + " / " + a.attempts],
     ["Wrong answers", (a) => a.attempts - a.passed - a.executionFailures],
     ["Failed or canceled", (a) => a.executionFailures],
@@ -141,7 +142,7 @@ function Comparison({ result }: { result: BenchmarkResult }) {
       <tbody>{rows.map(([title, fn]) => <tr key={title}><td>{title}</td><td>{fn(candidate)}</td>{baseline && <td>{fn(baseline)}</td>}</tr>)}</tbody>
     </table></div>
     {comparison && <Quiet>Across {info.cases} {info.cases === 1 ? "case" : "cases"}, {comparison.gains} improved, {comparison.losses} regressed and {comparison.ties} stayed the same.
-      {" "}The paired change was {comparison.change > 0 ? "+" : ""}{percent(comparison.change)} (two-sided exact p = {Number(comparison.p.toPrecision(3))}).
+      {info.agreement?" Related cases share a family. Use the family comparison above for inference.":<> The paired change was {comparison.change > 0 ? "+" : ""}{percent(comparison.change)} (two-sided exact p = {Number(comparison.p.toPrecision(3))}).</>}
       {" "}Small tests can miss meaningful differences.</Quiet>}
   </Section>;
 }
@@ -194,7 +195,12 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
       {complete && <a className="cloud-action" download={"fabric1-answers-" + short(id) + ".json"}
         href={"data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(data, null, 2))}>Export JSON</a>}
     </CloudTitle>
-    <Measures values={candidate ? [
+    <Measures values={data.agreement ? [
+      ["Reliable families", percent(data.agreement.all.candidate.interval.estimate), data.agreement.all.candidate.reliable+" of "+data.agreement.all.candidate.families+" passed every trial"],
+      ["Holdout", data.agreement.holdout ? percent(data.agreement.holdout.candidate.interval.estimate) : "No sample", data.agreement.holdout ? data.agreement.holdout.candidate.families+" families" : "Check the split"],
+      ["Correct answers", data.agreement.all.candidate.correct+"/"+data.agreement.all.candidate.observations, "Candidate projects"],
+      ["Total spend",cost(data.costMicros),"Across both versions"]
+    ] : candidate ? [
       ["Consistent cases", percent(candidate.passAll.estimate), info.repetitions === 1 ? "Released answer correct" : "All " + info.repetitions + " repetitions correct"],
       ["Correct answers", candidate.passed + "/" + candidate.attempts, "Candidate projects"],
       ["Cost per correct answer", cost(candidate.costPerPassMicros), "Includes failed trials"],
@@ -205,6 +211,9 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
     ]} />
     <div className="cloud-split">
       <div>
+        {data.agreement && <AgreementView study={data.agreement} key={info.id}/>}
+        {info.agreement&&!data.agreement&&<Section title="Case families"><Quiet>Families are fixed. The comparison appears when all projects finish.
+          The minimum holdout lower bound is {info.agreement.minimum}%.</Quiet></Section>}
         {data.review && <FreshCases result={data} edit={edit} />}
         {!complete && <Section title="Dispatch" actions={<Progress label="Completed trials" value={closed} total={info.trials} />}>
           <div className="cloud-form cloud-pad">
@@ -251,7 +260,7 @@ export function AnswerReport({ id, edit }: { id: string; edit: boolean }) {
           {" "}<CloudLink className="ref" href={"/systems?version=" + info.version}>Review test access</CloudLink></p>}
         {info.grader === "number" && <p>Absolute tolerance {info.tolerance ?? 0}.</p>}
         {guest && <p className="quiet">Sample workers use local rules. Costs and timings are illustrative.</p>}
-        <p className="quiet">Each case counts once. Every repetition must pass. Intervals assume independent cases. Use fresh cases to verify a revision.</p>
+        <p className="quiet">{info.agreement?"Each family counts once in the primary comparison. All repetitions of all cases must pass.":"Each case counts once. Every repetition must pass. Intervals assume independent cases."} Use fresh cases to verify a revision.</p>
         {complete && edit && <Jump href={(info.cutoffs || data.review && candidate?.feedback ? "/systems?feedback=1&version=" : "/systems?from=") + info.version}>Draft a revision</Jump>}
       </aside>
     </div>

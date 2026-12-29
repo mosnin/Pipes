@@ -76,7 +76,7 @@ Use a short unique opaque acquisition reference. Never include raw prompts, a UR
 
 Use [the observer skill](../../src/skills/run-handoff-observer/SKILL.md) with a dedicated service identity for each independent seat. A direct grant must be MCP only, `work_project` with `runs:write`. For Admetos, the organization, installed service, signed exchange and covering mandate must be ready. The gateway’s filtered discovery cannot prove that the principal has no other authority. Check the principal independently.
 
-The Worker service and portable runner check the contract against the kit. Assignment verification blocks changed or expanded direct listings. A standalone one-tool listing measured 2,497 bytes, or 663 o200k_base tokens versus 15,734 for all 73 tools. These figures exclude protocol envelopes and calls. The private Worker can dispatch without spending tokens on a model.
+The Worker service and portable runner check the contract against the kit. Assignment verification blocks changed or expanded direct listings. A standalone one-tool listing measured 2,497 bytes, or 663 o200k_base tokens versus 16,042 for all 73 tools. These figures exclude protocol envelopes and calls. The private Worker can dispatch without spending tokens on a model.
 
 The Worker submits only named read-only timed claims and reports. A grant to work on projects can still permit other project operations if stolen. Protect it as a write credential. Project task binding comes from the Worker, reviewed order and server guard. Keep the Worker endpoint private, scope identities to one workspace and revoke unused grants.
 

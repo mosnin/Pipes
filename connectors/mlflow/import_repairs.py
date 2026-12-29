@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
 import fcntl
 import hashlib
 import json
@@ -11,9 +10,9 @@ import os
 from pathlib import Path
 import re
 import sys
-import time
 
-from import_evidence import configure, log, run
+from import_evidence import configure
+from numeric_tracking import Reading, Study, store
 
 FORMAT = "fabric1.repair-metrics.v1"
 LIMIT = 256 * 1024
@@ -52,21 +51,6 @@ def unique(entries):
         require(k not in v)
         v[k] = x
     return v
-
-
-@dataclass
-class Reading:
-    name: str
-    params: dict
-    metrics: dict
-    history: dict = field(default_factory=dict)
-
-
-@dataclass
-class Study:
-    root: Reading
-    children: list[Reading]
-    report: dict
 
 
 def outage_row(row, x, index):
@@ -312,74 +296,8 @@ def load(path):
     key = hashlib.sha256(json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()).hexdigest()
     return study, key
 
-def record(client, job, reading):
-    from mlflow.entities import Metric
-
-    log(client, job, reading.metrics, reading.params)
-    if reading.history:
-        stamp = time.time_ns() // 1000000
-        values = [Metric(key, float(x), stamp, step)
-                  for key, path in reading.history.items() for step, x in enumerate(path)]
-        client.log_batch(job, metrics=values)
-
-
-def check_run(client, entry, reading, finished=True):
-    require(entry.info.status == ("FINISHED" if finished else "RUNNING"))
-    require(entry.data.params == {k: str(v) for k, v in reading.params.items()})
-    expected = {**reading.metrics, **{k: v[-1] for k, v in reading.history.items()}}
-    require(entry.data.metrics.keys() == expected.keys())
-    for name, v in expected.items():
-        require(math.isclose(entry.data.metrics[name], v, rel_tol=2e-12, abs_tol=1e-14))
-    for name, path in reading.history.items():
-        points = sorted(client.get_metric_history(entry.info.run_id, name), key=lambda m: m.step)
-        require(len(points) == len(path))
-        for i, (point, value) in enumerate(zip(points, path, strict=True)):
-            require(point.step == i and math.isclose(point.value, value, rel_tol=2e-12, abs_tol=1e-14))
-
-
-def audit(client, exp, key, study, root, finished):
-    parent = client.get_run(root)
-    require(parent.info.experiment_id == exp and parent.data.tags.get("fabric1.key") == key and
-            parent.data.tags.get("fabric1.format") == FORMAT and
-            "mlflow.parentRunId" not in parent.data.tags)
-    check_run(client, parent, study.root, finished)
-    # The identifier came back from the tracker. Constrain it before
-    # inserting it into the MLflow filter expression.
-    require(re.fullmatch(r"[a-zA-Z0-9_-]{1,128}", root))
-    query = f"tags.`mlflow.parentRunId` = '{root}'"
-    children = client.search_runs([exp], filter_string=query, max_results=len(study.children)+1)
-    require(len(children) == len(study.children) and not getattr(children, "token", None))
-    by_position = {r.data.tags.get("fabric1.position"): r for r in children}
-    for pos, ref in enumerate(study.children, start=1):
-        item = by_position.get(str(pos))
-        require(item is not None and item.data.tags.get("fabric1.format") == FORMAT)
-        check_run(client, item, ref)
-
-
 def push(mlflow, study, digest, name, audit_only=False):
-    client = mlflow.MlflowClient()
-    found = client.get_experiment_by_name(name)
-    require(found or not audit_only)
-    experiment = found.experiment_id if found else client.create_experiment(name)
-    key = digest + ".repairs_v1"
-    query = f"tags.`fabric1.key` = '{key}' AND attributes.status = 'FINISHED'"
-    previous = client.search_runs([experiment], filter_string=query, max_results=2)
-    require(len(previous) <= 1 and not getattr(previous, "token", None))
-    if previous:
-        root = previous[0].info.run_id
-        audit(client, experiment, key, study, root, True)
-    else:
-        require(not audit_only)
-        tags = {"fabric1.format": FORMAT, "fabric1.key": key}
-        with run(client, experiment, study.root.name+" "+digest[:8], None, tags) as root:
-            record(client, root, study.root)
-            for pos, row in enumerate(study.children, start=1):
-                labels = {"fabric1.format": FORMAT, "fabric1.position": str(pos)}
-                with run(client, experiment, row.name, root, labels) as child:
-                    record(client, child, row)
-            audit(client, experiment, key, study, root, False)
-        require(client.get_run(root).info.status == "FINISHED")
-    return {"study": root, "replayed": bool(previous), "children": len(study.children), "verified": True}
+    return store(mlflow, study, digest, name, audit_only, FORMAT, "repairs_v1")
 
 
 def main():

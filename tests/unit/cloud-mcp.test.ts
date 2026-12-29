@@ -3538,3 +3538,98 @@ it("bounds feedback with read access and only saves a rechecked design revision"
   await services.protocol.revokeToken(ctx,reader.id);
   await open(id,{expected,show:"trace",state:0},true);
 },45000);
+
+it("pages signed histories and saves only the recomputed setting with design authority",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"History reader",capabilities:["systems:read"],mcpTools:["inspect_assembly","simulate_assembly"]});
+  const author=await services.protocol.createToken(ctx,{
+    name:"History author",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,histories:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{histories},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(author.secret,"save_assembly",{source,patch},deny);
+  const {id}=await save("drift");
+  const start=await read(id,{});
+  expect(start).toMatchObject({source:id,status:"breach",constant:"within",states:4,requires_change:[0],
+    target:{path:"left.x.error",safe_through:"15/4",hit_by:"61/16",segments:2},
+    draft_only:true,external_action_authorized:false});
+  const key={expected:start.expected};
+  expect(await read(id,{...key,show:"states"})).toMatchObject({total:4,next:2});
+  expect(await read(id,{...key,show:"pattern"})).toMatchObject({total:2,step:"1/16",items:[
+    {begin:0,end:11,signs:"-000"},{begin:11,end:61,signs:"+000"}]});
+  expect(await read(id,{...key,show:"trace"})).toMatchObject({next:2,total:62});
+  await read(id,{show:"pattern"},true);
+  await read(id,{...key,grid:{target:1},show:"states"},true);
+  const search={divisions:64,budget:8};
+  const result=await read(id,{search});
+  expect(result).toMatchObject({setting:["left.x.decay",1.03125],stop:"verified",attempts:3,least_on_grid:true});
+  expect(JSON.stringify(result).length).toBeLessThan(950);
+  const {expected,selection}=result;
+  expect(await read(id,{expected,search,show:"trials"})).toMatchObject({total:3,next:2,
+    items:[{status:"breach",tick:1},{status:"breach",tick:1}]});
+  const held=await read(id,{search:{...search,budget:1}});
+  expect(held).toMatchObject({stop:"budget",attempts:1});
+  expect(held.selection).toBeUndefined();
+  await read(id,{selection:{...selection,expected:held.expected}},true);
+  const after=await read(id,{selection});
+  expect(after).toMatchObject({status:"within",constant:"within",draft_only:true});
+  const patch={loadHistory:{selection,checked:after.expected}};
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await rpc(reader.secret,"simulate_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{"left.x.decay":2}},true);
+  await save(id,{loadHistory:{selection,checked:expected}},true);
+  const next=await save(id,patch);
+  expect(next).toMatchObject({id:after.source,parent:id});
+  expect(await read(next.id,{})).toMatchObject({expected:after.expected,status:"within"});
+  await save(next.id,patch,true);
+  const plan={loads:[{state:"left.x.error",rate:1,limit:.82457}],options:[
+    {path:"left.x.decay",to:2},{path:"right.x.decay",to:2}]};
+  const other=await rpc(reader.secret,"inspect_assembly",{source:id,view:"structure",structure:{propagation:{plan}}});
+  const revised=await save(id,{propagation:{base:id,plan,checked:other.expected}});
+  expect(await read(revised.id,{search})).toMatchObject({stop:"verified",attempts:3,least_on_grid:false});
+  await services.protocol.revokeToken(ctx,reader.id);
+  await read(id,key,true);
+},45000);
+
+it("returns only requested family counts through signed MCP and refuses ambiguous reads", async () => {
+  const { repos, ctx, token, issue }=await setup();
+  const publish=async(name:string)=>{
+    const {version}=await rpc(token,"draft_system",{name,goal:"Classify requests",tasks:[{id:"assign",title:"Classify",failureRate:0}]});
+    const score=await rpc(token,"evaluate_system",{version});
+    await catalog({repos,runs:createRunService(repos),now:Date.now}).review(ctx,version,"publish",score.id);
+    return version;
+  };
+  const version=await publish("Second router"),baseline=await publish("First router");
+  const cases=[{input:"Private prompt X",expected:"Private result X",family:"Private family X"},
+    {input:"Private prompt Y",expected:"Private result Y",family:"Private family Y"}];
+  const spec={name:"Paired",version,baseline,output:"assign",baselineOutput:"assign",key:"paired",
+    cases,agreement:{reference:"reviewed",minimum:40},grader:"label",repetitions:1};
+  const info=await rpc(token,"register_benchmark",spec);
+  expect((await rpc(token,"register_benchmark",spec)).id).toBe(info.id);
+  const benchmark=info.id;
+  const args={benchmark,split:"summary"};
+  await rpc(token,"get_benchmark",args,true);
+  await rpc(token,"get_benchmark",{split:"summary"},true);
+  const {items}=await rpc(token,"launch_trials",{benchmark,start:0,count:4,maxCostMicros:info.maxCostMicros});
+  const worker=await issue("independent-grader");
+  for(const {project} of items){
+    const {work}=await rpc(worker,"work_project",{project,op:"claim",key:"take",readOnly:true});
+    expect(JSON.stringify(work)).not.toMatch(/Private (result|family)/);
+    await rpc(worker,"work_project",{project,op:"report",key:"post",taskId:work.taskId,attempt:1,
+      result:work.input.replace("prompt","result"),success:true,costMicros:20});
+  }
+  const summary=await rpc(token,"get_benchmark",args);
+  expect(summary).toMatchObject({families:2,review:false,reference:"reviewed",minimum:40});
+  expect(JSON.stringify(summary).length).toBeLessThan(400);
+  expect(summary).not.toHaveProperty("report");
+  const full=await rpc(token,"get_benchmark",{benchmark,full:true});
+  for(const split of ["all","development","holdout"]){
+    const item=await rpc(token,"get_benchmark",{benchmark,split});
+    expect(item.report).toEqual(full.agreement[split]);
+    expect(item).not.toHaveProperty("trials");
+  }
+  expect(full.agreement.all.candidate.reliable).toBe(2);
+  expect(JSON.stringify([info,summary,full])).not.toMatch(/Private |labelId/);
+  for(const bad of [{full:true},{limit:1},{cutoff:1},{offset:1},{split:"data"}])
+    await rpc(token,"get_benchmark",{...args,...bad},true);
+},45_000);

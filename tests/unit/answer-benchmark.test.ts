@@ -372,3 +372,40 @@ for (const mode of ["convex", "local"]) it.skipIf(mode === "local" && process.en
   const project = await jobs.start(owner, next.version.id, '{"amount":1000}', "live");
   expect((await jobs.detail(owner, project.id)).project.work.threshold).toMatchObject({ phase: "done", route: "review", charged: 0 });
 }, 90000);
+
+it("keeps case families and human labels private across dispatch and final aggregate agreement",async()=>{
+  const {tests,owner,publish,jobs,spec,other}=await setup();
+  const input:BenchmarkSpec={...spec,baseline:await publish("Earlier router"),baselineOutput:"decide",
+    agreement:{reference:"reviewed",minimum:50},cases:[
+      {input:"Order 1",expected:"Private accept",family:"private-group-1"},
+      {input:"Order 1 revised",expected:"Private accept",family:"private-group-1"},
+      {input:"Order 2",expected:"Private decline",family:"private-group-2"},
+      {input:"Order 3",expected:"Private decline",family:"private-group-3"}
+    ]};
+  const info=await tests.register(owner,input,"grouped");
+  const safe=(value:unknown)=>expect(JSON.stringify(value)).not.toMatch(/private-group|private accept|private decline|labelId/i);
+  safe(info);
+  expect(await tests.register(owner,input,"grouped")).toEqual(info);
+  await expect(tests.register(owner,{...input,cases:input.cases.map((row,i)=>i?row:{...row,family:"new-group"})},"grouped")).rejects.toThrow(/different/);
+  await expect(tests.result(other,info.id)).rejects.toThrow();
+  for(let start=0;start<info.trials;start+=4){
+    const batch=await tests.launch(owner,{benchmark:info.id,start,count:4,maxCostMicros:info.maxCostMicros});
+    safe(batch);
+    expect((await tests.result(owner,info.id)).agreement).toBeUndefined();
+    for(const {project,slot} of batch.items){
+      const {index,baseline}=assignment(info,slot);
+      const {work}=await jobs.execute(owner,project,{op:"claim",readOnly:true},"claim");
+      safe(work);
+      const result=baseline&&index<2?"Private decline":input.cases[index].expected;
+      await jobs.execute(owner,project,{op:"report",taskId:work!.taskId,attempt:work!.attempt,
+        success:true,result,costMicros:50},"finish");
+    }
+  }
+  const score=await tests.result(owner,info.id);
+  safe(score);
+  expect(score.agreement!.all).toMatchObject({
+    families:{gains:1,losses:0},cases:{gains:2,losses:0},
+    candidate:{observations:8,reliable:3,categories:{kappa:1}},
+    baseline:{observations:8,reliable:2,categories:{kappa:0,balanced:.5}}
+  });
+},60000);

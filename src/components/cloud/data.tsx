@@ -67,7 +67,7 @@ export type Transport = {
   exampleShadow?: (version: string) => Promise<void>;
   sampleReplay?: string;
   exampleReplay?: () => Promise<string>;
-  exampleBenchmark?: (mode?: "votes" | "threshold") => Promise<string>;
+  exampleBenchmark?: (mode?: "votes" | "threshold" | "agreement") => Promise<string>;
   route: string;
   params: URLSearchParams;
   go: (href: string) => void;

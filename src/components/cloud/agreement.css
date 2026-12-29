@@ -1,0 +1,51 @@
+.family-review {
+  container: family-review / inline-size;
+  --mark: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.family-notes { padding: 14px var(--gutter); }
+.family-notes > * + * { margin-top: 8px; }
+.family-notes strong, .family-notes summary { color: var(--text-primary); font-weight: 540; }
+.family-notes summary { cursor: pointer; }
+.family-notes small { display: block; font-size: 12px; }
+.family-review .cloud-modes { margin-top: 14px; }
+.family-review .cloud-modes button { min-height: 27px; }
+.family-review .family-reversal { color: var(--text-primary); font-weight: 520; }
+.family-review > [aria-live], .family-readout tr, details.family-notes { border-top: 1px solid var(--line-hairline); }
+.family-key, .family-series > div:first-child { display: flex; align-items: center; gap: 14px; }
+.family-key { font-size: 12px; flex-wrap: wrap; row-gap: 4px; }
+.family-key small, .family-series b { margin-left: auto; }
+.family-key span { display: inline-flex; gap: 6px; align-items: center; }
+.family-key span::before, .family-line span, .family-line b {
+  content: ""; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--surface-object); border: 1.5px solid var(--text-secondary);
+}
+.family-key span+span::before, .family-line b { border-radius: 1.5px; border: none; background: var(--mark); }
+.family-series { padding: 5px 0 8px; }
+.family-series b { color: var(--mark); font-weight: 540; }
+.family-series[data-change="down"] { --mark: var(--critical-text); }
+.family-series[data-change="up"] { --mark: var(--positive-text,var(--text-primary)); }
+.family-line { position: relative; margin: 13px 5px 10px; height: 2px; background: var(--line-border); }
+.family-line i { position:absolute; background: var(--mark); height: 100%; }
+.family-line span, .family-line b { position: absolute; top: 50%; transform: translate(-50%,-50%); }
+.family-series[data-change="flat"] .family-line span { width: 16px; height: 16px; }
+.family-readout table { border-collapse: collapse; width: 100%; table-layout: fixed; }
+.family-readout th, .family-readout td { padding: 7px var(--gutter) 7px 1px; line-height: 1.45; font-weight: 400; text-align: right; }
+.family-readout td { color: var(--text-primary); }
+.family-readout thead th { font-weight: 500; background: var(--surface-rail); }
+.family-readout th:first-child { padding-left: var(--gutter); text-align: left; width: 44%; }
+@container family-review (max-width: 500px) {
+  .family-notes { padding: 12px 10px; }
+  .family-review .cloud-modes { width: 100%; display: grid; grid-template-columns: auto auto auto; }
+  .family-review .cloud-modes button { padding-inline: 3px; min-height: 32px; }
+  .family-readout th, .family-readout td { font-size: 12px; padding: 7px 8px 7px 2px; }
+  .family-readout th:first-child { width: 36%; padding-left: 10px; }
+  .family-series > div:first-child { flex-wrap: wrap; gap: 5px 9px; }
+}
+@container family-review (max-width: 275px) {
+  .family-review .cloud-modes button { font-size: 11px; padding-inline: 1px; }
+  .family-readout th, .family-readout td { padding-right: 3px; }
+}

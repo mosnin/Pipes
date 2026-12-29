@@ -136,6 +136,10 @@ The helper checks the remote schema first. It reserves an equal maximum share of
 
 Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a partial, paused or stopped pass. A `check` row requires reconciliation before further claims. `unresolvedMicros` is the reserved upper bound for unresolved attempts on this pass. Consult the project ledger for actual charges. `calls` counts work calls including retries and excludes discovery. No automatic publication, approval, renewal or resampling occurs.
 
+Use [check-review-agreement](https://docs.admetos.si/pipes/review-agreement) for independent families of related cases. Read the compact split summary first. Keep answer keys and family membership out of worker sessions.
+
+Use [replay-load-history](https://docs.admetos.si/pipes/load-history) when a constant load might miss a breach. Keep one summary and request only the target's input pattern or trace. Preserve the grid, source and report ID for review.
+
 Use [bound-feedback](https://docs.admetos.si/pipes/propagation) to check rate disturbances. Start with the summary. Request one state’s contributions or a counterexample only as needed. Keep the plan, source and evidence IDs together through review. Changing a setting can move the nominal trajectory, so rerun its own targets too.
 
 Use [check-port-contracts](https://docs.admetos.si/pipes/port-contracts) to inspect port limits. Start with one summary and request a supporting witness only for a relevant check. A bounded refinement rechecks every copy, including those with local overrides. Carry both the original and candidate stamps when saving.

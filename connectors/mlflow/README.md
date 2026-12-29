@@ -2,6 +2,26 @@
 
 This optional Python connector takes the numeric file downloaded from **System studio → Checks → Evidence**. It works with [MLflow 3.19.0](https://github.com/mlflow/mlflow/tree/v3.19.0). No MLflow service or SDK is required to run the studio.
 
+## Compare case families
+
+Open **Evaluations → Answer tests → Try 96 routing trials**. Choose **Export aggregates**. The full answer report includes trial details and is deliberately rejected. The bundled example uses the same aggregates with fixed illustrative latency values.
+
+Run these commands inside the connector folder using the environment below.
+
+```sh
+.venv/bin/python import_agreement.py examples/agreement.json --check
+.venv/bin/python import_agreement.py examples/agreement.json
+.venv/bin/python import_agreement.py examples/agreement.json --audit
+```
+
+The sample improves 12 cases and loses four. Those twelve wins are variants of one incident. Families fall from 12/13 to 9/13. The correct response is to hold the change. The eight holdout families fall from eight passes to five.
+
+The importer accepts up to 32 KiB of strict aggregate JSON. It checks project counts, repetitions, paired gains and losses, sign tests, Wilson bounds, paired standard error under independent cases, cross-split totals, category feasibility, and consistency of the review rule. A tracking run groups the entire comparison with a child per nonempty split. Use the parent for the overall result. Count each split once. A repeated import checks and reuses the finished tree.
+
+**Data boundary.** This command uses local SQLite in `.fabric1-mlflow` or a private directory chosen with `--directory`. It ignores a tracking URI in the environment. It sends no case inputs, family keys, answers, traces, code or artifact files to a tracker. The stored counts, timings and label-agreement statistics can reveal outcomes for small groups. Protect the folder, including its database and backups. Keep it outside a served directory.
+
+**Evidence boundary.** A consistency check cannot reconstruct private outcomes, authenticate a person, prove the reference answers are correct, or verify that groups were independent. It checks ranges for statistics that require the private rows, including clustered error and class balance. An audit compares the stored parameters and metrics with the submitted aggregates. Neither check authorizes a deployment.
+
 ## Import an agent study or batch
 
 Use **Evaluations → Agent study** or **Study batch**. Run a check, expand **Timing and MLflow evidence** and download the numeric file. In the agent kit, use `--capture` and convert the private receipt offline with `node client.mjs metrics < receipt.json > study.json`. Never pass a raw report, request or receipt to the tracker.

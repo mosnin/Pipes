@@ -271,6 +271,11 @@
     },
     {
       "arguments": [],
+      "description": "Compare two versions against private reference answers, group related cases and detect regressions hidden by repeated examples.",
+      "name": "check-review-agreement"
+    },
+    {
+      "arguments": [],
       "description": "Check whether disturbances decay in a nested system, isolate feedback between components and find every stable interval for a setting.",
       "name": "check-stability"
     },
@@ -528,6 +533,11 @@
       "arguments": [],
       "description": "Compare read-only task priorities against completed projects and retest a qualifying draft.",
       "name": "replay-a-schedule"
+    },
+    {
+      "arguments": [],
+      "description": "Find and replay changing loads that can break a limit, compare constant inputs and test one setting across the entire system.",
+      "name": "replay-load-history"
     },
     {
       "arguments": [],
@@ -1858,7 +1868,7 @@
       "name": "get_agent_observation"
     },
     {
-      "description": "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. cutoff pages differences as [slot,round,result]. No answers. Needs systems:read and runs:read.",
+      "description": "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. Use split=summary for a compact family decision or a named split for details. cutoff pages [slot,round,result]. No answers. Needs systems:read and runs:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -1883,6 +1893,15 @@
             "maximum": 12800,
             "minimum": 0,
             "type": "integer"
+          },
+          "split": {
+            "enum": [
+              "all",
+              "development",
+              "holdout",
+              "summary"
+            ],
+            "type": "string"
           }
         },
         "required": [],
@@ -3218,10 +3237,33 @@
       "name": "refine_system"
     },
     {
-      "description": "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds for entry routes or cutoffs for reviewed answers. Reuse key. No dispatch. 120 trials max.",
+      "description": "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds, cutoffs or agreement with a private case family on each row. Reuse key. No dispatch. 120 trials max.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "agreement": {
+            "additionalProperties": false,
+            "description": "Compare two versions by case family. Minimum is a percentage of fully reliable families. Reviewed declares independently reviewed answers.",
+            "properties": {
+              "minimum": {
+                "maximum": 100,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "reference": {
+                "enum": [
+                  "registered",
+                  "reviewed"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "minimum",
+              "reference"
+            ],
+            "type": "object"
+          },
           "baseline": {
             "pattern": "^bp_[0-9a-f]{32}$",
             "type": "string"
@@ -3236,6 +3278,12 @@
               "properties": {
                 "expected": {
                   "maxLength": 2048,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "family": {
+                  "description": "Private stable family key. Group variants of the same incident. Never include a person or secret.",
+                  "maxLength": 80,
                   "minLength": 1,
                   "type": "string"
                 },

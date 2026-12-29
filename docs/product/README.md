@@ -2,6 +2,10 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Case families](review-agreement.md) compares versions on distinct incidents. [Try 96 routing trials](https://docs.admetos.si/pipes/lab#/evaluations?view=answers).
+
+[Load histories](load-history.md) identifies breaches that constant inputs miss. [Replay a reversal](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=stability&panel=histories).
+
 [Feedback propagation](propagation.md) measures how much a bounded change can amplify through repeated returns. [Trace the shared relay](https://docs.admetos.si/pipes/lab#/studio?example=rework&view=stability&panel=propagation).
 
 [Port contracts](port-contracts.md) checks which guarantees survive composition and follows missing relationships down to the relevant definitions. [Check the two drives](https://docs.admetos.si/pipes/lab#/studio?example=conservation&view=contracts).
@@ -306,30 +310,32 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
-| All 73 tools | 65,592 | 15,734 | 15,394 |
+| All 73 tools | 66,905 | 16,042 | 15,697 |
+| Results only, get_benchmark | 807 | 200 | 196 |
+| Case family evaluation, four tools | 5,633 | 1,424 | 1,392 |
 | Plan repairs, plan_repairs only | 771 | 189 | 182 |
 | Check a transition and dispatch windows, check_transition only | 800 | 197 | 189 |
 | Explain a change, explain_change only | 784 | 189 | 181 |
 | One screening tool | 412 | 105 | 103 |
-| Sweep coordination | 6,050 | 1,498 | 1,461 |
+| Sweep coordination | 5,997 | 1,491 | 1,454 |
 | Queue and work only | 3,266 | 858 | 825 |
 | Observer or signal pass with work only | 2,497 | 663 | 640 |
 | System and project inspection only | 2,937 | 729 | 706 |
 | Worker | 7,268 | 1,817 | 1,762 |
-| Feedback | 12,033 | 3,033 | 2,953 |
-| Designer profile | 18,269 | 4,460 | 4,355 |
-| System designer grant, all profiles | 37,091 | 8,985 | 8,783 |
+| Feedback | 12,735 | 3,181 | 3,100 |
+| Designer profile | 18,971 | 4,608 | 4,502 |
+| System designer grant, all profiles | 37,492 | 9,095 | 8,891 |
 | Report reader, get_evaluation only | 709 | 178 | 174 |
 | Three-tool study grant | 2,099 | 523 | 513 |
 | Evaluations only grant, all profiles | 1,309 | 322 | 316 |
-| States | 8,383 | 2,059 | 1,996 |
-| Studio | 15,794 | 3,872 | 3,754 |
-| Check sensor choices, interfaces, switching, stability, signals, controls or inventory, simulate_assembly only | 3,353 | 809 | 782 |
-| Inspection and inventory check | 4,742 | 1,138 | 1,101 |
-| Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 4,277 | 1,030 | 998 |
+| States | 8,784 | 2,169 | 2,104 |
+| Studio | 16,405 | 4,032 | 3,910 |
+| Check sensor choices, interfaces, switching, stability, signals, controls or inventory, simulate_assembly only | 3,411 | 825 | 798 |
+| Inspection and inventory check | 5,205 | 1,256 | 1,217 |
+| Switching, limits, signals, joint controls, measurement policies and revision, simulate_assembly and save_assembly | 4,282 | 1,039 | 1,007 |
 | Guide profile (3 tools) | 1,384 | 315 | 307 |
 
-Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.9%, feedback saved 80.7%, studio saved 75.4% and worker saved 88.5% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 858 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 663, 95.8% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
+Measured from serialized descriptors on the release branch including task decisions and the optional Admetos graph lookup. The screen profile saved 99.3%, states saved 86.5%, feedback saved 80.2%, studio saved 74.9% and worker saved 88.7% of the o200k_base tokens in that comparison. Request envelopes, context, generated output, model cost and tool execution are additional. For a signal assignment the two-tool grant costs 858 o200k_base tokens. A [single-tool Worker pass](signal-passes.md) costs 663, 95.9% below the full catalog. [The kit](signal-rounds.md) can process a bounded list without passing any tool definitions to a model. [Dispatch measurements](dispatch.md) cover 128 synthetic tasks across 32 independently authorized clients on a local Convex HTTP server. One baseline run took 21.381 seconds. Three batched runs took a median of 5.364 seconds. Production throughput remains unmeasured.
 
 ## Evidence and release decisions
 
