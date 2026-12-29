@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation} from "@/components/studio/calculation";
+
 import {useEffect,useMemo,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Study} from "@/domain/studio/repairs/forecast";
@@ -53,10 +55,10 @@ export function OutageStudy({r,auto,tracking,apply}:{r:Study;auto:boolean;tracki
     (model.reviews===1||e.settings.degree===Number(degree))),[entries,crews,rule,model.reviews,degree]);
   useEffect(()=>{
     if(!task)return;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     let active=true;
     const stop=(reason:string)=>{warn(reason);queue(null);};
-    worker.onerror=()=>{if(active)stop("The calculation stopped. Reduce the study and try again.");};
+    worker.onerror=reason=>{if(active)stop(reason);};
     worker.onmessage=({data}:MessageEvent<Reply>)=>{
       if(!active)return;
       if("error" in data)return stop(data.error);
@@ -67,7 +69,7 @@ export function OutageStudy({r,auto,tracking,apply}:{r:Study;auto:boolean;tracki
       queue(null);show(p=>p==="MLflow"?p:"Budget");report("");
     };
     const work:Work={book:a.book,model,path,settings:task.settings};
-    worker.postMessage(work);
+    worker.start(work);
     return ()=>{active=false;worker.terminate();};
   },[a.book,model,path,task,entries,index]);
   function pick(i:number){

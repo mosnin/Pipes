@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -92,6 +92,14 @@ export const platform: Capability[] = [
     routes: [["Map levels", "/studio?panel=levels"], ["Electric drivetrain", "/studio?example=drive&panel=levels"]],
     sample: "/studio?example=drive&panel=levels", next: ["studio", "sharing", "reliability"],
     tools: ["inspect_assembly"], skills: ["inspect-levels"]
+  },
+  {
+    group: "Design", id: "structure", title: "System structure", guide: "structure",
+    description: "Read nested systems as layers or rings. Follow boundary crossings, compare installations of the same definition and inspect quantities at a simulation time.",
+    boundary: "Leaf positions count terminal occurrences. Wiring and potential influence have different directions. A structural connection cannot establish actual response or reliability.",
+    routes: [["System structure", "/studio?view=structure"], ["Electric drivetrain", "/studio?example=drive&view=structure"]],
+    sample: "/studio?example=drive&view=structure", next: ["studio", "map-levels", "sharing"],
+    tools: ["inspect_assembly"], skills: ["inspect-structure"]
   },
   {
     group: "Design", id: "sharing", title: "Shared stocks", guide: "shared-stocks",
@@ -633,8 +641,15 @@ export const platform: Capability[] = [
     group: "Evidence", id: "outcomes", title: "Observed outcomes", guide: "outcomes",
     description: "Compare completed projects with the release forecast. Inspect review coverage, independent acceptance, retries, latency, tokens and cost by task.",
     boundary: "Closed test trials are separate. Treat missing reviews and unmetered attempts as unknown.",
-    routes: [["Published versions", "/systems"], ["Project reports", "/projects"]], sample: "/systems", next: ["systems", "answers", "priorities", "monitoring"],
+    routes: [["Published versions", "/systems"], ["Project reports", "/projects"]], sample: "/systems", next: ["work-mix", "systems", "answers", "priorities", "monitoring"],
     tools: ["measure_system", "measure_loop"], skills: ["evaluate-a-system", "review-a-run"]
+  },
+  {
+    group: "Evidence", id: "work-mix", title: "Work mix", guide: "work-mix",
+    description: "Compare all starts at a common mix. Bound open work and missing groups. Find a shift that can reverse the decision.",
+    boundary: "A descriptive range on fixed observations. Keep start criteria and the outcome window comparable. No causal or release decision.",
+    routes: [["Work mix", "/evaluations?view=mix"]], sample: "/evaluations?view=mix", next: ["adoption", "outcomes", "operating-range", "answers"],
+    tools: ["measure_loop"], skills: ["audit-work-mix"]
   },
   {
     group: "Operations", id: "graph", title: "Graph of work", guide: "graph",

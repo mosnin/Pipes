@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation} from "@/components/studio/calculation";
+
 import {useEffect,useRef,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Index,RepairModel} from "@/domain/studio/repairs/model";
@@ -38,12 +40,12 @@ export function RatePanel({index,request,demo,apply}:{
     if(!job)return;
     let active=true;
     const {source}=job;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     function stop(error:string){
       if(!active)return;
       load(null);warn(error);
     }
-    worker.onerror=()=>stop("The local analysis stopped. Check the file and try again.");
+    worker.onerror=reason=>stop(reason);
     worker.onmessage=async({data}:MessageEvent<Reply>)=>{
       if(!active)return;
       if("error" in data)return stop(data.error);
@@ -56,7 +58,7 @@ export function RatePanel({index,request,demo,apply}:{
       }catch(e){stop(message(e));}
     };
     const task:Task={source,request};
-    worker.postMessage(task);
+    worker.start(task);
     return ()=>{active=false;worker.terminate();};
   },[index,request,job,interval]);
   function start(source:Source){

@@ -17,6 +17,7 @@ import { AnswerReport } from "./answer-report";
 import { AnswerTests, NewAnswerTest } from "./answer-tests";
 import { ReplaySource, ScheduleReplay } from "./schedule-replay";
 import { Outcomes } from "./outcomes";
+import {WorkMix} from "./mix/page";
 
 import { Select } from "@/components/ui/select";
 import { useState } from "react";
@@ -47,6 +48,7 @@ export function EvaluationsView() {
   const data = workspace.data;
   if (demo && !id) return <Loading error={lab.error} retry={lab.mutate} />;
   if (!data) return <Loading error={workspace.error} retry={workspace.mutate} />;
+  if (view === "mix") return <WorkMix key={data.workspace.id}/>;
   if (view === "batch") {
     if (id && (!result.data || !version.data)) return <Loading error={result.error ?? version.error} retry={result.data ? version.mutate : result.mutate} />;
     return <StudyBatch key={data.workspace.id+id+params.toString()} data={data} report={result.data} source={version.data} />;
@@ -72,6 +74,7 @@ export function EvaluationsView() {
   const target = selected || data.versions[0]?.id;
   return <>
     <CloudTitle title="Evaluations" subline="Compare scheduling policies, grade answers and replay workflows.">
+      <Jump href="/evaluations?view=mix">Work mix</Jump>
       <Jump href="/evaluations?view=agent">Agent study</Jump>
       <Jump href="/evaluations?view=batch">Study batch</Jump>
       {guest && exampleStress && <Jump href="/evaluations?example=recovery&view=stress">Try a stress test</Jump>}

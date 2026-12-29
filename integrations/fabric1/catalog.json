@@ -621,6 +621,13 @@
         "description": "Model shared failure causes across nested systems, find minimal failure sets and compare mitigations under a budget.",
         "proof": "116185c4f75ecb9f519cbbf5373da4951d28336289a7cc7484c9c2bb829c3bc0"
       },
+      "audit-work-mix": {
+        "tools": [
+          "measure_loop"
+        ],
+        "description": "Compare delivery at a common work mix, bound unresolved outcomes and find the first shift that could miss a target.",
+        "proof": "bb110ed7198a94c59595cabc4dde5b7f8a8ef72f9ab0cf93315ab76d8218570a"
+      },
       "bound-event-memory": {
         "tools": [
           "check_states",
@@ -910,6 +917,13 @@
         ],
         "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
         "proof": "235d6538a7f79b1d5ba8c37d49654488e0b4131e805142b0708a6f26a2b6e7cd"
+      },
+      "inspect-structure": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Inspect nested systems, trace crossings through any boundary and compare occurrences of a reusable part. Recover the wires behind a diagram link.",
+        "proof": "90cacbc74ccf74686f0f61780e9e252ab8e42e39d04f980ae6d1ce930d1fe947"
       },
       "measure-transients": {
         "tools": [
@@ -1672,8 +1686,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 1567,
-        "proof": "7ff49f368e3f3bcb95afb19c1a4f09868d264b8741b7d2b684ce4e17bfe96b39"
+        "bytes": 1761,
+        "proof": "ef568c6cf87b39e5015ac646f33580849a2fb7bf594293839efa119b3b8165b9"
       },
       "save_assembly": {
         "effect": "write",
@@ -4358,7 +4372,8 @@
               "placement",
               "contracts",
               "sharing",
-              "levels"
+              "levels",
+              "structure"
             ]
           },
           "offset": {
@@ -4370,6 +4385,14 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 40
+          },
+          "structure": {
+            "description": "{section?,direction?,depth?,focus?,link?,expected?}. See inspect-structure.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           },
           "levels": {
             "description": "{section?,settings?,expected?,point?,bundle?}. See inspect-levels.",

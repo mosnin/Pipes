@@ -1,6 +1,20 @@
 import type { Assembly, Wire } from "./assemble";
 import { fail, parentOf, within } from "./format";
 
+/** Use the same causal orientation for impact, cross-boundary accounting
+ * and structural path checks. The underlying wire identity never changes. */
+export function influenceWire(a:Assembly,original:Wire):Wire|undefined {
+  const material = original.kind === "material";
+  const kind = a.variables.get(original.source)?.part.kind;
+  if (material && (kind === "cloud" || a.variables.get(original.target)?.part.kind === "cloud")) return;
+  // A withdrawal determines a stock's derivative. The reverse relation
+  // only exists if a policy or equation actually reads that stock.
+  return material && kind === "stock" ? {
+    ...original, source: original.target, target: original.source, from: original.to, to: original.from,
+    polarity: "-", label: "Withdrawal lowers stock"
+  } : original;
+}
+
 /** Breadth first over resolved signal endpoints. A route describes a
  * possible influence, never an assertion that the response is non-zero. */
 export function impact(a: Assembly, start: string, reverse = false, shared = false) {
@@ -14,15 +28,8 @@ export function impact(a: Assembly, start: string, reverse = false, shared = fal
   }
   const edges = new Map<string, Wire[]>();
   for (const original of a.wires) {
-    const material = original.kind === "material";
-    const kind = a.variables.get(original.source)?.part.kind;
-    if (material && (kind === "cloud" || a.variables.get(original.target)?.part.kind === "cloud")) continue;
-    // A withdrawal determines a stock's derivative. The reverse relation
-    // only exists if a policy or equation actually reads that stock.
-    const wire: Wire = material && kind === "stock" ? {
-      ...original, source: original.target, target: original.source, from: original.to, to: original.from,
-      polarity: "-", label: "Withdrawal lowers stock"
-    } : original;
+    const wire=influenceWire(a,original);
+    if(!wire)continue;
     const key = reverse ? wire.target : wire.source;
     const row = edges.get(key) ?? [];
     row.push(wire);

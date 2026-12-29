@@ -1,3 +1,4 @@
+import {ready} from "@/components/studio/calculation";
 import {tallyClocks,checkClocks,type Receipt,type Log} from "../../../../../integrations/fabric1/clocks.mjs";
 import {clockExample} from "@/domain/studio/repairs/rates/example";
 export type Source="Stable"|"Changed"|File;
@@ -20,3 +21,5 @@ self.onmessage=async({data}:MessageEvent<Task>)=>{
     self.postMessage({error:e instanceof Error?e.message.slice(0,190):"Review the clock log."});
   }
 };
+
+self.postMessage(ready);

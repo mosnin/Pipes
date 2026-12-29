@@ -1,3 +1,4 @@
+import {ready} from "@/components/studio/calculation";
 import { assemble } from "@/domain/studio/assemble";
 import { canonicalJson } from "@/domain/runs/version";
 import type { Book } from "@/domain/studio/format";
@@ -53,3 +54,5 @@ self.onmessage=async({data}:MessageEvent<Message>)=>{
     self.postMessage({failure:e instanceof Error?e.message.slice(0,360):"The timing study stopped."});
   }
 };
+
+self.postMessage(ready);

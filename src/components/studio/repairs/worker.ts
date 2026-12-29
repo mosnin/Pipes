@@ -1,3 +1,4 @@
+import {ready} from "@/components/studio/calculation";
 import {assemble} from "@/domain/studio/assemble";
 import {canonicalJson} from "@/domain/runs/version";
 import type {Book} from "@/domain/studio/format";
@@ -28,3 +29,5 @@ self.onmessage=async ({data:{book,path,job}}:MessageEvent<Message>)=>{
     self.postMessage({error:e instanceof Error?e.message.slice(0,320):"Check hourly rates and priorities."});
   }
 };
+
+self.postMessage(ready);

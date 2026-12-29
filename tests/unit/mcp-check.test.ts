@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DELETE, GET, POST } from "@/app/api/mcp/route";
+import published from "../../integrations/fabric1/catalog.json";
 import { catalog } from "@/domain/cloud/catalog";
 import { projects } from "@/domain/cloud/projects";
 import { createRunService } from "@/domain/runs/service";
@@ -49,6 +50,14 @@ async function call(token: string, name: string, args: Record<string, unknown>) 
 
 describe("Pipes MCP check", { timeout: 120_000 }, () => {
   it("passes the MCPJam check against /api/mcp", async () => {
+    if (process.env.MCP_CHECK_UPDATE === "1") {
+      // Discovery captured the catalog on import. A parallel catalog rewrite can
+      // otherwise produce a snapshot with new prompts but stale tool schemas.
+      const { agentKit } = await import("@/lib/skills/agent-kit");
+      const current = JSON.parse(Buffer.from(agentKit({})["fabric1/catalog.json"]).toString());
+      expect(JSON.stringify(published) === JSON.stringify(current),
+        "Rebuild and review the agent catalog first, then update the MCP snapshot in a new process.").toBe(true);
+    }
     const w = await world();
     const a = await call(w.full, "edit_workflow_graph", { systemId: w.systemId, action: "addNode", type: "Input", title: "Request" });
     const b = await call(w.full, "edit_workflow_graph", { systemId: w.systemId, action: "addNode", type: "Output", title: "Answer" });

@@ -51,6 +51,19 @@ These two reports describe coverage. Successful exit means a report was produced
 
 Use [confirm-signal-round](https://docs.admetos.si/pipes/signal-rounds) for a single modeled decision. Workers need only `runs:read` and `runs:write`. Set `signal:true` on queue and claim. Keep Collector and Controller identities separate. Use the issued ticket once and return a unique evidence ID. Approval requires an independent person. A model receipt never authorizes actuation.
 
+### Compare delivery under a changed work mix
+
+Use [audit-work-mix](https://docs.admetos.si/pipes/work-mix) with an approved loop activation. Read `measure_loop` once with `view:"triggers"`, a loop ID and the chosen activation ID. The local module takes the structured result. Compare the returned ID with a separate expected ID. Keep names and exceptions in the source workspace. Wait for both admission windows to fill.
+
+```js
+import {activationCounts,caseMix} from "./work-mix.mjs";
+const counts = activationCounts(triggerResult,expectedId);
+const review = caseMix(counts,{reference:"before",shiftBP:1000,targetBP:500});
+const {fixed,bounded,verdict,firstMissBP,missingAfter,lower}=review;
+```
+
+For other systems, supply a file exported from **Evaluations → Work mix** directly to `caseMix`. The return value gives changes in proportions. Group numbers start at zero in the module. The example requires at least a five percentage point gain and permits moving up to ten percent of all starts to other groups. `firstMissBP` is the first whole basis point of redistribution where the lower endpoint falls below the target, or null if impossible. `lower.moves` gives one realizing set of transfers. Use the result to plan the next test. Keep the interval separate from sampling error and any authorized release decision.
+
 ### Replay a controller offline
 
 [Choose readings](https://docs.admetos.si/pipes/sensor-policy) tests which observations let a dispatcher return to a checkpoint. With the `choose-readings` skill, one `systems:read` grant for `simulate_assembly` is enough. Try `{"source":"sorter","watch":{}}`. Apply the recommended mask to the given plan and ask for another summary. Check the selected device ID, complete sensor contract and source version with the system owner first.

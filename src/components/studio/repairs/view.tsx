@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation} from "@/components/studio/calculation";
+
 import {useEffect,useMemo,useRef,useState} from "react";
 import {canonicalJson} from "@/domain/runs/version";
 import {Action} from "@/components/cloud/ui";
@@ -72,11 +74,11 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
   useEffect(()=>{
     if(!task)return;
     let active=true;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     function stop(msg:string){
       queue(null);warn(msg);edit(true);
     }
-    worker.onerror=()=>{if(active)stop("The calculation stopped. Reduce the number of states and try again.");};
+    worker.onerror=reason=>{if(active)stop(reason);};
     worker.onmessage=({data}:MessageEvent<Reply>)=>{
       if(!active)return;
       if("error" in data)return stop(data.error);
@@ -85,7 +87,7 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
       remember(rows=>[{model,digest,summary},...rows.filter(v=>v.digest!==digest)].slice(0,12));
       queue(null);
     };
-    worker.postMessage({book:a.book,path,job:task});
+    worker.start({book:a.book,path,job:task});
     return ()=>{active=false;worker.terminate();};
   },[task,path,a.book,keep]);
 

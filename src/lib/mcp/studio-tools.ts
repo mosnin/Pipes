@@ -40,6 +40,7 @@ import { checkTransfer } from "@/domain/cloud/shared-text";
 import { createModelService } from "@/domain/dynamics/service";
 import { responseSummary } from "@/domain/studio/response/agent";
 import { inspectBalance } from "@/domain/studio/boundary/agent";
+import { inspectStructure } from "@/domain/studio/structure/report";
 import { inspectLevels } from "@/domain/studio/levels/report";
 import { inspect, inspectArgs, page, simulateSummary, windowArgs } from "@/domain/studio/agent";
 import { assemble, type Assembly } from "@/domain/studio/assemble";
@@ -269,6 +270,12 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.", false,
     { source: source.optional(), ...inspectArgs.shape },
     async ({ source, ...options }, tc) => {
+      if(options.view==="structure"){
+        if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
+          return invalid("Supply a source and structure options only.");
+        return inspectStructure(await open(tc,source),options.path??"",options.structure??{},options.offset,options.limit);
+      }
+      if(options.structure) return invalid("Use view structure for a hierarchy.");
       if(options.view==="levels"){
         if(!source||[options.risk,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and map options only.");

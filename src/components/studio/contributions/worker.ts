@@ -1,3 +1,4 @@
+import {ready} from "@/components/studio/calculation";
 import { assemble } from "@/domain/studio/assemble";
 import type { Book } from "@/domain/studio/format";
 import { explain, matches, packet, type Packet, type Spec } from "@/domain/studio/contributions/model";
@@ -28,3 +29,5 @@ self.onmessage=async ({data}:{data:{book:Book;job:Job}})=>{
     self.postMessage({error:error.slice(0,400)});
   }
 };
+
+self.postMessage(ready);

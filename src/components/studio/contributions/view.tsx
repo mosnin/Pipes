@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation} from "@/components/studio/calculation";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Action, CloudLink } from "@/components/cloud/ui";
 import { Download } from "@/components/ui/icon";
@@ -42,7 +44,7 @@ export function Contributions() {
   useEffect(()=>{
     if(!job)return;
     let live=true;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     worker.onmessage=({data:v}:MessageEvent<Reply>)=>{
       if(!live)return;
       if("progress" in v){mark(v.progress);return;}
@@ -55,8 +57,8 @@ export function Contributions() {
       }
       start(null);
     };
-    worker.onerror=()=>{if(live){warn("The worker stopped. Check the system and try fewer settings.");start(null);visit("Settings");}};
-    worker.postMessage({book:a.book,job});
+    worker.onerror=reason=>{if(live){warn(reason);start(null);visit("Settings");}};
+    worker.start({book:a.book,job});
     return ()=>{live=false;worker.terminate();};
   },[job,a.book]);
   const ready=r?.status==="complete";

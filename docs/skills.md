@@ -11,6 +11,7 @@ Read each row as an inventory for the complete procedure. Read-only steps often 
 | Skill | Task | Capabilities |
 | --- | --- | --- |
 | [analyze-reliability](../src/skills/analyze-reliability/SKILL.md) | Model shared failure causes across nested systems, find minimal failure sets and compare mitigations under a budget. | `systems:read`, `systems:design` |
+| [audit-work-mix](../src/skills/audit-work-mix/SKILL.md) | Compare delivery at a common work mix, bound unresolved outcomes and find the first shift that could miss a target. | `systems:read`, `runs:read` |
 | [bound-event-memory](../src/skills/bound-event-memory/SKILL.md) | Find the memory needed for a finite burst and recheck counters against required commands, service bounds and capacity. | `systems:read`, `systems:design` |
 | [bound-material-origin](../src/skills/bound-material-origin/SKILL.md) | Bound how much of a selected supply can reach chosen exits through nested stores, delays and transfers. | `systems:read` |
 | [challenge-designs](../src/skills/challenge-designs/SKILL.md) | Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review. | `systems:read`, `systems:design` |
@@ -45,6 +46,7 @@ Read each row as an inventory for the complete procedure. Read-only steps often 
 | [fit-a-model](../src/skills/fit-a-model/SKILL.md) | Calibrate nested parameters from time series, check residuals and omitted conditions, and challenge the frozen choice on independent data. | `systems:read`, `systems:design` |
 | [hand-off-a-run](../src/skills/hand-off-a-run/SKILL.md) | Stop partway through a run and leave it so a person or another agent can carry on without asking you anything. | `runs:read`, `comments:write`, `runs:write` |
 | [inspect-levels](../src/skills/inspect-levels/SKILL.md) | Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link. | `systems:read` |
+| [inspect-structure](../src/skills/inspect-structure/SKILL.md) | Inspect nested systems, trace crossings through any boundary and compare occurrences of a reusable part. Recover the wires behind a diagram link. | `systems:read` |
 | [measure-transients](../src/skills/measure-transients/SKILL.md) | Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations. | `systems:read` |
 | [model-a-system](../src/skills/model-a-system/SKILL.md) | Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving. | `systems:read`, `systems:design` |
 | [nest-systems](../src/skills/nest-systems/SKILL.md) | Place published systems inside one another, control result sharing and inspect one subtree of a version or running project. | `systems:read`, `systems:design`, `runs:read` |

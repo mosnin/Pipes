@@ -12,10 +12,10 @@ The plant has eight jobs. Two are authorized to request a saved design. Keep pla
 
 | Role count | Additional job and tool pairs | Definition bytes | Largest role in bytes |
 | ---: | ---: | ---: | ---: |
-| 5 | 4 | 26,788 | 8,928 |
-| 6 | 2 | 26,789 | 8,928 |
-| 7 | 1 | 32,365 | 8,928 |
-| 8 | 0 | 38,959 | 8,928 |
+| 5 | 4 | 27,176 | 9,122 |
+| 6 | 2 | 27,177 | 9,122 |
+| 7 | 1 | 32,947 | 9,122 |
+| 8 | 0 | 39,735 | 9,122 |
 
 At a cap of six roles, minimizing additional access saves two exposures for one byte. Select **Role 3** to inspect them. Dispatch gains `simulate_assembly` and timing gains `check_states`. The proposed role has no tool for saving a change. Switching the priority to **Total bytes** selects five roles. If a read exposes private work or cannot be justified, set the additional read limit to zero.
 

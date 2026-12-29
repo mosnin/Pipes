@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation} from "@/components/studio/calculation";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useCloud } from "@/components/cloud/data";
 import { Action, CloudLink } from "@/components/cloud/ui";
@@ -82,7 +84,7 @@ export function Transition(){
   useEffect(()=>{
     if(!job)return;
     let live=true;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     worker.onmessage=({data:v}:MessageEvent<Reply>)=>{
       if(!live)return;
       if("progress" in v){mark(v.progress);return;}
@@ -97,8 +99,8 @@ export function Transition(){
       }
       start(null);
     };
-    worker.onerror=()=>{if(live){warn("The worker stopped. Try fewer settings.");start(null);visit("Rules");}};
-    worker.postMessage({book:a.book,job});
+    worker.onerror=reason=>{if(live){warn(reason);start(null);visit("Rules");}};
+    worker.start({book:a.book,job});
     return ()=>{live=false;worker.terminate();};
   },[job,a.book]);
   const r=file?.report,busy=!!job;

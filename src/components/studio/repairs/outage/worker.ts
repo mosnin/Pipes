@@ -1,3 +1,4 @@
+import {ready} from "@/components/studio/calculation";
 import type {Book} from "@/domain/studio/format";
 import {assemble} from "@/domain/studio/assemble";
 import type {RepairModel} from "@/domain/studio/repairs/model";
@@ -28,3 +29,5 @@ self.onmessage=async({data}:MessageEvent<Work>)=>{
     self.postMessage({error:e instanceof Error?e.message.slice(0,280):"Review the timing inputs."});
   }
 };
+
+self.postMessage(ready);

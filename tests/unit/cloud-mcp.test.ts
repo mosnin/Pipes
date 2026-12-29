@@ -218,6 +218,34 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("reads one installed branch and its crossing wires without a simulation grant",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Structure",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const focus="cooling.pack.coil.temperature";
+  const query={view:"structure",source:"drive",path:"cooling"};
+  const request={focus,depth:1};
+  const ask=(fields:object,offset=0)=>rpc(grant.secret,"inspect_assembly",{...query,offset,limit:1,structure:{...request,...fields}});
+  const summary=await ask({});
+  expect(summary).toMatchObject({boundary:{systems:4,quantities:24,inside:26,incoming:1,outgoing:1},focus,
+    selected:{incoming:3,outgoing:2,checks:1},occurrences:2,external_action_authorized:false});
+  const expected=summary.source;
+  const page=await ask({section:"occurrences",expected});
+  expect(page).toMatchObject({source:expected,total:2,next:1,items:[{path:focus}]});
+  expect(await ask({section:"occurrences",expected},1)).toMatchObject({items:[{path:"cooling.pack.shell.temperature"}]});
+  const list=await ask({section:"links",expected});
+  const wires=await ask({section:"wires",expected,link:list.items[0].id});
+  expect(wires.total).toBe(list.items[0].count);
+  expect(await ask({section:"incoming",expected})).toMatchObject({total:3,next:1});
+  expect(await ask({section:"summary",expected,direction:"influence"})).toMatchObject({boundary:{inside:24}});
+  for(const other of [{path:"power"},{source:undefined},{view:"levels"},{target:focus},{risk:{}},{levels:{}},
+    {structure:{expected:"fs_"+"0".repeat(64)}},{structure:{focus,depth:0}},{structure:{section:"wires"}}])
+    await rpc(grant.secret,"inspect_assembly",{...query,structure:request,...other},true);
+  await rpc(grant.secret,"simulate_assembly",{source:"drive"},true);
+  expect(JSON.stringify(summary)).not.toContain(grant.secret);
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(grant.secret,message("tools/list"))).status).toBe(401);
+});
+
 it("keeps map inspection read-only and binds every drilldown to a revision",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Topology review",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});

@@ -1,5 +1,7 @@
 "use client";
 
+import {calculation,type Computation} from "@/components/studio/calculation";
+
 import { useEffect,useMemo,useRef,useState } from "react";
 import { useCloud } from "@/components/cloud/data";
 import { Action } from "@/components/cloud/ui";
@@ -41,7 +43,7 @@ export function DispatchWindows({parent,example,campus,back,previous,save}:{
   const [progress,mark]=useState(0);
   const [issue,warn]=useState(""),[notice,note]=useState("");
   const upload=useRef<HTMLInputElement>(null),picker=useRef<HTMLInputElement>(null);
-  const request=useRef<Worker|null>(null);
+  const request=useRef<Computation<Reply>|null>(null);
   const {s,error}=useMemo(()=>quote(a,r,data),[a,r,data]);
   const running=!!task&&!file;
   const edit=(next:Draft)=>{
@@ -64,10 +66,10 @@ export function DispatchWindows({parent,example,campus,back,previous,save}:{
   }
   useEffect(()=>{
     if(!task)return;
-    const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+    const worker=calculation<Reply>(()=>new Worker(new URL("./worker.ts",import.meta.url),{type:"module"}));
     request.current=worker;
     function stop(msg:string){warn(msg);start(null);keep(undefined);visit("Windows");}
-    worker.onerror=()=>{if(request.current===worker)stop("The timing calculation stopped. Reduce the windows and try again.");};
+    worker.onerror=reason=>{if(request.current===worker)stop(reason);};
     worker.onmessage=({data:v}:MessageEvent<Reply>)=>{
       if(request.current!==worker)return;
       if("progress" in v){mark(v.progress);return;}
@@ -78,7 +80,7 @@ export function DispatchWindows({parent,example,campus,back,previous,save}:{
       if(v.verified===true)note("The saved study matches every field of the fresh timing replay.");
       if(v.verified===false)warn("The saved study differs. Showing the result recomputed from this plan and clock.");
     };
-    worker.postMessage({book:a.book,parent,job:task});
+    worker.start({book:a.book,parent,job:task});
     return ()=>{worker.terminate();request.current=null;};
   },[task,parent,a.book]);
   useEffect(()=>{

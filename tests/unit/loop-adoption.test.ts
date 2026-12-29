@@ -107,6 +107,9 @@ for (const provider of ["fixture", "local"]) {
     const current = [head, ...await Promise.all([admit(), admit("three"), admit(), admit("five")])];
     const surplus = await admit("outside");
     const watch = await review();
+    const {activationCounts,caseMix}=await import("../../integrations/fabric1/work-mix.mjs");
+    const extract=(record:typeof watch)=>activationCounts({id:record?.change.id,phase:record?.phase,groups:record?.groups},active.activationId!);
+    expect(caseMix(extract(watch))).toMatchObject({fixed:[-1,1],verdict:"unresolved",starts:[5,5]});
     expect(watch).toMatchObject({ phase: "pending", after: { count: 5, open: 5, more: true }, first: { id: head.id } });
     for (const r of old.slice(1)) await runs.complete(owner, r.id, { nodeId: "work", costMicros: 100, output: "private result" });
     await runs.cancel(owner, old[0].id); // Outside the trailing window, despite the late settlement.
@@ -117,6 +120,10 @@ for (const provider of ["fixture", "local"]) {
     expect((await review())?.phase).toBe("complete");
     await runs.markWrong(owner, head.id);
     const receipt = await review();
+    const observedCounts=extract(receipt);
+    expect(observedCounts.groups).toEqual([{before:[5,5,0],after:[5,4,0]}]);
+    expect(caseMix(observedCounts)).toMatchObject({raw:[-.2,-.2],fixed:[-.2,-.2],any:[-.2,-.2],verdict:"misses"});
+    expect(JSON.stringify(observedCounts)).not.toContain(head.id);
     expect(receipt).toMatchObject({ first: { id: head.id, corrected: true, activationId: active.activationId },
       phase: "complete", before: { delivered: 5, canceled: 0, costMicros: 500 }, after: { delivered: 4, corrected: 1, canceled: 0, costMicros: 625, exception: { id: head.id } } });
     expect(receipt?.comparison?.raw.low).toBeCloseTo(-0.2);

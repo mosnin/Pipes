@@ -2,6 +2,7 @@
 
 import useSWR from "swr";
 import { useCloud } from "@/components/cloud/data";
+import {ActivationMix} from "@/components/cloud/mix/activation";
 import { DeliveryResults } from "@/components/cloud/delivery";
 import { CloudLink, CloudTitle, Facts, Jump, Loading, Quiet, Refresh, Section, short, State, time } from "@/components/cloud/ui";
 import type { Loop, LoopVersion } from "@/domain/loops/types";
@@ -59,6 +60,7 @@ export function ActivationView({ loop, versions, id }: { loop: Loop; versions: L
         </Section>
         <DeliveryResults result={r} sample={c.sample} hasHistory={Boolean(c.previous?.activationId)}
           unit="starts" dimension="Trigger" item={(key) => "/runs/" + key} />
+        <ActivationMix result={r}/>
       </div>
       <aside className="cloud-panel">
         <h2>Decision</h2><p>{loop.objective}</p>
