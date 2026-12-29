@@ -3633,3 +3633,115 @@ it("returns only requested family counts through signed MCP and refuses ambiguou
   for(const bad of [{full:true},{limit:1},{cutoff:1},{offset:1},{split:"data"}])
     await rpc(token,"get_benchmark",{...args,...bad},true);
 },45_000);
+
+it("exposes ranked wiring and recomputes the reviewed proposal at the design boundary",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Wiring analyst",capabilities:["systems:read"],mcpTools:["inspect_assembly","simulate_assembly"]});
+  const writer=await services.protocol.createToken(ctx,{
+    name:"Wiring designer",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,wiring:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{wiring},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(writer.secret,"save_assembly",{source,patch},deny);
+  const {id}=await save("yard");
+  expect(await read(id,{show:"ports"})).toMatchObject({total:12,next:2});
+  expect(await read(id,{show:"readings"})).toMatchObject({total:4,next:2});
+  const request={
+    sources:["north.rise","east.rise","west.rise","one.power","two.power","three.power"],
+    targets:["north.cool","east.cool","west.cool","one.sensor","two.sensor","three.sensor"],
+    start:22,limit:1,objective:{reading:3,direction:"min"},loads:[{"east.load":24}]};
+  const q=await read(id,{request});
+  expect(q).toMatchObject({source:id,total:36,sampled:1,passes:1,complete:false,next:23,best:22,
+    assignment:[4,5,3,2,0,1],worst:1,draft_only:true,external_action_authorized:false});
+  expect(JSON.stringify(q).length).toBeLessThan(700);
+  const base={request,expected:q.expected};
+  expect(await read(id,{...base,show:"choices"})).toMatchObject({total:36,next:2});
+  expect(await read(id,{...base,show:"rows"})).toMatchObject({total:1});
+  const pick={...base,rank:22};
+  expect(await read(id,{...pick,show:"links"})).toMatchObject({total:6,next:2,
+    items:[["two.power","north.cool"],["three.power","east.cool"]]});
+  expect(await read(id,{...pick,show:"tests"})).toMatchObject({total:2,status:"pass"});
+  expect(await read(id,{...pick,show:"circuits"})).toMatchObject({total:3,next:2,
+    items:[[0,"B",6,[0,4],[],false],[1,"B",6,[1,5],[],false]]});
+  expect(await read(id,{...pick,show:"steps",loop:1})).toMatchObject({next:2,total:6,sign:"B"});
+  expect(await read(id,{...pick,show:"explain"})).toMatchObject({fix:{count:9,pick:[0,1,3,4]},complete:false});
+  await read(id,{...pick,show:"steps",loop:4},true);
+  await read(id,{...pick,show:"circuits",loop:1},true);
+  await read(id,{...pick,show:"preview",rank:14},true);
+  await read(id,{...pick,show:"preview",request:{...request,limit:2}},true);
+  const {checked}=await read(id,{...pick,show:"preview"});
+  expect(checked).toMatch(/^fs_/);
+  const patch={wiring:{...pick,checked}};
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await rpc(reader.secret,"simulate_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{"east.load":24}},true);
+  await save(id,{wiring:{...pick,checked:id}},true);
+  const saved=await save(id,patch);
+  expect(saved).toMatchObject({id:checked,parent:id});
+  await save(checked,patch,true);
+  expect(await read(id,{request})).toEqual(q);
+},30000);
+it("routes the rotating loads with one read grant and holds changed or out-of-range readings",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Startup analyst",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const read=(wiring:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source:"yard",view:"structure",structure:{wiring:{example:"rotation",...wiring}}},deny);
+  const {expected,passes}=await read({});
+  expect(passes).toBe(0);
+  const report=await read({show:"fallback",expected});
+  expect(report).toMatchObject({required:["east.load","north.load"],least:4,cost:2,
+    status:"ready",complete:true,startup_only:true,draft_only:true,external_action_authorized:false});
+  const query={show:"route",expected,policy:report.policy,observed:{"east.load":14,"north.load":35}};
+  expect(await read(query)).toMatchObject({status:"matched",cases:[0,2],rank:14});
+  expect(await read({...query,observed:{"east.load":14,"north.load":18}}))
+    .toMatchObject({status:"outside",cases:[],rank:null});
+  await read({...query,settings:{layouts:2,budget:1,signals:[]}},true);
+  await read({...query,observed:{"east.load":14}},true);
+  await read({...query,observed:{"east.load":14,"north.load":35,"west.load":9}},true);
+  await rpc(reader.secret,"save_assembly",{source:"yard",patch:{wiring:query}},true);
+},30000);
+
+it("measures installed modes through read grants and checks draft edits independently",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Systems analyst",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const writer=await services.protocol.createToken(ctx,{
+    name:"Systems designer",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,modes:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{modes},limit:3},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(writer.secret,"save_assembly",{source,patch},deny);
+  const {expected:joint,...q}=await read("twin",{});
+  expect(joint).toMatch(/^fm_/);
+  expect(q).toMatchObject({complete:true,miss:6,conditional:7,clear:23,external_action_authorized:false});
+  const view={expected:joint};
+  const checks=await read("twin",{...view,show:"checks",id:"14"});
+  expect(checks).toMatchObject({status:"miss",issue:"Shared feeder · demand",alternative:"15",
+    cases:[2,2],localFailures:[0,0],otherFailures:2});
+  const nominal=await read("twin",{...view,show:"checks",id:"0"});
+  const observed={...nominal.sample,"alpha.east.load":19,"beta.east.load":19};
+  expect(await read("twin",{...view,show:"read",observed})).toMatchObject({status:"hold",layouts:null,firstHold:"7",
+    total:4,next:3,items:["0","1","6"]});
+  const picks=await read("twin",{...view,show:"occurrences"});
+  expect(picks.items[0][3]).toBe(picks.items[1][3]);
+  expect(await read("twin",{...view,show:"cases",at:1})).toMatchObject({path:"beta",next:3});
+  await read("twin",{...view,show:"read",observed:{...observed,extra:7}},true);
+  await read("twin",{...view,show:"rows",request:{limit:1}},true);
+  await read("twin",{show:"checks",id:"14"},true);
+  const {id}=await save("yard");
+  const wiring=(spec:object)=>rpc(reader.secret,"inspect_assembly",
+    {source:id,view:"structure",structure:{wiring:{example:"rotation",...spec}}});
+  const {expected}=await wiring({});
+  const {policy}=await wiring({show:"fallback",expected});
+  const edit={op:"record",expected,policy,example:"rotation"};
+  const {checked,...review}=await read(id,{show:"preview",edit});
+  expect(review).toMatchObject({operation:"record",active_links_changed:false});
+  const patch={modes:{edit,checked}};
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{"east.load":24}},true);
+  await save(id,{modes:{edit,checked:id}},true);
+  expect(await save(id,patch)).toMatchObject({id:checked,parent:id});
+  expect(await read(checked,{})).toMatchObject({pass:6,complete:true,conditional:0});
+  await save(checked,patch,true);
+  await read(checked,{...view,show:"signals"},true);
+},30000);

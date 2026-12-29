@@ -1067,6 +1067,13 @@
         "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
         "proof": "96d5db4cc3bf4a902a5360eaa03400a58d2b6374a85cb6f26893cb3c030970a5"
       },
+      "plan-startup": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Choose a bounded set of startup layouts for changing loads, price noisy readings and check one observation against a replayed plan.",
+        "proof": "92eb6bef065304254d946203ca5c355af6ae699cb552c7b5835f50e80d8049dd"
+      },
       "reconcile-a-system": {
         "tools": [
           "inspect_assembly",
@@ -1222,12 +1229,28 @@
         "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
         "proof": "66e8a8c4f8feed7565c66ed5a7571da561584d7056303fb0b1ddd486245ac9fe"
       },
+      "synthesize-wiring": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
+        "proof": "3765bf3aa474c0970dd2943c0c4ab9575f5b648c80d6d1039cfec2f15b97879f"
+      },
       "test-dispatch-windows": {
         "tools": [
           "check_transition"
         ],
         "description": "Test a timed handoff with uncertain job durations. Find a dispatch rule that can use completed rounds without looking ahead.",
         "proof": "0e3d8cf9afbf7d96d84f6abde908f1f937d3b0380311b630491a785e59a207eb"
+      },
+      "test-installed-modes": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Test repeated subsystems together, find shared limit failures and hold observations compatible with any failing combination.",
+        "proof": "f07f96daeb7afd2e3812c9097df11fd6354f2f7d36fc011fe1dbcc1ba86e9478"
       },
       "test-schedules": {
         "tools": [

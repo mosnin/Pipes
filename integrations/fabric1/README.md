@@ -138,6 +138,8 @@ Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a
 
 Use [check-review-agreement](https://docs.admetos.si/pipes/review-agreement) for independent families of related cases. Read the compact split summary first. Keep answer keys and family membership out of worker sessions.
 
+Use [synthesize-wiring](https://docs.admetos.si/pipes/wiring) to search typed sibling connections. Assign workers contiguous rank ranges. Preserve the source, exact request and report ID for each page. Read only the winning layout and its limiting cases before preview.
+
 Use [replay-load-history](https://docs.admetos.si/pipes/load-history) when a constant load might miss a breach. Keep one summary and request only the target's input pattern or trace. Preserve the grid, source and report ID for review.
 
 Use [bound-feedback](https://docs.admetos.si/pipes/propagation) to check rate disturbances. Start with the summary. Request one state’s contributions or a counterexample only as needed. Keep the plan, source and evidence IDs together through review. Changing a setting can move the nominal trajectory, so rerun its own targets too.

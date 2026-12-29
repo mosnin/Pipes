@@ -4,6 +4,12 @@
 
 [Case families](review-agreement.md) compares versions on distinct incidents. [Try 96 routing trials](https://docs.admetos.si/pipes/lab#/evaluations?view=answers).
 
+[Installed modes](installed-modes.md) check shared limits across independent copies of a subsystem. [Try the twin yards](https://docs.admetos.si/pipes/lab#/studio?example=twin&view=modes).
+
+[Startup plans](startup.md) select layouts from uncertain readings before each run. [Compare the six load cases](https://docs.admetos.si/pipes/lab#/studio?example=yard&view=wiring&panel=fallbacks).
+
+[Wiring](wiring.md) compares connections between components and traces the loops they close. [Connect three cooling controllers](https://docs.admetos.si/pipes/lab#/studio?example=yard&view=wiring).
+
 [Load histories](load-history.md) identifies breaches that constant inputs miss. [Replay a reversal](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=stability&panel=histories).
 
 [Feedback propagation](propagation.md) measures how much a bounded change can amplify through repeated returns. [Trace the shared relay](https://docs.admetos.si/pipes/lab#/studio?example=rework&view=stability&panel=propagation).
@@ -311,6 +317,8 @@ Request `/api/mcp?profile=screen`, `?profile=sweep`, `?profile=worker`, `?profil
 | Descriptor set | Bytes | o200k_base | cl100k_base |
 | --- | ---: | ---: | ---: |
 | All 73 tools | 66,905 | 16,042 | 15,697 |
+| Wiring inspection | 1,795 | 433 | 421 |
+| Wiring inspection and save | 2,666 | 647 | 630 |
 | Results only, get_benchmark | 807 | 200 | 196 |
 | Case family evaluation, four tools | 5,633 | 1,424 | 1,392 |
 | Plan repairs, plan_repairs only | 771 | 189 | 182 |

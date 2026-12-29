@@ -273,6 +273,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"modes")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Inspect installed modes for one whole system.");
+          const {inspect}=await import("@/domain/studio/modes/agent");
+          return inspect(await open(tc,source),options.structure.modes,options.offset,options.limit);
+        }
+        if(options.structure&&Object.hasOwn(options.structure,"wiring")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Check one wiring study and choose the scope inside the request.");
+          const {inspect}=await import("@/domain/studio/wiring/agent");
+          return inspect(await open(tc,source),options.structure.wiring,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"histories")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Check load histories on one complete assembly.");
@@ -336,6 +348,20 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {saveMerge}=await import("@/domain/studio/merge/contract");
         const approved=parse(saveMerge.omit({base:true}),patch.merge);
         return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
+      if(patch&&Object.hasOwn(patch,"modes")){
+        if(Object.keys(patch).length!==1)return invalid("Save only the reviewed mode declaration.");
+        const {save}=await import("@/domain/studio/modes/receipt");
+        const book=await save(await open(tc,source),patch.modes);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,book,parent);
+      }
+      if(patch&&Object.hasOwn(patch,"wiring")){
+        if(Object.keys(patch).length!==1)return invalid("Save the checked wiring without another patch.");
+        const {save}=await import("@/domain/studio/wiring/record");
+        const book=await save(await open(tc,source),patch.wiring);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,book,parent);
       }
       if(patch&&Object.hasOwn(patch,"loadHistory")){
         if(Object.keys(patch).length!==1)return invalid("Save the checked setting without another patch.");

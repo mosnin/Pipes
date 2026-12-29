@@ -202,7 +202,24 @@ export const portContract=z.strictObject({
 export type PortContract=z.infer<typeof portContract>;
 export type PortClause=z.infer<typeof portClause>;
 
+// A reusable startup decision is dormant. Simulation must resolve its
+// occurrence, validate its signals and replay the whole installed system.
+const selection=z.number().int().min(0).max(11);
+const rules=z.array(z.tuple([selection,selection])).max(144);
+export const modesSchema=z.strictObject({
+  format:z.literal("fabric1.modes.v1"),
+  sources:z.array(endpoint).min(1).max(12),targets:z.array(endpoint).min(1).max(12),
+  broadcast:z.array(selection).max(12),lock:rules,exclude:rules,
+  basis:z.array(z.strictObject({path:address,unit:z.string().max(80)})).max(80),
+  signals:z.array(z.strictObject({index:z.number().int().min(0).max(79),
+    cost:z.number().int().min(0).max(1e9),tolerance:z.number().finite().nonnegative()})).max(12),
+  cases:z.array(z.strictObject({values:z.array(z.number().finite()).max(80),
+    rank:z.number().int().min(0).max(12**12-1),assignment:z.array(selection).min(1).max(12)})).min(1).max(6)
+});
+export type Modes=z.infer<typeof modesSchema>;
+
 const definitionSchema = z.strictObject({
+  modes:modesSchema.optional(),
   portContract:portContract.optional(),
   joint:jointSchema.optional(),
   operating:operatingSchema.optional(),

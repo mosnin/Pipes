@@ -110,11 +110,35 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly"], skills: ["resolve-interactions"]
   },
   {
+    group: "Design", id: "wiring", title: "Wiring", guide: "wiring",
+    description: "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
+    boundary: "Match up to 12 sibling outputs to 12 open inputs in one occurrence. Structural counts cover every legal layout. Simulation covers only the tested ranks, loads and grids.",
+    routes: [["Cooling yard", "/studio?example=yard&view=wiring"], ["Current system", "/studio?view=wiring"]],
+    sample: "/studio?example=yard&view=wiring", next: ["startup", "structure", "port-contracts", "port-context", "stability", "load-history"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["synthesize-wiring"]
+  },
+  {
+    group: "Design", id: "startup", title: "Startup plans", guide: "startup",
+    description: "Choose a small set of layouts for changing loads and test how sensor error changes the decision.",
+    boundary: "The plan covers the tested ranks and up to six declared cases with closed reading intervals. It selects one layout before startup. It never switches a running system.",
+    routes: [["Rotating loads", "/studio?example=yard&view=wiring&panel=fallbacks"], ["Current system", "/studio?view=wiring&panel=fallbacks"]],
+    sample: "/studio?example=yard&view=wiring&panel=fallbacks", next: ["installed-modes", "wiring", "experiment-design", "switching", "load-history"],
+    tools: ["inspect_assembly"], skills: ["plan-startup"]
+  },
+  {
+    group: "Design", id: "installed-modes", title: "Installed modes", guide: "installed-modes",
+    description: "Reuse startup plans in nested systems and check whether independent choices overload a shared resource.",
+    boundary: "Each installation chooses once. A partial page cannot clear an observation. A draft declaration preserves the active connections. No hardware is controlled.",
+    routes: [["Twin cooling yards", "/studio?example=twin&view=modes"], ["Current system", "/studio?view=modes"]],
+    sample: "/studio?example=twin&view=modes", next: ["startup", "structure", "wiring", "causes"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["test-installed-modes"]
+  },
+  {
     group: "Design", id: "port-contracts", title: "Port contracts", guide: "port-contracts",
     description: "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
     boundary: "Checks instantaneous affine information signals over the specified input domain. Time, unmodeled effects and physical safety require separate validation.",
     routes: [["Check power limits", "/studio?example=powertrain&view=contracts"], ["Refine across levels", "/studio?example=conservation&view=contracts"], ["Current system", "/studio?view=contracts"]],
-    sample: "/studio?example=conservation&view=contracts", next: ["structure", "port-context", "operating-limits", "version-review"],
+    sample: "/studio?example=conservation&view=contracts", next: ["structure", "wiring", "port-context", "operating-limits", "version-review"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["check-port-contracts"]
   },
   {
@@ -122,7 +146,7 @@ export const platform: Capability[] = [
     description: "Read nested systems as layers or rings. Follow boundary crossings, compare installations of the same definition and inspect quantities at a simulation time.",
     boundary: "Leaf positions count terminal occurrences. Wiring and potential influence have different directions. A structural connection cannot establish actual response or reliability.",
     routes: [["System structure", "/studio?view=structure"], ["Electric drivetrain", "/studio?example=drive&view=structure"]],
-    sample: "/studio?example=drive&view=structure", next: ["studio", "port-contracts", "port-context", "separation", "map-levels", "sharing"],
+    sample: "/studio?example=drive&view=structure", next: ["studio", "wiring", "port-contracts", "port-context", "separation", "map-levels", "sharing"],
     tools: ["inspect_assembly"], skills: ["inspect-structure"]
   },
   {

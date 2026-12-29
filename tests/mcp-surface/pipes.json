@@ -506,6 +506,11 @@
     },
     {
       "arguments": [],
+      "description": "Choose a bounded set of startup layouts for changing loads, price noisy readings and check one observation against a replayed plan.",
+      "name": "plan-startup"
+    },
+    {
+      "arguments": [],
       "description": "Reconcile inventories across installed subsystems, including transport delays, reverse flows and adjustments.",
       "name": "reconcile-a-system"
     },
@@ -621,8 +626,18 @@
     },
     {
       "arguments": [],
+      "description": "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
+      "name": "synthesize-wiring"
+    },
+    {
+      "arguments": [],
       "description": "Test a timed handoff with uncertain job durations. Find a dispatch rule that can use completed rounds without looking ahead.",
       "name": "test-dispatch-windows"
+    },
+    {
+      "arguments": [],
+      "description": "Test repeated subsystems together, find shared limit failures and hold observations compatible with any failing combination.",
+      "name": "test-installed-modes"
     },
     {
       "arguments": [],

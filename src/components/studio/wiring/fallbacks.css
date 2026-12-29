@@ -1,0 +1,54 @@
+/* The startup decision covers the whole set of layouts. */
+.fp-jump{display:none}
+.fp :is(.fp-settings,.fp-main):focus-visible{outline:1px solid var(--fw-line);outline-offset:-1px}
+.fp-layout{display:grid;grid-template-columns:clamp(314px,32%,386px) minmax(0,1fr);align-items:start}
+.fp-settings.st-block{display:grid;gap:12px;border-inline-end:1px solid var(--line-border)}
+.fp :is(.fp-layout,.fp-main,.fp-settings,.fp-fields,.fp-measure,.fp-signals) *{min-width:0}
+.fp .fp-fields,.fp-measure{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fp-signals>div{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(56px,22%));gap:6px;align-items:center;padding-block:6px}
+.fp-signals>div+div{border-top:1px solid var(--line-border)}
+.fp-signals label{display:flex;align-items:center;gap:7px;font-size:12px}
+.fp-signals input[type=number]{font:inherit;appearance:textfield;text-align:right;width:100%;padding:6px;
+  background:var(--surface-canvas);border:1px solid var(--line-border);color:var(--text-primary);border-radius:5px}
+.fp-signals input::-webkit-inner-spin-button{appearance:none}
+.fp-signals input:disabled{opacity:.5}
+.fp-signals input:focus-visible,.fp-table:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.fp .fp-heading b{font-size:15px}
+.fp-heading p{margin:4px 0 0}
+.fp-table{overflow:auto;scrollbar-width:thin;border-bottom:1px solid var(--line-border)}
+.fp-table table{width:100%;text-align:left;font-size:12px;line-height:1.45;border-collapse:collapse}
+.fp-table :is(th,td){padding:5px 9px;min-height:36px;white-space:nowrap}
+.fp-table :is(th,td):first-child{padding-inline-start:var(--pad)}
+.fp-table :is(th,td):last-child{padding-inline-end:var(--pad);text-align:right}
+.fp-table th{font-weight:510}
+.fp-table thead{background:var(--fw-fill);color:var(--text-secondary)}
+.fp-table thead th{font-size:11px;padding-block:8px}
+.fp-table tbody tr+tr{border-top:1px solid var(--line-border)}
+.fp-table tbody tr[data-issue=true] th{color:var(--caution-text)}
+.fp-table td button{font-variant-numeric:tabular-nums;min-height:28px}
+.fp .fp-notes{font-size:12px}
+.fp-notes summary{cursor:pointer;padding-block:4px}
+.fp-notes details+details{margin-top:4px}
+.fp-notes :is(details>div,details>small){padding-block:4px}
+.fp-notes details>span{display:inline-block;padding:4px 14px 6px 0}
+.fp .fp-check{display:grid;gap:10px}
+.fp .fp-check .st-menu{width:min(165px,100%)}
+.fp-measure{grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr))}
+.fp-decision{border-inline-start:2px solid var(--fw-line);padding-inline-start:10px}
+@container wiring (width<800px){
+  .fp-layout{display:flex;flex-direction:column;align-items:stretch}
+  .fp-settings.st-block{border-inline-end:0}
+  .fp .fp-settings{gap:8px}
+  .fp .fp-main{width:100%;order:-1}
+  .fp .fp-jump{display:inline-flex}
+  .fp-settings .fp-jump{position:sticky;bottom:0;background:var(--surface-canvas);padding-block:5px}
+}
+@container wiring (width<480px){
+  .fp-table table{font-size:11.5px}
+  .fp-table :is(th,td){padding:4px}
+  .fp-table :is(th,td):first-child{padding-inline-start:9px}
+  .fp-table :is(th,td):last-child{padding-inline-end:9px}
+  .fp-title>div{width:100%}
+  .fp-heading>div{flex:1 0 130px}
+  .fp .fp-fields{gap:8px}
+}

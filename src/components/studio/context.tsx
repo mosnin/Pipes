@@ -9,18 +9,20 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Structure", "Schematic", "Matrix", "Feedback", "Balance", "States", "Behavior", "Checks", "Review", "Source"] as const;
-export type Mode = typeof MODES[number] | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sharing" | "Origins";
+export type Mode = typeof MODES[number] | "Wiring" | "Modes" | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sharing" | "Origins";
 export type Selection = { path: string; wire?: string };
 // Reviewed analysis inputs belong to this local revision, never to the
 // released system or the operator's authority. Recompute on every open.
 export type HistoryInput = import("@/domain/studio/reach/record").Input;
-export type Revision = { book: Book; release?: string; message?: string; historyInput?: HistoryInput };
+export type WiringInput = {request:import("@/domain/studio/wiring/compile").Request;settings?:import("@/domain/studio/wiring/contingency").Spec};
+export type Revision = { book: Book; release?: string; message?: string; historyInput?: HistoryInput; wiringInput?: WiringInput };
 export type ScheduleSession={
   book:Book; input:import("@/domain/studio/study").StudyInput;
   previous?:import("@/domain/studio/schedules/run").ScheduleReport;
 };
 export type StudioState = {
   historyInput?: HistoryInput;
+  wiringInput?: WiringInput;
   a: Assembly; scope: Scope; mode: Mode; selected: Selection; report?: Report; error: string;
   timingPath: string; focusTiming: (path: string) => void;
   exercise: string; rehearse:(id:string) => void;
@@ -42,7 +44,7 @@ export type StudioState = {
   edit: (path?: string, wire?: Wire) => void;
   change: (mode: Mode) => void; enter: (path: string, mode?: Mode) => void; select: (path: string, wire?: Wire) => void;
   update: (fn: () => Book, note?: string, view?: Mode, path?: string, historyInput?: HistoryInput) => boolean;
-  load: (book: Book, release?: string, historyInput?: HistoryInput) => void; notify: (text: string, issue?: boolean) => void;
+  load: (book: Book, release?: string, historyInput?: HistoryInput, wiringInput?: WiringInput) => void; notify: (text: string, issue?: boolean) => void;
   choose: (panel: "overview" | "outline" | "properties" | "levels") => void;
   levels: import("./levels/state").Levels;
   save: (path: string) => void; library: () => void;

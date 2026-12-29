@@ -66,6 +66,9 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(areaFor("coordinate-controls")).toMatchObject({id:"joint-controls",sample:"/studio?example=regional&view=joint",guide:"joint-controls"});
   expect(areaFor("design-a-measurement-policy")).toMatchObject({id:"measurement-policies",sample:"/studio?example=adaptive&view=adaptive",guide:"measurement-policies"});
   expect(areaFor("check-operating-limits")).toMatchObject({id:"operating-limits",sample:"/studio?example=thermal&view=invariance",guide:"operating-limits"});
+  expect(areaFor("test-installed-modes")).toMatchObject({id:"installed-modes",sample:"/studio?example=twin&view=modes",guide:"installed-modes"});
+  expect(areaFor("plan-startup")).toMatchObject({id:"startup",sample:"/studio?example=yard&view=wiring&panel=fallbacks",guide:"startup"});
+  expect(areaFor("synthesize-wiring")).toMatchObject({id:"wiring",sample:"/studio?example=yard&view=wiring",guide:"wiring"});
   expect(areaFor("check-workspace-connections")).toMatchObject({id:"connections",sample:"/systems?network=delivery&view=connections",guide:"workspace-connections"});
   expect(areaFor("run-study-batch")).toMatchObject({id:"study-batches",sample:"/evaluations?example=recovery&view=batch&mix=70,20,10&shift=10",guide:"study-batches"});
   expect(areaFor("run-a-study")).toMatchObject({id:"agent-studies",sample:"/evaluations?example=recovery&view=agent",guide:"agent-studies"});

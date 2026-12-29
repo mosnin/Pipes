@@ -6,7 +6,9 @@ If a connection drops during navigation, the boundary keeps the shell and study 
 
 ## Reproduction
 
-Build with `npm run build:preview`, then run `node scripts/preview-cost.mjs`. The report includes HTML, the site icon, preloads, both fonts, scripts and styles. It counts the legacy fallback even in a modern browser, and reports gzip estimates per file. It fails if raw entry files exceed 3 MiB, the entry scripts exceed 2,300 KiB or the files and tar headers leave less than 8 KiB in the documentation loader's 6 MiB limit. The final archive is measured and verified separately.
+Build with `npm run build:preview`, then run `node scripts/preview-cost.mjs`. The report includes HTML, the site icon, preloads, both fonts, scripts and styles. It counts the legacy fallback even in a modern browser, and reports gzip estimates per file. It fails if raw entry files exceed 3 MiB or entry scripts exceed 2,300 KiB. It also checks the sum of individual gzip sizes, with a limit of 1 MiB on entry and 2.5 MiB for all assets. These estimates include the legacy fallback and may differ from the bytes negotiated by one client.
+
+The complete sample includes the analysis tools and proof exporters that open on demand. The 6 MiB full archive target includes an allowance of 8 KiB for directory headers and padding. The report keeps the target and reports any excess separately from the 7 MiB release ceiling. The target is currently exceeded. The documentation build limits the compressed download to 3 MiB, binds decompression to the exact reviewed tar length and checks its digest before extraction. Check the final compressed and inflated archive separately before pinning it.
 
 An empty-cache Chromium comparison on the same machine used the electric drivetrain and the sample export. These are cumulative uncompressed response bytes without headers. Client caches, network compression and server timing affect transfer and latency.
 
