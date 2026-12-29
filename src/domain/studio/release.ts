@@ -4,6 +4,7 @@ import type { Book } from "./format";
 
 export type IndexEntry = {
   id: string; name: string; created: string; parent?: string;
+  merge?: import("./merge/review").ReviewNote;
   variables: number; systems: number; links: number; unit: string;
 };
 export type Release = IndexEntry & { book: Book };

@@ -60,7 +60,8 @@ export function workGraph(data: Overview): WorkGraph {
   for (const v of data.studio?.assemblies??[]) {
     const from=add("assembly",v.id,v.name,"/studio?id="+v.id,"saved");
     if(v.evidence) nodes[nodes.length-1].evidence=v.evidence;
-    if (v.parent) links.push({from,to:"assembly:"+v.parent,relation:"derived from"});
+    for(const source of new Set([v.parent,v.merge?.left,v.merge?.right]))
+      if(source&&source!==v.id)links.push({from,to:"assembly:"+source,relation:"derived from"});
   }
   for (const s of data.studio?.experiments??[]) {
     const from=add("experiment",s.id,(namesByRelease.get(s.release)??"Simulation")+(s.exercise?" · "+s.exercise:""),

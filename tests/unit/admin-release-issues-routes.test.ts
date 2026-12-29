@@ -25,6 +25,11 @@ describe("admin release and issue routes", () => {
     expect(body.ok).toBe(true);
     expect(body.data.environment.workspaceId).toBe("wks_1");
     expect(res.headers.get("cache-control")).toBe("private, no-store");
+    expect(Object.keys(body.data.sweepClaims).sort()).toEqual([
+      "active","expired","joined","limited","limits","observed","refresh","since","submitted","waiting"
+    ]);
+    expect(body.data.sweepClaims).toMatchObject({limits:{waitMs:4500,perGroup:64},since:expect.any(String)});
+    expect(JSON.stringify(body.data.sweepClaims)).not.toMatch(/wks_1|@|owner|session|urn:|token|sw_|sg_/);
     expect(body.data.storageRecovery).toMatchObject({since:expect.any(String),available:expect.any(Number),ceiling:4});
     for (const stats of [body.data.storageRecovery.read,body.data.storageRecovery.write]) {
       expect(Object.keys(stats).sort()).toEqual(["attempts","cancelled","limited","responses","timeouts","unavailable"]);
@@ -39,7 +44,7 @@ describe("admin release and issue routes", () => {
     app.services.access.ensureInternalOperator.mockImplementationOnce(() => { throw new Error("Operator required."); });
     const res = await GET(new Request("http://localhost/api/admin/release"));
     expect(res.status).toBe(403);
-    expect(await res.text()).not.toContain("storageRecovery");
+    expect(await res.text()).not.toMatch(/storageRecovery|sweepClaims/);
     expect(app.services.release.summary).not.toHaveBeenCalled();
   });
 

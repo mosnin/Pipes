@@ -1,4 +1,5 @@
-import { documentAccess, type CommitAccess } from "@/domain/cloud/design-access";
+import { screenHead } from "@/domain/studio/sweep/read";
+import { SCREEN_ACCESS, PART_KIND, SWEEP_KIND, documentAccess, type CommitAccess } from "@/domain/cloud/design-access";
 import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
 import { RequestIssue } from "@/domain/request-issue";
 import { ALERTS, signal, initialize, METRICS, principal, reduceMetrics, type Metrics, type MetricRequest, type MetricResult } from "@/domain/cloud/metrics";
@@ -186,6 +187,12 @@ export function createMockRepositories(): RepositorySet {
   return {
     documents: {
       metrics,
+      async screenStatus(input) {
+        const db=store.readDb();
+        checkProjectAccess(db, {...input.actor,requiresOpen:false}, input.actor.workspaceId, SCREEN_ACCESS);
+        const find=(kind:string,id:string)=>db.documents.find(d=>d.kind===kind && d.id===id);
+        return screenHead(input,find(SWEEP_KIND,input.id),find(PART_KIND,input.key));
+      },
       async eventsReady() { return Boolean(admetosBusConfig()); },
       async get(kind, id) {
         const doc = store.readDb().documents.find((d) => d.kind === kind && d.id === id);

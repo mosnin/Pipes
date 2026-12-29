@@ -887,7 +887,7 @@
           "derive_assembly"
         ],
         "description": "Quote a grouped design search, coordinate bounded screening workers, freeze the shortlist and verify the result before reuse.",
-        "proof": "f91b11bd1b533e44784ea4b9d4fed96ec6c981854195265c25e4e1bb911a00a3"
+        "proof": "6d15b1f1ee292573cafcc5de21bacf3b1dfaff1ad6217b4202195dca296b0421"
       },
       "ensure-progress": {
         "tools": [
@@ -953,6 +953,14 @@
         ],
         "description": "Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations.",
         "proof": "7c7e0b5e3b543da189d4ab5f92ffa7596d2fdcd34add33e438d270bb7ec9ee93"
+      },
+      "merge-systems": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base.",
+        "proof": "d863b46a7acc2ff36c621d0a10ae933dc49f288733d1e37734930f77b726a76d"
       },
       "model-a-system": {
         "tools": [
@@ -1071,6 +1079,13 @@
         ],
         "description": "Set a per-slot limit for nested turn systems. Compare start windows and admissible orders, draft a fitting revision and follow accepted reports.",
         "proof": "48eaf7fa5fb25df3e12a810980739a617f664561d9da18314db1dac002af7e13"
+      },
+      "resolve-interactions": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Diagnose interactions between concurrent system edits and find low-cost sets of changes to withdraw.",
+        "proof": "98cd1ff08ad7d5ac3779e06bbbb97433ded0e9924407698e85720912a790d72e"
       },
       "review-experiment": {
         "tools": [
@@ -1735,8 +1750,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 1761,
-        "proof": "642af20e7d669aa6365955dcfd95030e666746b1a58d699b4f33824416523f36"
+        "bytes": 1793,
+        "proof": "9a2c783cf0cfdd98c1d001c3427d2d79422d02cce7eafddca839a234385a3bed"
       },
       "save_assembly": {
         "effect": "write",
@@ -1744,8 +1759,8 @@
           "systems:design",
           "systems:read"
         ],
-        "bytes": 923,
-        "proof": "eed71340a181851b770154aa0576dbc25c18ad5d424d16040a3e90845acef1c1"
+        "bytes": 870,
+        "proof": "ca82850a7db2f7eb13f363dee26d43e1501097f14b98590076a6a86037612184"
       },
       "plan_repairs": {
         "effect": "read",
@@ -1776,8 +1791,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 3418,
-        "proof": "31fc0b1c77b3bc2c79ac1f910a23c272101e94c0cab1fe656de4ed9461a400ee"
+        "bytes": 3409,
+        "proof": "1132832d6b210d743d768dc2f6caf4acf94e3d65b46dd7840a1d199a4c22a533"
       },
       "plan_measurements": {
         "effect": "read",
@@ -1792,8 +1807,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 2333,
-        "proof": "d611af03389eefb9eb1604f8be7a0942b98a0c5a93e52ad8d6a6fa9f0350cdbd"
+        "bytes": 2324,
+        "proof": "1e6a565326c44733bb5f22eb2c4e71655cee4005309251a52e5ac36a103a1c70"
       },
       "inspect_sweep": {
         "effect": "read",
@@ -4381,7 +4396,7 @@
     {
       "name": "inspect_assembly",
       "title": "Inspect a nested system",
-      "description": "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.",
+      "description": "Omit source for library. Page one path. Use contracts for timing, impact for target routes.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4444,7 +4459,7 @@
             "maximum": 40
           },
           "structure": {
-            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?}",
+            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?} | {merge:{left,right}}. See merge-systems.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -4496,7 +4511,7 @@
     {
       "name": "save_assembly",
       "title": "Save a system version",
-      "description": "Apply one atomic patch and store a new version. Use extract to publish one component to the workspace library. No workflows run.",
+      "description": "Save one patch, extract a component or send patch.merge (merge-systems). Draft only.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4518,7 +4533,7 @@
             "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
           },
           "patch": {
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -4719,7 +4734,7 @@
             "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
           },
           "patch": {
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -4973,7 +4988,7 @@
             "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
           },
           "patch": {
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "type": "object",
             "propertyNames": {
               "type": "string"

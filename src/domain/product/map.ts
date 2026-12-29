@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["structure", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -92,6 +92,22 @@ export const platform: Capability[] = [
     routes: [["Map levels", "/studio?panel=levels"], ["Electric drivetrain", "/studio?example=drive&panel=levels"]],
     sample: "/studio?example=drive&panel=levels", next: ["studio", "sharing", "reliability"],
     tools: ["inspect_assembly"], skills: ["inspect-levels"]
+  },
+  {
+    group: "Design", id: "version-review", title: "Version review", guide: "version-review",
+    description: "Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base.",
+    boundary: "Event coverage depends on a closed search. Measured responses cover sampled instants. Saving keeps a draft and cannot authorize a release.",
+    routes: [["Compare teams", "/studio?example=research&view=review&case=teams"], ["Resolve a conflict", "/studio?example=research&view=review&case=conflict"], ["Choose versions", "/studio?view=review"]],
+    sample: "/studio?example=research&view=review&case=teams", next: ["studio", "alternatives", "structure", "states", "experiments", "work-trace"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["merge-systems"]
+  },
+  {
+    group: "Design", id: "alternatives", title: "Compatible changes", guide: "alternatives",
+    description: "Diagnose interactions between concurrent system edits and find low-cost sets of changes to withdraw.",
+    boundary: "The search covers selected fields and checks. A winning proposal requires a fresh review against the original requests.",
+    routes: [["Try alternatives", "/studio?example=research&view=review&case=alternatives"], ["Compare teams", "/studio?example=research&view=review&case=teams"], ["Choose versions", "/studio?view=review"]],
+    sample: "/studio?example=research&view=review&case=alternatives", next: ["version-review", "structure", "states", "experiments"],
+    tools: ["inspect_assembly"], skills: ["resolve-interactions"]
   },
   {
     group: "Design", id: "structure", title: "System structure", guide: "structure",
@@ -704,7 +720,7 @@ export const platform: Capability[] = [
     description: "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
     boundary: "Recent authorized workspace records. A link describes recorded use or evidence. Hidden records change the analysis only. Confirm real dependencies separately.",
     routes: [["Delivery trace", "/map?view=trace&example=dispatch"], ["Workspace trace", "/map?view=trace"]],
-    sample: "/map?view=trace&example=dispatch", next: ["graph", "systems", "projects", "study-history"],
+    sample: "/map?view=trace&example=dispatch", next: ["graph", "systems", "projects", "study-history", "version-review"],
     tools: ["get_work_graph"], skills: ["trace-dependencies"]
   },
   {

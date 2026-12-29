@@ -431,3 +431,22 @@
 .st-states .st-command-line .st-row > span + span { font-size: 11px; }
 .st-scenario-head h2 { overflow-wrap: anywhere; }
 .st-scenario-time strong,.st-scenario-time span { font-size: 11.5px; white-space: nowrap; }
+
+.st-switch .st-view-menu{display:none}
+@container studio (max-width:900px){
+  .st-switch .st-view-menu{display:inline-flex;flex:none}
+  .st-switch>.st-tabs{
+    flex:1;min-width:0;gap:0;--st-slots:8;
+    scroll-snap-type:x mandatory;overscroll-behavior-inline:contain
+  }
+  .st-switch>.st-tabs>button{
+    flex:0 0 calc(100% / var(--st-slots));min-width:0;justify-content:center;
+    padding-inline:0;scroll-snap-align:start;font-size:12px
+  }
+}
+@container studio (max-width:740px){.st-switch>.st-tabs{--st-slots:7}}
+@container studio (max-width:667px){.st-switch>.st-tabs{--st-slots:6}}
+@container studio (max-width:587px){.st-switch>.st-tabs{--st-slots:5}}
+@container studio (max-width:506px){.st-switch>.st-tabs{--st-slots:4}}
+@container studio (max-width:418px){.st-switch>.st-tabs{--st-slots:3}}
+@container studio (max-width:310px){.st-switch>.st-tabs{--st-slots:2}}

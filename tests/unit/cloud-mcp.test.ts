@@ -3361,3 +3361,79 @@ it("rechecks a nested scheduling claim at the tool boundary and keeps publicatio
   expect((await versions.version(ctx,draft.version)).state).toBe("draft");
   expect((await versions.review(ctx,draft.version,"publish",draft.evaluation.id)).state).toBe("published");
 },60000);
+
+it("keeps review read-only, pins the three sources and records only a verified merge through MCP",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Merge review",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const author=await services.protocol.createToken(ctx,{
+    name:"Draft recorder",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,merge:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{merge},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(author.secret,"save_assembly",{source,patch},deny);
+  const sample={sample:"teams"};
+  const report=await read("research",sample);
+  expect(report).toMatchObject({edits:6,pending:0,events:"different",closed:true,states:41,over:1,
+    replay:"different",external_action_authorized:false,draft_only:true});
+  expect(JSON.stringify(report).length).toBeLessThan(950);
+  const pin={...sample,stamp:report.stamp,expected:report.expected};
+  expect(await read("research",{...pin,show:"trace",index:0})).toMatchObject({total:3,next:2,items:["assign","data.accept"]});
+  expect(await read("research",{...pin,show:"pools"})).toMatchObject({total:1,items:[{jointOverrun:true}]});
+  expect(await read("research",{...pin,show:"signals",fine:true})).toMatchObject({dt:.05,total:2});
+  expect(await read("research",{...pin,show:"settings"})).toMatchObject({total:2,items:[{path:"data.capacity"},{path:"methods.capacity"}]});
+  const conflict=await read("research",{sample:"conflict",show:"conflicts"});
+  expect(conflict).toMatchObject({pending:1,total:1,items:[{id:"c6",unresolved:true}]});
+  await read("research",{sample:"conflict",picks:{c6:"right"}},true);
+  await read("research",{...pin,sample:"conflict"},true);
+  expect(await read("research",{sample:"conflict",stamp:conflict.stamp,picks:{c6:"right"}})).toMatchObject({pending:0,over:0});
+  const {id:base}=await save("research");
+  const {id:left}=await save(base,{settings:{"data.capacity":9}});
+  const {id:right}=await save(base,{settings:{"methods.capacity":8}});
+  const summary=await read(base,{left,right});
+  const merge={left,right,stamp:summary.stamp,expected:summary.expected,acknowledge:true};
+  await rpc(reader.secret,"save_assembly",{source:base,patch:{merge}},true);
+  await save(base,{merge:{...merge,left:right}},true);
+  await save(base,{merge:{...merge,acknowledge:false}},true);
+  await save(base,{merge,settings:{"data.capacity":99}},true);
+  const result=await save(base,{merge});
+  expect(result).toMatchObject({historyMatched:true,id:summary.target,parent:base,merge:{left,right}});
+  expect(await save(base,{merge})).toMatchObject({historyMatched:true,replayed:true});
+  await services.protocol.revokeToken(ctx,reader.id);
+  await read(base,{left,right},true);
+},30000);
+
+it("limits search to the authorized drafts and rechecks the proposed withdrawals through MCP",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Alternative designs",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const author=await services.protocol.createToken(ctx,{
+    name:"Model edits",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,merge:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{merge},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(author.secret,"save_assembly",{source,patch},deny);
+  const {id:base}=await save("research");
+  const {id:left}=await save(base,{settings:{"data.capacity":6}});
+  const {id:right}=await save(base,{settings:{"methods.capacity":9}});
+  const pair={left,right};
+  const summary=await read(base,pair);
+  const pin={...pair,stamp:summary.stamp,expected:summary.expected};
+  const menu=await read(base,{...pin,show:"menu"});
+  expect(menu).toMatchObject({total:2,items:[{id:"c1"},{id:"c2"}]});
+  const search={checks:["capacity"],groups:[{edits:["c1"],cost:4},{edits:["c2"],cost:2}]};
+  await read(base,{...pair,show:"alternatives",search},true);
+  const result=await read(base,{...pin,show:"alternatives",search});
+  expect(result).toMatchObject({external_action_authorized:false,draft_only:true,total:4});
+  const key={...pin,search,reference:result.reference};
+  expect(await read(base,{...key,show:"trials"})).toMatchObject({total:4,next:2,items:[{verdict:"failed"},{mask:2}]});
+  await read(base,{...key,show:"trials",search:{...search,groups:[]}},true);
+  await save(base,{merge:{...key,acknowledge:true}},true);
+  await rpc(reader.secret,"save_assembly",{source:base,patch:{merge:{...pin,acknowledge:true}}},true);
+  expect(result.review_picks).toEqual({c2:"base"});
+  const proposal={...pair,stamp:summary.stamp,picks:result.review_picks};
+  const check=await read(base,proposal);
+  expect(check.over).toBe(0);
+  expect(check.expected).not.toEqual(summary.expected);
+  await save(base,{merge:{...proposal,expected:summary.expected,acknowledge:true}},true);
+  await services.protocol.revokeToken(ctx,reader.id);
+  await read(base,{...key,show:"options"},true);
+},30000);

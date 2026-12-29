@@ -1,4 +1,6 @@
 import {z} from "zod";
+import {claimWindow} from "./claims";
+import type {GroupHead,ScreenHead} from "./read";
 import {objectUrn,type Link,type RecordChange} from "@/lib/admetos/events-contract";
 import type {AppContext,RepositorySet} from "@/lib/repositories/contracts";
 import {absent,authorize,conflict,read,record} from "@/domain/cloud/catalog";
@@ -25,13 +27,16 @@ const stale=()=>conflict("Another operation changed the search. Refresh its stat
 const edit=(ctx:AppContext)=>authorize(ctx,"workflows.edit","systems:design");
 // Fresh checks on users as well as agents, inside the same transaction as
 // the lease or decision. Simulation never dispatches an external action.
-function authority({workspaceId,userId,actorType,actorId,mcpTool}:AppContext){
-  return {dispatch:{workspaceId,userId,actorType,actorId,...(mcpTool?{mcpTool}:{}),requiresOpen:false}};
+function actor({workspaceId,userId,actorType,actorId,mcpTool}:AppContext){
+  return {workspaceId,userId,actorType,actorId,...(mcpTool?{mcpTool}:{})};
 }
-function accepted(id:string,l:Lease,replayed=false):Acceptance{
+function authority(ctx:AppContext){
+  return {dispatch:{...actor(ctx),requiresOpen:false}};
+}
+function accepted(id:string,l:GroupHead,replayed=false):Acceptance{
   return {id,part:l.part,state:"accepted",receipt:l.receipt!.id,attempts:l.total,...(replayed?{replayed:true}:{})};
 }
-export function sweepService(repos:RepositorySet,now=Date.now){
+export function sweepService(repos:RepositorySet,now=Date.now,claims=claimWindow){
   const api=studioService(repos);
   async function plan(ctx:AppContext,release:string,request:unknown):Promise<Plan>{
     authorize(ctx);
@@ -136,37 +141,63 @@ export function sweepService(repos:RepositorySet,now=Date.now){
   async function work(ctx:AppContext,input:unknown):Promise<Acceptance>{
     edit(ctx);
     const {id,part}=parse(taskSchema,input);
-    const c=await load(ctx,id),p=c.plan;
-    if(part>=p.quote.parts)invalid("Choose a group inside the search.");
+    authorize(ctx);
     const key=await partId(id,part),{workspaceId}=ctx;
     const get=async()=>{
-      const row=await repos.documents.get<Lease>(PART,key);
-      if(row && (row.workspaceId!==workspaceId || row.refId!==id || row.data.part!==part))throw absent();
-      return row?.data;
+      const head=await repos.documents.screenStatus({actor:actor(ctx),id,key,part,readAt:Date.now()});
+      if(!head)throw absent();
+      if(head.engine!==SWEEP)throw conflict("Refresh the search with the current engine.");
+      if(part>=head.parts)invalid("Choose a group inside the search.");
+      return head;
     };
-    const previous=await get();
-    if(previous?.receipt)return accepted(id,previous,true);
-    if(c.state!=="running")throw conflict("This search is not taking work.");
-    const at=now(),same=previous?.epoch===c.rev;
-    if(same&&previous.expires>at)
-      return {id,part,state:"busy",attempts:previous.total,retryAt:previous.expires};
-    if(same&&previous.attempt>=MAX_ATTEMPTS)
-      throw conflict("Review repeated expirations before pausing and resuming the search.");
-    const expectedRev=previous?.rev??-1;
-    const claim:Lease={part,rev:expectedRev+1,epoch:c.rev,expires:at+LEASE_MS,
-      attempt:(same?previous.attempt:0)+1,total:(previous?.total??0)+1};
-    const location={kind:PART,id:key,refId:id,workspaceId};
-    const guard={kind:SEARCH,id,expectedRev:c.rev,notAfter:claim.expires};
-    const acquired=await repos.documents.commit({
-      ...authority(ctx),guard,put:{...location,expectedRev,data:claim}
-    });
-    if(!acquired.ok){
-      const other=await get();
-      if(other?.receipt)return accepted(id,other,true);
-      if(other?.epoch===c.rev&&other.expires>now())
-        return {id,part,state:"busy",attempts:other.total,retryAt:other.expires};
-      throw stale();
+    function observed({lease,rev,state}:ScreenHead,at:number):Acceptance|undefined{
+      if(lease?.receipt)return accepted(id,lease,true);
+      if(state==="running"&&lease?.epoch===rev&&lease.expires>at)
+        return {id,part,state:"busy",attempts:lease.total,retryAt:lease.expires};
     }
+    const c=await get();
+    const existing=observed(c,now());
+    if(existing)return existing;
+    if(c.state!=="running")throw conflict("This search is not taking work.");
+    const turn=claims.enter({workspaceId,id,rev:c.rev,part});
+    if(!turn.first){
+      await turn.settled;
+      let known=false;
+      try{
+        const result=observed(await get(),now());
+        if(!result)throw stale();
+        known=true;
+        return result;
+      }finally{claims.observe(known);}
+    }
+    const location={kind:PART,id:key,refId:id,workspaceId};
+    let claim:Lease;
+    let guard:{kind:string;id:string;expectedRev:number;notAfter:number};
+    try{
+      const previous=c.lease;
+      const at=now(),same=previous?.epoch===c.rev;
+      if(same&&previous.attempt>=MAX_ATTEMPTS)
+        throw conflict("Review repeated expirations before pausing and resuming the search.");
+      const expectedRev=previous?.rev??-1;
+      claim={part,rev:expectedRev+1,epoch:c.rev,expires:at+LEASE_MS,
+        attempt:(same?previous.attempt:0)+1,total:(previous?.total??0)+1};
+      guard={kind:SEARCH,id,expectedRev:c.rev,notAfter:claim.expires};
+      turn.begin();
+      const acquired=await repos.documents.commit({
+        ...authority(ctx),guard,put:{...location,expectedRev,data:claim}
+      });
+      if(!acquired.ok){
+        const winner=observed(await get(),now());
+        if(winner)return winner;
+        throw stale();
+      }
+    }finally{
+      turn.close();
+    }
+    // Only a successful claimant needs the model or the study.
+    const latest=await load(ctx,id);
+    if(latest.rev!==c.rev||latest.state!=="running"||now()>=claim.expires)throw stale();
+    const p=latest.plan;
     const source=await api.version(ctx,p.quote.release);
     let piece:Piece;
     try{piece=await screen(assemble(source.book),screeningOnly(p),part);}
@@ -183,7 +214,7 @@ export function sweepService(repos:RepositorySet,now=Date.now){
       }]
     });
     if(!committed.ok){
-      const other=await get();
+      const {lease:other}=await get();
       if(other?.receipt)return accepted(id,other,true);
       throw conflict("The lease expired or the search changed. Refresh before retrying.");
     }

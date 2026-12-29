@@ -441,6 +441,11 @@
     },
     {
       "arguments": [],
+      "description": "Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base.",
+      "name": "merge-systems"
+    },
+    {
+      "arguments": [],
       "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
       "name": "model-a-system"
     },
@@ -523,6 +528,11 @@
       "arguments": [],
       "description": "Set a per-slot limit for nested turn systems. Compare start windows and admissible orders, draft a fitting revision and follow accepted reports.",
       "name": "reserve-shared-capacity"
+    },
+    {
+      "arguments": [],
+      "description": "Diagnose interactions between concurrent system edits and find low-cost sets of changes to withdraw.",
+      "name": "resolve-interactions"
     },
     {
       "arguments": [],
@@ -820,7 +830,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -2332,7 +2342,7 @@
       "name": "import_workflow"
     },
     {
-      "description": "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.",
+      "description": "Omit source for library. Page one path. Use contracts for timing, impact for target routes.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2399,7 +2409,7 @@
           },
           "structure": {
             "additionalProperties": {},
-            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?}",
+            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?} | {merge:{left,right}}. See merge-systems.",
             "propertyNames": {
               "type": "string"
             },
@@ -3441,13 +3451,13 @@
       "name": "run_experiment"
     },
     {
-      "description": "Apply one atomic patch and store a new version. Use extract to publish one component to the workspace library. No workflows run.",
+      "description": "Save one patch, extract a component or send patch.merge (merge-systems). Draft only.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },
@@ -3605,7 +3615,7 @@
           },
           "patch": {
             "additionalProperties": {},
-            "description": "Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
             "propertyNames": {
               "type": "string"
             },

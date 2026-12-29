@@ -1,7 +1,8 @@
 // @ts-nocheck
 import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
-import { documentAccess } from "../src/domain/cloud/design-access";
+import { screenHead } from "../src/domain/studio/sweep/read";
+import { documentAccess, SCREEN_ACCESS, SWEEP_KIND, PART_KIND } from "../src/domain/cloud/design-access";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
 import { ADMISSION_LIMIT, MAX_REVIEWED_RELEASES, matchesAuthority, stillReviewed, sameRelease } from "../src/lib/convex/authority";
 import { eligible, positions, selector } from "../src/lib/convex/workOffers";
@@ -235,6 +236,21 @@ const providers = v.optional(v.object({
   result:v.union(v.literal("checked"),v.literal("unconfigured"),v.literal("unknown"))
 }));
 const principal = { providers, mcpTool: v.optional(v.string()), actorId: v.string(), actorType: v.union(v.literal("user"), v.literal("agent")), userId: v.string(), workspaceId: v.string() };
+
+/** Compact replay path. No grant is inherited from another call. The
+ * application supplies readAt to vary the query as time passes. Only the
+ * storage clock decides grant expiry. Ownership, lease and search state
+ * come from the same snapshot. */
+export const screenStatus = query({
+  args: { actor: v.object(principal), id: v.string(), key: v.string(), part: v.number(), readAt: v.number() },
+  handler: async (ctx, args) => {
+    await checkAccess(ctx, args.actor, false, SCREEN_ACCESS);
+    const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) =>
+      q.eq("kind", kind).eq("docId", id)).unique();
+    const [parent, group] = await Promise.all([find(SWEEP_KIND,args.id),find(PART_KIND,args.key)]);
+    return screenHead(args,parent,group);
+  }
+});
 
 async function commitBatch(ctx, args) {
   const find = (kind, id) => ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).first();

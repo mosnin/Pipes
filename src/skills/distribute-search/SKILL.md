@@ -1,6 +1,6 @@
 ---
 name: distribute-search
-version: 1.0.0
+version: 1.1.0
 description: Quote a grouped design search, coordinate bounded screening workers, freeze the shortlist and verify the result before reuse.
 triggers:
   - split a design sweep among agents
@@ -29,7 +29,7 @@ A system version already contains compatible subsystem alternatives. You need re
 
 1. Save the reviewed model with `save_assembly`. Call `inspect_sweep` with `view:"quote"`, the returned `release` and `request`. Use a preset only on the matching original. For a custom request set `designs`, `partSize`, `finalists` and `study`. Include synthesis, screening conditions, reserved conditions and optional host axes. Omit synthesis trials and ranks.
 2. Check coverage, cost ceiling, time steps, run limit and group count. A partial search can miss a better configuration. To reduce repeated baselines, quote a custom request again with `economy.partSize`. Preserve that request. Verify authorization for the quoted budget.
-3. Use `run_experiment` with the release and `spec.sweep` set to `{"op":"start","request":REQUEST,"expected":QUOTE_ID}`. Read `inspect_sweep` with `view:"status",id,limit:8`. Send each ready part once to a worker. The only worker call is `screen_sweep` with `id,part`. Part indices start at zero. Never send model or result data. Accept an existing receipt on retry. Respect busy times and backoff.
+3. Use `run_experiment` with the release and `spec.sweep` set to `{"op":"start","request":REQUEST,"expected":QUOTE_ID}`. Read `inspect_sweep` with `view:"status",id,limit:8`. Send each ready part once to a worker. The only worker call is `screen_sweep` with `id,part`. Part indices start at zero. Never send model or result data. Accept replay. On busy wait until retryAt. On timeout or conflict have the coordinator recheck status first. Stop on revoked access.
 4. To pause or resume, send the current `op,id,rev` inside `spec.sweep`. Investigate repeated expirations before resuming. When done equals parts, send `op:"freeze"` with the current id and revision. Retain the decision ID. Read a few `frontier` or `shortlist` rows. To check a failure, request `view:"rank",id,rank,condition:0,limit:3`. Pass rank as decimal text.
 5. With approval to use reserved cases, send `op:"confirm",id,rev,decision` inside `spec.sweep`. Inspect the final study with `inspect_experiment`, view replay. Check `final.confirmed` before `derive_assembly`. A failed confirmation stays failed. Keep the old result and obtain new independent conditions before testing a revision.
 

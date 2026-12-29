@@ -34,6 +34,17 @@ describe("document transport under overload",()=>{
     });
     expect(JSON.stringify(runtime.report())).not.toMatch(/fixture|field|documents|example|Request ID/);
   });
+  it("allows only a read retry for compact group status and never repeats a blind put",async()=>{
+    const {transport,report}=createRecovery(stop);
+    const send=vi.fn().mockImplementationOnce(()=>failed()).mockImplementationOnce(okay).mockImplementation(()=>failed());
+    vi.stubGlobal("fetch",send);
+    expect((await transport(url+"/api/query",request("screenStatus"))).status).toBe(200);
+    expect(send.mock.calls[0]).toEqual(send.mock.calls[1]);
+    expect((await transport(url+"/api/mutation",request("screenStatus"))).status).toBe(560);
+    expect((await transport(url+"/api/mutation",request("put"))).status).toBe(560);
+    expect(send).toHaveBeenCalledTimes(4);
+    expect(report()).toMatchObject({read:{attempts:1,responses:1},write:{attempts:0,timeouts:0}});
+  });
   it("propagates an unknown outcome once and never attempts a third write",async()=>{
     const {transport,report}=createRecovery(stop);
     const lost=new Error("Connection lost");

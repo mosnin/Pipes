@@ -102,7 +102,7 @@ const changes = z.strictObject({
   insert: z.strictObject({ source, id: identifier.optional(), replace: identifier.optional() }).optional(),
   edits: z.array(editSchema).min(1).max(256).optional(), settings: settings.optional(), interlock:z.boolean().optional(), extract: z.boolean().optional()
 });
-const diff = z.record(z.string(), z.unknown()).optional().describe("Optional {path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.");
+const diff = z.record(z.string(), z.unknown()).optional().describe("{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.");
 
 async function open(tc: ToolContext, value: z.infer<typeof source>) {
   if (typeof value !== "string") {
@@ -267,12 +267,18 @@ async function resolveStudy(a:Assembly, release:string, spec:Record<string,unkno
 }
 
 export const STUDIO_TOOLS: McpTool[] = [
-  tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.", false,
+  tool("inspect_assembly", "Inspect a nested system", "Omit source for library. Page one path. Use contracts for timing, impact for target routes.", false,
     { source: source.optional(), ...inspectArgs.shape },
     async ({ source, ...options }, tc) => {
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"merge")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Compare whole versions without another structural query.");
+          const {inspectMerge}=await import("@/domain/studio/merge/agent");
+          return inspectMerge(await open(tc,source),options.structure.merge,s=>open(tc,s),options.offset,options.limit);
+        }
         return inspectStructure(await open(tc,source),options.path??"",options.structure??{},options.offset,options.limit);
       }
       if(options.structure) return invalid("Use view structure for a hierarchy.");
@@ -304,9 +310,15 @@ export const STUDIO_TOOLS: McpTool[] = [
       };
       return inspect(await open(tc, source), options);
     }),
-  tool("save_assembly", "Save a system version", "Apply one atomic patch and store a new version. Use extract to publish one component to the workspace library. No workflows run.", true,
+  tool("save_assembly", "Save a system version", "Save one patch, extract a component or send patch.merge (merge-systems). Draft only.", true,
     { source, patch: diff },
     async ({ source, patch }, tc) => {
+      if(patch&&Object.hasOwn(patch,"merge")){
+        if(Object.keys(patch).length!==1)return invalid("Save a reviewed merge without another patch.");
+        const {saveMerge}=await import("@/domain/studio/merge/contract");
+        const approved=parse(saveMerge.omit({base:true}),patch.merge);
+        return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
       const a = await revise(tc, await open(tc, source), patch);
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
       return studioService(tc.repositories).save(tc.ctx, a.book, parent);

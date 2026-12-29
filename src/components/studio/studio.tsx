@@ -20,6 +20,7 @@ import type { Study } from "@/domain/studio/study";
 import { parentOf, within, type Book } from "@/domain/studio/format";
 import { chime } from "@/lib/sounds";
 import { MODES, message, StudioContext, Tool, type StudioState, type Mode, type Revision, type Selection } from "./context";
+import { ViewMenu } from "./view-menu";
 import { Atlas } from "./atlas";
 import { CompactMap } from "./mobile";
 import { useLevels } from "./levels/state";
@@ -31,6 +32,7 @@ import { saveFile } from "./controls";
 import "./studio.css";
 
 const Schematic = dynamic(() => import("./schematic").then((m) => m.Schematic), { loading: ViewLoading });
+const MergeReview = dynamic(() => import("./merge/view").then(m=>m.MergeReview), { loading: ViewLoading });
 const Structure = dynamic(() => import("./structure/page").then((m) => m.Structure), { loading: ViewLoading });
 
 const subscribe = () => () => undefined;
@@ -242,10 +244,11 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
       </div>
       <div className="st-switch">
         <nav className="st-tabs" aria-label="System views">
-          {MODES.map((name) => <SurfaceButton key={name} aria-pressed={currentTab === name} onClick={() => change(name)}>
+          {MODES.map((name) => <SurfaceButton key={name} aria-label={name==="Review"?"Review versions":undefined} aria-pressed={currentTab === name} onClick={() => change(name)}>
             {name}{name === "Checks" && mode !== "Invariance" && mode !== "Adaptive" && mode !== "Joint" && mode !== "Signals" && mode !== "Stability" && !!checks && <span title="Nominal readings">{passes}/{checks}</span>}
           </SurfaceButton>)}
         </nav>
+        <ViewMenu active={currentTab}/>
         {graph && <Tool title={inspector ? "Hide inspector" : "Show inspector"} pressed={inspector} onClick={() => toggle(!inspector)}><PanelLeft /></Tool>}
       </div>
       {(status.text || error) && <div role={status.issue || error ? "alert" : "status"} className="st-notice" data-error={!!(status.issue || error)}>
@@ -255,7 +258,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
       </div>}
       <div className="st-body">
         <div className="st-deck">
-          {mode !== "Library" && <div className="st-path">
+          {mode !== "Library" && mode !== "Review" && <div className="st-path">
             <nav aria-label="System boundary">
               {trail(a, scope.path).map(({ id, name }) => <span key={id}>{id && <ChevronRight />}
                 <SurfaceButton surface="studioCrumb" onClick={() => enter(id)} aria-current={scope.path === id ? "page" : undefined}>{name}</SurfaceButton></span>)}
@@ -267,7 +270,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
           </div>}
           {mode === "Map" ? <>{!!scope.definition.parts.length && <CompactMap />}<Atlas key={scope.path} /></> :
             <ViewBoundary key={mode} back={() => go("Map")} download={() => saveFile(a.book.root + ".json", JSON.stringify(a.book, null, 2))}>
-              {mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
+              {mode === "Review" ? <MergeReview library={lib} /> : mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
             </ViewBoundary>}
           {graph && !!report && active && <Timeline />}
         </div>

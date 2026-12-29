@@ -75,7 +75,7 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
     const crt=resolve(temp,"localhost.crt"),key=resolve(temp,"localhost.key");
     execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-days","1","-nodes","-subj","/CN=localhost",
       "-addext","subjectAltName=IP:127.0.0.1","-out",crt,"-keyout",key],{stdio:"ignore"});
-    let exercise=false, injected=false;
+    let exercise=false, injected=false, slowLease=false, leaseHeld=false;
     const relay=createServer({cert:readFileSync(crt),key:readFileSync(key)},(req,res)=>{
       const path=req.url;
       if(req.method!=="POST"||!path?.startsWith("/api/")){res.writeHead(404);res.end();return;}
@@ -86,6 +86,17 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
         backend.on("error",()=>{res.writeHead(502);res.end();});
         if(initial)backend.write(initial);
         req.pipe(backend);
+      }
+      if(slowLease&&!leaseHeld&&path==="/api/mutation"){
+        req.once("data",(chunk:Buffer)=>{
+          if(leaseHeld||!/^\{"path":"documents:commit"/.test(chunk.subarray(0,40).toString("utf8"))){
+            forward(chunk);return;
+          }
+          leaseHeld=true;
+          req.pause();
+          setTimeout(()=>forward(chunk),1100);
+        });
+        return;
       }
       if(!exercise||injected||path!=="/api/query"){forward();return;}
       // Inject exactly one response before forwarding a read during the
@@ -134,15 +145,45 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
         exercise=false;
         expect(response.status).toBe(200);
         expect(injected).toBe(true);
+        // Send a real burst through the signed route. The relay delays
+        // the first lease mutation once. It never logs a body or actor.
+        const post=async(url:string,body:unknown)=>{
+          const reply=await fetch(baseURL+url,{method:"POST",redirect:"manual",
+            headers:{"X-Fabric-Workspace":session.workspaceId,cookie:SESSION_COOKIE+"="+signed.sessionCookie,
+              origin:baseURL,"content-type":"application/json"},body:JSON.stringify(body)});
+          expect(reply.status).toBe(200);
+          return (await reply.json()).data;
+        };
+        const {example}=await import("@/domain/studio/examples");
+        const {craneSweep}=await import("@/domain/studio/examples/crane-sweep");
+        const {id:release}=await post("/api/studio",{book:example("crane")});
+        const send=(body:unknown)=>post("/api/studio/sweep",body);
+        const quote={...craneSweep,designs:9,partSize:4,finalists:6};
+        const {id}=await send({release,quote});
+        await send({release,command:{op:"start",request:quote,expected:id}});
+        slowLease=true;
+        const task={task:{id,part:0}};
+        const results=await Promise.all(Array.from({length:4},()=>send(task)));
+        expect(leaseHeld).toBe(true);
+        const accepted=results.filter(x=>x.state==="accepted"&&!x.replayed);
+        expect(accepted.length).toBe(1);
+        expect(results.every(x=>x.state==="busy"||x.receipt===accepted[0].receipt)).toBe(true);
+        expect(await send(task)).toMatchObject({state:"accepted",replayed:true,receipt:accepted[0].receipt});
       }
       const review=await authorized("/api/admin/release");
       expect(review.status).toBe(operatorTest?200:403);
       const payload=await review.json();
       if(operatorTest){
+        expect(payload.data.sweepClaims.limits.perGroup).toBe(64);
+        const claims=payload.data.sweepClaims;
+        expect(claims.submitted).toBeGreaterThan(0);
+        expect(claims.joined).toBeGreaterThan(0);
+        expect(claims.observed).toBe(claims.joined);
+        expect(claims).toMatchObject({active:0,waiting:0,limited:0,expired:0,refresh:0});
         expect(payload.data.storageRecovery.read.timeouts).toBeGreaterThan(0);
         expect(payload.data.storageRecovery.read.responses).toBeGreaterThan(0);
       }else{
-        expect(JSON.stringify(payload)).not.toContain("storageRecovery");
+        expect(JSON.stringify(payload)).not.toMatch(/storageRecovery|sweepClaims/);
       }
       const state=resolve(temp,"storage.json");
       writeFileSync(state,JSON.stringify({cookies:[{name:SESSION_COOKIE,value:signed.sessionCookie,domain:"127.0.0.1",path:"/",
@@ -152,7 +193,7 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
         reducedMotion:"reduce",trace:"off",screenshot:"off",video:"off",launchOptions:{executablePath:process.env.FABRIC1_CHROMIUM}}};
       writeFileSync(file,"module.exports="+JSON.stringify(options));
       const specs=operatorTest?["installation-review.spec.ts"]:
-        ["guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts","mcp-catalog.spec.ts","role-grant.spec.ts"];
+        ["guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts","mcp-catalog.spec.ts","role-grant.spec.ts","merge-access.spec.ts"];
       const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,...specs],{
         stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_AUDIT_EXAMPLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
           FABRIC1_SCREENSHOTS:process.env.FABRIC1_SCREENSHOTS}

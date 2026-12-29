@@ -96,7 +96,36 @@ export function useLibrary(session?: Session) {
       return result.data;
     } finally { mark(false); }
   }
-  return { entries, get, save, busy, editable, error: query.error };
+  async function combine(sheet:import("./merge/worker").Sheet,acknowledge:boolean){
+    if(!editable||busy)throw new Error("Open the library as an editor before saving.");
+    const {outcome:r,candidate,sources}=sheet;
+    if(!candidate||!r||(r.flags.length&&!acknowledge))throw new Error("Review the combined system before saving.");
+    mark(true);
+    try{
+      const {engine,stamp,picks,expected,scenario,flags}=r;
+      if(guest){
+        if(!session)throw new Error("Open a sample workspace to save these versions.");
+        const [o,l,b]=sheet.file.books;
+        const versions=await Promise.all([o,l,b,candidate].map((book,i)=>snapshot(assemble(book),i?sources.base:undefined)));
+        const [base,left,right,merged]=versions;
+        if([base.id!==sources.base,left.id!==sources.left,right.id!==sources.right,merged.id!==r.target].some(Boolean))
+          throw new Error("The selected sources changed. Recheck the comparison.");
+        merged.merge={engine,stamp,left:left.id,right:right.id,picks,expected,flags,...(scenario?{scenario}:{})};
+        for(const item of versions)session.save(item);
+        const current=session.find(merged.id)!;
+        void mutate("guest:/api/cloud");
+        return {id:current.id,historyMatched:current.merge?.expected===expected};
+      }
+      const result=await callApi<{id:string;historyMatched:boolean}>(url,{method:"POST",body:{
+        merge:{...sources,stamp,expected,picks,scenario,acknowledge}
+      }});
+      if(!result.ok)throw new Error(result.message);
+      await query.mutate();
+      void mutate("/api/cloud");
+      return result.data;
+    }finally{mark(false);}
+  }
+  return { entries, get, save, combine, busy, editable, error: query.error };
 }
 
 export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>; insert: boolean }) {
@@ -144,7 +173,10 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
         <p>{insert ? "Each instance has independent state. A component uses the parent clock and requires the same time unit." :
           guest ? "Save systems and components in this tab. Download JSON to take a version with you." : "Immutable snapshots shared in this workspace."}</p>
       </div>
-      <Action onClick={() => change("Map")}>Back to map</Action>
+      <div className="st-actions">
+        {!insert && <Action onClick={()=>change("Review")}>Compare versions</Action>}
+        <Action onClick={() => change("Map")}>Back to map</Action>
+      </div>
     </div>
     <div className="st-two">
       <div>
@@ -153,7 +185,9 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
           {data.error && <p role="alert">{message(data.error)}</p>}
           {!entries.length && <p>{q ? "No matching versions." : "Save a system or a component to reuse it here."}</p>}
           {entries.map((s) => <div className="st-result" key={s.id}>
-            <div><strong>{s.name}</strong><small>{s.systems} systems · {s.links} links · {s.unit} · {s.id.slice(3, 11)} · {time(s.created)} · <CloudLink className="ref" href={"/map?focus=assembly%3A"+s.id}>Graph</CloudLink></small></div>
+            <div><strong>{s.name}</strong><small>{s.systems} systems · {s.links} links · {s.unit} · {s.id.slice(3, 11)} · {time(s.created)} · <CloudLink className="ref" href={"/map?focus=assembly%3A"+s.id}>Graph</CloudLink>
+              {s.merge&&s.parent&&<> · <CloudLink className="ref" href={"/studio?id="+s.parent+"&view=review&record="+s.id}>Review merge</CloudLink></>}
+            </small></div>
             <Action disabled={pending} onClick={() => choose(async () => (await data.get(s.id)).book, false, s.id)}>Open</Action>
             <Action disabled={pending || a.book.time.unit !== s.unit} onClick={() => choose(async () => (await data.get(s.id)).book, true)}>Insert</Action>
           </div>)}

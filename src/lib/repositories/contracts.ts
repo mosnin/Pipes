@@ -201,6 +201,8 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Check the live screen grant and lease in a single snapshot, even on replay. */
+  screenStatus(input: import("@/domain/studio/sweep/read").ScreenRead): Promise<import("@/domain/studio/sweep/read").ScreenHead|null>;
   /** Reads the publisher configuration where events are delivered. */
   eventsReady?(): Promise<boolean>;
   /** Update bounded request counts and the matching transactional outbox together. */

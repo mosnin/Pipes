@@ -136,6 +136,10 @@ The helper checks the remote schema first. It reserves an equal maximum share of
 
 Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a partial, paused or stopped pass. A `check` row requires reconciliation before further claims. `unresolvedMicros` is the reserved upper bound for unresolved attempts on this pass. Consult the project ledger for actual charges. `calls` counts work calls including retries and excludes discovery. No automatic publication, approval, renewal or resampling occurs.
 
+Use [resolve-interactions](https://docs.admetos.si/pipes/alternatives) to price groups of changes, lock required edits and find compatible combinations. Read the original review first. Pin `expected` before comparing. Inspect only the needed pages. A proposal requires a fresh review.
+
+Use [merge-systems](https://docs.admetos.si/pipes/version-review) to compare concurrent designs. Start with `inspect_assembly` and `{"source":"research","view":"structure","structure":{"merge":{"sample":"teams"}}}`. For saved systems supply the common base as `source` and both IDs as `left` and `right` instead of `sample`. Keep the stamp with field choices and pin the expected result across evidence pages. Save only a reviewed draft. No outside action follows.
+
 Use [choose-experiments](https://docs.admetos.si/pipes/experiment-design) to choose a test plan that tolerates station loss. Send `simulate_assembly` with `{"source":"handoff","switching":{"diagnose":"dispatch"}}`. For a real model, supply the plan in place of `"dispatch"`. Pin `switching.expected` for every page. Use `switching.show` set to `"audit"` for an independent cost check, `"pairs"` to inspect unresolved comparisons or `"classify"` with approved `observations` for conditional identification. No physical action is authorized.
 
 Use [trace-dependencies](https://docs.admetos.si/pipes/work-trace) for sources and downstream work. Start `get_work_graph` with `{"focus":"project:<id>","trace":{"direction":"origins"}}`. Repeat the direction and send `trace.expected` with `show` set to `list`, `path` or `losses`. This analysis covers visible references. No project operations occur.

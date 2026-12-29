@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { SweepClaims } from "@/components/admin/sweep-claims";
 import { DocumentRecovery } from "@/components/admin/document-recovery";
 import { InstallationReview } from "@/components/admin/installation-review";
 import { workspaceHeaders } from "@/lib/workspace-request";
@@ -122,6 +123,7 @@ export default function AdminReleasePage() {
           </SettingsSection>
 
           {data.storageRecovery && <DocumentRecovery report={data.storageRecovery} />}
+          {data.sweepClaims && <SweepClaims report={data.sweepClaims} />}
 
           <SettingsSection title="Critical flows">
             <RecordTable

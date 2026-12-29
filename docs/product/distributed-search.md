@@ -49,6 +49,20 @@ Groups contain 1–48 alternatives, each with the original for comparison. Choos
 
 The server reconstructs the release and computes each group. It accepts no client-supplied measurements. A 90 second lease, revision and expiry check protect commits. Three expired claims in one epoch hold a group for investigation. A pause invalidates outstanding claims. A repeated confirmation after a lost response can recover the recorded study. Receipt digests detect accidental changes. They are not signatures. Keep identifiers and stored evidence within the authorized workspace. Lifecycle events carry counters and decision status without sample readings or raw model inputs.
 
+### When several servers pick the same group
+
+Each call checks the current actor, search and part in one storage snapshot. The reply to the application server contains a revision, state, engine, group count, attempt counters, times and the receipt ID when one exists. It omits results, the search plan, held conditions and the system itself. Only a successful claimant proceeds to load the study and system. The grant is checked again at both commits. If access ends while waiting, the call cannot recover a receipt under that grant.
+
+On a single application server, overlapping claims for the same workspace, search, revision and group can wait for one lease request. A waiting call receives only a wake signal. Each reads storage again with its own credentials. A successful read can show a live lease or a completed receipt. A pause, denial or uncertain response may leave nothing to reuse. Recheck status instead of claiming again immediately.
+
+An instance allows up to 2,048 open claim windows, 256 per workspace, 4,096 waiting calls in all and 64 waiters per window. The window closes after 4.5 seconds even if the reply is still in flight. A late operation cannot begin through a closed window. A lease already submitted can still commit. The 90 second storage lease is independent. Other instances may race. Conditional writes in the database decide the winner.
+
+In **Release review → Design search claims** an operator can compare open windows and waiting calls with cumulative lease requests sent, waits, observations, fresh checks required, rejected calls and expired windows. Counts cover all workspaces in one process. A wait can outlive a refresh. A restart resets the counters. No identity, group ID or receipt appears in that report. A timeout says nothing about whether a write succeeded. See [document recovery](storage-recovery.md) for safe limits on retrying.
+
+### Verify a storage upgrade
+
+Install the new `documents:screenStatus` query ahead of the application change. Older servers keep using their existing calls. An application that cannot check a group stops. It never falls back to a read that skips current access. Test the staged change with `tests/unit/claim-window.test.ts` and `tests/unit/studio-sweep-service.test.ts`. The loopback cases require an isolated Convex deployment and an explicit test flag. Compare the JSON byte counts on the same fixture, excluding envelopes and transport overhead.
+
 ## Method and checks
 
 The [MapReduce paper](https://research.google/pubs/mapreduce-simplified-data-processing-on-large-clusters/) motivates reproducible partitions and an order-independent reduction. [pstack](https://github.com/backnotprop/pstack) informed the separation of independently runnable tasks from review. Fabric1 uses its own leases and accepts one validated result per group. Assignment uses disjoint integer intervals across affordable nonzero ranks, with a seeded offset within each interval. See the [Lean proof](../../kernels/sweep/Sweep.lean) for the integer partition properties. It makes no statement about a physical simulation or runtime.

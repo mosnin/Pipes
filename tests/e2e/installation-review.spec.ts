@@ -60,6 +60,17 @@ for (const width of [1440, 390]) test("reviews deployment settings and exports t
   }
   expect(await counters.locator("table").evaluate(el=>el.clientWidth<=el.parentElement!.clientWidth+1)).toBe(true);
   await shot("recovery");
+  const claims=page.getByRole("region",{name:"Design search claims"});
+  const stats=(await response.json()).data.sweepClaims;
+  await expect(claims).toContainText(stats.limits.waitMs/1000+" s window");
+  await expect(claims).toContainText("Up to "+stats.limits.perGroup+" calls");
+  await claims.scrollIntoViewIfNeeded();
+  for(const [i,key] of ["active","waiting","submitted","joined","observed","refresh","limited","expired"].entries()){
+    const row=claims.getByRole("row").nth(i+1).getByRole("cell");
+    await expect(row.nth(1)).toHaveText(String(stats[key]));
+  }
+  expect(await claims.locator("table").evaluate(el=>el.clientWidth<=el.parentElement!.clientWidth+1)).toBe(true);
+  await shot("claims");
   const refresh = page.waitForResponse((r) => r.url().includes("/api/admin/release?"));
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   expect((await refresh).status()).toBe(200);

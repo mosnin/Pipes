@@ -10,6 +10,7 @@ export type CommitAccess = {
   tools: readonly string[];
 };
 export const WORK_ACCESS: CommitAccess = { capability: "runs:write", tools: ["work_project"] };
+export const SCREEN_ACCESS: CommitAccess = { capability: "systems:design", tools: ["screen_sweep"] };
 const drafts = ["draft_system", "design_system", "refine_system"];
 
 /** Derive the permission and the possible MCP entry points from the storage
@@ -23,7 +24,7 @@ export function documentAccess(put: { kind: string; data: unknown; expectedRev: 
     return { capability: "runs:write", tools: [trial ? "launch_trials" : "launch_project"] };
   }
   if (kind === SWEEP_KIND) return { capability: "systems:design", tools: ["run_experiment"] };
-  if (kind === PART_KIND) return { capability: "systems:design", tools: ["screen_sweep"] };
+  if (kind === PART_KIND) return SCREEN_ACCESS;
   if (expectedRev === -1) {
     if (kind === RELEASE_KIND && (data as { state?: string } | null)?.state === "draft")
       return { capability: "systems:design", tools: drafts };

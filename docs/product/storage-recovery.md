@@ -19,11 +19,13 @@ A request in backoff or awaiting a reply can appear in an earlier count before i
 
 ## What qualifies
 
-Only the server-side document calls `get`, `recent`, `byCreation`, `list`, `findWork`, `releaseHeaders`, `compareDecision`, `commit` and `applyProject` qualify. The last two are transactional mutations. The wrapper checks that the SDK path matches its endpoint, and that Convex explicitly reports a function execution timeout. HTTP 200 can contain a failed function. The SDK also supports 560. Inspection stops after 4,096 bytes. Invalid JSON, redacted server errors, application data, redirects, other status codes and network errors are never enough to retry.
+Only the server-side document calls `get`, `recent`, `byCreation`, `list`, `findWork`, `releaseHeaders`, `compareDecision`, `screenStatus`, `commit` and `applyProject` qualify. The last two are transactional mutations. The wrapper checks that the SDK path matches its endpoint, and that Convex explicitly reports a function execution timeout. HTTP 200 can contain a failed function. The SDK also supports 560. Inspection stops after 4,096 bytes. Invalid JSON, redacted server errors, application data, redirects, other status codes and network errors are never enough to retry.
 
 When the provider reports a thrown mutation, Convex rolls the transaction back. After a random 25 to 125 ms delay the client can submit the identical body once. The original revision, authority, lease, idempotency receipt and other guards still apply. Another client may win during that delay. A read may see a newer version. Recheck the decision and the version you received.
 
 If the reply to a write is lost, it **may have committed**. Retrieve the receipt or reload the project with the same authorized identity. Follow the recovery procedure for that action. Creating a new action identifier to force progress can duplicate an external effect.
+
+The `screenStatus` query checks the caller and returns a compact group status in one snapshot. Each repeat checks access again. An ordinary document `put` lacks a revision guard. Repeating a delayed write could overwrite a newer value, even after a known rollback. The recovery policy excludes that path. See [coordinating a design search](distributed-search.md#when-several-servers-pick-the-same-group).
 
 ## Operations and privacy
 

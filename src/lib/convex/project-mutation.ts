@@ -1,7 +1,7 @@
 import { decision } from "../../domain/cloud/providers/guard-metrics";
 import { CheckRequired, MAX_AGE } from "../../domain/cloud/providers/check";
 import { WORK_ACCESS, type CommitAccess } from "../../domain/cloud/design-access";
-import type { MutationCtx } from "../../../convex/_generated/server";
+import type { MutationCtx, QueryCtx } from "../../../convex/_generated/server";
 import { applyCommand, context, writes, type DispatchRequest, type DispatchResult, type Principal } from "../../domain/cloud/transaction";
 import { advanceClock, commandSchema, type Project } from "../../domain/cloud/runtime";
 import { response, type Version } from "../../domain/cloud/records";
@@ -11,12 +11,12 @@ import { denied, identity, requireAccess } from "./project-access";
 
 const missing = () => new RunError("not_found", "This record is unavailable in the current workspace.");
 
-function lookup(ctx: MutationCtx, kind: string, id: string) {
+function lookup(ctx: QueryCtx, kind: string, id: string) {
   return ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", kind).eq("docId", id)).unique();
 }
 
 /** Recheck revocable grants at the storage boundary, including a queue wait or concurrent removal. */
-export async function checkAccess(ctx: MutationCtx, request: Principal, requiresOpen: boolean, access: CommitAccess = WORK_ACCESS) {
+export async function checkAccess(ctx: QueryCtx, request: Principal, requiresOpen: boolean, access: CommitAccess = WORK_ACCESS) {
   const { db } = ctx;
   const workspaceId = db.normalizeId("workspaces", request.workspaceId);
   const userId = db.normalizeId("users", request.userId);

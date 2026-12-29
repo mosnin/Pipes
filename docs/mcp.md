@@ -140,6 +140,10 @@ workflow version or the design now and stores the comparison, which
 
 ## System models
 
+Use [compatible changes](product/alternatives.md) to compare withdrawal costs. In `structure.merge`, pin `expected` and ask for `show: "menu"`, then `show: "alternatives"`. Pass the returned `reference` and the same menu on detail pages. The `resolve-interactions` skill uses read access only.
+
+For [version review](product/version-review.md), call `inspect_assembly` with a base as `source`, `view` set to `structure` and `structure.merge` containing `left` and `right`. Pass the returned `stamp` with field choices. Bind evidence pages to `expected`. Read-only access covers inspection. Authorized designers can use `save_assembly` with `patch.merge` to store a reviewed draft with the original parents. A sample cannot write to the workspace.
+
 A system model is a stock and flow model with its feedback loops
 ([ADR 0004](adr/0004-system-dynamics-graphs.md), terms in
 [systems_glossary.md](systems_glossary.md)). Reads: `get_glossary`,

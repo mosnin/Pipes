@@ -1,4 +1,6 @@
 import { z } from "zod";
+import {saveMerge} from "./merge/contract";
+import type {ReviewNote} from "./merge/review";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { objectUrn } from "@/lib/admetos/events-contract";
 import { absent, authorize, conflict, read, record } from "@/domain/cloud/catalog";
@@ -42,23 +44,71 @@ export function studioService(repos: RepositorySet) {
     return (await recent<IndexEntry>(repos, ctx, INDEX, Math.min(150, limit))).map((r) => r.data);
   }
 
-  async function save(ctx: AppContext, value: unknown, parent?: string) {
+  // An arbitrary triple can be inspected. Recording a merge requires a
+  // real common ancestor in the authorized workspace. Discover it in the
+  // small immutable index instead of reading a tree of study inputs.
+  async function descends(ctx:AppContext,start:IndexEntry,base:string){
+    const pending=[start];
+    const known=new Set([start.id]);
+    for(const item of pending){
+      if(item.id===base)return;
+      const parents=[item.parent,item.merge?.left,item.merge?.right].filter((v):v is string=>!!v);
+      if(parents.includes(base))return;
+      for(const id of parents){
+        if(known.has(id))continue;
+        if(known.size>=64)invalid("Choose a closer common base within 64 versions per side.");
+        known.add(id);
+        const previous=await read<IndexEntry>(repos,ctx,INDEX,await keyFor(ctx,id));
+        if(previous.id!==id)throw absent();
+        pending.push(previous);
+      }
+    }
+    invalid("Choose a saved common base of both drafts.");
+  }
+
+  async function merge(ctx:AppContext,input:unknown){
+    authorize(ctx,"workflows.edit","systems:design");
+    const cmd=parse(saveMerge,input);
+    const {base,left,right,picks,scenario,stamp,expected,acknowledge}=cmd;
+    const [o,l,r]=await Promise.all([base,left,right].map(value=>version(ctx,value)));
+    await Promise.all([descends(ctx,l,o.id),descends(ctx,r,o.id)]);
+    try{
+      const {scan,confirmReview}=await import("./merge/review");
+      const report=await scan([assemble(o.book),assemble(l.book),assemble(r.book)],picks,scenario);
+      if(report.stamp!==stamp||report.sources.base!==base||report.sources.left!==left||report.sources.right!==right)
+        throw conflict("The review sources changed. Recheck the three saved versions.");
+      const {candidate,note}=confirmReview(report,expected,acknowledge);
+      const kept=await persist(ctx,candidate.book,base,note);
+      // A matching content ID may already exist with another history.
+      // Never rewrite that history or introduce a cycle on replay.
+      return {...kept,historyMatched:kept.merge?.expected===expected};
+    }catch(error){return asRequestError(error);}
+  }
+
+  async function save(ctx:AppContext,value:unknown,parent?:string){
+    return persist(ctx,value,parent);
+  }
+
+  async function persist(ctx: AppContext, value: unknown, parent?: string, merge?:ReviewNote) {
     authorize(ctx, "workflows.edit", "systems:design");
     let a;
     try { a = assemble(value); } catch (error) { return asRequestError(error); }
     checkTransfer(a.book);
     const previous = parent && (await version(ctx, parent)).id;
     const release = await snapshot(a, previous || undefined);
+    if(merge) release.merge=merge;
     const info = summary(release);
+    const parents=new Set([info.parent,merge?.left,merge?.right].filter((v):v is string=>!!v&&v!==info.id));
     const id = await keyFor(ctx, info.id), workspaceId = ctx.workspaceId;
     const event = {
       change: "assembly.saved" as const, kind: "assembly" as const, id, at: Date.parse(info.created),
       card: { is: "document" as const, title: "System version" },
-      links: info.parent ? [{ rel: "from" as const, urn: objectUrn("assembly", await keyFor(ctx, info.parent)) }] : [],
+      links: await Promise.all([...parents].map(async source=>({rel:"from" as const,urn:objectUrn("assembly",await keyFor(ctx,source))}))),
       data: { systems: info.systems, linksCount: info.links, variables: info.variables, measurements: a.goals.length }
     };
     const result = await repos.documents.commit({
-      ...designGuard(ctx),
+      ...(merge?{dispatch:{workspaceId:ctx.workspaceId,userId:ctx.userId,actorId:ctx.actorId,actorType:ctx.actorType,
+        ...(ctx.mcpTool?{mcpTool:ctx.mcpTool}:{}),requiresOpen:false}}:designGuard(ctx)),
       put: { kind: ASSEMBLY, workspaceId, id, data: release, expectedRev: -1 },
       inserts: [{ kind: INDEX, workspaceId, id, data: info }], events: [event]
     });
@@ -138,5 +188,5 @@ export function studioService(repos: RepositorySet) {
     catch(error) {return asRequestError(error);}
   }
 
-  return { list, save, version, run, result, history, replay };
+  return { list, save, merge, version, run, result, history, replay };
 }
