@@ -98,8 +98,16 @@ export const platform: Capability[] = [
     description: "Read nested systems as layers or rings. Follow boundary crossings, compare installations of the same definition and inspect quantities at a simulation time.",
     boundary: "Leaf positions count terminal occurrences. Wiring and potential influence have different directions. A structural connection cannot establish actual response or reliability.",
     routes: [["System structure", "/studio?view=structure"], ["Electric drivetrain", "/studio?example=drive&view=structure"]],
-    sample: "/studio?example=drive&view=structure", next: ["studio", "map-levels", "sharing"],
+    sample: "/studio?example=drive&view=structure", next: ["studio", "separation", "map-levels", "sharing"],
     tools: ["inspect_assembly"], skills: ["inspect-structure"]
+  },
+  {
+    group: "Design", id: "separation", title: "Route separation", guide: "separation",
+    description: "Verify directed routes between installed parts, trace a break inside a folded system and compare minimum cuts before and after wire outages.",
+    boundary: "Routes may share quantities, hardware or a common cause. Unit wire counts do not measure availability or authorize a physical change.",
+    routes: [["Wire separation", "/studio?view=structure&from=shaft&to=motor"], ["Folded route", "/studio?example=research&view=structure&from=screen.first&to=screen.err_a"]],
+    sample: "/studio?example=drive&view=structure&from=shaft&to=motor", next: ["structure", "map-levels", "reliability"],
+    tools: ["inspect_assembly"], skills: ["trace-routes"]
   },
   {
     group: "Design", id: "sharing", title: "Shared stocks", guide: "shared-stocks",

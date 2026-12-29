@@ -105,11 +105,12 @@ export type Partition={
 
 /** Pin one address by opening the branches which contain it. The leaf
  * intervals and every unrelated branch retain their original coordinates. */
-export function partition(index:Structure,scope:string,query:Request={}):Partition{
+export function partition(index:Structure,scope:string,query:Request={},reveal?:string):Partition{
   const result=layoutSettings.safeParse(query);
   if(!result.success)fail("Choose a valid depth and an absolute focus path.");
   const {depth:level,focus:path=scope}=result.data;
   const focus=locate(index,scope,path);
+  const other=reveal===undefined?undefined:locate(index,scope,reveal);
   const root=boundary(index,scope);
   const shown:Item[]=[],ends:Item[]=[],owner=new Int32Array(index.items.length).fill(-1);
   let levels=0,folded=0,drawn=0;
@@ -117,7 +118,8 @@ export function partition(index:Structure,scope:string,query:Request={}):Partiti
     const d=item.depth-root.depth;
     levels=Math.max(d,levels);
     shown.push(item);
-    if(item.children.length&&(d<level||item!==focus&&contains(item,focus.id))){
+    const open=item!==focus&&contains(item,focus.id)||other&&item!==other&&contains(item,other.id);
+    if(item.children.length&&(d<level||open)){
       for(const child of item.children)visit(index.items[child]);
     }else{
       ends.push(item);owner.fill(item.id,item.id,item.end);

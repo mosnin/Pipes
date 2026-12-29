@@ -1,32 +1,37 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { ViewLoading } from "@/components/ui/view-loading";
 import { useStudio } from "./context";
-import { Build } from "./build";
-import { Sharing } from "./sharing/view";
-import { Balance } from "./balance/view";
-import { Feedback } from "./feedback";
-import { Timing } from "./timing";
-import { Placement } from "./placement";
-import { Response } from "./response";
-import { Transition } from "./transitions/view";
-import { Contributions } from "./contributions/view";
-import { Behavior } from "./behavior";
-import { Checks } from "./checks";
-import { Reliability } from "./reliability";
-import { Capacity } from "./budget";
-import { Evidence } from "./evidence";
-import { Impact, Matrix } from "./matrix";
-import { Source } from "./source";
-import { States } from "./states";
-import { Decisions } from "./decisions";
-import { Sweep } from "./sweep/view";
-import { StabilityView } from "./stability/view";
-import { SignalView } from "./signals/view";
-import { JointView } from "./joint-controls/view";
-import {AdaptiveView} from "./adaptive/view";
-import {OperatingLimits} from "./invariance/view";
-import { Sizing } from "./sizing/view";
-import { Experiment } from "./experiment";
+
+const Build = dynamic(() => import("./screens/inspect").then((m) => m.Build), { loading: ViewLoading });
+const Sharing = dynamic(() => import("./screens/inspect").then((m) => m.Sharing), { loading: ViewLoading });
+const Balance = dynamic(() => import("./screens/inspect").then((m) => m.Balance), { loading: ViewLoading });
+const Feedback = dynamic(() => import("./screens/inspect").then((m) => m.Feedback), { loading: ViewLoading });
+const Matrix = dynamic(() => import("./screens/inspect").then((m) => m.Matrix), { loading: ViewLoading });
+const Impact = dynamic(() => import("./screens/inspect").then((m) => m.Impact), { loading: ViewLoading });
+const Source = dynamic(() => import("./screens/inspect").then((m) => m.Source), { loading: ViewLoading });
+const Behavior = dynamic(() => import("./screens/inspect").then((m) => m.Behavior), { loading: ViewLoading });
+const Checks = dynamic(() => import("./screens/inspect").then((m) => m.Checks), { loading: ViewLoading });
+
+const Timing = dynamic(() => import("./screens/operations").then((m) => m.Timing), { loading: ViewLoading });
+const Placement = dynamic(() => import("./screens/operations").then((m) => m.Placement), { loading: ViewLoading });
+const States = dynamic(() => import("./screens/operations").then((m) => m.States), { loading: ViewLoading });
+const Decisions = dynamic(() => import("./screens/operations").then((m) => m.Decisions), { loading: ViewLoading });
+const Evidence = dynamic(() => import("./screens/operations").then((m) => m.Evidence), { loading: ViewLoading });
+const StabilityView = dynamic(() => import("./screens/operations").then((m) => m.StabilityView), { loading: ViewLoading });
+const SignalView = dynamic(() => import("./screens/operations").then((m) => m.SignalView), { loading: ViewLoading });
+const JointView = dynamic(() => import("./screens/operations").then((m) => m.JointView), { loading: ViewLoading });
+const AdaptiveView = dynamic(() => import("./screens/operations").then((m) => m.AdaptiveView), { loading: ViewLoading });
+const OperatingLimits = dynamic(() => import("./screens/operations").then((m) => m.OperatingLimits), { loading: ViewLoading });
+const Sizing = dynamic(() => import("./screens/operations").then((m) => m.Sizing), { loading: ViewLoading });
+const Sweep = dynamic(() => import("./screens/operations").then((m) => m.Sweep), { loading: ViewLoading });
+const Experiment = dynamic(() => import("./screens/operations").then((m) => m.Experiment), { loading: ViewLoading });
+const Capacity = dynamic(() => import("./screens/operations").then((m) => m.Capacity), { loading: ViewLoading });
+const Response = dynamic(() => import("./screens/operations").then((m) => m.Response), { loading: ViewLoading });
+const Transition = dynamic(() => import("./screens/operations").then((m) => m.Transition), { loading: ViewLoading });
+const Contributions = dynamic(() => import("./screens/operations").then((m) => m.Contributions), { loading: ViewLoading });
+const Reliability = dynamic(() => import("./screens/operations").then((m) => m.Reliability), { loading: ViewLoading });
 
 export function Pages() {
   const { mode, a, exercise, scope } = useStudio();

@@ -1,5 +1,6 @@
 "use client";
 
+import {controlWorker, sendControl} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useStudio} from "../context";
 import {hydrate} from "../invariance/hydrate";
@@ -24,7 +25,7 @@ export function useSwitching(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+      const w=controlWorker();
       current.current=w;
       w.onerror=()=>{if(current.current===w)problem("The switching worker stopped. Try fewer conditions.");};
       w.onmessage=({data:answer}:{data:Answer})=>{
@@ -39,7 +40,7 @@ export function useSwitching(){
           if(query.kind==="restore")actions.current.notify("Reproduced the switching result on the current system.");
         }
       };
-      w.postMessage({book:a.book,query});
+      sendControl(w, {view:"switching",book:a.book,query});
     }catch{problem("Could not start the switching worker.");}
   },[a.book,cancel]);
   useEffect(()=>{

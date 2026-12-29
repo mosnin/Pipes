@@ -12,7 +12,7 @@ export type Query=
 export type Ready={result:Report;file:File;trace?:Trace;canSave:boolean;warning?:string};
 export type Answer={kind:"ready";data:Ready}|{kind:"save";book:Book}|{kind:"issue";message:string};
 const reply=(answer:Answer)=>self.postMessage(answer);
-self.onmessage=async({data}:{data:{book:Book;query:Query}})=>{
+export const receive = async({data}:{data:{book:Book;query:Query}})=>{
   try{
     const a=assemble(data.book),q=data.query;
     if(q.kind==="save")return reply({kind:"save",book:(await propose(a,q.file)).book});

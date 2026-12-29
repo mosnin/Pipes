@@ -218,6 +218,35 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("certifies directed routes with a single inspection grant and checks the revision for outages",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Routes",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const ask=(fields:object,denied=false)=>rpc(grant.secret,"inspect_assembly",{
+    view:"structure",source:"drive",limit:1,structure:{focus:"shaft",to:"motor",...fields}},denied);
+  const summary=await ask({});
+  expect(summary).toMatchObject({direction:"influence",disjoint:2,minimum:2,always:1,sometimes:6,external_action_authorized:false});
+  const expected=summary.source;
+  const all=await ask({expected,section:"always"});
+  expect(all.total).toBe(1);
+  const rank=all.items[0].rank;
+  expect(await ask({expected,omit:[rank]})).toMatchObject({baseline:2,disjoint:1,omitted:1});
+  expect(await ask({expected,section:"routes"})).toMatchObject({next:1,total:2});
+  expect(await ask({expected,section:"steps",route:0})).toMatchObject({items:[{rank}]});
+  expect(await ask({expected,section:"including",rank})).toMatchObject({total:2});
+  expect(await ask({expected,section:"pairs"})).toMatchObject({total:1,items:[{rank:6,count:3,first:4}]});
+  expect(await ask({expected,section:"partners",rank:6})).toMatchObject({total:3,next:1,items:[{rank:4,inMinimum:"never"}]});
+  expect(await ask({expected,omit:[6,4]})).toMatchObject({baseline:2,disjoint:1,omitted:2});
+  for(const bad of [{expected,section:"partners",rank},{section:"partners",rank:6},{expected,section:"pairs",rank:6},
+    {omit:[rank]},{expected,omit:[rank,rank]},{expected,section:"omitting",rank},
+    {expected,section:"routes",rank},{to:"shaft.omega"},{to:"unknown"},{expected:"fs_"+"0".repeat(64)}])await ask(bad,true);
+  const folded=await rpc(grant.secret,"inspect_assembly",{view:"structure",source:"research",
+    structure:{focus:"screen.first",to:"screen.err_a"}});
+  expect(folded).toMatchObject({verdict:"folded",disjoint:0,break:{at:"methods"}});
+  await rpc(grant.secret,"simulate_assembly",{source:"drive"},true);
+  await services.protocol.revokeToken(ctx,grant.id);
+  expect((await send(grant.secret,message("tools/list"))).status).toBe(401);
+},20000);
+
 it("reads one installed branch and its crossing wires without a simulation grant",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Structure",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});

@@ -1,5 +1,6 @@
 "use client";
 
+import {controlWorker, sendControl} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useStudio} from "../context";
 import {hydrate} from "../invariance/hydrate";
@@ -24,7 +25,7 @@ export function usePolicy(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+      const w=controlWorker();
       current.current=w;
       w.onerror=()=>{if(current.current===w)problem("The policy worker stopped. Try reducing the number of thresholds.");};
       w.onmessage=({data:answer}:{data:Answer})=>{
@@ -39,7 +40,7 @@ export function usePolicy(){
           if(query.kind==="restore")actions.current.notify("Reproduced this policy on the current system.");
         }
       };
-      w.postMessage({book:a.book,query});
+      sendControl(w, {view:"policy",book:a.book,query});
     }catch{problem("Could not start the policy worker.");}
   },[a.book,cancel]);
   useEffect(()=>{

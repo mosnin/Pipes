@@ -9,7 +9,7 @@ export type Ready=ReturnType<typeof resolve>&{file:File;nominal?:{passed:number;
 export type Answer={kind:"ready";data:Ready}|{kind:"draft";book:Book}|{kind:"issue";message:string};
 const reply=(value:Answer)=>self.postMessage(value);
 
-self.onmessage=async({data}:{data:{book:Book;query:Query}})=>{
+export const receive = async({data}:{data:{book:Book;query:Query}})=>{
   const {query}=data;
   try{
     const a=assemble(data.book);

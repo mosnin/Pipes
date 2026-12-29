@@ -591,6 +591,11 @@
     },
     {
       "arguments": [],
+      "description": "Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them.",
+      "name": "trace-routes"
+    },
+    {
+      "arguments": [],
       "description": "Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment.",
       "name": "track-study-evidence"
     },
@@ -2356,7 +2361,7 @@
           },
           "structure": {
             "additionalProperties": {},
-            "description": "{section?,direction?,depth?,focus?,link?,expected?}. See inspect-structure.",
+            "description": "{section?,focus?,to?,depth?,direction?}. inspect-structure or trace-routes.",
             "propertyNames": {
               "type": "string"
             },

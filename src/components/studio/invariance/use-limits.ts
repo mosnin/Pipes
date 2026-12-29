@@ -1,5 +1,6 @@
 "use client";
 
+import {controlWorker, sendControl} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {hydrate} from "./hydrate";
 import {useStudio} from "../context";
@@ -20,7 +21,7 @@ export function useLimits(){
     wait(true);warn("");
     const problem=(msg:string)=>{warn(msg);wait(false);};
     try{
-      const worker=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+      const worker=controlWorker();
       current.current=worker;
       worker.onerror=()=>{if(current.current===worker){worker.terminate();current.current=null;problem("The limits worker stopped. Reopen this check to retry.");}};
       worker.onmessage=({data:answer}:{data:Answer})=>{
@@ -35,7 +36,7 @@ export function useLimits(){
           if(query.kind==="restore")actions.current.notify("Reproduced this operating check.");
         }
       };
-      worker.postMessage({book:a.book,query});
+      sendControl(worker, {view:"limits",book:a.book,query});
     }catch{problem("Could not start the operating check. Retry in a compatible browser.");}
   },[a.book]);
   useEffect(()=>{

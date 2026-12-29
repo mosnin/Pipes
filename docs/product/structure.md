@@ -60,7 +60,7 @@ Copy `next` into the top-level `offset` until absent. Limit results with `limit`
 
 **Save view** writes `fabric1.structure.v1` JSON with the model digest, scope, focus, depth, direction, numeric hierarchy, grouped wire ranks and counts. **Load view** checks the size, selects the same source revision, recomputes all entries and links, and requires canonical equality. Keep the source model separately. Screen layout, zoom, time cursor and transient filters remain local. The file is a view of a known model. It grants no access and cannot authorize a change. Treat identifiers and relationships as sensitive.
 
-To control exactly how many points fit on the editable map or export Mermaid, see [Map levels](map-levels.md). To check a deployment, see [Installation coverage](installation-coverage.md).
+To check whether folded lines actually connect, rehearse a paired failure or find the smallest separating set, see [Route separation](separation.md). To control exactly how many points fit on the editable map or export Mermaid, see [Map levels](map-levels.md). To check a deployment, see [Installation coverage](installation-coverage.md).
 
 ## Verification and design references
 

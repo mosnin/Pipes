@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { ViewBoundary, ViewLoading } from "@/components/ui/view-loading";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
 import { SWRConfig, useSWRConfig } from "swr";
@@ -11,14 +13,7 @@ import { NavigationDrawer } from "@/components/ui/dialog";
 import { BookOpen, ChevronRight, DarkTheme, Dismiss, Navigation, PanelLeft, PlayCircle, Search } from "@/components/ui/icon";
 import { Button, SurfaceButton } from "@/components/ui/button";
 import { CloudContext, useCloud, useRecord, type Transport } from "@/components/cloud/data";
-import { ProjectsView } from "@/components/cloud/projects";
-import { SystemsView } from "@/components/cloud/systems";
-import { Agents } from "@/components/cloud/agents";
-import { WorkMap } from "@/components/cloud/work-map";
-import { EvaluationsView } from "@/components/cloud/evaluations";
-import { Monitor } from "@/components/cloud/monitor";
 import { Studio } from "@/components/studio/studio";
-import { WorkflowPreview } from "./workflow-preview";
 import type { Walk } from "@/domain/simulation/paths";
 import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
 import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, type Directory } from "./space-controls";
@@ -26,6 +21,14 @@ import { CreateSpace, makeSpace, Picker, SampleNotifications, SampleSettings, ty
 import type {ToolAccess} from "@/lib/protocol/access";
 
 type Skills = { name: string; description: string }[];
+const ProjectsView = dynamic(() => import("@/components/cloud/projects").then((m) => m.ProjectsView), { loading: ViewLoading });
+const SystemsView = dynamic(() => import("@/components/cloud/systems").then((m) => m.SystemsView), { loading: ViewLoading });
+const Agents = dynamic(() => import("@/components/cloud/agents").then((m) => m.Agents), { loading: ViewLoading });
+const WorkMap = dynamic(() => import("@/components/cloud/work-map").then((m) => m.WorkMap), { loading: ViewLoading });
+const EvaluationsView = dynamic(() => import("@/components/cloud/evaluations").then((m) => m.EvaluationsView), { loading: ViewLoading });
+const Monitor = dynamic(() => import("@/components/cloud/monitor").then((m) => m.Monitor), { loading: ViewLoading });
+const WorkflowPreview = dynamic(() => import("./workflow-preview").then((m) => m.WorkflowPreview), { loading: ViewLoading });
+
 const paths = ["/studio", "/dashboard", "/projects", "/map", "/systems", "/agents", "/evaluations", "/monitor", "/settings"];
 const groups = NAV_GROUPS.filter((g) => !g.adminOnly).map((g) => ({
   label: g.label, items: g.items.filter(({ href }) => paths.includes(href))
@@ -211,7 +214,8 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
         </div>}
         <main className="min-h-0 flex-1 overflow-auto" ref={screen} tabIndex={-1}>
           {page === "/studio" ? <Studio session={space.studio} key={space.id + query} start={space.seed === "research" ? "research" : space.seed === "empty" ? "blank" : "drive"} /> :
-           page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
+           <ViewBoundary key={hash} back={() => go("/studio")}>
+            {page === "/dashboard" ? <WorkflowPreview key={path} onSimulate={simulate} workflow={space.workflow}
             history={path.startsWith("/runs/") || path.endsWith("/runs") || path.endsWith("/observed")}
             recorded={path.startsWith("/runs/") ? sample().simulation(path.split("/")[2]) : undefined}
             runs={() => sample().snapshot().runs.map((r) => ({ id: r.id, steps: r.stepCount, version: r.versionId,
@@ -226,6 +230,7 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
               {page === "/monitor" && <Monitor />}
               {page === "/settings" && <SampleSettings book={book} fleet={transport.params.get("view")==="fleet"} assignment={transport.params.get("view")==="assignment"} catalog={catalog} access={transport.params.get("view")==="access"} directory={directory} create={create} items={pages} />}
             </div>}
+           </ViewBoundary>}
         </main>
       </div>
       <CreateSpace directory={directory} open={creating} close={() => setCreating(false)} />
@@ -234,7 +239,8 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
   </CloudContext.Provider>;
 }
 
-export function PublicWorkspace({ skills, catalog, book }: { book:AssignmentBook; skills: Skills; catalog:ToolAccess[] }) {
+export function PublicWorkspace({ catalog, book }: { book:AssignmentBook; catalog:ToolAccess[] }) {
+  const skills = Object.entries(book.skills).map(([name,{description}])=>({name,description}));
   const [spaces, setSpaces] = useState(() => [
     makeSpace("demo", "Fabric1", "support"), makeSpace("research", "Research", "research")
   ]);

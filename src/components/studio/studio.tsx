@@ -1,5 +1,7 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { ViewBoundary, ViewLoading } from "@/components/ui/view-loading";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import useSWR from "swr";
 import { useShell } from "@/components/shell/preferences";
@@ -19,15 +21,17 @@ import { parentOf, within, type Book } from "@/domain/studio/format";
 import { chime } from "@/lib/sounds";
 import { MODES, message, StudioContext, Tool, type StudioState, type Mode, type Revision, type Selection } from "./context";
 import { Atlas } from "./atlas";
-import { Structure } from "./structure/page";
-import { Schematic } from "./schematic";
 import { CompactMap } from "./mobile";
 import { useLevels } from "./levels/state";
 import { Inspector } from "./inspector";
 import { Timeline } from "./plot";
 import { Library, useLibrary, type Session } from "./library";
 import { Pages } from "./pages";
+import { saveFile } from "./controls";
 import "./studio.css";
+
+const Schematic = dynamic(() => import("./schematic").then((m) => m.Schematic), { loading: ViewLoading });
+const Structure = dynamic(() => import("./structure/page").then((m) => m.Structure), { loading: ViewLoading });
 
 const subscribe = () => () => undefined;
 const browser = () => true, server = () => false;
@@ -262,7 +266,9 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
             <SurfaceButton onClick={library}><Add /> Insert system</SurfaceButton>
           </div>}
           {mode === "Map" ? <>{!!scope.definition.parts.length && <CompactMap />}<Atlas key={scope.path} /></> :
-            mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
+            <ViewBoundary key={mode} back={() => go("Map")} download={() => saveFile(a.book.root + ".json", JSON.stringify(a.book, null, 2))}>
+              {mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
+            </ViewBoundary>}
           {graph && !!report && active && <Timeline />}
         </div>
         {graph && inspector && <Inspector tab={tab==="levels"&&mode!=="Map"?"overview":tab} />}

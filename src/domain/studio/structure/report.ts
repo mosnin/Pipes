@@ -62,6 +62,10 @@ const query=settings.extend({
   link:z.number().int().min(0).max(4799).optional()
 });
 export async function inspectStructure(a:Assembly,path:string,input:unknown,offset=0,limit=12){
+  if(input&&typeof input==="object"&&Object.hasOwn(input,"to")){
+    const {inspectRoutes}=await import("../separation/report");
+    return inspectRoutes(a,path,input,offset,limit);
+  }
   const parsed=query.safeParse(input);
   if(!parsed.success)fail("Choose a structure section, direction and depth.");
   const {section,expected,direction,link,...request}=parsed.data;

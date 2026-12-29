@@ -12,7 +12,7 @@ export type Query={kind:"check";design?:Adaptive}|{kind:"restore";text:string}|{
 export type Ready={file:File;policy:Policy;grid?:Sweep;duration?:Duration;options?:ReplayInput;trace?:Trace};
 export type Answer={kind:"ready";data:Ready}|{kind:"draft";book:Book}|{kind:"issue";message:string};
 const reply=(value:Answer)=>self.postMessage(value);
-self.onmessage=async({data}:{data:{book:Book;query:Query}})=>{
+export const receive = async({data}:{data:{book:Book;query:Query}})=>{
   const {query,book}=data;
   try{
     const a=assemble(book);

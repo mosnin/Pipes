@@ -1,13 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import { ViewLoading } from "@/components/ui/view-loading";
 import { useState } from "react";
 import { useTheme } from "next-themes";
 import { Mark } from "@/components/brand/logo";
 import { Button, SurfaceButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { AssignmentBook } from "../../../integrations/fabric1/assignment.mjs";
-import { FleetPlanner } from "@/components/settings/fleet/FleetPlanner";
-import { SampleAccess } from "@/components/settings/AccessPlanner";
 import type { ToolAccess } from "@/lib/protocol/access";
 import { CheckRow } from "@/components/settings/check-row";
 import { Add, Checkmark, ChevronUpDown, Options, Saved } from "@/components/ui/icon";
@@ -23,6 +23,9 @@ import { chime, useSoundsEnabled, setSoundsEnabled } from "@/lib/sounds";
 import { createSample, type Seed } from "./sample";
 import { newSession } from "@/components/studio/library";
 import { createWorkflow } from "./workflow";
+
+const FleetPlanner = dynamic(() => import("@/components/settings/fleet/FleetPlanner").then((m) => m.FleetPlanner), { loading: ViewLoading });
+const SampleAccess = dynamic(() => import("@/components/settings/AccessPlanner").then((m) => m.SampleAccess), { loading: ViewLoading });
 
 const maxWorkspaces = 8;
 const seeds = { support: "Support team", research: "Research team", empty: "Blank workspace" } as const;

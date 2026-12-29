@@ -20,7 +20,7 @@ export const windowArgs = {
 };
 export const inspectArgs = z.strictObject({
   path: z.string().max(2200).optional(), view: z.enum(views).default("summary"), ...windowArgs,
-  structure:z.record(z.string(),z.unknown()).optional().describe("{section?,direction?,depth?,focus?,link?,expected?}. See inspect-structure."),
+  structure:z.record(z.string(),z.unknown()).optional().describe("{section?,focus?,to?,depth?,direction?}. inspect-structure or trace-routes."),
   levels:z.record(z.string(),z.unknown()).optional().describe("{section?,settings?,expected?,point?,bundle?}. See inspect-levels."),
   placement: z.record(z.string(), z.unknown()).optional().describe("{view?,spec?,expected?,system?,choice?}. See place-channels."),
   risk:z.record(z.string(),z.unknown()).optional().describe("{section?,failed?,working?,mitigated?,budget?}. See analyze-reliability."),

@@ -1,19 +1,20 @@
 "use client";
 
 import {useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent} from "react";
-import {arrange,connector,polar,sector,type Diagram,type Place,type Shape} from "@/domain/studio/structure/arrange";
+import {arrange,connector,directionMarks,through,type Through,polar,sector,type Diagram,type Place,type Shape} from "@/domain/studio/structure/arrange";
 import {contains,tipCount,type Item,type Partition} from "@/domain/studio/structure/tree";
 import {terms,useSize} from "../context";
 
 export type Filter="incoming"|"outgoing"|"inside"|"all";
 export type Look={item?:Item;edge?:number};
-type Props={view:Partition;bundle?:number;inspect:(id:number)=>void;shape:Shape;filter:Filter;zoom:number;show:boolean;look:Look;choose:(n:Item)=>void};
+export type Overlay={target:Item;marked:Set<number>;omitted:Set<number>;mode:"route"|"cut"|"apparent";gap?:number};
+type Props={view:Partition;overlay?:Overlay;bundle?:number;inspect:(id:number)=>void;shape:Shape;filter:Filter;zoom:number;show:boolean;look:Look;choose:(n:Item)=>void};
 const fit=(s:string,px:number)=>{
   const count=Math.floor(px/6.5);
   return count<3?"":s.length<=count?s:s.slice(0,count-1)+"…";
 };
 
-function Name({node:n,p,shape}:{node:Item;p:Place;shape:Shape}){
+function Name({node:n,p,shape,flow}:{node:Item;p:Place;shape:Shape;flow?:Through}){
   const system=n.kind==="system";
   const {x,y,w,h}=p.box;
   if(shape==="rings"){
@@ -33,8 +34,13 @@ function Name({node:n,p,shape}:{node:Item;p:Place;shape:Shape}){
   if(!name||h<17)return null;
   const count=system&&h>41&&w>=75;
   const mid=count?Math.min(y+h/2,y+54):y+h/2;
+  const detail=count&&flow&&h>=126&&w>=Math.max(76,56+(String(flow.enter)+String(flow.exit)).length*6.5);
   return <>
     <text x={p.middle} y={mid+(count?-4:4)}>{name}</text>
+    {flow&&detail&&<g className="sx-through">
+      <text x={p.middle} y={y+h-34}>{flow.enter} in · {flow.exit} out</text>
+      <text x={p.middle} y={y+h-18}>{flow.inside} inside</text>
+    </g>}
     {count&&<text x={p.middle} className="sx-count" y={mid+12}>{tipCount(n)} {tipCount(n)===1?"leaf":"leaves"}</text>}
   </>;
 }
@@ -45,7 +51,7 @@ function connectionPaths(v:Partition,d:Diagram){
 
 const polarMode=(d:Diagram)=>d.shape==="rings"?"translate("+d.width/2+" "+d.height/2+")":undefined;
 
-function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect,trace,highlight}:Props&{
+function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect,trace,highlight,overlay}:Props&{
   trace?:number;highlight:(id?:number)=>void;
   d:Diagram;hover?:Item;point:(item?:Item)=>void;
 }){
@@ -53,16 +59,30 @@ function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect
   const links=useMemo(()=>connectionPaths(v,d),[v,d]);
   const places=useMemo(()=>[...d.places.values()],[d]);
   const selected=hover??look.item??focus;
-  const neutral=selected===root&&look.edge===undefined&&trace===undefined;
+  const neutral=!overlay&&selected===root&&look.edge===undefined&&trace===undefined;
   const outgoing=new Set<number>(),incoming=new Set<number>();
-  const paths={plain:"",inside:"",incoming:"",outgoing:"",edge:""};
+  const paths={plain:"",inside:"",incoming:"",outgoing:"",omitted:"",route:"",apparent:"",cut:"",edge:""};
+  const currentRanks=overlay&&!hover&&look.edge!==undefined?new Set([look.edge]):overlay&&!hover&&trace!==undefined?
+    new Set(groups[trace].edges.map(e=>e.rank)):overlay?.marked;
+  const counts=currentRanks?through(v,currentRanks):undefined;
+  const arrows:number[]=[];
   const ends=new Set<number>();
   if(show)for(const {id,from,to,path} of links){
     const a=contains(selected,from),b=contains(selected,to);
     if(!hover&&(look.edge!==undefined||trace!==undefined)){
       if(look.edge!==undefined?groups[id].edges.some(edge=>edge.rank===look.edge):id===trace){
+        if(overlay)arrows.push(id);
         paths.edge+=path;ends.add(from);ends.add(to);
       }else paths.plain+=path;
+      continue;
+    }
+    if(overlay){
+      const list=groups[id].edges;
+      if(list.some(e=>overlay.marked.has(e.rank))){
+        arrows.push(id);
+        paths[overlay.mode]+=path;ends.add(from);ends.add(to);
+      }else if(list.every(e=>overlay.omitted.has(e.rank)))paths.omitted+=path;
+      else paths.plain+=path;
       continue;
     }
     const type=a&&b?"inside":a?"outgoing":b?"incoming":"plain";
@@ -93,6 +113,11 @@ function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect
       <g className="sx-wires" data-rest={neutral} aria-hidden="true">
         {Object.entries(paths).map(([k,path])=>path&&<path key={k} className={"sx-"+k} d={path}/>)}
       </g>
+      {overlay&&arrows.length>0&&<g className="sx-directions" aria-hidden="true" data-paint={paths.edge?"edge":overlay.mode}>
+        {directionMarks(v,d,arrows).map(({id,x,y,angle,t})=>
+          <path key={id} data-on={id} data-t={t} transform={"translate("+x+" "+y+") rotate("+angle+")"}
+            d="M -5 -3.9 L 5 0 L -5 3.9 L -3.3 0 Z"/>)}
+      </g>}
       {show&&links.length>0&&<g className="sx-hits" role="group" aria-label="Displayed connections">
         {links.map(({id,from,to,path,weight})=>
           <path key={id} data-group={id} d={path} role="button"
@@ -115,10 +140,14 @@ function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect
       {places.map((p,i)=>{
         const n=index.items[p.id],r=p.box;
         const current=focus===n,related=selected!==root&&contains(selected,n.id);
-        const border=ends.has(n.id)?"edge":incoming.has(n.id)?"incoming":outgoing.has(n.id)?"outgoing":"";
+        const flow=counts?.get(n.id),folded=flow?.inside;
+        const border=ends.has(n.id)||folded?"edge":incoming.has(n.id)?"incoming":outgoing.has(n.id)?"outgoing":"";
         const gap=Math.min(1.4,r.w*.125);
         return <g key={p.id} role="button" data-sx-id={n.id} data-sx-path={n.path} className="sx-cell"
           aria-label={n.path} aria-pressed={current} data-system={n.kind==="system"}
+          data-role={!overlay?undefined:overlay.gap===p.id?"gap":n===focus?"from":n===overlay.target?"to":undefined}
+          data-flow={flow?[flow.enter,flow.exit,flow.inside].join(" "):undefined}
+          data-hidden-wire={folded&&look.edge!==undefined?"true":undefined}
           data-level={p.depth} data-end={p.terminal} data-trace={border}
           data-current={selected===n} data-related={related} data-span={n.lo+" "+n.hi}
           tabIndex={current||focus===root&&i===0?0:-1}
@@ -128,7 +157,7 @@ function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect
           <title>{n.name+" · "+n.path}</title>
           {shape==="layers"?<rect x={r.x+gap/2} y={r.y+.7} width={r.w-gap} height={Math.max(.4,r.h-1.4)}
             rx={Math.min(3,r.w*.15)}/>:<path d={sector(p.arc)} data-sector={[p.arc.start,p.arc.end,p.arc.inner,p.arc.outer].join(" ")}/>}
-          <Name node={n} p={p} shape={shape}/>
+          <Name node={n} p={p} shape={shape} flow={flow}/>
         </g>;
       })}
     </g>

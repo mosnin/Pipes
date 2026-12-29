@@ -1164,6 +1164,13 @@
         "description": "Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.",
         "proof": "452df54292707236355c336038d77ef46eef1870176baeaa44058db307fd22ae"
       },
+      "trace-routes": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them.",
+        "proof": "8bb580a6ad8e2e1860cc3a8c445155d07d525cdc6e3a578fcdac9bb1521384d0"
+      },
       "track-study-evidence": {
         "tools": [
           "get_evaluation"
@@ -1687,7 +1694,7 @@
           "systems:read"
         ],
         "bytes": 1761,
-        "proof": "ef568c6cf87b39e5015ac646f33580849a2fb7bf594293839efa119b3b8165b9"
+        "proof": "1560d26966634e4c5fd1b01d08de9694f0195c3c73447cafdf0037b1d9d586a8"
       },
       "save_assembly": {
         "effect": "write",
@@ -4387,7 +4394,7 @@
             "maximum": 40
           },
           "structure": {
-            "description": "{section?,direction?,depth?,focus?,link?,expected?}. See inspect-structure.",
+            "description": "{section?,focus?,to?,depth?,direction?}. inspect-structure or trace-routes.",
             "type": "object",
             "propertyNames": {
               "type": "string"

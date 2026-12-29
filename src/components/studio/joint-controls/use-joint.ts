@@ -1,5 +1,6 @@
 "use client";
 
+import {controlWorker, sendControl} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useStudio} from "../context";
 import {hydrate} from "../invariance/hydrate";
@@ -24,7 +25,7 @@ export function useJoint(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=new Worker(new URL("./worker.ts",import.meta.url),{type:"module"});
+      const w=controlWorker();
       current.current=w;
       w.onerror=()=>{if(current.current===w)problem("The allocation worker stopped. Try fewer conditions.");};
       w.onmessage=({data:answer}:{data:Answer})=>{
@@ -39,7 +40,7 @@ export function useJoint(){
           if(query.kind==="restore")actions.current.notify("Reproduced this allocation on the current system.");
         }
       };
-      w.postMessage({book:a.book,query});
+      sendControl(w, {view:"joint",book:a.book,query});
     }catch{problem("Could not start the allocation worker.");}
   },[a.book,cancel]);
   useEffect(()=>{

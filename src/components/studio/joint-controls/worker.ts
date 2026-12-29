@@ -15,7 +15,7 @@ export type Ready = { file: File; result: Study; pair?: Pair; chart?: Polygon; c
 export type Answer = { kind: "ready"; data: Ready } | { kind: "save"; book: Book } | { kind: "issue"; message: string };
 const reply = (response: Answer) => self.postMessage(response);
 
-self.onmessage = async ({ data }: { data: { book: Book; query: Query } }) => {
+export const receive = async ({ data }: { data: { book: Book; query: Query } }) => {
   const { book, query } = data;
   try {
     const a = assemble(book);

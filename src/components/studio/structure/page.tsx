@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect,useMemo,useRef,useState} from "react";
+import dynamic from "next/dynamic";
 import {SurfaceButton} from "@/components/ui/button";
 import {Add,Subtract} from "@/components/ui/icon";
 import {Segmented} from "@/components/ui/segmented";
@@ -16,11 +17,15 @@ import {SectionDiagram,type Filter,type Look} from "./diagram";
 import {Inspect,type Tab} from "./inspect";
 import "./structure.css";
 
+const Routes=dynamic(()=>import("../separation/page"),{
+  loading:()=><p className="sx-empty" role="status">Loading route tools…</p>
+});
 const forms=[{label:"Layers",value:"layers" as const},{label:"Rings",value:"rings" as const}];
 const relations=[{label:"Wiring",value:"wiring" as const},{label:"Influence",value:"influence" as const}];
 export function Structure(){
   const {a,scope,enter,selected}=useStudio();
   const {params}=useCloud();
+  const [tracing,trace]=useState(()=>params.has("to"));
   const [shape,layout]=useState<Shape>(params.get("shape")==="rings"?"rings":"layers");
   const [direction,orient]=useState<Direction>(params.get("direction")==="influence"?"influence":"wiring");
   const [depth,setDepth]=useState(()=>{
@@ -106,6 +111,8 @@ export function Structure(){
   const {root}=view;
   const selectedLevel=Math.min(root.height,depth);
   const busy=look.item&&index.items[look.item.id]!==look.item;
+  if(tracing)return <Routes key={scope.path} selection={focus} shape={shape}
+    back={n=>{trace(false);if(n)choose(n);}}/>;
   return <div ref={scroller} className="sx" role="region" aria-label="System structure">
     <div className="sx-tools">
       <Segmented<Shape> size="sm" value={shape} label="Hierarchy layout" options={forms} onValueChange={v=>{layout(v);resize(1);}}/>
@@ -116,6 +123,7 @@ export function Structure(){
         <Tool title="Show more levels" disabled={selectedLevel>=root.height} onClick={()=>levels(1)}><Add/></Tool>
       </div>
       <div className="sx-actions">
+        <Action className="sx-route-open" onClick={()=>{reset();trace(true);}}>Trace routes</Action>
         <Action onClick={()=>loader.current?.click()}>Load view</Action>
         <input ref={loader} hidden type="file" accept=".json,application/json" aria-label="Structure file"
           onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void load(file);}}/>
