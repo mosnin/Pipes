@@ -14,10 +14,10 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
-BASE = "66818e9475057a3a8a3d2123604bc7b0b5304cb4"
-REV = "0a9f54b05483feb4bd61e27afb3d6d778587eded"
-DATE = "2026-12-28"
-REVIEW = DATE + "-control"
+BASE = "4df27983a0b52682e249e49325cee4db46fc9cad"
+REV = "0a3287a8675677a6cc4a5425619b8f3280b4b5e5"
+DATE = "2026-12-29"
+REVIEW = DATE + "-systems"
 OWNER = "mosnin/Pipes"
 
 
@@ -112,10 +112,10 @@ def support(key, role, owner, start, finish, failure, resume, reason, flows, nod
 
 def refresh():
     """Extend the last engineering record without rebuilding its past."""
-    revise("A proposed machine can have safe components and an unsafe shared return or handoff.",
-           repo_link("docs/product/operating-limits.md"),
-           "Check the mounted inequalities, local dynamics and permitted transitions separately.",
-           "Replay a failing boundary on the parent and compare a change of hold time with the isolated children.")
+    revise("Two visible paths can depend on the same hidden quantity, service or supply.",
+           repo_link("docs/product/protection.md"),
+           "Record installation identity, direction, joint losses, control costs and separate obligations.",
+           "Test the full graph against a shared failure and recheck the feasible price after excluding one change.")
     # Preserve earlier reviews. Bind current implementation and support citations
     # to the candidate after checking each path still resolves. Historical
     # customer intent and third-party citations retain their original revision.
@@ -128,17 +128,17 @@ def refresh():
         node = LINKS[key] = old["component"]
         feature = AREAS[key]
         fields = [k for k, v in feature.items() if old.get(k) != v]
-        reviewed = {"next"} | ({"description", "sample"} if key == "monitoring" else set())
+        reviewed = {"next"} | ({"description"} if key == "operator" else set())
         check(set(fields) <= reviewed, f"Reassess {key} changes in {fields}")
         current = board["nodes"][node]
         finding = research["facts"]["impl_" + node]
         check(finding["reference"].startswith(f"https://github.com/{OWNER}/blob/{REV}/"),
               "Stale implementation reference for " + node)
-        if key == "monitoring":
+        if key == "operator":
             finding["finding"] = feature["description"]
             current.update(job=finding["finding"], requirement=finding["finding"],
-                           acceptance="Trace the affected tasks, distinguish guarded dispatch from execution and observe delivery history.",
-                           failure="Preserve provider holds, uncertain effects and missing delivery receipts as separate states.")
+                           acceptance="Inspect deployment readiness, scoped support activity, retry allowances and document timeouts.",
+                           failure="Limit instance-local counters to authorized operators and keep uncertain writes unresolved.")
     research["facts"]["public_check"].update(
         finding="Public issuer discovery alone cannot prove that the client has the required connection scope or event and tool declarations.",
         test="Compare client scopes, sign-in mode, event contract and typed operations separately.")
@@ -146,226 +146,233 @@ def refresh():
           "A past Product Pro revision changed")
 
 
-def continuous():
-    area("operating-limits", "src/domain/studio/invariance/solve.ts", "studio sharing",
-         "Each mounted limit has an inward rate or allowed value for the selected setting.",
-         "Open a witness with its component path, corner and units. Do not infer that a nominal trace covers the boundary.")
-    area("measurement-policies", "src/domain/studio/adaptive/search.ts", "operating_limits",
-         "A report partition leaves a common feasible setting for every uncertainty cell until its next reading.",
-         "Withhold the setting for an ambiguous, expired or missing report.")
-    area("joint-controls", "src/domain/studio/joint/study.ts", "operating_limits",
-         "Reconstruct the cost, independent errors and binding inequalities at every installed occurrence.",
-         "Preserve the conflicting inequalities or the computational limit. Never install a partial solution.")
-    area("stability", "src/domain/studio/stability/solve.ts", "studio transients",
-         "Check the full coupled dynamics and distinguish growth, marginal modes and decay.",
-         "Keep the original equations and identify the scope of any unclassified result.")
-    area("switching", "src/domain/studio/switching/assess.ts", "stability",
-         "Recheck an allowed growing cycle or the decay certificate for every permitted transition and hold.",
-         "An exhausted search must leave the conclusion open. Reject an altered clock or transition graph.")
-    part("energy_bound", "Handoff proof", "Evidence", "specialist",
-         "Inspect edge bounds and the common decay condition over permitted paths.",
-         "All required edges are covered at the declared period and the bound contracts.",
-         "Return the failed edge or unsupported model to the reviewer.",
-         "src/domain/studio/switching/energy.ts", "switching")
-    for key, node, src, finding, test, outcome in [
-        ("return_limit", "operating_limits", "tests/unit/operating-reference.test.ts",
-         "Increasing flow can relieve a rack while overloading the return.",
-         "Change one shared bound and recompute all installed inequalities.",
-         "Keep both sides of the common interval and the first empty intersection."),
-        ("late_reading", "measurement_policies", "tests/unit/adaptive-reference.test.ts",
-         "A setting selected from a fresh reading may be infeasible by the next observation.",
-         "Widen the uncertainty through the proposed refresh interval.",
-         "Bound the age and instrument error before reusing a policy."),
-        ("shared_reserve", "joint_controls", "tests/unit/joint-reference.test.ts",
-         "Separate local choices can compete for one reserve.",
-         "Reprice the coupled problem and independently check the certificate.",
-         "Do not add independently computed optima."),
-        ("coupled_mode", "stability", "tests/unit/stability.test.ts",
-         "A stable component need not stabilize the feedback loop in which it runs.",
-         "Check gain below, at and above the critical point on the whole assembly.",
-         "Keep the installed coupling and boundary assumptions with the result."),
-        ("switch_growth", "switching", "tests/unit/switching.test.ts",
-         "A repeating sequence can amplify an error even when each mode decays in isolation.",
-         "Compare a short growing cycle with the proof after extending the hold.",
-         "Require a transition argument before generalizing a single regime result.")]:
-        fact(key, src, finding, test=test, challenged="impl_" + node, consequence=outcome)
-        board["nodes"][node]["facts"].append(key)
-
-    journey("limit_design", "Plant designer", "One pump serves multiple loads with uncertain transfer.",
-            "Choose a defensible common interval or identify the information needed to adapt.",
-            "studio sharing operating_limits measurement_policies joint_controls experiments",
-            "Mounted bounds, affected parents, instrument age, priced settings and a replay of the limiting case.",
-            "Keep an empty intersection or an uncertified corner visible.",
-            "Restore the same assembly, change a declared limit or sensor and rerun the complete study.",
-            "Does the setting remain inside every bound until the next observation?",
-            "Every cell has a nonempty interval and the installed model passes.", "Test the proposal on reserved trajectories.",
-            "A return violates a limit or one possible reading has no setting.", "Return the witness to the designer.")
-    journey("regime_review", "Control engineer", "A stable service changes configuration during a shift.",
-            "Decide whether the declared family permits repeated handoffs.",
-            "studio transients stability switching energy_bound study_review",
-            "Pinned equations, installed path, clock, edge set, exact cycle evidence or checked decay bound.",
-            "Set aside a changed model, unsupported reset or inconclusive search.",
-            "Reconstruct the family and recheck every edge before presenting a new hold.",
-            "Is the claimed guarantee supported over the allowed handoffs?",
-            "A bound covers the full graph at the proposed hold.", "Submit the model and proof to an independent reviewer.",
-            "A cycle grows or a required bound remains open.", "Preserve the trace and propose a restriction for a separate test.")
-    support("control_review", "Model reviewer", "Engineering lead", "A proposed controller affects nested systems.",
-            "Each condition has a scope, witness and decision.", "One certificate or assumption cannot be reproduced.",
-            "Recover the original model, coordinates and check. Narrow any unsupported claim.",
-            "A successful fixed trajectory does not cover all disturbances or handoffs.",
-            "limit_design regime_review",
-            "operating_limits measurement_policies joint_controls stability switching energy_bound",
-            [("replay_corner", "Studio", "src/domain/studio/invariance/replay.ts", "Replay an inward-rate failure", "one mounted boundary"),
-             ("age_reading", "Studio", "src/domain/studio/adaptive/duration.ts", "Check report lifetime", "one measurement policy"),
-             ("inspect_pair", "Studio", "src/domain/studio/joint/project.ts", "Project competing settings", "one control pair"),
-             ("coupling", "Studio", "src/domain/studio/stability/range.ts", "Check the full gain range", "one installed loop"),
-             ("edge_cycle", "Studio", "src/domain/studio/switching/cycles.ts", "Replay an allowed cycle", "one regime graph"),
-             ("prove_decay", "Kernel", "kernels/switching/Handoff.lean", "Inspect decay assumptions", "one proof obligation")])
+def installed():
+    area("map-levels", "src/domain/studio/levels/choose.ts", "studio",
+         "Expand selected parts under one point limit and account for hidden wiring.",
+         "Keep pinned occurrences visible or explain which limit prevents it.")
+    area("structure", "src/domain/studio/structure/tree.ts", "studio map_levels",
+         "Compare occurrences in layers and rings and account for every folded crossing in each direction.",
+         "Hold interpretations that conflate installed identity, definition and direction.")
+    area("separation", "src/domain/studio/separation/study.ts", "structure",
+         "Resolve a path inside the boundary and check one separating set and its disjoint routes.",
+         "Show the internal break when a folded drawing appears connected.")
+    area("causes", "src/domain/studio/separation/causes.ts", "separation",
+         "Compare installed failures with shared events and verify lost and surviving routes independently.",
+         "Retain both bounds and any excluded events on an unfinished search.")
+    area("protection", "src/domain/studio/separation/protect.ts", "causes",
+         "Check every route tolerance after joint changes and preserve the tested selection and price bounds.",
+         "Keep an unresolved price distinct from an unavoidable loss and from a verified least cost.")
+    part("protection_witness", "Control price evidence", "Evidence", "specialist",
+         "Verify why each affordable crossing forces intervention and when its price certifies the minimum.",
+         "Compare total charges with control costs and the feasible plan under the same assumptions.",
+         "Reject a route guarantee based only on the displayed loss columns.",
+         "kernels/structure/Protection.lean", "protection")
+    fact("shared_meter", "tests/unit/protection.test.ts",
+         "A change can address multiple failures, and touching a loss can still leave a route disconnected.",
+         challenged="impl_protection", test="Compare every subset of changes and losses on small independent graphs.",
+         consequence="Keep the complete path check separate from the pricing argument.")
+    board["nodes"]["protection"]["facts"].append("shared_meter")
+    fact("folded_gap", "tests/unit/separation.test.ts",
+         "Two links meeting a folded component can terminate on unrelated quantities.",
+         challenged="impl_separation", test="Expand the apparent crossing and check the original directed graph.",
+         consequence="Report a break inside the component even when a compact drawing suggests a route.")
+    board["nodes"]["separation"]["facts"].append("folded_gap")
+    journey("reach_service", "Design engineer", "An installation has repeated drives with a common failure mode.",
+            "Protect the required measurements with the least verified spend under the stated losses.",
+            "studio map_levels structure separation causes protection protection_witness",
+            "System revision, boundary, direction, tolerances, failure assignments, selected controls and witnesses.",
+            "Hold any physical change. Preserve the first unavoidable loss or unfinished price range.",
+            "Load the original revision, check the study and reconsider one cost or shared dependency.",
+            "Does a feasible selection meet every tolerance and match the lower bound?",
+            "The checked route results and least cost agree.", "Submit the option for an independent engineering review.",
+            "One service fails or the price is unresolved.", "Keep the evidence and challenge the assumptions.")
+    support("service_path", "Service designer", "Systems engineer", "A drawing conceals a missing route or common fault.",
+            "The owner can replay the crossing, a cheaper alternative and the remaining gap.",
+            "A rank changed or a cut cannot be reproduced.", "Recover the exact revision, boundary and cause assignments.",
+            "Visual redundancy can mask dependence on the same underlying source.",
+            "reach_service", "map_levels structure separation causes protection protection_witness",
+            [("open_layers", "Studio", "src/components/studio/structure/diagram.tsx", "Follow installed links at a chosen depth", "one hierarchy"),
+             ("inspect_cut", "Studio", "src/domain/studio/separation/flow.ts", "Check disjoint paths and a separating set", "one directed service"),
+             ("review_events", "Studio", "src/domain/studio/separation/minimize.ts", "Bound the least simultaneous loss", "one event model"),
+             ("check_plan", "Studio", "src/domain/studio/separation/protection-report.ts", "Recalculate a saved plan", "one revision and study")])
 
 
-def observations():
-    revise("A decision can use information that its owner has no way to observe. Two copies can share a policy while requiring incompatible actions.",
-           repo_link("docs/product/signal-rounds.md"),
-           "Pin decisions to local knowledge, report clocks and occurrence paths. Give collection, confirmation and approval separate owners.",
-           "Rehearse lost replies and try to confirm a reading from a sibling project or outside its validity window.")
-    area("signal-planning", "src/domain/studio/recourse/search.ts", "joint_controls measurement_policies",
-         "Actions agree for every pair of indistinguishable observations. Price shared subscriptions once.",
-         "Show the missing observation, gap or conflict and retain the failed knowledge pattern.")
-    area("signal-rounds", "src/domain/cloud/signals/round.ts", "signal_planning projects approval",
-         "Each required reading and confirmation belongs to this occurrence and remains fresh at independent review.",
-         "Close late work and refuse a participant review, stale evidence or a substituted decision.")
-    area("signal-passes", "src/domain/cloud/signals/pass.ts", "signal_rounds fleet grants",
-         "The role, project, version, next attempts, validity and maximum spend match the reviewed pass.",
-         "Stop on drift. Reconcile any missing reply against the journal before issuing more work.")
-    part("signal_worker", "Signal Worker", "Execution", "agent",
-         "Run one authorized collection or confirmation under a role-specific identity.",
-         "At most four attempts run together and every receipt refers to the claimed occurrence.",
-         "Record the unresolved exposure and hand it back for reconciliation.",
-         "workers/signals/index.ts", "signal_passes")
-    part("signal_review", "Reading review", "Execution", "direct",
-         "Keep a reviewed result inside its source project until a permitted independent actor approves it.",
-         "Recheck the project clock, distinct actors, command and evidence before releasing the modeled amount.",
-         "Preserve declined evidence and leave the parent without a result.",
-         "src/domain/cloud/signals/protocol.ts", "signal_rounds")
-    for key, node, path, finding, test, outcome in [
-        ("private_cut", "signal_planning", "tests/unit/recourse.test.ts",
-         "A cheaper command can require a report the local owner cannot see.",
-         "Compare shared, private and missing observations under the same errors.",
-         "Require a common action for equal local reports."),
-        ("late_review", "signal_review", "tests/unit/signal-round.test.ts",
-         "The oldest relevant observation can expire before the global deadline.",
-         "Check eligibility at the last valid millisecond and the first disallowed one.",
-         "Approval must use the journal clock and original observation times."),
-        ("parallel_pass", "signal_worker", "tests/unit/signal-pass.test.ts",
-         "A missing network reply can conceal a claim or submission that was recorded.",
-         "Interrupt replies and repeat an identical request at the Worker boundary.",
-         "Recover the existing ledger before considering a new attempt."),
-        ("other_copy", "signal_passes", "tests/unit/signal-pass-convex.test.ts",
-         "A shared definition and valid role cannot prove the intended occurrence.",
-         "Run two installations under restricted identities and compare the project evidence.",
-         "Keep project and occurrence identities in every pass and receipt.")]:
-        fact(key, path, finding, test=test, challenged="impl_" + node, consequence=outcome)
-        board["nodes"][node]["facts"].append(key)
-    journey("price_information", "Service designer", "One report might change several local decisions.",
-            "Compare committed reserves with a policy that pays for selected observations.",
-            "joint_controls signal_planning signal_rounds signal_review",
-            "Installed sites, report cuts, subscription pattern, cost split, command table and review times.",
-            "Save a conflicting pair, partial search or failed readiness check.",
-            "Restore the installed policy and test the next information pattern at the same demand.",
-            "Can every owner select a permitted command in time using only subscribed observations?",
-            "Every reachable case has an allowed local decision with a review window.", "Propose the policy and keep fixed decisions explicit.",
-            "The command changes across indistinguishable cases or there is no time to review.", "Revisit the subscriptions or capacity.")
-    journey("run_signals", "Shift coordinator", "Several installations need the same policy at different times.",
-            "Rehearse, collect and confirm one occurrence while keeping the review independent.",
-            "projects signal_rounds signal_passes signal_worker signal_review approval telemetry",
-            "Occurrence, role, expected attempts, original clock, remaining exposure, receipts and independent decision.",
-            "Isolate late or ambiguous attempts. Do not resend them to the next available agent.",
-            "Recover the affected journal entries, account for unresolved exposure and recheck the remaining time.",
-            "Does each confirmation still match a fresh reading on the reviewed occurrence?",
-            "The independent reviewer can reproduce the result under the original limits.", "Pass only the reviewed output to the parent.",
-            "Reports are stale, participation overlaps or an attempt is uncertain.", "Preserve the hold and investigate the affected copy.")
-    support("signal_recovery", "Incident reviewer", "Shift owner", "A reading, command or response was lost.",
-            "Resolve the affected exposure without changing any unrelated installation.",
-            "The receipt disagrees with the leased attempt or the round is closed.",
-            "Read the authoritative project and make a new decision about any remaining tasks.",
-            "Two identical installations may be in different states.",
-            "price_information run_signals",
-            "signal_planning signal_rounds signal_passes signal_worker signal_review",
-            [("what_known", "Studio", "src/domain/studio/recourse/decide.ts", "Inspect the observed categories", "one local rule"),
-             ("round_clock", "Project", "src/domain/cloud/signals/clock.ts", "Check remaining time", "one occurrence"),
-             ("prepare_pass", "Project", "src/domain/cloud/signals/rehearse.ts", "Rehearse late replies", "one pass copy"),
-             ("confirm_pass", "Agent", "src/domain/cloud/signals/execute-pass.ts", "Check a Worker result", "one role and lease group"),
-             ("round_output", "Review", "src/domain/cloud/signals/file.ts", "Compare a saved report", "one project revision")])
+def reliability_review():
+    revise("A connected route does not determine how long a service is usable when a repair crew is shared.",
+           repo_link("docs/product/outage-risk.md"),
+           "Record rate evidence, competing repairs and the distribution of time outside service.",
+           "Repeat the same incident with a different crew rule and expose sensitivity to the supplied rates.")
+    area("repairs", "src/domain/studio/repairs/forecast.ts", "reliability",
+         "Allocate shared repair capacity under one incident and compare priority with periodic review.",
+         "Reject infeasible effort, unsupported dependencies and uncontrolled state growth.")
+    area("repair-rates", "src/domain/studio/repairs/rates/review.ts", "repairs",
+         "Keep time at risk and actual repair exposure separate and check rates against observation intervals.",
+         "Keep sparse observations, censored periods and missing exposure visible.")
+    area("outage-risk", "src/domain/studio/repairs/outage/distribution.ts", "repairs",
+         "Report the probability of exceeding the downtime budget and the severe-loss tail under one model.",
+         "Retain numerical bounds at the budget and reject an unresolved comparison.")
+    area("repair-tracking", "integrations/fabric1/repair-metrics.mjs", "repairs repair_rates outage_risk",
+         "Keep candidate and reference measures, unit scales and opaque IDs together in the exported comparison.",
+         "Hold a mismatched policy, reference, snapshot or unavailable tracking destination.")
+    fact("duplicate_incident", "tests/unit/repair-tracking.test.ts",
+         "Numerical comparisons are only meaningful on compatible incidents and consistent reference plans.",
+         challenged="impl_repair_tracking", test="Change the reference, replay the export and inspect rejected inputs.",
+         consequence="Keep exports manual and verify the parent experiment before recording any child run.")
+    board["nodes"]["repair_tracking"]["facts"].append("duplicate_incident")
+    journey("staff_repairs", "Reliability lead", "A service exceeds its downtime allowance despite adequate average availability.",
+            "Compare repair schedules against a common incident, observation window and loss budget.",
+            "studio reliability repairs repair_rates outage_risk repair_tracking",
+            "Failure tree, rates and exposure, staffing limits, reference plan, tail bounds and numeric comparison.",
+            "Withhold a policy change or external upload when the assumptions or destination differ.",
+            "Rebuild the comparison against the pinned incident and inspect the open tail interval.",
+            "Do rate assumptions and downtime risk support the proposed priority rule?",
+            "The recorded comparison is consistent and the budget result is decisive.", "Forward the comparison to the service owner.",
+            "The clocks are uninformative or the loss interval crosses the target.", "Request more observations or review a different rule.")
+    support("rate_history", "Reliability analyst", "Service owner", "Two repairs report the same mean with different risk.",
+            "Inspect compatible time windows, crew exposure and a checked export.",
+            "Comparison inputs diverge or the rate interval remains open.", "Recover the original log and baseline plan.",
+            "An outage budget concerns the distribution over the horizon.", "staff_repairs",
+            "repairs repair_rates outage_risk repair_tracking",
+            [("replay_rates", "Agent kit", "integrations/fabric1/clocks.mjs", "Recount failure and service exposure", "one observation history"),
+             ("check_tail", "Studio", "src/domain/studio/repairs/outage/report.ts", "Review loss limits", "one fixed policy"),
+             ("compare_repairs", "Agent kit", "integrations/fabric1/repair-metrics.mjs", "Inspect numerical tracking rows", "one reference and its alternatives")])
 
 
-def authority():
-    revise("A correct plan can still depend on a missing connection or request too much authority.",
-           repo_link("docs/product/workspace-connections.md"),
-           "Connect assignment scope and live installation checks to the affected task and its dependents.",
-           "Withdraw one shared connection after allocation. Compare the eligible tasks, actual hold and safe recovery.")
-    area("connections", "src/domain/cloud/providers/check.ts", "projects operator",
-         "Resolve each required installation and tool grant for the active organization and step.",
-         "Keep the affected step and downstream dependencies held when a current server check fails.")
-    area("assignments", "integrations/fabric1/assignment.mjs", "grants skills",
-         "The selected procedures resolve to reviewed tool names, effects, scopes and definitions.",
-         "Return missing, changed and excess authority for a new decision. Never create a grant from an export.")
-    part("provider_loss", "Shared outage impact", "Execution", "context",
-         "Trace a single unavailable dependency through each mounted route and count correlated losses.",
-         "Direct holds and downstream waits stay separate. Count a shared dependency only once.",
-         "Surface unresolved routes and missing coverage instead of inferring a repair.",
-         "src/domain/cloud/providers/loss.ts", "connections")
-    part("begin_effect", "External step authorization", "Execution", "automatic",
-         "Require a fresh server check before beginning the guarded step and track the resulting attempt.",
-         "The claim, connection, scope and actual task agree immediately before begin.",
-         "Refuse a stale grant and reconcile an effect that might already have started.",
-         "src/domain/cloud/runtime.ts", "connections fleet")
-    for key, node, path, finding, test, outcome in [
-        ("grant_diff", "assignments", "tests/unit/assignments.test.ts",
-         "The union of several procedures can exceed a proposed delegation or include a changed tool definition.",
-         "Compile the assignment and compare restricted, missing and broader grants.",
-         "Treat the report as a comparison and require separate review."),
-        ("common_loss", "provider_loss", "tests/unit/cloud-loss.test.ts",
-         "A single dependency can block many steps and multiple otherwise independent routes.",
-         "Remove a shared provider and compare direct holds, waiting descendants and surviving routes.",
-         "Report root losses separately from waiting tasks."),
-        ("grant_change", "begin_effect", "tests/unit/cloud-connections-local.test.ts",
-         "A provider check can be superseded between reservation and the attempted effect.",
-         "Remove a connection and recheck before begin against the journal.",
-         "Keep the attempted task on hold until a fresh check succeeds."),
-        ("grant_session", "connections", "tests/unit/connected-browser.test.ts",
-         "A correctly formed plan alone cannot establish the active organization or effective grant.",
-         "Review and revoke temporary access through signed local Accounts and the application.",
-         "Preserve policy and membership checks even when a plan matches the declarations.")]:
-        fact(key, path, finding, test=test, challenged="impl_" + node, consequence=outcome)
-        board["nodes"][node]["facts"].append(key)
-    journey("scope_agent", "Workspace administrator", "A team wants a minimal agent role for a bounded job.",
-            "Compare the exact procedure union with the proposed delegation and installed contract.",
-            "skills assignments grants governance audit",
-            "Procedure identities, operation definitions, required rights, differences and a separate grant decision.",
-            "Close the comparison without issuing credentials on any mismatch.",
-            "Refresh discovery under the same organization and compare the revised delegation.",
-            "Do the operation definitions and delegated capabilities match the intended job?",
-            "The reviewed definitions and authority agree.", "Request a separate limited grant from the administrator.",
-            "A scope is missing, broader or changed.", "Keep the differences and return them to the owner.")
-    journey("restore_access", "Operations lead", "A shared connection has been withdrawn during a project.",
-            "Locate blocked occurrences and determine which work can still begin.",
-            "operator connections provider_loss projects fleet begin_effect telemetry reconcile",
-            "Selected organization, provider scopes, affected paths, lease, begin decision and observed outcome.",
-            "Keep ambiguous attempts and work behind missing grants on hold.",
-            "Confirm the previous outcome and recheck the provider at the correct occurrence before another attempt.",
-            "Does the server confirm current eligibility and has any earlier effect been resolved?",
-            "The current record and provider checks agree.", "Continue only eligible work and follow delivery receipts.",
-            "A provider is unavailable or an attempt may have begun.", "Preserve the hold and reconcile with the owner.")
-    support("authority_review", "On-call operator", "Workspace owner", "A planned assignment or reserved step cannot proceed.",
-            "The operator can distinguish missing authority, an unresolved attempt and a blocked dependency.",
-            "Unknown identity, stale installation, failed comparison or an uncertain effect.",
-            "Recheck the same workspace and lease. Reconcile uncertainty before retry.",
-            "A plan, credential and permission to perform an external action have different lifetimes.",
-            "scope_agent restore_access", "assignments connections provider_loss begin_effect",
-            [("compare_role", "Agent", "src/lib/skills/assignments.ts", "Check an assignment", "one procedure union"),
-             ("verify_provider", "Project", "src/domain/cloud/providers/access.ts", "Inspect provider requirements", "one active organization"),
-             ("trace_hold", "Project", "src/domain/cloud/providers/impact.ts", "Trace a held occurrence", "one shared outage"),
-             ("watch_begin", "Operations", "src/domain/cloud/providers/guard-metrics.ts", "Check guarded dispatch", "one observation window")])
+def observe_change():
+    revise("A component that accepts the same inputs can refuse a later command after a private step.",
+           repo_link("docs/product/interfaces.md"),
+           "Check the behavior available to the local owner before releasing a substitution.",
+           "Require a reproducible public history, a decision from allowed readings and a separate root check.")
+    area("interfaces", "src/domain/studio/interfaces/compare.ts", "states",
+         "Reproduce a refusal, mismatch or hidden cycle after the same public history.",
+         "Preserve unknown comparisons when the finite review reaches its limit.")
+    area("watch", "src/domain/studio/watch/solve.ts", "states",
+         "Check recurring progress from the permitted readings and known commands at each reachable state.",
+         "Return the conflicting possibilities when a choice requires hidden information.")
+    area("contributions", "src/domain/studio/contributions/values.ts", "studio experiments",
+         "Reconcile signed contributions with a fixed comparison and inspect sibling interactions.",
+         "Keep the unexplained remainder or incompatible experiment visible.")
+    area("transitions", "src/domain/studio/transitions/solver.ts", "studio scenarios",
+         "Check every allowed partial installation against required margins before proposing a wave.",
+         "Preserve a failing intermediate configuration even when the final design passes.")
+    area("arrival", "src/domain/studio/arrival/game.ts", "transitions",
+         "Carry the current state through uncertain completion times and constrain each decision by known history.",
+         "Keep an unsafe arrival sequence or a decision needing future knowledge.")
+    area("timed-handoffs", "src/domain/cloud/timed/compile.ts", "transitions projects",
+         "Map a reviewed schedule to observer and reviewer tasks for each occurrence, preserving the time reference.",
+         "Reject a stale plan or an observation for another instance.")
+    area("observers", "src/domain/cloud/timed/order.ts", "timed_handoffs",
+         "Issue one scoped observation order and compare its receipt with the project journal.",
+         "Hold a lost reply until the original record and exposure are reconciled.")
+    fact("unobservable_choice", "tests/unit/watch.test.ts",
+         "Different private situations can require opposite responses after identical sensor reports.",
+         challenged="impl_watch", test="Vary the paid readings and search for an ambiguous decision or missed checkpoint.",
+         consequence="Price observations before accepting a controller that relies on that distinction.")
+    board["nodes"]["watch"]["facts"].append("unobservable_choice")
+    fact("unsettled_order", "tests/unit/observation-order-convex.test.ts",
+         "A missing reply can coexist with a recorded observation and a consumed allowance.",
+         challenged="impl_observers", test="Replay a committed order and inspect its record in a second transaction.",
+         consequence="Reconcile the journal before issuing further work.")
+    board["nodes"]["observers"]["facts"].append("unsettled_order")
+    journey("replace_component", "Component maintainer", "Two versions share an interface but operators see different choices.",
+            "Check the substitution and the readings a local controller needs.",
+            "studio states interfaces watch upgrades",
+            "Versions, visible history, differing commands, hidden transitions, selected readings and root review.",
+            "Hold the replacement while the local decision or a root obligation is unresolved.",
+            "Load the original versions and replay the shortest conflicting history before the next review.",
+            "Can every affected installation still respond with the permitted observations?",
+            "The required behavior, local policy and root checks agree.", "Request approval for the checked instances only.",
+            "A refusal, hidden cycle or missing reading remains.", "Retain the old implementation and report the first conflicting observation.")
+    journey("install_waves", "Change manager", "A coordinated deployment has a safe endpoint but uncertain arrival times.",
+            "Select a change order whose partial states and delayed responses meet the conditions.",
+            "studio experiments contributions transitions arrival",
+            "Baseline, change contributions, wave schedule, reserve, admissible delays and observed decisions.",
+            "Preserve a failing prefix and hold any change dependent on future observations.",
+            "Replay that branch from the original state and check a smaller first wave.",
+            "Does a fixed or responsive plan satisfy the bounded delay cases?",
+            "All modeled branches pass using only visible history.", "Submit the timetable to a separate project review.",
+            "A branch fails or falls outside the modeled horizon.", "Keep the current installation and revise the proposal.")
+    journey("confirm_handoff", "Field observer", "A versioned handoff needs an independent record from each copy.",
+            "Join one measured observation to the correct order and recover an ambiguous acknowledgement.",
+            "transitions timed_handoffs projects observers reconcile",
+            "Occurrence, clock, real or sample environment, order, attempt, receipt, evidence and review.",
+            "Withhold repeat action until the project settles any earlier attempt.",
+            "Read the journal for the same order and compare its version, position and receipt.",
+            "Does the accepted record identify the expected occurrence and attempt?",
+            "A matching entry is confirmed once.", "Forward the evidence for independent approval.",
+            "The receipt is missing, belongs elsewhere or reports a discrepancy.", "Retain the unresolved exposure and contact the project owner.")
+    support("installed_change", "Change manager", "Systems owner", "A replacement or timed change cannot be repeated.",
+            "Rebuild the observable choice, affected configuration and original evidence.",
+            "A private action, arrival or lost reply changes the decision.", "Restore the version pins and inspect the earliest divergence.",
+            "Matching final outputs cannot establish safe intermediate use.",
+            "replace_component install_waves confirm_handoff",
+            "interfaces watch contributions transitions arrival timed_handoffs observers",
+            [("read_peer", "Studio", "src/domain/studio/interfaces/reduce.ts", "Compare observable histories", "one pair of interfaces"),
+             ("price_sensor", "Studio", "src/domain/studio/watch/price.ts", "Review a minimum sensor set", "one checkpoint and price list"),
+             ("test_delay", "Studio", "src/domain/studio/arrival/simulation.ts", "Replay a completion sequence", "one initial state"),
+             ("find_order", "Project", "src/domain/cloud/timed/ledger.ts", "Locate time and occurrence evidence", "one handoff attempt")])
+
+
+def operate_review():
+    revise("A catalog entry can be missing on a live host or require more access than a worker should have.",
+           repo_link("docs/product/installation-coverage.md"),
+           "Review scoped definitions, actual assignment boundaries, unresolved replies and evaluation coverage together.",
+           "Compare the least grant against the observed host, then rerun the same workload mix before increasing scale.")
+    area("installation", "src/domain/product/contracts/portfolio.ts", "skills gateway",
+         "Compare the reference declaration with the supplied manifest and discovery. Find the covered task bundles.",
+         "Keep undeclared, absent, changed and unverified operations separate.")
+    area("fleet-access", "integrations/fabric1/fleet.mjs", "skills assignments",
+         "Separate incompatible role requests and price extra read access and descriptor transfer.",
+         "Return the conflicting role constraints without proposing a broader live delegation.")
+    area("work-mix", "integrations/fabric1/work-mix.mjs", "outcomes evals",
+         "Use a common admission mix to compare every start, including unresolved work.",
+         "Preserve missing groups and reversals under a shifted mix instead of picking a winner.")
+    part("document_recovery", "Document timeout review", "Operations", "specialist",
+         "Review local read and write timeouts, bounded retries and unconfirmed replies.",
+         "Recheck the original mutation and grant under contention with the same idempotency information.",
+         "Preserve a conflict or lost reply and respect the retry budget.",
+         "src/lib/convex/recovery.ts", "operator")
+    fact("saved_reply", "tests/unit/document-recovery-convex.test.ts",
+         "The same retry path can report a current revision conflict or an already committed result.",
+         challenged="impl_document_recovery", test="Race a second write against retry and separately discard a success response.",
+         consequence="Inspect the actual receipt and revision before issuing a new command.")
+    board["nodes"]["document_recovery"]["facts"].append("saved_reply")
+    journey("assign_team", "Automation owner", "A team needs the smallest viable installation for several isolated roles.",
+            "Discover the precise declarations and grants needed to perform the approved tasks.",
+            "skills installation assignments fleet_access grants",
+            "Requested skills, reference, host report, unavailable tools, descriptor sizes, read exposure and role plan.",
+            "Issue no credentials when role separation, discovery, membership or authority is unclear.",
+            "Refresh the host view and compare the exact required tasks before a new grant review.",
+            "Can the proposed team operate within both the installed and delegated limits?",
+            "The definitions and role boundaries agree.", "Submit only the necessary access for owner review.",
+            "A declaration is missing or a role would gain excess access.", "Narrow the work and return the gap to the administrator.")
+    journey("compare_intake", "Evaluation lead", "A service appears faster after the mix of incoming requests changed.",
+            "Distinguish a better policy from easier work and unfinished cases.",
+            "telemetry outcomes work_mix evals",
+            "Admission counts, unresolved bounds, common weighting, missing groups and a reversal threshold.",
+            "Withhold a ranking when open cases or a plausible shift reverse it.",
+            "Collect the missing group and repeat with a documented reference population.",
+            "Does the comparison hold for the stated population and open work?",
+            "The interval and sensitivity test retain the direction.", "Submit a bounded trial with independent follow-up.",
+            "A credible mix or missing outcome changes the direction.", "Report uncertainty and keep the original comparison.")
+    journey("recover_document", "Application operator", "A project update times out during contention.",
+            "Distinguish an eligible bounded retry, a competing write and an unknown result.",
+            "operator document_recovery telemetry reconcile",
+            "Operation type, deployment instance, counter window, original request, current revision and receipt.",
+            "Suspend new commands while the original effect is uncertain.",
+            "Read the current journal, reconcile the earlier attempt and refresh the revision.",
+            "Can the original operation be confirmed with its original authority?",
+            "An existing result or a definite conflict is recorded.", "Resume from that state under current authorization.",
+            "The reply is missing or access has changed.", "Retain uncertainty and escalate for operator review.")
+    support("limited_service", "Application operator", "Installation owner", "A proposed workload or retry exceeds a known boundary.",
+            "Determine what is installed, who can execute it and which results are confirmed.",
+            "Incomplete discovery, missing work or a conflicting write.", "Return to the pinned operations and the original receipt.",
+            "Counting tools, successful jobs or retries alone can hide a blocked operation.",
+            "assign_team compare_intake recover_document", "installation fleet_access work_mix document_recovery",
+            [("scope_tools", "Product map", "src/domain/product/contracts/impact.ts", "Inspect missing declarations", "one catalog comparison"),
+             ("split_roles", "Agent kit", "integrations/fabric1/fleet.mjs", "Inspect incompatible roles", "one assignment plan"),
+             ("bound_open", "Evaluations", "integrations/fabric1/work-mix.mjs", "Include missing and unresolved starts", "one reference mix"),
+             ("retry_window", "Release review", "src/components/admin/document-recovery.tsx", "Inspect instance-local retry counters", "one server process")])
 
 
 def product(name, rec):
@@ -440,9 +447,10 @@ def records():
     previous = read("product")
     pro.validate(previous)
     refresh()
-    continuous()
-    observations()
-    authority()
+    installed()
+    reliability_review()
+    observe_change()
+    operate_review()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -464,6 +472,16 @@ def records():
 # diff. More than one rule may call for a regression check. These are review
 # assignments, never substitutes for direct citations or passed tests.
 CHECKS = {
+    "installed": ("reach_service", "compare two views of installed endpoints and replay cuts, simultaneous losses and protection budgets",
+                  r"(structure|separation|causes|/levels|map-levels|verify-levels|[pP]rotect|[sS]haredCauses|[wW]ireSeparation|/twins|/arrange)"),
+    "incident": ("staff_repairs", "check effort allocation, failure rates under exposure, loss distribution and reference identity",
+                 r"(repair|outage|clocks|/incident|/availability|/confidence|/bernstein|/inference|/rates/)"),
+    "observability": ("replace_component", "replay indistinguishable histories, refusals, reading costs and subscriber limits",
+                      r"(interface|checkpoints|watch|/sorter|/carousel|/desks|[sS]ensor|/observer|subscribe)"),
+    "handover": ("install_waves confirm_handoff", "reprice partial changes, local observation, delay windows and lost replies",
+                 r"(timed|handoff|/order|observation|/arriv|changeover|transition|/waves|contribution|/shift-transfer|/shift-campus)"),
+    "coverage": ("assign_team compare_intake recover_document", "compare installed tools, scoped roles, cohort mix and the document retry guard",
+                 r"(installation|credential|assignment|product/contracts|fleet|recovery|work-mix|case-mix|mix-examples|view-recovery|/admin|/lazy|deferred|/load|/loader|/client\.|/vitals|role-|error-boundary|calculation[.-])"),
     "control": ("limit_design regime_review", "rebuild local and parent equations, corners, allocations, transition and gain bounds",
                 r"(adaptive|operating-lim|operating-ref|invariance|stability|switching|joint[./-]|[cC]ooling|/thermal|/shifting|[rR]egional|handoff)"),
     "signals": ("price_information run_signals", "recheck local knowledge, leases, clock, costs, receipt recovery and review separation",
@@ -537,6 +555,14 @@ def change_index(companion):
 # Explicit release checks, bound to one source identity. These are focused
 # checks of a user action or boundary, not production service guarantees.
 TESTS = {
+    "map-levels": "levels", "structure": "structure structure-model", "separation": "separation",
+    "causes": "causes separation", "protection": "protection protection-evidence causes cloud-mcp",
+    "watch": "watch watch-review watch-offline", "interfaces": "interfaces interface-evidence interface-observers",
+    "repairs": "studio-repairs repair-offline", "repair-tracking": "repair-tracking",
+    "repair-rates": "repair-rates", "outage-risk": "outage-risk",
+    "contributions": "studio-contributions", "transitions": "studio-transitions", "arrival": "studio-arrival",
+    "timed-handoffs": "timed-handoff timed-handoff-convex", "observers": "observation-order observation-order-convex observation-worker",
+    "work-mix": "work-mix", "fleet-access": "fleet-plan assignments", "installation": "installation-coverage",
     "operating-limits": "operating-limits operating-reference",
     "measurement-policies": "adaptive adaptive-reference",
     "joint-controls": "joint-simplex joint-reference joint-sample",
@@ -584,11 +610,11 @@ TESTS = {
     "access": "connected-accounts admetos-members workspace-identity connected-browser",
     "governance": "agent-grants audit-evidence governance-rules",
     "workspace": "workspace-identity governance-auth-settings",
-    "operator": "installation-review release-review"
+    "operator": "installation-review release-review document-recovery document-recovery-convex"
 }
 
 
-def capture_evidence(results, signed, signed_browser, development, build, stage, public, contracts):
+def capture_evidence(results, signed, signed_browser, operator_json, operator_browser, development, build, stage, public, contracts):
     """Never store private paths, runtime records, stdout, credentials or raw test data."""
     import re
     from collections import Counter
@@ -598,7 +624,16 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
         check(doc["success"] and not doc["numFailedTests"] and not doc["numTodoTests"], "Incomplete test run")
         checks, pending = {}, {}
         for suite in doc["testResults"]:
-            key = pathlib.Path(suite["name"]).relative_to(ROOT).as_posix()
+            # A clean test worktree can sit next to the reviewed checkout.
+            # Match exact test bytes, including tests run against a built app.
+            physical = pathlib.Path(suite["name"]).resolve(strict=True)
+            # Keep nested suites (for example tests/unit/dynamics/) and
+            # require the exact tests/unit boundary before checking the blob.
+            _, marker, tail = physical.as_posix().rpartition("/tests/unit/")
+            check(bool(marker), "Expected a unit test path")
+            key = "tests/unit/" + tail
+            check(key in TRACKED and re.fullmatch(r"tests/unit/.+\.test\.tsx?", key) and
+                  physical.read_bytes() == at(REV, key), "Unpinned test source " + key)
             cases = suite["assertionResults"]
             check(suite["status"] == "passed" and cases and key not in checks and key not in pending,
                   "Incomplete or repeated suite " + key)
@@ -616,6 +651,8 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
     session, none = report(signed, False)
     check(not none and set(held) == {"tests/unit/connected-browser.test.ts"} and session == held,
           "Run the exact deferred session test separately against the compiled app")
+    operator, pending = report(operator_json, False)
+    check(not pending and operator == session, "Operator harness must be the pinned session test")
     checks.update(session)
     files = {key: len(cases) for key, cases in sorted(checks.items())}
     expected = {f for f in TRACKED if re.fullmatch(r"tests/unit/.+\.test\.tsx?", f)}
@@ -623,7 +660,7 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
 
     def browser(log, signed_in=False):
         body = log.read_text()
-        matches = re.findall(r"✓\s+(\d+)\s+(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):(\d+):(\d+) › (.*) \([^\n]+\)\s*$",
+        matches = re.findall(r"✓\s+(\d+)\s+(?:[.A-Za-z0-9_/-]+/)?(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):(\d+):(\d+) › (.*) \([^\n]+\)\s*$",
                              body, re.MULTILINE)
         ids = [int(i) for i, *_ in matches]
         tests = [tuple(m[1:]) for m in matches]
@@ -639,13 +676,18 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
     cases, previews = browser(build)
     check(cases == browser(stage)[0] == browser(public)[0], "Built, staged and public test identities differ")
     private = browser(signed_browser, True)[1]
+    operator_files = browser(operator_browser, True)[1]
+    check(set(operator_files) == {"tests/e2e/installation-review.spec.ts"} and not set(private) & set(operator_files),
+          "Expected a separate operator eligibility and recovery exercise")
+    private.update(operator_files)
     local = browser(development)[1]
     scope = (set(previews), set(private), set(local))
     all_browser = {f for f in TRACKED if re.fullmatch(r"tests/e2e/.+\.spec\.ts", f)}
     check(set.union(*scope) == all_browser and sum(map(len, scope)) == len(all_browser),
           "Every browser suite must belong to exactly one environment")
     check(set(private) == {"tests/e2e/" + f + ".spec.ts" for f in
-                           ["guard-monitor", "monitoring", "limited-grant", "agent-grants", "audit-export"]}, "Signed suite changed")
+                           ["guard-monitor", "monitoring", "limited-grant", "agent-grants", "audit-export",
+                            "role-grant", "mcp-catalog", "installation-review"]}, "Signed suite changed")
     probes = json.loads(contracts.read_text())
     check(probes["target"] == "public" and probes["ok"] is False, "Review new deployment before changing this record")
     status = {probe["key"]: probe["status"] for probe in probes["rows"]}
@@ -654,13 +696,13 @@ def capture_evidence(results, signed, signed_browser, development, build, stage,
         "tools": "different", "identity": "matched", "objects": "different"}, "Reassess rollout")
     return {"source": REV, "date": DATE, "organizationAuthorized": False,
             "scope": "Internal engineering record. Counts describe the tested release. No end-user records or raw logs.",
-            "connected": {"scope": "Local tests with isolated Convex, load cases and repository contracts. Includes the separately completed signed session test.",
+            "connected": {"scope": "Local tests with isolated Convex, load cases and repository contracts. Counts the signed session test once across two roles.",
                           "passed": sum(files.values()), "files": files, "completedSeparately": sorted(session)},
             "browsers": {"scope": "Chromium on the built, staged and public sample with tab-local state.",
                          "targets": ["build", "staged", "public"], "passedPerTarget": sum(previews.values()), "files": previews},
             "development": {"scope": "Separate disposable development store. Mock account, two browser contexts, workflow editing and shared projects.",
                             "passed": sum(local.values()), "files": local},
-            "signed": {"scope": "Nested in the connected session test. Local Admetos Accounts, Convex and the application build.",
+            "signed": {"scope": "Two connected session runs, including an operator fixture with a document timeout. Local Admetos Accounts, Convex and the application build.",
                        "passed": sum(private.values()), "files": private},
             "contracts": {"scope": "Anonymous HTTP contract comparison on the organization host.", "public": status}}
 
@@ -684,14 +726,14 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "17a902d54ec719e91436a450a885a107a71ade69",
-            "docs": "25ef91624a1d01d5f505255ae33051616bc309d4",
+    return {"source": REV, "review": DATE, "preview": "ef2e794591cb53f68b168a336ca83d4d7352d15f",
+            "docs": "19d631c314353627ff7f66a11290feed8f7b8b5d",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "reviewFolder": REVIEW,
             "organization": {"status": "hold", "decision": "Owner decision pending",
-                             "matched": ["Accounts discovery"],
-                             "different": ["client registration", "sign-in mode", "event contract", "tool inventory"],
+                             "matched": ["Accounts discovery", "product identity"],
+                             "different": ["client registration", "sign-in mode", "event contract", "object declarations", "tool inventory"],
                              "unverified": ["production workspace", "live event delivery", "Cloudflare deployment", "ongoing Neo4j projection"],
                              "recheck": "npm run -s check:deployment -- --public"},
             "blueprint": {"review": "Product Pro", "revision": 1+len(book["history"]),
@@ -771,11 +813,11 @@ if __name__ == "__main__":
     INDEX = catalog()
     AREAS = {x["id"]: x for x in INDEX["capabilities"]}
     args = sys.argv[1:]
-    if args[:2] == ["--write", "--capture"] and len(args) == 10:
+    if args[:2] == ["--write", "--capture"] and len(args) == 12:
         check(git("rev-parse", "HEAD").decode().strip() == REV, "Capture at the pinned application revision")
         observed = capture_evidence(*map(pathlib.Path, args[2:]))
     else:
-        check(args in ([], ["--write"]), "Expected [--write [--capture VITEST_JSON SIGNED_JSON SESSION_LOG DEV_LOG BUILD_LOG STAGED_LOG PUBLIC_LOG CHECK_JSON]]")
+        check(args in ([], ["--write"]), "Expected [--write [--capture VITEST_JSON SIGNED_JSON SESSION_LOG OPERATOR_JSON OPERATOR_LOG DEV_LOG BUILD_LOG STAGED_LOG PUBLIC_LOG CHECK_JSON]]")
         observed = json.loads((OUT / "review/verification.json").read_text())
     candidate, audit, report = records()
     changes = change_index(report)

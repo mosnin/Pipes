@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 15
+# Fabric1 · blueprint 19
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -1224,6 +1224,232 @@ flowchart TD
 
 **No** · A provider is unavailable or an attempt may have begun. → Preserve the hold and reconcile with the owner.
 
+## Protect the required measurements with the least verified spend under the stated losses. · Design engineer
+
+**reach_service** · An installation has repeated drives with a common failure mode.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Map levels"]
+  n0 --> n1
+  n2["Fabric1 · System structure"]
+  n1 --> n2
+  n3["Fabric1 · Route separation"]
+  n2 --> n3
+  n4["Fabric1 · Shared causes"]
+  n3 --> n4
+  n5["Fabric1 · Protection plans"]
+  n4 --> n5
+  n6["Fabric1 · Control price evidence"]
+  n5 --> n6
+  n6 --> q{"Does a feasible selection meet every tolerance and match the lower bound?"}
+  q -->|"Yes"| b0["Submit the option for an independent engineering review."]
+  q -->|"No"| b1["Keep the evidence and challenge the assumptions."]
+~~~
+
+**Interruption** · One service fails or the price is unresolved. Hold any physical change. Preserve the first unavoidable loss or unfinished price range. Load the original revision, check the study and reconsider one cost or shared dependency.
+
+**Proof** · System revision, boundary, direction, tolerances, failure assignments, selected controls and witnesses.
+
+**Yes** · The checked route results and least cost agree. → Submit the option for an independent engineering review.
+
+**No** · One service fails or the price is unresolved. → Keep the evidence and challenge the assumptions.
+
+## Compare repair schedules against a common incident, observation window and loss budget. · Reliability lead
+
+**staff_repairs** · A service exceeds its downtime allowance despite adequate average availability.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System reliability"]
+  n0 --> n1
+  n2["Fabric1 · Repair planning"]
+  n1 --> n2
+  n3["Fabric1 · Rate evidence"]
+  n2 --> n3
+  n4["Fabric1 · Outage budgets"]
+  n3 --> n4
+  n5["Fabric1 · Repair comparisons"]
+  n4 --> n5
+  n5 --> q{"Do rate assumptions and downtime risk support the proposed priority rule?"}
+  q -->|"Yes"| b0["Forward the comparison to the service owner."]
+  q -->|"No"| b1["Request more observations or review a different rule."]
+~~~
+
+**Interruption** · The clocks are uninformative or the loss interval crosses the target. Withhold a policy change or external upload when the assumptions or destination differ. Rebuild the comparison against the pinned incident and inspect the open tail interval.
+
+**Proof** · Failure tree, rates and exposure, staffing limits, reference plan, tail bounds and numeric comparison.
+
+**Yes** · The recorded comparison is consistent and the budget result is decisive. → Forward the comparison to the service owner.
+
+**No** · The clocks are uninformative or the loss interval crosses the target. → Request more observations or review a different rule.
+
+## Check the substitution and the readings a local controller needs. · Component maintainer
+
+**replace_component** · Two versions share an interface but operators see different choices.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · State machines"]
+  n0 --> n1
+  n2["Fabric1 · Interface comparison"]
+  n1 --> n2
+  n3["Fabric1 · Sensor policy"]
+  n2 --> n3
+  n4["Fabric1 · Component change impact"]
+  n3 --> n4
+  n4 --> q{"Can every affected installation still respond with the permitted observations?"}
+  q -->|"Yes"| b0["Request approval for the checked instances only."]
+  q -->|"No"| b1["Retain the old implementation and report the first conflicting observation."]
+~~~
+
+**Interruption** · A refusal, hidden cycle or missing reading remains. Hold the replacement while the local decision or a root obligation is unresolved. Load the original versions and replay the shortest conflicting history before the next review.
+
+**Proof** · Versions, visible history, differing commands, hidden transitions, selected readings and root review.
+
+**Yes** · The required behavior, local policy and root checks agree. → Request approval for the checked instances only.
+
+**No** · A refusal, hidden cycle or missing reading remains. → Retain the old implementation and report the first conflicting observation.
+
+## Select a change order whose partial states and delayed responses meet the conditions. · Change manager
+
+**install_waves** · A coordinated deployment has a safe endpoint but uncertain arrival times.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Simulation studies"]
+  n0 --> n1
+  n2["Fabric1 · System contributions"]
+  n1 --> n2
+  n3["Fabric1 · System changeovers"]
+  n2 --> n3
+  n4["Fabric1 · Dispatch windows"]
+  n3 --> n4
+  n4 --> q{"Does a fixed or responsive plan satisfy the bounded delay cases?"}
+  q -->|"Yes"| b0["Submit the timetable to a separate project review."]
+  q -->|"No"| b1["Keep the current installation and revise the proposal."]
+~~~
+
+**Interruption** · A branch fails or falls outside the modeled horizon. Preserve a failing prefix and hold any change dependent on future observations. Replay that branch from the original state and check a smaller first wave.
+
+**Proof** · Baseline, change contributions, wave schedule, reserve, admissible delays and observed decisions.
+
+**Yes** · All modeled branches pass using only visible history. → Submit the timetable to a separate project review.
+
+**No** · A branch fails or falls outside the modeled horizon. → Keep the current installation and revise the proposal.
+
+## Join one measured observation to the correct order and recover an ambiguous acknowledgement. · Field observer
+
+**confirm_handoff** · A versioned handoff needs an independent record from each copy.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System changeovers"]
+  n1["Fabric1 · Handoff projects"]
+  n0 --> n1
+  n2["Fabric1 · Projects and tasks"]
+  n1 --> n2
+  n3["Fabric1 · Handoff observers"]
+  n2 --> n3
+  n4["Fabric1 · Reconcile interrupted work"]
+  n3 --> n4
+  n4 --> q{"Does the accepted record identify the expected occurrence and attempt?"}
+  q -->|"Yes"| b0["Forward the evidence for independent approval."]
+  q -->|"No"| b1["Retain the unresolved exposure and contact the project owner."]
+~~~
+
+**Interruption** · The receipt is missing, belongs elsewhere or reports a discrepancy. Withhold repeat action until the project settles any earlier attempt. Read the journal for the same order and compare its version, position and receipt.
+
+**Proof** · Occurrence, clock, real or sample environment, order, attempt, receipt, evidence and review.
+
+**Yes** · A matching entry is confirmed once. → Forward the evidence for independent approval.
+
+**No** · The receipt is missing, belongs elsewhere or reports a discrepancy. → Retain the unresolved exposure and contact the project owner.
+
+## Discover the precise declarations and grants needed to perform the approved tasks. · Automation owner
+
+**assign_team** · A team needs the smallest viable installation for several isolated roles.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Admetos MCP and skills"]
+  n1["Fabric1 · Installation coverage"]
+  n0 --> n1
+  n2["Fabric1 · Agent assignments"]
+  n1 --> n2
+  n3["Fabric1 · Fleet roles"]
+  n2 --> n3
+  n4["Fabric1 · Agent permissions"]
+  n3 --> n4
+  n4 --> q{"Can the proposed team operate within both the installed and delegated limits?"}
+  q -->|"Yes"| b0["Submit only the necessary access for owner review."]
+  q -->|"No"| b1["Narrow the work and return the gap to the administrator."]
+~~~
+
+**Interruption** · A declaration is missing or a role would gain excess access. Issue no credentials when role separation, discovery, membership or authority is unclear. Refresh the host view and compare the exact required tasks before a new grant review.
+
+**Proof** · Requested skills, reference, host report, unavailable tools, descriptor sizes, read exposure and role plan.
+
+**Yes** · The definitions and role boundaries agree. → Submit only the necessary access for owner review.
+
+**No** · A declaration is missing or a role would gain excess access. → Narrow the work and return the gap to the administrator.
+
+## Distinguish a better policy from easier work and unfinished cases. · Evaluation lead
+
+**compare_intake** · A service appears faster after the mix of incoming requests changed.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Telemetry and traces"]
+  n1["Fabric1 · Observed outcomes"]
+  n0 --> n1
+  n2["Fabric1 · Work mix"]
+  n1 --> n2
+  n3["Fabric1 · Scheduling simulations"]
+  n2 --> n3
+  n3 --> q{"Does the comparison hold for the stated population and open work?"}
+  q -->|"Yes"| b0["Submit a bounded trial with independent follow-up."]
+  q -->|"No"| b1["Report uncertainty and keep the original comparison."]
+~~~
+
+**Interruption** · A credible mix or missing outcome changes the direction. Withhold a ranking when open cases or a plausible shift reverse it. Collect the missing group and repeat with a documented reference population.
+
+**Proof** · Admission counts, unresolved bounds, common weighting, missing groups and a reversal threshold.
+
+**Yes** · The interval and sensitivity test retain the direction. → Submit a bounded trial with independent follow-up.
+
+**No** · A credible mix or missing outcome changes the direction. → Report uncertainty and keep the original comparison.
+
+## Distinguish an eligible bounded retry, a competing write and an unknown result. · Application operator
+
+**recover_document** · A project update times out during contention.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Operator console"]
+  n1["Fabric1 · Document timeout review"]
+  n0 --> n1
+  n2["Fabric1 · Telemetry and traces"]
+  n1 --> n2
+  n3["Fabric1 · Reconcile interrupted work"]
+  n2 --> n3
+  n3 --> q{"Can the original operation be confirmed with its original authority?"}
+  q -->|"Yes"| b0["Resume from that state under current authorization."]
+  q -->|"No"| b1["Retain uncertainty and escalate for operator review."]
+~~~
+
+**Interruption** · The reply is missing or access has changed. Suspend new commands while the original effect is uncertain. Read the current journal, reconcile the earlier attempt and refresh the revision.
+
+**Proof** · Operation type, deployment instance, counter window, original request, current revision and receipt.
+
+**Yes** · An existing result or a definite conflict is recorded. → Resume from that state under current authorization.
+
+**No** · The reply is missing or access has changed. → Retain uncertainty and escalate for operator review.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -1461,5 +1687,65 @@ flowchart TD
   b -->|"Confirmed"| c["The operator can distinguish missing authority, an unresolved attempt and a blocked dependency."]
   b -->|"Interrupted"| d["Unknown identity, stale installation, failed comparison or an uncertain effect."]
   d --> e["Recheck the same workspace and lease. Reconcile uncertainty before retry."]
+  e --> b
+~~~
+
+## A drawing conceals a missing route or common fault. · Service designer
+
+**service_path** · reach_service · 4 entries
+
+Visual redundancy can mask dependence on the same underlying source.
+
+~~~mermaid
+flowchart TD
+  a["A drawing conceals a missing route or common fault."] --> b{"Systems engineer"}
+  b -->|"Confirmed"| c["The owner can replay the crossing, a cheaper alternative and the remaining gap."]
+  b -->|"Interrupted"| d["A rank changed or a cut cannot be reproduced."]
+  d --> e["Recover the exact revision, boundary and cause assignments."]
+  e --> b
+~~~
+
+## Two repairs report the same mean with different risk. · Reliability analyst
+
+**rate_history** · staff_repairs · 3 entries
+
+An outage budget concerns the distribution over the horizon.
+
+~~~mermaid
+flowchart TD
+  a["Two repairs report the same mean with different risk."] --> b{"Service owner"}
+  b -->|"Confirmed"| c["Inspect compatible time windows, crew exposure and a checked export."]
+  b -->|"Interrupted"| d["Comparison inputs diverge or the rate interval remains open."]
+  d --> e["Recover the original log and baseline plan."]
+  e --> b
+~~~
+
+## A replacement or timed change cannot be repeated. · Change manager
+
+**installed_change** · replace_component, install_waves, confirm_handoff · 4 entries
+
+Matching final outputs cannot establish safe intermediate use.
+
+~~~mermaid
+flowchart TD
+  a["A replacement or timed change cannot be repeated."] --> b{"Systems owner"}
+  b -->|"Confirmed"| c["Rebuild the observable choice, affected configuration and original evidence."]
+  b -->|"Interrupted"| d["A private action, arrival or lost reply changes the decision."]
+  d --> e["Restore the version pins and inspect the earliest divergence."]
+  e --> b
+~~~
+
+## A proposed workload or retry exceeds a known boundary. · Application operator
+
+**limited_service** · assign_team, compare_intake, recover_document · 4 entries
+
+Counting tools, successful jobs or retries alone can hide a blocked operation.
+
+~~~mermaid
+flowchart TD
+  a["A proposed workload or retry exceeds a known boundary."] --> b{"Installation owner"}
+  b -->|"Confirmed"| c["Determine what is installed, who can execute it and which results are confirmed."]
+  b -->|"Interrupted"| d["Incomplete discovery, missing work or a conflicting write."]
+  d --> e["Return to the pinned operations and the original receipt."]
   e --> b
 ~~~

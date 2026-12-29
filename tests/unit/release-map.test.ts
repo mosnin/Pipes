@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { platformIndex } from "@/domain/product/map";
 import current from "../../docs/product/current.json";
 import evidence from "../../docs/product/review/verification.json";
-import release from "../../docs/product/review/2026-12-28-control/release.json";
+import release from "../../docs/product/review/2026-12-29-systems/release.json";
 import audit from "../../docs/product/blueprint-audit.json";
 
 const read = (name: string) => readFileSync("docs/product/" + name, "utf8");
@@ -39,7 +39,7 @@ it("assigns each Chromium suite to a single environment and includes all three s
   const groups = [browsers.files,signed.files,development.files];
   const paths = groups.flatMap(g=>Object.keys(g));
   expect(new Set(paths).size).toBe(paths.length);
-  expect(paths).toHaveLength(76);
+  expect(paths).toHaveLength(99);
   for (const group of groups) for (const [file,count] of Object.entries(group)) {
     expect(file).toMatch(/^tests\/e2e\/[a-zA-Z0-9-]+\.spec\.ts$/);
     expect(count).toBeGreaterThan(0);

@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 40 journeys](journeys.md) · [Read the decision record](review/2026-12-28-control/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 48 journeys](journeys.md) · [Read the decision record](review/2026-12-29-systems/decisions.md)
 
-**28 December 2026 · Revision 15.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0a9f54b05483feb4bd61e27afb3d6d778587eded), a released [sample build](https://github.com/mosnin/Pipes/tree/17a902d54ec719e91436a450a885a107a71ade69) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/25ef91624a1d01d5f505255ae33051616bc309d4). Organization rollout remains on hold.
+**29 December 2026 · Revision 19.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0a3287a8675677a6cc4a5425619b8f3280b4b5e5), a released [sample build](https://github.com/mosnin/Pipes/tree/ef2e794591cb53f68b168a336ca83d4d7352d15f) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/19d631c314353627ff7f66a11290feed8f7b8b5d). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -56,6 +56,19 @@ The same component can appear at multiple levels. Definitions supply common beha
 2. Compare the [sampled proposal](distributed-search.md) with the [exact allocation](system-sizing.md). The earlier choice used 42,350 W and satisfied the shared ceiling but missed the new rate requirements at three sites. The cheapest feasible allocation costs 52 and uses 41,900 W. At 41,000 W the exact count is zero. Moving the supply above 41,900 W does not by itself increase the minimum local reserve.
 3. Pin the release, policy and selected rank. Reconstruct each installed unit and compare the baseline and candidate on four design loads and two separate reserved loads. The candidate passed its twelve runs. A different queue discipline, demand model or deadline requires a new check.
 4. For coupled behavior, [replace crane parts and tune the controller together](joint-design.md). Revert changes one by one and jointly. For larger studies, [split the search](distributed-search.md) across scoped workers. Check the committed group receipts, freeze the decision and recheck the selected cases before using a result.
+
+## Decide what to protect
+
+1. Open [two copies of a drive](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage). Trace the path from Primary to Combined winding loss. [Separate wires](separation.md) trace two paths. A [shared definition](causes.md) can break both. Switch between [rings and layers](structure.md) to locate each installed loss.
+2. Add [three simultaneous obligations](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=custom&protection=cooling). Meeting all three costs 7. Excluding the independent cooling readout raises the minimum to 9. An available route alone guarantees neither a usable flow nor a safe temperature. Record the [assumed events and prices](protection.md).
+3. Schedule the [repair crew](repairs.md). Separate waiting from work. In the [fitting exercise](repair-rates.md) the new rates score better on a later period. Change just that period and the original rates win. Compare the [downtime allowance](outage-risk.md) separately. [Review the evidence in MLflow](repair-tracking.md) with only the approved numeric measures.
+4. Check [who received service](https://docs.admetos.si/pipes/lab#/evaluations?view=mix). In Reversal, overall delivery rose by six percentage points. Simple and complex work both got worse. Ask the [same question at the same shares](work-mix.md) before allocating the next team.
+
+## Delegate a change across teams
+
+1. [Schedule a transition](transitions.md). Inspect every intermediate installation that a partial batch can expose. Use [dispatch windows](dispatch-windows.md) to decide which actions can start with the information available then.
+2. Prepare a [handoff project](handoff-projects.md). Pin duties at each installed copy. Compare [candidate roles](fleet-access.md) with the [installed tools](installation-coverage.md). Keep observation and approval separate. Neither a plan nor a matching list authorizes a Worker.
+3. Lose one [observer response](handoff-observers.md). Read the receipt in the pinned project before issuing another order. Withhold downstream work while the effect remains uncertain. Inspect [storage timeouts](storage-recovery.md) separately from the outcome of the task.
 
 ## Test the whole machine
 
@@ -117,16 +130,16 @@ The same component can appear at multiple levels. Definitions supply common beha
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 79 areas, 70 tool names, 70 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 110 components along 40 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 177 facts and 69 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 324 paths from revision 12, including 57 with direct citations. The other 267 have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,555 checks across 220 files with a disposable local provider. This includes a separately executed session test with eight signed browser cases. A separate development workspace passed 13 browser cases. 244 browser cases each on the local build, staged sample and public lab. Product Pro detected 308 deliberate map defects. Shared suites count once in the total. |
-| Is the organization ready? | [Release manifest](review/2026-12-28-control/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 98 areas, 73 tool names, 85 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 131 components along 48 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 204 facts and 84 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 466 paths from revision 15, including 55 with direct citations. The other 411 have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,777 checks across 253 files with a disposable local provider. This includes one session suite run separately for ten signed browser cases and two operator cases. A separate development workspace passed 11 browser cases. 326 browser cases each on the local build, staged sample and public lab. Product Pro detected 368 deliberate map defects. Shared suites count once in the total. |
+| Is the organization ready? | [Release manifest](review/2026-12-29-systems/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic
 
-- Accounts discovery matched. The public registration lacked `connections:read`. Sign-in mode and declared events differed. The public MCP inventory listed 41 tool names against 70 in the candidate. Check missing and changed definitions on the installation before delegating work. Recheck public declarations with `npm run -s check:deployment -- --public`.
+- Accounts discovery and product identity matched. The public registration lacked `connections:read`. Sign-in mode, object declarations and declared events differed. The public MCP inventory listed 41 tool names against 73 in the candidate. Check missing and changed definitions on the installation before delegating work. Recheck public declarations with `npm run -s check:deployment -- --public`.
 - Prepare the production identity, session, storage, lifecycle and delivery configuration. Verify membership removal, a second tenant, grant withdrawal, backup restoration, a scoped tool read and an acknowledged event in an isolated canary.
 - Activate workers and projections separately. Check retention, admission limits, costs, revocation and alert routing before raising concurrency. Give operators a way to pause new work without deleting unresolved receipts.
 - The application owner records the rollout decision. Repeat checks after a revision, deployment or grant change. These engineering results do not establish service availability or an independent compliance opinion.
@@ -140,4 +153,4 @@ PRODUCT_PRO=/path/to/product-pro python3 -B scripts/record-product.py
 FABRIC1_RELEASE_CANDIDATE=1 npx vitest run tests/unit/product-map.test.ts tests/unit/release-map.test.ts
 ```
 
-The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2026-12-28-control/decisions.md) explains how to capture a new review.
+The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2026-12-29-systems/decisions.md) explains how to capture a new review.

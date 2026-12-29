@@ -1,18 +1,21 @@
 {
-  "base": "66818e9475057a3a8a3d2123604bc7b0b5304cb4",
-  "head": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+  "base": "4df27983a0b52682e249e49325cee4db46fc9cad",
+  "head": "0a3287a8675677a6cc4a5425619b8f3280b4b5e5",
   "repository": "mosnin/Pipes",
   "status": "hold",
   "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
-  "files": 324,
-  "direct": 57,
-  "supplemental": 267,
+  "files": 466,
+  "direct": 55,
+  "supplemental": 411,
   "withoutOutcome": [],
   "retest": [
     "account_material",
+    "assign_team",
     "challenge",
     "challenge_cutoff",
+    "compare_intake",
     "compose",
+    "confirm_handoff",
     "coordinate",
     "deadline",
     "delegate",
@@ -22,6 +25,7 @@
     "first_run",
     "govern",
     "handoffs",
+    "install_waves",
     "instrument",
     "interchange",
     "limit_design",
@@ -30,10 +34,13 @@
     "modeling",
     "observe",
     "price_information",
+    "reach_service",
     "recover",
+    "recover_document",
     "regime_review",
     "repeat_study",
     "replace",
+    "replace_component",
     "reserve_turns",
     "respond",
     "restore_access",
@@ -46,18 +53,57 @@
     "share",
     "share_machine",
     "size_network",
+    "staff_repairs",
     "test_fleet",
     "tracking",
     "verify_loop"
   ],
   "controls": {
+    "installed": {
+      "review": "compare two views of installed endpoints and replay cuts, simultaneous losses and protection budgets",
+      "journeys": [
+        "reach_service"
+      ],
+      "files": 64
+    },
+    "incident": {
+      "review": "check effort allocation, failure rates under exposure, loss distribution and reference identity",
+      "journeys": [
+        "staff_repairs"
+      ],
+      "files": 65
+    },
+    "observability": {
+      "review": "replay indistinguishable histories, refusals, reading costs and subscriber limits",
+      "journeys": [
+        "replace_component"
+      ],
+      "files": 56
+    },
+    "handover": {
+      "review": "reprice partial changes, local observation, delay windows and lost replies",
+      "journeys": [
+        "install_waves",
+        "confirm_handoff"
+      ],
+      "files": 93
+    },
+    "coverage": {
+      "review": "compare installed tools, scoped roles, cohort mix and the document retry guard",
+      "journeys": [
+        "assign_team",
+        "compare_intake",
+        "recover_document"
+      ],
+      "files": 58
+    },
     "control": {
       "review": "rebuild local and parent equations, corners, allocations, transition and gain bounds",
       "journeys": [
         "limit_design",
         "regime_review"
       ],
-      "files": 119
+      "files": 23
     },
     "signals": {
       "review": "recheck local knowledge, leases, clock, costs, receipt recovery and review separation",
@@ -65,7 +111,7 @@
         "price_information",
         "run_signals"
       ],
-      "files": 70
+      "files": 14
     },
     "grants": {
       "review": "compare restricted grants and registration, map shared outages and recheck the actual step before begin",
@@ -73,7 +119,7 @@
         "scope_agent",
         "restore_access"
       ],
-      "files": 61
+      "files": 35
     },
     "observations": {
       "review": "verify shared reservations, observed decisions, case budgets, grant separation and study import",
@@ -82,14 +128,14 @@
         "test_fleet",
         "repeat_study"
       ],
-      "files": 4
+      "files": 11
     },
     "quantities": {
       "review": "test shared model partitions, delayed transfers, conservation and feasible origin bounds",
       "journeys": [
         "account_material"
       ],
-      "files": 0
+      "files": 1
     },
     "configuration": {
       "review": "compare coupled changes, partition ranks, reclaim stale leases and retest a materialized allocation",
@@ -97,7 +143,7 @@
         "size_network",
         "search_designs"
       ],
-      "files": 5
+      "files": 1
     },
     "orders": {
       "review": "verify required visits, event memory, order coverage, turn authority and local approvals",
@@ -106,7 +152,7 @@
         "reserve_turns",
         "run_cells"
       ],
-      "files": 0
+      "files": 1
     },
     "service": {
       "review": "compare adverse waits, missing reviews, repeated grants and independent paired grades",
@@ -114,7 +160,7 @@
         "coordinate",
         "challenge_cutoff"
       ],
-      "files": 2
+      "files": 1
     },
     "entry": {
       "review": "login, membership, organization changes and empty state",
@@ -122,7 +168,7 @@
         "first_run",
         "rollout"
       ],
-      "files": 9
+      "files": 19
     },
     "client": {
       "review": "tool discovery, permissions, limited context and grant withdrawal",
@@ -131,7 +177,7 @@
         "dispatch",
         "govern"
       ],
-      "files": 35
+      "files": 56
     },
     "editor": {
       "review": "edit, validate, save, undo, share and approve",
@@ -140,7 +186,7 @@
         "compose",
         "govern"
       ],
-      "files": 8
+      "files": 11
     },
     "standing": {
       "review": "repeat work under triggers and stop authority",
@@ -148,7 +194,7 @@
         "load_review",
         "recover"
       ],
-      "files": 1
+      "files": 2
     },
     "operations": {
       "review": "trace a receipt, retry a delivery, withdraw a link and recover",
@@ -158,7 +204,7 @@
         "respond",
         "share"
       ],
-      "files": 78
+      "files": 53
     },
     "dispatch": {
       "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
@@ -167,7 +213,7 @@
         "load_review",
         "handoffs"
       ],
-      "files": 18
+      "files": 23
     },
     "change": {
       "review": "verify routes, approvals, score and fresh cases on a reviewed change",
@@ -175,7 +221,7 @@
         "routing_review",
         "interchange"
       ],
-      "files": 14
+      "files": 24
     },
     "review": {
       "review": "verify hidden changes, timing, activation records and nested replacements",
@@ -185,7 +231,7 @@
         "replace",
         "verify_loop"
       ],
-      "files": 11
+      "files": 8
     },
     "model": {
       "review": "reproduce alternative designs, state interlocks and resource limits",
@@ -194,7 +240,7 @@
         "design_trade",
         "challenge"
       ],
-      "files": 119
+      "files": 205
     },
     "evidence": {
       "review": "replay studies and inspect withheld or rejected evidence",
@@ -203,7 +249,7 @@
         "tracking",
         "challenge"
       ],
-      "files": 4
+      "files": 19
     },
     "settings": {
       "review": "preferences, account policy, usage and administrative readiness",
@@ -211,7 +257,7 @@
         "govern",
         "rollout"
       ],
-      "files": 12
+      "files": 24
     },
     "delivery": {
       "review": "isolated sample, client packaging, shell, build data and publication",
@@ -220,15 +266,31 @@
         "dispatch",
         "rollout"
       ],
-      "files": 32
+      "files": 51
     }
   },
   "directCitations": {
-    "integrations/fabric1/assignment.mjs": [
-      "after/source/impl_assignments"
+    "connectors/mlflow/README.md": [
+      "after/source/impl_experiment_export",
+      "before/source/impl_experiment_export"
     ],
-    "kernels/switching/Handoff.lean": [
-      "after/support/control_review"
+    "integrations/fabric1/clocks.mjs": [
+      "after/support/rate_history"
+    ],
+    "integrations/fabric1/fleet.mjs": [
+      "after/source/impl_fleet_access",
+      "after/support/limited_service"
+    ],
+    "integrations/fabric1/repair-metrics.mjs": [
+      "after/source/impl_repair_tracking",
+      "after/support/rate_history"
+    ],
+    "integrations/fabric1/work-mix.mjs": [
+      "after/source/impl_work_mix",
+      "after/support/limited_service"
+    ],
+    "kernels/structure/Protection.lean": [
+      "after/source/impl_protection_witness"
     ],
     "public/.well-known/admetos-app.json": [
       "after/source/impl_gateway",
@@ -244,40 +306,23 @@
       "after/support/repeat",
       "before/support/repeat"
     ],
+    "src/app/api/admin/release/route.ts": [
+      "after/source/impl_operator",
+      "before/source/impl_operator"
+    ],
+    "src/components/admin/document-recovery.tsx": [
+      "after/support/limited_service"
+    ],
+    "src/components/studio/structure/diagram.tsx": [
+      "after/support/service_path"
+    ],
     "src/domain/cloud/catalog.ts": [
       "after/source/impl_system",
       "before/source/impl_system"
     ],
-    "src/domain/cloud/evaluation.ts": [
-      "after/source/impl_evals",
-      "before/source/impl_evals"
-    ],
-    "src/domain/cloud/exchange.ts": [
-      "after/source/impl_exchange",
-      "before/source/impl_exchange"
-    ],
-    "src/domain/cloud/metrics.ts": [
-      "after/source/impl_telemetry",
-      "before/source/impl_telemetry"
-    ],
-    "src/domain/cloud/projects.ts": [
-      "after/source/impl_projects",
-      "before/source/impl_projects"
-    ],
-    "src/domain/cloud/providers/access.ts": [
-      "after/support/authority_review"
-    ],
-    "src/domain/cloud/providers/check.ts": [
-      "after/source/impl_connections"
-    ],
-    "src/domain/cloud/providers/guard-metrics.ts": [
-      "after/support/authority_review"
-    ],
-    "src/domain/cloud/providers/impact.ts": [
-      "after/support/authority_review"
-    ],
-    "src/domain/cloud/providers/loss.ts": [
-      "after/source/impl_provider_loss"
+    "src/domain/cloud/rule.ts": [
+      "after/source/impl_rules",
+      "before/source/impl_rules"
     ],
     "src/domain/cloud/runtime.ts": [
       "after/source/impl_approval",
@@ -285,139 +330,137 @@
       "after/source/impl_merge",
       "after/source/impl_reconcile",
       "before/source/impl_approval",
+      "before/source/impl_begin_effect",
       "before/source/impl_merge",
       "before/source/impl_reconcile"
     ],
-    "src/domain/cloud/signals/clock.ts": [
-      "after/support/signal_recovery"
+    "src/domain/cloud/timed/compile.ts": [
+      "after/source/impl_timed_handoffs"
     ],
-    "src/domain/cloud/signals/execute-pass.ts": [
-      "after/support/signal_recovery"
+    "src/domain/cloud/timed/ledger.ts": [
+      "after/support/installed_change"
     ],
-    "src/domain/cloud/signals/file.ts": [
-      "after/support/signal_recovery"
-    ],
-    "src/domain/cloud/signals/pass.ts": [
-      "after/source/impl_signal_passes"
-    ],
-    "src/domain/cloud/signals/protocol.ts": [
-      "after/source/impl_signal_review"
-    ],
-    "src/domain/cloud/signals/rehearse.ts": [
-      "after/support/signal_recovery"
-    ],
-    "src/domain/cloud/signals/round.ts": [
-      "after/source/impl_signal_rounds"
+    "src/domain/cloud/timed/order.ts": [
+      "after/source/impl_observers"
     ],
     "src/domain/cloud/transaction.ts": [
       "after/source/impl_fleet",
       "before/source/impl_fleet"
     ],
-    "src/domain/cloud/upgrade.ts": [
-      "after/source/impl_upgrades",
-      "after/support/revision",
-      "before/source/impl_upgrades",
-      "before/support/revision"
+    "src/domain/product/contracts/impact.ts": [
+      "after/support/limited_service"
     ],
-    "src/domain/studio/adaptive/duration.ts": [
-      "after/support/control_review"
+    "src/domain/product/contracts/portfolio.ts": [
+      "after/source/impl_installation"
     ],
-    "src/domain/studio/adaptive/search.ts": [
-      "after/source/impl_measurement_policies"
+    "src/domain/studio/arrival/game.ts": [
+      "after/source/impl_arrival"
     ],
-    "src/domain/studio/invariance/replay.ts": [
-      "after/support/control_review"
+    "src/domain/studio/arrival/simulation.ts": [
+      "after/support/installed_change"
     ],
-    "src/domain/studio/invariance/solve.ts": [
-      "after/source/impl_operating_limits"
+    "src/domain/studio/contributions/values.ts": [
+      "after/source/impl_contributions"
     ],
-    "src/domain/studio/joint/project.ts": [
-      "after/support/control_review"
+    "src/domain/studio/interfaces/compare.ts": [
+      "after/source/impl_interfaces"
     ],
-    "src/domain/studio/joint/study.ts": [
-      "after/source/impl_joint_controls"
+    "src/domain/studio/interfaces/reduce.ts": [
+      "after/support/installed_change"
     ],
-    "src/domain/studio/recourse/decide.ts": [
-      "after/support/signal_recovery"
+    "src/domain/studio/levels/choose.ts": [
+      "after/source/impl_map_levels"
     ],
-    "src/domain/studio/recourse/search.ts": [
-      "after/source/impl_signal_planning"
+    "src/domain/studio/repairs/forecast.ts": [
+      "after/source/impl_repairs"
     ],
-    "src/domain/studio/stability/range.ts": [
-      "after/support/control_review"
+    "src/domain/studio/repairs/outage/distribution.ts": [
+      "after/source/impl_outage_risk"
     ],
-    "src/domain/studio/stability/solve.ts": [
-      "after/source/impl_stability"
+    "src/domain/studio/repairs/outage/report.ts": [
+      "after/support/rate_history"
     ],
-    "src/domain/studio/switching/assess.ts": [
-      "after/source/impl_switching"
+    "src/domain/studio/repairs/rates/review.ts": [
+      "after/source/impl_repair_rates"
     ],
-    "src/domain/studio/switching/cycles.ts": [
-      "after/support/control_review"
+    "src/domain/studio/separation/causes.ts": [
+      "after/source/impl_causes"
     ],
-    "src/domain/studio/switching/energy.ts": [
-      "after/source/impl_energy_bound"
+    "src/domain/studio/separation/flow.ts": [
+      "after/support/service_path"
+    ],
+    "src/domain/studio/separation/minimize.ts": [
+      "after/support/service_path"
+    ],
+    "src/domain/studio/separation/protect.ts": [
+      "after/source/impl_protection"
+    ],
+    "src/domain/studio/separation/protection-report.ts": [
+      "after/support/service_path"
+    ],
+    "src/domain/studio/separation/study.ts": [
+      "after/source/impl_separation"
+    ],
+    "src/domain/studio/structure/tree.ts": [
+      "after/source/impl_structure"
+    ],
+    "src/domain/studio/transitions/solver.ts": [
+      "after/source/impl_transitions"
+    ],
+    "src/domain/studio/watch/price.ts": [
+      "after/support/installed_change"
+    ],
+    "src/domain/studio/watch/solve.ts": [
+      "after/source/impl_watch"
+    ],
+    "src/lib/convex/recovery.ts": [
+      "after/source/impl_document_recovery"
     ],
     "src/lib/mcp/cloud-tools.ts": [
       "after/source/impl_skills",
       "before/source/impl_skills"
     ],
-    "src/lib/skills/assignments.ts": [
-      "after/support/authority_review"
-    ],
-    "tests/unit/adaptive-reference.test.ts": [
-      "after/source/late_reading"
+    "tests/unit/access-plan.test.ts": [
+      "after/source/design_grant",
+      "before/source/design_grant"
     ],
     "tests/unit/assignments.test.ts": [
-      "after/source/grant_diff"
-    ],
-    "tests/unit/cloud-connections-local.test.ts": [
-      "after/source/grant_change"
-    ],
-    "tests/unit/cloud-loss.test.ts": [
-      "after/source/common_loss"
+      "after/source/grant_diff",
+      "before/source/grant_diff"
     ],
     "tests/unit/cloud-mcp.test.ts": [
       "after/support/fleet_studies",
       "before/support/fleet_studies"
     ],
     "tests/unit/connected-browser.test.ts": [
-      "after/source/grant_session"
+      "after/source/grant_session",
+      "before/source/grant_session"
     ],
-    "tests/unit/joint-reference.test.ts": [
-      "after/source/shared_reserve"
+    "tests/unit/document-recovery-convex.test.ts": [
+      "after/source/saved_reply"
     ],
-    "tests/unit/operating-reference.test.ts": [
-      "after/source/return_limit"
+    "tests/unit/loop-adoption.test.ts": [
+      "after/source/mixed_runs",
+      "before/source/mixed_runs"
     ],
-    "tests/unit/recourse.test.ts": [
-      "after/source/private_cut"
+    "tests/unit/observation-order-convex.test.ts": [
+      "after/source/unsettled_order"
+    ],
+    "tests/unit/protection.test.ts": [
+      "after/source/shared_meter"
+    ],
+    "tests/unit/repair-tracking.test.ts": [
+      "after/source/duplicate_incident"
+    ],
+    "tests/unit/separation.test.ts": [
+      "after/source/folded_gap"
     ],
     "tests/unit/server-package.test.ts": [
       "after/source/trace_scope",
       "before/source/trace_scope"
     ],
-    "tests/unit/signal-pass-convex.test.ts": [
-      "after/source/other_copy"
-    ],
-    "tests/unit/signal-pass.test.ts": [
-      "after/source/parallel_pass"
-    ],
-    "tests/unit/signal-round.test.ts": [
-      "after/source/late_review"
-    ],
-    "tests/unit/stability.test.ts": [
-      "after/source/coupled_mode"
-    ],
-    "tests/unit/switching.test.ts": [
-      "after/source/switch_growth"
-    ],
-    "workers/fleet/index.ts": [
-      "after/source/impl_edge",
-      "before/source/impl_edge"
-    ],
-    "workers/signals/index.ts": [
-      "after/source/impl_signal_worker"
+    "tests/unit/watch.test.ts": [
+      "after/source/unobservable_choice"
     ]
   },
   "columns": [
@@ -425,22 +468,51 @@
     "review groups"
   ],
   "paths": {
-    ".env.example": [
+    "connectors/mlflow/README.md": [
       "M",
-      "settings",
+      "observations",
+      "evidence",
       "delivery"
     ],
-    "README.md": [
-      "M",
-      "delivery"
+    "connectors/mlflow/examples/repairs-drift.json": [
+      "A",
+      "incident",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/repairs-outage.json": [
+      "A",
+      "incident",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/repairs-stable.json": [
+      "A",
+      "incident",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/import_repairs.py": [
+      "A",
+      "incident",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/test_repairs.py": [
+      "A",
+      "incident",
+      "observations",
+      "evidence"
     ],
     "convex/documents.ts": [
       "M",
       "dispatch"
     ],
-    "docs/admetos.md": [
+    "docs/admin_support.md": [
       "M",
-      "operations"
+      "coverage",
+      "entry"
     ],
     "docs/product/README.md": [
       "M",
@@ -451,9 +523,30 @@
       "editor",
       "delivery"
     ],
+    "docs/product/architectures.md": [
+      "M",
+      "model",
+      "delivery"
+    ],
     "docs/product/assignments.md": [
-      "A",
+      "M",
+      "coverage",
       "grants",
+      "delivery"
+    ],
+    "docs/product/calculation-start.md": [
+      "A",
+      "coverage",
+      "delivery"
+    ],
+    "docs/product/causes.md": [
+      "A",
+      "installed",
+      "delivery"
+    ],
+    "docs/product/contributions.md": [
+      "A",
+      "handover",
       "delivery"
     ],
     "docs/product/cutover.md": [
@@ -461,14 +554,55 @@
       "settings",
       "delivery"
     ],
-    "docs/product/joint-controls.md": [
+    "docs/product/dispatch-windows.md": [
       "A",
-      "control",
+      "dispatch",
       "delivery"
     ],
-    "docs/product/measurement-policies.md": [
+    "docs/product/fleet-access.md": [
       "A",
-      "evidence",
+      "coverage",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/fleet-plan.json": [
+      "A",
+      "coverage",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/handoff-observers.md": [
+      "A",
+      "handover",
+      "control",
+      "change",
+      "delivery"
+    ],
+    "docs/product/handoff-projects.md": [
+      "A",
+      "handover",
+      "control",
+      "dispatch",
+      "change",
+      "delivery"
+    ],
+    "docs/product/installation-coverage.md": [
+      "A",
+      "coverage",
+      "grants",
+      "entry",
+      "settings",
+      "delivery"
+    ],
+    "docs/product/interfaces.md": [
+      "A",
+      "observability",
+      "delivery"
+    ],
+    "docs/product/map-levels.md": [
+      "A",
+      "installed",
+      "operations",
       "delivery"
     ],
     "docs/product/monitoring.md": [
@@ -477,40 +611,91 @@
       "operations",
       "delivery"
     ],
-    "docs/product/operating-limits.md": [
+    "docs/product/outage-risk.md": [
       "A",
-      "control",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/progress.md": [
+      "M",
+      "service",
+      "delivery"
+    ],
+    "docs/product/protection.md": [
+      "A",
+      "installed",
+      "delivery"
+    ],
+    "docs/product/reliability.md": [
+      "M",
+      "model",
+      "delivery"
+    ],
+    "docs/product/repair-rates.md": [
+      "A",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/repair-tracking.md": [
+      "A",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/repairs.md": [
+      "A",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/sensor-policy.md": [
+      "A",
+      "observability",
+      "delivery"
+    ],
+    "docs/product/separation.md": [
+      "A",
+      "installed",
       "delivery"
     ],
     "docs/product/signal-passes.md": [
-      "A",
+      "M",
       "signals",
       "delivery"
     ],
     "docs/product/signal-planning.md": [
-      "A",
+      "M",
       "signals",
       "delivery"
     ],
-    "docs/product/signal-rounds.md": [
-      "A",
-      "signals",
+    "docs/product/state-machines.md": [
+      "M",
+      "model",
       "delivery"
     ],
-    "docs/product/stability.md": [
+    "docs/product/storage-recovery.md": [
       "A",
-      "control",
+      "coverage",
+      "quantities",
       "delivery"
     ],
-    "docs/product/switching.md": [
+    "docs/product/structure.md": [
       "A",
-      "control",
+      "installed",
       "delivery"
     ],
-    "docs/product/workspace-connections.md": [
+    "docs/product/studio-loading.md": [
       "A",
-      "grants",
-      "entry",
+      "model",
+      "delivery"
+    ],
+    "docs/product/transitions.md": [
+      "A",
+      "handover",
+      "delivery"
+    ],
+    "docs/product/work-mix.md": [
+      "A",
+      "coverage",
+      "dispatch",
       "delivery"
     ],
     "docs/skills.md": [
@@ -522,58 +707,163 @@
       "client",
       "delivery"
     ],
-    "integrations/fabric1/assignment.d.mts": [
+    "integrations/fabric1/catalog.json": [
       "A",
-      "grants",
-      "client"
-    ],
-    "integrations/fabric1/assignment.mjs": [
-      "A",
-      "grants",
       "client"
     ],
     "integrations/fabric1/client.mjs": [
       "M",
+      "coverage",
       "client"
     ],
-    "integrations/fabric1/signals.d.mts": [
+    "integrations/fabric1/clocks.d.mts": [
       "A",
-      "signals",
+      "incident",
       "client"
     ],
-    "integrations/fabric1/signals.mjs": [
+    "integrations/fabric1/clocks.mjs": [
       "A",
-      "signals",
+      "incident",
       "client"
     ],
-    "kernels/adaptive/Policy.lean": [
+    "integrations/fabric1/fleet.d.mts": [
       "A",
-      "control",
+      "coverage",
+      "client"
+    ],
+    "integrations/fabric1/fleet.mjs": [
+      "A",
+      "coverage",
+      "client"
+    ],
+    "integrations/fabric1/observations.d.mts": [
+      "A",
+      "handover",
+      "client",
+      "operations",
+      "evidence"
+    ],
+    "integrations/fabric1/observations.mjs": [
+      "A",
+      "handover",
+      "client",
+      "operations",
+      "evidence"
+    ],
+    "integrations/fabric1/outages.d.mts": [
+      "A",
+      "incident",
+      "client"
+    ],
+    "integrations/fabric1/outages.mjs": [
+      "A",
+      "incident",
+      "client"
+    ],
+    "integrations/fabric1/repair-metrics.d.mts": [
+      "A",
+      "incident",
+      "client",
+      "operations"
+    ],
+    "integrations/fabric1/repair-metrics.mjs": [
+      "A",
+      "incident",
+      "observations",
+      "client",
+      "operations"
+    ],
+    "integrations/fabric1/repairs.d.mts": [
+      "A",
+      "incident",
+      "client"
+    ],
+    "integrations/fabric1/repairs.mjs": [
+      "A",
+      "incident",
+      "client"
+    ],
+    "integrations/fabric1/watch.mjs": [
+      "A",
+      "observability",
+      "client"
+    ],
+    "integrations/fabric1/work-mix.d.mts": [
+      "A",
+      "coverage",
+      "client",
+      "dispatch"
+    ],
+    "integrations/fabric1/work-mix.mjs": [
+      "A",
+      "coverage",
+      "client",
+      "dispatch"
+    ],
+    "kernels/arrival/Dispatch.lean": [
+      "A",
+      "handover",
       "model"
     ],
-    "kernels/invariance/Operating.lean": [
+    "kernels/arrival/Handoff.lean": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "kernels/joint/Bounds.lean": [
+    "kernels/contributions/Orders.lean": [
       "A",
-      "control",
+      "handover",
+      "orders",
       "model"
     ],
-    "kernels/signals/Local.lean": [
+    "kernels/evals/WorkMix.lean": [
       "A",
-      "signals",
       "model"
     ],
-    "kernels/stability/Fleet.lean": [
+    "kernels/fleet/Partition.lean": [
       "A",
-      "control",
+      "coverage",
+      "grants",
       "model"
     ],
-    "kernels/switching/Handoff.lean": [
+    "kernels/interfaces/Refinement.lean": [
       "A",
-      "control",
+      "observability",
+      "model"
+    ],
+    "kernels/repairs/Inspection.lean": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "kernels/repairs/Outage.lean": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "kernels/structure/Protection.lean": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/SharedCauses.lean": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/WireSeparation.lean": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "kernels/transitions/Rounds.lean": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "kernels/watch/Progress.lean": [
+      "A",
+      "observability",
       "model"
     ],
     "next.config.ts": [
@@ -586,67 +876,173 @@
       "operations",
       "delivery"
     ],
-    "scripts/challenge-stability.py": [
+    "scripts/benchmark-mcp.mjs": [
       "A",
-      "control"
+      "change"
     ],
-    "scripts/challenge-switching.py": [
+    "scripts/benchmark-watch.mjs": [
       "A",
-      "control"
+      "observability",
+      "change"
+    ],
+    "scripts/challenge-contributions.py": [
+      "A",
+      "handover"
+    ],
+    "scripts/challenge-fleet.py": [
+      "A",
+      "coverage"
+    ],
+    "scripts/challenge-interfaces.py": [
+      "A",
+      "observability"
+    ],
+    "scripts/challenge-timing.py": [
+      "A",
+      "review"
+    ],
+    "scripts/challenge-transitions.py": [
+      "A",
+      "handover"
+    ],
+    "scripts/challenge-watch.py": [
+      "A",
+      "observability"
     ],
     "scripts/check-deployment.mjs": [
       "M",
       "grants",
       "entry"
     ],
-    "scripts/sample-signals.mjs": [
+    "scripts/check-project-handoffs.mjs": [
       "A",
-      "signals"
+      "handover",
+      "control",
+      "dispatch"
     ],
-    "scripts/sample-stability.mjs": [
+    "scripts/compare-watch.mjs": [
       "A",
-      "control"
+      "observability"
     ],
-    "scripts/sample-switching.mjs": [
+    "scripts/contribution-cases.mjs": [
       "A",
-      "control"
+      "handover"
+    ],
+    "scripts/installation-cases.mjs": [
+      "A",
+      "coverage",
+      "grants",
+      "entry",
+      "settings"
+    ],
+    "scripts/plan-installation.mjs": [
+      "A",
+      "coverage",
+      "grants",
+      "settings"
+    ],
+    "scripts/preview-cost.mjs": [
+      "A",
+      "delivery"
+    ],
+    "scripts/record-product.py": [
+      "M",
+      "delivery"
+    ],
+    "scripts/replay-outages.mjs": [
+      "A",
+      "incident",
+      "change"
+    ],
+    "scripts/replay-rate-evidence.mjs": [
+      "A",
+      "change",
+      "evidence"
+    ],
+    "scripts/replay-repairs.mjs": [
+      "A",
+      "incident",
+      "change"
+    ],
+    "scripts/sample-fleet.mjs": [
+      "A",
+      "coverage"
+    ],
+    "scripts/sample-interfaces.mjs": [
+      "A",
+      "observability"
+    ],
+    "scripts/sample-watch.mjs": [
+      "A",
+      "observability"
     ],
     "scripts/server-package.ts": [
       "M",
       "delivery"
     ],
-    "scripts/verify-adaptive.py": [
+    "scripts/simulate-outages.py": [
       "A",
-      "control"
+      "incident"
     ],
-    "scripts/verify-connections.py": [
+    "scripts/timing-games.mjs": [
       "A",
-      "grants"
+      "review"
     ],
-    "scripts/verify-joint.py": [
+    "scripts/transition-cases.mjs": [
       "A",
-      "control"
+      "handover"
     ],
-    "scripts/verify-operating-limits.py": [
+    "scripts/verify-causes.py": [
       "A",
-      "control"
+      "installed"
     ],
-    "scripts/verify-regional-service.py": [
+    "scripts/verify-installation.py": [
       "A",
-      "control",
-      "configuration"
+      "coverage",
+      "grants",
+      "settings"
     ],
-    "scripts/verify-signals.py": [
+    "scripts/verify-levels.py": [
       "A",
-      "signals"
+      "installed"
     ],
-    "scripts/verify-stability.py": [
+    "scripts/verify-outages.py": [
       "A",
-      "control"
+      "incident"
     ],
-    "scripts/verify-switching.py": [
+    "scripts/verify-protection.py": [
       "A",
-      "control"
+      "installed"
+    ],
+    "scripts/verify-rate-evidence.py": [
+      "A",
+      "evidence"
+    ],
+    "scripts/verify-repairs.py": [
+      "A",
+      "incident"
+    ],
+    "scripts/verify-separation.py": [
+      "A",
+      "installed"
+    ],
+    "scripts/verify-structure.py": [
+      "A",
+      "installed"
+    ],
+    "scripts/verify-work-mix.py": [
+      "A",
+      "coverage"
+    ],
+    "src/app/(app)/admin/release/page.tsx": [
+      "M",
+      "coverage",
+      "entry",
+      "settings"
+    ],
+    "src/app/(app)/map/page.tsx": [
+      "M",
+      "operations"
     ],
     "src/app/(app)/settings/tokens/page.tsx": [
       "M",
@@ -656,6 +1052,13 @@
     "src/app/(app)/settings/tokens/token-settings.tsx": [
       "M",
       "client",
+      "settings"
+    ],
+    "src/app/api/admin/release/route.ts": [
+      "M",
+      "coverage",
+      "entry",
+      "change",
       "settings"
     ],
     "src/app/api/cloud/route.ts": [
@@ -668,12 +1071,6 @@
       "grants",
       "client",
       "change"
-    ],
-    "src/app/preview/delivery.ts": [
-      "A",
-      "operations",
-      "review",
-      "delivery"
     ],
     "src/app/preview/page.tsx": [
       "M",
@@ -692,59 +1089,87 @@
       "entry",
       "delivery"
     ],
-    "src/components/cloud/composer.tsx": [
-      "M",
-      "operations"
-    ],
-    "src/components/cloud/connection-access.tsx": [
+    "src/components/admin/document-recovery.tsx": [
       "A",
-      "grants",
-      "operations"
-    ],
-    "src/components/cloud/connections.css": [
-      "A",
-      "grants",
-      "client",
-      "operations"
-    ],
-    "src/components/cloud/connections.tsx": [
-      "A",
-      "grants",
-      "client",
-      "operations"
+      "coverage",
+      "entry",
+      "settings"
     ],
     "src/components/cloud/data.tsx": [
       "M",
       "operations"
-    ],
-    "src/components/cloud/dispatch-drill.tsx": [
-      "A",
-      "grants",
-      "operations",
-      "dispatch"
     ],
     "src/components/cloud/evaluations.tsx": [
       "M",
       "operations",
       "change"
     ],
-    "src/components/cloud/guard-monitor.css": [
+    "src/components/cloud/installation/panel.tsx": [
       "A",
+      "coverage",
       "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/plan.tsx": [
+      "A",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/view.css": [
+      "A",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/view.tsx": [
+      "A",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/mix/activation.tsx": [
+      "A",
+      "operations",
+      "review"
+    ],
+    "src/components/cloud/mix/chart.tsx": [
+      "A",
       "operations"
     ],
-    "src/components/cloud/guard-review.tsx": [
+    "src/components/cloud/mix/page.tsx": [
       "A",
-      "grants",
       "operations"
     ],
-    "src/components/cloud/monitor.tsx": [
-      "M",
+    "src/components/cloud/mix/review.tsx": [
+      "A",
       "operations"
+    ],
+    "src/components/cloud/mix/starts.tsx": [
+      "A",
+      "operations"
+    ],
+    "src/components/cloud/mix/work-mix.css": [
+      "A",
+      "coverage",
+      "operations",
+      "dispatch"
     ],
     "src/components/cloud/plan-graph.tsx": [
       "M",
       "signals",
+      "operations"
+    ],
+    "src/components/cloud/product-map.tsx": [
+      "M",
       "operations"
     ],
     "src/components/cloud/projects.tsx": [
@@ -753,102 +1178,162 @@
       "operations",
       "dispatch"
     ],
-    "src/components/cloud/service-health.tsx": [
-      "M",
-      "operations"
-    ],
-    "src/components/cloud/signal-pass.css": [
-      "A",
-      "signals",
-      "operations"
-    ],
-    "src/components/cloud/signal-pass.tsx": [
-      "A",
-      "signals",
-      "operations"
-    ],
-    "src/components/cloud/signal-round.css": [
-      "A",
-      "signals",
-      "operations"
-    ],
-    "src/components/cloud/signal-round.tsx": [
-      "A",
-      "signals",
-      "operations"
-    ],
     "src/components/cloud/systems.tsx": [
       "M",
       "editor",
       "operations"
     ],
-    "src/components/cloud/upgrade.tsx": [
+    "src/components/cloud/timed/form.tsx": [
+      "A",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/timed/observer.css": [
+      "A",
+      "observability",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/timed/observer.tsx": [
+      "A",
+      "observability",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/timed/timed.css": [
+      "A",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/timed/timeline.tsx": [
+      "A",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/work-map.tsx": [
       "M",
       "operations",
+      "dispatch"
+    ],
+    "src/components/loops/follow-up.tsx": [
+      "M",
+      "standing",
       "review"
     ],
-    "src/components/settings/AccessPlanner.tsx": [
-      "M",
-      "settings"
-    ],
-    "src/components/settings/AssignmentPlanner.tsx": [
+    "src/components/settings/fleet/FleetPlanner.tsx": [
       "A",
-      "settings"
-    ],
-    "src/components/settings/TokenReview.tsx": [
-      "M",
-      "settings"
-    ],
-    "src/components/settings/assignment.css": [
-      "A",
+      "coverage",
       "grants",
       "settings"
     ],
-    "src/components/studio/adaptive/editor.tsx": [
+    "src/components/settings/fleet/Jobs.tsx": [
       "A",
-      "control",
-      "editor",
-      "model"
+      "coverage",
+      "grants",
+      "settings"
     ],
-    "src/components/studio/adaptive/policy.css": [
+    "src/components/settings/fleet/Results.tsx": [
       "A",
-      "control",
-      "model"
+      "coverage",
+      "grants",
+      "settings"
     ],
-    "src/components/studio/adaptive/readings.tsx": [
+    "src/components/settings/fleet/fleet.css": [
       "A",
-      "control",
-      "model"
+      "coverage",
+      "grants",
+      "settings"
     ],
-    "src/components/studio/adaptive/refresh.tsx": [
+    "src/components/settings/fleet/shared.ts": [
       "A",
-      "control",
-      "model"
+      "coverage",
+      "grants",
+      "settings"
     ],
-    "src/components/studio/adaptive/replay.tsx": [
+    "src/components/settings/fleet/worker.ts": [
       "A",
-      "control",
-      "change",
-      "model"
-    ],
-    "src/components/studio/adaptive/tree.tsx": [
-      "A",
-      "control",
-      "model"
+      "coverage",
+      "grants",
+      "settings"
     ],
     "src/components/studio/adaptive/use-policy.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/adaptive/view.tsx": [
-      "A",
+      "M",
       "control",
       "model"
     ],
     "src/components/studio/adaptive/worker.ts": [
-      "A",
+      "M",
       "control",
+      "model"
+    ],
+    "src/components/studio/arrival/arrival.css": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/choices.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/config.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/editor.tsx": [
+      "A",
+      "handover",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/arrival/history.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/lines.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/plot.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/project.tsx": [
+      "A",
+      "handover",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/arrival/table.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/view.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/worker.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/atlas.tsx": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/behavior.tsx": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/calculation.ts": [
+      "A",
+      "coverage",
       "model"
     ],
     "src/components/studio/checks.tsx": [
@@ -859,275 +1344,471 @@
       "M",
       "model"
     ],
-    "src/components/studio/evaluation-rail.tsx": [
+    "src/components/studio/contributions/cases.tsx": [
       "A",
-      "change",
+      "handover",
       "model"
     ],
-    "src/components/studio/feedback.tsx": [
-      "M",
-      "service",
-      "operations",
-      "model",
-      "settings"
-    ],
-    "src/components/studio/invariance/chart.tsx": [
+    "src/components/studio/contributions/contributions.css": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/components/studio/invariance/display.ts": [
+    "src/components/studio/contributions/display.tsx": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/components/studio/invariance/editor.tsx": [
+    "src/components/studio/contributions/division.tsx": [
       "A",
-      "control",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/editor.tsx": [
+      "A",
+      "handover",
       "editor",
       "model"
     ],
-    "src/components/studio/invariance/hydrate.ts": [
+    "src/components/studio/contributions/history.tsx": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/components/studio/invariance/limits.css": [
+    "src/components/studio/contributions/report.tsx": [
       "A",
-      "control",
-      "dispatch",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/view.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/worker.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/control-thread.ts": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/control-worker.ts": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/inspector.tsx": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/interfaces/interfaces.css": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/observer-worker.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/observer.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/review.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/trace.tsx": [
+      "A",
+      "observability",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/interfaces/use-comparison.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/view.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/worker.ts": [
+      "A",
+      "observability",
       "model"
     ],
     "src/components/studio/invariance/use-limits.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/invariance/view.tsx": [
-      "A",
+      "M",
       "control",
       "model"
     ],
     "src/components/studio/invariance/worker.ts": [
-      "A",
+      "M",
       "control",
-      "model"
-    ],
-    "src/components/studio/joint-controls/conditions.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/joint-controls/coordination.css": [
-      "A",
-      "control",
-      "observations",
-      "model"
-    ],
-    "src/components/studio/joint-controls/plan.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/joint-controls/region.tsx": [
-      "A",
-      "control",
-      "configuration",
-      "model"
-    ],
-    "src/components/studio/joint-controls/replay.tsx": [
-      "A",
-      "control",
-      "change",
       "model"
     ],
     "src/components/studio/joint-controls/use-joint.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/joint-controls/view.tsx": [
-      "A",
+      "M",
       "control",
       "model"
     ],
     "src/components/studio/joint-controls/worker.ts": [
-      "A",
+      "M",
       "control",
+      "model"
+    ],
+    "src/components/studio/levels/levels.css": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/levels/panel.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/levels/state.ts": [
+      "A",
+      "installed",
       "model"
     ],
     "src/components/studio/pages.tsx": [
       "M",
       "model"
     ],
-    "src/components/studio/signals/compare.tsx": [
-      "A",
-      "signals",
+    "src/components/studio/reliability.tsx": [
+      "M",
       "model"
     ],
-    "src/components/studio/signals/handoff.tsx": [
+    "src/components/studio/repairs/editor.tsx": [
       "A",
-      "control",
-      "signals",
-      "change",
+      "incident",
+      "editor",
       "model"
     ],
-    "src/components/studio/signals/plan.tsx": [
+    "src/components/studio/repairs/outage/outage.css": [
       "A",
-      "signals",
+      "incident",
       "model"
     ],
-    "src/components/studio/signals/proof.tsx": [
+    "src/components/studio/repairs/outage/plot.tsx": [
       "A",
-      "signals",
+      "incident",
       "model"
     ],
-    "src/components/studio/signals/reports.tsx": [
+    "src/components/studio/repairs/outage/track.css": [
       "A",
-      "signals",
+      "incident",
       "model"
     ],
-    "src/components/studio/signals/signals.css": [
+    "src/components/studio/repairs/outage/track.tsx": [
       "A",
-      "signals",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/outage/view.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/outage/worker.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/plot.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/rates.css": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/table.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/timeline.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/view.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/worker.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/repairs.css": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/report.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/states.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/view.tsx": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/worker.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/screens/inspect.ts": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/screens/operations.ts": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/separation/cause-view.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/edit.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/endpoints.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/exposure.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/page.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/pairs.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-edit.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-inspect.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-matrix.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protection.css": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protection.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/review.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/selection.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/separation.css": [
+      "A",
+      "installed",
       "model"
     ],
     "src/components/studio/signals/use-signals.ts": [
-      "A",
-      "signals",
-      "model"
-    ],
-    "src/components/studio/signals/view.tsx": [
-      "A",
+      "M",
       "signals",
       "model"
     ],
     "src/components/studio/signals/worker.ts": [
-      "A",
+      "M",
       "signals",
       "model"
     ],
-    "src/components/studio/stability/chart.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/stability/plan.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/stability/range.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/stability/stability.css": [
-      "A",
-      "control",
-      "model"
-    ],
     "src/components/studio/stability/use-stability.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/stability/view.tsx": [
-      "A",
+      "M",
       "control",
       "model"
     ],
     "src/components/studio/stability/worker.ts": [
-      "A",
+      "M",
       "control",
       "model"
     ],
-    "src/components/studio/studio.css": [
+    "src/components/studio/states.tsx": [
       "M",
+      "model"
+    ],
+    "src/components/studio/structure/diagram.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/inspect.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/page.tsx": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/structure.css": [
+      "A",
+      "installed",
       "model"
     ],
     "src/components/studio/studio.tsx": [
       "M",
       "model"
     ],
-    "src/components/studio/switching/display.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/switching/evidence.tsx": [
-      "A",
-      "control",
-      "model",
-      "evidence"
-    ],
-    "src/components/studio/switching/plot.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/switching/policy.tsx": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/switching/switching.css": [
-      "A",
-      "control",
-      "model"
-    ],
     "src/components/studio/switching/use-switching.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/components/studio/switching/view.tsx": [
-      "A",
+      "M",
       "control",
       "model"
     ],
     "src/components/studio/switching/worker.ts": [
-      "A",
+      "M",
       "control",
       "model"
     ],
-    "src/components/studio/timing.tsx": [
-      "M",
-      "review",
+    "src/components/studio/transitions/config.ts": [
+      "A",
+      "handover",
       "model"
     ],
-    "src/components/ui/button.tsx": [
-      "M",
-      "delivery"
+    "src/components/studio/transitions/details.ts": [
+      "A",
+      "handover",
+      "model"
     ],
-    "src/components/ui/select.tsx": [
-      "M",
+    "src/components/studio/transitions/diagram.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/flow.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/probe.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/review.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/rules.tsx": [
+      "A",
+      "handover",
+      "change",
+      "model"
+    ],
+    "src/components/studio/transitions/transition.css": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/view.tsx": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/worker.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/watch/decisions.tsx": [
+      "A",
+      "observability",
+      "editor",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/watch/design.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/watch/player.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/watch/view.tsx": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/watch/watch.css": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/watch/worker.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/components/ui/view-loading.tsx": [
+      "A",
       "delivery"
     ],
     "src/domain/cloud/catalog.ts": [
       "M",
       "operations"
     ],
+    "src/domain/cloud/checked-json.ts": [
+      "A",
+      "operations"
+    ],
     "src/domain/cloud/duties.ts": [
-      "M",
-      "signals",
-      "operations"
-    ],
-    "src/domain/cloud/evaluation.ts": [
-      "M",
-      "operations",
-      "change"
-    ],
-    "src/domain/cloud/exchange.ts": [
-      "M",
-      "operations",
-      "change"
-    ],
-    "src/domain/cloud/metrics.ts": [
-      "M",
-      "operations"
-    ],
-    "src/domain/cloud/operate.ts": [
       "M",
       "signals",
       "operations"
@@ -1141,114 +1822,50 @@
       "signals",
       "operations"
     ],
-    "src/domain/cloud/projects.ts": [
-      "M",
-      "signals",
-      "operations",
-      "dispatch"
-    ],
-    "src/domain/cloud/providers/access.ts": [
-      "A",
-      "grants",
-      "entry",
-      "operations"
-    ],
-    "src/domain/cloud/providers/check.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/domain/cloud/providers/fixture.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/domain/cloud/providers/guard-metrics.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/domain/cloud/providers/impact.ts": [
-      "A",
-      "grants",
-      "operations",
-      "review"
-    ],
-    "src/domain/cloud/providers/loss.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/domain/cloud/providers/rehearsal.ts": [
-      "A",
-      "grants",
-      "operations",
-      "review"
-    ],
-    "src/domain/cloud/reach.ts": [
-      "M",
-      "operations"
-    ],
     "src/domain/cloud/records.ts": [
       "M",
       "signals",
       "operations"
+    ],
+    "src/domain/cloud/rule.ts": [
+      "M",
+      "operations",
+      "change"
     ],
     "src/domain/cloud/runtime.ts": [
       "M",
       "signals",
       "operations"
     ],
-    "src/domain/cloud/signals/agent.ts": [
-      "A",
-      "signals",
-      "operations"
-    ],
     "src/domain/cloud/signals/claim-schema.json": [
-      "A",
+      "M",
       "signals",
       "operations"
     ],
-    "src/domain/cloud/signals/clock.ts": [
+    "src/domain/cloud/timed/compile.ts": [
       "A",
-      "signals",
+      "handover",
       "operations"
     ],
-    "src/domain/cloud/signals/compile.ts": [
+    "src/domain/cloud/timed/events.ts": [
       "A",
-      "signals",
+      "handover",
       "operations"
     ],
-    "src/domain/cloud/signals/execute-pass.ts": [
+    "src/domain/cloud/timed/ledger.ts": [
       "A",
-      "signals",
+      "handover",
       "operations"
     ],
-    "src/domain/cloud/signals/file.ts": [
+    "src/domain/cloud/timed/order.ts": [
       "A",
-      "signals",
+      "handover",
       "operations"
     ],
-    "src/domain/cloud/signals/pass.ts": [
+    "src/domain/cloud/timed/protocol.ts": [
       "A",
-      "signals",
-      "operations"
-    ],
-    "src/domain/cloud/signals/protocol.ts": [
-      "A",
-      "signals",
+      "handover",
       "client",
-      "operations"
-    ],
-    "src/domain/cloud/signals/rehearse.ts": [
-      "A",
-      "signals",
-      "operations",
-      "review"
-    ],
-    "src/domain/cloud/signals/round.ts": [
-      "A",
-      "signals",
       "operations"
     ],
     "src/domain/cloud/transaction.ts": [
@@ -1256,331 +1873,409 @@
       "signals",
       "operations"
     ],
-    "src/domain/cloud/upgrade.ts": [
-      "M",
-      "operations",
+    "src/domain/evals/mix-examples.ts": [
+      "A",
+      "coverage"
+    ],
+    "src/domain/product/contracts/evidence.ts": [
+      "A",
+      "coverage",
+      "evidence"
+    ],
+    "src/domain/product/contracts/impact.ts": [
+      "A",
+      "coverage",
       "review"
+    ],
+    "src/domain/product/contracts/pipes-2026-12-22.json": [
+      "A",
+      "coverage"
+    ],
+    "src/domain/product/contracts/portfolio.ts": [
+      "A",
+      "coverage"
     ],
     "src/domain/product/map.ts": [
       "M",
       "operations"
     ],
-    "src/domain/studio/adaptive/agent.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/adaptive/duration.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/adaptive/observe.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/adaptive/partition.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/adaptive/record.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/adaptive/replay.ts": [
-      "A",
-      "control",
-      "change",
-      "model"
-    ],
-    "src/domain/studio/adaptive/search.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/composition.ts": [
-      "M",
-      "dispatch",
-      "model"
-    ],
-    "src/domain/studio/editing.ts": [
+    "src/domain/studio/agent.ts": [
       "M",
       "model"
     ],
-    "src/domain/studio/examples/handoff.ts": [
+    "src/domain/studio/arrival/advice.ts": [
       "A",
-      "control",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/arrival/agent.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/arrival/clock.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/arrival/game.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/arrival/simulation.ts": [
+      "A",
+      "handover",
+      "editor",
+      "model"
+    ],
+    "src/domain/studio/arrivals.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/contributions/agent.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/contributions/alternative.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/contributions/model.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/contributions/orders.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/contributions/values.ts": [
+      "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/evaluate.ts": [
+      "M",
       "change",
       "model"
     ],
-    "src/domain/studio/examples/heat-loop.ts": [
+    "src/domain/studio/examples/changeover.ts": [
       "A",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/examples/desks.ts": [
+      "A",
+      "observability",
       "model"
     ],
     "src/domain/studio/examples/index.ts": [
       "M",
       "model"
     ],
-    "src/domain/studio/examples/regional-service.ts": [
-      "A",
-      "control",
-      "configuration",
-      "model"
-    ],
-    "src/domain/studio/examples/regulator.ts": [
+    "src/domain/studio/examples/packing.ts": [
       "A",
       "model"
     ],
-    "src/domain/studio/examples/shifting.ts": [
+    "src/domain/studio/examples/shift-transfer.ts": [
       "A",
-      "control",
-      "signals",
+      "handover",
       "model"
     ],
-    "src/domain/studio/format.ts": [
+    "src/domain/studio/examples/sorter.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/exchange.ts": [
       "M",
-      "model"
-    ],
-    "src/domain/studio/invariance/agent.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/declarations.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/fraction.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/model.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/polynomial.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/record.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/invariance/replay.ts": [
-      "A",
-      "control",
       "change",
       "model"
     ],
-    "src/domain/studio/invariance/solve.ts": [
-      "A",
-      "control",
+    "src/domain/studio/impact.ts": [
+      "M",
+      "review",
       "model"
     ],
-    "src/domain/studio/joint/agent.ts": [
+    "src/domain/studio/interfaces/agent.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/joint/model.ts": [
+    "src/domain/studio/interfaces/catalog.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/joint/project.ts": [
+    "src/domain/studio/interfaces/compare.ts": [
       "A",
-      "control",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/copy.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/machine.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/model.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/proof.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/reads.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/record.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/interfaces/reduce.ts": [
+      "A",
+      "observability",
+      "model"
+    ],
+    "src/domain/studio/levels/choose.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/levels/report.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/projection.ts": [
+      "M",
       "dispatch",
       "model"
     ],
-    "src/domain/studio/joint/record.ts": [
+    "src/domain/studio/repairs/advice.ts": [
       "A",
-      "control",
+      "incident",
       "model"
     ],
-    "src/domain/studio/joint/replay.ts": [
+    "src/domain/studio/repairs/agent.ts": [
       "A",
-      "control",
-      "change",
+      "incident",
       "model"
     ],
-    "src/domain/studio/joint/simplex.ts": [
+    "src/domain/studio/repairs/example.ts": [
       "A",
-      "control",
+      "incident",
       "model"
     ],
-    "src/domain/studio/joint/study.ts": [
+    "src/domain/studio/repairs/forecast.ts": [
       "A",
-      "control",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/grid.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/model.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/outage/bernstein.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/outage/distribution.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/outage/report.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/rates/confidence.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/rates/example.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/rates/history.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/repairs/rates/review.ts": [
+      "A",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/separation/cause-report.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/causes.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/flow.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/folded.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/minimize.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/plans.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/protect.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/protection-report.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/report.ts": [
+      "A",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/separation/study.ts": [
+      "A",
+      "installed",
       "observations",
       "model",
       "evidence"
     ],
-    "src/domain/studio/recourse/agent.ts": [
+    "src/domain/studio/separation/twins.ts": [
       "A",
-      "signals",
+      "installed",
       "model"
     ],
-    "src/domain/studio/recourse/channels.ts": [
+    "src/domain/studio/structure/arrange.ts": [
       "A",
-      "signals",
+      "installed",
       "model"
     ],
-    "src/domain/studio/recourse/decide.ts": [
+    "src/domain/studio/structure/report.ts": [
       "A",
-      "signals",
+      "installed",
       "model"
     ],
-    "src/domain/studio/recourse/matrix.ts": [
+    "src/domain/studio/structure/tree.ts": [
       "A",
-      "signals",
+      "installed",
       "model"
     ],
-    "src/domain/studio/recourse/record.ts": [
+    "src/domain/studio/transitions/agent.ts": [
       "A",
-      "signals",
+      "handover",
       "model"
     ],
-    "src/domain/studio/recourse/search.ts": [
+    "src/domain/studio/transitions/ledger.ts": [
       "A",
-      "signals",
+      "handover",
       "model"
     ],
-    "src/domain/studio/stability/agent.ts": [
+    "src/domain/studio/transitions/run.ts": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/domain/studio/stability/integer.ts": [
+    "src/domain/studio/transitions/solver.ts": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/domain/studio/stability/linear.ts": [
+    "src/domain/studio/transitions/waves.ts": [
       "A",
-      "control",
+      "handover",
       "model"
     ],
-    "src/domain/studio/stability/model.ts": [
+    "src/domain/studio/watch/agent.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/stability/range.ts": [
+    "src/domain/studio/watch/arena.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/stability/record.ts": [
+    "src/domain/studio/watch/check.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/stability/solve.ts": [
+    "src/domain/studio/watch/plant.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/stability/trace.ts": [
+    "src/domain/studio/watch/policy.ts": [
       "A",
-      "control",
-      "operations",
+      "observability",
       "model"
     ],
-    "src/domain/studio/switching/agent.ts": [
+    "src/domain/studio/watch/price.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/switching/assess.ts": [
+    "src/domain/studio/watch/report.ts": [
       "A",
-      "control",
+      "observability",
       "model"
     ],
-    "src/domain/studio/switching/cycles.ts": [
+    "src/domain/studio/watch/solve.ts": [
       "A",
-      "control",
-      "service",
+      "observability",
       "model"
     ],
-    "src/domain/studio/switching/energy.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/switching/interval.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/switching/model.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/switching/project.ts": [
-      "A",
-      "control",
-      "dispatch",
-      "model"
-    ],
-    "src/domain/studio/switching/record.ts": [
-      "A",
-      "control",
-      "model"
-    ],
-    "src/domain/studio/switching/trace.ts": [
-      "A",
-      "control",
-      "operations",
-      "model"
-    ],
-    "src/lib/admetos/bus.ts": [
+    "src/lib/convex/httpClient.ts": [
       "M",
-      "grants",
-      "operations"
+      "dispatch"
     ],
-    "src/lib/admetos/connection-settings.ts": [
+    "src/lib/convex/recovery.ts": [
       "A",
-      "grants",
-      "operations"
-    ],
-    "src/lib/admetos/inspection.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/lib/admetos/providers.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "src/lib/admin/configuration.ts": [
-      "M",
-      "entry",
-      "settings"
-    ],
-    "src/lib/api/body.ts": [
-      "M",
-      "grants",
-      "operations"
-    ],
-    "src/lib/cloud/monitoring.ts": [
-      "M",
-      "grants",
-      "operations"
-    ],
-    "src/lib/convex/project-mutation.ts": [
-      "M",
-      "operations",
+      "coverage",
       "dispatch"
     ],
     "src/lib/convex/workOffers.ts": [
@@ -1594,6 +2289,16 @@
       "client",
       "operations"
     ],
+    "src/lib/mcp/discovery.ts": [
+      "A",
+      "grants",
+      "client"
+    ],
+    "src/lib/mcp/profiles.json": [
+      "M",
+      "grants",
+      "client"
+    ],
     "src/lib/mcp/studio-tools.ts": [
       "M",
       "grants",
@@ -1603,6 +2308,21 @@
     "src/lib/mcp/tools.ts": [
       "M",
       "grants",
+      "client"
+    ],
+    "src/lib/mcp/workflow-tools.ts": [
+      "A",
+      "grants",
+      "client",
+      "editor"
+    ],
+    "src/lib/protocol/auth.ts": [
+      "M",
+      "entry",
+      "client"
+    ],
+    "src/lib/protocol/bearer.ts": [
+      "A",
       "client"
     ],
     "src/lib/repositories/contracts.ts": [
@@ -1616,199 +2336,230 @@
       "editor",
       "delivery"
     ],
-    "src/lib/skills/assignments.ts": [
+    "src/skills/audit-work-mix/SKILL.md": [
       "A",
-      "grants",
-      "client"
-    ],
-    "src/skills/check-an-assignment/SKILL.md": [
-      "A",
-      "grants",
-      "client"
-    ],
-    "src/skills/check-operating-limits/SKILL.md": [
-      "A",
-      "control",
-      "client"
-    ],
-    "src/skills/check-stability/SKILL.md": [
-      "A",
-      "control",
-      "client"
-    ],
-    "src/skills/check-workspace-connections/SKILL.md": [
-      "A",
-      "grants",
-      "client"
-    ],
-    "src/skills/confirm-signal-round/SKILL.md": [
-      "A",
-      "signals",
-      "client"
-    ],
-    "src/skills/coordinate-controls/SKILL.md": [
-      "A",
-      "observations",
-      "client"
-    ],
-    "src/skills/design-a-measurement-policy/SKILL.md": [
-      "A",
-      "client",
-      "evidence"
-    ],
-    "src/skills/dispatch-signal-pass/SKILL.md": [
-      "A",
-      "signals",
-      "client",
-      "dispatch"
-    ],
-    "src/skills/share-signals/SKILL.md": [
-      "A",
-      "signals",
-      "client"
-    ],
-    "src/skills/trace-a-project/SKILL.md": [
-      "M",
+      "coverage",
       "client",
       "operations",
-      "dispatch"
+      "settings"
     ],
-    "src/skills/verify-handoffs/SKILL.md": [
+    "src/skills/choose-readings/SKILL.md": [
       "A",
+      "client"
+    ],
+    "src/skills/compare-interfaces/SKILL.md": [
+      "A",
+      "observability",
+      "client"
+    ],
+    "src/skills/explain-system-changes/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/inspect-levels/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/inspect-structure/SKILL.md": [
+      "A",
+      "installed",
+      "client"
+    ],
+    "src/skills/observe-a-handoff/SKILL.md": [
+      "A",
+      "handover",
       "control",
       "client"
     ],
-    "src/skills/work-a-project/SKILL.md": [
-      "M",
+    "src/skills/plan-fleet-access/SKILL.md": [
+      "A",
+      "coverage",
       "client",
       "dispatch"
     ],
-    "tests/e2e/adaptive.spec.ts": [
+    "src/skills/plan-protection/SKILL.md": [
       "A",
-      "control"
-    ],
-    "tests/e2e/agent-grants.spec.ts": [
-      "M",
-      "client",
-      "editor",
-      "delivery"
-    ],
-    "tests/e2e/assignments.spec.ts": [
-      "A",
-      "grants"
-    ],
-    "tests/e2e/connection-access.spec.ts": [
-      "A",
-      "grants"
-    ],
-    "tests/e2e/connections.spec.ts": [
-      "A",
-      "grants",
+      "installed",
       "client"
     ],
-    "tests/e2e/editor.spec.ts": [
-      "M",
-      "editor"
-    ],
-    "tests/e2e/guard-monitor.spec.ts": [
+    "src/skills/plan-repairs/SKILL.md": [
       "A",
-      "grants"
+      "incident",
+      "client"
     ],
-    "tests/e2e/guarded-dispatch.spec.ts": [
+    "src/skills/rehearse-a-transition/SKILL.md": [
       "A",
-      "grants"
+      "handover",
+      "client",
+      "review"
     ],
-    "tests/e2e/installation-review.spec.ts": [
+    "src/skills/run-handoff-observer/SKILL.md": [
+      "A",
+      "handover",
+      "control",
+      "client"
+    ],
+    "src/skills/test-dispatch-windows/SKILL.md": [
+      "A",
+      "client"
+    ],
+    "src/skills/test-shared-causes/SKILL.md": [
+      "A",
+      "installed",
+      "client"
+    ],
+    "src/skills/trace-routes/SKILL.md": [
+      "A",
+      "client",
+      "operations",
+      "change"
+    ],
+    "tests/e2e/access-plan.spec.ts": [
       "M",
+      "grants",
+      "observations",
+      "entry"
+    ],
+    "tests/e2e/arrival.spec.ts": [
+      "A",
+      "handover"
+    ],
+    "tests/e2e/calculation-start.spec.ts": [
+      "A",
+      "coverage"
+    ],
+    "tests/e2e/contributions.spec.ts": [
+      "A",
+      "handover"
+    ],
+    "tests/e2e/fleet-access.spec.ts": [
+      "A",
+      "coverage",
+      "dispatch"
+    ],
+    "tests/e2e/installation-coverage.spec.ts": [
+      "A",
+      "coverage",
       "grants",
       "entry",
       "settings"
     ],
-    "tests/e2e/joint.spec.ts": [
+    "tests/e2e/installation-review.spec.ts": [
+      "M",
+      "coverage",
+      "grants",
+      "entry",
+      "settings"
+    ],
+    "tests/e2e/interfaces.spec.ts": [
       "A",
-      "control"
+      "observability"
     ],
     "tests/e2e/limited-grant.spec.ts": [
       "M",
       "observations"
     ],
-    "tests/e2e/loop-activation.spec.ts": [
-      "M",
-      "standing",
-      "review"
-    ],
-    "tests/e2e/operating-limits.spec.ts": [
+    "tests/e2e/map-levels.spec.ts": [
       "A",
-      "control"
+      "installed"
     ],
-    "tests/e2e/realtime.spec.ts": [
-      "M",
-      "grants"
-    ],
-    "tests/e2e/signal-round.spec.ts": [
+    "tests/e2e/mcp-catalog.spec.ts": [
       "A",
-      "signals"
+      "client"
     ],
-    "tests/e2e/signals.spec.ts": [
+    "tests/e2e/observation-order.spec.ts": [
       "A",
-      "signals"
+      "handover",
+      "evidence"
+    ],
+    "tests/e2e/outage-risk.spec.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/e2e/protection.spec.ts": [
+      "A",
+      "installed"
+    ],
+    "tests/e2e/repair-rates.spec.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/e2e/repair-tracking.spec.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/e2e/repairs.spec.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/e2e/role-grant.spec.ts": [
+      "A",
+      "coverage"
+    ],
+    "tests/e2e/route-separation.spec.ts": [
+      "A",
+      "installed",
+      "change"
+    ],
+    "tests/e2e/shared-causes.spec.ts": [
+      "A",
+      "installed"
     ],
     "tests/e2e/sizing.spec.ts": [
       "M",
       "configuration"
     ],
-    "tests/e2e/stability.spec.ts": [
+    "tests/e2e/structure.spec.ts": [
       "A",
+      "installed"
+    ],
+    "tests/e2e/timed-handoff.spec.ts": [
+      "A",
+      "handover",
       "control"
     ],
-    "tests/e2e/studio-workspace.spec.ts": [
-      "M",
-      "model"
-    ],
-    "tests/e2e/sweep-session.spec.ts": [
-      "M",
-      "configuration"
-    ],
-    "tests/e2e/switching.spec.ts": [
+    "tests/e2e/transitions.spec.ts": [
       "A",
-      "control"
+      "handover"
     ],
-    "tests/e2e/system-create.spec.ts": [
-      "M",
-      "grants"
-    ],
-    "tests/e2e/timing.spec.ts": [
-      "M",
-      "review"
-    ],
-    "tests/e2e/worker-pass.spec.ts": [
+    "tests/e2e/view-recovery.spec.ts": [
       "A",
-      "signals"
+      "coverage"
+    ],
+    "tests/e2e/watch.spec.ts": [
+      "A",
+      "observability"
+    ],
+    "tests/e2e/work-mix.spec.ts": [
+      "A",
+      "coverage",
+      "dispatch"
     ],
     "tests/mcp-surface/pipes.json": [
       "M",
       "client"
     ],
-    "tests/support/edge-runtime.ts": [
+    "tests/support/observation-runtime.ts": [
       "A",
-      "signals"
+      "handover",
+      "evidence"
     ],
-    "tests/support/grant-probe.mjs": [
-      "A",
-      "grants"
-    ],
-    "tests/unit/adaptive-reference.test.ts": [
-      "A",
-      "control"
-    ],
-    "tests/unit/adaptive.test.ts": [
-      "A",
-      "control"
-    ],
-    "tests/unit/admetos.test.ts": [
+    "tests/unit/access-plan.test.ts": [
       "M",
+      "grants",
+      "observations",
+      "entry"
+    ],
+    "tests/unit/admin-release-issues-routes.test.ts": [
+      "M",
+      "coverage",
       "entry",
-      "operations"
+      "change"
+    ],
+    "tests/unit/agent-catalog.test.ts": [
+      "A",
+      "editor",
+      "delivery"
     ],
     "tests/unit/agent-kit.test.ts": [
       "M",
@@ -1818,186 +2569,220 @@
       "delivery"
     ],
     "tests/unit/assignments.test.ts": [
-      "A",
+      "M",
+      "coverage",
       "grants"
     ],
-    "tests/unit/cloud-connections-local.test.ts": [
+    "tests/unit/calculation.test.ts": [
       "A",
-      "grants",
-      "operations"
+      "coverage"
     ],
-    "tests/unit/cloud-impact.test.ts": [
+    "tests/unit/causes.test.ts": [
       "A",
-      "grants",
-      "operations",
-      "review"
-    ],
-    "tests/unit/cloud-loss.test.ts": [
-      "A",
-      "grants",
-      "operations"
+      "installed"
     ],
     "tests/unit/cloud-mcp.test.ts": [
       "M",
       "operations"
     ],
-    "tests/unit/cloud-providers.test.ts": [
-      "A",
-      "grants",
-      "operations"
-    ],
-    "tests/unit/cloud-upgrades.test.ts": [
-      "M",
-      "operations",
-      "review"
-    ],
-    "tests/unit/connected-accounts.test.ts": [
-      "M",
-      "grants",
-      "entry"
-    ],
     "tests/unit/connected-browser.test.ts": [
-      "A",
+      "M",
       "grants"
     ],
-    "tests/unit/connected-providers.test.ts": [
+    "tests/unit/document-recovery-convex.test.ts": [
       "A",
-      "grants"
+      "coverage"
     ],
-    "tests/unit/connection-access.test.ts": [
+    "tests/unit/document-recovery.test.ts": [
       "A",
-      "grants"
+      "coverage"
     ],
-    "tests/unit/dispatch-drill.test.ts": [
+    "tests/unit/fleet-plan.test.ts": [
       "A",
-      "grants",
+      "coverage",
       "dispatch"
     ],
-    "tests/unit/fleet-worker.test.ts": [
-      "M",
-      "dispatch"
-    ],
-    "tests/unit/guard-metrics.test.ts": [
+    "tests/unit/installation-coverage.test.ts": [
       "A",
-      "grants",
-      "operations"
-    ],
-    "tests/unit/installation-review.test.ts": [
-      "M",
+      "coverage",
       "grants",
       "entry",
       "settings"
     ],
-    "tests/unit/joint-reference.test.ts": [
+    "tests/unit/interface-evidence.test.ts": [
       "A",
-      "control"
+      "observability",
+      "evidence"
     ],
-    "tests/unit/joint-sample.test.ts": [
+    "tests/unit/interface-observers.test.ts": [
       "A",
-      "control"
+      "observability"
     ],
-    "tests/unit/joint-simplex.test.ts": [
+    "tests/unit/interfaces.test.ts": [
       "A",
-      "control"
+      "observability"
     ],
-    "tests/unit/monitoring.test.ts": [
+    "tests/unit/levels.test.ts": [
+      "A",
+      "installed"
+    ],
+    "tests/unit/loop-adoption.test.ts": [
       "M",
-      "grants",
-      "operations"
+      "standing",
+      "review"
     ],
-    "tests/unit/operating-limits.test.ts": [
-      "A",
-      "control"
+    "tests/unit/mcp-bearer-only.test.ts": [
+      "M",
+      "client"
     ],
-    "tests/unit/operating-reference.test.ts": [
+    "tests/unit/mcp-check.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/mcp-discovery.test.ts": [
       "A",
-      "control"
+      "client"
+    ],
+    "tests/unit/mcp-startup.test.ts": [
+      "A",
+      "client"
+    ],
+    "tests/unit/observation-order-convex.test.ts": [
+      "A",
+      "handover",
+      "evidence"
+    ],
+    "tests/unit/observation-order.test.ts": [
+      "A",
+      "handover",
+      "evidence"
+    ],
+    "tests/unit/outage-risk.test.ts": [
+      "A",
+      "incident"
     ],
     "tests/unit/product-map.test.ts": [
       "M",
       "operations"
     ],
-    "tests/unit/recourse.test.ts": [
+    "tests/unit/protection-evidence.test.ts": [
       "A",
-      "signals"
+      "installed",
+      "evidence"
+    ],
+    "tests/unit/protection.test.ts": [
+      "A",
+      "installed"
+    ],
+    "tests/unit/rate-limits.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/repair-offline.test.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/unit/repair-rates.test.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/unit/repair-tracking.test.ts": [
+      "A",
+      "incident"
+    ],
+    "tests/unit/separation.test.ts": [
+      "A",
+      "installed"
     ],
     "tests/unit/server-package.test.ts": [
       "M",
       "delivery"
     ],
-    "tests/unit/signal-pass-convex.test.ts": [
+    "tests/unit/structure.test.ts": [
       "A",
-      "signals"
+      "installed"
     ],
-    "tests/unit/signal-pass.test.ts": [
+    "tests/unit/studio-arrival.test.ts": [
       "A",
-      "signals"
+      "model"
     ],
-    "tests/unit/signal-round-convex.test.ts": [
+    "tests/unit/studio-contributions.test.ts": [
       "A",
-      "signals"
+      "handover",
+      "model"
     ],
-    "tests/unit/signal-round.test.ts": [
+    "tests/unit/studio-repairs.test.ts": [
       "A",
-      "signals"
+      "incident",
+      "model"
     ],
-    "tests/unit/signal-scheduler.test.ts": [
+    "tests/unit/studio-transitions.test.ts": [
       "A",
-      "signals"
+      "handover",
+      "model"
     ],
-    "tests/unit/stability.test.ts": [
+    "tests/unit/timed-handoff-convex.test.ts": [
       "A",
+      "handover",
       "control"
     ],
-    "tests/unit/switching.test.ts": [
+    "tests/unit/timed-handoff.test.ts": [
       "A",
+      "handover",
       "control"
     ],
-    "tests/unit/system-exchange.test.ts": [
-      "M",
-      "change"
-    ],
-    "workers/fleet/index.ts": [
-      "M",
-      "signals",
-      "grants",
-      "dispatch"
-    ],
-    "workers/fleet/transport.ts": [
-      "M",
-      "signals",
-      "grants",
-      "dispatch"
-    ],
-    "workers/signals/README.md": [
+    "tests/unit/watch-offline.test.ts": [
       "A",
-      "signals",
+      "observability"
+    ],
+    "tests/unit/watch-review.test.ts": [
+      "A",
+      "observability"
+    ],
+    "tests/unit/watch.test.ts": [
+      "A",
+      "observability"
+    ],
+    "tests/unit/work-mix.test.ts": [
+      "A",
+      "coverage",
+      "dispatch"
+    ],
+    "workers/handoff/README.md": [
+      "A",
+      "handover",
+      "control",
+      "change",
       "delivery"
     ],
-    "workers/signals/index.ts": [
+    "workers/handoff/index.ts": [
       "A",
-      "signals"
+      "handover",
+      "control",
+      "change"
     ],
-    "workers/signals/reader.ts": [
+    "workers/handoff/reader.ts": [
       "A",
-      "signals"
+      "handover",
+      "control",
+      "change"
+    ],
+    "workers/handoff/wrangler.observer.jsonc": [
+      "A",
+      "handover",
+      "control",
+      "change"
+    ],
+    "workers/handoff/wrangler.records.jsonc": [
+      "A",
+      "handover",
+      "control",
+      "change"
     ],
     "workers/signals/session.ts": [
-      "A",
+      "M",
       "signals",
       "grants"
-    ],
-    "workers/signals/wrangler.collector.jsonc": [
-      "A",
-      "signals"
-    ],
-    "workers/signals/wrangler.controller.jsonc": [
-      "A",
-      "signals"
-    ],
-    "workers/signals/wrangler.instruments.jsonc": [
-      "A",
-      "signals"
     ]
   }
 }
