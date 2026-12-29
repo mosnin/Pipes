@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [40 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Shared causes](causes.md) tests how a common failure can break multiple [wire paths](separation.md). [Compare the two drives](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage) and rehearse overlapping failures.
+
 [Installation coverage](installation-coverage.md) compares a release with a registration and an optional agent listing. [Plan a review](https://docs.admetos.si/pipes/lab#/map?view=product&panel=installation) to cover required skills within a tool budget.
 
 [Fleet roles](fleet-access.md) compares role plans, keeps reviewers separate and checks assignments against an approved request. [Plan a team](https://docs.admetos.si/pipes/lab#/settings?view=fleet).

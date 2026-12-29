@@ -28,6 +28,7 @@ async function listen(server:Server){
 }
 const local=process.env.FABRIC1_LOAD==="local"&&process.env.FABRIC1_BROWSER_CHECK==="local";
 const directory=process.env.ADMETOS_ACCOUNTS_DIR;
+const operatorTest=process.env.FABRIC1_OPERATOR_CHECK==="local";
 
 // Use an actual signed Accounts exchange with the same database and session
 // validation as the release build. This is a disposable loopback test only.
@@ -74,14 +75,30 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
     const crt=resolve(temp,"localhost.crt"),key=resolve(temp,"localhost.key");
     execFileSync("openssl",["req","-x509","-newkey","rsa:2048","-days","1","-nodes","-subj","/CN=localhost",
       "-addext","subjectAltName=IP:127.0.0.1","-out",crt,"-keyout",key],{stdio:"ignore"});
+    let exercise=false, injected=false;
     const relay=createServer({cert:readFileSync(crt),key:readFileSync(key)},(req,res)=>{
       const path=req.url;
       if(req.method!=="POST"||!path?.startsWith("/api/")){res.writeHead(404);res.end();return;}
-      const backend=request({method:"POST",host:"127.0.0.1",port:3210,path,headers:{...req.headers,host:"127.0.0.1:3210"}},reply=>{
+      function forward(initial?:Buffer){
+        const backend=request({method:"POST",host:"127.0.0.1",port:3210,path,headers:{...req.headers,host:"127.0.0.1:3210"}},reply=>{
         res.writeHead(reply.statusCode??502,reply.headers);reply.pipe(res);
       });
-      backend.on("error",()=>{res.writeHead(502);res.end();});
-      req.pipe(backend);
+        backend.on("error",()=>{res.writeHead(502);res.end();});
+        if(initial)backend.write(initial);
+        req.pipe(backend);
+      }
+      if(!exercise||injected||path!=="/api/query"){forward();return;}
+      // Inject exactly one response before forwarding a read during the
+      // disposable activity probe. Inspect only the function name prefix.
+      req.once("data",(chunk:Buffer)=>{
+        if(injected||!/^\{"path":"documents:(recent|get)"/.test(chunk.subarray(0,40).toString("utf8"))){
+          forward(chunk);return;
+        }
+        injected=true;
+        req.resume();
+        res.writeHead(200,{"content-type":"application/json"});
+        res.end(JSON.stringify({status:"error",errorMessage:"[Request ID: 1234abcd5678abcd] Server Error\nFunction execution timed out (maximum duration: 1s)"}));
+      });
     });
     const db=await listen(relay);
     const listener=socket();
@@ -93,7 +110,9 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
     // receives only the exported record, public key and offline verifier.
     const signer=generateKeyPairSync("ed25519").privateKey.export({type:"pkcs8",format:"pem"});
     const app=spawn(process.execPath,["node_modules/next/dist/bin/next","start","--hostname","127.0.0.1","--port",String(port)],{
-      stdio:"ignore",env:{...common,...identity,FABRIC_AUDIT_SIGNING_KEY:String(signer),PIPES_USE_MOCKS:"false",NODE_EXTRA_CA_CERTS:crt,
+      stdio:"ignore",env:{...common,...identity,
+        PIPES_ADMIN_ALLOWLIST:operatorTest?session.email:"",
+        FABRIC_AUDIT_SIGNING_KEY:String(signer),PIPES_USE_MOCKS:"false",NODE_EXTRA_CA_CERTS:crt,
         CONVEX_URL:"https://127.0.0.1:"+db,PIPES_CONVEX_SERVER_KEY:process.env.PIPES_CONVEX_SERVER_KEY}
     });
     try{
@@ -107,6 +126,24 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
       }
       expect(await status()).toBe(401);
       expect(await status(true)).toBe(200);
+      const authorized=(url:string)=>fetch(baseURL+url,{redirect:"manual",headers:{
+        "X-Fabric-Workspace":session.workspaceId,cookie:SESSION_COOKIE+"="+signed.sessionCookie}});
+      if(operatorTest){
+        exercise=true;
+        const response=await authorized("/api/cloud?activity=1");
+        exercise=false;
+        expect(response.status).toBe(200);
+        expect(injected).toBe(true);
+      }
+      const review=await authorized("/api/admin/release");
+      expect(review.status).toBe(operatorTest?200:403);
+      const payload=await review.json();
+      if(operatorTest){
+        expect(payload.data.storageRecovery.read.timeouts).toBeGreaterThan(0);
+        expect(payload.data.storageRecovery.read.responses).toBeGreaterThan(0);
+      }else{
+        expect(JSON.stringify(payload)).not.toContain("storageRecovery");
+      }
       const state=resolve(temp,"storage.json");
       writeFileSync(state,JSON.stringify({cookies:[{name:SESSION_COOKIE,value:signed.sessionCookie,domain:"127.0.0.1",path:"/",
         expires:-1,httpOnly:true,secure:true,sameSite:"Lax"}],origins:[]}),{mode:0o600});
@@ -114,7 +151,9 @@ it.runIf(local&&!!directory)("measures guarded commands through an Accounts sess
       const options={testDir:resolve("tests/e2e"),workers:1,outputDir:resolve(temp,"runs"),use:{baseURL,storageState:state,
         reducedMotion:"reduce",trace:"off",screenshot:"off",video:"off",launchOptions:{executablePath:process.env.FABRIC1_CHROMIUM}}};
       writeFileSync(file,"module.exports="+JSON.stringify(options));
-      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,"guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts","mcp-catalog.spec.ts","role-grant.spec.ts"],{
+      const specs=operatorTest?["installation-review.spec.ts"]:
+        ["guard-monitor.spec.ts","monitoring.spec.ts","limited-grant.spec.ts","agent-grants.spec.ts","audit-export.spec.ts","mcp-catalog.spec.ts","role-grant.spec.ts"];
+      const suite=spawn(process.execPath,["node_modules/@playwright/test/cli.js","test","-c",file,...specs],{
         stdio:"inherit",env:{...common,NODE_ENV:"test",FABRIC1_DISPOSABLE:"1",FABRIC1_AUDIT_EXAMPLE:"1",FABRIC1_LEGACY_METRICS:process.env.FABRIC1_LEGACY_METRICS,
           FABRIC1_SCREENSHOTS:process.env.FABRIC1_SCREENSHOTS}
       });

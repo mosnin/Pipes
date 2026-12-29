@@ -581,6 +581,11 @@
     },
     {
       "arguments": [],
+      "description": "Test whether a shared component or definition can break several paths and bound the least cost of overlapping failures.",
+      "name": "test-shared-causes"
+    },
+    {
+      "arguments": [],
       "description": "Run bounded answer tests on authorized systems, compare paired results and propose a revision without touching live outcome metrics.",
       "name": "test-system-answers"
     },
@@ -2361,7 +2366,7 @@
           },
           "structure": {
             "additionalProperties": {},
-            "description": "{section?,focus?,to?,depth?,direction?}. inspect-structure or trace-routes.",
+            "description": "{focus?,to?,causes?} See inspect-structure,trace-routes,test-shared-causes.",
             "propertyNames": {
               "type": "string"
             },

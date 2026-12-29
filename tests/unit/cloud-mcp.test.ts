@@ -218,6 +218,32 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("checks shared design risks, evidence pinning and recovery under one inspection grant", async()=>{
+  const {ctx,services}=await setup();
+  const token=await services.protocol.createToken(ctx,{name:"Causes",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const causes={mode:"definition"};
+  const ask=(fields:object,denied=false)=>rpc(token.secret,"inspect_assembly",{
+    view:"structure",source:"transfers",limit:1,structure:{focus:"primary",to:"loss",causes,...fields}},denied);
+  const summary=await ask({});
+  expect(summary).toMatchObject({status:"optimal",proof:"packing",disjoint:2,lower:1,upper:1,external_action_authorized:false});
+  expect(JSON.stringify(summary).length).toBeLessThan(900);
+  const expectedStudy=summary.study,expected=summary.source;
+  const page=await ask({expectedStudy,section:"selection"});
+  expect(page).toMatchObject({total:1,items:[{name:"armature.loss",active:4}]});
+  const event=page.items[0].id;
+  expect(await ask({expectedStudy,section:"membership",event})).toMatchObject({total:4,next:1});
+  const excluded={...causes,excluded:[event]};
+  const safe=await ask({expected,causes:excluded});
+  expect(safe).toMatchObject({status:"immune",lower:null,upper:null,survivor:1});
+  expect(await ask({expected,causes:excluded,section:"survivor",expectedStudy:safe.study})).toMatchObject({items:[{rank:171}]});
+  for(const bad of [{causes:excluded},{section:"selection"},{causes:{mode:"source"},section:"selection",expectedStudy},
+    {expectedStudy,section:"membership",event:3000},{causes:{mode:"custom",events:[{name:"Example",wires:[171]}]}}])
+    await ask(bad,true);
+  await rpc(token.secret,"simulate_assembly",{source:"transfers"},true);
+  await services.protocol.revokeToken(ctx,token.id);
+  expect((await send(token.secret,message("tools/list"))).status).toBe(401);
+},20000);
+
 it("certifies directed routes with a single inspection grant and checks the revision for outages",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Routes",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});

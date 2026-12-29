@@ -4,6 +4,7 @@ import {useMemo,useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Segmented} from "@/components/ui/segmented";
 import {Action} from "../../cloud/ui";
+import {CauseInspector,type Lab} from "./cause-view";
 import {PairScan} from "./pairs";
 import type {Controls,Group,Panel,Tab} from "./selection";
 export {Endpoints} from "./endpoints";
@@ -170,11 +171,13 @@ function Wires(props:Controls){
 }
 
 const start=(tab:Tab):Panel=>tab==="cuts"?{tab,group:"near"}:tab==="wires"?{tab,group:"all"}:{tab};
-export function Review({back,expand,...props}:Controls&{back:()=>void;expand:()=>void}){
+export function Review({back,expand,lab,...props}:Controls&{back:()=>void;expand:()=>void;lab?:Lab}){
   const {r,visit,panel,omit}=props;
   const {tab}=panel;
   return <aside className="sx-aside rx-aside" tabIndex={-1} aria-label="Route inspector">
-    <div className="sx-row rx-title"><strong>Route separation</strong>
+    <div className="sx-row rx-title">
+      <strong>{lab?"Shared causes":"Route separation"}</strong>
+      <SurfaceButton className="sx-text cx-enter" onClick={()=>visit(start(lab?"paths":"causes"))}>{lab?"← Routes":"Shared causes →"}</SurfaceButton>
       <SurfaceButton className="sx-text sx-jump" onClick={back}>Diagram ↑</SurfaceButton>
     </div>
     <div className="sx-stats">
@@ -186,10 +189,10 @@ export function Review({back,expand,...props}:Controls&{back:()=>void;expand:()=
       <span>{r.omit.size} omitted · {r.baseline} → {r.count} {r.count===1?"path":"paths"}</span>
       <SurfaceButton className="sx-text" onClick={()=>omit([])}>Restore all</SurfaceButton>
     </div>}
-    <Segmented<Tab> size="sm" value={tab} label="Route evidence" options={tabs} onValueChange={key=>visit(start(key))}/>
+    {!lab&&<Segmented<Tab> size="sm" value={tab} label="Route evidence" options={tabs} onValueChange={key=>visit(start(key))}/>}
     <div className="rx-review">
       {r.gap&&tab!=="folds"&&<SurfaceButton className="sx-text rx-warn" onClick={()=>visit(start("folds"))}>Check a break in the diagram →</SurfaceButton>}
-      {tab==="paths"?<Routes {...props}/>:tab==="cuts"?<Cuts {...props}/>:tab==="pairs"?<PairScan {...props}/>:
+      {lab?<CauseInspector key={lab.c.r.index.direction+":"+lab.c.summary.mode} {...lab}/>:tab==="paths"?<Routes {...props}/>:tab==="cuts"?<Cuts {...props}/>:tab==="pairs"?<PairScan {...props}/>:
         tab==="folds"?<Folds {...props} expand={expand}/>:<Wires {...props}/>}
     </div>
     <small className="rx-scope">{r.view.root.path||"Full assembly"} · {r.edges.length} active {r.edges.length===1?"wire":"wires"}. Structural model only.</small>

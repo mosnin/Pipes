@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { DocumentRecovery } from "@/components/admin/document-recovery";
 import { InstallationReview } from "@/components/admin/installation-review";
 import { workspaceHeaders } from "@/lib/workspace-request";
 import { Banner } from "@/components/ui/banner";
@@ -119,6 +120,8 @@ export default function AdminReleasePage() {
               <StatCell label="Billing failures" value={data.summaries.inviteAndBilling.billingFailures} />
             </StatStrip>
           </SettingsSection>
+
+          {data.storageRecovery && <DocumentRecovery report={data.storageRecovery} />}
 
           <SettingsSection title="Critical flows">
             <RecordTable

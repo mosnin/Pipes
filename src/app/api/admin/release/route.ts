@@ -1,3 +1,4 @@
+import { recovery } from "@/lib/convex/recovery";
 import { NextResponse } from "next/server";
 import { getServerApp } from "@/lib/composition/server";
 import { admetosStore } from "@/lib/admetos/server";
@@ -13,7 +14,7 @@ export async function GET(request: Request) {
     const since = url.searchParams.get("since") ?? undefined;
     const summary = await services.release.summary(ctx, { since });
     const installation = await installationFacts(ctx.workspaceId, admetosStore(), repositories?.documents ?? {});
-    return NextResponse.json(success({ ...summary, installation, checkedAt: new Date().toISOString() }), { headers: { "Cache-Control": "private, no-store" } });
+    return NextResponse.json(success({ ...summary, installation, storageRecovery: recovery.report(), checkedAt: new Date().toISOString() }), { headers: { "Cache-Control": "private, no-store" } });
   } catch (error) {
     return apiError(error, 403);
   }

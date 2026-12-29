@@ -1,5 +1,7 @@
 # Test a route between systems
 
+[Check shared causes](causes.md) when multiple paths depend on one installed address, design, system or set of overlapping failures.
+
 In the [drivetrain](https://docs.admetos.si/pipes/lab#/studio?example=drive&view=structure&from=shaft&to=motor), shaft speed reaches the motor directly and through the controller. Both paths start at the same quantity. Count them as two independent **wire** paths and one shared starting point. Neither number tells you the motor's reliability.
 
 ## Choose a boundary

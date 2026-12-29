@@ -1164,6 +1164,13 @@
         "description": "Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.",
         "proof": "452df54292707236355c336038d77ef46eef1870176baeaa44058db307fd22ae"
       },
+      "test-shared-causes": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Test whether a shared component or definition can break several paths and bound the least cost of overlapping failures.",
+        "proof": "32e363da948b44f9330b14aef50e2182c1f037d42034ec02e8f6d4a4750e40eb"
+      },
       "trace-routes": {
         "tools": [
           "inspect_assembly"
@@ -1694,7 +1701,7 @@
           "systems:read"
         ],
         "bytes": 1761,
-        "proof": "1560d26966634e4c5fd1b01d08de9694f0195c3c73447cafdf0037b1d9d586a8"
+        "proof": "10a6dcf4224c19d8745ebe137677bfce9edd20867a3e0c44929fe033f715eb71"
       },
       "save_assembly": {
         "effect": "write",
@@ -4394,7 +4401,7 @@
             "maximum": 40
           },
           "structure": {
-            "description": "{section?,focus?,to?,depth?,direction?}. inspect-structure or trace-routes.",
+            "description": "{focus?,to?,causes?} See inspect-structure,trace-routes,test-shared-causes.",
             "type": "object",
             "propertyNames": {
               "type": "string"

@@ -1,4 +1,5 @@
 import { ConvexHttpClient } from "convex/browser";
+import { recovery } from "./recovery";
 import type { FunctionReference } from "convex/server";
 import { serverSecretFrom } from "@/lib/convex/serverSecret";
 
@@ -15,7 +16,7 @@ export function getConvexHttpClient(source: EnvSource = process.env) {
   if (!url) throw new Error("Convex URL is required in real integration mode.");
   const serverKey = serverSecretFrom(source);
   if (!serverKey) throw new Error("PIPES_CONVEX_SERVER_KEY (32+ characters; PIPES_CONVEX_SECRET is read as an alias) is required in real integration mode. Set the same value on the Convex deployment.");
-  const client = new ConvexHttpClient(url);
+  const client = new ConvexHttpClient(url, { fetch: recovery.transport, logger: false });
   return {
     query<F extends FunctionReference<"query">>(fn: F, args: Omit<F["_args"], "serverKey">): Promise<F["_returnType"]> {
       return client.query(fn, { ...(args as object), serverKey } as F["_args"]).catch((error: unknown) => {

@@ -84,3 +84,65 @@
   .rx .sx-tools>.sx-actions button{padding-inline:7px;}
   .rx-end small{font-size:11px;}
 }
+
+.rx .cx-enter{color:var(--text-primary);font-size:12px;padding-inline:2px;}
+.rx .rx-title{gap:8px;flex-wrap:wrap;}
+.rx .rx-title>.cx-enter:hover{color:var(--rx-path);}
+.cx-lab,.cx-editor,.cx-result,.cx-field,.cx-item{min-width:0;display:grid;gap:9px;}
+.cx-lab{gap:14px;grid-template-columns:minmax(0,1fr);}
+.cx-lab,.cx-table{font-variant-numeric:tabular-nums;}
+.cx-lab .sx-actions,.cx-toolbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;}
+.cx-lab .rx-case[aria-pressed=true] strong,.cx-key b,.cx-field{color:var(--text-primary);}
+.cx-lab .rx-case[aria-pressed=true] strong{color:var(--rx-path);}
+.cx-result{border-block:1px solid var(--line-border);padding:11px 0;}
+.cx-result .sx-row b{font-size:17px;letter-spacing:-.02em;color:var(--text-primary);font-weight:520;}
+.cx-result[data-status=bounded] .sx-row b{color:var(--rx-warn);}
+.cx-lab details{border-top:1px solid var(--line-border);padding-block:8px;}
+.cx-lab summary{cursor:pointer;padding-block:4px;color:var(--text-primary);}
+.cx-lab details>*{margin-bottom:8px;}
+.cx-lab .rx-select,.cx-toolbar .rx-select{min-width:0;max-width:100%;}
+.cx-field,.cx-fields label{gap:6px;display:grid;grid-template-columns:minmax(0,1fr);font-size:12px;}
+.cx-lab :is(strong,p,small){overflow-wrap:anywhere;white-space:normal;}
+.cx-fields{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;}
+.cx-choices{max-height:clamp(160px,27vh,390px);overflow:auto;border-block:1px solid var(--line-border);}
+.cx-choices label{display:flex;gap:8px;align-items:flex-start;padding-block:8px;cursor:pointer;}
+.cx-choices label+label{border-top:1px solid var(--line-hairline);}
+.cx-choices input{margin:2px 0;accent-color:var(--text-primary);}
+.cx-choices label:has(:checked) small{color:var(--text-primary);}
+.cx-table{padding-top:4px;}
+.cx-toolbar{padding:6px var(--pad) 12px;}
+.cx-toolbar input{flex:1 1 125px;max-width:280px;}
+.cx-toolbar select{flex:0 1 148px;}
+.cx-toolbar .sx-actions{margin-left:auto;}
+.cx-table .sx-graphic{border-block:1px solid var(--line-border);}
+.cx-table table{width:100%;min-width:max-content;text-align:right;font-size:12px;border-collapse:separate;border-spacing:0;}
+.cx-table :is(th,td){font-weight:400;line-height:1.4;border-bottom:1px solid var(--line-hairline);padding:9px 12px;}
+.cx-table th{color:var(--text-secondary);}
+.cx-table thead th{position:sticky;top:0;background:var(--surface-rail);z-index:1;border-color:var(--line-border);}
+.cx-table th:first-child{text-align:left;padding-left:var(--pad);}
+.cx-table tbody th{padding-block:0;background:var(--surface-canvas);}
+.cx-table tr:is(:hover,[data-focused=true]) th{background:var(--surface-rail);}
+.cx-table tr[data-focused=true] th{box-shadow:inset 2px 0 var(--rx-path);}
+.cx-table td[data-hit]{min-width:62px;color:var(--text-tertiary);border-left:1px solid var(--line-hairline);}
+.cx-table td[data-hit=true]{color:var(--rx-path);background:color-mix(in srgb,var(--rx-path) 11%,transparent);}
+.cx-table tr[data-chosen=true] td[data-hit=true]{color:var(--rx-cut);background:color-mix(in srgb,var(--rx-cut) 11%,transparent);}
+.cx-table tr[data-excluded=true] td[data-hit=true]{text-decoration:line-through;color:var(--text-secondary);background:var(--surface-rail);}
+.cx-table tr[data-chosen=true] small{color:var(--rx-cut);}
+.cx-table .cx-event{display:flex;justify-content:space-between;gap:6px;text-align:left;color:var(--text-primary);
+  font-size:12px;min-height:36px;max-width:clamp(164px,31cqi,440px);width:100%;padding:6px 0;}
+.cx-event>span{white-space:normal;overflow-wrap:anywhere;}
+.cx-event:hover>span{color:var(--rx-path);}
+.cx-table .cx-none,.cx-table .cx-key{padding:10px var(--pad);}
+@container studio (max-width:935px){
+  .cx-table :is(td,th){padding-inline:9px;}
+  .cx-table td[data-hit]{min-width:54px;}
+  .rx .rx-title{gap:5px;}
+}
+@container studio (max-width:560px){
+  .cx-table{--pad:12px;}
+  .cx-table :is(td,th),.cx-table .cx-event,.cx-table .cx-event small{font-size:11px;}
+  .cx-table .cx-event{max-width:clamp(120px,38cqi,180px);}
+  .cx-table .cx-event>small{font-size:10px;}
+  .cx-toolbar select{flex-basis:124px;}
+  .cx-toolbar input{flex-basis:110px;}
+}

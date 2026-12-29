@@ -106,8 +106,16 @@ export const platform: Capability[] = [
     description: "Verify directed routes between installed parts, trace a break inside a folded system and compare minimum cuts before and after wire outages.",
     boundary: "Routes may share quantities, hardware or a common cause. Unit wire counts do not measure availability or authorize a physical change.",
     routes: [["Wire separation", "/studio?view=structure&from=shaft&to=motor"], ["Folded route", "/studio?example=research&view=structure&from=screen.first&to=screen.err_a"]],
-    sample: "/studio?example=drive&view=structure&from=shaft&to=motor", next: ["structure", "map-levels", "reliability"],
+    sample: "/studio?example=drive&view=structure&from=shaft&to=motor", next: ["structure", "causes", "map-levels", "reliability"],
     tools: ["inspect_assembly"], skills: ["trace-routes"]
+  },
+  {
+    group: "Design", id: "causes", title: "Shared causes", guide: "causes",
+    description: "Compare installed faults with shared design defects. Map overlapping events to paths, bound outage cost and rehearse a cut.",
+    boundary: "Structural loss assumptions do not measure probability or guarantee safe operation. A surviving route only covers the named events.",
+    routes: [["Path coverage", "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage"], ["Quantity loss", "/studio?example=drive&view=structure&from=shaft&to=motor&cause=source"]],
+    sample: "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage", next: ["separation", "structure", "reliability"],
+    tools: ["inspect_assembly"], skills: ["test-shared-causes"]
   },
   {
     group: "Design", id: "sharing", title: "Shared stocks", guide: "shared-stocks",
@@ -755,7 +763,7 @@ export const platform: Capability[] = [
   },
   {
     group: "Administration", id: "operator", title: "Operator console", guide: "deployment",
-    description: "Review support activity, product signals, deployment checks and open issues.",
+    description: "Review support activity, product signals, deployment checks, document timeouts, retry budgets and open issues.",
     boundary: "Restricted to designated application operators. Workspace ownership alone does not grant platform support access.",
     routes: [["Support", "/admin"], ["Insights", "/admin/insights"], ["Release", "/admin/release"], ["Issues", "/admin/issues"]],
     next: ["monitoring", "governance"], tools: [], skills: []

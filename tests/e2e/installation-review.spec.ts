@@ -48,6 +48,18 @@ for (const width of [1440, 390]) test("reviews deployment settings and exports t
   }
   expect(raw).not.toMatch(/@|https?:|workspaceId|secret|userId|endpoint|wks_|org_/i);
   expect(await page.getByRole("heading", { name: "Workspace connection" }).count()).toBe(1);
+  const counters = page.getByRole("region", {name:"Document recovery"});
+  const recovery = (await response.json()).data.storageRecovery;
+  await expect(counters).toContainText(recovery.available + " of 4 retries available");
+  await expect(counters).toContainText("All workspaces on this server instance");
+  await counters.scrollIntoViewIfNeeded();
+  for (const [i,key] of ["timeouts","attempts","responses","unavailable","limited","cancelled"].entries()) {
+    const row = counters.getByRole("row").nth(i+1).getByRole("cell");
+    await expect(row.nth(1)).toHaveText(String(recovery.read[key]));
+    await expect(row.nth(2)).toHaveText(String(recovery.write[key]));
+  }
+  expect(await counters.locator("table").evaluate(el=>el.clientWidth<=el.parentElement!.clientWidth+1)).toBe(true);
+  await shot("recovery");
   const refresh = page.waitForResponse((r) => r.url().includes("/api/admin/release?"));
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   expect((await refresh).status()).toBe(200);
