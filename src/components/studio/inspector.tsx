@@ -12,6 +12,7 @@ import { health, unitOf, type Reading } from "@/domain/studio/evaluate";
 import { describe, scopeWires, trail } from "@/domain/studio/projection";
 import { ink, number, Pick, range, reading, terms, Tool, useStudio } from "./context";
 import { Spark } from "./plot";
+import { LevelPanel } from "./levels/panel";
 
 export function Status({ value }: { value?: boolean }) {
   return value === undefined ? null : <span className="st-status" data-ok={value} title={value ? "Within limits" : "Outside limits"}>
@@ -217,16 +218,17 @@ function Properties() {
   </>;
 }
 
-export function Inspector({ tab }: { tab: "overview" | "outline" | "properties" }) {
-  const { choose, selected } = useStudio();
+export function Inspector({ tab }: { tab: "overview" | "outline" | "properties" | "levels" }) {
+  const { choose, selected, scope, mode } = useStudio();
   return <aside className="st-inspector" aria-label="System inspector">
     <div className="st-tabs">
       <SurfaceButton aria-pressed={tab === "overview"} onClick={() => choose("overview")}>Overview</SurfaceButton>
       <SurfaceButton aria-pressed={tab === "outline"} onClick={() => choose("outline")}>Outline</SurfaceButton>
+      {mode==="Map"&&scope.children.size>0&&<SurfaceButton className="flv-tab" aria-pressed={tab==="levels"} onClick={()=>choose("levels")}>Levels</SurfaceButton>}
       <SurfaceButton aria-pressed={tab === "properties"} onClick={() => choose("properties")}>Inspector</SurfaceButton>
     </div>
     <div className="st-scroll" key={tab + (tab === "properties" ? (selected.wire ?? selected.path) : "")}>
-      {tab === "overview" ? <Overview /> : tab === "outline" ? <Outline /> : <Properties />}
+      {tab === "overview" ? <Overview /> : tab === "outline" ? <Outline /> : tab==="levels" ? <LevelPanel /> : <Properties />}
     </div>
   </aside>;
 }

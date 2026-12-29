@@ -406,6 +406,11 @@
     },
     {
       "arguments": [],
+      "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
+      "name": "inspect-levels"
+    },
+    {
+      "arguments": [],
       "description": "Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations.",
       "name": "measure-transients"
     },
@@ -2278,6 +2283,14 @@
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
+          "levels": {
+            "additionalProperties": {},
+            "description": "{section?,settings?,expected?,point?,bundle?}. See inspect-levels.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
+          },
           "limit": {
             "maximum": 40,
             "minimum": 1,
@@ -2346,6 +2359,7 @@
               "definition",
               "impact",
               "instances",
+              "levels",
               "links",
               "mermaid",
               "parts",

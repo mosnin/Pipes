@@ -4,6 +4,7 @@ import {useEffect,useRef,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Index,RepairModel} from "@/domain/studio/repairs/model";
 import {reviewRates,type RateStudy} from "@/domain/studio/repairs/rates/review";
+import {rateMetrics} from "../../../../../integrations/fabric1/repair-metrics.mjs";
 import type {Log} from "../../../../../integrations/fabric1/clocks.mjs";
 import type {Reply,Source,Task} from "./worker";
 import {message} from "../../context";
@@ -69,6 +70,12 @@ export function RatePanel({index,request,demo,apply}:{
       const result=await reviewRates(index,request,entry.study.evidence,(Number(next)/100) as .90|.95|.99);
       replace({...entry,study:result});warn("");
     }catch(e){warn(message(e));}finally{setChanging(false);}
+  }
+  async function metrics(){
+    if(!e||!s)return;
+    try{
+      save("rate-metrics",await rateMetrics(e,request,index.groups,s.coverage));
+    }catch{warn("Check the exposure evidence and try again.");}
   }
   function template(){
     save("clock-log",{format:"fabric1.clock-log.v1",request,basis:"synthetic",crews:input.crews,
@@ -138,6 +145,14 @@ export function RatePanel({index,request,demo,apply}:{
           </div>
         </div>
         <p>Only the totals are needed to repeat a review. They include time in each state, counts, crew limits and content references. Verify the references independently. Files do not certify their origin.</p>
+        <div className="frr-line">
+          <h3>MLflow</h3>
+          <div className="st-actions">
+            <a className="ref" href="https://docs.admetos.si/pipes/repair-tracking" target="_blank" rel="noreferrer">MLflow guide</a>
+            <Action disabled={busy||altered} onClick={()=>void metrics()}>Export metrics</Action>
+          </div>
+        </div>
+        <p>The local file includes rates, staffing, counts and exposure totals. It excludes identifiers and event times. Review it before sharing.</p>
         <div className="fcr-id">
           <span>Model request</span><code>{request}</code><span>Log</span><code>{e.log}</code>
           <span>Totals</span><code>{e.reference}</code>

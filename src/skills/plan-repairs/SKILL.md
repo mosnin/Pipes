@@ -1,6 +1,6 @@
 ---
 name: plan-repairs
-version: 1.2.0
+version: 1.3.0
 description: Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.
 triggers:
   - how many repair crews do we need
@@ -36,6 +36,9 @@ Use plan_repairs if you have a failure tree and separate hourly failure and repa
 
 10. For measured rates keep the quote ref in expected. Use rate-layout to check group order, sizes and cause indexes. Match the installation and a preselected time split. Reduce the private fabric1.clock-log.v1 locally with tallyClocks from clocks.mjs. Keep request, fit and test together. Use ? for gaps. Queue time is excluded from active work. Never substitute error spans, status probes or agent holds for component transitions.
 11. Pass only the reviewed totals as clocks to rate-review. Choose coverage 0.9, 0.95 (default) or 0.99 before inspecting results. Review flagged rates, gaps, retained assumptions and validation on the later window. Read rate-estimates by page and rate-draft for replacements by group. Copy the listed rates into the original groups and re-quote using the candidate ref. A baseline win, missing exposure, ties or contradictory observations need review. Never promote a draft automatically.
+
+12. For MLflow comparisons, first check the requested destination and data handling. From repair-metrics.mjs call outageMetrics(curves, trustedCurveReferences, {budget, allowed, level}) with the reference case first. Only compare the same installation, rates, faults and inspection schedule. To compare a fit use rateMetrics(totals, trustedRequest, originalGroups, coverage). Neither function contacts the tracker.
+13. Verify the numeric file locally with python import_repairs.py FILE --check. Read the compact report. Only with authorization, log to an approved tracker. Use --audit to recheck a finished tree. Protect the numeric file and mapping separately. A tracker record does not authorize action.
 
 ## Done when
 

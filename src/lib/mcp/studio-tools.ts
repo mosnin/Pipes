@@ -40,6 +40,7 @@ import { checkTransfer } from "@/domain/cloud/shared-text";
 import { createModelService } from "@/domain/dynamics/service";
 import { responseSummary } from "@/domain/studio/response/agent";
 import { inspectBalance } from "@/domain/studio/boundary/agent";
+import { inspectLevels } from "@/domain/studio/levels/report";
 import { inspect, inspectArgs, page, simulateSummary, windowArgs } from "@/domain/studio/agent";
 import { assemble, type Assembly } from "@/domain/studio/assemble";
 import { applySettings, extract, isolate, nest } from "@/domain/studio/composition";
@@ -268,6 +269,12 @@ export const STUDIO_TOOLS: McpTool[] = [
   tool("inspect_assembly", "Inspect a nested system", "Omit source for the library. Page one path. Use contracts for timing and impact for a route to target.", false,
     { source: source.optional(), ...inspectArgs.shape },
     async ({ source, ...options }, tc) => {
+      if(options.view==="levels"){
+        if(!source||[options.risk,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
+          return invalid("Supply a source and map options only.");
+        return inspectLevels(await open(tc,source),options.path??"",options.levels??{},options.offset,options.limit);
+      }
+      if(options.levels) return invalid("Use view levels for map inputs.");
       if (options.view === "placement") {
         if ([options.risk, options.path, options.target, options.reverse, options.shared].some((v) => v !== undefined))
           invalid("Use placement on the whole assembly.");

@@ -21,6 +21,7 @@ import { MODES, message, StudioContext, Tool, type StudioState, type Mode, type 
 import { Atlas } from "./atlas";
 import { Schematic } from "./schematic";
 import { CompactMap } from "./mobile";
+import { useLevels } from "./levels/state";
 import { Inspector } from "./inspector";
 import { Timeline } from "./plot";
 import { Library, useLibrary, type Session } from "./library";
@@ -92,9 +93,10 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     params.get("exercise") ?? (params.get("example")==="transfers" ? "recurring" : ""));
   const [where, visit] = useState(params.get("scope") ?? "");
   const [item, pick] = useState<Selection>({ path: where });
-  const [tab, choose] = useState<"overview" | "outline" | "properties">("overview");
+  const showLevels=mode==="Map"&&params.get("panel")==="levels";
+  const [tab, choose] = useState<"overview" | "outline" | "properties" | "levels">(showLevels?"levels":"overview");
   const [inspector, toggle] = useState(true);
-  const [compactView, showMap] = useState(false);
+  const [compactView, showMap] = useState(showLevels);
   const [channel, plot] = useState("");
   const [cursor, seek] = useState<number>(Infinity);
   const [reference, pin] = useState<Report>();
@@ -106,6 +108,14 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const timedExercise = a.timing?.length ? activeScenario?.id : undefined;
   const { report, error } = useMemo(() => run(a,timedExercise), [a,timedExercise]);
   const scope = a.scopes.get(where) ?? a.root;
+  const levels=useLevels(a,scope,showLevels);
+  const choosePanel: StudioState["choose"] = panel=>{
+    if(panel==="levels"){
+      if(!levels.view)levels.reset();
+      showMap(true);toggle(true);
+    }
+    choose(panel);
+  };
   const selected = a.variables.has(item.path) || a.scopes.has(item.path) ? item : { path: scope.path };
   const step = Math.min(cursor, (report?.run.times.length ?? 1) - 1);
   const time = report?.run.times[step] ?? a.book.time.start;
@@ -128,6 +138,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   const select: StudioState["select"] = (path, wire) => {
     if (mode !== "Map" && mode !== "Schematic") change("Map");
     if (!within(path, scope.path)) visit(wire?.scope ?? parentOf(path));
+    if(levels.focus)levels.locate(levels.focus);
     pick({ path, wire: wire?.id }); toggle(true); choose("properties");
     requestAnimationFrame(() => {
       const panel = document.querySelector(".st-inspector");
@@ -184,7 +195,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
   }
   const library = () => { openLibrary("insert"); change("Library"); };
   const model: StudioState = {
-    a, scope, selected, report, error, step, time, active, enter, select, edit, choose, plot, dirty,
+    a, scope, selected, report, error, step, time, active, enter, select, edit, choose:choosePanel, levels, plot, dirty,
     exercise:activeScenario?.id ?? "", rehearse, timingPath, focusTiming,
     transition:transition&&sameContent(transition.book,a.book)?transition:undefined,keepTransition,
     schedulePlan:schedulePlan && sameContent(schedulePlan.book,a.book)?schedulePlan:undefined,planSchedules,
@@ -253,7 +264,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
             mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
           {graph && !!report && active && <Timeline />}
         </div>
-        {graph && inspector && <Inspector tab={tab} />}
+        {graph && inspector && <Inspector tab={tab==="levels"&&mode!=="Map"?"overview":tab} />}
       </div>
       <div className="st-foot">{mode==="Stability"?<span>Model clock · Δt {a.book.time.dt} {a.book.time.unit}</span>:<>
           <span>{a.book.method.toUpperCase()} · {a.book.time.start}–{a.book.time.stop} {a.book.time.unit} · Δt {a.book.time.dt}</span>

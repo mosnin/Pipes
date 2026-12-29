@@ -218,6 +218,41 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("keeps map inspection read-only and binds every drilldown to a revision",async()=>{
+  const {ctx,services}=await setup();
+  const grant=await services.protocol.createToken(ctx,{name:"Topology review",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const root={source:"drive",view:"levels"};
+  const pin=["cooling.pack.coil.temperature"];
+  const settings={budget:24,pin};
+  const ask=(levels:object,refused=false)=>rpc(grant.secret,"inspect_assembly",{...root,levels:{settings,...levels}},refused);
+  const summary=await ask({});
+  expect(summary).toMatchObject({points:22,minimum:22,checks:3,shown:27,internal:53,external_action_authorized:false});
+  const expected=summary.source;
+  expect(expected).toMatch(/^fs_[a-f0-9]{64}$/);
+  const links=await ask({section:"links",point:pin[0],expected});
+  expect(links.total).toBeGreaterThan(0);
+  const bundle=links.items[0];
+  const wires=await ask({section:"connections",bundle:bundle.id,expected});
+  expect(wires.total).toBe(bundle.count);
+  expect([wires.from,wires.to]).toContain(pin[0]);
+  expect(wires.items.length).toBeGreaterThan(0);
+  expect(await rpc(grant.secret,"inspect_assembly",{...root,path:"cooling",levels:{expected,settings}})).toMatchObject({path:"cooling",source:expected});
+  expect(await rpc(grant.secret,"inspect_assembly",{...root,limit:1,levels:{section:"profile",expected,settings}}))
+    .toMatchObject({next:1,items:[[22,22,3,27,3]]});
+  await ask({settings:{...settings,fold:["cooling.pack"]}},true);
+  await ask({expected:"fs_"+"0".repeat(64)},true);
+  await ask({section:"connections",bundle:-1},true);
+  for(const extra of [{target:"cooling"},{view:"summary"},{source:undefined},{path:"control"},{reverse:false}])
+    await rpc(grant.secret,"inspect_assembly",{...root,levels:{settings},...extra},true);
+  await rpc(grant.secret,"simulate_assembly",{source:"drive"},true);
+  const full=await rpc(grant.secret,"inspect_assembly",{source:"drive",view:"book"});
+  expect(JSON.stringify(summary).length*10).toBeLessThan(JSON.stringify(full).length);
+  if(process.env.FABRIC1_LEVELS_EVIDENCE==="1"){
+    const {writeFileSync}=await import("node:fs");
+    writeFileSync("map-sizes.json",JSON.stringify({summary,links,wires,full}));
+  }
+},60000);
+
 it("accepts a local clock summary for a quoted model and rejects the event log",async()=>{
   const {ctx,services}=await setup();
   const grant=await services.protocol.createToken(ctx,{name:"Rate review",capabilities:["systems:read"],mcpTools:["plan_repairs"]});

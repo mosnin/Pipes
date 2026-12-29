@@ -39,7 +39,8 @@ export type StudioState = {
   change: (mode: Mode) => void; enter: (path: string, mode?: Mode) => void; select: (path: string, wire?: Wire) => void;
   update: (fn: () => Book, note?: string, view?: Mode, path?: string) => boolean;
   load: (book: Book, release?: string) => void; notify: (text: string, issue?: boolean) => void;
-  choose: (panel: "overview" | "outline" | "properties") => void;
+  choose: (panel: "overview" | "outline" | "properties" | "levels") => void;
+  levels: import("./levels/state").Levels;
   save: (path: string) => void; library: () => void;
 };
 

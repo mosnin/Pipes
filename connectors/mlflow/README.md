@@ -142,6 +142,34 @@ Choose **Checks → Schedules → Run schedules → Record or export** and expor
 
 - Version nine adds numeric settings to component choices. The rule and clock checks remain active.
 
+## Compare repair plans and hourly rates
+
+From **Checks → Reliability → Repairs**, use **Budgets → MLflow → Export comparison** or **Rate evidence → Files → Export metrics**. Keep the group order and the label for each case separately. The first included plan is the reference. The order matters.
+
+Run the following in this directory on Linux or macOS. Use Python 3.12 and a virtual environment with the pinned MLflow version. Use an approved package source.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python import_repairs.py examples/repairs-outage.json --check
+.venv/bin/python import_repairs.py examples/repairs-stable.json --check
+.venv/bin/python import_repairs.py examples/repairs-drift.json --check
+
+# Record one approved comparison locally and inspect the saved values.
+.venv/bin/python import_repairs.py examples/repairs-outage.json
+.venv/bin/python import_repairs.py examples/repairs-outage.json --audit
+```
+
+The checker accepts only a `fabric1.repair-metrics.v1` file up to 256 KiB. It recalculates the curve statistics or fits the clocks using SciPy. Use `--check` to read the report without opening MLflow. No raw events, names, requests, hashes from the studio, code, destinations, model artifacts or trace bodies are accepted. Protect the file. Counts, durations, policy comparisons, costs of downtime and capacity assumptions may identify an installation indirectly.
+
+The default experiment is **Fabric1 repair studies**. Override it with `--experiment` and choose a private parent directory with `--directory`. The tracker defaults to SQLite at `.fabric1-mlflow/fabric1.db`. The optional `--remote` uses an explicitly configured HTTPS tracking URI. Keep authentication in the approved client environment. Use a separate experiment when access or retention differs. Never put tokens into names, URIs or files.
+
+Each comparison creates a parent run and a child per plan or component group. **Plan 1** sets the baseline. Plot `curve.exceedance` against step, from 0 to 100 percent of the shift. `curve.budget_min` gives the corresponding minutes. Read `chance` for the selected budget, even if it falls between those steps. `delta.chance_low` and `delta.chance_high` compare the numerical margins. **Group 1** is the first group in the installation order. Its metrics have separate `failure.` and `repair.` prefixes. Read the parent result alongside `gain_nats`. Impossible or unobserved cases can leave the gain undefined.
+
+The importer uses the sorted numeric packet and experiment to find completed runs. It checks every child, parameter, latest metric and curve point before reuse. A changed or missing result, or two matching completed roots, causes a failure. Investigate rather than silently replacing evidence. The importer marks an interrupted tree failed when it can. Only a completed parent counts. A single lock coordinates writers sharing one local directory. Use a single writer per remote experiment across hosts.
+
+The audit requires the original numeric file. It verifies stored values within numerical tolerance. It cannot establish the provenance of the file, attest to the tracker or prove that a decision is safe. A run never grants dispatch permission.
+
 ## Data and trust
 
 - A numerical export uses `fabric1.evidence.v1`. A scenario run or study adds a numeric protocol and event log in `fabric1.evidence.v2`. The parser rejects additional fields, non-finite values, invalid ordinals, inconsistent thresholds, invalid hierarchies and oversized inputs. Only numerical evidence, fixed labels, version hashes and structural counts are accepted. There is no model loader or code execution step.

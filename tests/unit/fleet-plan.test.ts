@@ -25,10 +25,10 @@ function requirePlan(input: unknown = query()) {
 it("minimizes excess reads before bytes or reverses that priority without changing any allowed write", () => {
   const plan = requirePlan();
   expect(plan).toMatchObject({
-    format:"fabric1.fleet-plan.v1", external_action_authorized:false, minimum:5, individualBytes:38243,
-    selected:{roles:6,extra:2,bytes:26431,peak:8749}, options:[
-      {roles:5,extra:4,bytes:26430,peak:8749}, {roles:6,extra:2,bytes:26431,peak:8749},
-      {roles:7,extra:1,bytes:31828,peak:8749}, {roles:8,extra:0,bytes:38243,peak:8749}]
+    format:"fabric1.fleet-plan.v1", external_action_authorized:false, minimum:5, individualBytes:38959,
+    selected:{roles:6,extra:2,bytes:26789,peak:8928}, options:[
+      {roles:5,extra:4,bytes:26788,peak:8928}, {roles:6,extra:2,bytes:26789,peak:8928},
+      {roles:7,extra:1,bytes:32365,peak:8928}, {roles:8,extra:0,bytes:38959,peak:8928}]
   });
   expect(requirePlan(query({}, {priority:"bytes"})).selected).toEqual(plan.options[0]);
   expect(requirePlan(query({roles:8})).selected).toEqual(plan.options[3]);

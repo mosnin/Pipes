@@ -82,8 +82,16 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
+  },
+  {
+    group: "Design", id: "map-levels", title: "Map levels", guide: "map-levels",
+    description: "Keep specific parts in view, expand different branches to different depths and preserve the wiring across folded systems. Save or verify a view and export it as Mermaid.",
+    boundary: "Detail changes only the drawing. The automatic choice maximizes visible checks or connection definitions under a point limit. It does not simplify the simulated system.",
+    routes: [["Map levels", "/studio?panel=levels"], ["Electric drivetrain", "/studio?example=drive&panel=levels"]],
+    sample: "/studio?example=drive&panel=levels", next: ["studio", "sharing", "reliability"],
+    tools: ["inspect_assembly"], skills: ["inspect-levels"]
   },
   {
     group: "Design", id: "sharing", title: "Shared stocks", guide: "shared-stocks",
@@ -198,11 +206,19 @@ export const platform: Capability[] = [
     tools: ["plan_repairs"], skills: ["plan-repairs"]
   },
   {
+    group: "Evidence", id: "repair-tracking", title: "Repair comparisons", guide: "repair-tracking",
+    description: "Choose a reference plan, compare numerical margins and record outage curves or rate checks as nested MLflow runs. Verify each recorded comparison against its file.",
+    boundary: "Manual numeric export and an optional Python connector. The records omit names but contain sensitive operating assumptions. The calculations cannot verify who collected the evidence.",
+    routes: [["Compare plans", "/studio?view=reliability&panel=repairs&report=tracking"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs&report=tracking"]],
+    sample: "/studio?example=inference&view=reliability&panel=repairs&report=tracking", next: ["outage-risk", "repair-rates", "repairs", "monitoring"],
+    tools: ["plan_repairs"], skills: ["plan-repairs"]
+  },
+  {
     group: "Evidence", id: "repair-rates", title: "Rate evidence", guide: "repair-rates",
     description: "Estimate hourly failure and repair rates using time under observation. Check a proposed change against a later period before trying it in a study.",
     boundary: "One installation per log. A constant rate during observed exposure and comparable members within each group are assumptions. Summaries are unsigned.",
     routes: [["Rate evidence", "/studio?view=reliability&panel=repairs&report=rates"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs&report=rates"]],
-    sample: "/studio?example=inference&view=reliability&panel=repairs&report=rates", next: ["repairs", "outage-risk", "monitoring", "reliability"],
+    sample: "/studio?example=inference&view=reliability&panel=repairs&report=rates", next: ["repair-tracking", "repairs", "outage-risk", "monitoring", "reliability"],
     tools: ["plan_repairs"], skills: ["plan-repairs"]
   },
   {
@@ -210,7 +226,7 @@ export const platform: Capability[] = [
     description: "Estimate the chance of exceeding a downtime budget. Inspect percentiles, average loss in severe incidents and the effect of staffing.",
     boundary: "The study uses the selected repair rule and rate model. Approximation limits cover the calculation. Real incident rates and operating conditions require independent evidence.",
     routes: [["Outage budgets", "/studio?view=reliability&panel=repairs&report=outage"], ["Replicated service", "/studio?example=inference&view=reliability&panel=repairs&report=outage"]],
-    sample: "/studio?example=inference&view=reliability&panel=repairs&report=outage", next: ["repair-rates", "repairs", "reliability", "decisions", "monitoring"],
+    sample: "/studio?example=inference&view=reliability&panel=repairs&report=outage", next: ["repair-tracking", "repair-rates", "repairs", "reliability", "decisions", "monitoring"],
     tools: ["plan_repairs"], skills: ["plan-repairs"]
   },
   {

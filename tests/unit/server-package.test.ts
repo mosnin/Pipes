@@ -7,7 +7,7 @@ import {checkPackage} from "../../scripts/server-package";
 
 const routes=["api/mcp/route","api/skills/route","api/runs/[runId]/route","preview/page","(app)/agents/page",
   "(app)/loops/[loopId]/page","(app)/settings/agents/page","(app)/settings/tokens/page"];
-const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/assignment.mjs","integrations/fabric1/signals.mjs","integrations/fabric1/repairs.mjs","integrations/fabric1/outages.mjs","integrations/fabric1/clocks.mjs","integrations/fabric1/observations.mjs","integrations/fabric1/watch.mjs","integrations/fabric1/fleet.mjs","integrations/fabric1/study.mjs","integrations/fabric1/batch.mjs","integrations/fabric1/metrics.mjs"];
+const client=["integrations/fabric1/README.md","integrations/fabric1/client.mjs","integrations/fabric1/assignment.mjs","integrations/fabric1/signals.mjs","integrations/fabric1/repairs.mjs","integrations/fabric1/outages.mjs","integrations/fabric1/repair-metrics.mjs","integrations/fabric1/clocks.mjs","integrations/fabric1/observations.mjs","integrations/fabric1/watch.mjs","integrations/fabric1/fleet.mjs","integrations/fabric1/study.mjs","integrations/fabric1/batch.mjs","integrations/fabric1/metrics.mjs"];
 const runtime=[".next/server/chunks/app.js","node_modules/library/index.js"];
 const skills=["src/skills/alpha/SKILL.md","src/skills/beta/SKILL.md"];
 

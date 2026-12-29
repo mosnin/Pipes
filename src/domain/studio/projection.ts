@@ -9,7 +9,7 @@ export type Layer = { marks: Mark[]; traces: Trace[]; visible: Map<string, strin
 
 /** Every view is a quotient of the same addressed network. An opaque child
  * keeps its external wires while hiding edges entirely inside the boundary. */
-export function project(a: Assembly, scope: Scope, depth = 32, bound = 320): Layer {
+export function project(a: Assembly, scope: Scope, depth = 32, bound = 320, open?: ReadonlySet<string>): Layer {
   const visible = new Map<string, string>();
   const marks: Mark[] = [];
   let clipped = 0;
@@ -21,10 +21,11 @@ export function project(a: Assembly, scope: Scope, depth = 32, bound = 320): Lay
       const group = root || (part.kind === "system" ? path : scope.path);
       const child = s.children.get(part.id);
       const left = reserved + parts.length - i - 1;
-      if (child && level < depth && child.definition.parts.length && marks.length + left + child.definition.parts.length <= bound) {
+      const expand = open ? open.has(path) : level < depth;
+      if (child && expand && child.definition.parts.length && marks.length + left + child.definition.parts.length <= bound) {
         descend(child, level + 1, group, left);
       } else {
-        if (child && level < depth && child.definition.parts.length) clipped++;
+        if (child && expand && child.definition.parts.length) clipped++;
         marks.push({ path, name: part.name, group, kind: a.sharing?.members.has(path)?"auxiliary":part.kind, collapsed: !!child });
         if (child) {
           for (const [name] of a.variables) if (within(name, path)) visible.set(name, path);

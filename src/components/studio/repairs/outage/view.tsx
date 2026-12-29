@@ -11,16 +11,17 @@ import {Field,Menu,saveFile,toggleList} from "../../controls";
 import {amount,pct} from "../plot";
 import type {Reply,Selection,Work} from "./worker";
 import {RiskPlot,Comparison,History} from "./plot";
+import {Tracking} from "./track";
 import "./outage.css";
 
-const panels=["Budget","By inspection","Checks"] as const;
+const panels=["Budget","By inspection","Checks","MLflow"] as const;
 type Panel=typeof panels[number];
 type Run={settings:Selection;data:Result};
 type Request={settings:Selection};
 const crewLabel=(n:number)=>n+" crew"+(n===1?"":"s");
 const number=(s:string)=>s.trim()?Number(s):NaN;
 
-export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number)=>void}){
+export function OutageStudy({r,auto,tracking,apply}:{r:Study;auto:boolean;tracking:boolean;apply:(n:number)=>void}){
   const {a}=useStudio();
   const {path,model,causes,policies}=r.index;
   const horizon=model.hours*60;
@@ -30,7 +31,7 @@ export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number
   const [crews,staff]=useState(String(model.crews));
   const [rule,choose]=useState("responsive");
   const [degree,precision]=useState("8");
-  const [panel,show]=useState<Panel>("Budget");
+  const [panel,show]=useState<Panel>(tracking?"MLflow":"Budget");
   const [entries,record]=useState<Run[]>([]);
   const [index,select]=useState(0);
   const [against,compare]=useState(-1);
@@ -63,7 +64,7 @@ export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number
       const next=[run,...entries].slice(0,10);
       record(next);select(0);
       compare(entries.length&&index+1<next.length?index+1:-1);
-      queue(null);show("Budget");report("");
+      queue(null);show(p=>p==="MLflow"?p:"Budget");report("");
     };
     const work:Work={book:a.book,model,path,settings:task.settings};
     worker.postMessage(work);
@@ -81,7 +82,7 @@ export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number
     const known=entries.findIndex(v=>v.settings.rule===next.rule&&v.settings.crews===next.crews&&
       (v.settings.degree===next.degree||model.reviews===1));
     warn("");report("");
-    if(known>=0){pick(known);show("Budget");return;}
+    if(known>=0){pick(known);show(p=>p==="MLflow"?p:"Budget");return;}
     staff(String(next.crews));queue({settings:next});
   }
   async function verify(file:File){
@@ -154,7 +155,8 @@ export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number
         </label>
         {note.endsWith(current.data.record.reference.slice(0,16))&&<p role="status">{note}</p>}
       </div>}
-      <div className="frr-padded">
+      {panel==="MLflow"?<Tracking entries={entries.map((e,i)=>({title:rows[i].title,record:e.data.record})).reverse()}
+        target={target} busy={!!task}/>:<div className="frr-padded">
         <div className="frr-line">
           <h3>Staffing and priority comparisons</h3>
           <small>Last ten calculations in this view</small>
@@ -162,7 +164,7 @@ export function OutageStudy({r,auto,apply}:{r:Study;auto:boolean;apply:(n:number
         <Comparison rows={rows} selected={index} reference={against} setting={target} pick={pick}
           show={i=>compare(i===against?-1:i)}/>
         <p>After inspection chooses priorities to minimize the mean. A fixed rule can have a different chance of severe downtime. Compare the same horizon, rates and starting faults.</p>
-      </div>
+      </div>}
     </>}
   </section>;
 }

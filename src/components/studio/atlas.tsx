@@ -10,17 +10,18 @@ import { ink, number, reading, terms, Tool, useSize, useStudio } from "./context
 
 type Tag = { id: string; box: Rect; text: string };
 const collides = (a: Rect, b: Rect) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
-function labels(drawing: Drawing, zoom: number, highlight: string, shown: boolean) {
+function labels(drawing: Drawing, zoom: number, highlight: string, shown: boolean, size = 1) {
   const tags: Tag[] = [];
   const blocked: Rect[] = [...drawing.zones.map(({ box, inner }) => ({ ...box, h: inner ? 19 : 29 })),
     ...drawing.dots.map(({ x, y, radius: r }) => ({ x: x - r - 2, y: y - r - 2, w: 2 * r + 4, h: 2 * r + 4 }))];
   const priority = (d: Dot) => (highlight && d.path === highlight ? 100 : 0) +
     ({ system: 20, stock: 12, flow: 8, agent: 10, auxiliary: 5, constant: 1, cloud: 0 }[d.kind]) + d.degree;
   for (const d of [...drawing.dots].sort((a, b) => priority(b) - priority(a))) {
+    if(size>1.4&&!d.collapsed&&d.path!==highlight&&priority(d)<12)continue;
     if (!shown && d.path !== highlight && !d.collapsed) continue;
     if (drawing.dots.length > 24 && priority(d) < 8 && zoom < 1.28) continue;
     const text = d.name.length > 23 ? d.name.slice(0, 21) + "…" : d.name;
-    const w = text.length * (d.collapsed ? 6.8 : 5.95) + 8, h = 16;
+    const w = (text.length * (d.collapsed ? 6.8 : 5.95) + 8)*size, h = 16*size;
     const r = d.radius + 3;
     const candidates = [[-w / 2, r], [r, -h / 2], [-w - r, -h / 2], [-w / 2, -r - h]];
     for (const [x, y] of candidates) {
@@ -55,7 +56,7 @@ function key(e: KeyboardEvent, fn: () => void) {
 }
 
 export function Atlas() {
-  const { a, scope, selected, step, report, select, enter, change } = useStudio();
+  const { a, scope, selected, step, report, select, enter, change, levels } = useStudio();
   const box = useRef<HTMLDivElement>(null);
   const { w, h } = useSize(box);
   const uid = useId().replace(/[^a-zA-Z0-9_]/g, "");
@@ -66,13 +67,25 @@ export function Atlas() {
   const [names, show] = useState(true);
   const start = useRef<(Point & { ox: number; oy: number }) | undefined>(undefined);
   const moved = useRef(false);
-  const layer = useMemo(() => project(a, scope, depth), [a, scope, depth]);
+  const layer = useMemo(() => levels.view?.layer??project(a, scope, depth), [a, scope, depth, levels.view]);
   const ratio = Math.round(20 * w / Math.max(100, h - 40)) / 20;
   const drawing = useMemo(() => layout(layer, ratio), [layer, ratio]);
-  const { zones, dots, byPath, width, height } = drawing;
-  const focus = hover || (selected.path !== scope.path ? selected.path : "");
-  const tags = useMemo(() => labels(drawing, view.z, focus, names), [drawing, view.z, focus, names]);
-  const selectedWire = a.wires.find((wire) => wire.id === selected.wire);
+  const { dots, byPath, width, height } = drawing;
+  const zones=levels.view?drawing.zones.filter(z=>!(z.members.length===1&&z.members[0].path===z.path)):drawing.zones;
+  const expandable=(id:string)=>!!levels.view&&!!a.scopes.get(id)?.definition.parts.length;
+  function openPart(id:string){
+    if(!byPath.get(id)?.collapsed){select(id);return;}
+    if(expandable(id)){
+      point("");
+      if(levels.pin(id))move(home);
+    }else enter(id);
+  }
+  const scale = Math.max(.01,Math.min(w / width, (h - 40) / height));
+  const labelSize=levels.view?Math.min(2.18,Math.max(1,.99/(view.z*scale))):1;
+  const over=hover&&(byPath.has(hover)||zones.some(z=>z.path===hover))?hover:"";
+  const focus = over || (levels.view&&levels.focus) || (selected.path !== scope.path ? selected.path : "");
+  const tags = useMemo(() => labels(drawing, view.z, focus, names,labelSize), [drawing, view.z, focus, names,labelSize]);
+  const selectedWire = focus&&levels.view?undefined:a.wires.find((wire) => wire.id === selected.wire);
   const connected = new Set<string>();
   const traces = layer.traces.map((t) => {
     const left = byPath.get(t.from)!, right = byPath.get(t.to)!;
@@ -80,7 +93,6 @@ export function Atlas() {
     if (active) { connected.add(t.from); connected.add(t.to); }
     return { ...t, left, right, active };
   });
-  const scale = Math.min(w / width, (h - 40) / height);
   function zoom(factor: number) {
     move((v) => {
       const z = clamp(v.z * factor);
@@ -96,12 +108,13 @@ export function Atlas() {
     e.currentTarget.setPointerCapture(e.pointerId);
     move({ ...view, x: source.ox + dx / scale, y: source.oy + dy / scale });
   };
-  const value = hover && byPath.has(hover) && report?.run.series[hover];
+  const coordinate=over||levels.focus;
+  const value = coordinate && report?.run.series[coordinate];
   const navigate = (id: string) => { if (!moved.current) select(id); };
   if (!dots.length) return <div className="st-empty"><strong>{scope.name}</strong>
     <span>Add an existing system or define its first variable.</span>
     <SurfaceButton surface="primary" onClick={() => change("Build")}>Add a component</SurfaceButton></div>;
-  return <div className="st-canvas" ref={box}>
+  return <div className={levels.view?"st-canvas flv-canvas":"st-canvas"} ref={box}>
     <svg role="group" aria-label="System map" className="st-atlas" viewBox={"0 0 " + width + " " + height}
       onPointerDown={(e) => {
         if (e.button !== 0) return;
@@ -122,7 +135,7 @@ export function Atlas() {
           const cross = u.group !== v.group;
           const dim = (focus || selected.wire) && !active;
           const d = course(u, v, cross ? 29 : 6);
-          return <g key={u.path + ":" + v.path} className="st-wire" onClick={() => { if (!moved.current) select(scope.path, wire); }}>
+          return <g key={u.path + ":" + v.path} className="st-wire" data-from={u.path} data-to={v.path} data-count={wires.length} onClick={() => { if (!moved.current) select(scope.path, wire); }}>
             <path d={d} fill="none" stroke={active ? "var(--text-primary)" : ink(u.index)}
               opacity={dim ? .12 : active ? 1 : cross ? .76 : .49}
               strokeWidth={active ? 1.85 : cross || wire.kind === "material" ? 1.38 : .95}
@@ -136,12 +149,13 @@ export function Atlas() {
         {zones.map(({ box: rect, path, index, inner }) => {
           const name = describe(a, path);
           const x = rect.x + rect.w / 2, y = rect.y + (inner ? 14 : 20);
-          const max = Math.max(5, Math.floor((rect.w - 20) / (inner ? 5.6 : 7.9)));
+          const sz=Math.max(1,labelSize*.88);
+          const max = Math.max(5, Math.floor((rect.w - 20) / ((inner ? 5.6 : 7.9)*sz)));
           return <g key={path} tabIndex={0} role="button" aria-label={"Open " + name} className="st-zone-name"
             data-inner={inner} onClick={() => { if (!moved.current) enter(path); }} onKeyDown={(e) => key(e, () => enter(path))}
             onPointerEnter={() => point(path)} onPointerLeave={() => point("")}>
             <rect x={rect.x + 3} y={rect.y} width={rect.w - 6} height={inner ? 17 : 26} fill="transparent" />
-            <text x={x} y={y} fill={inner ? ink(index) : "var(--text-primary)"}>
+            <text x={x} y={y} style={sz>1?{fontSize:(inner?11.75:14)*sz}:undefined} fill={inner ? ink(index) : "var(--text-primary)"}>
               {name.length > max ? name.slice(0, max - 1) + "…" : name}
             </text><title>{"Open " + name}</title>
           </g>;
@@ -149,31 +163,32 @@ export function Atlas() {
         {dots.map((d) => {
           const active = focus && focusDot(d, focus);
           const dim = !!((focus || selected.wire) && !active && !connected.has(d.path));
-          const open = () => d.collapsed ? enter(d.path) : select(d.path);
-          return <g key={d.path} data-active={!!active} className="st-dot" color={ink(d.index)} data-kind={d.kind}
+          const open = () => openPart(d.path);
+          return <g key={d.path} data-point={d.path} data-active={!!active} className="st-dot" color={ink(d.index)} data-kind={d.kind}
             opacity={dim ? .38 : 1} transform={"translate(" + d.x + " " + d.y + ")"}
-            tabIndex={0} role="button" aria-label={(d.collapsed ? "Open " : "Inspect ") + d.name}
+            tabIndex={0} role="button" aria-label={(expandable(d.path) ? "Expand in map " : d.collapsed ? "Open " : "Inspect ") + d.name}
             onKeyDown={(e) => key(e, open)} onFocus={() => point(d.path)} onBlur={() => point("")}
             onPointerEnter={() => point(d.path)} onPointerLeave={() => point("")}
             onClick={() => { if (!moved.current) open(); }}>
-            <title>{d.path + " · " + terms[d.kind]}</title>
+            <title>{d.path + " · " + terms[d.kind]+(expandable(d.path)?" · "+(levels.view?.hidden.get(d.path)??0)+" internal links":"")}</title>
             <circle r={Math.max(11, d.radius + 4)} fill="transparent" />
             <g className="st-mark"><Marker dot={d} /></g>
+            {expandable(d.path)&&<path className="flv-open" d="M-5 0H5 M0 -5V5"/>}
             {active && <circle r={d.radius + 4} stroke="var(--text-primary)" strokeWidth={1} fill="none" />}
           </g>;
         })}
         {tags.map(({ id, box: rect, text }) => <text key={id} className="st-tag" data-active={id === focus}
-          x={rect.x + rect.w / 2} y={rect.y + 12} onClick={() => { if (moved.current) return; if (byPath.get(id)?.collapsed) enter(id); else select(id); }}
+          x={rect.x + rect.w / 2} y={rect.y + 12*labelSize} style={labelSize>1?{fontSize:11*labelSize}:undefined} onClick={() => { if (moved.current) return; openPart(id); }}
           onPointerEnter={() => point(id)} onPointerLeave={() => point("")}>{text}</text>)}
       </g>
     </svg>
-    {hover && <div className="st-coordinate"><b>{describe(a, hover)}</b> <span>{hover}</span>
-      {value && <span>{reading(value[step], unitOf(a, hover))}</span>}</div>}
+    {coordinate && <div className="st-coordinate"><b>{describe(a, coordinate)}</b> <span>{coordinate}</span>
+      {value && <span>{reading(value[step], unitOf(a, coordinate))}</span>}</div>}
     <div className="st-map-foot">
-      <span>{number(dots.length)} {depth === 1 ? "parts" : "points"} · {traces.length} links{layer.clipped > 0 && " · " + layer.clipped + " collapsed"}</span>
+      <span>{number(dots.length)} {depth === 1&&!levels.view ? "parts" : "points"} · {traces.length} links{layer.clipped > 0 && " · " + layer.clipped + " collapsed"}</span>
       <div className="st-tools">
-        {scope.children.size > 0 && <SurfaceButton aria-pressed={depth === 1} onClick={() => { expand(depth === 1 ? 32 : 1); move(home); }}>
-          {depth === 1 ? "Expand" : "Collapse"}</SurfaceButton>}
+        {scope.children.size > 0 && <SurfaceButton aria-pressed={depth === 1&&!levels.view} onClick={() => { if(levels.view){levels.close();expand(32);}else expand(depth === 1 ? 32 : 1); move(home); }}>
+          {levels.view?"Full map":depth === 1 ? "Expand" : "Collapse"}</SurfaceButton>}
         {zones.length > 0 && <SurfaceButton aria-pressed={boundaries} onClick={() => shade(!boundaries)}>Boundaries</SurfaceButton>}
         <SurfaceButton aria-pressed={names} onClick={() => show(!names)}>Labels</SurfaceButton>
       </div>

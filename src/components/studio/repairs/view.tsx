@@ -44,7 +44,7 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
   const [state,select]=useState(0);
   const [file,result]=useState<Result>();
   const {params}=useCloud();
-  const [page,visit]=useState<Tab>(()=>params.get("report")==="rates"?"Rate evidence":params.get("report")==="outage"?"Budgets":"Outages");
+  const [page,visit]=useState<Tab>(()=>params.get("report")==="rates"?"Rate evidence":["outage","tracking"].includes(params.get("report")??"")?"Budgets":"Outages");
   const [error,warn]=useState("");
   const [history,remember]=useState<Row[]>([]);
   const input=useRef<HTMLInputElement>(null);
@@ -119,7 +119,7 @@ function Desk({previous,keep,seed}:{previous?:RepairModel;keep:(s:RepairModel)=>
       {page!=="Budgets"&&page!=="Rate evidence"&&<Summary r={r}/>}
       {toggleList(tabs,page,visit,"Repair planning")}
       {page==="Outages"&&<Overview r={r} at={review} select={setReview} inspect={s=>{select(s);visit("State explorer");}}/>}
-      {page==="Budgets"&&<OutageStudy key={file.record.digest} r={r}
+      {page==="Budgets"&&<OutageStudy key={file.record.digest} r={r} tracking={params.get("report")==="tracking"}
         auto={seed.example&&canonicalJson(r.index.model)===canonicalJson(seed.model)}
         apply={crews=>run({...r.index.model,crews})}/>}
       {page==="Rate evidence"&&<RatePanel key={file.record.ref} index={r.index} request={file.record.ref}

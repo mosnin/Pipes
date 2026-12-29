@@ -904,6 +904,13 @@
         "description": "Calibrate nested parameters from time series, check residuals and omitted conditions, and challenge the frozen choice on independent data.",
         "proof": "c144e4e52bb255a1b60a556c25dc4a41772a6a26c1757d976b88e5a2e877649f"
       },
+      "inspect-levels": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
+        "proof": "235d6538a7f79b1d5ba8c37d49654488e0b4131e805142b0708a6f26a2b6e7cd"
+      },
       "measure-transients": {
         "tools": [
           "inspect_assembly",
@@ -982,7 +989,7 @@
           "plan_repairs"
         ],
         "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
-        "proof": "39391297fe96bde113e5c3e0a43b13be238ef24ecd816b425f980e254e862b0c"
+        "proof": "96d5db4cc3bf4a902a5360eaa03400a58d2b6374a85cb6f26893cb3c030970a5"
       },
       "reconcile-a-system": {
         "tools": [
@@ -1665,8 +1672,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 1388,
-        "proof": "c76731feac7ff6a281f89c08652eab29249b2e04e14ba69970890e6ded20ce4c"
+        "bytes": 1567,
+        "proof": "7ff49f368e3f3bcb95afb19c1a4f09868d264b8741b7d2b684ce4e17bfe96b39"
       },
       "save_assembly": {
         "effect": "write",
@@ -4350,7 +4357,8 @@
               "signals",
               "placement",
               "contracts",
-              "sharing"
+              "sharing",
+              "levels"
             ]
           },
           "offset": {
@@ -4362,6 +4370,14 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 40
+          },
+          "levels": {
+            "description": "{section?,settings?,expected?,point?,bundle?}. See inspect-levels.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           },
           "placement": {
             "description": "{view?,spec?,expected?,system?,choice?}. See place-channels.",

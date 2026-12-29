@@ -57,6 +57,11 @@ function clean(s: string) {
 export function diagram(a: Assembly, path = "", levels = BOUNDS.depth + 1): string {
   const scope = a.scopes.get(path) ?? fail("Unknown system.");
   const layer = project(a, scope, levels, BOUNDS.parts);
+  return layerDiagram(a,layer);
+}
+
+export function layerDiagram(a: Assembly, layer: ReturnType<typeof project>): string {
+  const {scope}=layer;
   const lines = ["flowchart LR"];
   const visible = new Set(layer.marks.map((n) => n.path));
   const nodes = new Map<string, string>();

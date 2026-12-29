@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { readdirSync, existsSync } from "node:fs";
 import { expect, it, vi } from "vitest";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createBoundedServices } from "@/domain/services/bounded";
@@ -32,7 +33,9 @@ it("can authenticate, list, load a prompt and reject malformed requests without 
   expect((await post("bad")).status).toBe(401);
   const wide = await (await post(full.secret)).json();
   expect(wide[1].result.tools).toHaveLength(73);
-  expect(wide[2].result.prompts).toHaveLength(79);
+  const published=readdirSync("src/skills").filter(n=>existsSync("src/skills/"+n+"/SKILL.md")).sort();
+  expect(wide[2].result.prompts.map((p:{name:string})=>p.name).sort()).toEqual(published);
+  expect(wide[2].result.prompts).toContainEqual(expect.objectContaining({name:"inspect-levels"}));
   expect(wide[2].result.prompts).toContainEqual(expect.objectContaining({name:"plan-repairs"}));
   expect(wide[2].result.prompts).toContainEqual(expect.objectContaining({name:"run-handoff-observer"}));
   expect(wide[2].result.prompts).toContainEqual(expect.objectContaining({name:"observe-a-handoff"}));

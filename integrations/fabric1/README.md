@@ -187,6 +187,23 @@ JS
 
 Review the disclosure. It contains counts, exposure, layout, crew limits, duration, split and content references. Keep the raw history private. Use `show: "rate-review"` with the authorized aggregate in `clocks` and the same model and quote pin. `rate-estimates` pages the per-group numbers. `rate-draft` returns replacement hourly rates by group and a candidate reference. Verify the resulting scenario using the candidate reference on the next quote. A better score in one period does not authorize applying the change. Never infer active repair time from errors, queue time, holds or missing data.
 
+### Compare repair evidence in MLflow
+
+Keep the original grants and verified curve references private. Compare the same boundary, hours, inspection schedule, starting state and rates. Use `outageMetrics` from `repair-metrics.mjs` with up to ten full-shift exports and independently reviewed references in case order. The first case sets the reference. The file omits installation names and references. Protect the operating assumptions that remain.
+
+```sh
+node --input-type=module - base.json "$BASE_REF" test.json "$TEST_REF" <<'JS'
+import {readFile,writeFile} from "node:fs/promises";
+import {outageMetrics} from "./repair-metrics.mjs";
+const [a,x,b,y]=process.argv.slice(2);
+const curves=await Promise.all([a,b].map(async f=>JSON.parse(await readFile(f,"utf8"))));
+const data=await outageMetrics(curves,[x,y],{budget:35,allowed:.2,level:.95});
+await writeFile("comparison.json",JSON.stringify(data)+"\n",{flag:"wx",mode:0o600});
+JS
+```
+
+Use `await rateMetrics(totals, trustedRequest, model.groups, 0.95)` for a clock review. Supply the original groups in their reviewed order. For either file use `python import_repairs.py FILE --check` from the [MLflow connector](https://docs.admetos.si/pipes/fabric1-mlflow.zip) before logging. Only a separate approved import writes a run. Keep the file for `--audit`. [Review comparison semantics](https://docs.admetos.si/pipes/repair-tracking).
+
 ### Check an outage budget offline
 
 Use the same `plan-repairs` grant. Copy the reviewed `frp_` digest to `expected` for `show: "exposure-cost"`. Include `risk: {budget:35, allowed:0.2, level:0.95}`. The units are minutes down and fractions. If the estimate fits, ask for `exposure` once or use `exposure-file` to check many targets. Export curve in Repairs → Budgets produces the same record. Verify the `foc_` reference by a separate trusted path. From the kit directory with Node 22 or later, run
