@@ -110,11 +110,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly"], skills: ["trace-routes"]
   },
   {
+    group: "Design", id: "protection", title: "Protection plans", guide: "protection",
+    description: "Price changes across multiple routes. Check which failures they prevent, inspect surviving paths and compare the cheapest verified plans.",
+    boundary: "A change is assumed to prevent the listed losses. Only the submitted causes, costs and directed routes are checked. Plans are advisory.",
+    routes: [["Cooling requirements", "/studio?example=transfers&view=structure&from=primary&to=loss&cause=custom&protection=cooling"], ["Shared design", "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&protection=unit"]],
+    sample: "/studio?example=transfers&view=structure&from=primary&to=loss&cause=custom&protection=cooling", next: ["causes", "separation", "reliability"],
+    tools: ["inspect_assembly"], skills: ["plan-protection"]
+  },
+  {
     group: "Design", id: "causes", title: "Shared causes", guide: "causes",
     description: "Compare installed faults with shared design defects. Map overlapping events to paths, bound outage cost and rehearse a cut.",
     boundary: "Structural loss assumptions do not measure probability or guarantee safe operation. A surviving route only covers the named events.",
     routes: [["Path coverage", "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage"], ["Quantity loss", "/studio?example=drive&view=structure&from=shaft&to=motor&cause=source"]],
-    sample: "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage", next: ["separation", "structure", "reliability"],
+    sample: "/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage", next: ["separation", "protection", "structure", "reliability"],
     tools: ["inspect_assembly"], skills: ["test-shared-causes"]
   },
   {

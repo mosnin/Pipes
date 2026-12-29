@@ -218,6 +218,38 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect(JSON.stringify(summary)).not.toContain(key);
 });
 
+it("confirms protection evidence under one read-only grant and refuses stale or cross-study IDs",async()=>{
+  const {ctx,services}=await setup();
+  const token=await services.protocol.createToken(ctx,{name:"Protection",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const route={focus:"primary",to:"loss",causes:{mode:"definition"},protection:{tolerance:1}};
+  const ask=(fields:object,denied=false)=>rpc(token.secret,"inspect_assembly",{
+    view:"structure",source:"transfers",limit:1,structure:{...route,...fields}},denied);
+  const baseline=await ask({});
+  expect(baseline).toMatchObject({status:"optimal",upper:1,controls:73,chosen:1,external_action_authorized:false});
+  expect(JSON.stringify(baseline).length).toBeLessThan(900);
+  const {twinSupply}=await import("@/domain/studio/separation/twins");
+  const run={...twinSupply,expected:baseline.source};
+  const checked=await ask(run);
+  expect(checked).toMatchObject({status:"optimal",proof:"packing",lower:7,upper:7,duties:3,controls:6,chosen:3});
+  const pinned={...run,expectedStudy:checked.study};
+  expect(await ask({...pinned,section:"selection"})).toMatchObject({
+    total:3,next:1,items:[{name:"Split supply",cost:3,chosen:true}],external_action_authorized:false
+  });
+  expect(await ask({...pinned,section:"coverage",control:5})).toMatchObject({total:2,items:[{wire:{rank:90,shielded:true}}]});
+  expect(await ask({...pinned,section:"obstacles"})).toMatchObject({total:5,items:[{duty:0,loss:8}]});
+  expect(await ask({...pinned,section:"survivor",duty:1})).toMatchObject({total:1,items:[{rank:90}]});
+  for(const bad of [
+    twinSupply,{...run,section:"selection"},{...pinned,protection:{...run.protection,tolerance:0}},
+    {...pinned,section:"options",obstacle:500},{...pinned,section:"coverage",control:33},
+    {...pinned,section:"events",obstacle:1,expectedStudy:baseline.study},
+    {...pinned,section:"selection",expectedStudy:"fc_"+"b".repeat(64)},
+    {...pinned,section:"summary",commit:true}
+  ])await ask(bad,true);
+  await rpc(token.secret,"simulate_assembly",{source:"transfers"},true);
+  await services.protocol.revokeToken(ctx,token.id);
+  expect((await send(token.secret,message("tools/list"))).status).toBe(401);
+},30000);
+
 it("checks shared design risks, evidence pinning and recovery under one inspection grant", async()=>{
   const {ctx,services}=await setup();
   const token=await services.protocol.createToken(ctx,{name:"Causes",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});

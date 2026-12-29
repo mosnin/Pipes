@@ -51,6 +51,10 @@ export async function restoreRoutes(a:Assembly,text:string){
 }
 
 export async function inspectRoutes(a:Assembly,path:string,input:unknown,offset=0,limit=12){
+  if(input&&typeof input==="object"&&Object.hasOwn(input,"protection")){
+    const {inspectProtection}=await import("./protection-report");
+    return inspectProtection(a,path,input,offset,limit);
+  }
   if(input&&typeof input==="object"&&Object.hasOwn(input,"causes")){
     const {inspectCauses}=await import("./cause-report");
     return inspectCauses(a,path,input,offset,limit);

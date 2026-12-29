@@ -461,6 +461,11 @@
     },
     {
       "arguments": [],
+      "description": "Find the cheapest set of changes that keeps several routes connected under overlapping losses, with auditable bounds.",
+      "name": "plan-protection"
+    },
+    {
+      "arguments": [],
       "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
       "name": "plan-repairs"
     },
@@ -2366,7 +2371,7 @@
           },
           "structure": {
             "additionalProperties": {},
-            "description": "{focus?,to?,causes?} See inspect-structure,trace-routes,test-shared-causes.",
+            "description": "See inspect-structure, trace-routes, test-shared-causes or plan-protection.",
             "propertyNames": {
               "type": "string"
             },

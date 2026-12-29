@@ -14,6 +14,13 @@ import {analyzeRoutes} from "@/domain/studio/separation/study";
 import {exportRoutes,restoreRoutes,maxFile} from "@/domain/studio/separation/report";
 import {analyzeCauses,modes,type Causes,type Mode} from "@/domain/studio/separation/causes";
 import {exportCauses,restoreCauses,format} from "@/domain/studio/separation/cause-report";
+import {canonicalJson} from "@/domain/runs/version";
+import {example} from "@/domain/studio/examples";
+import {twinSupply} from "@/domain/studio/separation/twins";
+import {prepareProtection,type ProtectionStudy} from "@/domain/studio/separation/plans";
+import {maxControls} from "@/domain/studio/separation/protect";
+import {format as protectionFormat,restoreProtection} from "@/domain/studio/separation/protection-report";
+import {ProtectionDesk} from "./protection";
 import {Exposure} from "./exposure";
 import type {Lab} from "./cause-view";
 import {SectionDiagram,type Overlay} from "../structure/diagram";
@@ -83,12 +90,28 @@ export default function Routes({selection,shape:initial,back}:Props){
     {tab:(state?state.panel.tab==="causes":!!causeMode)?"causes":r?.gap?"folds":"paths"},[state,r,causeMode]);
   // A wire rank is local to a revision, direction and boundary. Retain
   // independent assumptions when the reviewer switches diagram meaning.
-  const [models,configure]=useState<Models>({a,scope:scope.path,items:{[direction]:{basis:causeMode??"source",values:{}}}});
+  const [cooling]=useState(()=>params.get("protection")==="cooling"&&params.get("example")==="transfers"&&
+    causeMode==="custom"&&direction==="influence"&&scope.path===""&&r?.from.path==="primary"&&r.to.path==="loss"&&
+    canonicalJson(a.book)===canonicalJson(example("transfers")));
+  const [models,configure]=useState<Models>({a,scope:scope.path,items:{[direction]:{basis:causeMode??"source",
+    values:cooling?{custom:twinSupply.causes}:{}}}});
   const stored=models.a===a&&models.scope===scope.path?models.items:{};
   const active=stored[direction];
   const basis=active?.basis??"source";
   const options=active?.values[basis];
   const c=useMemo(()=>r&&panel.tab==="causes"?analyzeCauses(r,options??{mode:basis}):undefined,[r,panel.tab,options,basis]);
+  type PlanSession={input:typeof input;options?:Causes;study:ProtectionStudy;show:boolean;key:number};
+  function beginPlan(model:NonNullable<typeof c>){
+    // Large studies need an explicit shortlist of changes.
+    const controls=model.summary.eligible>maxControls?[]:undefined;
+    return prepareProtection(model,{tolerance:1,controls});
+  }
+  const [work,plan]=useState<PlanSession|undefined>(()=>{
+    if(!c||!cooling&&params.get("protection")!=="unit")return;
+    return {input,options,study:cooling?prepareProtection(c,twinSupply.protection):beginPlan(c),show:true,key:0};
+  });
+  const current=c&&work?.input===input&&work.options===options&&work.study.c.r.index.direction===direction&&
+    work.study.c.r.view.root.path===scope.path&&work.study.c.options.mode===basis?work:undefined;
   const coverage=!!c&&matrix;
   const [pick,arm]=useState<Pick>();
   const [edge,point]=useState<number>();
@@ -104,7 +127,9 @@ export default function Routes({selection,shape:initial,back}:Props){
   }
   function change(next:Partial<typeof input>){
     clear();
-    set({...input,prior:next.omit?undefined:input.prior,...next});
+    const value={...input,prior:next.omit?undefined:input.prior,...next};
+    set(value);
+    return value;
   }
   function jump(where:string){
     const el=host.current?.querySelector<HTMLElement>(where);
@@ -138,7 +163,14 @@ export default function Routes({selection,shape:initial,back}:Props){
     }catch(e){warn(message(e));return false;}
   }
   const lab:Lab|undefined=c&&r?{
-    c,optionsKey:options,apply,visit,panel,point,mode:mode=>{
+    c,optionsKey:options,apply,visit,panel,point,
+    protect:()=>{
+      clear();
+      try{
+        plan(current?{...current,show:true}:{input,options,study:beginPlan(c),show:true,key:seq.current});
+      }catch(e){warn(message(e));}
+    },
+    mode:mode=>{
       const existing=active?.values[mode];
       apply(existing??{mode});
     },
@@ -173,11 +205,14 @@ export default function Routes({selection,shape:initial,back}:Props){
     try{
       if(file.size>maxFile)throw Error("Choose a route study up to 2 MiB.");
       const text=await file.text();
-      const entry=JSON.parse(text)?.format===format?await restoreCauses(a,text):undefined;
+      const kind=JSON.parse(text)?.format;
+      const protection=kind===protectionFormat?await restoreProtection(a,text):undefined;
+      const entry=protection?.c??(kind===format?await restoreCauses(a,text):undefined);
       const saved=entry?.r??await restoreRoutes(a,text);
       if(stamp!==seq.current)return;
       if(saved.view.root.path!==scope.path)throw Error("Open the saved system boundary first.");
-      change({focus:saved.from.path,to:saved.to.path,depth:saved.view.level,omit:[...saved.omit]});
+      const value=change({focus:saved.from.path,to:saved.to.path,depth:saved.view.level,omit:[...saved.omit]});
+      plan(protection?{input:value,options:entry?.options,study:protection,show:true,key:seq.current}:undefined);
       orient(saved.index.direction);resize(1);
       if(entry){
         const {options}=entry;
@@ -185,9 +220,12 @@ export default function Routes({selection,shape:initial,back}:Props){
         configure({a,scope:scope.path,items:{...stored,[d]:{basis:options.mode,values:{...stored[d]?.values,[options.mode]:options}}}});
       }
       update({study:undefined,panel:{tab:entry?"causes":"paths"}});
-      tell(entry?"Causes, bounds and affected wires checked against this revision.":"Routes and minimum cuts checked against this revision.");
+      tell(protection?"Protection settings, costs and route evidence checked against this revision.":entry?"Causes, bounds and affected wires checked against this revision.":"Routes and minimum cuts checked against this revision.");
     }catch(e){if(stamp===seq.current)warn(e instanceof SyntaxError?"Choose valid JSON.":message(e));}
   }
+  if(current?.show)return <ProtectionDesk key={current.key} x={current.study} load={load} note={note} issue={issue}
+    clear={clear} back={()=>{clear();plan({...current,show:false});}}
+    change={study=>{clear();plan({...current,study});}}/>;
   const high=c?(coverage?"Path coverage":panel.event!==undefined?"Event membership":panel.charge!==undefined?"Charged path":c.result.survivor.length?"Surviving path":"Affected wires"):mode==="cut"?"Minimum cut":mode==="apparent"?"Diagram route":panel.tab==="pairs"?"Paired wires":
     panel.tab==="wires"?"Wire inspection":panel.route!==undefined?"Route "+(panel.route+1):"Resolved routes";
   return <div className="sx rx" ref={host} role="region" aria-label="Route separation">

@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [40 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Protection plans](protection.md) price shared controls against overlapping failures across multiple installed services. [Check the three-route plan](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=custom&protection=cooling).
+
 [Shared causes](causes.md) tests how a common failure can break multiple [wire paths](separation.md). [Compare the two drives](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage) and rehearse overlapping failures.
 
 [Installation coverage](installation-coverage.md) compares a release with a registration and an optional agent listing. [Plan a review](https://docs.admetos.si/pipes/lab#/map?view=product&panel=installation) to cover required skills within a tool budget.

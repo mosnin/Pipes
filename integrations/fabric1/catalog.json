@@ -998,6 +998,13 @@
         "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
         "proof": "2f30a60e72b486f4a0bfb07083a41f73855762edf2f1e21f16b61f93728c07a3"
       },
+      "plan-protection": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the cheapest set of changes that keeps several routes connected under overlapping losses, with auditable bounds.",
+        "proof": "0aa9831a012dd2fb81516e35c83cd2644f778b2ea740f60ca935c58b978ef80d"
+      },
       "plan-repairs": {
         "tools": [
           "plan_repairs"
@@ -1701,7 +1708,7 @@
           "systems:read"
         ],
         "bytes": 1761,
-        "proof": "10a6dcf4224c19d8745ebe137677bfce9edd20867a3e0c44929fe033f715eb71"
+        "proof": "2407071a757ca255fbb04a151177a81be66110c42a126b2d180bacbaa322a1c6"
       },
       "save_assembly": {
         "effect": "write",
@@ -4401,7 +4408,7 @@
             "maximum": 40
           },
           "structure": {
-            "description": "{focus?,to?,causes?} See inspect-structure,trace-routes,test-shared-causes.",
+            "description": "See inspect-structure, trace-routes, test-shared-causes or plan-protection.",
             "type": "object",
             "propertyNames": {
               "type": "string"

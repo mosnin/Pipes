@@ -11,7 +11,7 @@ import type {Panel} from "./selection";
 export type Lab={
   c:CauseStudy; optionsKey?:Causes; apply:(options:Causes,event?:number)=>boolean;
   panel:Panel; visit:(view:Panel)=>void; mode:(basis:Mode)=>void;
-  point:(wire?:number)=>void; preview:()=>void; cancel?:()=>void;
+  protect:()=>void; point:(wire?:number)=>void; preview:()=>void; cancel?:()=>void;
 };
 const notes={
   source:"One event removes a quantity’s outgoing wires at this address.",
@@ -27,7 +27,7 @@ const proof={
   survivor:"A route survives every listed event together. Other causes may still break it."
 };
 
-export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,cancel,mode}:Lab){
+export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,cancel,mode,protect:openPlan}:Lab){
   const {summary:s,result:r,groups,options}=c;
   const [draft,update]=useState<{id:number|"add";optionsKey?:Causes}>();
   const editing=draft&&draft.optionsKey===optionsKey?draft.id:undefined;
@@ -82,6 +82,7 @@ export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,can
         <p>{proof[s.proof]}</p>
         {s.status==="optimal"&&s.chosen===1&&s.disjoint>1&&<p className="rx-warn">One cause can break {s.disjoint===2?"both":"all "+s.disjoint} wire-disjoint paths.</p>}
       </div>
+      <Action onClick={openPlan}>Plan protection →</Action>
       {cancel&&<Action onClick={cancel}>Undo rehearsal</Action>}
       <div className="sx-actions">
         {s.chosen>0&&<Action primary onClick={preview}>Rehearse cut</Action>}
