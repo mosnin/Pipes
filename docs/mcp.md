@@ -140,6 +140,10 @@ workflow version or the design now and stores the comparison, which
 
 ## System models
 
+Use [feedback propagation](product/propagation.md) for independent rate disturbances in a fixed affine system. With `inspect_assembly`, pass `view: "structure"` and `structure: {"propagation":{}}`. Fetch `show: "states"` with the summary’s `expected`. Set `choice` to its suggestion for a new preview. To create a draft use `save_assembly` with the same source and `patch.propagation` containing the original `base`, the same choice and `checked` from the preview’s `expected`. Include the same custom `plan` on every call when testing new rates. A limit concerns deviations from the matching nominal system.
+
+Use [port contracts](product/port-contracts.md) to compare public bounds with local equations and the installed model. In `inspect_assembly`, pass `view: "structure"` and `structure: {"portContracts":{}}`. For automated refinement send `edit: {"expected":"<original result>","refine":8}` inside `portContracts`. Reuse that edit with the candidate stamp for detail pages. Only a designer can save a new draft. The `check-port-contracts` skill gives the complete sequence.
+
 Use [compatible changes](product/alternatives.md) to compare withdrawal costs. In `structure.merge`, pin `expected` and ask for `show: "menu"`, then `show: "alternatives"`. Pass the returned `reference` and the same menu on detail pages. The `resolve-interactions` skill uses read access only.
 
 For [version review](product/version-review.md), call `inspect_assembly` with a base as `source`, `view` set to `structure` and `structure.merge` containing `left` and `right`. Pass the returned `stamp` with field choices. Bind evidence pages to `expected`. Read-only access covers inspection. Authorized designers can use `save_assembly` with `patch.merge` to store a reviewed draft with the original parents. A sample cannot write to the workspace.

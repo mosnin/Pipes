@@ -31,11 +31,17 @@ import { changeover } from "./changeover";
 import { packingNetwork } from "./packing";
 import { researchProgram } from "./research";
 
+import {rework} from "./rework";
+import {powertrain,conservation} from "./powertrain";
+
 export const EXAMPLES = [
   { id: "drive", label: "Electric drivetrain", domain: "Mechanical", build: electricDrive },
   { id: "company", label: "Service company", domain: "Business", build: serviceCompany },
   { id: "water", label: "Water distribution", domain: "Engineering", build: waterNetwork },
   { id: "research", label: "Research program", domain: "Research", build: researchProgram },
+  { id:"rework", label:"Rework network", domain:"Feedback", build:rework },
+  { id: "powertrain", label:"Twin powertrain", domain:"Port contracts", build:powertrain },
+  { id:"conservation", label:"Bus power limits", domain:"Contract refinement", build:conservation },
   { id: "regulated", label:"Current-limited drivetrain", domain:"Control", build:regulatedDrive },
   { id: "transfers", label:"Drive transfer timing", domain:"Timing", build:transferTiming },
   { id: "standby", label:"Standby drivetrain", domain:"Resilience", build:standbyDrive },

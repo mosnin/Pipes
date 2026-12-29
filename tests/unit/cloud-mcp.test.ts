@@ -3437,3 +3437,104 @@ it("limits search to the authorized drafts and rechecks the proposed withdrawals
   await services.protocol.revokeToken(ctx,reader.id);
   await read(base,{...key,show:"options"},true);
 },30000);
+
+it("exposes port proofs without a write and restricts fresh contract revisions to designers",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Port reader",capabilities:["systems:read"],mcpTools:["inspect_assembly","simulate_assembly"]});
+  const author=await services.protocol.createToken(ctx,{
+    name:"Port author",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const open=(source:string,portContracts:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{portContracts},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(author.secret,"save_assembly",{source,patch},deny);
+  const {id}=await save("powertrain");
+  const result=await open(id,{});
+  expect(result).toMatchObject({source:id,status:"gap",installed:true,direct:true,composed:false,
+    components:7,checks:53,proposals:1,first:{margin:["-6","0","0"]},draft_only:true,external_action_authorized:false});
+  expect(JSON.stringify(result).length).toBeLessThan(850);
+  const {expected,edit,first:{id:check}}=result;
+  const detail={expected,check};
+  expect(await open(id,{...detail,show:"support",side:"boundary"})).toMatchObject({total:5,next:2});
+  expect(await open(id,{...detail,show:"limit",side:"installed"})).toMatchObject({margin:"0",value:"120"});
+  expect(await open(id,{...detail,show:"difference"})).toMatchObject({total:2,concrete:"120"});
+  expect(await open(id,{expected,show:"proposals"})).toMatchObject({items:[{copies:2,clause:{max:"0"}}]});
+  await open(id,{show:"checks"},true);
+  const candidate=await open(id,{edit});
+  const patch={portContract:{edit,checked:candidate.expected}};
+  expect(candidate).toMatchObject({status:"verified",checks:55});
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await rpc(reader.secret,"simulate_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{"north_feed":80}},true);
+  await save(id,{portContract:{edit,checked:expected}},true);
+  await open(id,{edit,expected},true);
+  const next=await save(id,patch);
+  expect(next).toMatchObject({id:candidate.source,parent:id});
+  expect(await open(next.id,{})).toMatchObject({expected:candidate.expected,status:"verified"});
+  expect(await open(id,{})).toMatchObject({expected,status:"gap"});
+  await save(next.id,patch,true);
+  const {id:bus}=await save("conservation");
+  const head=await open(bus,{});
+  const chain={refine:8,expected:head.expected};
+  const done=await open(bus,{edit:chain});
+  expect(done).toMatchObject({status:"verified",checks:62,refinement:{steps:4,stop:"verified"}});
+  const one=await open(bus,{edit:{...chain,refine:1}});
+  expect(one).toMatchObject({status:"gap",checks:56,refinement:{steps:1,stop:"step_limit"}});
+  const history={edit:chain,expected:done.expected,show:"refinements"};
+  expect(await open(bus,history)).toMatchObject({total:4,next:2,items:[{definition:"drive",copies:2},{definition:"drive",copies:2}]});
+  await open(bus,{...history,expected:one.expected},true);
+  const proposal={portContract:{edit:chain,checked:done.expected}};
+  await rpc(reader.secret,"save_assembly",{source:bus,patch:proposal},true);
+  await save(bus,{portContract:{edit:chain,checked:one.expected}},true);
+  const confirmed=await save(bus,proposal);
+  expect(confirmed).toMatchObject({id:done.source,parent:bus});
+  expect(await open(confirmed.id,{})).toMatchObject({status:"verified",expected:done.expected});
+  await save(confirmed.id,proposal,true);
+  await services.protocol.revokeToken(ctx,reader.id);
+  await open(id,{show:"checks",expected},true);
+},45000);
+
+it("bounds feedback with read access and only saves a rechecked design revision",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Feedback reader",capabilities:["systems:read"],mcpTools:["inspect_assembly","simulate_assembly"]});
+  const author=await services.protocol.createToken(ctx,{
+    name:"Feedback author",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const open=(source:string,propagation:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{propagation},limit:2},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(author.secret,"save_assembly",{source,patch},deny);
+  const {id}=await save("rework");
+  const result=await open(id,{});
+  expect(result).toMatchObject({source:id,base:id,status:"breach",states:5,checked:5,open:0,
+    safe_scale:"5/6",steady_scale:"5/6",breaches:3,options:5,first_witness_state:0,
+    suggestion:{option:0},draft_only:true,external_action_authorized:false});
+  expect(JSON.stringify(result).length).toBeLessThan(800);
+  const {base,expected,suggestion:choice}=result;
+  expect(await open(id,{show:"coordinates"})).toMatchObject({total:5,next:2,items:[{path:"east.intake.work"},{path:"east.review.work"}]});
+  expect(await open(id,{expected,show:"states"})).toMatchObject({total:5,next:2,items:[{high:"48/5"},{high:"36/5"}]});
+  expect(await open(id,{expected,show:"trace",state:0})).toMatchObject({total:33,next:2,attainable:true});
+  expect(await open(id,{expected,show:"effects",state:0})).toMatchObject({total:5,next:2,items:[{contribution:"44/7"},{contribution:"0"}]});
+  expect(await open(id,{expected,show:"options"})).toMatchObject({total:5,next:2,items:[{required:"8/9"},{required:"17/25"}]});
+  expect(await open(id,{expected,show:"forecast",option:0})).toMatchObject({total:5,next:2});
+  await open(id,{show:"trace",state:0},true);
+  await open(id,{choice:{...choice,option:4}},true);
+  const candidate=await open(id,{choice});
+  expect(candidate).toMatchObject({status:"within",breaches:0,base:id});
+  const patch={propagation:{base,choice,checked:candidate.expected}};
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await rpc(reader.secret,"simulate_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{share:.8}},true);
+  await save(id,{propagation:{base,choice,checked:expected}},true);
+  await open(id,{choice,expected},true);
+  const next=await save(id,patch);
+  expect(next).toMatchObject({id:candidate.source,parent:id});
+  expect(await open(next.id,{})).toMatchObject({expected:candidate.expected,status:"within"});
+  expect(await open(id,{})).toMatchObject({expected,status:"breach"});
+  await save(next.id,patch,true);
+  const plan={loads:[{state:"east.intake.work",rate:1,limit:1}]};
+  const other=await open(next.id,{plan});
+  expect(other).toMatchObject({status:"breach",checked:1});
+  const custom=await save(next.id,{propagation:{base:next.id,plan,checked:other.expected}});
+  expect(await open(custom.id,{})).toMatchObject({expected:other.expected});
+  await services.protocol.revokeToken(ctx,reader.id);
+  await open(id,{expected,show:"trace",state:0},true);
+},45000);

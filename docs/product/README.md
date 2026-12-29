@@ -2,6 +2,10 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Feedback propagation](propagation.md) measures how much a bounded change can amplify through repeated returns. [Trace the shared relay](https://docs.admetos.si/pipes/lab#/studio?example=rework&view=stability&panel=propagation).
+
+[Port contracts](port-contracts.md) checks which guarantees survive composition and follows missing relationships down to the relevant definitions. [Check the two drives](https://docs.admetos.si/pipes/lab#/studio?example=conservation&view=contracts).
+
 [Compatible changes](alternatives.md) tests which combinations of retained edits fail and which withdrawals clear the chosen checks. [Search the research example](https://docs.admetos.si/pipes/lab#/studio?example=research&view=review&case=alternatives).
 
 [Version review](version-review.md) tests the joint effect of two concurrent designs. [Compare two research teams](https://docs.admetos.si/pipes/lab#/studio?example=research&view=review&case=teams).

@@ -26,7 +26,7 @@ const Routes=dynamic(()=>import("../separation/page"),{
 const forms=[{label:"Layers",value:"layers" as const},{label:"Rings",value:"rings" as const}];
 const relations=[{label:"Wiring",value:"wiring" as const},{label:"Influence",value:"influence" as const}];
 export function Structure(){
-  const {a,scope,enter,selected}=useStudio();
+  const {a,scope,enter,selected,change:openMode}=useStudio();
   const {params}=useCloud();
   const [ports,review]=useState(()=>params.has("ports"));
   const [tracing,trace]=useState(()=>params.has("to"));
@@ -130,6 +130,7 @@ export function Structure(){
       </div>
       <div className="sx-actions">
         <Action onClick={()=>{reset();review(true);}}>Port checks</Action>
+        <Action onClick={()=>openMode("Contracts")}>Port contracts</Action>
         <Action className="sx-route-open" onClick={()=>{reset();trace(true);}}>Trace routes</Action>
         <Action onClick={()=>loader.current?.click()}>Load view</Action>
         <input ref={loader} hidden type="file" accept=".json,application/json" aria-label="Structure file"

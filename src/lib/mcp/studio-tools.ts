@@ -273,6 +273,18 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"propagation")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Check propagation on one complete assembly.");
+          const {inspectPropagation}=await import("@/domain/studio/propagation/agent");
+          return inspectPropagation(await open(tc,source),options.structure.propagation,options.offset,options.limit);
+        }
+        if(options.structure&&Object.hasOwn(options.structure,"portContracts")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Check port contracts on one complete assembly.");
+          const {inspectContracts}=await import("@/domain/studio/contracts/agent");
+          return inspectContracts(await open(tc,source),options.structure.portContracts,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"merge")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Compare whole versions without another structural query.");
@@ -318,6 +330,20 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {saveMerge}=await import("@/domain/studio/merge/contract");
         const approved=parse(saveMerge.omit({base:true}),patch.merge);
         return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
+      if(patch&&Object.hasOwn(patch,"propagation")){
+        if(Object.keys(patch).length!==1)return invalid("Save propagation settings without another patch.");
+        const {proposal}=await import("@/domain/studio/propagation/record");
+        const next=await proposal(await open(tc,source),patch.propagation);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,next.book,parent);
+      }
+      if(patch&&Object.hasOwn(patch,"portContract")){
+        if(Object.keys(patch).length!==1)return invalid("Save checked port contracts without another patch.");
+        const {recordedContract}=await import("@/domain/studio/contracts/agent");
+        const next=await recordedContract(await open(tc,source),patch.portContract);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,next.book,parent);
       }
       const a = await revise(tc, await open(tc, source), patch);
       const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;

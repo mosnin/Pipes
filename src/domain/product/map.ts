@@ -110,11 +110,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly"], skills: ["resolve-interactions"]
   },
   {
+    group: "Design", id: "port-contracts", title: "Port contracts", guide: "port-contracts",
+    description: "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
+    boundary: "Checks instantaneous affine information signals over the specified input domain. Time, unmodeled effects and physical safety require separate validation.",
+    routes: [["Check power limits", "/studio?example=powertrain&view=contracts"], ["Refine across levels", "/studio?example=conservation&view=contracts"], ["Current system", "/studio?view=contracts"]],
+    sample: "/studio?example=conservation&view=contracts", next: ["structure", "port-context", "operating-limits", "version-review"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["check-port-contracts"]
+  },
+  {
     group: "Design", id: "structure", title: "System structure", guide: "structure",
     description: "Read nested systems as layers or rings. Follow boundary crossings, compare installations of the same definition and inspect quantities at a simulation time.",
     boundary: "Leaf positions count terminal occurrences. Wiring and potential influence have different directions. A structural connection cannot establish actual response or reliability.",
     routes: [["System structure", "/studio?view=structure"], ["Electric drivetrain", "/studio?example=drive&view=structure"]],
-    sample: "/studio?example=drive&view=structure", next: ["studio", "port-context", "separation", "map-levels", "sharing"],
+    sample: "/studio?example=drive&view=structure", next: ["studio", "port-contracts", "port-context", "separation", "map-levels", "sharing"],
     tools: ["inspect_assembly"], skills: ["inspect-structure"]
   },
   {
@@ -382,11 +390,19 @@ export const platform: Capability[] = [
     tools: ["simulate_assembly", "save_assembly"], skills: ["verify-handoffs"]
   },
   {
+    group: "Evidence", id: "propagation", title: "Feedback propagation", guide: "propagation",
+    description: "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
+    boundary: "Up to 96 affine stock or finite lag states with independent rate bounds. Limits concern deviations under fixed settings. Comparison can leave signed feedback unresolved.",
+    routes: [["Rework network", "/studio?example=rework&view=stability&panel=propagation"], ["Current system", "/studio?view=stability&panel=propagation"]],
+    sample: "/studio?example=rework&view=stability&panel=propagation", next: ["stability", "transients", "switching", "port-contracts", "operating-limits"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["bound-feedback"]
+  },
+  {
     group: "Evidence", id: "stability", title: "Feedback stability", guide: "stability",
     description: "Find feedback between otherwise stable systems. Isolate nested boundaries, test a setting range and compare disturbance traces.",
     boundary: "Fixed continuous affine models. Up to 96 states with 20 per coupled group. Every interval excludes its root boundaries. Numerical traces cover a finite duration.",
     routes: [["Fleet dispatcher", "/studio?example=regulator&view=stability"]],
-    sample: "/studio?example=regulator&view=stability", next: ["switching", "transients", "placement", "operating-limits", "composition", "calibration"],
+    sample: "/studio?example=regulator&view=stability", next: ["propagation", "switching", "transients", "placement", "operating-limits", "composition", "calibration"],
     tools: ["simulate_assembly", "save_assembly"], skills: ["check-stability"]
   },
   {

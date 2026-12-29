@@ -638,6 +638,14 @@
         "description": "Find the memory needed for a finite burst and recheck counters against required commands, service bounds and capacity.",
         "proof": "a1933ffc33505f6ecc94444c127a01723a4cf1346d5aca2957635cacea31f35c"
       },
+      "bound-feedback": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
+        "proof": "afbc9a7a9adbcffd62b7fad078f8d3313ce96346751a3d6c1d97f3b59df18e36"
+      },
       "bound-material-origin": {
         "tools": [
           "simulate_assembly"
@@ -671,6 +679,14 @@
         ],
         "description": "Check every declared stock boundary and input range across installed components, replay a limiting case and prepare a verified setting.",
         "proof": "ef73afbe0f6b74bd65b8666c425b91d2d6c40a6da61a7c2ad4e8a2bee3602a36"
+      },
+      "check-port-contracts": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
+        "proof": "6e33e209edb18aa4a8c118932ec11345c4f6778d96b63697683fc5072aa46811"
       },
       "check-project-limits": {
         "tools": [

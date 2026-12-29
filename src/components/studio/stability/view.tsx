@@ -13,6 +13,7 @@ import {Proof,Settings,Impulse} from "./plan";
 import {Subsets,RangeTable,TestSetting} from "./range";
 import {useStability} from "./use-stability";
 import {SwitchView} from "../switching/view";
+import {PropagationPage} from "../propagation/page";
 import {TestPlan} from "../diagnosis/view";
 import {MatchView} from "../equivalence/view";
 import type {Ready} from "./worker";
@@ -32,15 +33,17 @@ export function StabilityView(){
   const {params}=useCloud();
   const [switching,setSwitching]=useState(()=>params.get("panel")==="switching"||(!params.has("panel")&&!!a.book.switching));
   const [match,setMatch]=useState(()=>params.get("panel")==="match");
+  const [propagation,setPropagation]=useState(()=>params.get("panel")==="propagation"||(!params.has("panel")&&!!a.book.propagation));
   const [lab,setLab]=useState(()=>params.get("panel")==="experiments");
   const compare=()=>setMatch(true);
+  if(propagation)return <PropagationPage back={()=>setPropagation(false)}/>;
   if(lab)return <TestPlan back={()=>{setLab(false);compare();}}/>;
   const fixed=()=>{setMatch(false);setSwitching(false);};
   const regimes=()=>{setMatch(false);setSwitching(true);};
   if(match)return <MatchView fixed={fixed} switching={regimes}/>;
-  return switching?<SwitchView fixed={fixed} compare={compare}/>:<FixedView switching={regimes} compare={compare}/>;
+  return switching?<SwitchView fixed={fixed} compare={compare}/>:<FixedView switching={regimes} compare={compare} propagation={()=>setPropagation(true)}/>;
 }
-function FixedView({switching,compare}:{switching:()=>void;compare:()=>void}){
+function FixedView({switching,compare,propagation}:{switching:()=>void;compare:()=>void;propagation:()=>void}){
   const {a,change}=useStudio();
   const {guest,params}=useCloud();
   const {role}=useShell();
@@ -78,6 +81,7 @@ function FixedView({switching,compare}:{switching:()=>void;compare:()=>void}){
           try{const text=await file.text();select("Dynamics");run({kind:"restore",text});}
           catch{warn("Could not read this stability file.");}
         }}/>
+      <Action onClick={propagation}>Propagation</Action>
       <Action onClick={switching}>Regime changes</Action>
       <Action onClick={compare}>Compare responses</Action>
       <Action disabled={!!busy} onClick={()=>input.current?.click()}>Open replay</Action>

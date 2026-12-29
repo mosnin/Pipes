@@ -136,6 +136,10 @@ The helper checks the remote schema first. It reserves an equal maximum share of
 
 Only `complete` means every listed receipt was acknowledged. Inspect `rows` on a partial, paused or stopped pass. A `check` row requires reconciliation before further claims. `unresolvedMicros` is the reserved upper bound for unresolved attempts on this pass. Consult the project ledger for actual charges. `calls` counts work calls including retries and excludes discovery. No automatic publication, approval, renewal or resampling occurs.
 
+Use [bound-feedback](https://docs.admetos.si/pipes/propagation) to check rate disturbances. Start with the summary. Request one state’s contributions or a counterexample only as needed. Keep the plan, source and evidence IDs together through review. Changing a setting can move the nominal trajectory, so rerun its own targets too.
+
+Use [check-port-contracts](https://docs.admetos.si/pipes/port-contracts) to inspect port limits. Start with one summary and request a supporting witness only for a relevant check. A bounded refinement rechecks every copy, including those with local overrides. Carry both the original and candidate stamps when saving.
+
 Use [resolve-interactions](https://docs.admetos.si/pipes/alternatives) to price groups of changes, lock required edits and find compatible combinations. Read the original review first. Pin `expected` before comparing. Inspect only the needed pages. A proposal requires a fresh review.
 
 Use [merge-systems](https://docs.admetos.si/pipes/version-review) to compare concurrent designs. Start with `inspect_assembly` and `{"source":"research","view":"structure","structure":{"merge":{"sample":"teams"}}}`. For saved systems supply the common base as `source` and both IDs as `left` and `right` instead of `sample`. Keep the stamp with field choices and pin the expected result across evidence pages. Save only a reviewed draft. No outside action follows.

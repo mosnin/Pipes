@@ -236,6 +236,11 @@
     },
     {
       "arguments": [],
+      "description": "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
+      "name": "bound-feedback"
+    },
+    {
+      "arguments": [],
       "description": "Bound how much of a selected supply can reach chosen exits through nested stores, delays and transfers.",
       "name": "bound-material-origin"
     },
@@ -253,6 +258,11 @@
       "arguments": [],
       "description": "Check every declared stock boundary and input range across installed components, replay a limiting case and prepare a verified setting.",
       "name": "check-operating-limits"
+    },
+    {
+      "arguments": [],
+      "description": "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
+      "name": "check-port-contracts"
     },
     {
       "arguments": [],

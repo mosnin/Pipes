@@ -32,6 +32,7 @@ import { saveFile } from "./controls";
 import "./studio.css";
 
 const Schematic = dynamic(() => import("./schematic").then((m) => m.Schematic), { loading: ViewLoading });
+const PortContracts = dynamic(() => import("./contracts/page").then(m=>m.ContractPage), { loading: ViewLoading });
 const MergeReview = dynamic(() => import("./merge/view").then(m=>m.MergeReview), { loading: ViewLoading });
 const Structure = dynamic(() => import("./structure/page").then((m) => m.Structure), { loading: ViewLoading });
 
@@ -82,7 +83,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session?.read() ?? { book: seed === "blank" ? blank("Untitled system") : example(seed) });
   const [past, undo] = useState<Revision[]>([]);
   const [future, redo] = useState<Revision[]>([]);
-  const [mode, change] = useState<Mode>(() => params.has("sweep")?"Sweep":record ? (record.study.spec.sizing ? "Sizing" : record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Library", "Build", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Adaptive", "Joint", "Signals", "Stability", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Interfaces", "Watch", "Scenarios", "Contributions", "Transition", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
+  const [mode, change] = useState<Mode>(() => params.has("sweep")?"Sweep":record ? (record.study.spec.sizing ? "Sizing" : record.study.schedules ? "Schedules" : record.study.resilience ? "Resilience" : record.study.fit ? "Calibration" : record.study.search ? "Architecture" : "Experiment") : MODES.find((k) => k.toLowerCase() === params.get("view")) ?? ((["Contracts", "Library", "Build", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Adaptive", "Joint", "Signals", "Stability", "Calibration", "Resilience", "Schedules", "Decisions", "Experiment", "Evidence", "Impact", "Interfaces", "Watch", "Scenarios", "Contributions", "Transition", "Response", "Placement", "Timing", "Sharing", "Origins"] as const).find((k) => k.toLowerCase() === params.get("view")) ?? "Map"));
   const [transition,keepTransition]=useState<StudioState["transition"]>();
   const [schedulePlan,planSchedules]=useState<StudioState["schedulePlan"]>();
   const [placement, keepPlacement] = useState<StudioState["placement"]>();
@@ -172,7 +173,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     if (!source.length) return;
     (next ? undo : redo)((items) => [...items, current]);
     (next ? redo : undo)(source.slice(0, -1));
-    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Sweep" || mode === "Calibration" || mode === "Resilience" || mode === "Schedules" || mode === "Decisions" || mode === "Response" || mode === "Contributions" || mode === "Transition" || mode === "Timing" || mode === "Placement" || mode === "Sharing" || mode === "Balance" || mode === "Origins" || mode === "Invariance" || mode === "Adaptive" || mode === "Joint" || mode === "Signals" || mode === "Interfaces" || mode === "Watch" || mode === "Stability" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
+    remember(undefined); set(source.at(-1)!); clear(""); visit(""); change(mode === "Contracts" || mode === "States" || mode === "Reliability" || mode === "Architecture" || mode === "Sweep" || mode === "Calibration" || mode === "Resilience" || mode === "Schedules" || mode === "Decisions" || mode === "Response" || mode === "Contributions" || mode === "Transition" || mode === "Timing" || mode === "Placement" || mode === "Sharing" || mode === "Balance" || mode === "Origins" || mode === "Invariance" || mode === "Adaptive" || mode === "Joint" || mode === "Signals" || mode === "Interfaces" || mode === "Watch" || mode === "Stability" ? mode : "Map"); pin(undefined); seek(Infinity); notify("");
   }
   const load = (book: Book, release?: string) => {
     const next = assemble(book).book;
@@ -209,7 +210,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
     session,record:recorded,study, remember,decision,decide,response,reportResponse,placement,keepPlacement, saved: current.release, reference, pin, mode, change: go, save, notify, load, update, seek, library
   };
   const graph = mode === "Map" || mode === "Schematic";
-  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Adaptive", "Joint", "Signals", "Stability", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Impact" ? "Matrix" : mode === "Scenarios" || mode === "Interfaces" || mode === "Watch" ? "States" : mode === "Contributions" || mode === "Transition" ? "Behavior" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
+  const currentTab = ["Experiment", "Capacity", "Reliability", "Architecture", "Sweep", "Sizing", "Invariance", "Adaptive", "Joint", "Signals", "Stability", "Calibration", "Resilience", "Schedules", "Decisions", "Evidence", "Placement", "Timing"].includes(mode) ? "Checks" : mode === "Contracts" ? "Structure" : mode === "Impact" ? "Matrix" : mode === "Scenarios" || mode === "Interfaces" || mode === "Watch" ? "States" : mode === "Contributions" || mode === "Transition" ? "Behavior" : mode === "Response" ? "Feedback" : mode === "Sharing" || mode === "Origins" ? "Balance" : mode;
   const checks = (report?.tested ?? 0) + (report?.demands.length ?? 0);
   const passes = (report?.passed ?? 0) + (report?.demands.filter((x) => x.fits && x.declared === x.shares.length).length ?? 0);
   useEffect(() => {
@@ -258,7 +259,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
       </div>}
       <div className="st-body">
         <div className="st-deck">
-          {mode !== "Library" && mode !== "Review" && <div className="st-path">
+          {mode !== "Library" && mode !== "Review" && mode !== "Contracts" && <div className="st-path">
             <nav aria-label="System boundary">
               {trail(a, scope.path).map(({ id, name }) => <span key={id}>{id && <ChevronRight />}
                 <SurfaceButton surface="studioCrumb" onClick={() => enter(id)} aria-current={scope.path === id ? "page" : undefined}>{name}</SurfaceButton></span>)}
@@ -270,7 +271,7 @@ function Editor({ session, start, version, record }: StudioProps & { version?: R
           </div>}
           {mode === "Map" ? <>{!!scope.definition.parts.length && <CompactMap />}<Atlas key={scope.path} /></> :
             <ViewBoundary key={mode} back={() => go("Map")} download={() => saveFile(a.book.root + ".json", JSON.stringify(a.book, null, 2))}>
-              {mode === "Review" ? <MergeReview library={lib} /> : mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
+              {mode === "Contracts" ? <PortContracts /> : mode === "Review" ? <MergeReview library={lib} /> : mode === "Structure" ? <Structure /> : mode === "Schematic" ? <Schematic key={scope.path} /> : mode === "Library" ? <Library data={lib} insert={libraryMode === "insert"} /> : <Pages key={mode + ":" + scope.path + ":" + editing} />}
             </ViewBoundary>}
           {graph && !!report && active && <Timeline />}
         </div>

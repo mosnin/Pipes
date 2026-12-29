@@ -187,7 +187,23 @@ export const jointSchema = z.strictObject({
 });
 export type Joint = z.output<typeof jointSchema>;
 
+// An optional linear contract on the public information ports of a
+// reusable definition. Keep exact rational coefficients when a reviewed
+// relationship came from a computed support direction.
+const coefficient=z.union([z.number(),z.string().regex(/^-?(?:0|[1-9][0-9]{0,63})(?:\/[1-9][0-9]{0,63})?$/)]);
+export const portClause=z.strictObject({
+  name,terms:z.record(identifier,coefficient),max:coefficient
+});
+export const portContract=z.strictObject({
+  ranges:z.record(identifier,z.tuple([z.number(),z.number()])),
+  requires:z.array(portClause).max(32).optional(),
+  provides:z.array(portClause).max(32).optional()
+});
+export type PortContract=z.infer<typeof portContract>;
+export type PortClause=z.infer<typeof portClause>;
+
 const definitionSchema = z.strictObject({
+  portContract:portContract.optional(),
   joint:jointSchema.optional(),
   operating:operatingSchema.optional(),
   id: identifier, name, note, ports: z.array(portSchema).max(128).default([]),
@@ -276,7 +292,15 @@ export const switchingSchema=z.strictObject({
   }
 });
 export type Switching=z.output<typeof switchingSchema>;
-export const systemSchema=plainSystem.extend({switching:switchingSchema.optional(),family:familySchema.optional(),adaptive:adaptiveSchema.optional(),recourse:recourseSchema.optional()});
+// Persistent independent rate bounds on the resolved stock and finite lag
+// coordinates. Limits refer to deviations from the same nominal trajectory.
+export const propagationSchema=z.strictObject({
+  loads:z.array(z.strictObject({state:z.string().trim().min(1).max(2400),rate:z.number().nonnegative(),
+    limit:z.number().nonnegative().optional()})).min(1).max(96),
+  options:z.array(z.strictObject({path:address,to:z.number()})).max(12).default([])
+});
+export type Propagation=z.output<typeof propagationSchema>;
+export const systemSchema=plainSystem.extend({propagation:propagationSchema.optional(),switching:switchingSchema.optional(),family:familySchema.optional(),adaptive:adaptiveSchema.optional(),recourse:recourseSchema.optional()});
 export type Family=z.output<typeof familySchema>;
 export type Variant=z.output<typeof variantSchema>;
 export type Book = z.output<typeof systemSchema>;
