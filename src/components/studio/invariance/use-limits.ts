@@ -1,6 +1,6 @@
 "use client";
 
-import {controlWorker, sendControl} from "../control-thread";
+import {controlWorker, sendControl, type ControlWorker} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {hydrate} from "./hydrate";
 import {useStudio} from "../context";
@@ -12,7 +12,7 @@ export function useLimits(){
   const data=active?.book===a.book?active.result:undefined;
   const [busy,wait]=useState(true);
   const [issue,warn]=useState("");
-  const current=useRef<Worker|null>(null);
+  const current=useRef<ControlWorker<Answer>|null>(null);
   const actions=useRef({update,notify});
   useEffect(()=>{actions.current={update,notify};},[update,notify]);
   const run=useCallback((query:Query)=>{
@@ -21,9 +21,9 @@ export function useLimits(){
     wait(true);warn("");
     const problem=(msg:string)=>{warn(msg);wait(false);};
     try{
-      const worker=controlWorker();
+      const worker=controlWorker<Answer>();
       current.current=worker;
-      worker.onerror=()=>{if(current.current===worker){worker.terminate();current.current=null;problem("The limits worker stopped. Reopen this check to retry.");}};
+      worker.onerror=msg=>{if(current.current===worker){worker.terminate();current.current=null;problem(msg);}};
       worker.onmessage=({data:answer}:{data:Answer})=>{
         if(current.current!==worker)return;
         worker.terminate();current.current=null;

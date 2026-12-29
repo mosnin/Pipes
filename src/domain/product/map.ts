@@ -98,8 +98,16 @@ export const platform: Capability[] = [
     description: "Read nested systems as layers or rings. Follow boundary crossings, compare installations of the same definition and inspect quantities at a simulation time.",
     boundary: "Leaf positions count terminal occurrences. Wiring and potential influence have different directions. A structural connection cannot establish actual response or reliability.",
     routes: [["System structure", "/studio?view=structure"], ["Electric drivetrain", "/studio?example=drive&view=structure"]],
-    sample: "/studio?example=drive&view=structure", next: ["studio", "separation", "map-levels", "sharing"],
+    sample: "/studio?example=drive&view=structure", next: ["studio", "port-context", "separation", "map-levels", "sharing"],
     tools: ["inspect_assembly"], skills: ["inspect-structure"]
+  },
+  {
+    group: "Design", id: "port-context", title: "Port checks", guide: "port-context",
+    description: "Compare installed copies of a system, find paths through a parent, and reuse checks on another revision with the same interface.",
+    boundary: "A directed path can span several enclosing systems. Verify the dynamics separately. A partial review cannot certify every copy.",
+    routes: [["Water tanks", "/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return"], ["Motor armature", "/studio?example=transfers&view=structure&ports=primary.motor.armature&fromPort=voltage&toPort=emf&shape=rings"], ["Shared battery", "/studio?example=grid&view=structure&ports=north.clinic&fromPort=charge&toPort=level&shape=layers"]],
+    sample: "/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return", next: ["structure", "separation", "sharing", "timing"],
+    tools: ["inspect_assembly"], skills: ["inspect-ports"]
   },
   {
     group: "Design", id: "separation", title: "Route separation", guide: "separation",
@@ -334,11 +342,27 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "run_experiment", "inspect_experiment", "derive_assembly"], skills: ["compare-joint-designs"]
   },
   {
+    group: "Evidence", id: "experiment-design", title: "Experiment design", guide: "experiment-design",
+    description: "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
+    boundary: "Up to eight affine designs and sixteen prescribed tests. Reset to the same baseline. Stations can fail together. Check sensor tolerances, safety and model validity separately.",
+    routes: [["Dispatch tests", "/studio?example=handoff&view=stability&panel=experiments"]],
+    sample: "/studio?example=handoff&view=stability&panel=experiments", next: ["response-match", "switching", "placement", "decisions"],
+    tools: ["simulate_assembly"], skills: ["choose-experiments"]
+  },
+  {
+    group: "Evidence", id: "response-match", title: "Response comparison", guide: "response-match",
+    description: "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
+    boundary: "Up to 64 affine states across both designs. Shared clocks and no resets. The comparison covers deviations from each baseline. Check absolute readings, safety and stability separately.",
+    routes: [["Dispatch handoff", "/studio?example=handoff&view=stability&panel=match"]],
+    sample: "/studio?example=handoff&view=stability&panel=match", next: ["experiment-design", "switching", "stability", "transients", "architecture", "interfaces"],
+    tools: ["simulate_assembly"], skills: ["compare-responses"]
+  },
+  {
     group: "Evidence", id: "switching", title: "Regime changes", guide: "switching",
     description: "Check every allowed handoff between operating regimes, find a growing cycle and try a verified minimum hold.",
     boundary: "Two to eight regimes on one to ten affine states. Equal clocks and no resets. A failed proof search is inconclusive. No runtime changes.",
     routes: [["Dispatch handoff", "/studio?example=handoff&view=stability&panel=switching"]],
-    sample: "/studio?example=handoff&view=stability&panel=switching", next: ["stability", "timing", "transients", "scenarios", "progress"],
+    sample: "/studio?example=handoff&view=stability&panel=switching", next: ["response-match", "stability", "timing", "transients", "scenarios", "progress"],
     tools: ["simulate_assembly", "save_assembly"], skills: ["verify-handoffs"]
   },
   {
@@ -676,10 +700,18 @@ export const platform: Capability[] = [
     tools: ["measure_loop"], skills: ["audit-work-mix"]
   },
   {
+    group: "Operations", id: "work-trace", title: "Dependency traces", guide: "work-trace",
+    description: "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
+    boundary: "Recent authorized workspace records. A link describes recorded use or evidence. Hidden records change the analysis only. Confirm real dependencies separately.",
+    routes: [["Delivery trace", "/map?view=trace&example=dispatch"], ["Workspace trace", "/map?view=trace"]],
+    sample: "/map?view=trace&example=dispatch", next: ["graph", "systems", "projects", "study-history"],
+    tools: ["get_work_graph"], skills: ["trace-dependencies"]
+  },
+  {
     group: "Operations", id: "graph", title: "Graph of work", guide: "graph",
     description: "Follow systems, projects, runs and evidence. Check for related work in connected apps and review task sharing receipts.",
     boundary: "Local results cover recent authorized work. An administrator can share numbered task states with Admetos. The optional Neo4j index is separate.",
-    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["projects", "systems", "study-history", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
+    routes: [["Graph of work", "/map"], ["Task sharing", "/projects/{project}?sharing=1"]], sample: "/map", next: ["work-trace", "projects", "systems", "study-history", "monitoring"], tools: ["get_work_graph"], skills: ["trace-a-project"]
   },
   {
     group: "Evidence", id:"study-history", title:"Experiment history", guide:"study-history",

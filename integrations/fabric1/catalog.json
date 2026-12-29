@@ -717,6 +717,13 @@
         "description": "Find which nested routes depend on workspace tools, trace blocked work, test shared losses and identify minimal repairs.",
         "proof": "87c6ac66f57a07ad6278ae808abb16ac2e47498d41c75f6687d7cf1cb08f5ccf"
       },
+      "choose-experiments": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
+        "proof": "f1a3c5ae16fbe2c674e0e3925cac86206ba18a3f21e0521bf395e5f298afd4e9"
+      },
       "choose-readings": {
         "tools": [
           "simulate_assembly"
@@ -764,6 +771,13 @@
         ],
         "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
         "proof": "32d7f23ec8781ddc87dc521bb601b7635bf050855c80a25112a1ab416f075a0b"
+      },
+      "compare-responses": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
+        "proof": "83cd9f596b27af2ac0a6f0475e18095aa9bef4aee870cae27accb13bb8fc1a70"
       },
       "compare-review-cutoffs": {
         "tools": [
@@ -917,6 +931,13 @@
         ],
         "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
         "proof": "235d6538a7f79b1d5ba8c37d49654488e0b4131e805142b0708a6f26a2b6e7cd"
+      },
+      "inspect-ports": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Check how the surrounding system changes a component’s port connections across installations and reuse requirements on a compatible interface.",
+        "proof": "85c4c3ca353bea2a85aed250f7784631662f7ca230a30b827beee402b8a6ef30"
       },
       "inspect-structure": {
         "tools": [
@@ -1177,6 +1198,13 @@
         ],
         "description": "Test whether a shared component or definition can break several paths and bound the least cost of overlapping failures.",
         "proof": "32e363da948b44f9330b14aef50e2182c1f037d42034ec02e8f6d4a4750e40eb"
+      },
+      "trace-dependencies": {
+        "tools": [
+          "get_work_graph"
+        ],
+        "description": "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
+        "proof": "a15990a5120572f68157596d9d36efa2fc6f98b0336fd357c50031370399bf40"
       },
       "trace-routes": {
         "tools": [
@@ -1699,8 +1727,8 @@
           "runs:read",
           "systems:read"
         ],
-        "bytes": 597,
-        "proof": "96b1417a82295adf685d0302610632c39598b4d25f6d66cd7d1b3a93f056f96a"
+        "bytes": 807,
+        "proof": "fdf14e14558b8a2462e1c351cbb82e0c628a4fa976940990cf7ee29eb75b6a7c"
       },
       "inspect_assembly": {
         "effect": "read",
@@ -1708,7 +1736,7 @@
           "systems:read"
         ],
         "bytes": 1761,
-        "proof": "2407071a757ca255fbb04a151177a81be66110c42a126b2d180bacbaa322a1c6"
+        "proof": "642af20e7d669aa6365955dcfd95030e666746b1a58d699b4f33824416523f36"
       },
       "save_assembly": {
         "effect": "write",
@@ -1748,8 +1776,8 @@
         "needs": [
           "systems:read"
         ],
-        "bytes": 3351,
-        "proof": "8aebbece64547185f2941d02260bbbf0a8bd0ee05d09c502d4003c4e7fc44193"
+        "bytes": 3418,
+        "proof": "31fc0b1c77b3bc2c79ac1f910a23c272101e94c0cab1fe656de4ed9461a400ee"
       },
       "plan_measurements": {
         "effect": "read",
@@ -4303,7 +4331,7 @@
     {
       "name": "get_work_graph",
       "title": "Explore connected work",
-      "description": "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
+      "description": "Read recent work by kind:id. Use depth 1 or 2, admetos for shared app links, or trace for sources and downstream dependencies. Needs runs:read and systems:read.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -4331,6 +4359,14 @@
           },
           "admetos": {
             "type": "boolean"
+          },
+          "trace": {
+            "description": "Start {} or direction origins. Send expected for show list|path|losses, target, omit, rank, offset. See trace-dependencies.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
           }
         },
         "required": [
@@ -4408,7 +4444,7 @@
             "maximum": 40
           },
           "structure": {
-            "description": "See inspect-structure, trace-routes, test-shared-causes or plan-protection.",
+            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?}",
             "type": "object",
             "propertyNames": {
               "type": "string"
@@ -4746,7 +4782,7 @@
             "additionalProperties": {}
           },
           "switching": {
-            "description": "{show,plan,scope,expected}. See verify-handoffs.",
+            "description": "{show,plan,scope,expected}, {compare} or {diagnose}. See verify-handoffs, compare-responses and choose-experiments.",
             "type": "object",
             "propertyNames": {
               "type": "string"

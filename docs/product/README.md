@@ -2,6 +2,14 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Experiment design](experiment-design.md) prices a set of tests that distinguishes competing designs despite station failures. [Choose the five tests](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=experiments).
+
+[Dependency traces](work-trace.md) follow references across nested systems, evaluations and live projects. [Trace the delivery example](https://docs.admetos.si/pipes/lab#/map?view=trace&example=dispatch).
+
+[Response comparison](response-match.md) checks whether a setting or subsystem replacement changes how the system responds to disturbances. [Try the two desks](https://docs.admetos.si/pipes/lab#/studio?example=handoff&view=stability&panel=match).
+
+[Port checks](port-context.md) compare copies of a component, identify the nearest enclosing system behind a path and carry the same requirements to a new installation. [Compare two tanks](https://docs.admetos.si/pipes/lab#/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return).
+
 [Protection plans](protection.md) price shared controls against overlapping failures across multiple installed services. [Check the three-route plan](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=custom&protection=cooling).
 
 [Shared causes](causes.md) tests how a common failure can break multiple [wire paths](separation.md). [Compare the two drives](https://docs.admetos.si/pipes/lab#/studio?example=transfers&view=structure&from=primary&to=loss&cause=definition&shape=coverage) and rehearse overlapping failures.

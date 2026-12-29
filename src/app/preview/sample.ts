@@ -466,6 +466,20 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     return dispatch.system;
   }
 
+  let traceProject:string|undefined;
+  function exampleTrace(){
+    const v=exampleDispatch();
+    if(!traceProject || project(traceProject).version!==v){
+      const p=launch(v,sampleShipment(3));
+      team(p.id);
+      traceProject=p.id;
+    }
+    return {
+      focus:"system:"+dispatch!.versions[0],target:"benchmark:"+compareDispatch(v),
+      project:"project:"+traceProject
+    };
+  }
+
   // Reservations change the policy or the planning slots, never the
   // outside requests. Keep the original fixture even after retirement.
   const plantVersions=new Set<string>();
@@ -769,7 +783,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
     get sampleInvoices() { return !comparedInvoices && invoiceVersion && version(invoiceVersion).state === "published" ? invoiceVersion : undefined; },
     exampleShadow,
     get sampleReplay() { return incidentVersion && version(incidentVersion).state === "published" ? incidentVersion : undefined; },
-    team, snapshot, exampleDelivery,setExampleTools,setExampleInstallation,exampleStress, examplePlants, exampleDispatch, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
+    team, snapshot, exampleDelivery,setExampleTools,setExampleInstallation,exampleStress, examplePlants, exampleDispatch, exampleTrace, compareDispatch, dispatchInput:(id:string)=>isDispatch(id)?sampleShipment(0):undefined, exampleNetwork, exampleReplay, exampleBenchmark, exampleVotes, exampleThreshold, simulate, workflow, simulation: (id: string) => runs.get(id),
     async read(url: string) {
       const q = new URL(url, "https://preview.invalid").searchParams;
       if(q.has("connections")){

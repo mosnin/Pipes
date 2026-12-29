@@ -1,6 +1,6 @@
 "use client";
 
-import {controlWorker, sendControl} from "../control-thread";
+import {controlWorker, sendControl, type ControlWorker} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useStudio} from "../context";
 import {hydrate} from "../invariance/hydrate";
@@ -8,10 +8,11 @@ import type {Query,Answer,Ready} from "./worker";
 
 export function useSwitching(){
   const {a,update,notify}=useStudio();
-  const [data,set]=useState<Ready>();
+  const [active,set]=useState<{book:typeof a.book;result:Ready}>();
+  const data=active?.book===a.book?active.result:undefined;
   const [busy,wait]=useState<Query["kind"]|undefined>(a.book.switching?"solve":undefined);
   const [issue,warn]=useState("");
-  const current=useRef<Worker|null>(null);
+  const current=useRef<ControlWorker<Answer>|null>(null);
   const actions=useRef({update,notify});
   useEffect(()=>{actions.current={update,notify};},[update,notify]);
   const cancel=useCallback(()=>{
@@ -25,9 +26,9 @@ export function useSwitching(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=controlWorker();
+      const w=controlWorker<Answer>();
       current.current=w;
-      w.onerror=()=>{if(current.current===w)problem("The switching worker stopped. Try fewer conditions.");};
+      w.onerror=msg=>{if(current.current===w)problem(msg);};
       w.onmessage=({data:answer}:{data:Answer})=>{
         if(w!==current.current)return;
         cancel();
@@ -36,7 +37,7 @@ export function useSwitching(){
           actions.current.update(()=>answer.book,"Saved the reviewed handoff policy in the draft.","Stability","");
         }else{
           const next=hydrate(answer.data) as Ready;
-          set(next);
+          set({book:a.book,result:next});
           if(query.kind==="restore")actions.current.notify("Reproduced the switching result on the current system.");
         }
       };

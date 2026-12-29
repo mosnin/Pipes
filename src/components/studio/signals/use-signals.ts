@@ -1,6 +1,6 @@
 "use client";
 
-import {controlWorker, sendControl} from "../control-thread";
+import {controlWorker, sendControl, type ControlWorker} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useCloud} from "@/components/cloud/data";
 import {useStudio} from "../context";
@@ -12,10 +12,11 @@ export function useSignals(){
   const {params}=useCloud();
   const hint=params.get("inspect");
   const inspect=hint&&/^s[01]{1,5}$/.test(hint)?hint:undefined;
-  const [data,set]=useState<Ready>();
+  const [active,set]=useState<{book:typeof a.book;result:Ready}>();
+  const data=active?.book===a.book?active.result:undefined;
   const [busy,wait]=useState<Query["kind"]|undefined>("solve");
   const [issue,warn]=useState("");
-  const current=useRef<Worker|null>(null);
+  const current=useRef<ControlWorker<Answer>|null>(null);
   const actions=useRef({update,notify});
   useEffect(()=>{actions.current={update,notify};},[update,notify]);
   const cancel=useCallback(()=>{
@@ -29,9 +30,9 @@ export function useSignals(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=controlWorker();
+      const w=controlWorker<Answer>();
       current.current=w;
-      w.onerror=()=>{if(current.current===w)problem("The signal worker stopped. Try fewer conditions.");};
+      w.onerror=msg=>{if(current.current===w)problem(msg);};
       w.onmessage=({data:answer}:{data:Answer})=>{
         if(w!==current.current)return;
         cancel();
@@ -40,7 +41,7 @@ export function useSignals(){
           actions.current.update(()=>answer.book,"Kept the signal plan in this draft.","Signals","");
         }else{
           const next=hydrate(answer.data) as Ready;
-          set(next);
+          set({book:a.book,result:next});
           if(query.kind==="restore")actions.current.notify("Reproduced this signal plan on the current system.");
         }
       };

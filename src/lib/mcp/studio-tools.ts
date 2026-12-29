@@ -325,7 +325,7 @@ export const STUDIO_TOOLS: McpTool[] = [
       samples: z.number().int().min(2).max(256).optional(), loop: z.boolean().optional(), offset, limit,
       watch:z.record(z.string(),z.unknown()).optional().describe("{show,plan,expected}. See choose-readings."),
       interfaces:z.record(z.string(),z.unknown()).optional().describe("{show,plan,other,expected}. See compare-interfaces."),
-      switching:z.record(z.string(),z.unknown()).optional().describe("{show,plan,scope,expected}. See verify-handoffs."),
+      switching:z.record(z.string(),z.unknown()).optional().describe("{show,plan,scope,expected}, {compare} or {diagnose}. See verify-handoffs, compare-responses and choose-experiments."),
       stability:z.record(z.string(),z.unknown()).optional().describe("{show,plan,expected}. See check-stability."),
       recourse:z.record(z.string(),z.unknown()).optional().describe("{show,plan,inspect,expected}. See share-signals."),
       joint:z.record(z.string(),z.unknown()).optional().describe("{show,design,pins,expected}. See coordinate-controls."),

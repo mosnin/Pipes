@@ -29,6 +29,21 @@ export function rotatingDispatch(){
         stock("offset","Offset","start",task),outside(),flow("adjust","Correction","(target - offset) / tau","task/h")],
       [...carry("outside","adjust","offset"),wire("offset","adjust","Return","-")],
       [input("input","Demand","target"),output("level","Level","offset")]));
+  // Both alternatives add a nested reporting desk. Its private lag follows
+  // the same demand response and never feeds the public level back.
+  // Changing the desk's own response time, unlike measuring it, matters.
+  const stage=a.definitions.find(d=>d.id==="stage")!;
+  function option(id:string,name:string,tau:number){
+    const base=stage.parts.map(p=>p.id==="tau"&&p.kind==="constant"?{...p,value:tau}:p);
+    const monitored=component(id,name,"An independent report follows the public reading.",
+      [...base,mount("report","Reporting delay","stage")],
+      [...stage.links,wire("offset","report.input","Internal report")],stage.ports);
+    return {id,cost:1,model:book(12,.05,"h",monitored,stage)};
+  }
+  a.family={
+    variants:[option("metered","Metered response",1),option("slower","Two-hour response",2)],
+    slots:["east.pool","west.pool"].map(path=>({path,options:["metered","slower"]}))
+  };
   a.switching={modes:[
     {id:"staff",name:"Staff",settings:{phase:0},hold:1,next:["work"]},
     {id:"work",name:"Work",settings:{phase:1},hold:1,next:["staff"]}

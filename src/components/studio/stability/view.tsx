@@ -13,6 +13,8 @@ import {Proof,Settings,Impulse} from "./plan";
 import {Subsets,RangeTable,TestSetting} from "./range";
 import {useStability} from "./use-stability";
 import {SwitchView} from "../switching/view";
+import {TestPlan} from "../diagnosis/view";
+import {MatchView} from "../equivalence/view";
 import type {Ready} from "./worker";
 import "../invariance/limits.css";
 import "./stability.css";
@@ -29,9 +31,16 @@ export function StabilityView(){
   const {a}=useStudio();
   const {params}=useCloud();
   const [switching,setSwitching]=useState(()=>params.get("panel")==="switching"||(!params.has("panel")&&!!a.book.switching));
-  return switching?<SwitchView fixed={()=>setSwitching(false)}/>:<FixedView switching={()=>setSwitching(true)}/>;
+  const [match,setMatch]=useState(()=>params.get("panel")==="match");
+  const [lab,setLab]=useState(()=>params.get("panel")==="experiments");
+  const compare=()=>setMatch(true);
+  if(lab)return <TestPlan back={()=>{setLab(false);compare();}}/>;
+  const fixed=()=>{setMatch(false);setSwitching(false);};
+  const regimes=()=>{setMatch(false);setSwitching(true);};
+  if(match)return <MatchView fixed={fixed} switching={regimes}/>;
+  return switching?<SwitchView fixed={fixed} compare={compare}/>:<FixedView switching={regimes} compare={compare}/>;
 }
-function FixedView({switching}:{switching:()=>void}){
+function FixedView({switching,compare}:{switching:()=>void;compare:()=>void}){
   const {a,change}=useStudio();
   const {guest,params}=useCloud();
   const {role}=useShell();
@@ -70,6 +79,7 @@ function FixedView({switching}:{switching:()=>void}){
           catch{warn("Could not read this stability file.");}
         }}/>
       <Action onClick={switching}>Regime changes</Action>
+      <Action onClick={compare}>Compare responses</Action>
       <Action disabled={!!busy} onClick={()=>input.current?.click()}>Open replay</Action>
       {data&&<Action disabled={!!busy} onClick={()=>saveFile(name+".json",JSON.stringify(data.file))}>Export replay</Action>}
       {data&&canKeep&&<Action primary onClick={()=>run({kind:"save",file:data.file})}>Keep settings</Action>}

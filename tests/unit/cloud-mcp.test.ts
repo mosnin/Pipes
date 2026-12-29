@@ -110,6 +110,37 @@ it("lets an agent opt in to a guarded role, recheck on begin, and request a mini
   expect((await rpc(token,"work_project",finish)).state).toBe("completed");
 },30_000);
 
+it("traces numbered work paths through paired read grants with no payloads or write access",async()=>{
+  const {ctx,services,token,repos}=await setup();
+  const {version}=await rpc(token,"draft_system",{name:"Resolve a notice",goal:"Keep the ticket private",
+    steps:"@Reviewer Choose action"});
+  const score=await rpc(token,"evaluate_system",{version,trials:192,seed:13});
+  await catalog({repos,runs:createRunService(repos),now:Date.now}).review(ctx,version,"publish",score.id);
+  const {id}=await rpc(token,"launch_project",{version,input:"Ticket contains private details",key:"case-51"});
+  const focus="project:"+id, direction="origins";
+  const issued=await services.protocol.createToken(ctx,{name:"Trace",capabilities:["systems:read","runs:read"],mcpTools:["get_work_graph"]});
+  const call=(q:object,deny=false)=>rpc(issued.secret,"get_work_graph",{focus,trace:{direction,...q}},deny);
+  const first=await call({});
+  expect(first).toMatchObject({direction,linked:1,remaining:1,depth:1,external_action_authorized:false});
+  const expected=first.expected;
+  const page=await call({expected,show:"list"});
+  expect(page).toMatchObject({items:[{key:"system:"+version,paths:"1",hops:1}],next:null});
+  const target=page.items[0].n;
+  const path=await call({expected,show:"path",target});
+  expect(path.items).toMatchObject([{key:focus,required:true},{key:"system:"+version,links:["<launches"]}]);
+  expect(JSON.stringify({first,page,path})).not.toMatch(/private|notice|Ticket|Reviewer/);
+  expect(await call({expected,omit:[target]})).toMatchObject({remaining:0,hidden:1});
+  await call({show:"path",target},true);
+  await rpc(issued.secret,"get_work_graph",{focus,trace:{},admetos:true},true);
+  await rpc(issued.secret,"get_work_graph",{focus,trace:{},depth:1},true);
+  await rpc(issued.secret,"work_project",{op:"cancel",project:id,key:"stop"},true);
+  await rpc(issued.secret,"get_project",{project:id},true);
+  await rpc(token,"evaluate_system",{version,trials:128,seed:8});
+  await call({expected,show:"list"},true);
+  await services.protocol.revokeToken(ctx,issued.id);
+  expect((await send(issued.secret,message("tools/list"))).status).toBe(401);
+},30000);
+
 it("supports a bounded fleet cycle without granting delegated human decisions", async () => {
   const { repos, ctx, token, issue } = await setup();
   const designed = await rpc(token, "design_system", { name: "Study", goal: "Evaluate release quality" });
@@ -217,6 +248,29 @@ it("pins exact MCP tool names per grant across profiles, batches, REST and revoc
   expect((await send(key,message("tools/list"))).status).toBe(401);
   expect(JSON.stringify(summary)).not.toContain(key);
 });
+
+it("inspects installation differences and reuses pinned rules under one read-only grant",async()=>{
+  const {ctx,services}=await setup();
+  const {secret,id}=await services.protocol.createToken(ctx,{name:"Interfaces",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const pair={focus:"delivery",fromPort:"depth",toPort:"stored"};
+  const ports={...pair,rules:[{from:"depth",to:"stored",expect:"no-return"}]};
+  const read=(q:object,deny=false)=>rpc(secret,"inspect_assembly",{
+    view:"structure",source:"water",limit:2,structure:{ports,...q}},deny);
+  const brief=await read({});
+  expect(brief).toMatchObject({copies:2,level:1,selected:"external",status:"fail",different:1,external_action_authorized:false});
+  expect(JSON.stringify(brief).length).toBeLessThan(1000);
+  const pin={expected:brief.source,expectedStudy:brief.study};
+  const exceptions=await read({...pin,section:"exceptions"});
+  expect(exceptions).toMatchObject({total:1,items:[{path:"delivery",level:1,status:"fail"}]});
+  const {contract}=await read({...pin,section:"contract"});
+  expect(await read({contract,ports:{...pair,focus:"source"}})).toMatchObject({focusStatus:"pass",status:"fail"});
+  expect(await read({...pin,section:"outside"})).toMatchObject({total:5,next:2,items:[{rank:25},{rank:6}]});
+  for(const q of [{section:"checks"},{...pin,ports:pair,section:"exceptions"},{...pin,commit:true},
+    {ports:pair,contract:{...contract,external_action_authorized:true}}])await read(q,true);
+  await rpc(secret,"simulate_assembly",{source:"water"},true);
+  await services.protocol.revokeToken(ctx,id);
+  expect((await send(secret,message("tools/list"))).status).toBe(401);
+},30000);
 
 it("confirms protection evidence under one read-only grant and refuses stale or cross-study IDs",async()=>{
   const {ctx,services}=await setup();
@@ -2764,6 +2818,49 @@ it("compares hidden behavior over MCP, rejects stale copies and rechecks both ve
   await rpc(stranger.token,"simulate_assembly",{source:"desks",interfaces:compare},true);
   expect((await call({plan})).expected).toBe(r.expected);
 },90_000);
+
+it("isolates experiment selection, replay and station readings inside the simulation grant",async()=>{
+  const {ctx,services}=await setup();
+  const {secret,id}=await services.protocol.createToken(ctx,{name:"Test plans",capabilities:["systems:read"],mcpTools:["simulate_assembly"]});
+  const read=(q:object,deny=false)=>rpc(secret,"simulate_assembly",{source:"handoff",switching:{diagnose:"dispatch",...q}},deny);
+  const result=await read({});
+  const {expected}=result;
+  expect(result).toMatchObject({status:"ready",cost:12,covered:9,groups:4,external_action_authorized:false});
+  expect(JSON.stringify(result).length).toBeLessThan(520);
+  expect(await read({expected,show:"audit"})).toMatchObject({checked:512,cost:12});
+  expect(await read({expected,show:"classify",observations:{recovery:91,response:92,staffing:1.47,settle:.05,remote:1.08}}))
+    .toMatchObject({status:"identified",groups:["standard"],read:5,external_action_authorized:false});
+  await read({show:"tests"},true);
+  await read({expected:"fdg_"+"a".repeat(64),show:"curve"},true);
+  await read({expected,show:"classify",observations:{bad:1}},true);
+  await read({expected,commit:true},true);
+  await rpc(secret,"save_assembly",{source:"handoff"},true);
+  await services.protocol.revokeToken(ctx,id);
+  expect((await send(secret,message("tools/list"))).status).toBe(401);
+},30000);
+
+it("replays a response witness under only a simulation grant and rejects changed inputs",async()=>{
+  const {ctx,services}=await setup();
+  const {secret,id}=await services.protocol.createToken(ctx,{name:"Match",capabilities:["systems:read"],mcpTools:["simulate_assembly"]});
+  const x="east.backlog.offset",w="west.backlog.offset";
+  const compare={settings:{"east.gain":1.5},sources:[x,w],readings:[x,w]};
+  const args={source:"handoff",switching:{compare}};
+  const read=(q:object,deny=false)=>rpc(secret,"simulate_assembly",{...args,switching:{compare,...q}},deny);
+  const base=await read({});
+  expect(base).toMatchObject({first:[0,0,1],different:1,total:4,external_action_authorized:false});
+  expect(JSON.stringify(base).length).toBeLessThan(512);
+  const expected=base.expected;
+  expect(await read({show:"witness",expected})).toMatchObject({gap:"55/4",changes:1});
+  expect(await read({show:"timed",expected})).toMatchObject({separated:true});
+  expect(await read({show:"file",expected})).toMatchObject({file:{expected,external_action_authorized:false}});
+  await read({show:"witness"},true);
+  await read({show:"cells",expected,compare:{...compare,switching:false}},true);
+  await read({compare,commit:true},true);
+  await rpc(secret,"simulate_assembly",{...args,settings:{"east.gain":2}},true);
+  await rpc(secret,"save_assembly",{source:"handoff"},true);
+  await services.protocol.revokeToken(ctx,id);
+  expect((await send(secret,message("tools/list"))).status).toBe(401);
+},30000);
 
 it("pins a switching policy to the reviewed whole-system hold and protects the root across agents",async()=>{
   const {token}=await setup();

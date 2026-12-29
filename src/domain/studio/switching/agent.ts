@@ -1,4 +1,6 @@
 import {z} from "zod";
+import {inspectDiagnosis} from "../diagnosis/agent";
+import {inspectResponse} from "../equivalence/agent";
 import {parse} from "@/domain/cloud/plan";
 import type {Assembly} from "../assemble";
 import {fail} from "../format";
@@ -12,6 +14,8 @@ const query=problemSchema.extend({
   expected:reference.optional(),trace:challenge.optional(),step:z.number().int().min(0).max(2304).optional()
 });
 export async function inspectSwitching(a:Assembly,input:unknown,offset=0,limit=6){
+  if(input&&typeof input==="object"&&Object.hasOwn(input,"diagnose"))return inspectDiagnosis(a,input,offset,limit);
+  if(input&&typeof input==="object"&&Object.hasOwn(input,"compare"))return inspectResponse(a,input,offset,limit);
   const {show,expected,plan,scope,trace,step}=parse(query,input);
   if(!expected&&(offset||!["summary","file"].includes(show)))fail("Use expected from the switching summary.");
   if(offset&&["summary","file","witness","floor"].includes(show))fail("Use offset only on a list.");

@@ -7,7 +7,7 @@ import {terms,useSize} from "../context";
 
 export type Filter="incoming"|"outgoing"|"inside"|"all";
 export type Look={item?:Item;edge?:number};
-export type Overlay={target:Item;marked:Set<number>;omitted:Set<number>;mode:"route"|"cut"|"apparent";gap?:number};
+export type Overlay={target:Item;marked:Set<number>;omitted:Set<number>;mode:"route"|"cut"|"apparent";gap?:number;retain?:boolean};
 type Props={view:Partition;overlay?:Overlay;bundle?:number;inspect:(id:number)=>void;shape:Shape;filter:Filter;zoom:number;show:boolean;look:Look;choose:(n:Item)=>void};
 const fit=(s:string,px:number)=>{
   const count=Math.floor(px/6.5);
@@ -70,6 +70,10 @@ function DiagramBody({view:v,shape,filter,show,choose,look,d,hover,point,inspect
   if(show)for(const {id,from,to,path} of links){
     const a=contains(selected,from),b=contains(selected,to);
     if(!hover&&(look.edge!==undefined||trace!==undefined)){
+      if(overlay?.retain&&groups[id].edges.some(e=>overlay.marked.has(e.rank))){
+        paths[overlay.mode]+=path;
+        ends.add(from);ends.add(to);
+      }
       if(look.edge!==undefined?groups[id].edges.some(edge=>edge.rank===look.edge):id===trace){
         if(overlay)arrows.push(id);
         paths.edge+=path;ends.add(from);ends.add(to);

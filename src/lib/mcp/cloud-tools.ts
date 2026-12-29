@@ -25,6 +25,7 @@ import { usageSchema } from "@/domain/cloud/runtime";
 import { inspectEnvelope } from "@/domain/cloud/envelope";
 import { projects, type ProjectInfo } from "@/domain/cloud/projects";
 import { neighborhood, workGraph } from "@/domain/cloud/topology";
+import { inspectLineage } from "@/domain/cloud/lineage/agent";
 import { RunError } from "@/domain/runs/engine";
 
 const id = z.string().regex(/^[a-z]+_[0-9a-f]{32}$/);
@@ -452,10 +453,16 @@ export const CLOUD_TOOLS: McpTool[] = [
       attempt: z.number().int().positive().optional(), readOnly: z.boolean().optional(), leaseSeconds: z.number().int().min(15).max(900).optional(), success: z.boolean().optional(),
       result: z.string().max(2048).optional(), route: z.string().max(48).optional(), costMicros: z.number().int().nonnegative().optional(), usage: usageSchema.optional() },
     async ({ project, key, ...command }, { ctx, jobs }) => jobs.execute(ctx, project, command, key)),
-  tool("get_work_graph", "Explore connected work", "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
-    "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional() }, async ({ focus, depth, limit, admetos }, { ctx, repos }) => {
+  tool("get_work_graph", "Explore connected work", "Read recent work by kind:id. Use depth 1 or 2, admetos for shared app links, or trace for sources and downstream dependencies. Needs runs:read and systems:read.",
+    "runs:read", { focus: key, depth: z.union([z.literal(1), z.literal(2)]).optional(), limit, admetos: z.boolean().optional(),
+      trace: z.record(z.string(),z.unknown()).optional().describe("Start {} or direction origins. Send expected for show list|path|losses, target, omit, rank, offset. See trace-dependencies.")
+    }, async ({ focus, depth, limit, admetos, trace }, { ctx, repos }) => {
       const summary = await overview(repos, ctx);
       const graph = workGraph(summary);
+      if (trace) {
+        if (depth !== undefined || admetos !== undefined) throw new RunError("bad_request", "Use trace separately from depth or Admetos lookup.");
+        return inspectLineage(summary, graph, focus, trace, limit);
+      }
       const result = neighborhood(graph, focus, depth, limit);
       if (!result) throw new RunError("not_found", "Object not in the current graph window.");
       const organization = admetos ? await related(ctx, result.nodes[0], depth, limit) : undefined;

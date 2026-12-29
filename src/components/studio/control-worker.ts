@@ -1,3 +1,6 @@
+import {ready} from "./calculation";
+import {receive as diagnose} from "./diagnosis/worker";
+import {receive as response} from "./equivalence/worker";
 import {receive as limits} from "./invariance/worker";
 import {receive as signals} from "./signals/worker";
 import {receive as joint} from "./joint-controls/worker";
@@ -6,6 +9,8 @@ import {receive as switching} from "./switching/worker";
 import {receive as stability} from "./stability/worker";
 
 export type Task =
+  | ({view:"diagnose"} & Parameters<typeof diagnose>[0]["data"])
+  | ({view:"match"} & Parameters<typeof response>[0]["data"])
   | ({view:"limits"} & Parameters<typeof limits>[0]["data"])
   | ({view:"signals"} & Parameters<typeof signals>[0]["data"])
   | ({view:"joint"} & Parameters<typeof joint>[0]["data"])
@@ -15,6 +20,8 @@ export type Task =
 
 self.onmessage = ({data}: MessageEvent<Task>) => {
   switch(data.view){
+    case "diagnose": return diagnose({data});
+    case "match": return response({data});
     case "limits": return limits({data});
     case "signals": return signals({data});
     case "joint": return joint({data});
@@ -24,3 +31,5 @@ self.onmessage = ({data}: MessageEvent<Task>) => {
     default: throw Error("Unknown control analysis.");
   }
 };
+
+self.postMessage(ready);

@@ -60,6 +60,7 @@ export type Transport = {
   exampleStress?:()=>Promise<string>;
   sampleTurn?:(project:string,task:string)=>Promise<void>;
   exampleNetwork?:()=>Promise<string>;
+  exampleTrace?:()=>Promise<{focus:string;target:string;project:string}>;
   exampleDispatch?:()=>Promise<string>;
   dispatchInput?:(id:string)=>string|undefined;
   compareDispatch?:(id:string)=>Promise<string>;

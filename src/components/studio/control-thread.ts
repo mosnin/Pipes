@@ -1,11 +1,12 @@
 import type { Task } from "./control-worker";
+import {calculation,type Computation} from "./calculation";
 
-// The six analyses reuse a cached program. Keep each model, its state and
-// its cancellation lifetime inside a dedicated Worker.
-export function controlWorker(){
-  return new Worker(new URL("./control-worker.ts",import.meta.url),{type:"module"});
+// Share the program, never the model, input or cancellation lifetime.
+// Each worker must acknowledge its imports before it gets a book.
+export type ControlWorker<T>=Computation<T>;
+export function controlWorker<T>(){
+  return calculation<T>(()=>new Worker(new URL("./control-worker.ts",import.meta.url),{type:"module"}));
 }
-
-export function sendControl(worker: Worker, data: Task){
-  worker.postMessage(data);
+export function sendControl<T>(worker: ControlWorker<T>, data: Task){
+  worker.start(data);
 }

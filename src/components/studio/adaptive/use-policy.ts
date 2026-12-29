@@ -1,6 +1,6 @@
 "use client";
 
-import {controlWorker, sendControl} from "../control-thread";
+import {controlWorker, sendControl, type ControlWorker} from "../control-thread";
 import {useCallback,useEffect,useRef,useState} from "react";
 import {useStudio} from "../context";
 import {hydrate} from "../invariance/hydrate";
@@ -8,10 +8,11 @@ import type {Query,Answer,Ready} from "./worker";
 
 export function usePolicy(){
   const {a,update,notify}=useStudio();
-  const [data,set]=useState<Ready>();
+  const [active,set]=useState<{book:typeof a.book;result:Ready}>();
+  const data=active?.book===a.book?active.result:undefined;
   const [busy,wait]=useState<Query["kind"]|undefined>("check");
   const [issue,warn]=useState("");
-  const current=useRef<Worker|null>(null);
+  const current=useRef<ControlWorker<Answer>|null>(null);
   const actions=useRef({update,notify});
   useEffect(()=>{actions.current={update,notify};},[update,notify]);
   const cancel=useCallback(()=>{
@@ -25,9 +26,9 @@ export function usePolicy(){
     warn("");
     const problem=(msg:string)=>{cancel();warn(msg);};
     try{
-      const w=controlWorker();
+      const w=controlWorker<Answer>();
       current.current=w;
-      w.onerror=()=>{if(current.current===w)problem("The policy worker stopped. Try reducing the number of thresholds.");};
+      w.onerror=msg=>{if(current.current===w)problem(msg);};
       w.onmessage=({data:answer}:{data:Answer})=>{
         if(w!==current.current)return;
         cancel();
@@ -36,7 +37,10 @@ export function usePolicy(){
           actions.current.update(()=>answer.book,"Kept the measurement plan in this draft.","Adaptive","");
         }else{
           const next=hydrate(answer.data) as Ready;
-          set(old=>old?.file.expected===next.file.expected?{...old,...next}:next);
+          set(prior=>{
+            const old=prior?.book===a.book?prior.result:undefined;
+            return {book:a.book,result:old?.file.expected===next.file.expected?{...old,...next}:next};
+          });
           if(query.kind==="restore")actions.current.notify("Reproduced this policy on the current system.");
         }
       };

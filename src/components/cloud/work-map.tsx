@@ -1,5 +1,6 @@
 "use client";
 
+import { WorkTrace } from "./lineage/view";
 import { OrganizationLinks } from "./directory";
 import type {AssignmentBook} from "../../../integrations/fabric1/assignment.mjs";
 import {Installation} from "./installation/view";
@@ -87,7 +88,10 @@ function Focus({ node, graph, choose, canSync }: {
         <h2 className="mt-1 text-base font-medium">{node.title}</h2>
         {node.state && <State value={node.state} />}
       </div>
-      <Jump primary href={node.href}>Open {node.kind}</Jump>
+      <div className="cloud-actions">
+        <Jump href={"/map?view=trace&focus="+encodeURIComponent(node.key)}>Trace dependencies</Jump>
+        <Jump primary href={node.href}>Open {node.kind}</Jump>
+      </div>
     </div>
     <EvidenceSummary node={node} />
     {node.kind === "workflow" && !guest && <div className="cloud-bar">
@@ -97,11 +101,11 @@ function Focus({ node, graph, choose, canSync }: {
       <CloudLink className="ref" href={"/systems?workflow=" + encodeURIComponent(node.ref)}>Use in a system</CloudLink>
     </div>}
     <Section title={"Incoming connections (" + inbound.length + ")"}>
-      {inbound.map((link) => <Neighbor key={link.from} node={lookup.get(link.from)!} relation={link.relation} inbound choose={choose} />)}
+      {inbound.map((link,i) => <Neighbor key={i+link.from} node={lookup.get(link.from)!} relation={link.relation} inbound choose={choose} />)}
       {!inbound.length && <Quiet>No incoming links in this window.</Quiet>}
     </Section>
     <Section title={"Outgoing connections (" + outbound.length + ")"}>
-      {outbound.map((link) => <Neighbor key={link.to} node={lookup.get(link.to)!} relation={link.relation} inbound={false} choose={choose} />)}
+      {outbound.map((link,i) => <Neighbor key={i+link.to} node={lookup.get(link.to)!} relation={link.relation} inbound={false} choose={choose} />)}
       {!outbound.length && <Quiet>No outgoing links in this window.</Quiet>}
     </Section>
     {!!next.length && <Section title={"Two steps away (" + next.length + ")"}>
@@ -125,7 +129,7 @@ function Focus({ node, graph, choose, canSync }: {
 }
 
 export function WorkMap({book}:{book:AssignmentBook}) {
-  const { params } = useCloud();
+  const { params, guest } = useCloud();
   const { data, error, mutate } = useRecord("overview");
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState("");
@@ -144,6 +148,7 @@ export function WorkMap({book}:{book:AssignmentBook}) {
   if (!data) return <Loading error={error} retry={mutate} />;
   if(params.get("view")==="product"&&params.get("panel")==="installation")return <Installation book={book}/>;
   if (params.get("view") === "product") return <ProductMap data={data} />;
+  if (params.get("view") === "trace") return <WorkTrace key={params.toString()} graph={graph} data={data} />;
   const visible = graph.nodes.filter((n) => (!kind || n.kind === kind) && (n.title + " " + n.key).toLowerCase().includes(query.toLowerCase()));
   const selected = visible.find((n) => n.key === selection) ?? visible[0];
   const choose = (key: string) => {
@@ -152,6 +157,7 @@ export function WorkMap({book}:{book:AssignmentBook}) {
   };
   return <>
     <CloudTitle title="Graph of work" subline={graph.nodes.length + " objects / " + graph.links.length + " links in the current workspace window"}>
+      {guest&&<Jump href="/map?view=trace&example=dispatch">Delivery example</Jump>}
       <Jump href="/map?view=product">Product map</Jump><Jump href="/systems">Systems</Jump><Jump href="/monitor">Monitoring</Jump>
     </CloudTitle>
     <div className="cloud-bar">

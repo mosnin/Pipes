@@ -17,7 +17,7 @@ import "./switching.css";
 
 const tabs=["Handoffs","Holds","Proof","Policy","Replay"] as const;
 type Tab=typeof tabs[number];
-export function SwitchView({fixed}:{fixed:()=>void}){
+export function SwitchView({fixed,compare}:{fixed:()=>void;compare:()=>void}){
   const {a}=useStudio();
   const {guest}=useCloud();
   const {role}=useShell();
@@ -53,6 +53,7 @@ export function SwitchView({fixed}:{fixed:()=>void}){
         catch{warn("Could not read this switching file.");}
       }}/>
       <Action onClick={fixed}>Fixed settings</Action>
+      <Action onClick={compare}>Compare responses</Action>
       <Action disabled={live} onClick={()=>input.current?.click()}>Open replay</Action>
       {data&&<Action disabled={live} onClick={()=>saveFile(title+".json",encode(data.file))}>Export replay</Action>}
       {data&&candidate&&<Action primary disabled={live} onClick={()=>run({kind:"save",file:data.file})}>Keep policy</Action>}

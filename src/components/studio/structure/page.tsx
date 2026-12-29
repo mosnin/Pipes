@@ -17,6 +17,9 @@ import {SectionDiagram,type Filter,type Look} from "./diagram";
 import {Inspect,type Tab} from "./inspect";
 import "./structure.css";
 
+const Ports=dynamic(()=>import("../ports/page"),{
+  loading:()=><p className="sx-empty" role="status">Loading port checks…</p>
+});
 const Routes=dynamic(()=>import("../separation/page"),{
   loading:()=><p className="sx-empty" role="status">Loading route tools…</p>
 });
@@ -25,6 +28,7 @@ const relations=[{label:"Wiring",value:"wiring" as const},{label:"Influence",val
 export function Structure(){
   const {a,scope,enter,selected}=useStudio();
   const {params}=useCloud();
+  const [ports,review]=useState(()=>params.has("ports"));
   const [tracing,trace]=useState(()=>params.has("to"));
   const [shape,layout]=useState<Shape>(params.get("shape")==="rings"?"rings":"layers");
   const [direction,orient]=useState<Direction>(params.get("direction")==="influence"?"influence":"wiring");
@@ -111,6 +115,8 @@ export function Structure(){
   const {root}=view;
   const selectedLevel=Math.min(root.height,depth);
   const busy=look.item&&index.items[look.item.id]!==look.item;
+  if(ports)return <Ports key={scope.path} selection={focus}
+    back={n=>{review(false);if(n)choose(n);}}/>;
   if(tracing)return <Routes key={scope.path} selection={focus} shape={shape}
     back={n=>{trace(false);if(n)choose(n);}}/>;
   return <div ref={scroller} className="sx" role="region" aria-label="System structure">
@@ -123,6 +129,7 @@ export function Structure(){
         <Tool title="Show more levels" disabled={selectedLevel>=root.height} onClick={()=>levels(1)}><Add/></Tool>
       </div>
       <div className="sx-actions">
+        <Action onClick={()=>{reset();review(true);}}>Port checks</Action>
         <Action className="sx-route-open" onClick={()=>{reset();trace(true);}}>Trace routes</Action>
         <Action onClick={()=>loader.current?.click()}>Load view</Action>
         <input ref={loader} hidden type="file" accept=".json,application/json" aria-label="Structure file"

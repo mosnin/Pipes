@@ -286,6 +286,11 @@
     },
     {
       "arguments": [],
+      "description": "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
+      "name": "choose-experiments"
+    },
+    {
+      "arguments": [],
       "description": "Find the least costly readings for recurring service. Explain hidden choices and replay a controller using only its permitted observations.",
       "name": "choose-readings"
     },
@@ -308,6 +313,11 @@
       "arguments": [],
       "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
       "name": "compare-joint-designs"
+    },
+    {
+      "arguments": [],
+      "description": "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
+      "name": "compare-responses"
     },
     {
       "arguments": [],
@@ -413,6 +423,11 @@
       "arguments": [],
       "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
       "name": "inspect-levels"
+    },
+    {
+      "arguments": [],
+      "description": "Check how the surrounding system changes a component’s port connections across installations and reuse requirements on a compatible interface.",
+      "name": "inspect-ports"
     },
     {
       "arguments": [],
@@ -598,6 +613,11 @@
       "arguments": [],
       "description": "Find related systems, runs, evaluations and workflows without loading full histories or private task outputs.",
       "name": "trace-a-project"
+    },
+    {
+      "arguments": [],
+      "description": "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
+      "name": "trace-dependencies"
     },
     {
       "arguments": [],
@@ -2232,7 +2252,7 @@
       "name": "get_system"
     },
     {
-      "description": "Inspect an authorized object and its direct or second-degree links. Use kind:id such as project:prj_…. Set admetos for shared app links (explicit runs:read and systems:read).",
+      "description": "Read recent work by kind:id. Use depth 1 or 2, admetos for shared app links, or trace for sources and downstream dependencies. Needs runs:read and systems:read.",
       "inputSchema": {
         "additionalProperties": false,
         "properties": {
@@ -2260,6 +2280,14 @@
             "maximum": 30,
             "minimum": 1,
             "type": "integer"
+          },
+          "trace": {
+            "additionalProperties": {},
+            "description": "Start {} or direction origins. Send expected for show list|path|losses, target, omit, rank, offset. See trace-dependencies.",
+            "propertyNames": {
+              "type": "string"
+            },
+            "type": "object"
           }
         },
         "required": [
@@ -2371,7 +2399,7 @@
           },
           "structure": {
             "additionalProperties": {},
-            "description": "See inspect-structure, trace-routes, test-shared-causes or plan-protection.",
+            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?}",
             "propertyNames": {
               "type": "string"
             },
@@ -3653,7 +3681,7 @@
           },
           "switching": {
             "additionalProperties": {},
-            "description": "{show,plan,scope,expected}. See verify-handoffs.",
+            "description": "{show,plan,scope,expected}, {compare} or {diagnose}. See verify-handoffs, compare-responses and choose-experiments.",
             "propertyNames": {
               "type": "string"
             },

@@ -128,7 +128,7 @@
 @container studio (max-width: 540px){
   .sx-tools{justify-content:space-between;gap:6px;}
   .sx-tools>.sx-actions{gap:4px;}
-  .sx-tools:has(.sx-route-open)>.sx-actions{flex:1 0 100%;justify-content:end;}
+  .sx-tools:has(.sx-route-open)>.sx-actions{flex:1 0 100%;flex-wrap:wrap;justify-content:end;}
   .sx-tools .sx-route-open{margin-right:auto;}
   .sx-legend{gap:2px;}
   .sx-legend .sx-key{display:none;}

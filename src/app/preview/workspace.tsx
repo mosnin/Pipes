@@ -117,6 +117,11 @@ function Workspace({ skills, directory, catalog, book }: { book:AssignmentBook; 
       return id;
     },
     sampleTurn:async(project,task)=>{await team(project,task);},
+    exampleTrace:async()=>{
+      const records=sample().exampleTrace();
+      await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
+      return records;
+    },
     exampleDispatch:async()=>{
       const id=sample().exampleDispatch();
       await mutate((key) => typeof key === "string" && key.startsWith("guest:/api/cloud"));
