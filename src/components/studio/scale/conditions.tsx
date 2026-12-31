@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useMemo,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {Input} from "@/components/ui/input";
@@ -65,7 +66,7 @@ function Edit({units,drivers,index,done,back}:{units:Unit[];drivers:Driver[];ind
       </div>
     </div>
     <div className="sc-pick" role="group" aria-label="Installations in condition">
-      {rows.map((r,i)=><label key={r.path}><input type="checkbox" disabled={r.states.length<2}
+      {rows.map((r,i)=><label key={r.path}><Input density="compact" type="checkbox" disabled={r.states.length<2}
         aria-label={"Include "+(r.path||"root")} checked={r.selected} onChange={e=>{
           update(i,{selected:e.target.checked});
           if(e.target.checked)focus(i);
@@ -175,9 +176,9 @@ export function Conditions({book,s,run,play}:{book:Book;s:Report;run?:Run;play:(
         <Action onClick={()=>play(s.root.held.first!)}>Replay shortage</Action>
       </div>}
       <div className="sc-list" role="group" aria-label="Shared conditions">
-        {drivers.map((d,i)=><button type="button" key={d.id} aria-pressed={active===i} onClick={()=>{focus(i);confirm(false);choose("Labels");}}>
+        {drivers.map((d,i)=><SurfaceButton type="button" key={d.id} aria-pressed={active===i} onClick={()=>{focus(i);confirm(false);choose("Labels");}}>
           <span>{d.id}</span><span>{d.members.length} installations</span><b>{d.state??"All states"}</b>
-        </button>)}
+        </SurfaceButton>)}
       </div>
       <div className="pg-line">
         <div className="st-actions">

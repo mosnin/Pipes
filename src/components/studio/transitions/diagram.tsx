@@ -74,7 +74,7 @@ export function CompletionMap({r,trial,index,verdict,select}:{
           })}
         </g>)}
       </svg>
-      {points.map(v=><SurfaceButton key={v.id} className="handoff-point" data-issue={hot(v)}
+      {points.map(v=><SurfaceButton key={v.id} surface="handoffPoint" data-issue={hot(v)}
         aria-pressed={at===v.id} aria-label={"Inspect "+label(v.id)} title={label(v.id)}
         style={{left:v.x+"%",top:v.y+"%"}} onMouseEnter={()=>show(v.id)} onMouseLeave={()=>show(undefined)}
         onFocus={()=>show(v.id)} onBlur={()=>show(undefined)} onClick={()=>{show(undefined);select(v.id);}}>
@@ -91,7 +91,7 @@ export function CompletionMap({r,trial,index,verdict,select}:{
       <summary>Trace this order</summary>
       {trail.map((mask,k)=>{
         const id=trial.cases[mask];
-        return <SurfaceButton key={id} className="handoff-turn" aria-pressed={id===at} onClick={()=>select(id)}>
+        return <SurfaceButton key={id} surface="handoffTurn" aria-pressed={id===at} onClick={()=>select(id)}>
           <span>{k?k+" · "+path(order[k-1]):"Start"}</span>
           <span className={verdict(id)==="Pass"?"":"cc-warning"}>{label(id)}</span>
         </SurfaceButton>;

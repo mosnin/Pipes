@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import {useState} from "react";
 import type {Study,Trace} from "@/domain/studio/repairs/forecast";
 import {toggleList} from "../controls";
@@ -74,7 +75,7 @@ export function Plot({r,rule,at,setAt}:{r:Study;rule:Trace;at:number;setAt:(n:nu
     </div>
     <div className="frr-range">
       <label htmlFor="repair-when">Hour {time(at*x.dt).slice(0,-2)}</label>
-      <input id="repair-when" aria-label="Time on chart" type="range" min={0} max={n} step={1}
+      <Input density="compact" id="repair-when" aria-label="Time on chart" type="range" min={0} max={n} step={1}
         aria-valuetext={time(at*x.dt)} value={at} onChange={e=>setAt(+e.target.value)}/>
       <span>{at===n?"End":at?"Review "+(at+1):"Start"}</span>
     </div>

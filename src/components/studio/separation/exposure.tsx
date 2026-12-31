@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {useMemo, useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Action} from "../../cloud/ui";
@@ -35,12 +37,14 @@ export function Exposure({c,panel,choose}:Props){
   const cols=Array.from({length:width},(_,i)=>first+i);
   return <section className="sx-chart cx-table" aria-label="Route coverage">
     <div className="cx-toolbar">
-      <input className="rx-select" type="search" value={filter} onChange={e=>find(e.target.value)}
+      <Input density="compact" type="search" value={filter} onChange={e=>find(e.target.value)}
         aria-label="Filter causes" placeholder="Filter causes"/>
-      <select className="rx-select" aria-label="Included rows" value={show} onChange={e=>narrow(e.target.value)}>
-        <option value="touch">On these paths</option><option value="cut">In this cut</option>
-        <option value="excluded">Excluded</option><option value="all">All events</option>
-      </select>
+      <Select size="sm" aria-label="Included rows" value={show}
+        onValueChange={choice=>narrow(choice)}
+        options={[
+            {value:"touch",label:"On these paths"},{value:"cut",label:"In this cut"},
+            {value:"excluded",label:"Excluded"},{value:"all",label:"All events"}
+          ]} />
       <small>{visible.length} of {groups.length}</small>
       {r.count>width&&<div className="sx-actions">
         <Action aria-label="Previous routes" disabled={!first} onClick={()=>move(first-width)}>←</Action>
@@ -58,7 +62,7 @@ export function Exposure({c,panel,choose}:Props){
             <tr key={id} data-chosen={chosen.has(id)} data-event={id} data-focused={panel.event===id}
               data-excluded={excluded.has(id)}>
               <th scope="row"><SurfaceButton aria-pressed={panel.event===id} onClick={()=>choose(id)}
-                className="cx-event" title={name}>
+                surface="routeEvent" title={name}>
                 <span>{name}</span>
                 {chosen.has(id)?<small>Cut</small>:excluded.has(id)?<small>Excluded</small>:null}
               </SurfaceButton></th>

@@ -65,7 +65,7 @@ export function LevelPanel(){
   function control(id:string,empty=false){
     const active=pins.has(id)||folded.has(id);
     return !empty&&<SurfaceButton aria-label={(active?"Release ":"Pin ")+id} aria-pressed={active}
-      title={active?"Remove the override":"Keep the path open"} className="flv-pin"
+      title={active?"Remove the override":"Keep the path open"} surface="levelPin"
       onClick={()=>togglePin(id,active)}>{pins.has(id)?"Pinned":folded.has(id)?"Folded":"Pin"}</SurfaceButton>;
   }
   return <section className="flv" aria-label="Map levels">
@@ -73,7 +73,7 @@ export function LevelPanel(){
       <div className="st-strip">
         <h2>Map levels</h2>
         <div className="st-actions">
-          <SurfaceButton className="flv-return" onClick={()=>{
+          <SurfaceButton surface="levelReturn" onClick={()=>{
             document.querySelector(".studio .st-body")?.scrollTo(0,0);
           }}>Back to map</SurfaceButton>
           <SurfaceButton onClick={clear}>Reset</SurfaceButton>
@@ -87,7 +87,7 @@ export function LevelPanel(){
         <label htmlFor="flv-limit">Point limit</label>
         <strong data-level="used">{totals.points} / {budget}</strong>
       </div>
-      <input id="flv-limit" type="range" step={1} min={Math.max(1,minimumCost)} max={cap} value={budget}
+      <Input density="compact" id="flv-limit" type="range" step={1} min={Math.max(1,minimumCost)} max={cap} value={budget}
         onChange={e=>choose({budget:e.target.valueAsNumber})}/>
       <div className="flv-facts" aria-live="polite" aria-atomic="true">
         <div><small>Checks in view</small><strong data-level="checks">{totals.checks} / {totals.allChecks}</strong></div>
@@ -106,7 +106,7 @@ export function LevelPanel(){
         <SurfaceButton onClick={()=>choose({pin:[],fold:[]})}>Release all</SurfaceButton>
       </div>
       {fixed.map(id=><div className="flv-fixed" key={id}>
-        <SurfaceButton title={id} className="flv-key" onClick={()=>inspect(id)}>{id}</SurfaceButton>
+        <SurfaceButton title={id} surface="levelKey" onClick={()=>inspect(id)}>{id}</SurfaceButton>
         <SurfaceButton aria-label={"Remove override "+id} onClick={()=>release(id)}>{pins.has(id)?"Unpin":"Unfold"}</SurfaceButton>
       </div>)}
     </div>}
@@ -123,11 +123,11 @@ export function LevelPanel(){
         const count=hidden.get(path)??0;
         return <div className="flv-row" key={path} data-focus={focus===path}
           style={{paddingLeft:term?0:Math.min(4,depth-1)*10}}>
-          <SurfaceButton className="flv-chevron" disabled={empty} aria-expanded={expanded}
+          <SurfaceButton surface="levelToggle" disabled={empty} aria-expanded={expanded}
             aria-label={(expanded?"Fold ":"Expand ")+path} onClick={()=>expanded?fold(path):pin(path)}>
             {expanded?<ChevronDown/>:<ChevronRight/>}
           </SurfaceButton>
-          <SurfaceButton className="flv-label" title={path+" · "+s.definition.name}
+          <SurfaceButton surface="levelLabel" title={path+" · "+s.definition.name}
             aria-label={"Highlight "+path} aria-pressed={focus===path} onClick={()=>inspect(path)}>
             <span>{name}</span><small>{term?path:expanded?n+" variables":visible?count+" internal links":"Inside fold"}</small>
           </SurfaceButton>
@@ -136,7 +136,7 @@ export function LevelPanel(){
       })}
       {variables.slice(0,Math.max(0,take-systems.length)).map(({path,part})=>
         <div className="flv-row" key={path} data-focus={focus===path}>
-          <SurfaceButton className="flv-label" title={path} aria-label={"Highlight "+path}
+          <SurfaceButton surface="levelLabel" title={path} aria-label={"Highlight "+path}
             aria-pressed={focus===path} onClick={()=>inspect(path)}>
             <span>{part.name}</span><small>{path}</small>
           </SurfaceButton>

@@ -64,7 +64,7 @@
 .eq details {border-bottom:1px solid var(--line-border);}
 .eq summary {cursor:pointer;padding:11px var(--pad);}
 .eq-schedule input {width:46%;}
-.eq input:not([type=range],[type=checkbox]),.eq select {
+.eq input:not([type=range],[type=checkbox]),.eq [data-slot="select-trigger"] {
   border:1px solid var(--line-border);border-radius:6px;background:var(--surface-rail);
   font-size:12px;padding:5px 8px;min-height:32px;min-width:0;max-width:100%;color:inherit;}
 .eq-proof .eq-grid td,.eq-proof .eq-grid th {padding:8px;min-width:45px;}
@@ -73,7 +73,7 @@
 .eq-fields {padding:8px var(--pad);border-bottom:1px solid var(--line-hairline);
   display:grid;align-items:center;gap:7px;grid-template-columns:repeat(2,minmax(0,1fr)) auto;}
 .eq-editor .eq-check {justify-content:flex-start;}
-.eq-editor .eq-key select {flex:1;}
+.eq-editor .eq-key [data-slot="select-trigger"] {flex:1;}
 @container iv (max-width:765px) {
   .eq .eq-layout,.eq .eq-editor {grid-template-columns:minmax(0,1fr);}
   .eq .eq-layout>aside,.eq .eq-editor>div:first-child {border-inline-end:none;border-bottom:1px solid var(--line-border);}

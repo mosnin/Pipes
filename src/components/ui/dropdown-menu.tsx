@@ -158,14 +158,17 @@ export function DropdownMenuRadioItem({
   className,
   children,
   indicator,
+  multiline = false,
   ...props
 }: ComponentProps<typeof DropdownMenuPrimitive.RadioItem> & {
+  /** Let long component paths wrap without overlapping adjacent choices. */
+  multiline?: boolean;
   /** Replaces the radio dot: a Select draws a check on the chosen row. */
   indicator?: ReactNode;
 }): ReactNode {
   return (
     <DropdownMenuPrimitive.RadioItem
-      className={cn(rowBase, "pl-8", className)}
+      className={cn(rowBase, "pl-8", multiline && "h-auto min-h-8 py-1 [overflow-wrap:anywhere]", className)}
       {...props}
     >
       <span className="absolute left-3 inline-flex size-[20px] items-center justify-center">

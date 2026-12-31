@@ -261,11 +261,11 @@ export default function Routes({selection,shape:initial,back}:Props){
         <SectionDiagram view={r.view} {...{shape,zoom,overlay}} show look={{edge}} filter="all"
           choose={n=>select(pick??"to",n)} inspect={id=>visit({tab:"wires",bundle:id})}/> }
         <div className="sx-bottom">
-          {coverage?<SurfaceButton className="sx-text" onClick={()=>showMatrix(false)}>Show diagram</SurfaceButton>:<SurfaceButton className="sx-text" onClick={()=>arm(pick?undefined:"from")}>{pick?"Cancel":"Pick start"}</SurfaceButton>}
-          <SurfaceButton className="sx-text sx-jump" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
+          {coverage?<SurfaceButton surface="structureText" onClick={()=>showMatrix(false)}>Show diagram</SurfaceButton>:<SurfaceButton surface="structureText" onClick={()=>arm(pick?undefined:"from")}>{pick?"Cancel":"Pick start"}</SurfaceButton>}
+          <SurfaceButton surface="structureLink" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
           <span className="sx-space"/>
           {!coverage&&<><Tool title="Zoom out diagram" onClick={()=>resize(Math.max(1,zoom/1.5))} disabled={zoom<=1}><Subtract/></Tool>
-          <SurfaceButton className="sx-text" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
+          <SurfaceButton surface="structureText" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
           <Tool title="Zoom in diagram" onClick={()=>resize(Math.min(4,zoom*1.5))} disabled={zoom>=4}><Add/></Tool></>}
         </div>
         <div className="sx-guide">

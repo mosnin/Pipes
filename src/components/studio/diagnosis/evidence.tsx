@@ -69,7 +69,7 @@ export function Evidence({r,source,reference,pair,select,start,busy,apply}:Props
           {s.rows.map((q,i)=>{
             const a=designs[q.a],b=designs[q.b];
             const count=indices(q.seen).length;
-            return <SurfaceButton className="dx-col" key={i} type="button" aria-label={"Compare "+a.id+" with "+b.id}
+            return <SurfaceButton surface="diagnosisColumn" key={i} type="button" aria-label={"Compare "+a.id+" with "+b.id}
               aria-description={count+" of "+s.need+" needed. Separating stations include "+(indices(q.seen).map(k=>s.names[k]).join(", ")||"none")+". "}
               aria-pressed={pair===i} onClick={()=>move(i)} data-covered={count>=s.need}>
               <strong>{a.id} <span> / </span>{b.id}</strong>

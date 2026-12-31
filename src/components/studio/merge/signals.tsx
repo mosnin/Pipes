@@ -60,7 +60,7 @@ function Signals({grid,unit}:{grid:Grid;unit:string}){
         <Action aria-pressed={all} onClick={()=>show(!all)}>All · {grid.signals.length}</Action>
       </div>
       <Pages key={find+all} rows={rows} unit="signals" show={items=>items.map(s=>
-        <SurfaceButton className="rv-line" key={s.path} onClick={()=>pick(s.path)} aria-pressed={active===s}>
+        <SurfaceButton surface="revisionLine" key={s.path} onClick={()=>pick(s.path)} aria-pressed={active===s}>
           <span className="rv-item"><strong>{s.path}</strong><small>{s.status==="incompatible"?"Check units and type":s.differences+" of "+s.samples+" differ"}</small></span>
           <span data-flag={s.differences>0||undefined}>{s.first?.reason??s.status}</span>
         </SurfaceButton>)}/>

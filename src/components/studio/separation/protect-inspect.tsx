@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Segmented} from "@/components/ui/segmented";
@@ -34,12 +35,14 @@ function Limits({x,apply}:{x:ProtectionStudy;apply:Request}){
       No charge total exceeds its control cost.</p>
     {p.status!=="impossible"&&<small>Required cost plus charges gives a floor of {p.packed}. Exploring alternatives may raise it.</small>}
     <div className="cx-fields">
-      <label>Probe limit<select className="rx-select" value={q.probes} onChange={e=>apply({...q,probes:+e.target.value})}>
-        {[...new Set([2,16,128,512,2048,8192,q.probes])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n}</option>)}
-      </select></label>
-      <label>Branches<select className="rx-select" value={q.branches} onChange={e=>apply({...q,branches:+e.target.value})}>
-        {[...new Set([0,4,16,128,512,4096,q.branches])].sort((a,b)=>a-b).map(n=><option key={n} value={n}>{n}</option>)}
-      </select></label>
+      <label>Probe limit<Select size="sm" value={String(q.probes)}
+        onValueChange={choice=>apply({...q,probes:+choice})}
+        options={[...new Set([2,16,128,512,2048,8192,q.probes])].sort((a,b)=>a-b)
+          .map(n=>({value:String(n),label:String(n)}))} /></label>
+      <label>Branches<Select size="sm" value={String(q.branches)}
+        onValueChange={choice=>apply({...q,branches:+choice})}
+        options={[...new Set([0,4,16,128,512,4096,q.branches])].sort((a,b)=>a-b)
+          .map(n=>({value:String(n),label:String(n)}))} /></label>
     </div>
     <p>Up to {s.budget} probes across the full study. A probe checks for a path after a set of failures.</p>
   </details>;
@@ -75,10 +78,9 @@ function Details({x,focus,choose,apply,edit,phase,before}:Props){
   const names=kind==="control"?problem.controls.map(v=>v.name):kind==="route"?pairs.map((v,i)=>
     (i+1)+" · "+v.focus+" → "+v.to):plan.obstacles.map((o,i)=>(i+1)+" · Route "+(o.duty+1)+" · Cost "+o.loss);
   return <>
-    {!!names.length&&<select aria-label={"Inspect "+kind} className="rx-select" value={id}
-      onChange={e=>choose({kind,id:+e.target.value})}>
-      {names.map((name,i)=><option value={i} key={i}>{name}</option>)}
-    </select>}
+    {!!names.length&&<Select size="sm" aria-label={"Inspect "+kind} value={String(id)}
+      onValueChange={choice=>choose({kind,id:+choice})}
+      options={names.map((name,i)=>({value:String(i),label:name}))} />}
     {kind==="route"?<>
       <strong>{p.focus} → {p.to}</strong>
       <div className="sx-row">
@@ -118,7 +120,7 @@ function Details({x,focus,choose,apply,edit,phase,before}:Props){
         <p className="rx-warn">No listed option can keep this route open.</p>}
       {!!loss.crossing.length&&<Action disabled={problem.controls.length>=maxControls}
         onClick={()=>edit({kind:"control",loss:id})}>Add control for loss</Action>}
-      <div>{loss.options.map(i=><SurfaceButton key={i} className="rx-case" onClick={()=>choose({kind:"control",id:i})}>
+      <div>{loss.options.map(i=><SurfaceButton key={i} surface="routeCase" onClick={()=>choose({kind:"control",id:i})}>
         <strong>{problem.controls[i].name}</strong>
         <small>Cost {problem.controls[i].cost}{x.selected.has(i)?" · Chosen":""}</small>
       </SurfaceButton>)}</div>
@@ -135,7 +137,7 @@ export function PlanInspector(props:Props){
   return <aside className="sx-aside rx-aside" tabIndex={-1} aria-label="Plan inspector">
     <div className="sx-row rx-title">
       <strong>Protection plan</strong>
-      <SurfaceButton className="sx-text sx-jump" onClick={jump}>Study ↑</SurfaceButton>
+      <SurfaceButton surface="structureLink" onClick={jump}>Study ↑</SurfaceButton>
     </div>
     <div className="sx-stats">
       <SurfaceButton data-metric="price" onClick={()=>choose({kind:"loss",id:firstLoss})}>
@@ -170,10 +172,10 @@ export function PlanInspector(props:Props){
           {(inspect||ranks.length>0)&&<div>
             <div className="sx-row"><strong>{inspect??(focus.kind==="loss"?"Crossing":focus.kind==="control"?"Targeted wires":
               (before?p.before:p.after)[focus.id]?.survivor.length?"Surviving path":"Cut wires")} · {ranks.length}</strong>
-              <SurfaceButton className="sx-text" onClick={map}>Show map</SurfaceButton></div>
+              <SurfaceButton surface="structureText" onClick={map}>Show map</SurfaceButton></div>
             {ranks.slice(0,limit).map(rank=>{
               const {wire}=c.r.byRank.get(rank)!;
-              return <SurfaceButton key={rank} className="rx-case" onMouseEnter={()=>point(rank)} onMouseLeave={()=>point()}
+              return <SurfaceButton key={rank} surface="routeCase" onMouseEnter={()=>point(rank)} onMouseLeave={()=>point()}
                 onFocus={()=>point(rank)} onBlur={()=>point()} onClick={map}>
                 <small>{rank} · {wire.kind}{x.shielded.has(rank)?" · shielded":""}{c.r.omit.has(rank)?" · omitted":""}</small>
                 <strong>{wire.source} → {wire.target}</strong>

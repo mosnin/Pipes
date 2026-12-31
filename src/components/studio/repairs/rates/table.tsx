@@ -32,7 +32,7 @@ export function RateTable({model,study,repairs,focus,pick}:{
       </div>
       <div className="fcr-line fcr-cols"><span>Group</span><span>Original</span><span>Estimate</span>
         <span>Range · {study.summary.coverage*100}%</span><span>Finding</span></div>
-      {rows.map((c,i)=><SurfaceButton key={i} className="fcr-line" data-clock={i}
+      {rows.map((c,i)=><SurfaceButton key={i} surface="repairRate" data-clock={i}
         aria-label={"Inspect "+model.groups[i].name} aria-pressed={focus===i} onClick={()=>pick(i)}>
         <span>{model.groups[i].name}</span>
         <span>{rate(c.baseline)}</span>

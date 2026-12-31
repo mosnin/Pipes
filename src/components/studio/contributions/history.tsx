@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useState } from "react";
 import { SurfaceButton } from "@/components/ui/button";
 import type { Explained } from "@/domain/studio/contributions/model";
@@ -48,7 +49,7 @@ export function History({r,parent,focus,select}:{r:Explained;parent:string;focus
               opacity={s.key&&s.key!==current ? .7 : 1} strokeDasharray={i===0?"4,3":undefined} vectorEffect="non-scaling-stroke"/>)}
           </svg>
           <div className="cc-scale"><small>{time(0)}</small><small>{time(times.length-1)}</small></div>
-          <input aria-label="Observation time" type="range" min="0" max={times.length-1} value={index}
+          <Input density="compact" aria-label="Observation time" type="range" min="0" max={times.length-1} value={index}
             aria-valuetext={time(index)} onChange={e=>seek(Number(e.target.value))}/>
         </div>
       </div>
@@ -56,7 +57,7 @@ export function History({r,parent,focus,select}:{r:Explained;parent:string;focus
     </div>
     <aside className="cc-notes">
       <h3>At {time(index)}</h3>
-      <div>{series.map((s,i)=><SurfaceButton className="cc-link" key={i}
+      <div>{series.map((s,i)=><SurfaceButton surface="contributionLink" key={i}
         disabled={!s.key} aria-label={s.key?"Highlight "+s.key:undefined}
         aria-pressed={s.key?s.key===current:undefined} onClick={()=>select(s.key)}>
         <span><i style={{background:color(i)}}/>{s.label}{s.key&&<code>{s.key}</code>}</span>

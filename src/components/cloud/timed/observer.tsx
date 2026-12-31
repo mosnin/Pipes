@@ -48,7 +48,7 @@ function Practice({rows,sample}:{rows:Exercise[];sample:boolean}){
     <div className="ob-grid ob-head" aria-hidden="true">
       <span>Case</span><span>Receipt</span><span>Calls</span><span>Confirmed</span><span>At risk</span>
     </div>
-    {rows.map(({report:r},i)=><SurfaceButton type="button" className="ob-grid" key={drills[i]}
+    {rows.map(({report:r},i)=><SurfaceButton type="button" surface="observerEvent" key={drills[i]}
       aria-label={drills[i]} aria-pressed={index===i} onClick={()=>select(i)}>
       <strong>{drills[i]}</strong><span data-status={r.status}>{labels[r.status]}</span>
       <span><small>Calls</small>{r.calls}</span><span><small>Confirmed</small>{fees(r.committedMicros)}</span>

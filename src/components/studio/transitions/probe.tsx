@@ -61,7 +61,7 @@ export function Probe({r,d,start}:{r:Result;d:Prepared;start?:Review}){
         {starts.length?<><span>Choose simultaneous changes</span>
           <div className="cc-flex">
             {quote.changes.map(({path},j)=>includes(plan.masks[at],j)?null:
-              <SurfaceButton className="handoff-pick" key={j} onClick={()=>toggle(j)}
+              <SurfaceButton surface="handoffPick" key={j} onClick={()=>toggle(j)}
                 aria-pressed={jobs.includes(j)}>{path}</SurfaceButton>)}
           </div></>:<span>No valid starting case has time for a further round.</span>}
         {error&&<p role="alert">{error}</p>}
@@ -86,7 +86,7 @@ export function Probe({r,d,start}:{r:Result;d:Prepared;start?:Review}){
         </div>
       </div>
       <div className="handoff-case handoff-header"><span>Case</span><span>Installed</span><span>Reading</span><span>Result</span></div>
-      {cases.slice(offset,offset+size).map(i=><SurfaceButton key={i} className="handoff-case" aria-pressed={i===index}
+      {cases.slice(offset,offset+size).map(i=><SurfaceButton key={i} surface="handoffCase" aria-pressed={i===index}
         aria-label={"Case "+i+" · "+verdict(i)} onClick={()=>{inspect(i);reveal();}}>
         <strong>{i}</strong>
         <span className="handoff-mask" aria-hidden="true">

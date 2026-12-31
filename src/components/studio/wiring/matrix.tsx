@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Proof} from "@/domain/studio/wiring/record";
@@ -32,11 +33,11 @@ function Matrix({p,c,pair,choose}:{p:Proof;c?:Candidate;pair:Pair;choose:(v:Pair
             const name=s.path+" to "+t.path;
             const active=c?.assignment[i]===j;
             return <td key={s.path}>
-              <button type="button" aria-label={name} data-v={reason??v} data-picked={!!active}
+              <SurfaceButton type="button" aria-label={name} data-v={reason??v} data-picked={!!active}
                 aria-pressed={row===i&&col===j} onClick={()=>choose([i,j])}
                 title={name+" · "+(reason??count(v)+(show?" passing":" legal"))+(locked?" · locked":"")}>
                 {content}{locked&&<sup>*</sup>}
-              </button>
+              </SurfaceButton>
             </td>;
           })}
         </tr>)}</tbody>
@@ -58,9 +59,9 @@ function Diagram({p,c,pair,choose}:{p:Proof;c:Candidate;pair:Pair;choose:(v:Pair
       <div>{p.sources.map((s,j)=>{
         const links=order.filter(row=>row.j===j);
         const next=links[0]?.i;
-        return <button type="button" key={s.path} aria-pressed={j===pair[1]} disabled={next===undefined}
+        return <SurfaceButton type="button" key={s.path} aria-pressed={j===pair[1]} disabled={next===undefined}
           onClick={()=>choose([next,j])} title={s.address}>
-          <span>{s.path}</span><small>{s.owner} · {unit(s)}</small></button>;
+          <span>{s.path}</span><small>{s.owner} · {unit(s)}</small></SurfaceButton>;
       })}</div>
       <svg viewBox={"0 0 100 "+h} aria-hidden preserveAspectRatio="none" height={h} width="100%">
         {order.map(({i,j})=><g key={i} data-wire={i===pair[0]} onClick={()=>choose([i,j])}>
@@ -70,8 +71,8 @@ function Diagram({p,c,pair,choose}:{p:Proof;c:Candidate;pair:Pair;choose:(v:Pair
         </g>)}
       </svg>
       <div>{p.targets.map((t,i)=>
-        <button type="button" key={t.path} aria-pressed={i===pair[0]} onClick={()=>choose([i,assignment[i]])} title={t.address}>
-          <span>{t.path}</span><small>{t.owner} · {unit(t)}</small></button>)}</div>
+        <SurfaceButton type="button" key={t.path} aria-pressed={i===pair[0]} onClick={()=>choose([i,assignment[i]])} title={t.address}>
+          <span>{t.path}</span><small>{t.owner} · {unit(t)}</small></SurfaceButton>)}</div>
     </div>
     <small>Choose an input to trace its signal. Repeated output selections cycle through shared links.</small>
   </>;

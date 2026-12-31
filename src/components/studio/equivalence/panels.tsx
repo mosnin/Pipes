@@ -1,4 +1,5 @@
 "use client";
+import { SurfaceButton } from "@/components/ui/button";
 import {useState} from "react";
 import type {Ready} from "./types";
 import {Plot,Schedule} from "./chart";
@@ -27,10 +28,10 @@ export function Matrix({data:r,busy,pick}:{data:Ready;busy:boolean;pick:(i:numbe
           {r.sources.map((source,i)=>{
             const cell=report.results[i*r.readings.length+j];
             const value=cell.changes===null?"Same":cell.changes===0?"Fixed":cell.changes===1?"1 shift":cell.changes+" shifts";
-            return <td key={i}><button type="button" aria-pressed={i===r.input&&j===r.reading}
-              className={cell.changes===null?"eq-equal":cell.changes?"eq-shift":"eq-local"}
+            return <td key={i}><SurfaceButton type="button" aria-pressed={i===r.input&&j===r.reading}
+              surface={cell.changes===null?"matchEqual":cell.changes?"matchShift":"matchLocal"}
               disabled={busy} aria-label={label(source)+" to "+label(sensor)+" · "+value}
-              onClick={()=>pick(i,j)}>{value}</button></td>;
+              onClick={()=>pick(i,j)}>{value}</SurfaceButton></td>;
           })}
         </tr>)}</tbody>
       </table>

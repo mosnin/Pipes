@@ -14,7 +14,7 @@ for(const width of [1440,390,1024,320])test("traces shared delivery references, 
   const caps=process.env.FABRIC1_SCREENSHOTS;
   const evidence:Record<string,unknown>={};
   const summary=root.locator(".wt-summary");
-  const list=root.locator(".wt-row:not(.wt-labels)");
+  const list=root.locator(".lineage-row:not(.wt-labels)");
   const route=root.locator(".wt-route li");
   const path=root.locator(".wt-route .wt-anchor");
   const shot=async(id:string,selector?:string)=>{
@@ -25,14 +25,14 @@ for(const width of [1440,390,1024,320])test("traces shared delivery references, 
       const nodes=(sel:string)=>[...el.querySelectorAll<HTMLElement>(sel)];
       const content=(sel:string)=>nodes(sel).map(e=>e.textContent);
       const shown=(sel:string)=>nodes(sel).filter(e=>e.getClientRects().length>0);
-      const excess=shown(".wt-controls,.wt-vertical,.wt-level,.wt-point,.wt-mobile,.wt-row,.wt-detail,.wt-inspect,.wt-route li,.wt-omit,.wt-choices,.wt-hand,.wt-tools,.wt-start,.wt-page")
+      const excess=shown(".wt-controls,.wt-vertical,.wt-level,.wt-point,.wt-mobile,.lineage-row,.wt-detail,.wt-inspect,.wt-route li,.wt-omit,.wt-choices,.wt-hand,.lineage-tools,.wt-start,.wt-page")
         .filter(e=>e.scrollWidth>e.clientWidth+2||e.scrollHeight>e.clientHeight+2).map(e=>e.className);
       return {
         width:document.documentElement.scrollWidth,excess,
         summary:content(".wt-summary span b"),size:content(".wt-summary small"),
         selected:content(".wt-heading h2"),path:content(".wt-route .wt-anchor"),
         required:nodes(".wt-route li").map(r=>r.dataset.required),
-        rows:nodes(".wt-row:not(.wt-labels)").map(r=>[
+        rows:nodes(".lineage-row:not(.wt-labels)").map(r=>[
           r.querySelector("strong")?.textContent,r.querySelector("small")?.textContent?.split(" / ")[0],r.dataset.outcome,
           ...[...r.querySelectorAll(":scope > span")].map(e=>e.textContent)
         ]),

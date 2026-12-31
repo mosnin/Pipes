@@ -89,7 +89,7 @@ export function Division({r,plan,parent,enter,open,joint,focus,select}:{
     <div ref={summary} tabIndex={-1}>
       <div className="cc-line cc-label"><span>{joint?"First effects":"Installed part"}</span><span className="cc-scale"><span>{format(lo)}</span><span>{format(hi)}</span></span><span>{joint?"First":"Share"}</span></div>
       {rows.map(v=><div className="cc-branch" key={v.path} data-picked={(!joint||pick<0||!pairs.length)&&row.path===v.path}>
-        <SurfaceButton className="cc-line" aria-label={"Inspect "+v.path} aria-pressed={(!joint||pick<0||!pairs.length)&&row.path===v.path}
+        <SurfaceButton surface="contributionLine" aria-label={"Inspect "+v.path} aria-pressed={(!joint||pick<0||!pairs.length)&&row.path===v.path}
           onClick={()=>{select(v.path);if(joint)set(-1);inspect();}}>
           <span><strong>{title(a,v.path)}</strong><code>{v.path}</code></span>
           {joint?<Bar scale={scale} value={v.alone}/>:<Bar scale={scale} value={v.contribution} low={v.min} high={v.max}/>}
@@ -100,7 +100,7 @@ export function Division({r,plan,parent,enter,open,joint,focus,select}:{
       {joint&&<>
         <div className="cc-line cc-label"><span>Interactions</span><span/><span>Effect</span></div>
         {!pairs.length&&<p className="cc-issue">This level has only one change. There are no sibling pairs.</p>}
-        {pairs.map((p,i)=><SurfaceButton key={p.left+" "+p.right} className="cc-line cc-pair"
+        {pairs.map((p,i)=><SurfaceButton key={p.left+" "+p.right} surface="contributionPair"
           aria-pressed={pick===i} aria-label={"Inspect "+p.left+" with "+p.right} onClick={()=>{set(i);inspect();}}>
           <span>{title(a,p.left)} × {title(a,p.right)}<code>{p.left} × {p.right}</code></span>
           <Bar value={p.value} scale={scale}/><strong>{signed(p.value)}</strong>

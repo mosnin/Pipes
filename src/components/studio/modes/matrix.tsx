@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Report} from "@/domain/studio/modes/receipt";
@@ -68,11 +69,11 @@ export function Matrix({s,r,choose}:Pick){
             {cases(x).map((_,j)=>{
               const row=at(i,j);
               return <td key={j}>
-                <button type="button" data-mark={row.confidence} aria-pressed={r.id===row.id}
+                <SurfaceButton type="button" data-mark={row.confidence} aria-pressed={r.id===row.id}
                   aria-label={"Combination "+row.id+" · "+state(row)}
                   onClick={()=>choose(row)}>
                   {worst(s,row,metric)}{row.confidence==="conditional"?<sup>?</sup>:row.confidence==="blocked"?<sup>×</sup>:null}
-                </button>
+                </SurfaceButton>
               </td>;
             })}
           </tr>)}</tbody>
@@ -86,11 +87,11 @@ export function Matrix({s,r,choose}:Pick){
       {!s.summary.complete&&<small>Only this page was tested. Reading decisions require a complete study.</small>}
       <div className="im-list">
         {!rows.length&&<p>No cases in this filter.</p>}
-        {rows.map(row=><button type="button" key={row.id} aria-label={"Combination "+row.id+" · "+state(row)}
+        {rows.map(row=><SurfaceButton type="button" key={row.id} aria-label={"Combination "+row.id+" · "+state(row)}
           aria-pressed={row.id===r.id} onClick={()=>choose(row)}>
           <b>#{row.id}</b><span>{row.cases.join(" / ")}</span>
           <span data-mark={row.confidence}>{state(row)}</span><span>{worst(s,row,metric)}</span>
-        </button>)}
+        </SurfaceButton>)}
       </div>
     </>}
   </div>;

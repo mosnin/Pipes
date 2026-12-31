@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import {useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {prettyUnit} from "@/domain/studio/evaluate";
@@ -71,12 +72,12 @@ export function Setup({a,request,run,close}:{a:Assembly;request:Request;run:Modi
           {choose(choices[key],q[key]).map(({port:p,selected,alias})=>{
             const j=q[key].indexOf(p.path),blocked=p.blocked||(alias?"Alias selected":"");
             return <div className="fw-check" key={p.path}>
-              <label><input type="checkbox" aria-label={(out?"Output ":"Input ")+p.path} checked={selected}
+              <label><Input density="compact" type="checkbox" aria-label={(out?"Output ":"Input ")+p.path} checked={selected}
                 disabled={!selected&&(!!blocked||q[key].length>=12)} onChange={()=>set(reorder(q,key,p.path))}/>
                 <span>{p.path}<small>{blocked||p.name} · {unit(p)}</small></span>
               </label>
               {selected&&out&&<label title="Can be assigned to more than one selected input">
-                <input type="checkbox" checked={q.broadcast.includes(j)} aria-label={"Share "+p.path}
+                <Input density="compact" type="checkbox" checked={q.broadcast.includes(j)} aria-label={"Share "+p.path}
                   onChange={e=>patch({start:undefined,broadcast:e.target.checked?[...q.broadcast,j]:q.broadcast.filter(i=>i!==j)})}/>Share</label>}
             </div>;
           })}

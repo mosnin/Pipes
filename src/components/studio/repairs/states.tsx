@@ -51,7 +51,7 @@ export function States({r,step,chooseStep,state,select}:{
               const rate=repair?dec:inc;
               const dest=state+(repair?-1:1)*x.steps[i],possible=repair?f>0:f<size;
               if(!possible)return <span className="frr-na">–</span>;
-              return <SurfaceButton className="frr-link" data-rate={rate} data-destination={dest}
+              return <SurfaceButton surface="repairLink" data-rate={rate} data-destination={dest}
                 aria-label={(repair?"Repair ":"Fail ")+g.name} onClick={()=>change(dest)}>
                 <strong>{repair?"−1":"+1"}</strong>
                 <small>{rate?amount(rate,3)+"/h":repair?"Queued":"No rate"}</small>

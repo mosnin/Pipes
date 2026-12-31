@@ -27,7 +27,7 @@ export function Overview({r,at,select,inspect}:{r:Study;at:number;select:(n:numb
   const names=new Map(x.groups.map(g=>[g.id,g.name]));
   function fixed(row:Trace){
     const minutes=row.final.minutes;
-    return <SurfaceButton key={row.id} className="frr-score" aria-pressed={row===rule}
+    return <SurfaceButton key={row.id} surface="repairScore" aria-pressed={row===rule}
       onClick={()=>pick(row.id)} data-name={row.id}>
       <span>{row.name}</span><span>{amount(minutes)} min</span>
       <i aria-hidden><i style={{width:100*minutes/worst+"%"}}/></i>

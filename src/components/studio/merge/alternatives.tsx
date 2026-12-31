@@ -112,7 +112,7 @@ function Results({sheet:s,study:r,controller:c,edit}:{sheet:Sheet;study:Study;co
         </div>
         {!rows.length&&<p className="st-block">{pane==="Options"?"No passing proposal found. Try unlocking more edits.":"No failing combinations were found for these checks."}</p>}
         <Pages key={pane} rows={rows} count={8} unit="results" show={page=>page.map(x=>
-          <SurfaceButton className="rv-line" key={x.key} aria-pressed={x.key===item?.key} data-choice={x.key} onClick={()=>pick(x.key)}>
+          <SurfaceButton surface="revisionLine" key={x.key} aria-pressed={x.key===item?.key} data-choice={x.key} onClick={()=>pick(x.key)}>
             <span className="rv-item"><strong>{x.title}</strong><small>{x.detail}</small></span>
             <Cells groups={r.menu.groups} mask={x.mask}/><ChevronRight/>
           </SurfaceButton>)}/>

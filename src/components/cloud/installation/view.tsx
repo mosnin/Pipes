@@ -9,7 +9,7 @@ import {manifest,observe,readDeclaration,readDiscovery,type Receipt} from "@/dom
 import baseline from "@/domain/product/contracts/pipes-2026-12-22.json";
 import type {Objective} from "@/domain/product/contracts/portfolio";
 import type {AssignmentBook,Inventory} from "../../../../integrations/fabric1/assignment.mjs";
-import {Coverage,Details} from "./panel";
+import {Coverage,Details} from "./coverage";
 import {Plan} from "./plan";
 import "./view.css";
 

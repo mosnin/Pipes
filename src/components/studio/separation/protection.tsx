@@ -141,12 +141,12 @@ export function ProtectionDesk({x,back,change,load,note,issue,clear}:Props){
           choose={n=>highlight({name:n.path||n.name,wires:c.r.edges.filter(e=>contains(n,e.from)||contains(n,e.to)).map(e=>e.rank)})}
           inspect={id=>highlight({name:"Link group",wires:view.groups[id].edges.map(e=>e.rank)})}/>}
         <div className="sx-bottom">
-          {mark?<SurfaceButton className="sx-text" onClick={()=>highlight(undefined)}>Clear highlight</SurfaceButton>:
+          {mark?<SurfaceButton surface="structureText" onClick={()=>highlight(undefined)}>Clear highlight</SurfaceButton>:
             <span>{s.obstacles} losses · {s.required} required · {s.excluded} excluded</span>}
-          <SurfaceButton className="sx-text sx-jump" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
+          <SurfaceButton surface="structureLink" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
           <span className="sx-space"/>
           {!compare&&<><Tool title="Zoom out diagram" onClick={()=>resize(Math.max(1,zoom/1.5))} disabled={zoom<=1}><Subtract/></Tool>
-            <SurfaceButton className="sx-text" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
+            <SurfaceButton surface="structureText" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
             <Tool title="Zoom in diagram" onClick={()=>resize(Math.min(4,zoom*1.5))} disabled={zoom>=4}><Add/></Tool></>}
         </div>
         <div className="sx-guide">

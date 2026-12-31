@@ -42,7 +42,7 @@ export function PairScan({r,visit,marked,panel,omit}:Controls){
   if(panel.rank!==undefined){
     const rank=panel.rank;
     return <>
-      <SurfaceButton className="sx-text rx-back" onClick={()=>visit({tab:"pairs"})}>← Pair scan</SurfaceButton>
+      <SurfaceButton surface="routeBack" onClick={()=>visit({tab:"pairs"})}>← Pair scan</SurfaceButton>
       <p>Wire {rank} · {name(rank)}</p>
       <strong>{marked.length-1} {marked.length===2?"partner":"partners"}</strong>
       {marked.length<2&&<p>No second wire reduces the count when each alone leaves it unchanged.</p>}
@@ -70,7 +70,7 @@ export function PairScan({r,visit,marked,panel,omit}:Controls){
         <small>{name(rank)}</small>
         <small>With {first} · {name(first!)}</small>
         <div className="sx-actions"><Action onClick={()=>take(rank,first!)}>Omit {rank} and {first}</Action>
-          <SurfaceButton className="sx-text" onClick={()=>visit({tab:"pairs",rank})}>All partners</SurfaceButton>
+          <SurfaceButton surface="structureText" onClick={()=>visit({tab:"pairs",rank})}>All partners</SurfaceButton>
         </div>
       </div>)}
       {scan.hits.length>limit&&<Action onClick={()=>grow(limit+30)}>More pairs</Action>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useMemo,useState } from "react";
 import { Action } from "@/components/cloud/ui";
 import { prettyUnit,unitOf } from "@/domain/studio/evaluate";
@@ -84,7 +85,7 @@ export function Plot({s,pair}:{s:Study;pair:Pair}){
           {x&&<i style={{left:px(at)+"%",top:py(x[at])+"%"}}/>}
           {y&&<i className="arrival-responsive" style={{left:px(at)+"%",top:py(y[at])+"%"}}/>}
         </div>
-        <input aria-label="Trace time" aria-valuetext={when(at)} type="range" min={0}
+        <Input density="compact" aria-label="Trace time" aria-valuetext={when(at)} type="range" min={0}
           max={times.length-1} step={1} value={at} onChange={e=>mark(Number(e.target.value))}/>
         <div className="handoff-caption"><small>{when(0)}</small><small>{when(times.length-1)}</small></div>
       </div>

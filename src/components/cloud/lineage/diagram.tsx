@@ -33,7 +33,7 @@ export function Diagram({t,selected,target,pick}:{t:Trace;selected:Selection;tar
         </div>)}
         {[...d.slots].map(([id,p])=>{
           const n=nodes[id],hidden=t.exclude.includes(id),missing=t.after.distance[id]<0;
-          return <SurfaceButton key={n.key} type="button" className="wt-point"
+          return <SurfaceButton key={n.key} type="button" surface="lineagePoint"
             style={{left:p.x,top:p.y}} data-wide={n.title.length>24} data-node={n.kind} data-start={id===root}
             data-on={d.route.has(id)} data-muted={missing} data-omit={hidden}
             aria-pressed={target===id} title={n.title+" · "+n.key}
@@ -78,7 +78,7 @@ function Vertical({d,t,target,pick}:{d:ReturnType<typeof layout>;t:Trace;target:
     <div>{ids.map(id=>{
       const n=nodes[id],mark=t.exclude.includes(id)?"Hidden":t.after.distance[id]<0?"Disconnected":
         id===root?"Start":id===target?"Selected":d.critical.has(id)?"Required":"";
-      return <SurfaceButton key={id} className="wt-mobile" type="button" aria-pressed={target===id}
+      return <SurfaceButton key={id} surface="lineageEntry" type="button" aria-pressed={target===id}
         aria-label={"Trace "+n.title+" "+description(n)} data-muted={t.after.distance[id]<0}
         onClick={()=>pick(id)}>
         <span><strong>{n.title}</strong><small>{description(n)}{mark?" · "+mark:""}</small></span>

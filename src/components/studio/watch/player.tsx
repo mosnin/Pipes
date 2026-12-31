@@ -93,7 +93,7 @@ export function Player({x}:{x:Ready}){
       <div className="wt-row"><h3>Next report</h3><small>{done?0:row.on.length}</small></div>
       {log.length>=512&&<p className="st-block">Reached 512 readings. Export the history before restarting.</p>}
       {!done&&row.on.slice(start,start+6).map(({reading:v,to},i)=>
-        <SurfaceButton key={i} className="wt-choice" disabled={log.length>=512}
+        <SurfaceButton key={i} surface="watchChoice" disabled={log.length>=512}
           aria-label={"Report "+[v.event,...v.values].join(" ")} onClick={()=>load([...log,v])}>
           <span><strong>{v.event}</strong>
             {v.values.map((value,j)=><small key={j}>{d.view.fields[j]||"Root"} · {value}</small>)}

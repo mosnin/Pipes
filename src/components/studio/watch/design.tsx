@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import { useMemo, useState } from "react";
 import { Action } from "@/components/cloud/ui";
 import { SurfaceButton } from "@/components/ui/button";
@@ -19,7 +20,7 @@ export function Pager({total,start,size,go,label}:{total:number;start:number;siz
 
 function Cost({label,value,save}:{label:string;value:number;save:(n:number)=>void}){
   const [raw,type]=useState(String(value));
-  return <div className="wt-value"><small className="wt-cost-label">Cost</small><input type="number" min={0} max={1000000} step={1} required aria-label={"Cost of "+label} value={raw}
+  return <div className="wt-value"><small className="wt-cost-label">Cost</small><Input density="compact" type="number" min={0} max={1000000} step={1} required aria-label={"Cost of "+label} value={raw}
     onChange={e=>type(e.target.value)}
     onKeyDown={e=>{
       if(e.key==="Enter")e.currentTarget.blur();
@@ -65,7 +66,7 @@ export function Design({report:r,edit,decisions}:{report:Report;edit:(plan:Plan)
         <h3>Available readings</h3><small>{fixed.length} fixed · {selected.length} of {plan.options.length} optional</small>
         {!!plan.mask&&<Action className="wt-push wt-clear" onClick={()=>edit({...plan,mask:0})}>Clear selection</Action>}
       </div>
-      {items.length>10&&<div className="wt-row"><input placeholder="Filter paths and events" aria-label="Filter readings"
+      {items.length>10&&<div className="wt-row"><Input density="compact" placeholder="Filter paths and events" aria-label="Filter readings"
         value={needle} onChange={e=>{set(e.target.value);go(0);}}/></div>}
       {warning&&<p role="alert" className="st-block">{warning}</p>}
       <div className="wt-sensors">
@@ -75,7 +76,7 @@ export function Design({report:r,edit,decisions}:{report:Report;edit:(plan:Plan)
           const name=title(i);
           const active=use==="Fixed"||index>=0&&!!(plan.mask&(1<<index));
           return <div className="wt-sensor" key={id} data-active={active}>
-            <input type="checkbox" aria-label={"Use "+typeName(i)+" "+name} checked={active} disabled={index<0}
+            <Input density="compact" type="checkbox" aria-label={"Use "+typeName(i)+" "+name} checked={active} disabled={index<0}
               onChange={()=>edit({...plan,mask:plan.mask^(1<<index)})}/>
             <span><strong>{name}</strong><small>{typeName(i)}</small></span>
             <Menu label={"Scope of "+typeName(i)+" "+name} options={["Optional","Fixed","Off"]} value={use} choose={v=>revise(i,v)}/>
@@ -116,7 +117,7 @@ function Trials({r,edit}:{r:Report;edit:(plan:Plan)=>void}){
     <div className="wt-row"><h3>Compared sets</h3><small className="wt-push">Cost</small></div>
     {trials.slice(start,start+6).map(t=>{
       const name=selectOptions(plan.options,t.mask).map(title).join(" + ")||"No optional readings";
-      return <SurfaceButton className="wt-choice" key={t.mask} aria-pressed={t.mask===plan.mask}
+      return <SurfaceButton surface="watchChoice" key={t.mask} aria-pressed={t.mask===plan.mask}
         onClick={()=>edit({...plan,mask:t.mask})}>
         <span><strong>{name}</strong><small>{t.status==="ready"?"Verified":t.status==="impossible"?"No return guarantee":"Incomplete"}</small></span>
         <span>{t.cost}</span>

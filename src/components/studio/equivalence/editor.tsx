@@ -1,4 +1,6 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import {useMemo,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {replacement,type Plan} from "@/domain/studio/equivalence/model";
@@ -19,14 +21,12 @@ function Channels({title,left,right,list,max,change}:{title:string;left:string[]
     {list.map((item,i)=>{
       const pair=split(item);
       return <div className="eq-fields" key={i}>
-        {[left,right].map((paths,k)=><select key={k} aria-label={title+" "+(i+1)+(k?" candidate":" original")} value={pair[k]}
-          onChange={e=>{
-            pair[k]=e.target.value;
+        {[left,right].map((paths,k)=><Select size="sm" key={k} aria-label={title+" "+(i+1)+(k?" candidate":" original")} value={pair[k]} placeholder="Choose a stock"
+          onValueChange={choice=>{
+            pair[k]=choice;
             change(list.map((x,j)=>i!==j?x:pair[0]===pair[1]?pair[0]:pair));
-          }}>
-          {!paths.includes(pair[k])&&<option disabled value={pair[k]}>Choose a stock</option>}
-          {paths.map(x=><option key={x}>{x}</option>)}
-        </select>)}
+          }}
+          options={paths.map(x=>({value:x,label:x}))} />)}
         <Action disabled={list.length===1} onClick={()=>change(list.filter((_,j)=>i!==j))}>Remove</Action>
       </div>;
     })}
@@ -52,29 +52,27 @@ export function Editor({base,run,busy}:{base:Plan;run:(plan:Plan)=>void;busy:boo
   }}>
     <div>
       <h3>Candidate <small>Local comparison</small></h3>
-      {a.book.switching&&<label className="eq-check"><input type="checkbox" checked={plan.switching}
+      {a.book.switching&&<label className="eq-check"><Input density="compact" type="checkbox" checked={plan.switching}
         onChange={e=>set({...plan,switching:e.target.checked})}/>Include allowed regime changes</label>}
       {a.book.family?.slots.map(({path,options})=><label className="eq-key" key={path}>{path}
-        <select value={plan.install[path]??""} onChange={e=>{
+        <Select size="sm" value={plan.install[path]??""}
+          onValueChange={choice=>{
           const install={...plan.install};
-          if(e.target.value)install[path]=e.target.value;else delete install[path];
+          if(choice)install[path]=choice;else delete install[path];
           set({...plan,install});
-        }}>
-          <option value="">Keep installed</option>
-          {options.map(v=><option key={v}>{v}</option>)}
-        </select>
+        }}
+          options={[{value:"",label:"Keep installed"},...options.map(v=>({value:v,label:v}))]} />
       </label>)}
       {candidate.issue&&<p role="alert">{candidate.issue}</p>}
       <div className="eq-key">
-        <select aria-label="Available setting" value={setting??""} onChange={e=>pick(e.target.value)}>
-          {!names.length&&<option value="">No more settings</option>}
-          {names.map(k=><option key={k}>{k}</option>)}
-        </select>
+        <Select size="sm" aria-label="Available setting" disabled={!names.length} value={setting??""} placeholder="No more settings"
+          onValueChange={choice=>pick(choice)}
+          options={names.map(k=>({value:k,label:k}))} />
         <Action disabled={!setting||Object.keys(draft).length>=48} onClick={()=>change({...draft,[setting]:String(candidate.a?.controls.get(setting))})}>Add setting</Action>
       </div>
       {Object.entries(draft).map(([path,value])=><div className="eq-fields" key={path}>
         <span>{path}<small>Original {a.controls.get(path)??"–"}</small></span>
-        <input type="number" step="any" required aria-label={"Candidate "+path} value={value} onChange={e=>change({...draft,[path]:e.target.value})}/>
+        <Input density="compact" type="number" step="any" required aria-label={"Candidate "+path} value={value} onChange={e=>change({...draft,[path]:e.target.value})}/>
         <Action onClick={()=>{const next={...draft};delete next[path];change(next);}}>Remove</Action>
       </div>)}
       <p>Pair physical stocks with identical declared units. Compare the change from each design’s own baseline after the same unit disturbance.</p>

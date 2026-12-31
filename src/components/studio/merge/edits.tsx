@@ -46,7 +46,7 @@ export function Edits({sheet:s,controller:c}:{sheet:Sheet;controller:Controller}
       {!changed.length&&<p className="st-block">No matching changes.</p>}
       <Pages rows={changed} key={find+only} unit="changes" show={rows=>rows.map(r=>{
         const place=label(r.path);
-        return <SurfaceButton className="rv-line" aria-pressed={active?.id===r.id} key={r.id} onClick={()=>choose(r.id)}>
+        return <SurfaceButton surface="revisionLine" aria-pressed={active?.id===r.id} key={r.id} onClick={()=>choose(r.id)}>
           <span className="rv-code">{r.id}</span>
           <span className="rv-item"><strong>{place.at(-1)==="@order"?"Order":place.at(-1)}</strong>
             <small>{place.slice(0,-1).join(" › ")} · {r.detail}</small></span>

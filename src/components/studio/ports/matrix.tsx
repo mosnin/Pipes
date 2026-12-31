@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useState,type KeyboardEvent} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Action} from "../../cloud/ui";
@@ -16,10 +17,11 @@ const at=(i:number,n:number)=>Math.floor(i/n)*n;
 
 function Window({label,first,last,size,move}:{label:string;first:number;last:number;size:number;move:(i:number)=>void}){
   return <label>{label}
-    <select aria-label={label} value={first} onChange={e=>move(Number(e.target.value))}>
-      {Array.from({length:Math.ceil(last/size)},(_,j)=>
-        <option key={j} value={j*size}>{j*size+1}–{Math.min(last,(j+1)*size)}</option>)}
-    </select>
+    <Select size="sm" aria-label={label} value={String(first)}
+      onValueChange={choice=>move(Number(choice))}
+      options={Array.from({length:Math.ceil(last/size)},(_,j)=>({
+        value:String(j*size),label:`${j*size+1}–${Math.min(last,(j+1)*size)}`
+      }))} />
   </label>;
 }
 function Matrix({v,apply}:Props){
@@ -45,7 +47,7 @@ function Matrix({v,apply}:Props){
   const onPage=atRow>=first&&atRow<first+rows&&atCol>=left&&atCol<left+cols;
   const counts=v.summary;
   return <>
-    <div className="pc-line pc-key">
+    <div className="ports-line ports-key">
       <strong>{counts.ports} ports · {counts.quantities} bindings</strong>
       <div>
         <span data-type="internal">Local {counts.internal}</span>
@@ -55,12 +57,12 @@ function Matrix({v,apply}:Props){
         {!!counts.outside&&<span>Outside {counts.outside}</span>}
       </div>
     </div>
-    {n>cols&&<div className="pc-window">
+    {n>cols&&<div className="ports-window">
       {n>rows&&<Window label="Rows" first={first} last={n} size={rows} move={row}/>}
       <Window label="Columns" first={left} last={n} size={cols} move={col}/>
       {!focus&&<Action onClick={()=>{row(at(r,rows));col(at(c,cols));}}>Find pair</Action>}
     </div>}
-    <div className="pc-grid">
+    <div className="ports-grid">
       <table aria-label="Port connections" data-n={shown.length}>
         <thead><tr><th scope="col">From ↓ To →</th>
           {shown.map(p=><th key={p.id} title={p.name+" · "+scale(p)} scope="col" data-lit={p===to}>
@@ -82,26 +84,26 @@ function Matrix({v,apply}:Props){
         )}</tbody>
       </table>
     </div>
-    <small className="pc-foot">+1 needs the parent. +2 needs its parent. A dot marks a shared binding. Each path needs at least one wire.</small>
+    <small className="ports-foot">+1 needs the parent. +2 needs its parent. A dot marks a shared binding. Each path needs at least one wire.</small>
   </>;
 }
 
 function Copies({v,apply}:Props){
   const {copies,part,summary:s}=v;
-  return <section className="pc-siblings" aria-label="Comparison by installation">
-    <div className="pc-line">
+  return <section className="ports-siblings" aria-label="Comparison by installation">
+    <div className="ports-line">
       <strong>{s.copies} {s.copies===1?"installation":"installations"}</strong>
       <span>{s.from} → {s.to}</span>
     </div>
-    <div className="pc-labels"><span>Location</span><span>Path</span><span>Host</span><span>Checks</span></div>
-    {copies.map(c=><SurfaceButton key={c.part.path} className="pc-copy" onClick={()=>apply({focus:c.part.path})}
+    <div className="ports-labels"><span>Location</span><span>Path</span><span>Host</span><span>Checks</span></div>
+    {copies.map(c=><SurfaceButton key={c.part.path} surface="portCopy" onClick={()=>apply({focus:c.part.path})}
       aria-pressed={c.part===part}>
       <span>{c.part.path||"Root"}</span>
       <span data-type={describe(c.pair)}>{relation[describe(c.pair)]}</span>
       <span title={c.limit}>{c.limit===undefined?"–":c.limit||"Root"}</span>
       <span data-status={s.rules?c.status:"unset"}>{s.rules?outcomes[c.status]:"–"}</span>
     </SurfaceButton>)}
-    {!s.complete&&<div className="pc-line">
+    {!s.complete&&<div className="ports-line">
       <Action disabled={!s.first} onClick={()=>apply({first:Math.max(0,s.first-v.pageSize)})}>Previous</Action>
       <span>{s.first+1}–{s.first+s.checked} of {s.copies}</span>
       <Action disabled={s.nextCopy===null} onClick={()=>apply({first:s.nextCopy??0})}>Next</Action>
@@ -110,7 +112,7 @@ function Copies({v,apply}:Props){
 }
 
 export function Connections({v,apply}:Props){
-  return <div className="pc-matrix">
+  return <div className="ports-matrix">
     <Matrix v={v} apply={apply} key={v.part.definition}/>
     <Copies v={v} apply={apply}/>
   </div>;

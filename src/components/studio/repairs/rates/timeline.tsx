@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { SurfaceButton } from "@/components/ui/button";
 import {useMemo,useState} from "react";
 import type {Log} from "../../../../../integrations/fabric1/clocks.mjs";
 import {history} from "@/domain/studio/repairs/rates/history";
@@ -47,13 +49,13 @@ export function Timeline({log,parts}:{log:Log;parts:string[]}){
     </svg>
     <div className="frr-range">
       <span>{range(0)}</span>
-      <input type="range" min={0} max={n-1} value={selected} step={1}
+      <Input density="compact" type="range" min={0} max={n-1} value={selected} step={1}
         aria-label="Observation window" aria-valuetext={range(selected)} onChange={e=>move(Number(e.target.value))}/>
       <span>{range(n-1)}</span>
     </div>
     <div className="frr-line">
       <h3>{range(selected)} · {current.test?"Later":"Fit"}</h3>
-      {gap!==-1&&<button type="button" className="ref" onClick={()=>move(gap)}>Find first gap</button>}
+      {gap!==-1&&<SurfaceButton type="button" surface="link" onClick={()=>move(gap)}>Find first gap</SurfaceButton>}
     </div>
     <dl className="fcr-spans">
       {labels.map((name,i)=><div key={name}><dt>{name}</dt><dd>{amount(current.values[i]/3600000)} h</dd>

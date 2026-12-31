@@ -23,7 +23,7 @@ for(const width of [1440,390,1024,320])test("checks installed and reusable copie
     const data=await root.evaluate(el=>{
       const nodes=(s:string)=>[...el.querySelectorAll<HTMLElement>(s)].filter(v=>v.getClientRects().length);
       const content=(s:string)=>nodes(s).map(x=>x.innerText);
-      const excess=nodes(".pc-history summary,.pc-line,.pc-main,.pc-summary,.pc-tree button,.pc-source,.pc-preview,.pc-scan,.pc-grid,.pc-ranges>div,.pc-rule,.pc-proofrow,.pc-layout,.st-header,.pc-scroll").filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+2).map(x=>x.className);
+      const excess=nodes(".pc-history summary,.pc-line,.contract-main,.pc-summary,.pc-tree button,.pc-source,.pc-preview,.pc-scan,.pc-grid,.pc-ranges>div,.pc-rule,.pc-proofrow,.pc-layout,.st-header,.pc-scroll").filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+2).map(x=>x.className);
       return {width:document.documentElement.scrollWidth,root:el.scrollWidth-el.clientWidth,excess,
         headings:content("h2,h3"),labels:content(".pc-summary>span"),formula:content(".pc-result>code,.pc-suggest code,.pc-proof>code"),
         values:content(".pc-scan .pc-num"),preview:content(".pc-preview"),parts:content(".pc-source"),

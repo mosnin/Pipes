@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import {readFile,writeFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
 
@@ -15,7 +16,7 @@ for(const width of [1440,390,1024,320])test("compares port paths across copies, 
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
   const go=(name:string)=>button(name).click();
   const radio=(name:string)=>panel.getByRole("radio",{name,exact:true}).click();
-  const pick=(name:string,value:string)=>panel.getByRole("combobox",{name,exact:true}).selectOption(value);
+  const pick=(name:string,value:string)=>chooseOption(button(name),value);
   const caps=process.env.FABRIC1_SCREENSHOTS;
   const evidence:Record<string,unknown>={};
   const openExample=async(path:string)=>{
@@ -30,14 +31,14 @@ for(const width of [1440,390,1024,320])test("compares port paths across copies, 
       const text=(sel:string)=>[...n.querySelectorAll(sel)].map(e=>e.textContent);
       return {
         width:document.documentElement.scrollWidth,inner:innerWidth,
-        excess:[...n.querySelectorAll(".sx-tools,.sx-actions,.sx-main,.sx-guide,.sx-aside,.pc-grid,.pc-pin,.pc-locations,.pc-rule,.pc-step,.pc-pair,.pc-copy,.pc-labels,.sx-bottom")]
+        excess:[...n.querySelectorAll(".sx-tools,.sx-actions,.sx-main,.sx-guide,.sx-aside,.ports-grid,.ports-pin,.ports-locations,.ports-rule,.ports-step,.ports-pair,.ports-copy,.ports-labels,.sx-bottom")]
           .filter(el=>el.scrollWidth>el.clientWidth+2).map(el=>el.className),
-        cells:text(".pc-grid td button"),columns:text(".pc-grid thead th span"),
-        alias:[...n.querySelectorAll(".pc-grid td button")].map(b=>Number(b.getAttribute("data-binding")==="true")),
-        summary:text(".pc-key span"),copies:text(".pc-copy span"),steps:text(".pc-step strong"),events:text(".pc-step small"),
-        status:text(".pc-result button[data-status]"),focusStatus:text(".pc-result small [data-status]"),selected:text(".pc-result strong"),pair:text(".pc-result>span"),
+        cells:text(".ports-grid td button"),columns:text(".ports-grid thead th span"),
+        alias:[...n.querySelectorAll(".ports-grid td button")].map(b=>Number(b.getAttribute("data-binding")==="true")),
+        summary:text(".ports-key span"),copies:text(".ports-copy span"),steps:text(".ports-step strong"),events:text(".ports-step small"),
+        status:text(".ports-result button[data-status]"),focusStatus:text(".ports-result small [data-status]"),selected:text(".ports-result strong"),pair:text(".ports-result>span"),
         links:[...n.querySelectorAll(".sx-wires .sx-route")].map(e=>e.getAttribute("d")),
-        depth:text(".sx-depth span"),checks:text(".pc-rule small"),bindings:text(".pc-pin>span")
+        depth:text(".sx-depth span"),checks:text(".ports-rule small"),bindings:text(".ports-pin>span")
       };
     });
     expect(row.width).toBeLessThanOrEqual(row.inner+1);
@@ -53,28 +54,28 @@ for(const width of [1440,390,1024,320])test("compares port paths across copies, 
   const load=async(data:object)=>panel.locator('input[type="file"]').setInputFiles({
     name:"review.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))
   });
-  const state=panel.locator(".pc-result");
+  const state=panel.locator(".ports-result");
   const chart=panel.locator(".sx-graphic");
   const alert=panel.getByRole("alert");
   await openExample("/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return");
   await expect(state).toContainText("Via host");
   await expect(state).toContainText("1 rule · Fail");
-  await expect(panel.locator(".pc-copy")).toHaveCount(2);
-  await expect(panel.locator(".pc-step")).toHaveCount(5);
+  await expect(panel.locator(".ports-copy")).toHaveCount(2);
+  await expect(panel.locator(".ports-step")).toHaveCount(5);
   await capture("tanks");
   await capture("trail",".sx-aside");
   const review=await save("review");
   const contract=await save("rules");
   expect(review.result.outside.wires).toHaveLength(5);
   expect(contract.rules).toEqual([{from:"depth",to:"stored",expect:"no-return"}]);
-  await panel.locator(".pc-copy").first().click();
+  await panel.locator(".ports-copy").first().click();
   await expect(state).toContainText("No path");
   await expect(state).toContainText("This copy · Pass");
   await expect(state).toContainText("Family · 1 rule · Fail");
   await capture("source");
-  await panel.locator(".pc-exclusion summary").click();
-  await expect(panel.locator(".pc-exclusion p")).toContainText("It excludes source.volume");
-  await capture("cut",".pc-exclusion");
+  await panel.locator(".ports-exclusion summary").click();
+  await expect(panel.locator(".ports-exclusion p")).toContainText("It excludes source.volume");
+  await capture("cut",".ports-exclusion");
   await pick("Scope","source");
   await expect(state).toContainText("1 rule · Pass");
   await capture("isolated");
@@ -106,8 +107,8 @@ for(const width of [1440,390,1024,320])test("compares port paths across copies, 
   await expect(chart).toHaveAttribute("data-shape","layers");
   await expect(chart.locator(".sx-wires .sx-route")).toHaveCount(1);
   await capture("layers");
-  await panel.locator(".pc-step").last().click();
-  await expect(panel.locator(".pc-message")).toContainText("Wire 21");
+  await panel.locator(".ports-step").last().click();
+  await expect(panel.locator(".ports-message")).toContainText("Wire 21");
   await expect(chart.locator(".sx-wires .sx-route")).toHaveCount(1);
   await go("Reset");
   await radio("Rings");
@@ -136,7 +137,7 @@ for(const width of [1440,390,1024,320])test("compares port paths across copies, 
   await expect(state).toContainText("energy → north.clinic.energy");
   await capture("grid");
   await radio("Bindings");
-  await expect(panel.locator(".pc-pin")).toHaveCount(4);
+  await expect(panel.locator(".ports-pin")).toHaveCount(4);
   await capture("bindings",".sx-aside");
   await pick("Scope","north");
   await expect(state).toContainText("Outside scope");

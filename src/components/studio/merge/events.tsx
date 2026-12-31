@@ -17,7 +17,7 @@ export function Events({result}:{result:Results}){
       <div className="rv-dual">
         <section>
           <div className="rv-row"><h3>Shortest examples</h3><span>One per difference</span></div>
-          {lang.witnesses.map((item,i)=><SurfaceButton className="rv-line" key={i}
+          {lang.witnesses.map((item,i)=><SurfaceButton surface="revisionLine" key={i}
             aria-pressed={item===active} onClick={()=>pick(i)}>
             <span className="rv-code">{String(i+1).padStart(2,"0")}</span>
             <span className="rv-item"><strong>{checks[item.check]}</strong>

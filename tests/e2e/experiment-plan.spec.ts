@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import { expect,test } from "@playwright/test";
 import {readFile,writeFile} from "node:fs/promises";
 
@@ -105,7 +106,7 @@ for(const width of [1440,390,1024,320])test("prices observations, diagnoses a st
   await expect(totals.first()).toHaveText("12");
   await by("Check readings").click();
   await expect(reading).toContainText("Multiple groups fit");
-  await field("Observation source").selectOption("0");
+  await chooseOption(field("Observation source"),"0");
   await expect(reading).toContainText("Group identified");
   await shot("readings",".dx-mode");
   await field("recovery displacement").fill("99");
@@ -124,7 +125,7 @@ for(const width of [1440,390,1024,320])test("prices observations, diagnoses a st
   await load(file);
   await expect(totals.first()).toHaveText("12");
   await by("Readings").click();
-  await expect(field("Observation source")).toHaveValue("");
+  await expect(field("Observation source")).toHaveAttribute("data-value","");
   await by("Tests").click();
   await by("Duplicate test").click();
   await expect(field("Test ID")).toHaveValue("test1");
@@ -137,7 +138,7 @@ for(const width of [1440,390,1024,320])test("prices observations, diagnoses a st
   await shot("fee");
   await by("Designs").click();
   await root.getByRole("navigation",{name:"Designs in plan"}).getByRole("button",{name:/^monitored/}).click();
-  await expect(root.locator(".dx-fields select").first()).toHaveValue("metered");
+  await expect(root.locator('.dx-fields [data-slot="select-trigger"]').first()).toHaveAttribute("data-value","metered");
   await field("Group").fill("separate");
   await shot("designs",".dx-tools");
   await by("Apply designs").click();
@@ -154,7 +155,7 @@ for(const width of [1440,390,1024,320])test("prices observations, diagnoses a st
   await by("Apply source").click();
   await expect(status).toContainText("Minimum verified");
   await by("Readings").click();
-  await expect(field("Observation source")).toHaveValue("");
+  await expect(field("Observation source")).toHaveAttribute("data-value","");
   await by("Back to plan").click();
   await by("Compare responses").click();
   await page.locator(".eq").getByRole("button",{name:"Plan experiments",exact:true}).click();

@@ -42,7 +42,7 @@ export function Comparison({s,table,open,change}:{s:Study;table:Table;open:(p:Po
     <div className="arrival-policies">
       {games.map(key=>{
         const g=table.games[key];
-        return <SurfaceButton key={key} className="arrival-policy" aria-label={"Inspect "+titles[key]}
+        return <SurfaceButton key={key} surface="arrivalPolicy" aria-label={"Inspect "+titles[key]}
           onClick={()=>g.witness!==undefined&&open({plan:Math.floor(g.witness/s.budget.worlds),world:g.witness%s.budget.worlds})}>
           <span>{titles[key]}</span>
           <strong className={g.state==="pass"?"":"cc-warning"}>{states[g.state]}</strong>
@@ -150,7 +150,7 @@ export function Cases({s,table,point,select,change}:Context&{change:(v:View)=>vo
                 const t=table.rows[p*b.worlds+w];
                 const policy=pass.state==="pass"&&pass.plans?.[w]===p;
                 const value=t.end??t.value;
-                return <SurfaceButton className="arrival-cell" key={w} aria-pressed={w===point.world&&p===point.plan}
+                return <SurfaceButton surface="arrivalCell" key={w} aria-pressed={w===point.world&&p===point.plan}
                   data-state={t.state} data-policy={policy} title={explain(t)}
                   aria-label={"Calendar "+id(p)+", durations "+id(w)+", "+states[t.state]+(policy?", responsive":"")}
                   onClick={()=>select({world:w,plan:p})}>

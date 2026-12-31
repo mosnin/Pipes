@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {useState} from "react";
 import type {ProtectionStudy} from "@/domain/studio/separation/plans";
 import type {Control} from "@/domain/studio/separation/protect";
@@ -12,7 +14,7 @@ type Common={x:ProtectionStudy;id?:number;cancel:()=>void};
 
 function Price({value,set,tolerance=false}:{value:string;set:(v:string)=>void;tolerance?:boolean}){
   return <label className="cx-field">{tolerance?"Loss tolerance":"Cost"}
-    <input className="rx-select" value={value} required type="number" min={tolerance?0:1}
+    <Input density="compact" value={value} required type="number" min={tolerance?0:1}
       max={tolerance?1_000_000_000:1_000_000} step={1} onChange={e=>set(e.target.value)}/>
   </label>;
 }
@@ -35,15 +37,14 @@ export function EditRoute({x,id,cancel,apply}:{apply:(p:Pair)=>void}&Common){
     <strong>{prev?"Edit route "+(id!+1):"New route"}</strong>
     {id===0?<p>{from} → {to}</p>:<>
       <label className="cx-field">From part
-        <select className="rx-select" value={from} onChange={e=>{source(e.target.value);target("");}}>
-          {items.map(i=><option key={i.id} value={i.path}>{i.path}</option>)}
-        </select>
+        <Select size="sm" value={from}
+          onValueChange={choice=>{source(choice);target("");}}
+          options={items.map(i=>({value:i.path,label:i.path}))} />
       </label>
       <label className="cx-field">To part
-        <select className="rx-select" value={to} onChange={e=>target(e.target.value)}>
-          <option value="">Choose a destination</option>
-          {valid.map(i=><option key={i.id} value={i.path}>{i.path}</option>)}
-        </select>
+        <Select size="sm" value={to}
+          onValueChange={choice=>target(choice)}
+          options={[{value:"",label:"Choose a destination"},...valid.map(i=>({value:i.path,label:i.path}))]} />
       </label>
     </>}
     {duplicate&&<p role="alert">This route already has a tolerance.</p>}
@@ -90,14 +91,16 @@ export function EditControl({x,id,cancel,apply,loss}:Common&{apply:(o:Control)=>
   }}>
     <strong>{prev?"Edit control":"New control"}</strong>
     <div className="cx-fields">
-      <label>Control name<input className="rx-select" maxLength={96} value={name} required onChange={e=>label(e.target.value)}/></label>
+      <label>Control name<Input density="compact" maxLength={96} value={name} required onChange={e=>label(e.target.value)}/></label>
       <Price value={price} set={set}/>
     </div>
     {duplicate&&<p role="alert">Use a different control name.</p>}
     <label className="cx-field">Availability
-      <select className="rx-select" value={state} onChange={e=>status(e.target.value as Control["state"])}>
-        <option value="available">Available</option><option value="required">Required</option><option value="excluded">Excluded</option>
-      </select>
+      <Select size="sm" value={state}
+        onValueChange={choice=>status(choice as Control["state"])}
+        options={[
+            {value:"available",label:"Available"},{value:"required",label:"Required"},{value:"excluded",label:"Excluded"}
+          ]} />
     </label>
     <small>One cost covers all selected targets. Prevent whole events or shield individual wires against every event.</small>
     <div className="sx-actions">
@@ -107,11 +110,11 @@ export function EditControl({x,id,cancel,apply,loss}:Common&{apply:(o:Control)=>
     {row&&<Action type="button" disabled={byEvent?!row.events.length:!row.crossing.length} onClick={()=>{
       if(byEvent)prevent(new Set([...events,...row.events]));else shield(new Set([...wires,...row.crossing]));
     }}>{byEvent?"Add events from loss ":"Add wires from loss "}{loss!+1}</Action>}
-    <input aria-label="Find target" className="rx-select" type="search" value={query}
+    <Input density="compact" aria-label="Find target" type="search" value={query}
       placeholder={byEvent?"Event ID or name":"Wire rank or address"} onChange={e=>find(e.target.value)}/>
     <div className="cx-choices" key={mode}>
       {visible.slice(0,size).map(({id,text,disabled})=><label key={id}>
-        <input type="checkbox" checked={target.has(id)} disabled={disabled&&!target.has(id)}
+        <Input density="compact" type="checkbox" checked={target.has(id)} disabled={disabled&&!target.has(id)}
           onChange={()=>byEvent?prevent(toggle(events,id)):shield(toggle(wires,id))}/>
         <small>{id} · {text}</small>
       </label>)}

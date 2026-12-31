@@ -27,7 +27,7 @@ export function AtTime({view}:{view:Partition}){
   return <section className="sx-time">
     <div className="sx-row"><span>{reading(time,a.book.time.unit)}</span>
       <strong data-reading={values[step]}>{reading(values[step],unit)}</strong></div>
-    <input aria-label="Simulation sample" aria-valuetext={reading(time,a.book.time.unit)} type="range"
+    <Input density="compact" aria-label="Simulation sample" aria-valuetext={reading(time,a.book.time.unit)} type="range"
       min={0} max={times.length-1} value={step} onChange={e=>seek(e.currentTarget.valueAsNumber)}/>
     <small>Simulated · {times.length.toLocaleString("en-US")} samples</small>
   </section>;
@@ -46,7 +46,7 @@ function PartList({view,choose,query,point,tab}:Props){
     {!list.length&&<p>{query.trim()?"No matching parts inside this boundary.":focus.kind==="system"?
       "No parts installed here.":"This is an individual part. Select a parent above, or check its links."}</p>}
     {list.slice(0,limit).map(n=>
-      <SurfaceButton key={n.id} className="sx-part" onClick={()=>choose(n)}
+      <SurfaceButton key={n.id} surface="structurePart" onClick={()=>choose(n)}
         aria-label={"Select "+(n.path||"root")} data-address={n.path} aria-pressed={focus===n}
         onPointerEnter={e=>{if(e.pointerType!=="touch")point({item:n});}} onPointerLeave={()=>point({})}
         onFocus={()=>point({item:n})} onBlur={()=>point({})}>
@@ -94,7 +94,7 @@ function WireList(props:Props){
     </div>
     {group&&<div className="sx-line">
       <strong>{index.items[group.from].path} → {index.items[group.to].path}</strong>
-      <SurfaceButton className="sx-text" onClick={()=>props.visit("connections")}>All links for {focus.name}</SurfaceButton>
+      <SurfaceButton surface="structureText" onClick={()=>props.visit("connections")}>All links for {focus.name}</SurfaceButton>
     </div>}
     {view.index.direction==="influence"&&<p>Withdrawals point toward the affected stock. Environmental material endpoints are excluded. An influence may have zero response.</p>}
     {!edges.length&&<p>No connections in this direction at the selected boundary.</p>}
@@ -113,8 +113,8 @@ export function Inspect(props:Props){
     <div className="sx-find">
       <Input density="compact" aria-label="Find an occurrence" value={query} placeholder="Find part, path or definition"
         onChange={e=>search(e.target.value)} onKeyDown={e=>{if(e.key==="Escape")search("");}}/>
-      <SurfaceButton className="sx-text sx-jump" onClick={props.back}>Diagram ↑</SurfaceButton>
-      {query&&<SurfaceButton className="sx-text" onClick={()=>search("")}>Clear</SurfaceButton>}
+      <SurfaceButton surface="structureLink" onClick={props.back}>Diagram ↑</SurfaceButton>
+      {query&&<SurfaceButton surface="structureText" onClick={()=>search("")}>Clear</SurfaceButton>}
     </div>
     {!query.trim()&&<>
       <nav className="sx-parents" aria-label="Selected occurrence">
@@ -125,7 +125,7 @@ export function Inspect(props:Props){
         <h2>{n.name}</h2>
         <span>{n.path||"Root"} · {terms[n.kind]}</span>
         <small>Definition · {n.definition}</small>
-        {shared&&<SurfaceButton className="sx-text" onClick={()=>choose(index.paths.get(shared.owner)!)}>Shared from {shared.owner}</SurfaceButton>}
+        {shared&&<SurfaceButton surface="structureText" onClick={()=>choose(index.paths.get(shared.owner)!)}>Shared from {shared.owner}</SurfaceButton>}
       </div>
       <AtTime view={view}/>
       <div className="sx-stats">
@@ -138,7 +138,7 @@ export function Inspect(props:Props){
       <div className="sx-actions">
         {n.kind==="system"&&n!==root&&<Action onClick={()=>open(n)}>Open system</Action>}
         {n!==root&&<Action onClick={()=>select(n.path)}>On map</Action>}
-        <SurfaceButton className="sx-text" onClick={()=>edit(n.path)}>Edit</SurfaceButton>
+        <SurfaceButton surface="structureText" onClick={()=>edit(n.path)}>Edit</SurfaceButton>
       </div>
       <Segmented<Tab> size="sm" value={tab} label="Occurrence details" options={tabs} onValueChange={key=>visit(key)}/>
     </>}

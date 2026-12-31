@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import {readFile,writeFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
 
@@ -17,7 +18,7 @@ for(const width of [1440,390,1024,320])test("prices shared protection across nes
   const go=(name:string)=>button(name).click();
   const radio=(name:string)=>panel.getByRole("radio",{name,exact:true}).click();
   const field=(name:string)=>panel.getByLabel(name,{exact:true});
-  const pick=(name:string,id:number|string)=>panel.getByRole("combobox",{name,exact:true}).selectOption(String(id));
+  const pick=(name:string,id:number|string)=>chooseOption(panel.getByRole("button",{name,exact:true}),String(id));
   const check=(cost:string)=>expect(panel.locator("[data-price]")).toHaveText(cost);
   const caps=process.env.FABRIC1_SCREENSHOTS;
   const evidence:Record<string,unknown>={};

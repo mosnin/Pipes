@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useEffect,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {controlWorker,sendControl} from "../control-thread";
@@ -20,12 +21,12 @@ function Routes({p,c,data:{cycles,open}}:Detail){
   return <>
     <div className="pg-line"><h3>{cycles.length} return {cycles.length===1?"path":"paths"}</h3><small>{open.length} inputs without a return</small></div>
     {!!cycles.length&&<div className="fw-cycles">{cycles.map((r,i)=>
-      <button key={i} type="button" aria-pressed={i===active} aria-label={"Inspect loop "+(i+1)}
+      <SurfaceButton key={i} type="button" aria-pressed={i===active} aria-label={"Inspect loop "+(i+1)}
         onClick={()=>{pick(i);offset(0);}}>
         <span>{i+1} · {signs[r.sign]}</span>
         <span>{r.inputs.map(k=>p.targets[k].owner).filter((v,k,l)=>l.indexOf(v)===k).join(" / ")}</span>
         <span>{r.edges.length} steps</span>
-      </button>)}</div>}
+      </SurfaceButton>)}</div>}
     {loop&&<>
       <div className="pg-line fw-cycle">
         <h3>{signs[loop.sign]} · {loop.edges.length} steps</h3>

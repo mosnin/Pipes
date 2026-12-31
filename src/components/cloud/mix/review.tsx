@@ -72,7 +72,7 @@ function Split({r,rows,side,change}:{r:Result;rows:MixRow[];side:Side;change:(va
     {details.moves.slice(0,show).map(([from,to,share])=><div className="wm-move" key={from}>
       <span>{rows[from].label} → {rows[to].label}</span><b>{percent(share)}</b>
     </div>)}
-    {details.moves.length>show&&<SurfaceButton className="wm-quiet" onClick={()=>more(show+10)}>Show more shifts</SurfaceButton>}
+    {details.moves.length>show&&<SurfaceButton surface="mixQuiet" onClick={()=>more(show+10)}>Show more shifts</SurfaceButton>}
     <p>{details.moves.length?"Shares are fractions of all starts.":"This endpoint needs no shift."} {r.open[0]+r.open[1]>0&&(side==="lower"?
       "Open starts favor the earlier period here.":"Open starts favor the later period here.")}</p>
   </section>;
@@ -131,7 +131,7 @@ export function WorkReview({rows,initial,live=false,edit,onLoad}:Props){
         <div className="wm-graph">
           <MixChart result={r} change={set}/>
           <div className="wm-line wm-slider">
-            <input type="range" min="0" max="10000" step="1" aria-label="Move share of starts" aria-valuetext={percent(r.shiftBP/10000)}
+            <Input density="compact" type="range" min="0" max="10000" step="1" aria-label="Move share of starts" aria-valuetext={percent(r.shiftBP/10000)}
               value={r.shiftBP} onChange={e=>set(e.target.valueAsNumber)}/>
             <strong>{percent(r.shiftBP/10000)}</strong>
           </div>
@@ -149,7 +149,7 @@ export function WorkReview({rows,initial,live=false,edit,onLoad}:Props){
           </dl>
           <div className="wm-actions">
             {toThreshold&&<Action onClick={()=>set(critical)}>Test {percent(critical/10000)} shift</Action>}
-            <SurfaceButton className="wm-quiet" disabled={r.shiftBP===0} onClick={()=>set(0)}>No shift</SurfaceButton>
+            <SurfaceButton surface="mixQuiet" disabled={r.shiftBP===0} onClick={()=>set(0)}>No shift</SurfaceButton>
           </div>
           <Split r={r} rows={rows} side={side} change={change}/>
         </aside>

@@ -1,4 +1,6 @@
 "use client";
+import { Select } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import {Action} from "@/components/cloud/ui";
 import {indices} from "@/domain/studio/diagnosis/choose";
 import type {Study} from "@/domain/studio/diagnosis/model";
@@ -36,11 +38,9 @@ export function Readings({r,mode,setMode,data,write,back}:Props){
   return <>
     <div className="dx-mode">
       <label>Observation source
-        <select aria-label="Observation source" value={mode??""}
-          onChange={e=>setMode(e.target.value===""?null:Number(e.target.value))}>
-          <option value="">Manual entry</option>
-          {designs.map((d,i)=><option key={i} value={i}>Simulate {d.id}</option>)}
-        </select>
+        <Select size="sm" aria-label="Observation source" value={String(mode??"")}
+          onValueChange={choice=>setMode(choice===""?null:Number(choice))}
+          options={[{value:"",label:"Manual entry"},...designs.map((d,i)=>({value:String(i),label:`Simulate ${d.id}`}))]} />
       </label>
       <Action onClick={()=>write({})}>{mode===null?"Clear":"Undo edits"}</Action>
       <Action onClick={back}>Back to plan</Action>
@@ -54,7 +54,7 @@ export function Readings({r,mode,setMode,data,write,back}:Props){
           const t=tests[k];
           return <div className="dx-measure" key={t.id}>
             <label><span><strong>{t.id} · {t.station}</strong><small>{t.reading} · ±{t.tolerance} {r.units[t.reading]}</small></span>
-              <input aria-label={t.id+" displacement"} value={input(k)} type="text" autoComplete="off"
+              <Input density="compact" aria-label={t.id+" displacement"} value={input(k)} type="text" autoComplete="off"
                 onChange={e=>write({...data,[t.id]:e.target.value})}
                 placeholder="Missing" spellCheck={false} aria-invalid={invalid.includes(t.id)} maxLength={96}/>
             </label>

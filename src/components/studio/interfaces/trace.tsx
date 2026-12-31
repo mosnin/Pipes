@@ -108,7 +108,7 @@ export function Trace({report:r,w,inspect}:{report:Report;w:Witness;inspect:()=>
     <div className="if-track" aria-label="Compared paths">
       <div className="if-step if-head"><span>{r.before.name}</span><span>Event</span><span>{r.after.name}</span></div>
       {rows.slice(start,end).map((line,j)=>
-        <SurfaceButton key={j+start} className="if-step" aria-pressed={index===start+j} data-end={!!line.end} onClick={()=>focus(start+j)}>
+        <SurfaceButton key={j+start} surface="interfaceStep" aria-pressed={index===start+j} data-end={!!line.end} onClick={()=>focus(start+j)}>
           <Marker side={r.before} part={line.before} outcome={w.before} end={line.end}/>
           <span className="if-middle"><strong>{line.title}</strong><small>{line.detail}</small></span>
           <Marker side={r.after} part={line.after} outcome={w.after} end={line.end}/>

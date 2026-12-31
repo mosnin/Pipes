@@ -1,5 +1,7 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import {useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Action} from "../../cloud/ui";
@@ -28,7 +30,7 @@ function Routes({x,focus,choose}:Props){
       <tbody>{pairs.map(({focus:from,to,tolerance},i)=>{
         const picked=focus.kind==="route"&&i===focus.id;
         return <tr key={i} data-duty={i} data-focused={picked}>
-          <th scope="row"><SurfaceButton className="cx-event" aria-pressed={picked}
+          <th scope="row"><SurfaceButton surface="routeEvent" aria-pressed={picked}
             onClick={()=>choose({kind:"route",id:i})}>
             <span><Address value={from}/> → <Address value={to}/></span>
           </SurfaceButton></th>
@@ -57,11 +59,13 @@ export function ControlMatrix(props:Props){
       <Routes {...props}/>
       <small className="cx-key">Before and after show the least loss cost that breaks a route. Required controls count in both. A higher cost is better.</small>
       <div className="cx-toolbar">
-        <input className="rx-select" type="search" value={query} onChange={e=>find(e.target.value)} aria-label="Filter controls" placeholder="Filter controls"/>
-        <select className="rx-select" aria-label="Control list" value={show} onChange={e=>narrow(e.target.value)}>
-          <option value="all">All controls</option><option value="chosen">In the plan</option>
-          <option value="required">Required</option><option value="excluded">Excluded</option>
-        </select>
+        <Input density="compact" type="search" value={query} onChange={e=>find(e.target.value)} aria-label="Filter controls" placeholder="Filter controls"/>
+        <Select size="sm" aria-label="Control list" value={show}
+          onValueChange={choice=>narrow(choice)}
+          options={[
+            {value:"all",label:"All controls"},{value:"chosen",label:"In the plan"},
+            {value:"required",label:"Required"},{value:"excluded",label:"Excluded"}
+          ]} />
         <small>{rows.length} of {problem.controls.length}</small>
         {n>6&&<div className="sx-actions">
           <Action aria-label="Previous losses" disabled={!first} onClick={()=>move(Math.max(0,first-6))}>←</Action>
@@ -72,12 +76,12 @@ export function ControlMatrix(props:Props){
       <div className="px-scroll px-losses" tabIndex={0} aria-label="Controls by loss">
         <table>
           <thead><tr><th scope="col">Control</th><th scope="col">Cost</th><th scope="col">Charge</th>
-            {cols.map(i=><th scope="col" key={i}><SurfaceButton className="px-loss" aria-label={"Loss "+(i+1)} aria-pressed={focus.kind==="loss"&&focus.id===i}
+            {cols.map(i=><th scope="col" key={i}><SurfaceButton surface="protectionLoss" aria-label={"Loss "+(i+1)} aria-pressed={focus.kind==="loss"&&focus.id===i}
               onClick={()=>choose({kind:"loss",id:i})}><span className="px-word">Loss </span><span className="px-code">L</span>{i+1}</SurfaceButton></th>)}</tr></thead>
           <tbody>{rows.map(({id,name,cost,state})=>{
             const picked=focus.kind==="control"&&focus.id===id;
             return <tr key={id} data-control={id} data-chosen={selected.has(id)} data-focused={picked} data-excluded={state==="excluded"}>
-              <th scope="row"><SurfaceButton className="cx-event" aria-pressed={picked} onClick={()=>choose({kind:"control",id})}>
+              <th scope="row"><SurfaceButton surface="routeEvent" aria-pressed={picked} onClick={()=>choose({kind:"control",id})}>
                 <span>{name}</span>
                 {state!=="available"?<small>{state==="required"?"Required":"Excluded"}</small>:selected.has(id)?<small>Chosen</small>:null}
               </SurfaceButton></th>

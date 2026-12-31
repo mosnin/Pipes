@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import {readFile,writeFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
 
@@ -17,8 +18,7 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
   const button=(name:string)=>panel.getByRole("button",{name,exact:true});
   const go=(name:string)=>button(name).click();
   const radio=(name:string)=>panel.getByRole("radio",{name,exact:true}).click();
-  const field=(name:string)=>["Failure model","Search limit"].includes(name)?
-    panel.getByRole("combobox",{name,exact:true}):panel.getByLabel(name,{exact:true});
+  const field=(name:string)=>panel.getByLabel(name,{exact:true});
   const check=(cost:string)=>expect(panel.locator("[data-cause-cost]")).toHaveText(cost);
   const caps=process.env.FABRIC1_SCREENSHOTS;
   const evidence:Record<string,unknown>={};
@@ -37,7 +37,7 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
       status:n.querySelector(".cx-result")?.getAttribute("data-status"),
       price:n.querySelector("[data-cause-cost]")?.textContent,
       metrics:[...n.querySelectorAll("[data-metric] strong")].map(e=>e.textContent),
-      mode:n.querySelector<HTMLSelectElement>(".cx-field select")?.value,
+      mode:n.querySelector<HTMLElement>('.cx-field [data-slot="select-trigger"]')?.dataset.value,
       events:[...n.querySelectorAll("tr[data-event]")].map(tr=>({id:Number(tr.getAttribute("data-event")),
         chosen:tr.getAttribute("data-chosen"),excluded:tr.getAttribute("data-excluded"),name:tr.querySelector(".cx-event span")?.textContent,
         cells:[...tr.querySelectorAll("td")].map(e=>e.textContent)})),
@@ -70,7 +70,7 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
   await field("Filter causes").fill("armature.loss");
   await expect(grid.locator("tbody tr")).toHaveCount(1);
   await grid.locator(".cx-event").click();
-  await expect(field("Inspect event")).toHaveValue(String(original.result.selected[0]));
+  await expect(button("Inspect event")).toHaveAttribute("data-value",String(original.result.selected[0]));
   await radio("Rings");
   await expect(panel.locator(".sx-cut").first()).toBeVisible();
   await capture("selected");
@@ -86,14 +86,14 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
   await check("0");
   await go("Undo rehearsal");
   await check("1");
-  await field("Failure model").selectOption("source");
+  await chooseOption(button("Failure model"),"source");
   await check("2");
   await radio("Coverage");
   await expect(grid.locator('tr[data-chosen="true"]')).toHaveCount(2);
   await capture("source");
-  await field("Failure model").selectOption("system");
+  await chooseOption(button("Failure model"),"system");
   await check("2");
-  await field("Failure model").selectOption("custom");
+  await chooseOption(button("Failure model"),"custom");
   await check("No cut");
   async function add(name:string,cost:number,ranks:number[]){
     await go("Add event");
@@ -113,17 +113,17 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
   await check("8");
   await capture("custom",true);
   await radio("Wiring");
-  await expect(field("Failure model")).toHaveValue("source");
-  await field("Failure model").selectOption("system");
+  await expect(button("Failure model")).toHaveAttribute("data-value","source");
+  await chooseOption(button("Failure model"),"system");
   await radio("Influence");
-  await expect(field("Failure model")).toHaveValue("custom");
+  await expect(button("Failure model")).toHaveAttribute("data-value","custom");
   await check("8");
   const snapshot=await save();
   expect(snapshot.result.selected).toEqual([0]);
   await go("Exclude cut events");
   await check("9");
   await capture("separate",true);
-  await field("Inspect event").selectOption("2");
+  await chooseOption(button("Inspect event"),"2");
   await go("Edit event");
   await field("Cost").fill("6");
   await go("Apply event");
@@ -140,7 +140,7 @@ for(const width of [1440,390,1024,320])test("compares shared sources, excludes c
   await expect(panel).toContainText("affected wires checked");
   await check("8");
   await panel.locator(".cx-lab summary").click();
-  await field("Search limit").selectOption("2");
+  await chooseOption(button("Search limit"),"2");
   await check("1–17");
   await capture("bounded",true);
   const bounded=await save();

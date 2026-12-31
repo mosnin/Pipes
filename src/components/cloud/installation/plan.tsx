@@ -7,7 +7,7 @@ import type {AssignmentBook} from "../../../../integrations/fabric1/assignment.m
 import {portfolio,type Objective} from "@/domain/product/contracts/portfolio";
 import {explainBundle,type Impact} from "@/domain/product/contracts/impact";
 import {Action} from "../ui";
-import {Scope} from "./panel";
+import {Scope} from "./coverage";
 
 export function Plan({impact,book,request,update,skills}:{
   book:AssignmentBook;impact:Impact;request:Objective;update:(request:Objective)=>void;skills:()=>void;

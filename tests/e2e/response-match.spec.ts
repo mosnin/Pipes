@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import {readFile,writeFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
 
@@ -93,7 +94,7 @@ for(const width of [1440,390,1024,320])test("distinguishes two desks on a handof
   await expect(status).toContainText("0 of 8 differ");
   await capture("same");
   await go("Candidate");
-  await panel.getByLabel("east.pool",{exact:false}).first().selectOption("metered");
+  await chooseOption(panel.getByRole("button",{name:"east.pool",exact:true}),"metered");
   await go("Compare designs");
   await expect(panel.locator(".st-header p")).toContainText("2 inputs");
   await expect(panel.locator("aside")).toContainText("4 → 5 states");
@@ -101,7 +102,7 @@ for(const width of [1440,390,1024,320])test("distinguishes two desks on a handof
   await expect(values).toHaveText(["0.367879","0.367879","0"]);
   await capture("metered");
   await go("Candidate");
-  await panel.getByLabel("east.pool",{exact:false}).first().selectOption("slower");
+  await chooseOption(panel.getByRole("button",{name:"east.pool",exact:true}),"slower");
   await go("Compare designs");
   await expect(status).toContainText("2 of 8 differ");
   await capture("slower");

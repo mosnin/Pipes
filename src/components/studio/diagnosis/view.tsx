@@ -1,4 +1,5 @@
 "use client";
+import { Input } from "@/components/ui/input";
 import {useMemo,useRef,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {bytes} from "@/domain/studio/diagnosis/record";
@@ -92,7 +93,7 @@ function Limits({r,busy,apply}:Pick<Access,"r"|"busy"|"apply">){
     apply({...plan,budget,missing,faulty});
   }}>
     {entries.map(([k,title,max],i)=><label key={k}>{title}
-      <input type="number" value={values[i]} min={0} max={max} step={1} required aria-label={title}
+      <Input density="compact" type="number" value={values[i]} min={0} max={max} step={1} required aria-label={title}
         onChange={e=>set(values.map((x,j)=>i===j?e.target.value:x))}/>
     </label>)}
     <Action disabled={busy||!dirty} type="submit" primary={dirty}>Recalculate</Action>

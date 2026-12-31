@@ -58,7 +58,7 @@ function Rules({kind,list,ports,change}:RulesProps){
     <small>{input?"Restrict the inputs a parent may supply.":"Include at least one output in each promise."}</small>
     {list.map((row,i)=><details className="pc-rule" key={i} open={row.name===""?true:undefined}>
       <summary>{row.name||"New rule"} · ≤ {row.max}</summary>
-      <div className="pc-pair">
+      <div className="contract-pair">
         <Field label={title+" "+(i+1)} value={row.name} onChange={e=>set(i,{name:e.target.value})}/>
         <Field label={"Upper bound "+(i+1)} value={row.max} onChange={e=>set(i,{max:e.target.value})}/>
       </div>

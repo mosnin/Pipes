@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import {useState} from "react";
 import type {CauseStudy} from "@/domain/studio/separation/causes";
 import type {Event} from "@/domain/studio/separation/minimize";
@@ -23,8 +24,8 @@ export function EditCause({c,id,finish}:Props){
   }}>
     <strong>{prior?"Edit event":"New event"}</strong>
     <div className="cx-fields">
-      <label>Event name<input autoFocus className="rx-select" maxLength={96} value={name} required onChange={e=>label(e.target.value)}/></label>
-      <label>Cost<input className="rx-select" value={price} required type="number" min={1} max={1_000_000}
+      <label>Event name<Input density="compact" autoFocus maxLength={96} value={name} required onChange={e=>label(e.target.value)}/></label>
+      <label>Cost<Input density="compact" value={price} required type="number" min={1} max={1_000_000}
         step={1} onChange={e=>cost(e.target.value)}/></label>
     </div>
     {duplicate&&<p role="alert">Use a different event name.</p>}
@@ -34,10 +35,10 @@ export function EditCause({c,id,finish}:Props){
       <Action type="button" onClick={()=>assign(new Set())}>Clear</Action>
       <small>{picked.size} selected</small>
     </div>
-    <input aria-label="Find wire" className="rx-select" type="search" value={query} placeholder="Wire rank or address" onChange={e=>find(e.target.value)}/>
+    <Input density="compact" aria-label="Find wire" type="search" value={query} placeholder="Wire rank or address" onChange={e=>find(e.target.value)}/>
     <div className="cx-choices">
       {sorted.slice(0,size).map(({rank,wire})=><label key={rank}>
-        <input type="checkbox" checked={picked.has(rank)} onChange={()=>{
+        <Input density="compact" type="checkbox" checked={picked.has(rank)} onChange={()=>{
           const next=new Set(picked);
           if(!next.delete(rank))next.add(rank);
           assign(next);

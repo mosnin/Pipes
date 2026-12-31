@@ -31,7 +31,7 @@ export function Summary({r,visit}:{r:Explained;visit:(page:Tab)=>void}) {
     <div><small>Baseline</small><strong>{format(x.baseline)}</strong></div>
     <div><small>Proposal</small><strong>{format(x.changed)}</strong></div>
     <div><small>Change</small><strong>{signed(x.delta)}</strong></div>
-    <SurfaceButton className="cc-count" onClick={()=>visit("Cases")} aria-label="Review simulated cases">
+    <SurfaceButton surface="caseCount" onClick={()=>visit("Cases")} aria-label="Review simulated cases">
       <span>{q.cases} cases · {q.calls} runs</span>
       <span className={r.missed?"cc-warning":""}>{r.missed?r.missed+" with misses":"No misses recorded"}</span>
     </SurfaceButton>

@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {prettyUnit} from "@/domain/studio/evaluate";
@@ -68,9 +69,9 @@ export function LoadMap({t,play}:{t:Diagnosis;play:Play}){
             if(!v)return <td key={j}>—</td>;
             const n=aim?total(v,t.target).toString():v.fit.count;
             const percent=pct(n,sum);
-            return <td key={j}><button type="button" data-count={n} data-share={n==="0"?"none":n===sum?"all":"part"}
+            return <td key={j}><SurfaceButton type="button" data-count={n} data-share={n==="0"?"none":n===sum?"all":"part"}
               aria-pressed={active[0]===i&&active[1]===j} onClick={()=>choose([i,j])}
-              aria-label={(r.path||"Root")+" · "+load(j)+" · "+percent}>{percent}</button></td>;
+              aria-label={(r.path||"Root")+" · "+load(j)+" · "+percent}>{percent}</SurfaceButton></td>;
           })}
         </tr>)}</tbody>
       </table>

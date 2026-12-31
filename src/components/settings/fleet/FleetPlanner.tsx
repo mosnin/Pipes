@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, SurfaceButton } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { canonical } from "../../../../integrations/fabric1/assignment.mjs";
@@ -130,7 +130,7 @@ export function FleetPlanner({ book, apply }: { book: AssignmentBook; apply?: Ap
       </div>
     </div>
     <nav aria-label="Fleet planning" className="fr-tabs">
-      {views.map(name => <button type="button" key={name} onClick={() => set(name)} aria-pressed={view === name}>{name}</button>)}
+      {views.map(name => <SurfaceButton type="button" key={name} onClick={() => set(name)} aria-pressed={view === name}>{name}</SurfaceButton>)}
     </nav>
     {view === "Source" ? <Source book={book} request={request} load={load}/> :
       view === "Separation" ? <Separation book={book} request={request} change={change}/> :

@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useMemo,useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import {Segmented} from "@/components/ui/segmented";
@@ -37,7 +38,7 @@ function Rows({r,visit,marked,panel,omit,point}:Controls){
       const visible=active===rank;
       return <div className="rx-wire" key={rank} onPointerEnter={e=>{if(e.pointerType!=="touch")point(rank);}}
         onPointerLeave={()=>point()} data-wire={rank}>
-        <SurfaceButton aria-expanded={visible} className="rx-case" onClick={()=>{open(visible?undefined:rank);point(visible?undefined:rank);}}
+        <SurfaceButton aria-expanded={visible} surface="routeCase" onClick={()=>{open(visible?undefined:rank);point(visible?undefined:rank);}}
           onFocus={()=>point(rank)} onBlur={()=>point()}>
           <strong>{panel.tab==="paths"?(i+1)+". ":""}{index.items[from].name} → {index.items[to].name}</strong>
           <small>{rank} · {membership(rank)}{folded?" · folded":""}</small>
@@ -51,9 +52,9 @@ function Rows({r,visit,marked,panel,omit,point}:Controls){
             <Action onClick={()=>omit(omitted?[...r.omit].filter(n=>n!==rank):[...r.omit,rank])}>
               {omitted?"Restore wire":"Omit wire"}
             </Action>
-            {!omitted&&!none&&<SurfaceButton className="sx-text" onClick={()=>visit({tab:"cuts",group:"including",rank})}>Cut with {rank}</SurfaceButton>}
-            {!omitted&&!all&&<SurfaceButton className="sx-text" onClick={()=>visit({tab:"cuts",group:"omitting",rank})}>Cut without {rank}</SurfaceButton>}
-            {!omitted&&none&&<SurfaceButton className="sx-text" onClick={()=>visit({tab:"pairs",rank})}>Find partners</SurfaceButton>}
+            {!omitted&&!none&&<SurfaceButton surface="structureText" onClick={()=>visit({tab:"cuts",group:"including",rank})}>Cut with {rank}</SurfaceButton>}
+            {!omitted&&!all&&<SurfaceButton surface="structureText" onClick={()=>visit({tab:"cuts",group:"omitting",rank})}>Cut without {rank}</SurfaceButton>}
+            {!omitted&&none&&<SurfaceButton surface="structureText" onClick={()=>visit({tab:"pairs",rank})}>Find partners</SurfaceButton>}
           </div>
         </div>}
       </div>;
@@ -68,7 +69,7 @@ function Routes(props:Controls){
   const [limit,more]=useState(16);
   const {routes}=r.analysis;
   if(panel.route!==undefined)return <>
-    <SurfaceButton className="sx-text rx-back" onClick={()=>visit({tab:"paths"})}>← All paths</SurfaceButton>
+    <SurfaceButton surface="routeBack" onClick={()=>visit({tab:"paths"})}>← All paths</SurfaceButton>
     <strong>Route {panel.route+1} · {props.marked.length} {props.marked.length===1?"wire":"wires"}</strong>
     <Rows key={panel.route} {...props}/>
   </>;
@@ -82,7 +83,7 @@ function Routes(props:Controls){
     <div className="rx-lines">
       {routes.slice(0,limit).map((path,i)=>{
         const start=r.byRank.get(path[0])!.wire.source,end=r.byRank.get(path.at(-1)!)!.wire.target;
-        return <SurfaceButton className="rx-case" key={i} data-route={i} onClick={()=>visit({tab:"paths",route:i})}>
+        return <SurfaceButton surface="routeCase" key={i} data-route={i} onClick={()=>visit({tab:"paths",route:i})}>
           <span className="sx-row"><strong>Route {i+1}</strong><small>{path.length} {path.length===1?"wire":"wires"}</small></span>
           <small>{start} → {end}</small>
         </SurfaceButton>;
@@ -111,7 +112,7 @@ function Folds({expand,...props}:Controls&{expand:()=>void}){
       {gap.needed.slice(0,points).map(n=><small key={n}>{index.items[n].path}</small>)}
       {Math.max(gap.entries.length,gap.needed.length)>points&&
         <Action onClick={()=>show(points+20)}>More inputs and exits</Action>}
-      <SurfaceButton className="sx-text rx-reveal" aria-expanded={inside>0} onClick={()=>reveal(inside?0:12)}>
+      <SurfaceButton surface="routeReveal" aria-expanded={inside>0} onClick={()=>reveal(inside?0:12)}>
         {inside?"Hide reachable quantities":"Show reachable quantities"}
       </SurfaceButton>
       {inside>0&&<div className="rx-reachable" role="group" aria-label="Reachable quantities">
@@ -124,7 +125,7 @@ function Folds({expand,...props}:Controls&{expand:()=>void}){
     <strong>Diagram route · {hops.length} {hops.length===1?"line":"lines"}</strong>
     <div className="rx-lines">
       {hops.slice(0,limit).map(({from,to,ranks},i)=>
-        <SurfaceButton key={i} className="rx-case" data-blocked={i===gap?.hop}
+        <SurfaceButton key={i} surface="routeCase" data-blocked={i===gap?.hop}
           onClick={()=>visit({tab:"wires",bundle:r.view.groups.findIndex(g=>g.from===from&&g.to===to)})}>
           <strong>{i+1}. {index.items[from].name} → {index.items[to].name}</strong>
           <small>{ranks.length} active {ranks.length===1?"wire":"wires"}{i===gap?.hop?" · blocked":""}</small>
@@ -140,11 +141,12 @@ function Cuts(props:Controls){
   const witness=key==="near"||key==="far"||key==="including"||key==="omitting";
   const selected=key==="including"||key==="omitting";
   return <>
-    <select className="rx-select" aria-label="Cut or membership" value={key}
-      onChange={e=>visit({tab:"cuts",group:e.target.value as Group})}>
-      {selected&&<option value={key}>Cut {key==="including"?"with":"without"} wire {panel.rank}</option>}
-      {options.map(k=><option key={k.id} value={k.id}>{k.label}</option>)}
-    </select>
+    <Select size="sm" aria-label="Cut or membership" value={key}
+      onValueChange={choice=>visit({tab:"cuts",group:choice as Group})}
+      options={[
+        ...(selected?[{value:key,label:`Cut ${key==="including"?"with":"without"} wire ${panel.rank}`}]:[]),
+        ...options.map(k=>({value:k.id,label:k.label}))
+      ]} />
     <strong>{marked.length} {marked.length===1?"wire":"wires"}</strong>
     <p>{witness?r.count?"Removing this set blocks every resolved path. A wire on each packed path must be removed, so a smaller set cannot work.":
       "No removals are needed. The endpoints are already separated.":
@@ -177,8 +179,8 @@ export function Review({back,expand,lab,...props}:Controls&{back:()=>void;expand
   return <aside className="sx-aside rx-aside" tabIndex={-1} aria-label="Route inspector">
     <div className="sx-row rx-title">
       <strong>{lab?"Shared causes":"Route separation"}</strong>
-      <SurfaceButton className="sx-text cx-enter" onClick={()=>visit(start(lab?"paths":"causes"))}>{lab?"← Routes":"Shared causes →"}</SurfaceButton>
-      <SurfaceButton className="sx-text sx-jump" onClick={back}>Diagram ↑</SurfaceButton>
+      <SurfaceButton surface="routeEnter" onClick={()=>visit(start(lab?"paths":"causes"))}>{lab?"← Routes":"Shared causes →"}</SurfaceButton>
+      <SurfaceButton surface="structureLink" onClick={back}>Diagram ↑</SurfaceButton>
     </div>
     <div className="sx-stats">
       <SurfaceButton data-metric="paths" onClick={()=>visit(start("paths"))}><small>Paths</small><strong>{r.count}</strong></SurfaceButton>
@@ -187,11 +189,11 @@ export function Review({back,expand,lab,...props}:Controls&{back:()=>void;expand
     </div>
     {r.omit.size>0&&<div className="rx-omitted sx-row">
       <span>{r.omit.size} omitted · {r.baseline} → {r.count} {r.count===1?"path":"paths"}</span>
-      <SurfaceButton className="sx-text" onClick={()=>omit([])}>Restore all</SurfaceButton>
+      <SurfaceButton surface="structureText" onClick={()=>omit([])}>Restore all</SurfaceButton>
     </div>}
     {!lab&&<Segmented<Tab> size="sm" value={tab} label="Route evidence" options={tabs} onValueChange={key=>visit(start(key))}/>}
     <div className="rx-review">
-      {r.gap&&tab!=="folds"&&<SurfaceButton className="sx-text rx-warn" onClick={()=>visit(start("folds"))}>Check a break in the diagram →</SurfaceButton>}
+      {r.gap&&tab!=="folds"&&<SurfaceButton surface="routeWarning" onClick={()=>visit(start("folds"))}>Check a break in the diagram →</SurfaceButton>}
       {lab?<CauseInspector key={lab.c.r.index.direction+":"+lab.c.summary.mode} {...lab}/>:tab==="paths"?<Routes {...props}/>:tab==="cuts"?<Cuts {...props}/>:tab==="pairs"?<PairScan {...props}/>:
         tab==="folds"?<Folds {...props} expand={expand}/>:<Wires {...props}/>}
     </div>

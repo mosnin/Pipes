@@ -8,7 +8,7 @@
 .wt h3, .wt strong { font-weight:510; }
 .wt :where(header, section, aside, div, span) { min-width:0; }
 .wt .cloud-head { padding-block:14px; }
-.wt-controls,.wt-start,.wt-summary,.wt-omit,.wt-legend,.wt-choices,.wt-tools,.wt-heading,.wt-pathbar,.wt-rank,.wt-page {
+.wt-controls,.wt-start,.wt-summary,.wt-omit,.wt-legend,.wt-choices,.lineage-tools,.wt-heading,.wt-pathbar,.wt-rank,.wt-page {
   display:flex;align-items:center;gap:9px;flex-wrap:wrap;
 }
 .wt-controls,.wt-summary,.wt-omit {
@@ -65,24 +65,24 @@
 .wt-choices,.wt-heading,.wt-pathbar,.wt-page { padding:12px var(--trace-left); justify-content:space-between; }
 .wt-choices .cloud-search { flex:1; }
 .wt-choices [data-slot=select-trigger] { width:auto; }
-.wt-row {
+.lineage-row {
   display:grid; grid-template-columns:minmax(0,1fr) 42px 62px 42px 67px;
   align-items:center; padding:0 var(--trace-left); border-top:var(--trace-rule);
   min-height:54px; column-gap:10px; text-align:right; color:var(--text-secondary);
 }
-.wt-row[data-active=true] { background:var(--surface-selected); }
-.wt-row:not(.wt-labels):hover { background:var(--surface-band); }
-.wt-row :first-child { text-align:left; }
-.wt-row.wt-labels { min-height:31px;font-size:11.5px;color:var(--text-tertiary); }
-.wt-row.wt-labels span:last-child { text-align:center; }
-.wt-row .wt-open { display:flex; flex-direction:column;align-items:start; justify-content:center; min-width:0;min-height:52px; gap:1px; }
+.lineage-row[data-active=true] { background:var(--surface-selected); }
+.lineage-row:not(.wt-labels):hover { background:var(--surface-band); }
+.lineage-row :first-child { text-align:left; }
+.lineage-row.wt-labels { min-height:31px;font-size:11.5px;color:var(--text-tertiary); }
+.lineage-row.wt-labels span:last-child { text-align:center; }
+.lineage-row .wt-open { display:flex; flex-direction:column;align-items:start; justify-content:center; min-width:0;min-height:52px; gap:1px; }
 .wt-open strong { color:var(--text-primary); width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .wt-open em { font-style:normal; display:inline-block; margin-left:8px; color:var(--caution-text); }
-.wt-row[data-outcome=hidden] strong { text-decoration:line-through; }
+.lineage-row[data-outcome=hidden] strong { text-decoration:line-through; }
 .wt-note,.wt-hand p { padding:12px var(--trace-left); color:var(--text-secondary); font-size:12px; }
 .wt-note { border-top:var(--trace-rule); }
 .wt-detail { border-left:var(--trace-edge); scroll-margin-top:8px; }
-.wt-tools,.wt-rank { padding:0 var(--trace-left) 14px; }
+.lineage-tools,.wt-rank { padding:0 var(--trace-left) 14px; }
 .wt-delta { border-top:var(--trace-rule); color:var(--text-secondary); padding:10px var(--trace-left); }
 .wt-pathbar { border-top:var(--trace-edge); background:var(--surface-band); }
 .wt-rank { padding-top:10px; }
@@ -113,7 +113,7 @@
   .wt-start { flex-basis:100%; }
   .wt-start [data-slot=select-trigger] { max-width:100%; }
   .wt-summary small,.wt-legend small { margin-left:0; }
-  .wt-row { column-gap:5px;grid-template-columns:minmax(0,1fr) 35px 47px 34px 64px; }
+  .lineage-row { column-gap:5px;grid-template-columns:minmax(0,1fr) 35px 47px 34px 64px; }
   .wt .cloud-action { padding-inline:8px; }
 }
 @container (max-width:800px) {
@@ -121,7 +121,7 @@
   .wt-detail { border-left:none; border-top:var(--trace-edge); }
   .wt-legend small { flex-basis:100%; }
   .wt-controls { justify-content:space-between; }
-  .wt-row { column-gap:7px; }
+  .lineage-row { column-gap:7px; }
 }
 @container (max-width:520px) {
   .wt .cloud-head>div:first-child,.wt .cloud-head .cloud-actions { flex-basis:100%; }
@@ -134,8 +134,8 @@
   .wt-choices { gap:6px; }
   .wt-choices .cloud-search { width:auto;min-width:0; }
   .wt-choices [data-slot=select-trigger] { max-width:43%; }
-  .wt-row { column-gap:4px;grid-template-columns:minmax(0,1fr) 28px 35px 29px 51px; font-size:11.5px; }
-  .wt-row .cloud-action { padding-inline:4px; font-size:11.5px; }
+  .lineage-row { column-gap:4px;grid-template-columns:minmax(0,1fr) 28px 35px 29px 51px; font-size:11.5px; }
+  .lineage-row .cloud-action { padding-inline:4px; font-size:11.5px; }
   .wt-open small { font-size:10.5px; }
   .wt-open em { display:block; margin:0; }
   .wt-open { padding-block:5px; }

@@ -35,7 +35,7 @@ export function Cases({r,index,open,back}:{r:Explained;index:number;open:Inspect
           options={[{value:"",label:"Any"},...settings.map(c=>c.path)]}/>
       </div>
       <div className="cc-case cc-label"><span>Case</span><span>Changes</span><span>Result</span><span>Checks</span></div>
-      {cases.slice(start,start+size).map(i=><SurfaceButton className="cc-case" aria-label={"Case "+i} key={i}
+      {cases.slice(start,start+size).map(i=><SurfaceButton surface="contributionCase" aria-label={"Case "+i} key={i}
         onClick={()=>open(i)} aria-pressed={i===at}>
         <span>{label(r,i)}</span><span>{active(r,i).length}</span>
         <strong>{format(r.cases[i].value)}</strong><span className={missed(i)?"cc-warning":""}>{missed(i)?"Miss":"—"}</span>

@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useMemo} from "react";
 import {Action} from "@/components/cloud/ui";
 import type {Proof} from "@/domain/studio/wiring/record";
@@ -20,11 +21,11 @@ export function Candidates({p,c,select,modify}:Choice&{modify?:Modify}){
     <div className="fw-wide">
       <div className="pg-line"><h3>Layouts</h3><small>{passes} of {sampled} pass</small></div>
       <div className="fw-list">
-        {p.candidates.map(r=><button key={r.rank} data-rank={r.rank} type="button" title={r.issue??label[r.status]}
+        {p.candidates.map(r=><SurfaceButton key={r.rank} data-rank={r.rank} type="button" title={r.issue??label[r.status]}
           aria-pressed={r.rank===c.rank} aria-label={"Layout "+r.rank} onClick={()=>select(r)}>
           <span>{rank(r)}</span><span data-pg={tone(r.status)}>{label[r.status]}</span>
           <span>{r.objective===undefined?r.misses+" flags":score(r)}</span>
-        </button>)}
+        </SurfaceButton>)}
       </div>
     </div>
     {p.original&&<div className="fw-reference">

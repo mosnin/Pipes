@@ -17,7 +17,7 @@ export function ViewMenu({active}:{active:Mode}){
   const {change}=useStudio();
   return <DropdownMenu>
     <DropdownMenuTrigger asChild>
-      <SurfaceButton className="st-view-menu" type="button" surface="icon" aria-label="All system views" title="All system views">
+      <SurfaceButton type="button" surface="studioViewMenu" aria-label="All system views" title="All system views">
         <TaskList/>
       </SurfaceButton>
     </DropdownMenuTrigger>

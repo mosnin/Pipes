@@ -1,3 +1,4 @@
+import {chooseOption} from "./choose-option";
 import {readFile,writeFile} from "node:fs/promises";
 import {test,expect} from "@playwright/test";
 
@@ -80,9 +81,9 @@ for(const width of [1440,390,1024,320])test("traces wire cuts, compound outages 
   await read("indirect");
   await radio("Cuts");
   await read("near",true);
-  await field("Cut or membership").selectOption("far");
+  await chooseOption(panel.getByRole("button",{name:"Cut or membership",exact:true}),"far");
   await read("far");
-  await field("Cut or membership").selectOption("sometimes");
+  await chooseOption(panel.getByRole("button",{name:"Cut or membership",exact:true}),"sometimes");
   await expect(rows).toHaveCount(6);
   await open(76);
   await go("Cut with 76");

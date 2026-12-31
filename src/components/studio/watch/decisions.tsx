@@ -80,7 +80,7 @@ export function Decisions({report:r,x}:{report:Report;x:Known}){
     </div>
     <div>
       <div className="wt-row"><h3>Common commands</h3><small>{n.choices.length}</small></div>
-      {n.choices.slice(page,page+6).map((c,k)=><SurfaceButton className="wt-choice" key={k} aria-pressed={page+k===cmd}
+      {n.choices.slice(page,page+6).map((c,k)=><SurfaceButton surface="watchChoice" key={k} aria-pressed={page+k===cmd}
         onClick={()=>{set(page+k);show(0);}}>
         <span><strong>{c.command===null?"Wait for input":p.actions[c.command].id}</strong>
           <small>{page+k===t.pick[at]?"Selected by policy":!ok?"Can lose":safeChoice(t,at,c)?"Preserves rank condition":"Outside policy"}</small></span>
@@ -91,7 +91,7 @@ export function Decisions({report:r,x}:{report:Report;x:Known}){
         <div className="wt-row"><h3>Possible readings</h3></div>
         {choice.branches.slice(first,first+6).map(b=>{
           const v=a.readings[b.reading];
-          return <SurfaceButton className="wt-choice" key={b.reading} onClick={()=>jump(b.to)}>
+          return <SurfaceButton surface="watchChoice" key={b.reading} onClick={()=>jump(b.to)}>
             <span><strong>{v.event}</strong><small>{v.values.join(" · ")}</small>
               <small>{b===key?"Refuting reply":t.rank[b.to]<0?"Losing position":"Return possible"}</small></span>
             <span>→ P{b.to+1}</span>

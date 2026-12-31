@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@/components/ui/input";
 import {useMemo} from "react";
 import {budgetCurve,type OutageBody} from "../../../../../integrations/fabric1/outages.mjs";
 import {summarize,type Target} from "@/domain/studio/repairs/outage/report";
@@ -76,7 +77,7 @@ export function RiskPlot({primary,compare,setting,change}:{
       </div>
       <div className="frr-range">
         <label htmlFor="fob-budget">Minutes down</label>
-        <input id="fob-budget" type="range" aria-label="Budget on chart" min={0} max={horizon}
+        <Input density="compact" id="fob-budget" type="range" aria-label="Budget on chart" min={0} max={horizon}
           step="any" value={budget} aria-valuetext={minutes(budget)}
           onChange={e=>change(Math.min(horizon,Math.round(Number(e.target.value)*100)/100))}/>
         <span>{minutes(budget)}</span>

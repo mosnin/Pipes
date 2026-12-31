@@ -27,10 +27,10 @@ function Options({r,pick,select,arm}:Props&{pick:Slot}){
           if(e.key==="Escape")arm();
           if(e.key==="Enter"&&items.length===1)select(pick,items[0]);
         }}/>
-      <SurfaceButton className="sx-text" onClick={()=>arm()}>Close</SurfaceButton>
+      <SurfaceButton surface="structureText" onClick={()=>arm()}>Close</SurfaceButton>
     </div>
     <div className="rx-options-scroll">
-      {items.slice(0,limit).map(n=><SurfaceButton key={n.id} aria-label={"Set "+slot+" "+n.path} className="rx-option"
+      {items.slice(0,limit).map(n=><SurfaceButton key={n.id} aria-label={"Set "+slot+" "+n.path} surface="routeOption"
         onClick={()=>select(pick,n)} aria-pressed={r[pick]===n}>
         <strong>{n.name}</strong><small>{n.path}</small>
       </SurfaceButton>)}
@@ -43,14 +43,14 @@ export function Endpoints(props:Props){
   const {r,pick,arm,reverse}=props;
   function end(key:Slot){
     const n=r[key],title=key==="from"?"From":"To";
-    return <SurfaceButton className="rx-end" data-slot={key} aria-label={key==="from"?"Choose start":"Choose destination"}
+    return <SurfaceButton surface="routeEndpoint" data-slot={key} aria-label={key==="from"?"Choose start":"Choose destination"}
       aria-expanded={pick===key} title={n.path} onClick={()=>arm(pick===key?undefined:key)}>
       <span>{title}</span><strong>{n.name}</strong><small>{n.path}</small>
     </SurfaceButton>;
   }
   return <div className="rx-endpoints">
     {end("from")}
-    <SurfaceButton className="sx-text" aria-label="Reverse route" title="Reverse route" onClick={reverse}>⇄</SurfaceButton>
+    <SurfaceButton surface="structureText" aria-label="Reverse route" title="Reverse route" onClick={reverse}>⇄</SurfaceButton>
     {end("to")}
     {pick&&<Options key={pick} {...props} pick={pick}/>}
   </div>;

@@ -35,7 +35,7 @@ function Chart({row:r,side,choose}:{row:Observation;side:Side;choose:(s:Side)=>v
       <span>Maximum</span><span>Margin</span></div>
     {sides.map((s,i)=>{
       const b=r[s],n=x(numbers[i]),z=x(0),threshold=x(max),unsafe=b?.margin.startsWith("-");
-      return <SurfaceButton type="button" key={s} className="pc-scan" aria-label={lane[s]+" evidence"}
+      return <SurfaceButton type="button" key={s} surface="portScan" aria-label={lane[s]+" evidence"}
         aria-pressed={s===side} onClick={()=>choose(s)} disabled={!b} data-mark={!b||unsafe||undefined}>
         <span>{lane[s]}</span>
         <span className="pc-track" aria-hidden="true">
@@ -83,7 +83,7 @@ function Explain({proof:p,row:r,tryRule,visit,refine}:DetailProps){
     <p>At the same inputs, replacing the allowed outputs with their equations brings the total from{" "}
       <Quantity value={r.boundary!.value} unit={r.rule.unit}/> to <Quantity value={diff.direct} unit={r.rule.unit}/>.</p>
     <Pages rows={[...diff.parts].sort((a,b)=>approximate(b.amount)-approximate(a.amount))} unit="contributions"
-      show={items=><div>{items.map(d=><SurfaceButton type="button" key={d.path} className="pc-source"
+      show={items=><div>{items.map(d=><SurfaceButton type="button" key={d.path} surface="portSource"
         aria-label={"Inspect "+d.path} onClick={()=>visit(d.path)}>
         <span>{p.nodes.find(n=>n.path===d.path)?.name}<small>{formula(d.direction)}</small></span>
         <span>{decimal(d.seen)} → {decimal(d.fit)}</span>

@@ -57,7 +57,7 @@
 .rx-open,.rx-duo{padding:8px 2px 11px;border-bottom:1px solid var(--line-border);}
 .rx .rx-back{align-self:start;padding-left:0;}
 .rx-open .sx-actions,.rx-duo .sx-actions{flex-wrap:wrap;}
-.rx .rx-select{width:100%;height:32px;background:var(--surface-raised);color:var(--text-primary);
+.rx :is([data-slot="select-trigger"],[data-slot="compact-input"]:not([type="checkbox"])){width:100%;height:32px;background:var(--surface-raised);color:var(--text-primary);
   padding:3px 7px;border-radius:6px;border:1px solid var(--line-border);font:inherit;}
 .rx .rx-warn,.rx-omitted{color:var(--rx-warn);}
 .rx .rx-warn{align-self:start;white-space:normal;text-align:left;}
@@ -100,7 +100,7 @@
 .cx-lab details{border-top:1px solid var(--line-border);padding-block:8px;}
 .cx-lab summary{cursor:pointer;padding-block:4px;color:var(--text-primary);}
 .cx-lab details>*{margin-bottom:8px;}
-.cx-lab .rx-select,.cx-toolbar .rx-select{min-width:0;max-width:100%;}
+.cx-lab :is([data-slot="select-trigger"],[data-slot="compact-input"]:not([type="checkbox"])),.cx-toolbar :is([data-slot="select-trigger"],[data-slot="compact-input"]:not([type="checkbox"])){min-width:0;max-width:100%;}
 .cx-field,.cx-fields label{gap:6px;display:grid;grid-template-columns:minmax(0,1fr);font-size:12px;}
 .cx-lab :is(strong,p,small){overflow-wrap:anywhere;white-space:normal;}
 .cx-fields{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:8px;}
@@ -112,7 +112,7 @@
 .cx-table{padding-top:4px;}
 .cx-toolbar{padding:6px var(--pad) 12px;}
 .cx-toolbar input{flex:1 1 125px;max-width:280px;}
-.cx-toolbar select{flex:0 1 148px;}
+.cx-toolbar [data-slot="select-trigger"]{flex:0 1 148px;}
 .cx-toolbar .sx-actions{margin-left:auto;}
 .cx-table .sx-graphic{border-block:1px solid var(--line-border);}
 .cx-table table{width:100%;min-width:max-content;text-align:right;font-size:12px;border-collapse:separate;border-spacing:0;}
@@ -143,6 +143,6 @@
   .cx-table :is(td,th),.cx-table .cx-event,.cx-table .cx-event small{font-size:11px;}
   .cx-table .cx-event{max-width:clamp(120px,38cqi,180px);}
   .cx-table .cx-event>small{font-size:10px;}
-  .cx-toolbar select{flex-basis:124px;}
+  .cx-toolbar [data-slot="select-trigger"]{flex-basis:124px;}
   .cx-toolbar input{flex-basis:110px;}
 }

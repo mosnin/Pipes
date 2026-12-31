@@ -1,3 +1,4 @@
+import { SurfaceButton } from "@/components/ui/button";
 import {useState} from "react";
 import type {Report} from "@/domain/studio/scale/receipt";
 import type {Summary} from "@/domain/studio/scale/study";
@@ -67,7 +68,7 @@ export function Hierarchy({s}:{s:Report}){
       {s.groups.length>1&&<Action onClick={()=>{expand(all?[]:s.groups.filter(b=>b.children).map(v=>v.path));set("");}}>
         {all?"Collapse all":"Expand all"}</Action>}</div>
     <div className="rg-node"><small>System</small><small>Local pass</small><small>Within limits</small></div>
-    {rows.map(({b,level})=><button className="rg-node" type="button" key={b.path}
+    {rows.map(({b,level})=><SurfaceButton surface="loadNode" type="button" key={b.path}
       aria-label={"Inspect "+(b.path||b.name)} aria-pressed={branch.path===b.path}
       aria-expanded={b.children&&level?open.includes(b.path):undefined}
       onClick={()=>{
@@ -79,7 +80,7 @@ export function Hierarchy({s}:{s:Report}){
         {b.name}</span>
       <span>{pct(b.eligible,b.selected)}</span>
       <span><Meter n={b.fit.count} d={b.eligible}/>{pct(b.fit.count,b.eligible)}</span>
-    </button>)}
+    </SurfaceButton>)}
     <div className="rg-focus">
       <b>{branch.path||branch.name}</b>
       <small>{branch.children?branch.children+" children":"Local model "+(branch.model!+1)} · {amount(branch.eligible)} of {amount(branch.selected)} pass local checks</small>
@@ -115,11 +116,11 @@ export function Demand({s,play}:{s:Report;play:Choose}){
       <small>{amount(chosen.count)} combinations · {pct(chosen.count,s.root.eligible)} of local passes</small>
     </div>}
     <div className="rg-bucket"><small>Pool demand</small><small>Combinations</small><small>Result</small></div>
-    {rows.slice(offset,offset+8).map((v,k)=><button key={v.first} type="button" aria-pressed={chosen===v}
-      aria-label={"Demand total "+(offset+k+1)} className="rg-bucket" onClick={()=>set(offset+k)}>
+    {rows.slice(offset,offset+8).map((v,k)=><SurfaceButton key={v.first} type="button" aria-pressed={chosen===v}
+      aria-label={"Demand total "+(offset+k+1)} surface="loadBucket" onClick={()=>set(offset+k)}>
       <span>{v.values.length?v.values.map(amount).join(" / "):"No pools"}</span>
       <span>{amount(v.count)}</span><span data-grade={v.fits?"ok":"over"}>{v.fits?"Fits":"Over"}</span>
-    </button>)}
+    </SurfaceButton>)}
     {!rows.length&&<small>No demand totals in this selection.</small>}
     {rows.length>8&&<div className="pg-line">
       <Action disabled={!page} onClick={()=>{move(page-1);set(offset-8);}}>Previous totals</Action>

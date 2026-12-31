@@ -28,7 +28,7 @@ export type Pair=Explained["result"]["pairs"][number];
 export type Inspect=(index:number)=>void;
 
 export function Sample({r,at,open,tag}:{r:Explained;at:number;open:Inspect;tag?:string}){
-  return <SurfaceButton className="cc-link" title={label(r,at)}
+  return <SurfaceButton surface="contributionLink" title={label(r,at)}
     aria-label={(tag??label(r,at))+" · Open case "+at} onClick={()=>open(at)}>
     <span>{tag??label(r,at)}{tag&&<small> · {at}</small>}</span>
     <strong>{format(r.cases[at].value)}</strong>

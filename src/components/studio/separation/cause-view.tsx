@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useState} from "react";
 import {SurfaceButton} from "@/components/ui/button";
 import type {Causes, CauseStudy, Mode} from "@/domain/studio/separation/causes";
@@ -57,10 +58,12 @@ export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,can
   const cost=s.status==="bounded"?s.lower+"–"+s.upper:s.upper??"No cut";
   return <div className="cx-lab">
     <label className="cx-field">Failure model
-      <select className="rx-select" value={s.mode} disabled={editing!==undefined} onChange={e=>mode(e.target.value as Mode)}>
-        <option value="source">Installed quantity</option><option value="definition">Shared definition</option>
-        <option value="system">Installed system</option><option value="custom">Custom events</option>
-      </select>
+      <Select size="sm" disabled={editing!==undefined} value={s.mode}
+        onValueChange={choice=>mode(choice as Mode)}
+        options={[
+          {value:"source",label:"Installed quantity"},{value:"definition",label:"Shared definition"},
+          {value:"system",label:"Installed system"},{value:"custom",label:"Custom events"}
+        ]} />
     </label>
     {editing!==undefined?<EditCause c={c} id={editing==="add"?undefined:editing} finish={finish}/>:<>
       {focus&&selected!==undefined&&<div className="cx-item">
@@ -93,7 +96,7 @@ export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,can
       {s.chosen>0&&<div>
         <div className="sx-row"><strong>{s.status==="optimal"?"Minimum cut":"Best cut found"}</strong>
           <small>{s.chosen} {s.chosen===1?"event":"events"} · {s.affected} {s.affected===1?"wire":"wires"}</small></div>
-        {r.selected.slice(0,limit).map(i=><SurfaceButton key={i} className="rx-case" aria-pressed={selected===i}
+        {r.selected.slice(0,limit).map(i=><SurfaceButton key={i} surface="routeCase" aria-pressed={selected===i}
           onClick={()=>visit({tab:"causes",event:selected===i?undefined:i})}>
           <strong>{groups[i].name}</strong>
           <small>Cost {groups[i].cost} · {c.events[i].wires.length} active · Charge {c.used[i]}</small>
@@ -101,24 +104,26 @@ export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,can
         {r.selected.length>limit&&<Action onClick={()=>more(limit+24)}>More events</Action>}
       </div>}
       {groups.length>0&&<label className="cx-field">Inspect event
-        <select aria-label="Inspect event" className="rx-select" value={selected??""} onChange={e=>{
-          visit({tab:"causes",event:e.target.value===""?undefined:Number(e.target.value)});
-        }}><option value="">Show result</option>
-          {groups.map((g,id)=><option key={id} value={id}>{g.name}{c.excluded.has(id)?" · excluded":""}</option>)}
-        </select>
+        <Select size="sm" aria-label="Inspect event" value={String(selected??"")}
+          onValueChange={choice=>{
+          visit({tab:"causes",event:choice===""?undefined:Number(choice)});
+        }}
+          options={[{value:"",label:"Show result"},...groups.map((g,id)=>({
+            value:String(id),label:g.name+(c.excluded.has(id)?" · excluded":"")
+          }))]} />
       </label>}
       {s.charges>0&&<label className="cx-field">Path charges · {s.packed} {s.packed===1?"unit":"units"}
-        <select aria-label="Show charged path" className="rx-select" value={panel.charge??""}
-          onChange={e=>visit({tab:"causes",charge:e.target.value===""?undefined:Number(e.target.value)})}>
-          <option value="">Show cut</option>
-          {r.charges.map(({path,weight},i)=><option key={i} value={i}>Path {i+1} · {weight} {weight===1?"unit":"units"} · {path.length} {path.length===1?"wire":"wires"}</option>)}
-        </select>
+        <Select size="sm" aria-label="Show charged path" value={String(panel.charge??"")}
+          onValueChange={choice=>visit({tab:"causes",charge:choice===""?undefined:Number(choice)})}
+          options={[{value:"",label:"Show cut"},...r.charges.map(({path,weight},i)=>({
+              value:String(i),label:`Path ${i+1} · ${weight} ${weight===1?"unit":"units"} · ${path.length} ${path.length===1?"wire":"wires"}`
+            }))]} />
       </label>}
       {ranks.length>0&&<div>
         <strong>{focus?"Assigned wires":trace?"Charged path":r.survivor.length?"Surviving path":"Affected wires"}</strong>
         {ranks.slice(0,limit).map(rank=>{
           const edge=c.r.byRank.get(rank)!;
-          return <SurfaceButton key={rank} className="rx-case" onMouseEnter={()=>point(rank)} onMouseLeave={()=>point()}
+          return <SurfaceButton key={rank} surface="routeCase" onMouseEnter={()=>point(rank)} onMouseLeave={()=>point()}
             onFocus={()=>point(rank)} onBlur={()=>point()} onClick={()=>visit({tab:"wires",group:"all",rank})}>
             <small>{rank} · {edge.wire.kind}{c.r.omit.has(rank)?" · omitted":""}</small>
             <strong>{edge.wire.source} → {edge.wire.target}</strong>
@@ -130,9 +135,10 @@ export function CauseInspector({c,optionsKey,panel,visit,apply,point,preview,can
         <summary>Evidence · {s.probes} {s.probes===1?"probe":"probes"} · {s.branches} {s.branches===1?"branch":"branches"}</summary>
         <p>Each probe looks for a route after a set of losses. Each path charges every cause touching it once. No event can be charged above its cost. The total charge is a lower bound.</p>
         <label className="cx-field">Search limit
-          <select className="rx-select" value={options.probes} onChange={e=>apply({...options,probes:Number(e.target.value)})}>
-            {[...new Set([2,16,128,512,4096,options.probes])].sort((a,b)=>a-b).map(v=><option key={v} value={v}>{v} probes</option>)}
-          </select>
+          <Select size="sm" value={String(options.probes)}
+            onValueChange={choice=>apply({...options,probes:Number(choice)})}
+            options={[...new Set([2,16,128,512,4096,options.probes])].sort((a,b)=>a-b)
+              .map(v=>({value:String(v),label:v+" probes"}))} />
         </label>
         <small>Up to {s.budget} probes for this graph. Costs are relative units, independent of likelihood.</small>
       </details>

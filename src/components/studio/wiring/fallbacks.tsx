@@ -1,3 +1,4 @@
+import { Input } from "@/components/ui/input";
 import {useMemo,useRef,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {record} from "@/domain/studio/modes/compile";
@@ -60,11 +61,11 @@ function Settings({d,set,a,p,disabled,show}:{d:Editing;set:(value:Editing)=>void
       <div className="fp-signals">
         <div><small>Signal</small><small>Cost</small><small>± Error</small></div>
         {d.inputs.map(({path,enabled,cost,tolerance},i)=><div key={path}>
-          <label><input type="checkbox" checked={enabled} disabled={disabled||!enabled&&active>=12}
+          <label><Input density="compact" type="checkbox" checked={enabled} disabled={disabled||!enabled&&active>=12}
             aria-label={"Use "+path} onChange={e=>update(i,{enabled:e.target.checked})}/><span>{path}<small>{unit(a,path)}</small></span></label>
-          <input type="number" step="1" min="0" max={1e9} disabled={!enabled||disabled} aria-label={"Cost of "+path}
+          <Input density="compact" type="number" step="1" min="0" max={1e9} disabled={!enabled||disabled} aria-label={"Cost of "+path}
             value={cost} onChange={e=>update(i,{cost:e.target.value})}/>
-          <input type="number" step="any" min="0" disabled={!enabled||disabled} aria-label={"Error of "+path}
+          <Input density="compact" type="number" step="any" min="0" disabled={!enabled||disabled} aria-label={"Error of "+path}
             value={tolerance} onChange={e=>update(i,{tolerance:e.target.value})}/>
         </div>)}
       </div>

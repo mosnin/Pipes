@@ -12,7 +12,7 @@
 .pc-scroll .pc-summary>[data-mark]:first-child,.pc-scroll [data-mark],.pc-scroll [role="alert"],
 .pc-scroll .pc-tree button[data-mark]>span:last-child,.pc-scroll .pc-preview h3{color:var(--caution-text)}
 .pc-layout{display:grid;grid-template-columns:clamp(192px,22%,278px) minmax(0,1fr);align-items:start}
-.pc-layout .pc-main{min-width:0;border-left:1px solid var(--line-border)}
+.pc-layout .contract-main{min-width:0;border-left:1px solid var(--line-border)}
 .pc-layout .pc-mobile{display:none}
 .pc-scroll .pc-tree{position:sticky;top:0;overflow:auto;max-height:65vh;padding:14px 8px}
 .pc-scroll .pc-tree h3,.pc-scroll .pc-tree>small{display:block;padding:0 10px 9px}
@@ -62,7 +62,7 @@
 .pc-scroll .pc-ranges>div{display:grid;grid-template-columns:minmax(0,1.2fr) repeat(2,minmax(0,1fr));gap:14px;align-items:center;padding-block:6px}
 .pc-scroll .pc-ranges>div:first-child{font-size:11.5px;color:var(--text-tertiary)}
 .pc-scroll .pc-ranges>div+div{border-top:1px solid var(--line-hairline)}
-.pc-scroll .pc-pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;padding-block:9px}
+.pc-scroll .contract-pair{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:12px;padding-block:9px}
 .pc-scroll .pc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:10px;padding-block:10px}
 .pc-scroll .pc-rules{border-top:1px solid var(--line-border);padding-block:12px}
 .pc-scroll .pc-rule{margin-top:9px}
@@ -81,7 +81,7 @@
 .pc-scroll .pc-history details .st-list{padding:6px 16px 10px}
 .pc-scroll .pc-history summary span:not(:first-child){text-align:right;color:var(--text-secondary)}
 .pc-scroll .pc-history p{margin:0}
-.pc-scroll .pc-ranges input,.pc-scroll .pc-grid input,.pc-scroll .pc-pair input,.pc-scroll .pc-auto input{border:1px solid var(--line-border);background:var(--surface-inset)}
+.pc-scroll .pc-ranges input,.pc-scroll .pc-grid input,.pc-scroll .contract-pair input,.pc-scroll .pc-auto input{border:1px solid var(--line-border);background:var(--surface-inset)}
 @container studio (max-width:650px){
   .pc-scroll .pc-history summary{grid-template-columns:minmax(0,1fr) auto;gap:0 10px}
   .pc-scroll .pc-history summary span:first-child{grid-column:1/-1}
@@ -89,7 +89,7 @@
 }
 @container studio (max-width:870px){
   .pc-layout{display:block}
-  .pc-layout .pc-main{border-left:none}
+  .pc-layout .contract-main{border-left:none}
   .pc-layout .pc-tree{display:none}
   .pc-layout .pc-mobile{display:block;padding:10px var(--pad) 0}
   .pc-scroll .pc-summary{gap:6px 15px}

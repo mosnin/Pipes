@@ -30,7 +30,7 @@ export function Summary({r,visit}:Pick<Actions,"r"|"visit">){
     <div><span>Limit</span><strong title={String(rule.bound)}>{rule.direction==="minimum"?"≥":"≤"} {number(rule.bound)}</strong></div>
     <div><span>Weakest</span><strong title={String(s.guarantee??"")}>{number(s.guarantee)}</strong></div>
     <div><span>Rounds</span><strong>{s.best??"–"}</strong></div>
-    <SurfaceButton className="cc-count" onClick={()=>visit("Tradeoffs")} aria-label="Compare round counts">
+    <SurfaceButton surface="caseCount" onClick={()=>visit("Tradeoffs")} aria-label="Compare round counts">
       <span>{statuses[s.status]} · {rule.agents} agents</span>
       <span>{number(s.checked)} cases · {number(r.quote.calls)} runs</span>
     </SurfaceButton>
@@ -58,7 +58,7 @@ export function Rounds({r,visit,probe}:Actions){
         </div>
         {changes.map(({job,i})=>{
           const v=quote.changes[job];
-          return <SurfaceButton className="handoff-job" key={job} aria-pressed={n===i}
+          return <SurfaceButton surface="handoffJob" key={job} aria-pressed={n===i}
             aria-label={"Round "+(i+1)+" · "+v.path} onClick={()=>{choose(i);reveal();}}>
             <span><strong>{v.path}</strong><small>{prettyUnit(v.unit)}</small></span>
             <span title={v.from+" → "+v.to}>{number(v.from)} → {number(v.to)}</span>
@@ -136,7 +136,7 @@ export function Tradeoffs({r,limit,margin,visit}:{
       </div>
       {s.levels.map(l=>{
         const part=(n:string)=>String(Number(10000n*BigInt(n)/(BigInt(l.all)||1n))/100)+"%";
-        return <SurfaceButton className="handoff-level" key={l.rounds}
+        return <SurfaceButton surface="handoffLevel" key={l.rounds}
           aria-pressed={l.rounds===choice} onClick={()=>{pick(l.rounds);reveal();}} aria-label={"Inspect "+l.rounds+" rounds"}>
           <span>{l.rounds}{l.rounds===s.best?" · Plan":!l.within?" · Late":""}</span>
           {l.all==="0"?<small>–</small>:<span className="handoff-part" title={part(l.meets)}>

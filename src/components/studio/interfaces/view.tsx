@@ -25,7 +25,7 @@ function Alternatives({data,change,busy}: Session) {
       <div className="if-strip"><h3>At this level</h3><span>{c.total} {c.total===1?"alternative":"alternatives"}</span></div>
       {c.rows.map(({path,name,match:m,issue})=>{
         const id=m?.event;
-        return <SurfaceButton key={path} surface="studioRow" className="if-row"
+        return <SurfaceButton key={path} surface="interfaceRow"
           aria-pressed={r.request.candidate===path} disabled={!!busy} onClick={()=>change({candidate:path},c.offset)}>
           <span><strong>{name}</strong><small>{path}</small></span>
           <span data-verdict={m?.status??"incomplete"}>

@@ -1,4 +1,5 @@
 "use client";
+import { Input } from "@/components/ui/input";
 import {useState} from "react";
 import type {Trace} from "@/domain/studio/equivalence/trace";
 import type {Ready} from "./types";
@@ -41,7 +42,7 @@ export function Plot({data:r,trace:t}:{data:Ready;trace:Trace}){
         <span key={i} title={r.modes[v.mode].name} style={{width:((v.end-v.start)/t.samples[last].elapsed*100)+"%"}}>
           {r.modes[v.mode].name}
         </span>)}</div>
-      <input aria-label="Response time" type="range" min="0" max={last} step="1" value={index}
+      <Input density="compact" aria-label="Response time" type="range" min="0" max={last} step="1" value={index}
         aria-valuetext={number(sample.elapsed)+" "+r.unit} onChange={e=>move(Number(e.target.value))}/>
       <div className="eq-axis"><span>0</span><strong>{r.modes[mode.mode].name} · {number(sample.elapsed)} {r.unit}</strong>
         <span>{number(t.samples[last].elapsed)} {r.unit}</span></div>
@@ -59,7 +60,7 @@ export function Schedule({data:r,trace:t,busy,run}:{data:Ready;trace:Trace;busy:
     <form onSubmit={e=>{e.preventDefault();run(edits.map(Number));}}>
       {t.visits.map((v,i)=><label key={i}>
         <span>{i+1} · {r.modes[v.mode].name}<small>Minimum {r.modes[v.mode].minimum} {r.unit}</small></span>
-        <input type="number" required step="any" value={edits[i]} onChange={e=>set(edits.map((s,j)=>j===i?e.target.value:s))}/>
+        <Input density="compact" type="number" required step="any" value={edits[i]} onChange={e=>set(edits.map((s,j)=>j===i?e.target.value:s))}/>
       </label>)}
       <div className="eq-foot"><Action onClick={()=>set(times)}>Reset fields</Action>
         <Action type="submit" primary disabled={busy}>Run trace</Action></div>

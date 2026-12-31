@@ -92,7 +92,7 @@ export function Choices({s,table,parent,file,select}:Context&{parent:Packet;file
       {Array.from({length},(_,i)=>{
         const k=offset+i,plan=works?values[k]:k,world=works?k:values[k];
         const cell=table.rows[plan*s.budget.worlds+world];
-        return <SurfaceButton className="arrival-branch" key={k} aria-label={"Inspect decision "+(k+1)}
+        return <SurfaceButton surface="arrivalBranch" key={k} aria-label={"Inspect decision "+(k+1)}
           aria-pressed={k===examine} onClick={()=>set(k)}>
           <span>{lengths(s,world).join(", ")}</span>
           <strong>{calendar(s,plan).join(", ")}</strong>

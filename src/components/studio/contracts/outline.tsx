@@ -68,7 +68,7 @@ function Checks({proof:p,open}:{proof:Proof;open:(r:Observation)=>void}){
       <Action aria-pressed={failed} onClick={()=>hold(!failed)}>{failed?"Show all":"Issues only"}</Action></div>
     <p>{cases.length} of {p.checks.length} checks · {p.counts.violation} installed failures · {p.counts.local} local failures · {p.counts.gap} gaps · {p.counts.blocked} held</p>
     <Pages key={filter+failed} rows={cases} unit="checks" show={rows=><div>
-      {rows.map(r=><SurfaceButton key={r.id} type="button" className="pc-source pc-check"
+      {rows.map(r=><SurfaceButton key={r.id} type="button" surface="portCheck"
         onClick={()=>open(r)} data-mark={issue(r)||undefined}>
         <span>{titleOf(p,r)}<small>{r.scope||"Root"} · {r.id}</small></span>
         <span>{captions[r.status]}</span>
@@ -97,7 +97,7 @@ export function Body({proof:p,tryRule,refine}:{proof:Proof;tryRule?:(id:string)=
     </div>
     <div className="pc-layout">
       <Tree proof={p} node={node} visit={visit}/>
-      <div className="pc-main">
+      <div className="contract-main">
         {toggleList(["Check","Ports","All checks"] as const,tab,select,"Port analysis")}
         {tab==="Ports"?<Ports node={node} proof={p} visit={visit}/>:tab==="All checks"?<Checks proof={p}
           open={r=>{pick(r.id);select("Check");focus();}}/>:<>

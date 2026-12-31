@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useState} from "react";
 import {Segmented} from "@/components/ui/segmented";
 import {SurfaceButton} from "@/components/ui/button";
@@ -28,23 +29,23 @@ function Rules({v,apply}:Pick<Props,"v"|"apply">){
   const added=rules.some(r=>r.from===from&&r.to===to&&r.expect===expect);
   const result=meets(selected.pair,expect);
   return <>
-    <div className="pc-edit">
-      <label htmlFor="pc-check">For every {s.definition} in scope</label>
-      <select value={expect} onChange={e=>change(e.target.value as Rule["expect"])} id="pc-check">
-        {checks.map(k=><option key={k} value={k}>{ruleNames[k]}</option>)}
-      </select>
+    <div className="ports-edit">
+      <label htmlFor="ports-check">For every {s.definition} in scope</label>
+      <Select size="sm" id="ports-check" value={expect}
+        onValueChange={choice=>change(choice as Rule["expect"])}
+        options={checks.map(k=>({value:k,label:ruleNames[k]}))} />
       <div className="sx-row">
         <small>This copy · <span data-status={result}>{outcomes[result]}</span></small>
         <Action onClick={()=>apply({rules:[...rules,{from,to,expect}],first:0})}
           disabled={added||rules.length===64}>{added?"Already added":"Add rule"}</Action>
       </div>
     </div>
-    {!!rules.length&&<div className="pc-list">
+    {!!rules.length&&<div className="ports-list">
       {rules.map((r,i)=>{
         const key=r.from+"/"+r.to+"/"+r.expect;
         const verdict=selected.verdicts[i];
         const count=copies.filter(c=>c.verdicts[i]==="pass").length;
-        return <div className="pc-rule" key={key}>
+        return <div className="ports-rule" key={key}>
           <SurfaceButton onClick={()=>apply({fromPort:r.from,toPort:r.to})} aria-pressed={r.from===from&&r.to===to}>
             <strong>{r.from} → {r.to}</strong>
             <span>{ruleNames[r.expect]}</span>
@@ -61,8 +62,8 @@ function Rules({v,apply}:Pick<Props,"v"|"apply">){
 }
 
 function BindingList({v,apply}:Pick<Props,"v"|"apply">){
-  return <div className="pc-list">{v.ports.map(p=>
-    <div key={p.id} className="pc-pin">
+  return <div className="ports-list">{v.ports.map(p=>
+    <div key={p.id} className="ports-pin">
       <div className="sx-row"><strong>{p.id}</strong><small>{names[p.kind]}{p.unit?" · "+p.unit:""}</small></div>
       <span>{p.name} · {p.declared}</span>
       {p.owner&&<small>{p.local?"Reads":"Routed at"} {p.owner}</small>}
@@ -86,16 +87,16 @@ function Path({v,side,follow,show,highlight,marked,matrix}:Props){
   return <>
     <div className="sx-row">
       <Segmented<Side> size="sm" label="Witness type" value={side} onValueChange={follow} options={sides}/>
-      {matrix?<SurfaceButton className="sx-text" onClick={matrix}>Show matrix</SurfaceButton>:
-        !!n&&<SurfaceButton className="sx-text" onClick={()=>show()}>Show map</SurfaceButton>}
+      {matrix?<SurfaceButton surface="structureText" onClick={matrix}>Show matrix</SurfaceButton>:
+        !!n&&<SurfaceButton surface="structureText" onClick={()=>show()}>Show map</SurfaceButton>}
     </div>
     {n?<div className="sx-name">
       <strong>{n} {n===1?"wire":"wires"} · {via?"Via "+(t.limit||"root"):v.part.name}</strong>
       {via&&<span>{exits} {exits===1?"exit":"exits"} · {t.excursions} {t.excursions===1?"entry":"entries"} · {v.summary.level} up</span>}
       {via&&<small>No closer boundary has this path.</small>}
     </div>:<p>No {via?"host":"local"} path within {t.limit||"the full system"}. {t.seen} reachable states checked.</p>}
-    {!!n&&<div className="pc-list">
-      {t.steps.slice(0,more).map((e,i)=><SurfaceButton key={i} className="pc-step" data-phase={e.phase}
+    {!!n&&<div className="ports-list">
+      {t.steps.slice(0,more).map((e,i)=><SurfaceButton key={i} surface="portStep" data-phase={e.phase}
         onPointerEnter={ev=>{if(ev.pointerType!=="touch")highlight(e.rank);}} onPointerLeave={()=>highlight()}
         onFocus={()=>highlight(e.rank)} onBlur={()=>highlight()} aria-pressed={marked===e.rank}
         onClick={()=>show(e.rank)}>
@@ -104,7 +105,7 @@ function Path({v,side,follow,show,highlight,marked,matrix}:Props){
       </SurfaceButton>)}
       {n>more&&<Action onClick={()=>expand(more+32)}>More wires</Action>}
     </div>}
-    {cut&&<details className="pc-exclusion">
+    {cut&&<details className="ports-exclusion">
       <summary>Exclusion evidence · {cut.states.length} states</summary>
       <p>{cut.states.length?"This set contains every eligible first step and its successors":"No wire can start this path"} within {v.net.chain[cut.cap].path||"root"}.
         {" "}It excludes {v.to.effective} {via?"via a host":"on a local path"}.</p>
@@ -120,18 +121,18 @@ export function PortInspector(props:Props){
   const {v,tab,setTab,apply}=props;
   const {summary:s}=v;
   return <aside className="sx-aside" tabIndex={-1} aria-label="Port detail">
-    <div className="pc-pair">
+    <div className="ports-pair">
       {([v.from,v.to] as const).map((p,i)=><label key={i}>
         {i?"To":"From"}
-        <select value={p.id} onChange={e=>apply(i?{toPort:e.target.value}:{fromPort:e.target.value})}>
-          {v.ports.map(q=><option key={q.id} value={q.id}>{q.id}</option>)}
-        </select>
+        <Select size="sm" value={p.id}
+          onValueChange={choice=>apply(i?{toPort:choice}:{fromPort:choice})}
+          options={v.ports.map(q=>({value:q.id,label:q.id}))} />
       </label>)}
     </div>
-    <div className="pc-result" aria-live="polite">
+    <div className="ports-result" aria-live="polite">
       <div className="sx-row">
         <strong data-type={s.selected}>{relation[describe(v.selected.pair)]}</strong>
-        <SurfaceButton className="sx-text" onClick={()=>setTab("rules")} data-status={s.status}>
+        <SurfaceButton surface="structureText" onClick={()=>setTab("rules")} data-status={s.status}>
           {s.rules?(s.copies>1?"Family · ":"")+s.rules+" "+(s.rules===1?"rule":"rules")+" · "+outcomes[s.status]:"Add rule"}
         </SurfaceButton>
       </div>

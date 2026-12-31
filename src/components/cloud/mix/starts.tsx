@@ -44,7 +44,7 @@ export function StartsEditor({rows,save,cancel}:Edits){
             maxLength={60} name={i+"-name"} defaultValue={g.label}/></label>
           <label>Weight<Input density="compact" type="number" aria-label={"Group "+(index+1)+" weight"}
             min={0} max={10000000} required step={1} name={i+"-weight"} defaultValue={g.weight}/></label>
-          <SurfaceButton type="button" className="wm-quiet" disabled={ids.length===1}
+          <SurfaceButton type="button" surface="mixQuiet" disabled={ids.length===1}
             aria-label={"Remove group "+(index+1)} onClick={()=>set(ids.filter(id=>id!==i))}>Remove</SurfaceButton>
         </div>
         {windows.map(k=><div key={k} className="wm-counts">

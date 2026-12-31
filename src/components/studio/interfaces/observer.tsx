@@ -65,7 +65,7 @@ function MapView({model:m,state,stop,step}:{model:Overview;state:number;stop:boo
         const role=signal(event)?"Observation":input.has(event)?"Input":"Reply";
         const type=ready==="sometimes"?"conditional":ready==="always"?"always ready":"possible";
         const target=to===undefined?"End":"S"+(to+1);
-        return <SurfaceButton key={event} className="if-branch" aria-label={"Observe "+event+" · "+target}
+        return <SurfaceButton key={event} surface="interfaceBranch" aria-label={"Observe "+event+" · "+target}
           style={{top:i*67+27.5,left:x+24,right:x-26}} onClick={()=>step(event)} title={event}>
           <span className="if-node-label" style={{maxWidth:Math.min(242,Math.max(96,w-2*x-95))}}>
             <strong className="st-clip">{caption(event)}</strong><small>{role} · {type}</small>

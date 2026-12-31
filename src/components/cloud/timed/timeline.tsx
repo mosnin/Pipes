@@ -89,7 +89,7 @@ function Track({g,plan,project,selected,pick,states}:Props&{g:Group}){
             const req=project&&k<=progress?timedRequest(plan,project,t):undefined;
             const starts=req?[req.issued]:choices;
             const chosen=selected===t.id;
-            return <SurfaceButton key={t.id} className="th-row" aria-pressed={chosen}
+            return <SurfaceButton key={t.id} surface="eventRow" aria-pressed={chosen}
               aria-label={"Observe "+job.path+", seat "+(mark.seat+1)} onClick={()=>pick(t.id)}>
               <div><strong>{job.path}</strong>
                 <small>{job.seats>1?"Observer "+(mark.seat+1)+" · ":""}{state(t)??("Target "+reading(job.to,job.unit))}</small></div>
@@ -105,7 +105,7 @@ function Track({g,plan,project,selected,pick,states}:Props&{g:Group}){
               </div>
             </SurfaceButton>;
           })}
-          <SurfaceButton className="th-row th-review" aria-pressed={selected===review.id}
+          <SurfaceButton surface="eventReview" aria-pressed={selected===review.id}
             aria-label={"Inspect review "+(k+1)} onClick={()=>pick(review.id)}>
             <div><strong>{review===g.review?"Final review":"Review"}</strong>
               <small>{state(review)??"Independent"}</small></div>

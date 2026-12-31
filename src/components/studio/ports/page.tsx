@@ -1,5 +1,6 @@
 "use client";
 
+import { Select } from "@/components/ui/select";
 import {useEffect,useMemo,useRef,useState} from "react";
 import {Segmented} from "@/components/ui/segmented";
 import {SurfaceButton} from "@/components/ui/button";
@@ -121,7 +122,7 @@ export default function Ports({selection,back}:Props){
     const t=desk.current?.querySelector<HTMLElement>(selector);
     t?.scrollIntoView({block:"start"});t?.focus({preventScroll:true});
   }
-  return <div className="sx pc" ref={desk} role="region" aria-label="Port checks">
+  return <div className="sx ports" ref={desk} role="region" aria-label="Port checks">
     <div className="sx-tools">
       <Action onClick={()=>back(part)}>← Structure</Action>
       <Segmented<Layout> label="Port layout" size="sm" value={shape} options={layouts}
@@ -142,16 +143,16 @@ export default function Ports({selection,back}:Props){
     {(note||error)&&<div className="sx-note" role={error?"alert":"status"}>{error||note}</div>}
     <div className="sx-split">
       <div className="sx-main" tabIndex={-1}>
-        <div className="pc-locations">
+        <div className="ports-locations">
           <label>Component
-            <select value={part.path} onChange={e=>apply({focus:e.target.value,first:0})}>
-              {options.map(n=><option key={n.id} value={n.path}>{n.path||"Root"} · {n.name}</option>)}
-            </select>
+            <Select size="sm" value={part.path}
+              onValueChange={choice=>apply({focus:choice,first:0})}
+              options={options.map(n=>({value:n.path,label:`${n.path||"Root"} · ${n.name}`}))} />
           </label>
           <label>Scope
-            <select value={root.path} onChange={e=>apply({},e.target.value)}>
-              {choices.map(n=><option key={n.id} value={n.path}>{n.path||"Root"} · {n.name}</option>)}
-            </select>
+            <Select size="sm" value={root.path}
+              onValueChange={choice=>apply({},choice)}
+              options={choices.map(n=>({value:n.path,label:`${n.path||"Root"} · ${n.name}`}))} />
           </label>
         </div>
         {shape==="matrix"?<Connections v={v} apply={apply}/>:<PortChart
@@ -160,7 +161,7 @@ export default function Ports({selection,back}:Props){
           shape={shape} side={active} back={back}/>}
         <div className="sx-guide">
           <span>Structural paths only. Simulate to measure the response.</span>
-          <SurfaceButton className="sx-text sx-jump" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
+          <SurfaceButton surface="structureLink" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
           <a className="ref" href="https://docs.admetos.si/pipes/port-context" target="_blank" rel="noreferrer">Guide</a>
         </div>
       </div>

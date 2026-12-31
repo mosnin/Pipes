@@ -28,7 +28,7 @@ export function Inspector({t,target,pick,selected,move,previous,toggle}:{
       <div><small>{description(v)}</small><h2>{v.title}</h2></div>
       {v.state&&<State value={v.state}/>}
     </div>
-    <div className="wt-tools">
+    <div className="lineage-tools">
       <Jump href={v.href}>Open {v.kind}</Jump>
       <Jump href={start+(t.frame.direction==="impact"?"&direction=origins":"")}>Trace {t.frame.direction==="impact"?"origins":"impact"}</Jump>
     </div>
@@ -57,7 +57,7 @@ export function Inspector({t,target,pick,selected,move,previous,toggle}:{
           <span>{j}</span>
           <div>
             {j>0&&<small>{links.map(m=>(m.reversed?"← ":"→ ")+m.relation).join(" · ")}</small>}
-            <SurfaceButton type="button" className="wt-anchor" title={n.key} onClick={()=>pick(id)}>{n.title}</SurfaceButton>
+            <SurfaceButton type="button" surface="lineageAnchor" title={n.key} onClick={()=>pick(id)}>{n.title}</SurfaceButton>
             <small>{n.kind}{inner?(required?" · Every route":" · Alternative exists"):""}</small>
           </div>
           {id!==root&&<Action disabled={!hidden&&t.exclude.length>=16} onClick={()=>toggle(id)}
@@ -68,10 +68,10 @@ export function Inspector({t,target,pick,selected,move,previous,toggle}:{
     <p className="wt-note">→ follows the stored link. ← reverses it. A required record lies on every route, even a longer one.</p>
     {losses.length>0&&<details className="wt-loss">
       <summary>Hiding this record disconnects {losses.length} {losses.length===1?"other record":"others"}</summary>
-      {losses.map(id=><SurfaceButton className="wt-anchor" type="button" key={id} onClick={()=>pick(id)}>
+      {losses.map(id=><SurfaceButton surface="lineageAnchor" type="button" key={id} onClick={()=>pick(id)}>
         {nodes[id].title}<small>{description(nodes[id])}</small>
       </SurfaceButton>)}
     </details>}
-    <div className="wt-tools"><CloudLink className="ref" href={"/map?focus="+encodeURIComponent(v.key)}>Direct links and evidence</CloudLink></div>
+    <div className="lineage-tools"><CloudLink className="ref" href={"/map?focus="+encodeURIComponent(v.key)}>Direct links and evidence</CloudLink></div>
   </aside>;
 }

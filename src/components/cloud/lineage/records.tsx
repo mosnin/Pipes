@@ -31,15 +31,15 @@ export function Records({t,target,pick,toggle}:{
         {value:"changes",label:"Changed"},{value:"gone",label:"Disconnected"}
       ]} value={view} onValueChange={v=>{filter(v);move(0);}}/>
     </header>
-    <div className="wt-row wt-labels" aria-hidden>
+    <div className="lineage-row wt-labels" aria-hidden>
       <span>Record</span><span>Hops</span><span>Paths</span><span>Loss</span><span>Test</span>
     </div>
     {!candidates.length&&<Quiet>{!t.rows.length?"No linked records in this direction. Try the other direction or change the start.":
       "No records match the current filters."}</Quiet>}
     {candidates.slice(page,end).map(r=>{
       const v=nodes[r.id];
-      return <div className="wt-row" key={v.key} data-active={r.id===target} data-outcome={r.status}>
-        <SurfaceButton type="button" className="wt-open" aria-pressed={r.id===target} onClick={()=>pick(r.id)}
+      return <div className="lineage-row" key={v.key} data-active={r.id===target} data-outcome={r.status}>
+        <SurfaceButton type="button" surface="lineageInspect" aria-pressed={r.id===target} onClick={()=>pick(r.id)}
           aria-label={"Inspect "+v.title+" "+description(v)} title={v.key}>
           <strong>{v.title}</strong><small>{description(v)}{r.status!=="same"&&<em>{status[r.status]}</em>}</small>
         </SurfaceButton>

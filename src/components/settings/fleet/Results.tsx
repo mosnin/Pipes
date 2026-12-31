@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
+import { Button, SurfaceButton } from "@/components/ui/button";
 import type { FleetResult, Totals } from "../../../../integrations/fabric1/fleet.mjs";
 import { number, reason, save, title, type Apply, type AssignmentBook, type Ready } from "./shared";
 
@@ -75,10 +75,10 @@ function Grants({ book, plan, focus, onFocus, apply }: {
           {plan.roles.map((role,i) => <tbody key={role.jobs[0].id} data-active={index === i}>
             {role.jobs.map(({ id, added }, j) => <tr key={id}>
               <th scope="row">
-                <button type="button" aria-pressed={index === i} aria-label={"Inspect role " + (i+1) + " for " + id}
+                <SurfaceButton type="button" aria-pressed={index === i} aria-label={"Inspect role " + (i+1) + " for " + id}
                   onClick={() => select(id)} title={id}>
                   <span>{j ? "" : "R" + (i+1)}</span>{title(id)}
-                </button>
+                </SurfaceButton>
               </th>
               {tools.map(name => {
                 const included = role.assignment.mcpTools.includes(name);
@@ -113,7 +113,7 @@ function Grants({ book, plan, focus, onFocus, apply }: {
       </details>
       <div><h4>Capabilities</h4><code>{assignment.capabilities.join(", ")}</code></div>
       <div className="fr-buttons">
-        <Button className="fr-jump" size="xs" variant="ghost" onClick={() => matrix.current?.focus()}>Back to tools</Button>
+        <div className="fr-jump"><Button size="xs" variant="ghost" onClick={() => matrix.current?.focus()}>Back to tools</Button></div>
         <Button size="xs" variant="secondary" onClick={() => save("role-" + (index+1),assignment)}>Export assignment</Button>
         {apply && <Button size="xs" onClick={() => apply(assignment,"Role " + (index+1) + " · " + current.jobs[0].id)}>
           Use in token form

@@ -150,16 +150,16 @@ export function Structure(){
           <span>{tipCount(root)} {tipCount(root)===1?"leaf":"leaves"} · {view.drawn} drawn · {view.folded} folded</span>
           <div>
             <span className="sx-key"><i className="sx-in"/> In <i className="sx-out"/> Out</span>
-            <SurfaceButton className="sx-text" aria-pressed={show} onClick={()=>{connect(!show);pin(undefined);}}>{show?"Hide links":"Show links"}</SurfaceButton>
+            <SurfaceButton surface="structureText" aria-pressed={show} onClick={()=>{connect(!show);pin(undefined);}}>{show?"Hide links":"Show links"}</SurfaceButton>
           </div>
         </div>
         <SectionDiagram {...{view,shape,filter,show,choose,zoom,bundle,inspect}} look={busy?{}:look}/>
         <div className="sx-bottom">
-          <SurfaceButton className="sx-text" onClick={()=>choose(root)} disabled={root===view.focus&&!query}>Select root</SurfaceButton>
-          <SurfaceButton className="sx-text sx-jump" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
+          <SurfaceButton surface="structureText" onClick={()=>choose(root)} disabled={root===view.focus&&!query}>Select root</SurfaceButton>
+          <SurfaceButton surface="structureLink" onClick={()=>jump(".sx-aside")}>Details ↓</SurfaceButton>
           <span className="sx-space"/>
           <Tool title="Zoom out diagram" onClick={()=>resize(Math.max(1,zoom/1.5))} disabled={zoom<=1}><Subtract/></Tool>
-          <SurfaceButton className="sx-text" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
+          <SurfaceButton surface="structureText" onClick={()=>resize(1)} aria-label="Fit structure">{Math.round(zoom*100)}%</SurfaceButton>
           <Tool title="Zoom in diagram" onClick={()=>resize(Math.min(4,zoom*1.5))} disabled={zoom>=4}><Add/></Tool>
         </div>
         <div className="sx-guide">

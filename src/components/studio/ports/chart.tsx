@@ -45,12 +45,12 @@ export function PortChart({v,shape,side,edge,clear,back}:Props){
       overlay={{target,mode:"route",retain:true,marked,omitted:new Set()}} look={{edge,item:n}}
       inspect={bundle=>{reset();change({view,bundle});}} choose={item=>{reset();select(item);}}/>
     <div className="sx-bottom">
-      <span className="pc-message" title={message}>{message}</span>
-      {n&&<SurfaceButton className="sx-text" onClick={()=>back(n)}>Open</SurfaceButton>}
-      {(n||group||edge!==undefined)&&<SurfaceButton className="sx-text" onClick={reset}>Reset</SurfaceButton>}
+      <span className="ports-message" title={message}>{message}</span>
+      {n&&<SurfaceButton surface="structureText" onClick={()=>back(n)}>Open</SurfaceButton>}
+      {(n||group||edge!==undefined)&&<SurfaceButton surface="structureText" onClick={reset}>Reset</SurfaceButton>}
       <span className="sx-space"/>
       <Tool title="Zoom out diagram" onClick={()=>resize(Math.max(1,zoom/1.5))} disabled={zoom<=1}><Subtract/></Tool>
-      <SurfaceButton className="sx-text" onClick={()=>resize(1)} aria-label="Fit path">{Math.round(zoom*100)}%</SurfaceButton>
+      <SurfaceButton surface="structureText" onClick={()=>resize(1)} aria-label="Fit path">{Math.round(zoom*100)}%</SurfaceButton>
       <Tool title="Zoom in diagram" onClick={()=>resize(Math.min(4,zoom*1.5))} disabled={zoom>=4}><Add/></Tool>
     </div>
   </>;

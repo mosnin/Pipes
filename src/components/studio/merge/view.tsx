@@ -40,7 +40,7 @@ function Overview({sheet:s,view}:{sheet:Sheet;view:(t:Tab)=>void}){
       <section>
         <div className="rv-row"><h3>Review findings</h3><span>{r.flags.length} {r.flags.length===1?"needs":"need"} attention</span></div>
         {rows.map(([tab,name,detail,warn])=>
-          <SurfaceButton className="rv-line" key={tab} onClick={()=>view(tab)}>
+          <SurfaceButton surface="revisionLine" key={tab} onClick={()=>view(tab)}>
             <span className="rv-item"><strong>{name}</strong></span>
             <span data-flag={warn||undefined}>{detail}</span><ChevronRight/>
           </SurfaceButton>)}
