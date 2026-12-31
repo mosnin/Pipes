@@ -4065,6 +4065,27 @@ it("lets a read-only agent price a repeated installation and inspect the first r
   await rpc(reader.secret,"save_assembly",{source:"regions"},true);
 });
 
+it("reviews, refines and replays continuous limits with one assembly read grant",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Read time limits",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const read=(continuous:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source:"drift",view:"structure",structure:{continuous},limit:2},deny);
+  const request={case:"alias",refinements:3};
+  const head=await read(request);
+  expect(head).toMatchObject({status:"violation",passes:2,intervals:8,external_action_authorized:false});
+  const expected=head.expected;
+  expect(await read({...request,expected,show:"windows"})).toMatchObject({total:8,next:2});
+  expect(await read({...request,expected,show:"play",detail:true})).toMatchObject({until:64,side:"low"});
+  await read({...request,expected,case:"rates",show:"play"},true);
+  await read({...request,save:true},true);
+  await rpc(reader.secret,"inspect_assembly",{source:"drift",view:"structure",
+    path:"left",structure:{continuous:request}},true);
+  await rpc(reader.secret,"inspect_assembly",{source:"drift",view:"structure",
+    structure:{continuous:request,tuning:{}}},true);
+  await rpc(reader.secret,"save_assembly",{source:"drift"},true);
+});
+
 it("checks missing reservations with only an assembly read grant",async()=>{
   const {services,ctx}=await setup();
   const reader=await services.protocol.createToken(ctx,{

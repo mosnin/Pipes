@@ -686,6 +686,13 @@
         "description": "Find skills covered by a grant, compile an exact tool list and check the installed definitions before starting work.",
         "proof": "f2d4b6feae299f0e8d163657dabca17875d452e882c20e9171043a7a914aa208"
       },
+      "check-continuous-limits": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Bound an installed affine system between samples, localize a possible crossing and play a shared input history.",
+        "proof": "534d00951846e7f0099c6f72ec56e5237f0ad943ab4ea7cd22f26f3334f55a1b"
+      },
       "check-dispatch-delay": {
         "tools": [
           "inspect_experiment"
@@ -1144,7 +1151,7 @@
           "save_assembly"
         ],
         "description": "Find and replay changing loads that can break a limit, compare constant inputs and test one setting across the entire system.",
-        "proof": "cbba791982881f327e8ec5ff77bfebbd406279a4351d671c154d0b01f2a017a2"
+        "proof": "92c9bd26405be1bf4cf47088b92873650338a409b8139f2234742c0a9e0f8f33"
       },
       "reserve-shared-capacity": {
         "tools": [
@@ -1277,7 +1284,7 @@
           "inspect_assembly"
         ],
         "description": "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
-        "proof": "ac163903e6855e4422f600346073850806c78ea5457ff989bac39c6ba269f6e1"
+        "proof": "107430e82abb096f9bd32dc3a90d211487cd453ad0425977870af6a95c3e1689"
       },
       "synthesize-wiring": {
         "tools": [

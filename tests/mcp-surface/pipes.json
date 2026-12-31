@@ -266,6 +266,11 @@
     },
     {
       "arguments": [],
+      "description": "Bound an installed affine system between samples, localize a possible crossing and play a shared input history.",
+      "name": "check-continuous-limits"
+    },
+    {
+      "arguments": [],
       "description": "Find a dispatch policy that covers late reports, minimize worst cost and check shared resource limits.",
       "name": "check-dispatch-delay"
     },

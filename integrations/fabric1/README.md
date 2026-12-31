@@ -79,6 +79,8 @@ Use `skills/trace-shared-loads/SKILL.md` for condition selectors and `skills/sel
 
 ### Bound a replacement across installed systems
 
+Use [check-continuous-limits](https://docs.admetos.si/pipes/continuous-limits) to catch a crossing between readings. Start with `inspect_assembly`, `source:"drift"`, `view:"structure"` and `structure:{"continuous":{"case":"alias","refinements":10,"maxGap":0.015}}`. A summary binds the full study and revision. Keep the same request with `expected` and add `show:"play"` to replay the first witness. Read only the windows or rates you need. No grants beyond `systems:read` and the one tool are needed.
+
 Use [verify-reservations](https://docs.admetos.si/pipes/capacity-proof) for a resource with missing local reservations. Start with one compact summary. Set `show` and repeat its `expected` only if you need a page of affected installations, threshold changes or proof hashes. The read grant cannot make an allocation.
 
 ```sh

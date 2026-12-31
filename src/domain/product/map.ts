@@ -326,11 +326,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["tune-a-system", "model-a-system"]
   },
   {
+    group: "Evidence", id: "continuous-limits", title: "Continuous limits", guide: "continuous-limits",
+    description: "Bound every time between readings, narrow a first possible crossing and replay one input across nested systems.",
+    boundary: "Fixed affine equations, explicit stocks and specified input ranges. A finite result covers only the checked horizon unless the tail is also certified.",
+    routes: [["Between readings", "/studio?example=drift&view=continuous&panel=alias"], ["Fleet dispatcher", "/studio?example=regulator&view=continuous&panel=long"], ["Shared inputs", "/studio?example=regulator&view=continuous&panel=opposite"], ["Rotating frames", "/studio?example=drift&view=continuous"]],
+    sample: "/studio?example=drift&view=continuous&panel=alias", next: ["load-history", "operating-limits", "stress-grid", "stability", "sensitivity"],
+    tools: ["inspect_assembly"], skills: ["check-continuous-limits"]
+  },
+  {
     group: "Evidence", id: "stress-grid", title: "Stress testing", guide: "stress-grid",
     description: "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
     boundary: "A finite set of conditions and a fresh reserved test. Decay covers the fixed affine model when the check succeeds.",
     routes: [["Fleet dispatcher", "/studio?example=regulator&view=tuning&panel=stress"], ["Load on a crane", "/studio?example=crane&view=tuning&panel=stress"]],
-    sample: "/studio?example=regulator&view=tuning&panel=stress", next: ["design-tuning", "stability", "studio", "sensitivity"],
+    sample: "/studio?example=regulator&view=tuning&panel=stress", next: ["continuous-limits", "design-tuning", "stability", "studio", "sensitivity"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["stress-test-a-system", "tune-a-system"]
   },
   {

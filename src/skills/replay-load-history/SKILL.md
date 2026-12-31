@@ -29,6 +29,8 @@ A nested system with 1 to 16 fixed affine stock or finite lag states has a propa
 5. For an unresolved or breached plan try search = {"divisions":64,"budget":8}. Reuse search and grid with expected to see trials or forecast. Rank by fraction of range. A false least_on_grid leaves smaller changes unresolved. Missing selection means no candidate.
 6. Preview using only selection from the summary. Check its new expected. Only with systems:design and a requested draft call save_assembly on the original source with patch.loadHistory = {"selection":selection,"checked":preview_expected}. Check nominal targets separately. No external execution or rollout is authorized.
 
+Use `check-continuous-limits` for absolute outputs with held uncertainty, additive starting errors or correlated stock rates. It requires explicit stocks and has its own finite and all-time verdicts.
+
 ## Done when
 
 Return the system and report IDs, coordinate, horizon, time bound, applicable assumptions, status, unresolved cases and the checked draft ID if saved.

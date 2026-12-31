@@ -335,3 +335,17 @@ python import_tuning.py examples/tuning-wide.json --directory ./private-review -
 The parent records final search rounds. Each case child holds two replay results and, when requested, mode counts for a fixed set of inputs. A missing verdict has its own resolved flag. The `unavailable` and `nondecaying` counts refer to selected settings. Scenarios are timed changes and have no fixed-input verdict. Each pass child records charges, its decision and the ordered screening history. Slots and goal numbers in the export start at zero. Use `has_reading` to distinguish missing readings from zero. A slot of zero means Grid 1. A promoted slot of −1 means no promotion.
 
 The importer reconstructs membership after every pass, checks screen completeness, validates the largest observed miss and accounts for paired replay. It rejects inconsistent dimensions and a draft that claims required decay when a mode grows, persists or has no verdict. A small score after a finite interval cannot establish decay. Recheck the named study in Fabric1 to reproduce the dynamics. No mode counts or metrics authorize an external action.
+
+## Track continuous limits
+
+Use **Continuous limits → Record → MLflow metrics** or `inspect_assembly` with `structure.continuous.show` set to `metrics` and the expected review identifier. Save only the returned `packet`. The [study guide](https://docs.admetos.si/pipes/continuous-limits) explains the timing assumptions. Input files and the local tracker can contain sensitive measurements.
+
+```sh
+python import_continuous.py examples/continuous-refined.json --check
+python import_continuous.py examples/continuous-refined.json --directory ./local
+python import_continuous.py examples/continuous-refined.json --directory ./local --audit
+```
+
+Each study has one parent with a refinement history and one child per output. Compare the number of open windows alongside resolution. The parent reports the width of the first possible crossing window when the review found a witness. Child runs retain lower and upper limits, directional crossings, the inner and outer bounds on extrema and any tail bounds. No system names, paths, input schedules, equations or receipt identifiers are included.
+
+The importer requires a numeric packet under 32 KiB. It checks consistency and reconstructs the three outcomes in decimal arithmetic before logging approximate numeric metrics. For independent model review, keep the full receipt in approved storage and use **Check file** with the matching revision. Logging the packet cannot verify a model or authorize a change. Reimporting an unchanged packet audits and reuses the original runs. A missing history or an unexpected logged value fails the audit.

@@ -30,9 +30,14 @@ for(const width of [1440,390,1024,320])test("inspects a nested allocation and co
   await shot("allocation");
   if(width===390||width===1440){
     const menu=by("All evaluation tools");
+    const rail=app.getByRole("navigation",{name:"Evaluation tools"}).getByRole("button");
+    const tools=[...await rail.allTextContents(),"Contributions","Transition"];
+    expect(tools.length).toBe(new Set(tools).size);
     await menu.focus();
     await menu.press("Enter");
-    await expect(page.getByRole("menuitem")).toHaveCount(21);
+    const entries=page.getByRole("menuitem");
+    await expect(entries).toHaveCount(tools.length);
+    expect((await entries.locator(".st-tool-name").allTextContents()).sort()).toEqual(tools.sort());
     await expect(page.getByRole("menuitem",{name:"Contributions Explain change",exact:true})).toBeVisible();
     await expect(page.getByRole("menuitem",{name:"Transition Plan changes",exact:true})).toBeVisible();
     await expect(page.getByRole("menuitem",{name:/Coordinate controls/})).toBeVisible();

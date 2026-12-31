@@ -35,6 +35,8 @@ Use an installed simulation with fixed limits and at least one independent test.
 
 A promoted case becomes design evidence. Only reserved inputs stay outside this search and screen. Report the specific operating values tested. The product does not cover all intermediate values. A finite horizon and a fixed-input decay check answer different questions. A required but unavailable verdict blocks the change. Never publish, dispatch or grant access from this review.
 
+For a fixed affine candidate with explicit stocks, use `check-continuous-limits` to test the entire time interval, uncertain starts and shared time-varying disturbances. Keep unsupported dynamics and open intervals visible.
+
 ## Done when
 
 Report the source, revisions, first remaining failure if present, time-window results, feedback verdict, cost, status and receipt. Give the owner the specific limits of the conclusion.
