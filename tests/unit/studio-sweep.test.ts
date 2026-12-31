@@ -4,9 +4,10 @@ import {assemble} from "@/domain/studio/assemble";
 import {example} from "@/domain/studio/examples";
 import {craneSweep} from "@/domain/studio/examples/crane-sweep";
 import {regionsSweep} from "@/domain/studio/examples/regions";
-import {study} from "@/domain/studio/study";
+import {study,studySeries} from "@/domain/studio/study";
+import {architecturePlan,architecturePlans} from "@/domain/studio/architecture/plan";
 import {batch,digest,economy,fixed,intervals,price,screeningOnly,targets} from "@/domain/studio/sweep/plan";
-import {combine,screen,finalRequest,type Piece} from "@/domain/studio/sweep/reduce";
+import {combine,openScreening,screen,finalRequest,type Piece} from "@/domain/studio/sweep/reduce";
 
 const a=assemble(example("crane"));
 const req={...craneSweep,designs:8,partSize:4,finalists:5};
@@ -16,6 +17,48 @@ const run=async()=>{
   return {p,pieces};
 };
 const renew=async({part,plan,rows}:Piece)=>({part,plan,rows,id:"sp_"+await digest({plan,part,rows})});
+
+it("reuses only the checked library and ranks within an isolated worker",async()=>{
+  const source=structuredClone(a.book),p=await price(a,req);
+  await expect(openScreening(source,p)).rejects.toThrow(/reserved loads/);
+  const copy=screeningOnly(structuredClone(p));
+  const wrong=structuredClone(copy);
+  wrong.quote.engine="old";
+  await expect(openScreening(source,wrong)).rejects.toThrow(/source changed/);
+  await expect(openScreening(example("regions"),copy)).rejects.toThrow(/source changed/);
+  const opening=openScreening(source,copy);
+  source.time.dt=1234;
+  copy.quote.id="edited";
+  copy.request.study.design[0].payload=400;
+  const next=await opening;
+  for(const part of [-1,.5,2,NaN])await expect(next(part)).rejects.toThrow(/group/);
+  const [second,first]=await Promise.all([next(1),next(0)]);
+  const safe=screeningOnly(p);
+  const fresh=await screen(a,safe,0);
+  expect(first).toEqual(fresh);
+  expect(second).toEqual(await screen(a,safe,1));
+  first.rows[0].order[0]=100000;
+  first.rows.length=0;
+  expect(await next(0)).toEqual(fresh);
+  expect(await combine(a,p,[second,await next(0)])).toEqual(await combine(a,p,[fresh,second]));
+},30000);
+
+it("rechecks reserved settings and bounds after a valid quote",async()=>{
+  const p=await price(a,req),s=fixed(p.request.study,batch(p,0),true);
+  const book=structuredClone(a.book),quote=architecturePlans(book),session=studySeries(book);
+  const expected=architecturePlan(a,s);
+  expect(quote(s)).toEqual(expected);
+  expect(session.start(s).next().value).toMatchObject({index:0,total:expected.runs});
+  delete book.family;
+  const conflicting={...s,validation:[{"plant.drive.mass":2}]};
+  expect(()=>quote(conflicting)).toThrow(/operating conditions outside/);
+  expect(()=>session.study(conflicting)).toThrow(/operating conditions outside/);
+  expect(()=>quote({...s,paired:false})).toThrow(/paired replay/);
+  expect(()=>quote({...s,validation:s.design})).toThrow(/distinct/);
+  const changed=fixed(p.request.study,batch(p,1));
+  expect(quote(changed)).toEqual(architecturePlan(a,changed));
+  expect(session.study(changed)).toEqual(study(a,changed));
+},30000);
 
 it("pins assignments to exact decimal ranks and quotes less expensive grouping",async()=>{
   const p=await price(a,craneSweep);

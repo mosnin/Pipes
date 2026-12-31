@@ -229,8 +229,9 @@ const NONE: StepInputs = {};
 
 /** Per-stage numbers stay local to the step. Only observation and output
  * boundaries materialize a named record, which a caller can safely retain. */
-function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: number, step: number, dt: number, inputs: StepInputs, initialInputs: Record<string, number>, closing = false): Evaluated {
-  const slots = rt.initial.slice();
+function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: number, step: number, dt: number, inputs: StepInputs, initialInputs: Record<string, number>, closing = false, buffer?:Float64Array): Evaluated {
+  const slots = buffer ?? rt.initial.slice();
+  if(buffer) slots.set(rt.initial);
   const given = inputs.values;
   const delayOut: Record<string, number> = {};
   for (let i = 0; i < rt.delays.length; i++) {
@@ -262,9 +263,8 @@ function evaluateAll(rt: Runtime, state: ArrayLike<number>, pipes: Pipes, t: num
   return { slots, delayOut };
 }
 
-function derivative(rt: Runtime, state: ArrayLike<number>, ev: Evaluated, inputs: StepInputs): Float64Array {
+function derivative(rt: Runtime, state: ArrayLike<number>, ev: Evaluated, inputs: StepInputs, d:Float64Array=new Float64Array(rt.size)): Float64Array {
   const rates = inputs.rates, slots = ev.slots;
-  const d = new Float64Array(rt.size);
   for (let i = 0; i < rt.connections.length; i++) {
     const {id,incoming,outgoing} = rt.connections[i];
     let net = 0;
@@ -360,17 +360,30 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
     id: e.id, slot: rt.indices.get(flows.has(e.from) ? e.from : e.to)!
   })) : undefined;
 
-  const observeAt = (state: StepState, inputs: StepInputs, dt: number): Evaluated => evaluateAll(rt, state.stocks, state.pipes, start + state.step * dt, state.step, dt, inputs, noInitial);
+  const observeAt = (state: StepState, inputs: StepInputs, dt: number, buffer?:Float64Array): Evaluated =>
+    evaluateAll(rt, state.stocks, state.pipes, start + state.step * dt, state.step, dt, inputs, noInitial, false, buffer);
   const outputs = (ev: Evaluated): StepOutputs => {
     const values: Record<string,number> = {};
     for (let i = 0; i < rt.ids.length; i++) values[rt.ids[i]] = ev.slots[i];
     return { values, delayed: ev.delayOut };
   };
 
-  function advance(state:StepState, inputs:StepInputs, dt:number, jump = false) {
+  // Only the private run loop can borrow these arrays. Each derivative
+  // overwrites every stock and delay stage. RK4 retains all four slopes
+  // and flow vectors until integration, but needs only one stage state.
+  function workspace() {
+    const count=method==="euler"?1:4;
+    return {
+      slots:Array.from({length:count},()=>new Float64Array(rt.initial.length)),
+      slopes:Array.from({length:count},()=>new Float64Array(rt.size)),
+      stage:count===4?new Float64Array(rt.size):undefined
+    };
+  }
+
+  function advance(state:StepState, inputs:StepInputs, dt:number, jump = false, work?:ReturnType<typeof workspace>) {
     const k = state.step;
     const t = start + k * dt;
-    const ev = observeAt(state, inputs, dt);
+    const ev = observeAt(state, inputs, dt, work?.slots[0]);
     // The pipeline histories gain this step's input, and drop what no later look back can reach.
     let pipes = state.pipes;
     if ((k > 0 || jump) && pipelines.length) {
@@ -381,7 +394,7 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       });
     }
     const x = state.stocks;
-    const k1 = derivative(rt, x, ev, inputs);
+    const k1 = derivative(rt, x, ev, inputs, work?.slopes[0]);
     const next = new Array<number>(x.length);
     const transfer: Record<string, number> | undefined = ledger ? {} : undefined;
     if (method === "euler") {
@@ -390,19 +403,19 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       for (let i=0; i<x.length; i++) next[i] = x[i] + dt * k1[i];
     } else {
       const at = (slope: Float64Array, h: number) => {
-        const stage = new Float64Array(x.length);
+        const stage = work?.stage ?? new Float64Array(x.length);
         for (let i=0; i<x.length; i++) stage[i] = x[i] + h * slope[i];
         return stage;
       };
       const s2 = at(k1, dt / 2);
-      const stage2 = evaluateAll(rt, s2, pipes, t + dt / 2, k, dt, inputs, noInitial);
-      const k2 = derivative(rt, s2, stage2, inputs);
+      const stage2 = evaluateAll(rt, s2, pipes, t + dt / 2, k, dt, inputs, noInitial, false, work?.slots[1]);
+      const k2 = derivative(rt, s2, stage2, inputs, work?.slopes[1]);
       const s3 = at(k2, dt / 2);
-      const stage3 = evaluateAll(rt, s3, pipes, t + dt / 2, k, dt, inputs, noInitial);
-      const k3 = derivative(rt, s3, stage3, inputs);
+      const stage3 = evaluateAll(rt, s3, pipes, t + dt / 2, k, dt, inputs, noInitial, false, work?.slots[2]);
+      const k3 = derivative(rt, s3, stage3, inputs, work?.slopes[2]);
       const s4 = at(k3, dt);
-      const stage4 = evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial, true);
-      const k4 = derivative(rt, s4, stage4, inputs);
+      const stage4 = evaluateAll(rt, s4, pipes, t + dt, k, dt, inputs, noInitial, true, work?.slots[3]);
+      const k4 = derivative(rt, s4, stage4, inputs, work?.slopes[3]);
       if (transfer && ledger) for (const f of ledger) {
         const v1 = ev.delayOut[f.id] ?? ev.slots[f.slot];
         const v2 = stage2.delayOut[f.id] ?? stage2.slots[f.slot];
@@ -451,16 +464,29 @@ function stepperOf(c: Compiled, opts: StepperOptions) {
       [...h, [t, before.slots[rt.indices.get(pipelines[j].from)!]] as const]);
     return { ...state, stocks, pipes };
   }
-  return { publicStep, advance, observeAt, perturb, indices:rt.indices, delays:rt.delays };
+  return { publicStep, advance, observeAt, perturb, workspace, indices:rt.indices, delays:rt.delays };
+}
+
+/** Pin a graph for independent trials. The compiled equations never escape.
+ * Options, stocks, controllers, histories and diagnostic objects are local
+ * to each run, including refusals and partial runs. */
+export function simulationSeries(source:SystemGraph) {
+  const graph=structuredClone(source);
+  const {compiled,problems}=compile(graph);
+  return (opts:SimulateOptions={})=>run(graph,opts,compiled,problems.map(p=>({...p})));
 }
 
 export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): SimulationResult {
+  const {problems,compiled}=compile(graph);
+  return run(graph,opts,compiled,problems);
+}
+
+function run(graph:SystemGraph,opts:SimulateOptions,compiled:Compiled|null,problems:Problem[]): SimulationResult {
   const method = opts.method ?? graph.method;
   const dt = opts.dt && opts.dt > 0 ? opts.dt : graph.time.dt;
   const start = graph.time.start;
   const stop = opts.stop && opts.stop > start ? opts.stop : graph.time.stop;
   const empty = { method, dt, times: [], series: {}, delayed: {}, transit: [], boundary: [] };
-  const { problems, compiled } = compile(graph);
   if (!compiled) return { ok: false, status: "refused", problems, ...empty };
   const steps = Math.round((stop - start) / dt);
   if (steps > 20000 || steps < 1) return { ok: false, status: "refused", problems: [...problems, { code: "steps", severity: "error", message: "A run takes 1 to 20000 steps." }], ...empty };
@@ -474,7 +500,7 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     }], ...empty };
   }
   const account=!!(opts.account||opts.traceTransfers);
-  const { publicStep:stepper, observeAt, advance, perturb, indices, delays } = stepperOf(compiled, { ...opts, method, dt, account });
+  const { publicStep:stepper, observeAt, advance, perturb, workspace, indices, delays } = stepperOf(compiled, { ...opts, method, dt, account });
   const transfers: Record<string, number> | undefined = account ? {} : undefined;
   const stores=opts.traceTransfers ? delays.filter(d=>d.kind==="material") : [];
   const links=opts.traceTransfers ? compiled.graph.edges.filter(e=>e.kind==="material") : [];
@@ -528,6 +554,7 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
     boundary.push(net);
   };
 
+  const work=workspace();
   let state = stepper.initial;
   let prior = NONE;
   for (let k = 0; k <= steps; k++) {
@@ -544,7 +571,7 @@ export function simulate(graph: SystemGraph, opts: SimulateOptions = {}): Simula
       record(observeAt(state, inputs, dt), t, state);
       break;
     }
-    const { next, ev, transfer } = advance(state, inputs, dt, jump?.step === k);
+    const { next, ev, transfer } = advance(state, inputs, dt, jump?.step === k, work);
     record(ev, t, state);
     if (transfers && transfer) for (const [key, v] of Object.entries(transfer)) {
       transfers[key] = (transfers[key] ?? 0) + v;

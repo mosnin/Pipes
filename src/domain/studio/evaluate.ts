@@ -1,9 +1,9 @@
 import { inferPolarities, loopDominance, type Dominance } from "@/domain/dynamics/dominance";
 import { findLoops, type LoopReport } from "@/domain/dynamics/loops";
-import { simulate, type SimulationResult, type Impulse } from "@/domain/dynamics/simulate";
+import { simulate, simulationSeries, type SimulationResult, type Impulse } from "@/domain/dynamics/simulate";
 import { formatUnit, multiply, parseUnit } from "@/domain/dynamics/units";
 import { control, type Assembly, type Goal } from "./assemble";
-import { BOUNDS, fail, within } from "./format";
+import { BOUNDS, fail, within, type Scenario } from "./format";
 import { controller, scenario, type CoupledRun } from "./scenario";
 import { inComponent, verifyTime, type TimingSummary } from "./temporal/summary";
 import { withArrivals, type Arrival } from "./arrivals";
@@ -67,6 +67,24 @@ export function measure(a: Assembly, run: SimulationResult, m: Goal): Reading {
 }
 
 export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, account: boolean | "trace" = false, exercise?:string, impulse?: Impulse, arrivals?:Arrival[]): Result {
+  return assess(simulate,a,overrides,refine,account,exercise,impulse,arrivals);
+}
+
+/** Screen many conditions against one installed design. A different
+ * schedule changes controller input only. Rebuild the controller on each
+ * run and compile the fixed dynamics only after checking the sample cap. */
+export function designTrials(source:Assembly) {
+  const a=structuredClone(source);
+  let series:ReturnType<typeof simulationSeries>|undefined;
+  const solve:typeof simulate=(graph,opts)=>(series??=simulationSeries(graph))(opts);
+  return (overrides:Settings,refine:boolean,exercise?:string|Scenario)=>{
+    if(!exercise||typeof exercise==="string") return assess(solve,a,overrides,refine,false,exercise);
+    const variant={...a,book:{...a.book,scenarios:[exercise]}};
+    return assess(solve,variant,overrides,refine,false,exercise.id);
+  };
+}
+
+function assess(solve:typeof simulate,a:Assembly,overrides:Settings,refine:boolean,account:boolean|"trace",exercise?:string,impulse?:Impulse,arrivals?:Arrival[]):Result {
   control(a, overrides);
   if ((refine ? 2 : 1) * a.work > BOUNDS.samples)
     fail("Shorten the horizon or increase the step. The simulation exceeds the sample budget.");
@@ -76,7 +94,7 @@ export function evaluate(a: Assembly, overrides: Settings = {}, refine = false, 
   const active = exercise ? controller(a,scenario(a,exercise),dt,overrides) : undefined;
   if(arrivals&&(Object.keys(overrides).length||impulse))fail("Use the open system as the initial condition for timed changes.");
   const sample=arrivals?withArrivals(a,arrivals,refine?2:1,active):active?.sample;
-  const run = simulate(graph, { overrides:active ? {...overrides,...active.initial} : overrides, impulse, account:!!account, traceTransfers:account==="trace", dt, sampledForcing:a.book.sampledForcing,sample,sensors:active?.sensors });
+  const run = solve(graph, { overrides:active ? {...overrides,...active.initial} : overrides, impulse, account:!!account, traceTransfers:account==="trace", dt, sampledForcing:a.book.sampledForcing,sample,sensors:active?.sensors });
   const errors = run.problems.filter((p) => p.severity === "error");
   if (!run.ok) fail(errors.slice(0, 4).map((p) => p.message).join(" ") || "The model did not complete.");
   const negatives: Result["negatives"] = [];

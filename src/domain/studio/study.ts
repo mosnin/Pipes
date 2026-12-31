@@ -5,14 +5,14 @@ import { runSchedules, type ScheduleReport } from "./schedules/run";
 import { timingRecord, missedTiming, reducedExposure, type TimingRecord } from "./temporal/summary";
 import { assemble, control, type Assembly } from "./assemble";
 import { addResponse, applySettings } from "./composition";
-import { evaluate, type Result, type Settings } from "./evaluate";
+import { designTrials, evaluate, type Result, type Settings } from "./evaluate";
 import { address, BOUNDS, fail, identifier, type Book } from "./format";
 import { explore } from "./states";
 import { scenario } from "./scenario";
 import { jointAxes, splitProposal, tune } from "./architecture/joint";
 import { discovery, synthesisSchema, type Architecture } from "./architecture/space";
 import { compareRank, designRank, frontier, riskReading } from "./architecture/analysis";
-import { configured, observeArchitecture, prepareSearch } from "./architecture/model";
+import { checkConditions, configured, observeArchitecture, prepareSearch } from "./architecture/model";
 import { profile, type FitProfile } from "./calibration/profile";
 import { calibrationSchema, checkObservations, matchTrace, repeatedValidation, type Fit } from "./calibration/observations";
 import { compareSteps, type Comparison } from "./pairs";
@@ -185,10 +185,37 @@ function compare(a: Score, b: Score) {
 }
 export type Progress = { index: number; total: number; phase: Trial["phase"] };
 
+type Series = { search?:ReturnType<typeof prepareSearch> };
+
+function replacements(a:Assembly,spec:StudySpec,series?:Series) {
+  if(!spec.synthesis) return;
+  const loads=[...spec.design,...spec.validation];
+  if(series?.search) {
+    checkConditions(series.search.family,loads);
+    return series.search;
+  }
+  const prepared=prepareSearch(a,loads);
+  if(series) series.search=prepared;
+  return prepared;
+}
+
+/** Only an isolated copy of a book can share the implementation checks
+ * between requests. Bounds, loads, proposals, controllers and measurements
+ * are checked or constructed anew on every call. */
+export function studySeries(source:Book) {
+  const a=assemble(source), series:Series={};
+  const start=(input:StudyInput)=>runStudy(a,input,series);
+  return {start,study:(input:StudyInput)=>complete(start(input))};
+}
+
+export function experiment(a:Assembly,input:unknown) {
+  return runStudy(a,input);
+}
+
 /** Freeze the choice using only design conditions. Then compare that choice
  * and the unchanged system on the same unseen conditions. A disagreement is
  * retained as evidence. It never triggers a search over validation results. */
-export function* experiment(a: Assembly, input: unknown): Generator<Progress, Study> {
+function* runStudy(a: Assembly, input: unknown, series?:Series): Generator<Progress, Study> {
   const checked = studySchema.safeParse(input);
   if (!checked.success) fail("Invalid study · " + checked.error.issues.slice(0, 3).map((i) => i.path.join(".") + " " + i.message).join(", "));
   const request = checked.data;
@@ -216,7 +243,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   if (resilience && resilience.priority!=="change")
     spec.objective={reading:a.goals.length+Number(resilience.priority==="tail"),direction:"min"};
   checkObservations(a,spec,choices.length);
-  const setup=policy ? prepareSearch(a,[...spec.design,...spec.validation]) : undefined;
+  const setup=replacements(a,spec,series);
   const search=policy && setup ? discovery(setup.family,policy,tuning) : undefined;
   if(search && search.count<2) fail("No replacement fits this budget.");
   const size=search?.count??choices.length;
@@ -240,6 +267,15 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
   let prepared:{id:number;model?:Assembly;error?:string}|undefined;
   const trials: Trial[] = [];
   let total = review?.runs ?? count + extra, eventCount=0, probes=0;
+  // Keep only the design currently being assessed. The validation pass
+  // can revisit a design without retaining the entire search in memory.
+  let last:{model:Assembly;measure:ReturnType<typeof designTrials>}|undefined;
+  function measure(model:Assembly,controls:Settings,fine:boolean) {
+    if(!spec.paired && spec.design.length<2 && spec.validation.length<2)
+      return evaluate(model,controls,fine,false,spec.exercise);
+    if(last?.model!==model) last={model,measure:designTrials(model)};
+    return last.measure(controls,fine,spec.exercise);
+  }
   function* assess(c: Candidate, phase: Trial["phase"], cases: Settings[], paired?:Trial[], offset=0): Generator<Progress, Trial[]> {
     const rows: Trial[] = [];
     let model: Assembly | undefined;
@@ -254,7 +290,7 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
         const active=resilience && runStress(model,resilience,controls,
           k<spec.design.length ? resilience.design[k] : resilience.validation[k-spec.design.length],
           phase==="finer",spec.exercise);
-        const result=active?.result??evaluate(model,controls,phase==="finer",false,spec.exercise);
+        const result=active?.result??measure(model,controls,phase==="finer");
         data = { ...ref, ...summarize(result), ...(active?{stress:active.stress}:{}) };
         if(spec.calibration) matchTrace(data,result,spec.calibration,ref.scenario+(phase==="validation"?spec.design.length:0));
         riskReading(data,c.architecture,a.root.definition.faults?.limit);
@@ -448,7 +484,10 @@ export function* experiment(a: Assembly, input: unknown): Generator<Progress, St
 }
 
 export function study(a: Assembly, input: StudyInput) {
-  const run = experiment(a, input);
+  return complete(experiment(a,input));
+}
+
+function complete(run:Generator<Progress,Study>) {
   let next = run.next();
   while (!next.done) next = run.next();
   return next.value;

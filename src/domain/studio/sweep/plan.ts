@@ -3,7 +3,7 @@ import {canonicalJson,sha256Hex} from "@/domain/runs/version";
 import {type Assembly} from "../assemble";
 import {releaseId} from "../release";
 import {fail} from "../format";
-import {architecturePlan} from "../architecture/plan";
+import {architecturePlans} from "../architecture/plan";
 import {jointAxes} from "../architecture/joint";
 import {placementSpace} from "../architecture/space";
 import {studySchema,type StudySpec} from "../study";
@@ -60,10 +60,17 @@ export function intervals(p:Plan){
   return targets(BigInt(q.affordable),q.designs,p.request.study.synthesis!.seed);
 }
 
+export function batches(p:Plan){
+  const {parts,partSize:size}=p.quote;
+  const ranks=intervals(p);
+  return (index:number)=>{
+    if(!Number.isSafeInteger(index)||index<0||index>=parts)fail("Choose a group inside the search.");
+    return ranks.slice(size*index,size*(index+1));
+  };
+}
+
 export function batch(p:Plan,index:number){
-  if(!Number.isSafeInteger(index)||index<0||index>=p.quote.parts)fail("Choose a group inside the search.");
-  const size=p.quote.partSize;
-  return intervals(p).slice(size*index,size*(index+1));
+  return batches(p)(index);
 }
 
 export function fixed(study:StudySpec,ranks:string[],reserved=false):StudySpec{
@@ -76,9 +83,11 @@ export function fixed(study:StudySpec,ranks:string[],reserved=false):StudySpec{
 export function economy(a:Assembly,p:Plan) {
   const ranks=intervals(p),q=p.quote,s=p.request.study;
   let low=q.partSize,high=Math.min(48,ranks.length,Math.floor(64/s.design.length)-1);
+  let plan:ReturnType<typeof architecturePlans>|undefined;
   while(low<high) {
     const mid=Math.ceil((low+high)/2);
-    try { architecturePlan(a,fixed(s,ranks.slice(0,mid)));low=mid; }
+    plan??=architecturePlans(a.book);
+    try { plan(fixed(s,ranks.slice(0,mid)));low=mid; }
     catch { high=mid-1; }
   }
   const groups=Math.ceil(ranks.length/low),partSize=Math.ceil(ranks.length/groups);
@@ -110,8 +119,9 @@ export async function price(a:Assembly,input:unknown,workspace=""){
   const finalists=Math.min(request.finalists,designs);
   // Force study preflight on the two largest allocations. This validates
   // topology, both clocks, event bounds, sample count, and reserved cases.
-  architecturePlan(a,fixed(spec,ranks.slice(0,partSize)));
-  const last=architecturePlan(a,fixed(spec,ranks.slice(0,finalists-1),true));
+  const preflight=architecturePlans(a.book);
+  preflight(fixed(spec,ranks.slice(0,partSize)));
+  const last=preflight(fixed(spec,ranks.slice(0,finalists-1),true));
   const release=await releaseId(a.book);
   const id="sw_"+await digest({engine:SWEEP,workspace,release,request});
   const screening=2*spec.design.length*(designs-1+parts);

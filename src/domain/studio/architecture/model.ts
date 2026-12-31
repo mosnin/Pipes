@@ -77,8 +77,11 @@ export function buildCompiler(a:Assembly) {
       const def={...source,parts};
       const old=defs.get(source.id);
       if(original && !position.path) {defs.set(source.id,def);return source.id;}
-      if(source.id!==plain.root && old && sameContent(old,def)) return source.id;
+      // If we just rewired this exact definition, at least one child
+      // reference differs. A colliding name from another library still
+      // requires the full content comparison.
       const key=sourceOf(def);
+      if(source.id!==plain.root && old && !(old===source && changed) && sourceOf(old)===key) return source.id;
       const known=interned.get(key);
       if(known) return known;
       const id=old ? freeName(source.id,defs.keys()) : source.id;
@@ -100,12 +103,16 @@ export function configured(a:Assembly,architecture:Architecture) {
   return buildCompiler(a)(architecture.choices);
 }
 
-export function prepareSearch(a:Assembly,conditions:Record<string,number>[]) {
-  const family=a.book.family??fail("Add an implementation library first.");
-  const compile=buildCompiler(a);
+export function checkConditions(family:Family,conditions:Record<string,number>[]) {
   for(const entry of conditions) for(const variable of Object.keys(entry))
     if(family.slots.some(slot=>within(variable,slot.path)))
       fail("Keep operating conditions outside replaceable systems. Check "+variable+".");
+}
+
+export function prepareSearch(a:Assembly,conditions:Record<string,number>[]) {
+  const family=a.book.family??fail("Add an implementation library first.");
+  const compile=buildCompiler(a);
+  checkConditions(family,conditions);
   // A slot's work is additive because positions do not overlap and
   // replacements preserve the interface to the surrounding graph.
   let work=a.work;

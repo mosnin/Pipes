@@ -1,5 +1,6 @@
 // Offline, deterministic cross-checks. Run from the repository root with
-// node scripts/verify-sweep.mjs > sweep-check.json. No external services.
+// node scripts/verify-sweep.mjs --compare > sweep-check.json. No external services.
+// --compare checks every worker receipt against an independent, single-group run.
 import assert from "node:assert/strict";
 import {createHash} from "node:crypto";
 import {readFileSync} from "node:fs";
@@ -11,7 +12,7 @@ const {example}=load("@/domain/studio/examples");
 const {assemble}=load("@/domain/studio/assemble");
 const {study}=load("@/domain/studio/study");
 const {price,screeningOnly,intervals,economy,targets}=load("@/domain/studio/sweep/plan");
-const {combine,screen,checkReplay,finalRequest,envelope}=load("@/domain/studio/sweep/reduce");
+const {combine,screen,openScreening,checkReplay,finalRequest,envelope}=load("@/domain/studio/sweep/reduce");
 const {reviewRank,readings}=load("@/domain/studio/sweep/review");
 const {craneSweep}=load("@/domain/studio/examples/crane-sweep");
 const {regionsSweep}=load("@/domain/studio/examples/regions");
@@ -71,7 +72,12 @@ async function trial(a,request){
   const p=await price(a,request),pieces=[];
   const safe=screeningOnly(p);
   assert.deepEqual(safe.request.study.validation,[]);
-  for(let part=p.quote.parts-1;part>=0;part--)pieces.push(await screen(a,safe,part));
+  const next=await openScreening(a.book,safe);
+  for(let part=p.quote.parts-1;part>=0;part--){
+    const piece=await next(part);
+    if(process.argv.includes("--compare"))assert.deepEqual(piece,await screen(a,safe,part));
+    pieces.push(piece);
+  }
   const r=await combine(a,p,pieces);
   assert.deepEqual(r,await combine(a,p,pieces.slice().reverse()));
   assert.deepEqual(r.frontier,pareto(r.rows));

@@ -1,5 +1,5 @@
 import type { Assembly } from "../assemble";
-import { evaluate } from "../evaluate";
+import { designTrials, evaluate } from "../evaluate";
 import { BOUNDS, fail, type Scenario } from "../format";
 import { scenario } from "../scenario";
 import { compareSteps } from "../pairs";
@@ -97,6 +97,7 @@ export function* runSchedules(source:Assembly,request:StudySpec,trial:(r:ReturnT
   const trials:Trial[]=[];
   let eventCount=0;
   for(const [candidate,{model}] of fixed.entries()) {
+    const measure=designTrials(model);
     for(const {index,exercise} of family.orders) {
       let first:Trial|undefined;
       for(const finer of request.finer?[false,true]:[false]) {
@@ -105,7 +106,7 @@ export function* runSchedules(source:Assembly,request:StudySpec,trial:(r:ReturnT
         yield {index:trials.length,total:plan.runs,phase};
         let row:Trial;
         try {
-          row={...trial(evaluateOrder(model,exercise,finer)),...ref};
+          row={...trial(measure({},finer,exercise)),...ref};
         } catch(error) {
           row={...ref,complete:false,error:error instanceof Error?error.message:"Trial failed.",cost:0,samples:0,
             passed:0,tested:0,unsafe:0,budgets:0,missing:0,observations:[],negatives:[],reserves:[],breaches:[]};

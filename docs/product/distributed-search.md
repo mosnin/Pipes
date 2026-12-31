@@ -8,6 +8,14 @@ Save the original assembly, alternatives, legal host settings and measurement ru
 
 Open **Checks → Sweep**. The browser preview can split work across one to four dedicated workers in the current tab. Keep the tab open. Signed-in workspaces can retain the plan, leases, results and study and share them across authorized sessions. A user or agent must actually request work. Use the comparison matrix, select a rank, read the installed choices and investigate one failed measurement at both time steps. Choose confirmation only after freezing the selection. Open the recorded experiment to compare the finalist with the original.
 
+### What a worker can reuse
+
+The browser gives a dedicated worker one copy of the design library and a screening plan stripped of reserved loads. The worker checks the source release once, prices each allowed replacement, and reuses that compiler and the ordered rank intervals for subsequent groups. Switching releases or plans needs a new worker. The signed single-group operation still checks the stored release, workspace and lease for each assignment.
+
+A trial can reuse the equations of the currently installed design. Every run gets its own settings, sampled inputs, controller, delay history, integration stages, results and diagnostics. Each Runge–Kutta stage writes its own slopes and computed values. The flow ledger reads all four stages before the next interval reuses the memory. Changing the design discards its numerical program. Reserved loads, study ceilings and protected inputs are checked again at confirmation.
+
+To check isolation, run `node scripts/verify-sweep.mjs --compare`. It rebuilds each group separately, compares the complete receipts with the worker session in reverse assignment order, then checks the same shortlist with a different reduction order. The regional exercise also has a separate analytic queue solution. A different rank, score, trace, receipt or reserved decision fails the check.
+
 ### Reproduce two decisions
 
 | Source | Screen | Result | Reserved check |

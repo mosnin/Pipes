@@ -1,12 +1,12 @@
 import {canonicalJson} from "@/domain/runs/version";
-import type {Assembly} from "../assemble";
-import {fail} from "../format";
+import {assemble,type Assembly} from "../assemble";
+import {fail,type Book} from "../format";
 import {releaseId} from "../release";
-import {score,study,type Study} from "../study";
+import {score,study,studySeries,type Study} from "../study";
 import {compareRank,designRank} from "../architecture/analysis";
 import {jointAxes} from "../architecture/joint";
 import {placementSpace} from "../architecture/space";
-import {batch,digest,fixed,intervals,SWEEP,type Plan} from "./plan";
+import {batch,batches,digest,fixed,intervals,SWEEP,type Plan} from "./plan";
 
 export type Point={
   rank:string;order:number[];passed:boolean;invalid:boolean;
@@ -57,6 +57,21 @@ export async function screen(a:Assembly,p:Plan,part:number):Promise<Piece>{
   if(p.quote.engine!==SWEEP||p.quote.release!==await releaseId(a.book))fail("The source changed. Check the plan again.");
   const rows=await points(study(a,fixed(p.request.study,ranks)));
   return receipt(p.quote.id,part,rows);
+}
+
+/** One private, release-pinned screening session per local worker. The
+ * single-group path remains independent for remote workers and replay. */
+export async function openScreening(book:Book,plan:Plan){
+  if(plan.request.study.validation.length)fail("Remove reserved loads before screening.");
+  const p=structuredClone(plan);
+  const source=assemble(book).book;
+  if(p.quote.engine!==SWEEP||p.quote.release!==await releaseId(source))fail("The source changed. Check the plan again.");
+  const ranks=batches(p);
+  const run=studySeries(source).study;
+  return async(part:number):Promise<Piece>=>{
+    const rows=await points(run(fixed(p.request.study,ranks(part))));
+    return receipt(p.quote.id,part,rows);
+  };
 }
 
 /** Non-dominated triples. After sorting by cost, only the smallest
