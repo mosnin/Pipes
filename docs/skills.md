@@ -102,6 +102,7 @@ Read each row as an inventory for the complete procedure. Read-only steps often 
 | [trace-dependencies](../src/skills/trace-dependencies/SKILL.md) | Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work. | `runs:read`, `systems:read` |
 | [trace-a-project](../src/skills/trace-a-project/SKILL.md) | Find related systems, runs, evaluations and workflows without loading full histories or private task outputs. | `runs:read`, `systems:read` |
 | [trace-routes](../src/skills/trace-routes/SKILL.md) | Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them. | `systems:read` |
+| [check-allowances](../src/skills/check-allowances/SKILL.md) | Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem. | `systems:read` |
 | [select-measurements](../src/skills/select-measurements/SKILL.md) | Rank ambiguous readings and find a minimum cost panel that distinguishes a target from every passing start. | `systems:read` |
 | [trace-shared-loads](../src/skills/trace-shared-loads/SKILL.md) | Link conditions across installations, locate incompatible states and verify a rare shared resource shortage. | `systems:read` |
 | [track-study-evidence](../src/skills/track-study-evidence/SKILL.md) | Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment. | `systems:read` |

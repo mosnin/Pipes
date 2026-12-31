@@ -12,7 +12,7 @@ function server(id:string,value:number,power:number){
     [constant("rate","Service capacity",value,rate)],[],[output("rate","Service capacity")]),power);
 }
 function option(id:string,value:number,power:number,cost:number):Variant{
-  return {id,cost,model:{...book(6,.25,"hour",server(id,value,power)),pools:[supply]}};
+  return {id,cost,model:{...book(6,.25,"hour",server(id,value,power)),pools:[{...supply}]}};
 }
 
 /** Four copies of a region share one definition. Each contains eight
@@ -44,7 +44,7 @@ export function regions(){
       ...sites.map(id=>wire(id+".queue","worst"))],
     [output("worst","Largest queue")],[measure("Worst remaining queue","worst","end",{max:2})]));
   const variants=[option("eco",12,1.2,1),option("plus",14,1.55,3),option("fast",16,2,6)];
-  return {...book(6,.25,"hour",root,region,server("installed",10,1)),pools:[supply],
+  return {...book(6,.25,"hour",root,region,server("installed",10,1)),pools:[{...supply}],
     family:{variants,slots:sites.flatMap(site=>units.map(id=>({path:site+"."+id,options:variants.map(v=>v.id)})))}};
 }
 

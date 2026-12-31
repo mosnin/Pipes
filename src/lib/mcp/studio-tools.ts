@@ -273,6 +273,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"allowance")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Choose the resource and installation inside the allowance request.");
+          const {inspect}=await import("@/domain/studio/allowance/agent");
+          return inspect(await open(tc,source),options.structure.allowance,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"scale")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Inspect joint capacity for one whole system.");

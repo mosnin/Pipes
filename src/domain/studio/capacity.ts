@@ -37,18 +37,23 @@ export type Demand = Pool & {
   engine: "pion-wasm" | "typescript";
 };
 
-/** A group's own reservation is always held. Its child demands either
- * overlap or are declared mutually exclusive for this resource. A missing
- * rule adds zero locally and includes all children concurrently. Report
- * coverage separately. No inference of exclusivity from observed timing. */
-export function capacity(a: Assembly, settings: Record<string, number> = {}): Demand[] {
-  if (!a.book.pools?.length) return [];
+export function reservationEngine() {
   const compiled = embedded();
   const combine: Combine = compiled ?? ((cap, x, y, exclusive) => {
     if (x < 0 || y < 0) return -1;
     const amount = exclusive === 1 ? Math.max(x, y) : x + y;
     return amount > cap ? -1 : amount;
   });
+  return {combine, engine: compiled ? "pion-wasm" as const : "typescript" as const};
+}
+
+/** A group's own reservation is always held. Its child demands either
+ * overlap or are declared mutually exclusive for this resource. A missing
+ * rule adds zero locally and includes all children concurrently. Report
+ * coverage separately. No inference of exclusivity from observed timing. */
+export function capacity(a: Assembly, settings: Record<string, number> = {}): Demand[] {
+  if (!a.book.pools?.length) return [];
+  const {combine, engine} = reservationEngine();
 
   return a.book.pools.map((pool): Demand => {
     const shares: Share[] = [];
@@ -97,7 +102,7 @@ export function capacity(a: Assembly, settings: Record<string, number> = {}): De
     const { peak, fits } = shares[0];
     return {
       ...pool, peak, margin: pool.limit - peak, fits, shares, declared: shares.filter((x) => x.declared).length,
-      engine: compiled ? "pion-wasm" : "typescript"
+      engine
     };
   });
 }

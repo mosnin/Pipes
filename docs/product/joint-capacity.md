@@ -4,6 +4,8 @@ A local controller can meet all its targets and still lose a shared resource to 
 
 To keep shifts, batch types or other labels consistent across copies, add [shared conditions](shared-conditions.md). These filter which starts can occur together before the shared resource check.
 
+To find a uniform limit for one replacement or every copy of a definition, use [Replacement limits](replacement-limits.md).
+
 ## A decision at three levels
 
 Consider a synthetic region with four power districts. Each district contains three sites. A site feeds two cooling yards from one 135 kW supply. Each yard can start in six different load cases. The regional grid serves all four districts at once. A mobile reserve can serve one whole district at a time. This last assumption needs independent justification for any actual installation.

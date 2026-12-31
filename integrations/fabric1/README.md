@@ -77,6 +77,16 @@ printf '%s\n' '{"source":"region","view":"structure","structure":{"scale":{"show
 
 Use `skills/trace-shared-loads/SKILL.md` for condition selectors and `skills/select-measurements/SKILL.md` for the panel. Reuse the same request and `expected` identity for details. Keep all IDs and counts as decimal strings. For a single evaluation, add `include: [{"show":"panel","limit":4},{"show":"diagnosis","limit":1},{"show":"panel_proof"}]` alongside `request` in `scale`. Read the returned `included` pages in the same order. Replay the target and one passing alternative before fetching the optional numerical ledger. If you need an independent check, use the reviewed local verifier in the matching Pipes checkout. Never run program text returned by an agent. The public preview offers simulated data only.
 
+### Bound a replacement across installed systems
+
+Use `skills/check-allowances/SKILL.md` with `systems:read` and only `inspect_assembly`. The [regional processor example](https://docs.admetos.si/pipes/replacement-limits) has four regions sharing 50,000 W. A single call can return both the per-copy bound and the result at the proposed charge.
+
+```sh
+printf '%s\n' '{"source":"regions","view":"structure","structure":{"allowance":{"request":{"pool":"power","path":"north.unit1","copies":"definition","change":"replace","ask":1550}}}}' | node client.mjs call inspect_assembly
+```
+
+Keep the revision and request. A bounded result admits every whole amount from zero through `maximum`. A blocked result fails at zero. Incomplete coverage requires explicit declarations. Reuse the request with `expected` and `show:"witness"` for the first rejected combination or `show:"proof"` for the numeric claim and Lean source hash. Only request `show:"ledger"` if preparing the numeric proof. Nothing here changes a model or allocates a resource.
+
 ### Replay a controller offline
 
 [Choose readings](https://docs.admetos.si/pipes/sensor-policy) tests which observations let a dispatcher return to a checkpoint. With the `choose-readings` skill, one `systems:read` grant for `simulate_assembly` is enough. Try `{"source":"sorter","watch":{}}`. Apply the recommended mask to the given plan and ask for another summary. Check the selected device ID, complete sensor contract and source version with the system owner first.

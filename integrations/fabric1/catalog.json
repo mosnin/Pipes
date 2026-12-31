@@ -664,6 +664,13 @@
         "description": "Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.",
         "proof": "659679150fe6a206e1a7bd6d6f8c032de352e4cd618dcfb5bdd15e4aa4df6234"
       },
+      "check-allowances": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem.",
+        "proof": "9d9c0f54356d657e936f3fc6f0642f104aac224671e9bbf83664b3e1350ccf1a"
+      },
       "check-an-assignment": {
         "tools": [
           "list_skills",

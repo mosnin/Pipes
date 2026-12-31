@@ -134,11 +134,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly"], skills: ["test-installed-modes"]
   },
   {
+    group: "Design", id: "replacement-limits", title: "Replacement limits", guide: "replacement-limits",
+    description: "Find the largest reservation each copy can use and trace the first unit that exceeds a shared limit.",
+    boundary: "One pool and one installed revision. A replacement must cover its entire subtree. Verify actual overlap, other resources and port compatibility separately.",
+    routes: [["Regional processors", "/studio?example=regions&view=capacity&panel=allowance"], ["Current system", "/studio?view=capacity&panel=allowance"]],
+    sample: "/studio?example=regions&view=capacity&panel=allowance", next: ["joint-capacity", "sizing", "architecture", "shared-pools", "port-contracts"],
+    tools: ["inspect_assembly"], skills: ["check-allowances"]
+  },
+  {
     group: "Design", id: "joint-capacity", title: "Joint capacity", guide: "joint-capacity",
     description: "Count combinations across sites, price shared capacity and check the optimum independently in Lean.",
     boundary: "Only independent containers split. Counts cover declared cases and integer pool limits. Lean takes the demand table as input. A reviewed draft cannot allocate external resources.",
     routes: [["Regional power system", "/studio?example=region&view=scale"], ["Current system", "/studio?view=scale"]],
-    sample: "/studio?example=region&view=scale", next: ["shared-conditions", "installed-modes", "shared-pools", "sizing", "joint-controls"],
+    sample: "/studio?example=region&view=scale", next: ["replacement-limits", "shared-conditions", "installed-modes", "shared-pools", "sizing", "joint-controls"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["compare-pool-limits"]
   },
   {

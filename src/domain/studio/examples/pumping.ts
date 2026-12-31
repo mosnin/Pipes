@@ -23,7 +23,7 @@ function bank(id:string,name:string,n:number,capacity:number,cost:number):Varian
     ids.map(k=>wire(k+".rate","rate")),[output("rate","Available rate")]),0);
   all.faults={basis,top:"lost",events:[],gates:[{id:"lost",name:"All pumps unavailable",
     threshold:n,inputs:ids.map(k=>k+".failure")}]};
-  return {id,cost,model:{...book(20,.25,"hour",all,motor(id+"_motor","Parallel unit",capacity,2,.04)),pools:[supply]}};
+  return {id,cost,model:{...book(20,.25,"hour",all,motor(id+"_motor","Parallel unit",capacity,2,.04)),pools:[{...supply}]}};
 }
 
 /** The volume check concerns normal operation at the selected demand.
@@ -54,10 +54,10 @@ export function pumping() {
   station.faults={basis,top:"loss",events:[{id:"grid",name:"Grid outage",probability:.003,shared:"grid"}],
     gates:[{id:"loss",name:"Station unavailable",threshold:1,inputs:["grid","pump.failure"]}]};
   const variants:Variant[]=[
-    {id:"rapid",cost:3,model:{...book(20,.25,"hour",motor("rapid","High flow pump",76,4,.025)),pools:[supply]}},
+    {id:"rapid",cost:3,model:{...book(20,.25,"hour",motor("rapid","High flow pump",76,4,.025)),pools:[{...supply}]}},
     bank("duplex","Twin pump bank",2,35,5),
     bank("triplex","Triple pump bank",3,28,7)
   ];
   return {...book(20,.25,"hour",root,station,motor("installed","Existing pump",44,3,.04)),
-    pools:[supply],family:{variants,slots:names.map(id=>({path:id+".pump",options:variants.map(v=>v.id)}))}};
+    pools:[{...supply}],family:{variants,slots:names.map(id=>({path:id+".pump",options:variants.map(v=>v.id)}))}};
 }
