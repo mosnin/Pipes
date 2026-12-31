@@ -6,6 +6,8 @@
 
 [Meter workspace runs and agent calls](docs/product/usage.md) · [Run the million-receipt check](scripts/verify-usage.mjs)
 
+[Check 184 missing reservations in the regional grid](https://docs.admetos.si/pipes/lab#/studio?example=region&view=capacity&panel=proof) · [Verify a minimum overrun with Lean](docs/product/capacity-proof.md)
+
 [Check one replacement or all 32 processors](https://docs.admetos.si/pipes/lab#/studio?example=regions&view=capacity&panel=allowance) · [Shared limits and a Lean 4 proof](docs/product/replacement-limits.md)
 
 [Detect a shared overload across 24 cooling yards](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis) · [Sensor limits, Lean proofs and MLflow evidence](docs/product/measurement-trace.md)

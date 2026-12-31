@@ -1,6 +1,6 @@
 ---
 name: check-allowances
-version: 1.0.0
+version: 1.1.0
 description: Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem.
 triggers:
   - replace every copy of a component under a shared budget
@@ -16,7 +16,7 @@ capabilities:
 
 ## When to use
 
-A proposed replacement or extra reservation must fit one pool. The children of each installation either overlap or take turns. The parent always holds its own amount. This study covers a fixed design revision. Use compare-pool-limits for a population of operating conditions.
+A proposed replacement or extra reservation must fit one pool. The children of each installation either overlap or take turns. The parent always holds its own amount. This study covers a fixed design revision. Use verify-reservations to quantify missing local charges before pricing replacements. Use compare-pool-limits for a population of operating conditions.
 
 ## Steps
 

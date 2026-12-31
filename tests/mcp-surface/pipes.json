@@ -736,6 +736,11 @@
     },
     {
       "arguments": [],
+      "description": "Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4.",
+      "name": "verify-reservations"
+    },
+    {
+      "arguments": [],
       "description": "Handle a step that a person has to approve, without guessing the answer or spinning.",
       "name": "wait-for-approval"
     },

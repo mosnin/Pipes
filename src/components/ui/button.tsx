@@ -276,6 +276,7 @@ const surfaces = {
   studioViewMenu: "fabric-icon st-view-menu",
   studioTool: "st-tool focus-ring",
   studioPick: "st-pick focus-ring",
+  studioReservation: "resv-branch focus-ring",
   studioMetric: "st-metric focus-ring",
   studioRow: "st-row focus-ring",
   studioLine: "st-line focus-ring",

@@ -79,6 +79,12 @@ Use `skills/trace-shared-loads/SKILL.md` for condition selectors and `skills/sel
 
 ### Bound a replacement across installed systems
 
+Use [verify-reservations](https://docs.admetos.si/pipes/capacity-proof) for a resource with missing local reservations. Start with one compact summary. Set `show` and repeat its `expected` only if you need a page of affected installations, threshold changes or proof hashes. The read grant cannot make an allocation.
+
+```sh
+printf '%s\n' '{"source":"region","view":"structure","structure":{"reservation":{"pool":"reserve","amount":1}}}' | node client.mjs call inspect_assembly
+```
+
 Use `skills/check-allowances/SKILL.md` with `systems:read` and only `inspect_assembly`. The [regional processor example](https://docs.admetos.si/pipes/replacement-limits) has four regions sharing 50,000 W. A single call can return both the per-copy bound and the result at the proposed charge.
 
 ```sh

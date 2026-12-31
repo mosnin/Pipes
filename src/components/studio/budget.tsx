@@ -16,6 +16,7 @@ import { CheckTabs } from "./checks";
 import { Pick, useStudio } from "./context";
 import { Status } from "./inspector";
 
+const Reservation = dynamic(() => import("./reservation").then(m => m.ReservationReview), {loading: ViewLoading});
 const Allowance = dynamic(() => import("./allowance").then(m => m.Allowance), {loading: ViewLoading});
 
 function Reserve({ pool, path, cancel }: { pool: Pool; path: string; cancel: () => void }) {
@@ -55,10 +56,11 @@ function Reserve({ pool, path, cancel }: { pool: Pool; path: string; cancel: () 
 
 export function Capacity() {
   const {params} = useCloud();
-  const [pricing, price] = useState(() => params.get("panel") === "allowance");
+  const [view, show] = useState(() => params.get("panel") ?? "");
+  const pricing=view==="allowance",proof=view==="proof";
   const { a, report, update, change: go } = useStudio();
-  const list = report?.demands ?? capacity(a);
-  const [active, select] = useState(list[0]?.id ?? "");
+  const list = proof || pricing ? capacity(a) : report?.demands ?? capacity(a);
+  const [active, select] = useState(() => params.get("pool") ?? list[0]?.id ?? "");
   const pool = list.find((x) => x.id === active) ?? list[0];
   const panel = usePanelFocus<{ path?: string; add?: boolean }>();
   const [critical, focus] = useState(false);
@@ -88,17 +90,21 @@ export function Capacity() {
   }
   return <div className="st-scroll">
     <CheckTabs />
-    {pricing && pool ? <Head title="Replacement limits" detail="Find the largest allowance that fits across repeated installations.">
-      <Action onClick={() => price(false)}>All reservations</Action>
+    {proof && pool ? <Head title="Capacity proof" detail="Check the installed design under its declared schedules. Scenario overrides are excluded.">
+      <Action onClick={() => show("")}>All reservations</Action>
+    </Head> : pricing && pool ? <Head title="Replacement limits" detail="Find the largest allowance that fits across repeated installations.">
+      <Action onClick={() => show("")}>All reservations</Action>
     </Head> : <Head title="Resource limits" detail="Reserve whole units across every instance. A parent holds its own amount while its children run.">
-      {pool && <Action onClick={() => { panel.choose(); price(true); }}>Replacement limits</Action>}
+      {pool && <Action onClick={() => { panel.choose(); show("proof"); }}>Capacity proof</Action>}
+      {pool && <Action onClick={() => { panel.choose(); show("allowance"); }}>Replacement limits</Action>}
       <Action onClick={() => panel.choose({ add: true })} disabled={list.length === 16 || !list.length}><Add />Resource</Action>
     </Head>}
     {list.length > 1 && <nav className="st-segments">
       {list.map((x) => <SurfaceButton key={x.id} aria-pressed={x.id === pool.id} onClick={() => { select(x.id); panel.choose(); }}>
         <Status value={x.fits && x.declared === x.shares.length} />{x.name}</SurfaceButton>)}
     </nav>}
-    {pricing && pool ? <Allowance key={pool.id} poolId={pool.id}/> : <div className="st-two" data-editing={!!panel.value || !pool}>
+    {proof && pool ? <Reservation key={pool.id} poolId={pool.id} edit={path=>{show("");panel.choose({path});}}/> :
+      pricing && pool ? <Allowance key={pool.id} poolId={pool.id}/> : <div className="st-two" data-editing={!!panel.value || !pool}>
       <div>
         <div className="st-block">
           {pool ? <>

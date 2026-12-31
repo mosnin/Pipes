@@ -134,11 +134,19 @@ export const platform: Capability[] = [
     tools: ["inspect_assembly", "save_assembly"], skills: ["test-installed-modes"]
   },
   {
+    group: "Design", id: "capacity-proof", title: "Capacity proof", guide: "capacity-proof",
+    description: "Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4.",
+    boundary: "One installed resource with fixed overlap rules. Undeclared amounts vary independently. Check actual overlap and every other resource separately.",
+    routes: [["Regional grid", "/studio?example=region&view=capacity&panel=proof"], ["Current system", "/studio?view=capacity&panel=proof"]],
+    sample: "/studio?example=region&view=capacity&panel=proof", next: ["replacement-limits", "joint-capacity", "shared-conditions", "installed-modes", "structure"],
+    tools: ["inspect_assembly"], skills: ["verify-reservations"]
+  },
+  {
     group: "Design", id: "replacement-limits", title: "Replacement limits", guide: "replacement-limits",
     description: "Find the largest reservation each copy can use and trace the first unit that exceeds a shared limit.",
     boundary: "One pool and one installed revision. A replacement must cover its entire subtree. Verify actual overlap, other resources and port compatibility separately.",
     routes: [["Regional processors", "/studio?example=regions&view=capacity&panel=allowance"], ["Current system", "/studio?view=capacity&panel=allowance"]],
-    sample: "/studio?example=regions&view=capacity&panel=allowance", next: ["joint-capacity", "sizing", "architecture", "shared-pools", "port-contracts"],
+    sample: "/studio?example=regions&view=capacity&panel=allowance", next: ["capacity-proof", "joint-capacity", "sizing", "architecture", "shared-pools", "port-contracts"],
     tools: ["inspect_assembly"], skills: ["check-allowances"]
   },
   {
@@ -146,7 +154,7 @@ export const platform: Capability[] = [
     description: "Count combinations across sites, price shared capacity and check the optimum independently in Lean.",
     boundary: "Only independent containers split. Counts cover declared cases and integer pool limits. Lean takes the demand table as input. A reviewed draft cannot allocate external resources.",
     routes: [["Regional power system", "/studio?example=region&view=scale"], ["Current system", "/studio?view=scale"]],
-    sample: "/studio?example=region&view=scale", next: ["replacement-limits", "shared-conditions", "installed-modes", "shared-pools", "sizing", "joint-controls"],
+    sample: "/studio?example=region&view=scale", next: ["capacity-proof", "replacement-limits", "shared-conditions", "installed-modes", "shared-pools", "sizing", "joint-controls"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["compare-pool-limits"]
   },
   {

@@ -293,6 +293,12 @@ export const STUDIO_TOOLS: McpTool[] = [
           const { inspectClock } = await import("@/domain/studio/clock/agent");
           return inspectClock(await open(tc, source), options.structure.clock, id => open(tc, id), options.offset, options.limit);
         }
+        if(options.structure&&Object.hasOwn(options.structure,"reservation")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Inspect one installed resource per request.");
+          const {inspectReservation}=await import("@/domain/studio/reservation/agent");
+          return inspectReservation(await open(tc,source),options.structure.reservation,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"allowance")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Choose the resource and installation inside the allowance request.");

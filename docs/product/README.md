@@ -14,6 +14,8 @@
 
 [Case families](review-agreement.md) compares versions on distinct incidents. [Try 96 routing trials](https://docs.admetos.si/pipes/lab#/evaluations?view=answers).
 
+[Capacity proof](capacity-proof.md) checks all declared schedules for one installed resource. Trace the smallest group of missing loads that can cause an overrun, download numeric evidence and verify the result with Lean 4.
+
 [Replacement limits](replacement-limits.md) calculates an exact per-copy allowance across a nested installation. [Check all 32 processors](https://docs.admetos.si/pipes/lab#/studio?example=regions&view=capacity&panel=allowance) and replay the first rejected watt.
 
 [Sensor placement](measurement-trace.md) compares the readings of one overloaded start with every passing start. [Test the regional grid](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis) at two error limits and verify the minimum cost.

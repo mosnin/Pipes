@@ -676,7 +676,7 @@
           "inspect_assembly"
         ],
         "description": "Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem.",
-        "proof": "9d9c0f54356d657e936f3fc6f0642f104aac224671e9bbf83664b3e1350ccf1a"
+        "proof": "1a68e8ff0905a4478fa1beeeea8bd87129709a48052d395432b74c2ea3cff2b9"
       },
       "check-an-assignment": {
         "tools": [
@@ -1374,6 +1374,13 @@
         ],
         "description": "Prove decay under every allowed regime change, find a growing cycle or check a longer minimum hold for a nested system.",
         "proof": "6abeb4bc04a11c4add3e06301f0e196fa4a9fbb409bbf54d3b26946261b314bc"
+      },
+      "verify-reservations": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4.",
+        "proof": "19cf1858beaa6ecc18f95e92753b1ecc942dda04c26080d58ee30207a43ee3f6"
       }
     },
     "tools": {

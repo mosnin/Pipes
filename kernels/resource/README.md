@@ -45,3 +45,30 @@ bash kernels/resource/verify.sh
 ```
 
 The full script also checks Pion formatting, type checking, lint and tests, compares another 686,000 native calls, rebuilds the module, extracts Lean and builds the proof. A warm project can run with `FETCH_MATHLIB=0`. For a deliberate regeneration add `--write` to the verification command, review the new source and binary hashes, and rerun without this flag. The upstream license is included in [PION-LICENSE](PION-LICENSE).
+
+## Installed proofs and compiler comparison
+
+[Capacity proof](../../docs/product/capacity-proof.md) exports a standalone Lean file for one installed resource. [Receipt.lean](proof/Receipt.lean) and [Pressure.lean](proof/Pressure.lean) import only the standard library and one another. The lower bound on the number of positive charges uses a list of undominated schedule pairs. The Studio uses count-indexed load curves. The exported proof checks its own bound. It does not trust a displayed minimum.
+
+[Upgrade.lean](proof/Upgrade.lean) checks the symbol resolution and extracted first-order operation of Pion 0.4.2 against the deployed extraction, including recursive groups. [Bridge.lean](proof/Bridge.lean) encodes each valid charge as an Int32 leaf. For each valid limit the acceptance of either reduction is equivalent to all allowed schedules fitting. With each omission filled at the ceiling, acceptance is equivalent to all independent assignments up to that ceiling fitting. This result remains valid when intermediate concurrent sums exceed Int32.
+
+The deployed bytes stay pinned. Use the official Linux x86-64 releases from [Pion](https://github.com/AFK-surf/pion/releases) and the matching Aeneas sources. Keep each compiler beside its own support files. Run the candidate comparison in a separate disposable environment with Lean 4.36.0, the full version used by the newer extraction.
+
+```sh
+export PION_PREVIOUS=/path/to/0.1.0/bin/pionc
+export PION_NEXT=/path/to/0.4.2/bin/pionc
+export BUILD="$(mktemp -d)"
+export PION_ROOT="$BUILD/pion"
+export AENEAS_ROOT="$BUILD/aeneas"
+git clone https://github.com/AFK-surf/pion.git "$PION_ROOT"
+git -C "$PION_ROOT" checkout --detach 052cf6d59dfa2d7e75afd29a7776168c477fe9b7
+git clone https://github.com/AeneasVerif/aeneas.git "$AENEAS_ROOT"
+git -C "$AENEAS_ROOT" checkout --detach 2e3d4488280bb8a95411db81019a7854a784861f
+bash kernels/resource/verify-next.sh --binaries-only
+bash kernels/resource/verify-next.sh
+bash kernels/resource/check-receipts.sh
+```
+
+The full command builds dependencies and can take hours. The binary check verifies both compiler digests, removes only the retired verification directive in a temporary copy and checks the resulting source hash. It builds the new native library and Wasm module, checks their behavior and rejects unreviewed Wasm before instantiation. The full check additionally extracts both sources, uses tracked files at the pinned revisions, runs Lean with warnings treated as errors on these proofs and checks the axiom lists. Fewer axioms are required for the charge-count bound. The standalone examples need Node dependencies and a compatible Lean executable.
+
+The reviewed Wasm files have zero imports. The pinned deployed module is 3,537 bytes. The candidate is 3,328 bytes with SHA-256 `df50ddad7b4da7fbb960f23a6fb86a4cfc2a613738dd23db3d5ae4f5ce19c271`. The comparison exercised 686,000 boundary cases, 300,000 seeded cases and 1,921,312 decisions across 240,164 small labeled trees. Another 307,200 skewed nodes test deep combinations. These checks are empirical evidence at the binary boundary. They cannot prove compiler correctness.

@@ -72,6 +72,7 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(areaFor("check-sensitivity")).toMatchObject({id:"sensitivity",sample:"/studio?example=drive&view=sensitivity",guide:"sensitivity"});
   expect(areaFor("align-system-clocks")).toMatchObject({id:"system-clocks",sample:"/studio?example=compute&view=library&clock=radiator",guide:"system-clocks"});
   expect(areaFor("check-dispatch-delay")).toMatchObject({id:"reporting-delay",sample:"/studio?example=bursts&view=schedules&panel=reports",guide:"reporting-delay"});
+  expect(areaFor("verify-reservations")).toMatchObject({id:"capacity-proof",sample:"/studio?example=region&view=capacity&panel=proof",guide:"capacity-proof"});
   expect(areaFor("check-allowances")).toMatchObject({id:"replacement-limits",sample:"/studio?example=regions&view=capacity&panel=allowance",guide:"replacement-limits"});
   expect(areaFor("select-measurements")).toMatchObject({id:"measurement-trace",sample:"/studio?example=region&view=scale&panel=diagnosis",guide:"measurement-trace"});
   expect(areaFor("trace-shared-loads")).toMatchObject({id:"shared-conditions",sample:"/studio?example=region&view=scale&panel=conditions",guide:"shared-conditions"});

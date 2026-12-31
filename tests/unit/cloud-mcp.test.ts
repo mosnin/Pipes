@@ -4065,6 +4065,25 @@ it("lets a read-only agent price a repeated installation and inspect the first r
   await rpc(reader.secret,"save_assembly",{source:"regions"},true);
 });
 
+it("checks missing reservations with only an assembly read grant",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Capacity proof",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const read=(reservation:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source:"region",view:"structure",structure:{reservation},limit:2},deny);
+  const request={pool:"reserve",amount:1};
+  const head=await read(request);
+  expect(head).toMatchObject({peak:394,minimum:31,replay:379,external_action_authorized:false});
+  const expected=head.expected;
+  expect(await read({...request,show:"selected",expected})).toMatchObject({total:31,next:2});
+  expect(await read({...request,show:"proof",expected})).toMatchObject({claim:"minimum_overrun",lean_checked_here:false});
+  await read({...request,amount:2,show:"witness",expected},true);
+  await read({...request,save:true},true);
+  await rpc(reader.secret,"inspect_assembly",
+    {source:"region",view:"structure",path:"zone1",structure:{reservation:request}},true);
+  await rpc(reader.secret,"save_assembly",{source:"region"},true);
+});
+
 it("reads aggregate demand with one grant and binds a repriced draft to its study",async()=>{
   const {services,ctx}=await setup();
   const reader=await services.protocol.createToken(ctx,{

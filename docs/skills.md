@@ -113,6 +113,7 @@ Read each row as an inventory for the complete procedure. Read-only steps often 
 | [track-study-evidence](../src/skills/track-study-evidence/SKILL.md) | Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment. | `systems:read` |
 | [transfer-a-system](../src/skills/transfer-a-system/SKILL.md) | Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process. | `systems:read`, `systems:design` |
 | [verify-a-design](../src/skills/verify-a-design/SKILL.md) | Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate. | `systems:read`, `systems:design` |
+| [verify-reservations](../src/skills/verify-reservations/SKILL.md) | Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4. | `systems:read` |
 | [wait-for-approval](../src/skills/wait-for-approval/SKILL.md) | Handle a step that a person has to approve, without guessing the answer or spinning. | `runs:read` |
 | [walk-a-run](../src/skills/walk-a-run/SKILL.md) | Start a workflow run and carry it from the first step to the last, one step at a time. | `systems:read`, `runs:read`, `runs:write` |
 | [work-a-project](../src/skills/work-a-project/SKILL.md) | Claim one task, renew ownership and report evidence once. Recover from interruptions and ambiguous external actions. | `systems:read`, `runs:read`, `runs:write` |
