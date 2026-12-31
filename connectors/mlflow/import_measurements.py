@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import sys
 
 from import_evidence import configure
 from numeric_tracking import Reading, Study, store

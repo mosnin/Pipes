@@ -306,8 +306,16 @@ export const platform: Capability[] = [
     description: "Find the fewest turns a team must control. Follow the remaining choices, reuse the policy and test completion when other systems compete for service.",
     boundary: "One tested table of up to 64 orders. Completion covers one requested response and counts events. Scenarios supply the timed inputs. No live actuation.",
     routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
-    sample: "/studio?example=shifts&view=schedules", next: ["turn-projects", "shared-pools", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
+    sample: "/studio?example=shifts&view=schedules", next: ["reporting-delay", "turn-projects", "shared-pools", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
+  },
+  {
+    group: "Evidence", id: "reporting-delay", title: "Reporting delay", guide: "reporting-delay",
+    description: "See what a dispatcher can know before each decision. Minimize worst cost across outside requests, compare turn assignments and export a reusable controller.",
+    boundary: "Up to 64 tested orders. A common reporting delay, complete outside choices and whole-unit costs. Unknown orders stay out of the policy. No live actuation.",
+    routes: [["Delayed dispatch", "/studio?example=bursts&view=schedules&panel=reports"], ["Press line", "/studio?example=shifts&view=schedules&panel=reports"]],
+    sample: "/studio?example=bursts&view=schedules&panel=reports", next: ["schedule-tests", "turn-policies", "watch", "turn-projects"],
+    tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["check-dispatch-delay", "design-turn-policy"]
   },
   {
     group: "Evidence", id: "scenarios", title: "System scenarios", guide: "scenarios",

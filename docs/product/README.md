@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Reporting delay](reporting-delay.md) finds the least expensive rule a dispatcher can follow with the information available on each turn. [Try a fleet with late reports](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules&panel=reports).
+
 [Case families](review-agreement.md) compares versions on distinct incidents. [Try 96 routing trials](https://docs.admetos.si/pipes/lab#/evaluations?view=answers).
 
 [Replacement limits](replacement-limits.md) calculates an exact per-copy allowance across a nested installation. [Check all 32 processors](https://docs.admetos.si/pipes/lab#/studio?example=regions&view=capacity&panel=allowance) and replay the first rejected watt.

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Action, Progress } from "@/components/cloud/ui";
+import { useCloud } from "@/components/cloud/data";
 import { Download } from "@/components/ui/icon";
 import { sameContent } from "@/domain/studio/composition";
 import { materialize, requested, studySchema, type Study, type StudyInput, type StudySpec, type Progress as Turn } from "@/domain/studio/study";
@@ -56,9 +57,11 @@ function Workspace({start,progress,stop}:Props) {
   const {a,study,schedulePlan,change}=useStudio();
   const saved=study?.schedules?study:undefined;
   const [setup,edit]=useState(!saved);
-  const [policy,switchTo]=useState(false);
+  const { params } = useCloud();
+  const [direct] = useState(() => params.get("panel") === "reports");
+  const [policy,switchTo]=useState(direct && !!saved);
   const [inspected,open]=useState<number>();
-  const [visited,visit]=useState(false);
+  const [visited,visit]=useState(direct && !!saved);
   const [draft,set]=useState<StudySpec>(()=>studySchema.parse(saved?requested(saved):schedulePlan?.input??startingOrders(a)));
   const data=setup?undefined:saved;
   const spec=data?requested(data):draft,s=spec.schedules!;
@@ -85,7 +88,7 @@ function Workspace({start,progress,stop}:Props) {
           <Action onClick={()=>{switchTo(false);visit(false);open(undefined);edit(true);}}>Edit plan</Action>
           <Action primary onClick={()=>change("Evidence")}>Record or export</Action></>:<>
           {saved && <Action onClick={()=>{set(requested(saved));edit(false);}}>Back to results</Action>}
-          <Action primary disabled={!run} onClick={async()=>{if(await start(spec))edit(false);}}>
+          <Action primary disabled={!run} onClick={async()=>{if(await start(spec)){edit(false);if(direct){visit(true);switchTo(true);}}}}>
             {run?"Run "+run.orders+" schedules":"Run schedules"}
           </Action>
         </>}
@@ -107,7 +110,7 @@ function Workspace({start,progress,stop}:Props) {
           {previous && <p className="sg-alert">This plan adds a requirement from the last comparison. Use new inputs for independent validation.</p>}
         </div>}
         {active.issue && <div className="st-block st-list"><h3>Plan on hold</h3><p role="alert">{active.issue}</p></div>}
-        {visited && data && <div hidden={!policy}><DispatchPanel data={data} order={i=>{
+        {visited && data && <div hidden={!policy}><DispatchPanel key={key} data={data} direct={direct} order={i=>{
           open(i);switchTo(false);
           requestAnimationFrame(()=>document.querySelector(".sg-detail")?.scrollIntoView({block:"nearest"}));
         }}/></div>}

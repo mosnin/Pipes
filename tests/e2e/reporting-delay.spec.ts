@@ -1,0 +1,117 @@
+import { expect, test } from "@playwright/test";
+import { readFile, writeFile } from "node:fs/promises";
+import { workspace } from "./schedule-workspace";
+
+const pageQuery = "example=bursts&view=schedules&panel=reports";
+for (const width of [1440, 1024, 390, 320]) test("prices late reports and exports a causal controller at " + width, async ({ page }) => {
+  const { ui, board, button, shot, download } = await workspace(page, width, pageQuery);
+  test.setTimeout(210000);
+  const check = async (name: string, selector: string) => {
+    await shot("delay-" + name, selector);
+    expect(await ui.locator(".dispatch-reports, .dispatch-reports :is(.drp-overview,.drp-history,.drp-inputs,.drp-clock,.drp-table,.drp-frontier,.drp-fields,.drp-results,button)")
+      .evaluateAll(items => items.filter(x => x.clientWidth && x.scrollWidth > x.clientWidth + 2)
+        .map(e => e.textContent?.slice(0, 42)))).toEqual([]);
+  };
+  await button("Run 64 schedules").click();
+  const overview = board.locator(".drp-overview");
+  await expect(overview).toBeVisible({ timeout: 90000 });
+  await expect(overview).toContainText("Fewest turns to control · 1, 4, 5, 6 · worst cost 28");
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost34");
+  await check("prices", ".drp-delays");
+  await button("History 2 of 4").click();
+  await button("Reports at turn 2").click();
+  await expect(board.locator(".drp-history")).toContainText("Receive B from turn 1");
+  await check("clock", ".drp-clock");
+  const bundle = await download("Study JSON");
+  const metrics = await download("Metrics JSON");
+  expect(metrics.ledger).toMatchObject({ cost: 34, recommendation: [57, 28, 2], selected: [0, 21, 34, 59] });
+  const packet = await download("Pro packet");
+  const witness = await download("Pro witness");
+  expect(bundle.status).toBe("hold");
+  expect(bundle.externalActionAuthorized).toBe(false);
+  expect(bundle.summary.control).toEqual([3, 4, 5, 6]);
+  expect(packet).toEqual(bundle.packet);
+  expect(witness).toEqual(bundle.witness);
+  expect(witness.worstCost).toBe(34);
+  const proof = async () => {
+    const pending = page.waitForEvent("download");
+    await button("Reporting proof").click();
+    return readFile(await (await pending).path(), "utf8");
+  };
+  const feasible = await proof();
+  expect(feasible).toContain("def optimum := 34");
+  const draft = await download("Controller JSON");
+  expect(draft.definitions[0].protocol.states).toHaveLength(21);
+  await button("Delay by 4 turns").click();
+  await expect(overview).toContainText("no common action sequence");
+  await expect(button("Open controller draft")).toHaveCount(0);
+  await expect(button("Pro witness")).toHaveCount(0);
+  const held = await download("Study JSON");
+  const blockedMetrics = await download("Metrics JSON");
+  expect(blockedMetrics.ledger).toMatchObject({ cost: -1, reason: 3, selected: [] });
+  const cut = await proof();
+  expect(held.summary.reason).toBe("observation_conflict");
+  expect(held.witness).toBeNull();
+  expect(cut).toContain("theorem impossible");
+  await check("conflict", ".drp-results");
+  await button("Delay by 0 turns").click();
+  await overview.getByText("Prices and limits", { exact: true }).click();
+  const entry = (name: string) => overview.getByRole("textbox", { name, exact: true });
+  await entry("Spend limit").fill("33");
+  await expect(overview).toContainText("exceeds a selected limit");
+  await entry("Price B").fill("1e3");
+  await expect(overview.getByRole("alert")).toContainText("Use whole numbers");
+  await expect(button("Study JSON")).toHaveCount(0);
+  await entry("Price B").fill("5");
+  await entry("Capacity").fill("18");
+  await entry("Load B").fill("2");
+  await entry("Changeover load").fill("1");
+  await check("limits", ".drp-inputs");
+  await button("Use assignment").click();
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost28");
+  const alternative = await download("Study JSON");
+  expect(alternative.summary.control).toEqual([1, 4, 5, 6]);
+  expect(alternative.packet.coupled).toEqual([{ weights: [0, 1, 1, 2], limit: 18 }]);
+  await check("alternative", ".drp-clock");
+  const choices = overview.locator(".drp-choices");
+  await choices.locator("summary").click();
+  await expect(choices.locator("button")).toHaveCount(4);
+  await check("choices", ".drp-frontier");
+  await button("Control 1, 4, 5, 6 at delay 5 for 30").click();
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost30");
+  await expect(button("Delay by 5 turns")).toHaveAttribute("aria-pressed", "true");
+  const robust = await download("Study JSON");
+  expect(robust.summary).toMatchObject({ cost: 30, gap: 2, control: [1, 4, 5, 6], latest: 5 });
+  expect(robust.histories.every((row: { seen: string }) => row.seen === "------")).toBe(true);
+  const robustMetrics = await download("Metrics JSON");
+  expect(robustMetrics.ledger).toMatchObject({ cost: 30, control: 57, reserved: 0, capacity: 18, budget: 33 });
+  await check("robust", ".drp-results");
+  if (process.env.FABRIC1_SCREENSHOTS) {
+    const base = process.env.FABRIC1_SCREENSHOTS + "/dispatch-" + width;
+    await writeFile(base + ".json", JSON.stringify({ bundle, held, alternative, robust, draft, metrics, blockedMetrics, robustMetrics }));
+    await writeFile(base + ".lean", feasible);
+    await writeFile(base + "-held.lean", cut);
+  }
+  const restore = (value: unknown) => ui.getByLabel("Restore reporting study").setInputFiles({
+    name: "reporting.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(value))
+  });
+  await restore({ ...bundle, externalActionAuthorized: true });
+  await expect(ui.getByText(/The file differs from this study/).first()).toBeVisible();
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost30");
+  await restore(held);
+  await expect(overview).toContainText("no common action sequence");
+  await expect(button("Open controller draft")).toHaveCount(0);
+  await restore(robust);
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost30");
+  await expect(button("Delay by 5 turns")).toHaveAttribute("aria-pressed", "true");
+  expect(await download("Study JSON")).toEqual(robust);
+  await button("Policy map").click();
+  await expect(board.locator(".dp-facts")).toBeVisible();
+  await button("Reporting delay").click();
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost30");
+  await button("Delay by 0 turns").click();
+  await expect(overview.locator(".drp-results")).toContainText("Worst cost28");
+  await button("Open controller draft").click();
+  await expect(ui.getByText("Delayed dispatcher", { exact: true }).first()).toBeVisible();
+  await shot("delay-draft", ".st-header");
+});

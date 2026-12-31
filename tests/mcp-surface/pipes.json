@@ -261,6 +261,11 @@
     },
     {
       "arguments": [],
+      "description": "Find a dispatch policy that covers late reports, minimize worst cost and check shared resource limits.",
+      "name": "check-dispatch-delay"
+    },
+    {
+      "arguments": [],
       "description": "Check every declared stock boundary and input range across installed components, replay a limiting case and prepare a verified setting.",
       "name": "check-operating-limits"
     },
@@ -1262,6 +1267,14 @@
                   "mode",
                   "order"
                 ],
+                "type": "object"
+              },
+              "reporting": {
+                "additionalProperties": {},
+                "description": "Reviewed delay terms, outside turns and expected ID from inspect_experiment.",
+                "propertyNames": {
+                  "type": "string"
+                },
                 "type": "object"
               }
             },

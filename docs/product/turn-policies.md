@@ -6,6 +6,8 @@ A production team chooses which batches it can move. A customer can choose any r
 
 To run the tested policy as a team, see [Turn projects](turn-projects.md). The project records one order for independent human review.
 
+When outside requests take time to arrive, [price and verify a dispatcher with delayed reports](reporting-delay.md). Compare the cost of taking more control with the cost of waiting for evidence.
+
 ## Choose who owns each decision
 
 1. Run 16 schedules on the press line. Open **Dispatch policy**. Eight orders satisfy the physical limits and command expectations at both resolutions. Select the candidate with its service checks.

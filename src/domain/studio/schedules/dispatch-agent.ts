@@ -6,20 +6,55 @@ import type { StudyRecord } from "../release";
 import { blockers, follow, retained } from "./authority";
 import { dispatch, dispatchAt } from "./dispatch";
 import { dispatchProof } from "./dispatch-proof";
+import { reportingSchema, boundsPacket } from "./reporting/model";
+import { reportingStudy } from "./reporting/study";
+import { boundsWitness } from "./reporting/solve";
+import { reportingBook } from "./reporting/component";
+import { reportingDraft } from "./reporting/draft";
+import { reportingMetrics } from "./reporting/metrics";
+import { reportingProof } from "./reporting/proof";
 import { walk } from "./strategy";
 
 const turns=z.array(z.number().int().min(1).max(12)).max(6);
 const nested=z.strictObject({order:z.number().int().min(0).max(63),mode:z.enum(["observe","preserve","direct"])});
-export const dispatchWrite=z.strictObject({control:turns,both:z.boolean().optional(),nested:nested.optional()});
-export const dispatchQuery=dispatchWrite.partial().extend({
-  outside:turns.optional(),path:z.array(z.number().int().min(0).max(3)).max(6).default([]),
-  show:z.enum(["frontier","states","witnesses","orders","options","proof","project"]).default("frontier")
+const assignment = z.strictObject({control:turns,both:z.boolean().optional(),nested:nested.optional()});
+export const dispatchWrite = assignment.extend({
+  reporting: z.record(z.string(), z.unknown()).optional().describe("Reviewed delay terms, outside turns and expected ID from inspect_experiment.")
 });
+export const dispatchQuery=assignment.partial().extend({
+  outside:turns.optional(),path:z.array(z.number().int().min(0).max(3)).max(6).default([]),
+  show:z.enum(["frontier","states","witnesses","orders","options","proof","project","reports"]).default("frontier"),
+  reporting: reportingSchema.extend({
+    output: z.enum(["histories", "delays", "assignments", "frontier", "rules", "system", "packet", "witness", "proof", "draft", "metrics"]).optional()
+  }).optional()
+}).refine(q => q.show === "reports" ? !q.nested && !q.path.length : !q.reporting,
+  "Use reporting settings only with reports and omit nested and path.");
 
-export function dispatchReview(record:StudyRecord,q:z.output<typeof dispatchQuery>,candidate?:number,offset?:number,limit=4,book?:Book) {
+export async function dispatchReview(record:StudyRecord,q:z.output<typeof dispatchQuery>,candidate?:number,offset?:number,limit=4,book?:Book) {
   if(q.both && candidate!==undefined)fail("Choose one controller or both.");
   const target=q.both?"both":candidate??record.selected;
   const d=dispatch(record.study,target,q);
+  if (q.show === "reports") {
+    const { output = "histories", ...pricing } = q.reporting ?? {};
+    const report = reportingStudy(d, pricing);
+    const header = { study: record.id, status: "hold", externalActionAuthorized: false, output };
+    if (output === "metrics") return { ...header, metrics: reportingMetrics(d, report) };
+    if (output === "draft") {
+      const { draft, receipt } = await reportingDraft(record, d, report);
+      return { ...header, draft, receipt };
+    }
+    if (output === "system") return { ...header, system: reportingBook(report, record.id) };
+    if (output === "packet") return { ...header, packet: boundsPacket(report.table) };
+    if (output === "witness") return { ...header, witness: boundsWitness(report.result) };
+    if (output === "proof") return { ...header, lean: reportingProof(d.game, report) };
+    const take = <T,>(rows: T[]) => page(rows, offset, limit);
+    const window = output === "delays" ? take(report.delays)
+      : output === "assignments" ? take(report.options)
+      : output === "frontier" ? take(report.frontier)
+      : output === "rules" ? take(report.result.rules)
+      : take(report.rows);
+    return { ...header, summary: report.summary, ...window };
+  }
   const {game,plan,root,machine,control}=d;
   const here=dispatchAt(d,q.path);
   const current=machine && walk(machine,q.path);

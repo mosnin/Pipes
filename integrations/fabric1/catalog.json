@@ -679,6 +679,13 @@
         "description": "Find skills covered by a grant, compile an exact tool list and check the installed definitions before starting work.",
         "proof": "f2d4b6feae299f0e8d163657dabca17875d452e882c20e9171043a7a914aa208"
       },
+      "check-dispatch-delay": {
+        "tools": [
+          "inspect_experiment"
+        ],
+        "description": "Find a dispatch policy that covers late reports, minimize worst cost and check shared resource limits.",
+        "proof": "68d80debff40975a3281d9dc896377e79348162402adbdad826dff4dfbe56666"
+      },
       "check-operating-limits": {
         "tools": [
           "simulate_assembly",
@@ -909,7 +916,7 @@
           "simulate_assembly"
         ],
         "description": "Identify the smallest set of decisions a dispatcher needs and recheck a policy inside one tested parent.",
-        "proof": "b30b21cabd1a9e1a4d9398400d2eb5b3e0c14a47e4f0623e6128969b42a06498"
+        "proof": "71e34a2fc71b991fbc033c5a09098bad88fd1a4488838cf095522716e5af2877"
       },
       "dispatch-signal-pass": {
         "tools": [
@@ -1936,8 +1943,8 @@
           "systems:design",
           "systems:read"
         ],
-        "bytes": 1084,
-        "proof": "5208db24edf463408a553438588a5beaef8dfba592b47cadf5a27407ad6eac62"
+        "bytes": 1267,
+        "proof": "ab5f921ea6d78f4cfb2042ea342e2ab45b78997dcfcc81fb275bb4e46e65e166"
       }
     }
   },
@@ -5562,6 +5569,14 @@
                   "mode"
                 ],
                 "additionalProperties": false
+              },
+              "reporting": {
+                "description": "Reviewed delay terms, outside turns and expected ID from inspect_experiment.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
               }
             },
             "required": [

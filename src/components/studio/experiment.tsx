@@ -3,6 +3,7 @@
 import { rows, settings, Conditions } from "./conditions";
 import { Architecture } from "./architecture";
 import { Schedules } from "./schedules";
+import { scheduleJob } from "./schedule-job";
 import { Resilience } from "./resilience";
 import { stressNames } from "@/domain/studio/resilience/run";
 import { Calibration } from "./calibration";
@@ -395,12 +396,29 @@ export function Experiment() {
   const [progress, show] = useState<Turn>();
   const scroll = useRef<HTMLDivElement>(null);
   const cancel = useRef(false);
-  useEffect(() => () => { cancel.current = true; }, []);
+  const active = useRef<ReturnType<typeof scheduleJob> | null>(null);
+  function stop() {
+    cancel.current = true;
+    active.current?.cancel();
+  }
+  useEffect(() => () => { stop(); }, [a, mode]);
   async function start(spec: StudyInput) {
-    if (progress) return false;
+    if (progress || active.current) return false;
     notify("");
     cancel.current = false;
     try {
+      if (spec.schedules && typeof Worker !== "undefined") {
+        const { lanes, slots, prefix, candidate } = spec.schedules;
+        const total = lanes.length ** (slots - (prefix?.length ?? 0)) * (candidate ? 2 : 1) * (spec.finer ? 2 : 1);
+        show({ index: 0, total, phase: "validation" });
+        const job = scheduleJob({ book: a.book, spec }, show);
+        active.current = job;
+        const value = await job.result;
+        if (cancel.current || !value) return false;
+        remember(value);
+        requestAnimationFrame(() => scroll.current?.scrollTo({ top: 0 }));
+        return true;
+      }
       const run = experiment(a, spec);
       for (;;) {
         const next = run.next();
@@ -414,13 +432,13 @@ export function Experiment() {
         if (cancel.current) { return false; }
       }
     } catch (e) { notify(message(e), true); return false; }
-    finally { show(undefined); }
+    finally { active.current = null; show(undefined); }
   }
   return <div className="st-scroll" ref={scroll}>
     <CheckTabs />
-    {mode==="Schedules" ? <Schedules start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Resilience" ? <Resilience start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Calibration" ? <Calibration start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={()=>{cancel.current=true;}}/>:<>
+    {mode==="Schedules" ? <Schedules start={start} progress={progress} stop={stop}/>:mode==="Resilience" ? <Resilience start={start} progress={progress} stop={stop}/>:mode==="Calibration" ? <Calibration start={start} progress={progress} stop={stop}/>:mode==="Architecture" ? <Architecture start={start} progress={progress} stop={stop}/>:<>
     <Head title="Design experiment" detail="Compare parameter sets and structural changes. Keep the original and reserve operating conditions before ranking.">
-      {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={() => { cancel.current = true; }}>Stop</Action></>}
+      {progress && <><Progress value={progress.index} total={progress.total} label={progress.phase} /><Action onClick={stop}>Stop</Action></>}
     </Head>
     <div className="st-two st-experiment" data-editing={!study}>
       {study && !study.schedules && !progress ? <Results data={study} /> : <div className="st-block st-list">

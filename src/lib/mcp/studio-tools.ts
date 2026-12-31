@@ -60,6 +60,8 @@ import { turnInstructions } from "@/domain/cloud/turn-plan";
 import { dispatchWrite, dispatchQuery, dispatchReview } from "@/domain/studio/schedules/dispatch-agent";
 import { dispatch } from "@/domain/studio/schedules/dispatch";
 import { dispatchBook } from "@/domain/studio/schedules/component";
+import { reportingDraft, reportingWrite } from "@/domain/studio/schedules/reporting/draft";
+import { reportingStudy } from "@/domain/studio/schedules/reporting/study";
 import { nestedPolicy } from "@/domain/studio/schedules/nested";
 import { explore, propose } from "@/domain/studio/states";
 import { trackCycle, trackEvent } from "@/domain/studio/service-cycle";
@@ -717,7 +719,17 @@ export const STUDIO_TOOLS: McpTool[] = [
       if ((result.study.resilience || result.study.schedules || result.study.search && result.study.spec.axes.length) && (await api.replay(ctx,study)).status!=="matched")
         return invalid("The recorded search no longer reproduces. Inspect the study before deriving a model.");
       if(turns) {
-        const d=dispatch(result.study,turns.both?"both":candidate!,turns);
+        if (turns.reporting && turns.nested)
+          return invalid("Inspect the standalone reporting draft separately from nested service.");
+        const reviewed = turns.reporting && parse(reportingWrite, turns.reporting);
+        const d = dispatch(result.study, turns.both ? "both" : candidate!,
+          { control: turns.control, outside: reviewed?.outside });
+        if (reviewed) {
+          const report = reportingStudy(d, reviewed.terms);
+          const { book, receipt } = await reportingDraft(result, d, report, reviewed.expected);
+          return { ...await api.save(ctx, book, result.release), confirmed: false, status: "hold",
+            externalActionAuthorized: false, dispatch: receipt };
+        }
         const original=await api.version(ctx,result.release);
         if(turns.nested) {
           if(turns.both || candidate===undefined)return invalid("Choose one design to nest the policy.");

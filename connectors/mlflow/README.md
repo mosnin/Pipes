@@ -225,3 +225,27 @@ The audit requires the original numeric file. It verifies stored values within n
 - Keep the private lookup index separate. Even a numeric packet can disclose sensitive volumes, limits or organizational structure. Files are portable evidence and can be modified. Check an important claim against the authenticated original and a server replay.
 - Telemetry is disabled by the importer. By default it opens a SQLite database in the specified directory. To use a remote service, an operator must deliberately supply `--remote` and a trusted HTTPS `MLFLOW_TRACKING_URI`. Configure authentication using the service's supported secret injection mechanism. Never embed credentials in a URL, packet, model or repository.
 - Use least-privilege permissions, validation of server certificates and a retention policy. Run locally with synthetic evidence before transferring anything externally. MLflow tracking, Admetos execution telemetry and monitoring are separate integrations.
+
+## Delayed dispatch
+
+Open **Reporting delay** after a schedule comparison. Download **Metrics JSON** or use `inspect_experiment` with `dispatch.show:"reports"` and `dispatch.reporting.output:"metrics"`. Save just the returned `metrics` object. In the directory containing this README run the following commands after installing the pinned requirements.
+
+```sh
+python import_reporting.py examples/reporting-early.json --check
+python import_reporting.py examples/reporting-late.json --check
+python import_reporting.py examples/reporting-robust.json --check
+python import_reporting.py examples/reporting-early.json --directory ./private-review
+python import_reporting.py examples/reporting-early.json --directory ./private-review --audit
+```
+
+The first three commands perform numeric checks without contacting a tracker. The last two use a private local SQLite experiment named **Fabric1 reporting delay**. They do not use the remote tracking option. Use a new directory you control, protect its permissions and avoid shared mounts.
+
+The input keeps private numeric outcomes. Store it with the original experiment. Names, identifiers, descriptions, free text, policies, prompts and tokens are excluded. The importer records numeric parameters and aggregates, a digest and one child per distinct assignment on the cost and delay frontier. It does not upload the packet or the outcome table. A repeat import checks each recorded series before reusing the completed run. A changed or incomplete history stops reuse.
+
+The checker re-enumerates outside requests. It considers each possible choice shared by histories with the same observations, then minimizes worst cost across those choices. It verifies the selected order for each history, constraints, optimality, the perfect-information floor, the estimate for unresolved cases, all permitted control assignments and their price plateaus. It cannot verify the physical model or tell whether an outcome was measured correctly.
+
+- **Early** controls turns 3, 4, 5 and 6. Cost is 34 through delay +3.
+- **Late** uses the same controls and delay +4. Each outside request can pass on its own. No policy can cover them all.
+- **Robust** controls turns 1, 4, 5 and 6. Delay +5 costs 30 even though no reports can arrive in time. The spend limit of 33 leaves 3 units free.
+
+Read `delay.covered` and `delay.cost` together. The step is the number of extra turns. A cost history stops at the first infeasible delay. Its last value cannot be used to price a later failure. The scalar `cost` is absent when the selected delay fails. Parameter `control` is a mask over free turns, with the earliest free turn in the low bit. Reason codes are 0 for coverage, 1 for a missing passing order, 2 for a resource limit and 3 for an observation conflict. In the file, -1 represents an omitted limit or unavailable cost. It is never a substitute for a measured zero.

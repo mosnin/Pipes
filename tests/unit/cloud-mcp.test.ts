@@ -3180,6 +3180,80 @@ it("runs dispatch turns through separate MCP identities and releases only a revi
     {evidence:"r2.trusted_4"}]});
 },60000);
 
+it("compares priced policies with delayed reports using one assembly read grant",async()=>{
+  const {ctx,token,services}=await setup();
+  const read=(await services.protocol.createToken(ctx,{name:"Read orders",capabilities:["systems:read"]})).secret;
+  const {id:release}=await rpc(token,"save_assembly",{source:"shifts"});
+  const {id:study}=await rpc(token,"run_experiment",{release,spec:{preset:"press"}});
+  const inspect=(dispatch:object={},other:object={},bad=false)=>rpc(read,"inspect_experiment",{study,view:"dispatch",dispatch,...other},bad);
+  const report = (reporting: object, bad = false) =>
+    inspect({ show: "reports", reporting }, { limit: 1 }, bad);
+  const prices = { prices: [3, 5], change: 2 };
+  expect(await report(prices)).toMatchObject({ status: "hold", externalActionAuthorized: false,
+    output: "histories", total: 4, next: 1, items: [{ outside: "A--A", seen: "-A--", cost: 20 }],
+    summary: { control: [2, 3], cost: 20, perfect: 20, latest: 3 } });
+  expect(await report({ ...prices, budget: 19, output: "rules" })).toMatchObject({
+    summary: { cost: null, status: "infeasible" }, items: [] });
+  expect(await report({ ...prices, output: "frontier" })).toMatchObject({
+    output: "frontier", items: [{ control: expect.any(Array), through: expect.any(Number), cost: expect.any(Number) }] });
+  expect((await report({ ...prices, output: "system" })).system.root).toBe("reporting");
+  const ledger = (await report({ ...prices, output: "metrics" })).metrics;
+  expect(ledger).toMatchObject({ status: "hold", externalActionAuthorized: false,
+    ledger: { control: 6, reason: 0, cost: 20, designs: [1] } });
+  expect(JSON.stringify(ledger)).not.toContain(study);
+  expect((await report({ ...prices, output: "packet" })).packet.schema).toBe("systems.bounds.v2");
+  expect((await report({ ...prices, output: "witness" })).witness.worstCost).toBe(20);
+  expect((await report({ ...prices, output: "proof" })).lean).toContain("theorem minimum");
+  await report({ prices: [1, 2, 3] }, true);
+  await report({ ...prices, output: "system", budget: 0 }, true);
+  await inspect({ show: "project", reporting: prices }, {}, true);
+  await inspect({ show: "reports", path: [0] }, {}, true);
+  await inspect({ show: "reports", nested: { mode: "observe", order: 5 } }, {}, true);
+},60000);
+
+it("replays a reporting review at the design boundary without relaying its book",async()=>{
+  const { ctx, token, services } = await setup();
+  const read = (await services.protocol.createToken(ctx, { name: "Review reports",
+    capabilities: ["systems:read"], mcpTools: ["inspect_experiment", "simulate_assembly"] })).secret;
+  const writer = (await services.protocol.createToken(ctx, { name: "Save a verified dispatcher",
+    capabilities: ["systems:read", "systems:design"], mcpTools: ["derive_assembly"] })).secret;
+  const { id: release } = await rpc(token, "save_assembly", { source: "shifts" });
+  const { id: study } = await rpc(token, "run_experiment", { release, spec: { preset: "press" } });
+  const reporting = { output: "draft", delay: 1, prices: [3, 5], change: 2 };
+  const dispatch = { show: "reports", control: [2, 3], outside: [1], reporting };
+  const inspect = (value: object, bad = false) =>
+    rpc(read, "inspect_experiment", { study, view: "dispatch", dispatch: value }, bad);
+  const { draft, receipt } = await inspect(dispatch);
+  expect(receipt).toMatchObject({ expected: expect.stringMatching(/^frp_[0-9a-f]{64}$/),
+    cost: 20, delay: 1, histories: 4, control: [2, 3] });
+  expect(draft).toMatchObject({ study, candidate: 1, dispatch: { reporting: {
+    terms: { prices: [3, 5], change: 2, delay: 1 }, outside: [1], expected: receipt.expected } } });
+  expect(JSON.stringify(draft).length).toBeLessThan(420);
+  await rpc(read, "derive_assembly", draft, true);
+  await inspect({ ...dispatch, reporting: { ...reporting, budget: 0 } }, true);
+  const r = draft.dispatch.reporting;
+  for (const changed of [
+    { ...r, outside: [] }, { ...r, expected: "frp_" + "0".repeat(64) },
+    { ...r, terms: { ...r.terms, delay: 0 } }, { ...r, terms: { ...r.terms, prices: [5, 3] } },
+    { ...r, terms: { ...r.terms, surplus: 1 } }, { ...r, expected: undefined }
+  ]) await rpc(writer, "derive_assembly", { ...draft, dispatch: { ...draft.dispatch, reporting: changed } }, true);
+  await rpc(writer, "derive_assembly", { ...draft, dispatch: {
+    ...draft.dispatch, nested: { order: 5, mode: "observe" } } }, true);
+  const saved = await rpc(writer, "derive_assembly", draft);
+  expect(saved).toMatchObject({ parent: release, confirmed: false, status: "hold",
+    externalActionAuthorized: false, dispatch: receipt });
+  expect(await rpc(writer, "derive_assembly", draft)).toMatchObject({ id: saved.id, replayed: true });
+  expect(await rpc(read, "simulate_assembly", { source: saved.id, path: "finished",
+    exercise: receipt.exercises[0], events: true })).toMatchObject({
+    series: { end: 1 }, exercise: { ok: true, missed: [] } });
+  const joint = await inspect({ show: "reports", control: [1, 2, 3, 4], both: true, reporting });
+  expect(joint.draft).not.toHaveProperty("candidate");
+  expect(joint.draft.dispatch.both).toBe(true);
+  expect(await rpc(writer, "derive_assembly", joint.draft)).toMatchObject({
+    status: "hold", dispatch: { ids: [0, 1], histories: 1 } });
+  expect((await rpc(token, "list_projects", {})).items).toEqual([]);
+},90000);
+
 it("compiles a dispatch policy from a reviewed schedule family with explicit controller selection",async()=>{
   const {ctx,token,services}=await setup();
   const read=(await services.protocol.createToken(ctx,{name:"Read orders",capabilities:["systems:read"]})).secret;
