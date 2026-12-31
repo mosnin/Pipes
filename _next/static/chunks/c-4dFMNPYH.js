@@ -1,0 +1,1 @@
+import{a as e,r as t}from"./c-DRuELWqt.js";const n=e=>self.postMessage(e);async function r(n){let r=e(n);return{id:await t(r.profile),overview:r}}self.onmessage=async({data:e})=>{try{let t=await r(e.before),i=await r(e.after);n({kind:`ready`,before:t,after:i})}catch(e){n({kind:`issue`,message:e instanceof Error?e.message:`Cannot reduce both event models.`})}};

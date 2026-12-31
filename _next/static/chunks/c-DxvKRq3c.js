@@ -1,0 +1,1 @@
+const e=/^urn:admetos:([a-z][a-z0-9-]*[a-z0-9]):([a-z][a-z0-9_]{0,39}):([A-Za-z0-9._~-]{1,128})$/;function t(t,n){let r=`urn:admetos:pipes:${t}:${n}`;if(!e.test(r))throw Error(`cannot form an object urn from ${t}/${n}`);return r}export{t as n,e as t};

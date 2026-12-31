@@ -1,0 +1,1 @@
+import{r as e}from"./c-BsDejJjw.js";self.onmessage=({data:t})=>{try{self.postMessage(e(t.book,t.request))}catch{self.postMessage(null)}};

@@ -1,0 +1,1 @@
+function e(e,t,n={}){let{design:r,validation:i,objective:a,maxDrift:o}=n;return{sizing:{policy:e,rank:t},synthesis:{priority:`cost`,trials:2,ranks:[t]},paired:!0,finer:!0,...r?{design:r}:{},...i?{validation:i}:{},...a?{objective:a}:{},...o===void 0?{}:{maxDrift:o}}}export{e as t};
