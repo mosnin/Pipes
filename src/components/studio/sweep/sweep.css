@@ -61,6 +61,11 @@ button.sw-map-line[aria-pressed=true] {outline:1px solid var(--line-strong);outl
 .sw-reading[data-failed=true] span,.sw-outcome[data-pass=false] {color:var(--critical-text);}
 .sw-outcome[data-pass=true] {color:var(--positive-text);}
 .sw-outcome {font-size:12px;}
+.sw .sw-verdict {display:flex;align-items:center;flex-wrap:wrap;gap:10px 20px}
+.sw .sw-verdict>div {flex:1 1 260px;min-width:0;display:flex;gap:4px 18px;align-items:center;flex-wrap:wrap}
+.sw .sw-verdict .st-result {padding:0;min-height:0;border:0}
+.sw .sw-verdict p {margin:0}
+.sw .st-block p.sw-miss {overflow-wrap:anywhere;color:var(--caution-text);}
 .sw .sw-ranking {gap:0;}
 .sw-ranking > .st-strip {margin-bottom:8px;}
 .sw-ranking > .st-strip label {display:flex;gap:8px;align-items:center;color:var(--text-secondary);font-size:12px;}

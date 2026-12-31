@@ -726,6 +726,13 @@
         "description": "Compare two versions against private reference answers, group related cases and detect regressions hidden by repeated examples.",
         "proof": "f8cb2ea6807dd7fd14b20bf1fa74c5d541b4992b85b03a71cd4f89105b852a17"
       },
+      "check-sensitivity": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
+        "proof": "5be318992e79e7a096a338fd4486e6a0ec4cc52a487fb12f33b4d1a6363b3d4d"
+      },
       "check-stability": {
         "tools": [
           "simulate_assembly",
@@ -1025,7 +1032,7 @@
           "run_experiment"
         ],
         "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
-        "proof": "ab8fa11a9a4fc13de5cd16bae29969b2e31c0bb47daefae1344a09ed0b133d60"
+        "proof": "a9e2f484df1e231e47fbb3c1d09d44281728ab2397753a04c9b3cfe562f0fb92"
       },
       "nest-systems": {
         "tools": [

@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Sensitivity](sensitivity.md) traces a measured outcome to the installed settings that affect it. [Test the drivetrain](https://docs.admetos.si/pipes/lab#/studio?example=drive&view=sensitivity) and see how a change that reduces peak current also increases tracking error.
+
 [System clocks](system-clocks.md) joins systems with different units and sample intervals. [Compare heat and throughput](https://docs.admetos.si/pipes/lab#/studio?example=compute&view=library&clock=radiator) before adding a feedback connection to a nested system.
 
 [Reporting delay](reporting-delay.md) finds the least expensive rule a dispatcher can follow with the information available on each turn. [Try a fleet with late reports](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules&panel=reports).

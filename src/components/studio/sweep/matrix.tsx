@@ -112,7 +112,7 @@ export function Matrix({space,live,pick,selected,inspect}:Props){
       <span>• Installed</span>
     </div>
     {current&&<div className="st-strip sw-mobile-inspect">
-      <small>Rank {current.rank} · {stage(current,live)} · Cost {current.cost}</small>
+      <small>Rank {current.rank} · Screening {stage(current,live).toLowerCase()} · Cost {current.cost}</small>
       <Action onClick={inspect}>Inspect</Action>
     </div>}
     {last>0&&<div className="st-strip sw-pages">

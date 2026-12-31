@@ -18,7 +18,7 @@ import {asRequestError,releaseKey,studioService} from "../service";
 import {batch,digest,MAX_PARTS,price,screeningOnly,sweepKey,SWEEP,type Plan} from "./plan";
 import {readings,reviewRank} from "./review";
 import {combine,checkReplay,finalRequest,screen,type Piece} from "./reduce";
-import {commandSchema,decisionView,header,LEASE_MS,MAX_ATTEMPTS,progress,taskSchema,
+import {commandSchema,decisionView,finalEvidence,header,LEASE_MS,MAX_ATTEMPTS,progress,taskSchema,
   type Acceptance,type Campaign,type Lease,type Status} from "./types";
 
 const partId=async(parent:string,part:number)=>"sg_"+await digest([parent,part]);
@@ -249,8 +249,7 @@ export function sweepService(repos:RepositorySet,now=Date.now,claims=claimWindow
         const guard={kind:SEARCH,id:cmd.id,expectedRev:lock.rev,notAfter:checking.expires};
         const saved=await api.run(ctx,release,spec,undefined,guard);
         await checkReplay(saved.study,report);
-        final={study:saved.id,confirmed:saved.confirmed,safe:saved.safe,improved:saved.improved,
-          reserved:saved.study.spec.validation.length};
+        final=finalEvidence(saved.id,saved.study);
       }catch(e){return asRequestError(e);}
       if(now()>=checking.expires)throw stale();
       return save(ctx,{...c,final,state:"finished",rev:lock.rev+1,updated:now()},lock.rev);

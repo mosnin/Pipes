@@ -291,6 +291,11 @@
     },
     {
       "arguments": [],
+      "description": "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
+      "name": "check-sensitivity"
+    },
+    {
+      "arguments": [],
       "description": "Check whether disturbances decay in a nested system, isolate feedback between components and find every stable interval for a setting.",
       "name": "check-stability"
     },

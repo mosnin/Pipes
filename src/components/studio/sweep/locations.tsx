@@ -63,7 +63,7 @@ export function Locations({space,live,pick,selected,inspect,swap}:{
       </div>
     </div>
     {current&&<div className="st-strip">
-      <small>Rank {current.rank} · {current.changes} changes · {stage(current,live)}</small>
+      <small>Rank {current.rank} · {current.changes} changes · Screening {stage(current,live).toLowerCase()}</small>
       <Action onClick={inspect}>Inspect</Action>
     </div>}
   </div>;

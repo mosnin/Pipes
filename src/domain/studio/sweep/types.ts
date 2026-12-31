@@ -1,4 +1,5 @@
 import {z} from "zod";
+import type {Study} from "../study";
 import {sweepKey,MAX_PARTS,type Plan,type Quote} from "./plan";
 import {byOrder,type Point,type Piece,type Result} from "./reduce";
 
@@ -16,7 +17,26 @@ export const commandSchema=z.discriminatedUnion("op",[
 export type Command=z.infer<typeof commandSchema>;
 export type Task=z.infer<typeof taskSchema>;
 export type Decision={id:string;rank:string;passing:number;invalid:number;frontier:number;shortlist:string[]};
-export type Evidence={study:string;confirmed:boolean;safe:boolean;improved:boolean;reserved:number};
+type Miss={condition:number;half:boolean;reason:"measurement"|"resources"|"stock"|"event"|"run"|"check";reading?:number};
+export type Evidence={study:string;confirmed:boolean;safe:boolean;improved:boolean;reserved:number;miss?:Miss};
+
+/** Report the first failed reserved case on the selected design. Never
+ * attach conditions, measurements or raw trial errors to worker status. */
+export function finalEvidence(id:string,s:Study):Evidence{
+  const out:Evidence={study:id,confirmed:s.confirmed,safe:s.safe,improved:s.improved,reserved:s.spec.validation.length};
+  if(!out.reserved||s.confirmed)return out;
+  for(const row of s.trials){
+    if(row.candidate!==s.selected||row.phase==="design"||row.complete)continue;
+    const half=row.phase==="finer";
+    const condition=row.scenario-(half?s.spec.design.length:0);
+    if(condition<0||condition>=out.reserved)continue;
+    const reason=row.error?"run":row.breaches.length?"measurement":row.budgets||row.missing?"resources":
+      row.unsafe?"stock":row.events?.misses.length||row.events?.violations?"event":"check";
+    out.miss={condition,half,reason,...(reason==="measurement"?{reading:row.breaches[0]}:{})};
+    break;
+  }
+  return out;
+}
 export type Campaign={
   rev:number;plan:Plan;created:number;updated:number;
   state:"running"|"paused"|"frozen"|"checking"|"finished";

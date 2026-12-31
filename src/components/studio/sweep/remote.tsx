@@ -69,8 +69,8 @@ export function Active({id,back}:{id:string;back:()=>void}){
         !!checking&&checking.expires>(s.observed??0)} primary onClick={()=>issueCommand({op:"confirm",id,rev,decision:decision.id})}>
         {pending?"Checking…":checking?"Resume check":decision.passing&&quote.reserved?"Verify shortlist":"Record comparison"}</Action>}
     </>}
+    verdict={final&&<Verdict final={final} open={open}/>}
     settings={<>
-      {final&&<Verdict final={final} open={open}/>}
       <div className="st-block st-list">
         <h3>Agent handoff</h3>
         <p>{ready.length} ready · {busy.length} in progress · {held.length} held</p>

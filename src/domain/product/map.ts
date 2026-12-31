@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["structure", "system-clocks", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "system-clocks", "sensitivity", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -308,6 +308,14 @@ export const platform: Capability[] = [
     routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
     sample: "/studio?example=shifts&view=schedules", next: ["reporting-delay", "turn-projects", "shared-pools", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
+  },
+  {
+    group: "Evidence", id: "sensitivity", title: "Sensitivity", guide: "sensitivity",
+    description: "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
+    boundary: "One scalar reading in the nominal model. Slopes follow the sampled branch. Review ties and both directions, then test finite changes on both time steps.",
+    routes: [["Drivetrain", "/studio?example=drive&view=sensitivity"], ["Twin tanks", "/studio?example=tanks&view=sensitivity"], ["Inference shift", "/studio?example=compute&view=sensitivity"]],
+    sample: "/studio?example=drive&view=sensitivity", next: ["studio", "contributions", "calibration", "experiments", "system-clocks"],
+    tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["check-sensitivity", "model-a-system"]
   },
   {
     group: "Design", id: "system-clocks", title: "System clocks", guide: "system-clocks",

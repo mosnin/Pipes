@@ -270,3 +270,25 @@ The checker re-enumerates outside requests. It considers each possible choice sh
 - **Robust** controls turns 1, 4, 5 and 6. Delay +5 costs 30 even though no reports can arrive in time. The spend limit of 33 leaves 3 units free.
 
 Read `delay.covered` and `delay.cost` together. The step is the number of extra turns. A cost history stops at the first infeasible delay. Its last value cannot be used to price a later failure. The scalar `cost` is absent when the selected delay fails. Parameter `control` is a mask over free turns, with the earliest free turn in the low bit. Reason codes are 0 for coverage, 1 for a missing passing order, 2 for a resource limit and 3 for an observation conflict. In the file, -1 represents an omitted limit or unavailable cost. It is never a substitute for a measured zero.
+
+## Sensitivity reviews
+
+Open **Checks → Sensitivity** in a simulated system. Select a measurement and a setting. **Test change** includes a finite replay. Expand **Check the estimate** and download **Metrics JSON**. The matching agent request is `inspect_assembly` with `view:"structure"` and `structure.sensitivity` containing the previous `request`, `expected` and `show:"tracking"`. Save only `packet`.
+
+```sh
+python import_sensitivity.py examples/sensitivity-drive.json --check
+python import_sensitivity.py examples/sensitivity-header.json --check
+python import_sensitivity.py examples/sensitivity-pool.json --check
+python import_sensitivity.py examples/sensitivity-drive.json --directory ./private-review
+python import_sensitivity.py examples/sensitivity-drive.json --directory ./private-review --audit
+```
+
+The 32 KiB input limit applies to the encoded file. `--check` verifies the numbers without a tracker. The other commands use the private local SQLite store. Every packet stays on hold. The packet contains numerical readings and can be sensitive even though paths, expressions, labels, IDs, receipts and units have been omitted. Keep the measurement, unit, source and receipt separately inside the workspace. Use **Export review** only for a separate, authorized review of the named quantities.
+
+The parent run records the sampled slope, its half-step counterpart, the initial term, time windows, probe directions and raw trial values. Window and case histories use independent zero-based indexes. The first two case entries are the base run on the original and half step. Later pairs follow the saved scenario order. Each complete pair has one child with the realized changes, drift, newly missed and restored measurements. An interrupted final pair stays in the parent history.
+
+- The drivetrain reduces current and loses tracking. Both base runs still meet three checks out of four.
+- The header has 321 tied peaks. Its local slope is zero. The two one-sided slopes disagree.
+- The compute pool adds 360 completed cases on both clocks. Its slope is 7,200 and the setting change is 0.05.
+
+The importer recomputes the time sum, cancellation, one-sided probes, linear prediction and case totals. It rejects unknown fields, nonfinite or excessive values, overlapping windows, contradictory pass counts and false completion. Reimporting the same evidence verifies the existing record, including individual history steps. A locally consistent packet cannot establish the source, physical model or authorization. See the [simulation method](../../docs/product/sensitivity.md).

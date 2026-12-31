@@ -3211,6 +3211,50 @@ it("compares priced policies with delayed reports using one assembly read grant"
   await inspect({ show: "reports", nested: { mode: "observe", order: 5 } }, {}, true);
 },60000);
 
+it("replays a sensitivity change from the reviewed settings without trusting the client", async () => {
+  const { services, ctx } = await setup();
+  const reader = (await services.protocol.createToken(ctx, { name: "Sensitivity reviewer",
+    capabilities: ["systems:read"], mcpTools: ["inspect_assembly", "simulate_assembly"] })).secret;
+  const writer = (await services.protocol.createToken(ctx, { name: "Sensitivity designer",
+    capabilities: ["systems:read", "systems:design"], mcpTools: ["save_assembly"] })).secret;
+  const read = (source: string, sensitivity: object, bad = false, offset = 0) =>
+    rpc(reader, "inspect_assembly", { source, view: "structure", structure: { sensitivity }, limit: 2, offset }, bad);
+  const save = (source: string, patch?: object, bad = false) => rpc(writer, "save_assembly", { source, patch }, bad);
+  const { id: parent } = await save("compute");
+  const request = { setting: "pool.base", change: .05 };
+  const { expected, draft, slope, actual } = await read(parent, { request });
+  expect(expected).toMatch(/^fsg_[0-9a-f]{64}$/);
+  expect(draft).toMatch(/^fs_[0-9a-f]{64}$/);
+  expect(slope).toBeCloseTo(7200);
+  expect(actual).toBeCloseTo(25560);
+  const detail = { request, expected };
+  expect(await read("compute", detail)).toMatchObject({ expected, probe: "matched", groups: 9 });
+  expect(await read(parent, { ...detail, show: "time" }, false, 2)).toMatchObject({ total: 32, next: 4 });
+  expect(await read(parent, { ...detail, show: "members" })).toMatchObject({ total: 1, rows: [{ path: "pool.base" }] });
+  expect(await read(parent, { ...detail, show: "ranking" })).toMatchObject({ total: 9, next: 2 });
+  expect(await read(parent, { ...detail, show: "trial" })).toMatchObject({ total: 2, draft });
+  expect((await read(parent, { ...detail, show: "checks" })).check.pairs).toHaveLength(2);
+  await read(parent, { request, show: "patch" }, true);
+  await read(parent, { ...detail, other: "ignored" }, true);
+  await read("company", detail, true);
+  await rpc(reader, "inspect_assembly", { source: parent, view: "structure", path: "pool", structure: { sensitivity: detail } }, true);
+  const { patch } = await read(parent, { ...detail, show: "patch" });
+  expect(JSON.stringify(patch).length).toBeLessThan(200);
+  await rpc(reader, "save_assembly", { source: parent, patch }, true);
+  for(const sensitivity of [
+    { request }, { ...detail, expected: "fsg_" + "0".repeat(64) }, { ...detail, other: true },
+    { ...detail, request: { ...request, change: .02 } }, { ...detail, request: { ...request, together: true } }
+  ]) await save(parent, { sensitivity }, true);
+  await save(parent, { ...patch, settings: {} }, true);
+  const saved = await save(parent, patch);
+  expect(saved).toMatchObject({ id: draft, parent });
+  expect(await save(parent, patch)).toMatchObject({ id: draft });
+  await save(draft, patch, true);
+  const end = async (source: string) => (await rpc(reader,"simulate_assembly",{source,path:"pool.completed"})).series.end;
+  expect(await end(parent)).toBeCloseTo(25200);
+  expect(await end(draft)).toBeCloseTo(25560);
+}, 150000);
+
 it("rechecks a cross-clock connection on immutable inputs before a new design is saved", async () => {
   const { services, ctx } = await setup();
   const reader = (await services.protocol.createToken(ctx, { name: "Clock reviewer",

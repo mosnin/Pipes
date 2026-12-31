@@ -9,7 +9,7 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Structure", "Schematic", "Matrix", "Feedback", "Balance", "States", "Behavior", "Checks", "Review", "Source"] as const;
-export type Mode = typeof MODES[number] | "Wiring" | "Modes" | "Scale" | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sharing" | "Origins";
+export type Mode = typeof MODES[number] | "Wiring" | "Modes" | "Scale" | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sensitivity" | "Sharing" | "Origins";
 export type Selection = { path: string; wire?: string };
 // Reviewed analysis inputs belong to this local revision, never to the
 // released system or the operator's authority. Recompute on every open.
@@ -24,6 +24,7 @@ export type StudioState = {
   historyInput?: HistoryInput;
   wiringInput?: WiringInput;
   a: Assembly; scope: Scope; mode: Mode; selected: Selection; report?: Report; error: string;
+  sensitivityTarget?: number; focusSensitivity: (target?: number) => void;
   timingPath: string; focusTiming: (path: string) => void;
   exercise: string; rehearse:(id:string) => void;
   session?:import("./library").Session;

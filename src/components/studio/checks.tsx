@@ -20,7 +20,7 @@ import { Status } from "./inspector";
 
 const sections=[
   {title:"System requirements",items:[
-    ["Checks","Measure outcomes"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
+    ["Checks","Measure outcomes"],["Sensitivity","Trace a measurement"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
   ]},
   {title:"System design",items:[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Joint","Coordinate controls"],["Signals","Price information"],["Stability","Check feedback stability"],["Sweep","Search many designs"],["Placement","Place tasks"]
@@ -107,7 +107,7 @@ export function Checks() {
   const [filter, query] = useState("");
   const [misses, show] = useState(false);
   const counts = new Map<string, number>();
-  const { focusTiming, exercise } = useStudio();
+  const { focusTiming, exercise, focusSensitivity } = useStudio();
   const timing = report?.timing?.filter((r,i)=>(!misses || r.status!=="pass") &&
     (r.path+" "+a.timing?.[i].contract.name).toLowerCase().includes(filter.toLowerCase()));
   const priority = (pass?: boolean) => pass === false ? 0 : pass === true ? 1 : 2;
@@ -153,7 +153,9 @@ export function Checks() {
         </>}
         {!measures.length && <p>{a.goals.length ? "No matching measurements." : "Add a limit or a reading to track behavior."}</p>}
         {measures.map(({ i, g, owner, r, prior, index }) => <div className="st-result st-measure" key={i} data-issue={r?.pass === false}>
-          <div><strong>{g.name}</strong><small>{owner.name} · {readings[g.reading]}{g.from !== undefined || g.until !== undefined ? " · " + (g.from ?? a.book.time.start) + "–" + (g.until ?? a.book.time.stop) : ""}</small></div>
+          <div><SurfaceButton surface="studioTraceGoal" aria-label={"Sensitivity of " + g.name + " in " + owner.name}
+            title="Trace this measurement on the base system" onClick={() => { focusSensitivity(i); change("Sensitivity"); }}>
+            <strong>{g.name}</strong><ChevronRight /></SurfaceButton><small>{owner.name} · {readings[g.reading]}{g.from !== undefined || g.until !== undefined ? " · " + (g.from ?? a.book.time.start) + "–" + (g.until ?? a.book.time.stop) : ""}</small></div>
           <Spark values={report?.run.series[g.variable]} index={i} />
           <span>{reading(r?.value, r?.unit)}<small>{range(g, r?.unit ?? unitOf(a, g.variable))}</small>
             {prior && <small>Was {reading(prior.value, prior.unit)}</small>}</span>

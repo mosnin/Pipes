@@ -7,14 +7,36 @@ import {chime} from "@/lib/sounds";
 import {useStudio} from "../context";
 import {Board} from "./board";
 import type {LocalSearch} from "./local";
-import type {Evidence} from "@/domain/studio/sweep/types";
+import {finalEvidence,type Evidence} from "@/domain/studio/sweep/types";
+
+function Reason({final}:{final:Evidence}){
+  const {a}=useStudio();
+  if(!final.reserved)return <p>No reserved conditions were used.</p>;
+  if(final.confirmed)return <p>The selected design passed screening and the reserved checks. Inspect its response before adoption.</p>;
+  if(final.miss){
+    const {condition,half,reason,reading}=final.miss;
+    const goal=reading===undefined?undefined:a.goals[reading];
+    const message={
+      measurement:goal?"Missed "+goal.name+" ("+goal.variable+").":"A measurement missed its limit.",
+      resources:"A resource check failed.",
+      stock:"A protected stock became negative.",
+      event:"An event requirement failed.",
+      run:"The simulation could not finish.",
+      check:"A required check failed."
+    };
+    return <>
+      <div className="st-result"><span>Reserved case {condition+1}</span><small>{half?"Half step":"Original step"}</small></div>
+      <p className="sw-miss">{message[reason]}</p>
+    </>;
+  }
+  return <p>{!final.improved?"The installed design remained the preferred choice.":!final.safe?
+    "Review failed requirements and state checks.":"Compare the two time steps and the original design before adoption."}</p>;
+}
 
 export function Verdict({final,open}:{final:Evidence;open:()=>void}){
-  return <div className="st-block st-list">
-    <div className="st-strip"><h3>{final.confirmed?"Confirmed in simulation":"Review required"}</h3></div>
-    <p>{!final.reserved?"No reserved conditions were used.":final.confirmed?
-      "The selected design passed screening and the reserved checks. Inspect its response before adoption.":
-      "Review the paired measurements, limits and improvement before using this design."}</p>
+  return <div className="st-block sw-verdict">
+    <h3>{final.confirmed?"Confirmed in simulation":"Review required"}</h3>
+    <div><Reason final={final}/></div>
     <Action primary onClick={open}>Open experiment</Action>
   </div>;
 }
@@ -43,9 +65,10 @@ export function Sample({job,back,parallel}:{job:LocalSearch;back:()=>void;parall
   return <Board plan={job.plan} title={title} description={description} issue={state.issue}
     toolbar={controls} result={result} done={state.done.map(r=>r.part)} active={state.active} rows={state.done.flatMap(r=>r.rows)}
     attempts={state.attempts} run={running||checking||result?undefined:i=>job.run(1,i)} ready={ready}
-    settings={record?<Verdict final={{...record,study:record.id,reserved:record.study.spec.validation.length}} open={()=>{
+    verdict={record&&<Verdict final={finalEvidence(record.id,record.study)} open={()=>{
       remember(record.study,record);change("Architecture");
-    }}/>:result?<div className="st-block st-list">
+    }}/>}
+    settings={record?null:result?<div className="st-block st-list">
       <h3>Selected rank {result.best.rank}</h3>
       <p>{result.frontier.length} trade-offs · {result.shortlist.length} shortlisted</p>
       <small>Decision</small><code>{result.id}</code>

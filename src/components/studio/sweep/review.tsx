@@ -48,6 +48,9 @@ export function Detail({p,live,space,plan,run}:{p:Placement;live:Snapshot;space:
   return <div className="st-block st-list sw-detail">
     <div className="st-strip">
       <h3>Rank {p.rank}</h3>
+    </div>
+    <div className="st-result">
+      <small>Screening</small>
       <span className="sw-outcome" data-pass={point?.passed}>{stage(p,live)}</span>
     </div>
     {p.choices.map((value,i)=><div key={i} className="st-result">
@@ -81,7 +84,7 @@ export function Ranking({result,pick,selected}:{result:Result;pick:(v:string)=>v
     </div>
     {toggleList(tabs,view,v=>{tab(v);move(0);query("");},"Rank filters")}
     <div className="sw-columns">
-      <small>Rank</small><small>Cost</small><small>Objective</small><small>Changes</small><small>Result</small>
+      <small>Rank</small><small>Cost</small><small>Objective</small><small>Changes</small><small>Screening</small>
     </div>
     {rows.slice(offset,offset+per).map(row=><SurfaceButton key={row.rank} surface="studioSweepRow"
       type="button" aria-pressed={row.rank===selected} aria-label={"Inspect rank "+row.rank} onClick={()=>pick(row.rank)}>

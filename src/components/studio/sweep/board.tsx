@@ -12,11 +12,11 @@ import {useStudio} from "../context";
 import {Head} from "../controls";
 
 type Props={
-  plan:Plan;title:string;description:string;toolbar:ReactNode;settings:ReactNode;footer?:ReactNode;
+  plan:Plan;title:string;description:string;toolbar:ReactNode;settings:ReactNode;verdict?:ReactNode;footer?:ReactNode;
   done?:number[];active?:number[];rows?:Point[];result?:Result;attempts?:number;
   run?:(part:number)=>void;ready?:number[];issue?:string;
 };
-export function Board({plan,title,description,toolbar,settings,footer,done,active,rows,result,attempts,run,ready,issue}:Props){
+export function Board({plan,title,description,toolbar,settings,verdict,footer,done,active,rows,result,attempts,run,ready,issue}:Props){
   const {a}=useStudio();
   const detail=useRef<HTMLDivElement>(null);
   const inspect=()=>detail.current?.scrollIntoView({block:"start"});
@@ -47,6 +47,7 @@ export function Board({plan,title,description,toolbar,settings,footer,done,activ
       <div><small>{result?"Passing designs":"Shortlist size"}</small><strong>{result?result.passing:q.finalists}</strong></div>
       <div><small>Run budget</small><strong>{q.runs.toLocaleString("en-US")}</strong></div>
     </div>
+    {verdict}
     <div className="st-two arch-grid sw-board">
       <section>
         <Matrix key={q.id} space={space} inspect={inspect} live={live} selected={selected} pick={select}/>

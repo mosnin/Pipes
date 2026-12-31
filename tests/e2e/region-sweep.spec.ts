@@ -30,10 +30,14 @@ test("keeps a fifty-kilowatt regional service unconfirmed after a reserved failu
   await by("Verify shortlist").click();
   await expect(by("Open experiment")).toBeVisible({timeout:45000});
   await expect(app).toContainText("Review required");
+  await expect(app).toContainText("Reserved case 1");
+  await expect(app.locator(".sw-miss")).toContainText("Remaining queue");
+  await expect(app.locator(".sw-detail")).toContainText("Screening");
   await expect(app).not.toContainText("Confirmed in simulation");
   await shot("rejected");
   await page.setViewportSize({width:390,height:834});
-  await app.locator(".sw-locations").evaluate(n=>n.scrollIntoView({block:"start"}));
+  await app.locator(".sw-verdict").evaluate(n=>n.scrollIntoView({block:"start"}));
+  await expect(app.locator(".sw-miss")).toBeInViewport({ratio:.99});
   await shot("phone");
   await by("Open experiment").click();
   await expect(page.locator(".arch-detail")).toContainText("Unconfirmed");
