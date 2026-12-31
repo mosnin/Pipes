@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Meter workspace runs and agent calls](docs/product/usage.md) · [Run the million-receipt check](scripts/verify-usage.mjs)
+
 [Check one replacement or all 32 processors](https://docs.admetos.si/pipes/lab#/studio?example=regions&view=capacity&panel=allowance) · [Shared limits and a Lean 4 proof](docs/product/replacement-limits.md)
 
 [Detect a shared overload across 24 cooling yards](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis) · [Sensor limits, Lean proofs and MLflow evidence](docs/product/measurement-trace.md)

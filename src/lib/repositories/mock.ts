@@ -1,3 +1,4 @@
+import { runFits, START_METRIC, startWindow, USAGE_KIND } from "@/domain/usage/admission";
 import { screenHead } from "@/domain/studio/sweep/read";
 import { SCREEN_ACCESS, PART_KIND, SWEEP_KIND, documentAccess, type CommitAccess } from "@/domain/cloud/design-access";
 import { grantStatus, grantChange, issuerMatches } from "@/domain/permissions/grants";
@@ -186,6 +187,7 @@ async function metrics(request: MetricRequest): Promise<MetricResult> {
 export function createMockRepositories(): RepositorySet {
   return {
     documents: {
+      atomicRunLimit: true,
       metrics,
       async screenStatus(input) {
         const db=store.readDb();
@@ -265,10 +267,17 @@ export function createMockRepositories(): RepositorySet {
             return { ok: false as const, currentRev };
           }
         }
+        if (input.freeStart) {
+          const refId = startWindow(input.put.workspaceId, input.inserts);
+          const usage = db.documents.filter(d => d.kind === USAGE_KIND && d.workspaceId === input.put.workspaceId &&
+            d.refId === refId && (d.data as { metric?: unknown } | null)?.metric === START_METRIC);
+          if (!runFits(usage)) return { ok: false as const, currentRev, limit: "runs" as const };
+        }
         const { expectedRev: _expectedRev, ...put } = input.put;
         for (const doc of [put, ...(input.inserts ?? [])]) assertDocumentWorkspace(db.documents.find((d) => d.kind === doc.kind && d.id === doc.id), doc.workspaceId);
         for (const doc of [put, ...(input.inserts ?? [])]) {
           const found = db.documents.find((d) => d.kind === doc.kind && d.id === doc.id);
+          if (found && doc.kind === USAGE_KIND && doc !== put) throw new Error("usage_receipt_exists");
           if (found) Object.assign(found, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
           else db.documents.push({ ...doc, createdAt: ts, updatedAt: ts } as never);
         }

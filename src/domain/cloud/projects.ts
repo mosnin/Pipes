@@ -5,7 +5,7 @@ import { createSwitchService } from "@/domain/rails/switches";
 import { eventId, RUN_EVENT_KIND } from "@/domain/rails/journal";
 import { RunError } from "@/domain/runs/engine";
 import { RUN_KIND, runSummaryRow } from "@/domain/runs/service";
-import { createUsageService } from "@/domain/usage/service";
+import { createUsageService, type UsageCharge } from "@/domain/usage/service";
 import type { AppContext, DocumentsRepository } from "@/lib/repositories/contracts";
 import { absent, authorize, catalog, checkSharedText, conflict, read, record, uniqueId, type Runtime, type Version } from "./catalog";
 import { busy, schedule, stagger } from "./dispatch";
@@ -78,15 +78,14 @@ export function projects(runtime: Runtime) {
         throw conflict("This project does not match the registered trial.");
     }
     const charged = authorizeStart(release, trial, now());
-    const quota = await usage.canStartRun(ctx.workspaceId, ctx.plan);
-    if (!quota.allowed) throw new RunError("quota_exceeded", quota.reason ?? "Run quota reached.");
+    const charge = await usage.prepareStart(ctx.workspaceId, ctx.plan, ctx.actorType, id, new Date().toISOString());
     const started = [{ type: "started" }];
     const p = startProject({ id, version, input: initial }, context(ctx, release.plan, now()), started);
     if (trial) {
       p.trial = trial;
       p.name = release.plan.name + " / Test " + (trial.slot + 1);
     }
-    const saved = await repos.documents.commit({
+    const saved = await usage.commit({
       put: { kind: PROJECT_KIND, id, workspaceId: ctx.workspaceId, refId: version, expectedRev: -1, data: p },
       guard: { kind: RELEASE_KIND, id: version, expectedRev: release.rev, ...(charged?.testing ? { notAfter: charged.testing.expiresAt } : {}) },
       dispatch: dispatchGuard(ctx, true),
@@ -94,14 +93,13 @@ export function projects(runtime: Runtime) {
         { kind: RELEASE_KIND, id: version, workspaceId: ctx.workspaceId, data: charged },
         { kind: VERSION_SUMMARY, id: version, workspaceId: ctx.workspaceId, data: versionInfo(charged) }
       ] : [])], events: [projectEvent(p, release.plan, started)]
-    });
+    }, charge);
     if (!saved.ok) {
       const found = await existing();
       if (found) return found;
       throw conflict("The release changed before launch. Check its status.");
     }
     await record(repos, ctx, "project", id, "project.started");
-    await usage.record(ctx.workspaceId, "run_started", { actorType: ctx.actorType, id: "start_" + p.id });
     return projectInfo(p, release.plan, now());
   }
 
@@ -166,15 +164,15 @@ export function projects(runtime: Runtime) {
       const change = applyCommand(p, cmd, clock, changes);
       if (!changes.length) return response(p, plan, change, clock.at,false,release.hierarchy);
       const task = change.type === "claimed" ? plan.tasks.find((t) => t.id === change.taskId) : null;
-      const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0]) => {
+      const commit = async (inserts: Inserts = [], child?: Parameters<typeof workflowEvent>[0], charge?: UsageCharge) => {
         const suite = p.trial && (p.state === "completed" || (release.hierarchy?.feedback && (p.state === "failed" || p.state === "canceled"))) ? await read<Benchmark>(repos, ctx, BENCHMARK_KIND, p.trial.benchmark) : undefined;
         const batch = writes(ctx, p, plan, changes, change, receiptId, digest, suite, release.hierarchy);
-        const saved = await repos.documents.commit({
+        const saved = await usage.commit({
           dispatch: {...dispatchGuard(ctx, ["claim", "resume", "renew", "begin", "decide"].includes(cmd.op)),
             ...(providers ? {providers} : {})},
           put: batch.put, inserts: [...inserts, ...batch.inserts],
           events: [...batch.events, ...(child ? [workflowEvent(child, p.updatedAt)] : [])]
-        });
+        }, charge);
         return saved.ok;
       };
       if (task?.workflowId) {
@@ -185,13 +183,13 @@ export function projects(runtime: Runtime) {
             linked: {
               snapshot: pin.snapshot, versionId: pin.versionId,
               project: { id, taskId: task.id, deadline: p.createdAt + plan.policy.deadlineMs, maxCostMicros: task.costMicros },
-              commit: async (run, event) => {
+              commit: async (run, event, charge) => {
                 attachedRun(p, task, run.id);
                 return commit([
                   runSummaryRow(run, run.startedAt),
                   { kind: RUN_KIND, id: run.id, workspaceId: ctx.workspaceId, refId: run.systemId, data: run },
                   { kind: RUN_EVENT_KIND, id: eventId(run.id, 1), workspaceId: ctx.workspaceId, refId: run.id, data: event }
-                ], run);
+                ], run, charge);
               }
             }
           });

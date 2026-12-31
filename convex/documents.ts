@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { currentAuthority, mutation, query } from "./lib";
 import { v } from "convex/values";
+import { startWindow, USAGE_KIND } from "../src/domain/usage/admission";
+import { canAdmit, readUsage, reindexUsage as indexPage, updateUsage } from "../src/lib/convex/usage";
 import { screenHead } from "../src/domain/studio/sweep/read";
 import { documentAccess, SCREEN_ACCESS, SWEEP_KIND, PART_KIND } from "../src/domain/cloud/design-access";
 import { applyInDatabase, checkAccess } from "../src/lib/convex/project-mutation";
@@ -126,18 +128,26 @@ export const get = query({
   }
 });
 
+export const monthlyUsage = query({
+  args: { workspaceId: v.string(), month: v.string() },
+  handler: (ctx, args) => readUsage(ctx, listWorkspace(args), args.month)
+});
+
+export const reindexUsage = internalMutation({ args: {}, handler: ctx => indexPage(ctx) });
+
 export const put = mutation({
   args: { kind: v.string(), id: v.string(), workspaceId: v.string(), refId: v.optional(v.string()), data: v.any() },
   handler: async (ctx, args) => {
     if (args.kind === QUEUE_INDEX) await syncOffers(ctx, args);
     const existing = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
     assertDocumentWorkspace(existing, args.workspaceId);
+    const marker = args.kind === USAGE_KIND ? await updateUsage(ctx, args.id, existing, args) : {};
     const ts = now();
     if (existing) {
-      await ctx.db.patch(existing._id, { workspaceId: args.workspaceId, refId: args.refId, data: args.data, updatedAt: ts });
+      await ctx.db.patch(existing._id, { ...marker, workspaceId: args.workspaceId, refId: args.refId, data: args.data, updatedAt: ts });
       return shape({ ...existing, workspaceId: args.workspaceId, refId: args.refId, data: args.data, updatedAt: ts });
     }
-    const row = { kind: args.kind, docId: args.id, workspaceId: args.workspaceId, refId: args.refId, data: args.data, createdAt: ts, updatedAt: ts };
+    const row = { ...marker, kind: args.kind, docId: args.id, workspaceId: args.workspaceId, refId: args.refId, data: args.data, createdAt: ts, updatedAt: ts };
     await ctx.db.insert("documents", row);
     return shape(row);
   }
@@ -213,6 +223,7 @@ export const remove = mutation({
   handler: async (ctx, args) => {
     const row = await ctx.db.query("documents").withIndex("by_kind_doc", (q) => q.eq("kind", args.kind).eq("docId", args.id)).first();
     if (row?.kind === QUEUE_INDEX) await syncOffers(ctx, { ...row, id: row.docId, refId: "closed" });
+    if (row?.kind === USAGE_KIND) await updateUsage(ctx, row.docId, row, null);
     if (row) await ctx.db.delete(row._id);
   }
 });
@@ -282,6 +293,13 @@ async function commitBatch(ctx, args) {
     const parent = await find(args.guard.kind, args.guard.id);
     if (!parent || parent.workspaceId !== args.put.workspaceId || (parent.data?.rev ?? 0) !== args.guard.expectedRev) return { ok: false, currentRev };
   }
+  if (args.freeStart) {
+    // The index range and the new usage row belong to this transaction.
+    // Concurrent launches contending for the final slot must serialize.
+    const workspace = args.put.workspaceId;
+    const refId = startWindow(workspace, args.inserts);
+    if (!(await canAdmit(ctx, workspace, refId))) return { ok: false, currentRev, limit: "runs" };
+  }
   const ts = now();
   const { expectedRev, ...put } = args.put;
   const docs = [put, ...(args.inserts ?? [])];
@@ -293,8 +311,10 @@ async function commitBatch(ctx, args) {
     const key = JSON.stringify([doc.kind, doc.id]);
     const found = applied.has(key) ? await find(doc.kind, doc.id) : rows[i];
     assertDocumentWorkspace(found, doc.workspaceId);
-    if (found) await ctx.db.patch(found._id, { workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
-    else await ctx.db.insert("documents", { kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
+    if (found && doc.kind === USAGE_KIND && doc !== put) throw new Error("usage_receipt_exists");
+    const marker = doc.kind === USAGE_KIND ? await updateUsage(ctx, doc.id, found, doc) : {};
+    if (found) await ctx.db.patch(found._id, { ...marker, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, updatedAt: ts });
+    else await ctx.db.insert("documents", { ...marker, kind: doc.kind, docId: doc.id, workspaceId: doc.workspaceId, refId: doc.refId, data: doc.data, createdAt: ts, updatedAt: ts });
     applied.add(key);
   }
   for (const doc of docs) if (doc.kind === QUEUE_INDEX) await syncOffers(ctx, doc);
@@ -303,7 +323,7 @@ async function commitBatch(ctx, args) {
 }
 
 export const commit = mutation({
-  args: { put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
+  args: { freeStart: v.optional(v.literal(true)), put: v.object({ ...docArg, expectedRev: v.number() }), inserts: v.optional(v.array(v.object(docArg))), events: v.optional(v.array(v.any())),
     dispatch: v.optional(v.object({ ...principal, requiresOpen: v.boolean() })),
     guard: v.optional(v.object({ kind: v.string(), id: v.string(), expectedRev: v.number(), notAfter: v.optional(v.number()), authority: v.optional(authority),
       releases: v.optional(v.object({ kind: v.string(), versions: v.array(v.object({ id: v.string(), state: v.string(), rev: v.number() })) })),

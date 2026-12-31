@@ -201,6 +201,10 @@ export type StoredDocument<T = unknown> = { kind: string; id: string; workspaceI
  * written once instead of once per backend.
  */
 export interface DocumentsRepository {
+  /** Recheck the workspace run allowance inside a conditional start commit. */
+  atomicRunLimit?: true;
+  /** Numeric counters only. Null requests the legacy month reader during backfill. */
+  monthlyUsage?(workspaceId: string, month: string): Promise<import("@/domain/usage/counters").UsageCounters | null>;
   /** Check the live screen grant and lease in a single snapshot, even on replay. */
   screenStatus(input: import("@/domain/studio/sweep/read").ScreenRead): Promise<import("@/domain/studio/sweep/read").ScreenHead|null>;
   /** Reads the publisher configuration where events are delivered. */
@@ -231,6 +235,8 @@ export interface DocumentsRepository {
    * uses it so two agents completing the same step can never both win.
    */
   commit<T>(input: {
+    /** Enforce the Free plan limit against the metered start in inserts. */
+    freeStart?: true;
     put: { kind: string; id: string; workspaceId: string; refId?: string; data: T; expectedRev: number };
     inserts?: Array<{ kind: string; id: string; workspaceId: string; refId?: string; data: unknown }>;
     /**
@@ -242,7 +248,7 @@ export interface DocumentsRepository {
     guard?: import("@/lib/convex/authority").DocumentGuard;
     /** Recheck live access and the workspace switch while committing a project. */
     dispatch?: import("@/domain/cloud/transaction").Principal & { requiresOpen: boolean };
-  }): Promise<{ ok: true } | { ok: false; currentRev: number }>;
+  }): Promise<{ ok: true } | { ok: false; currentRev: number; limit?: "runs" }>;
 }
 
 export type AuditRecord = { id: string; actorType: string; actorId: string; action: string; targetType: string; targetId?: string; outcome: string; createdAt: string; systemId?: string; metadata?: string };

@@ -150,7 +150,20 @@ export default defineSchema({
     .index("by_project", ["workspaceId", "projectId"])
     .index("by_selector", ["workspaceId", "selector", "position"]),
 
+  // Numeric only. Keep task content, actors and event IDs out of the read model.
+  usage_totals: defineTable({
+    workspaceId: v.string(), refId: v.string(), shard: v.number(),
+    counts: v.object({
+      byMetric: v.object({
+        run_started: v.number(), step_completed: v.number(), api_call: v.number(), mcp_call: v.number(),
+        webhook_received: v.number(), decision_fast: v.number(), decision_deliberate: v.number()
+      }),
+      daily: v.array(v.object({ day: v.string(), runs: v.number(), steps: v.number(), calls: v.number() })),
+      costMicros: v.number()
+    })
+  }).index("by_month", ["workspaceId", "refId", "shard"]),
   documents: defineTable({
+    summarized: v.optional(v.literal(true)),
     kind: v.string(),
     docId: v.string(),
     workspaceId: v.string(),
@@ -162,6 +175,7 @@ export default defineSchema({
     .index("by_kind_doc", ["kind", "docId"])
     .index("by_kind_workspace", ["kind", "workspaceId"])
     .index("by_kind_workspace_ref", ["kind", "workspaceId", "refId"])
+    .index("by_usage_state", ["kind", "summarized", "workspaceId", "refId"])
     .index("by_kind_workspace_ref_updated", ["kind", "workspaceId", "refId", "updatedAt"])
     .index("by_kind_workspace_updated", ["kind", "workspaceId", "updatedAt"])
     .index("by_kind_ref", ["kind", "refId"]),
