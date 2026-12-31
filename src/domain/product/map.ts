@@ -130,8 +130,32 @@ export const platform: Capability[] = [
     description: "Reuse startup plans in nested systems and check whether independent choices overload a shared resource.",
     boundary: "Each installation chooses once. A partial page cannot clear an observation. A draft declaration preserves the active connections. No hardware is controlled.",
     routes: [["Twin cooling yards", "/studio?example=twin&view=modes"], ["Current system", "/studio?view=modes"]],
-    sample: "/studio?example=twin&view=modes", next: ["startup", "structure", "wiring", "causes"],
+    sample: "/studio?example=twin&view=modes", next: ["joint-capacity", "startup", "structure", "wiring", "causes"],
     tools: ["inspect_assembly", "save_assembly"], skills: ["test-installed-modes"]
+  },
+  {
+    group: "Design", id: "joint-capacity", title: "Joint capacity", guide: "joint-capacity",
+    description: "Count combinations across sites, price shared capacity and check the optimum independently in Lean.",
+    boundary: "Only independent containers split. Counts cover declared cases and integer pool limits. Lean takes the demand table as input. A reviewed draft cannot allocate external resources.",
+    routes: [["Regional power system", "/studio?example=region&view=scale"], ["Current system", "/studio?view=scale"]],
+    sample: "/studio?example=region&view=scale", next: ["shared-conditions", "installed-modes", "shared-pools", "sizing", "joint-controls"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["compare-pool-limits"]
+  },
+  {
+    group: "Design", id: "shared-conditions", title: "Shared conditions", guide: "shared-conditions",
+    description: "Link load states across installed systems, locate a shared shortage and verify the compatible populations.",
+    boundary: "States describe which loads may coexist. They carry no probabilities or operational authority. Recheck all loads before changing a draft.",
+    routes: [["Regional conditions", "/studio?example=region&view=scale&panel=conditions"], ["Current system", "/studio?view=scale&panel=conditions"]],
+    sample: "/studio?example=region&view=scale&panel=conditions", next: ["measurement-trace", "joint-capacity", "installed-modes", "causes", "measurement-policies"],
+    tools: ["inspect_assembly"], skills: ["trace-shared-loads"]
+  },
+  {
+    group: "Design", id: "measurement-trace", title: "Sensor placement", guide: "measurement-trace",
+    description: "Map target loads, compare ambiguous readings and find a least-cost way to distinguish one start from every passing start.",
+    boundary: "Assumes independent bounded errors on the declared cases. Trials are hypothetical. A separating panel covers only one target at the selected limits.",
+    routes: [["Regional diagnosis", "/studio?example=region&view=scale&panel=diagnosis"], ["Current system", "/studio?view=scale&panel=diagnosis"]],
+    sample: "/studio?example=region&view=scale&panel=diagnosis", next: ["shared-conditions", "joint-capacity", "installed-modes", "measurement-policies"],
+    tools: ["inspect_assembly"], skills: ["select-measurements"]
   },
   {
     group: "Design", id: "port-contracts", title: "Port contracts", guide: "port-contracts",

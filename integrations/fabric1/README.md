@@ -28,6 +28,8 @@ node client.mjs check < assignment.json > check.json
 
 The first command needs no network. Review the exact `mcpTools`, `capabilities`, `changes` and `omitted` fields. Use `task` only if all tool effects are intended. Stop on a nonzero exit. On direct Fabric1 use an MCP-only grant with exactly these tools. On Admetos, checking uses `admetos_describe` only for requested tools. Your administrator must restrict the account and mandate separately. Existing authorization still applies to every call.
 
+An explicit `verify()` always requests fresh definitions. A successful check can serve simultaneous reads for up to one minute in that client. Callers receive a separate copy of the report. Writes still trigger a fresh check and each request must pass server authorization. Revoking an agent blocks further calls even if the client has verified the definitions and the server has already simulated the public example.
+
 For the approved assignment, keep the file under operator control. Use the kit bridge in your agent host with `FABRIC_ASSIGNMENT` set to its absolute path and `FABRIC_PROFILE` unset. For a one-off invocation, use the same environment.
 
 ```sh
@@ -63,6 +65,17 @@ const {fixed,bounded,verdict,firstMissBP,missingAfter,lower}=review;
 ```
 
 For other systems, supply a file exported from **Evaluations → Work mix** directly to `caseMix`. The return value gives changes in proportions. Group numbers start at zero in the module. The example requires at least a five percentage point gain and permits moving up to ten percent of all starts to other groups. `firstMissBP` is the first whole basis point of redistribution where the lower endpoint falls below the target, or null if impossible. `lower.moves` gives one realizing set of transfers. Use the result to plan the next test. Keep the interval separate from sampling error and any authorized release decision.
+
+### Trace a shortage across installed copies
+
+Use a single `inspect_assembly` grant with `systems:read`. The [regional example](https://docs.admetos.si/pipes/measurement-trace) compares every passing start with one capacity miss. For another source, pin its release and discover the exact installation order first.
+
+```sh
+printf '%s\n' '{"source":"region","view":"structure","structure":{"scale":{"show":"installations"}},"limit":4}' | node client.mjs call inspect_assembly
+printf '%s\n' '{"source":"region","view":"structure","structure":{"scale":{"show":"basis","slot":0}}}' | node client.mjs call inspect_assembly
+```
+
+Use `skills/trace-shared-loads/SKILL.md` for condition selectors and `skills/select-measurements/SKILL.md` for the panel. Reuse the same request and `expected` identity for details. Keep all IDs and counts as decimal strings. For a single evaluation, add `include: [{"show":"panel","limit":4},{"show":"diagnosis","limit":1},{"show":"panel_proof"}]` alongside `request` in `scale`. Read the returned `included` pages in the same order. Replay the target and one passing alternative before fetching the optional numerical ledger. If you need an independent check, use the reviewed local verifier in the matching Pipes checkout. Never run program text returned by an agent. The public preview offers simulated data only.
 
 ### Replay a controller offline
 

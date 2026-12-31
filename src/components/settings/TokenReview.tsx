@@ -13,7 +13,7 @@ import { HoldConfirm } from "@/components/micro/hold-confirm";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { useToast } from "@/components/ui/toast";
 
-export type GrantRow = TokenSummary & { usageCount: number; creatorName?: string; reviewerName?: string };
+export type GrantRow = TokenSummary & { usageCount: number | null; creatorName?: string; reviewerName?: string };
 const date = (s: string) => new Date(s).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 
 export function TokenReview({ token, now, stale, close, refresh, catalog, book }: {
@@ -37,7 +37,7 @@ export function TokenReview({ token, now, stale, close, refresh, catalog, book }
     ["Interface", token.mcp ? "MCP only · "+token.mcp.tools.length+" tools" : "REST and MCP"],
     ["Expires", token.expiresAt ? date(token.expiresAt) : "No expiration"],
     ["Last used", token.lastUsedAt ? date(token.lastUsedAt) : "Never"],
-    ["Recent calls", token.usageCount.toLocaleString()],
+    ["Recent calls", token.usageCount?.toLocaleString() ?? "Unavailable"],
     ...(token.pausedAt && state === "paused" ? [["Paused", date(token.pausedAt)]] : []),
     ...(token.revokedAt ? [["Revoked", date(token.revokedAt)]] : []),
     ["Last review", token.reviewedAt ? date(token.reviewedAt) : "No review recorded"],

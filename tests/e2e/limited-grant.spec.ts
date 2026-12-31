@@ -41,6 +41,16 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
   const [file]=await Promise.all([page.waitForEvent("download"),button("Export access plan").click()]);
   const plan=JSON.parse(readFileSync(await file.path(),"utf8"));
   expect(plan.mcpTools).toEqual(["evaluate_system","get_evaluation"]);
+  // Lose the first list refresh after issuing the phone grant. The client
+  // must repeat only the read and recover the authoritative row.
+  let posts=0,refreshes=0;
+  if(width===390)await page.route("**/api/settings/tokens",async route=>{
+    if(route.request().method()==="POST")++posts;
+    else if(posts&&route.request().method()==="GET"&&++refreshes===1){
+      return route.fulfill({status:503,json:{ok:false,code:"service_error"}});
+    }
+    await route.continue();
+  });
   const [reply]=await Promise.all([page.waitForResponse(r=>r.url().endsWith("/api/settings/tokens")&&r.request().method()==="POST"),
     button("Create token").click()]);
   const {data}=await reply.json();
@@ -67,6 +77,10 @@ for (const width of [1440,390]) test("issues just the selected MCP tools and sho
     },data.secret as string);
     expect(actual).toEqual({tools:plan.listed,bytes:plan.descriptorBytes,denied:true,status:403});
     await page.getByLabel("Filter tokens").fill(name);
+    if(width===390){
+      expect(posts).toBe(1);
+      expect(refreshes).toBeGreaterThanOrEqual(2);
+    }
     await button("Review "+name).click();
     await page.getByText("Inspect tool access when active").click();
     await expect(access).toContainText("2 / 73");

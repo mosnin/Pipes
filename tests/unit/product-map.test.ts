@@ -10,6 +10,7 @@ it("maps every shipped MCP tool and skill and resolves related areas", () => {
   const map = platformIndex();
   const names = new Set(platform.map((area) => area.id));
   expect(names.size).toBe(platform.length);
+  expect(new Set(platform.map(area=>area.title.toLowerCase())).size).toBe(platform.length);
   expect(new Set(platform.map((area) => area.group))).toEqual(new Set(groups));
   expect(new Set(platform.flatMap((area) => area.tools))).toEqual(new Set(manifest.mcp.tools.map((t) => t.name)));
   expect(new Set(platform.flatMap((area) => area.skills))).toEqual(new Set(listSkills().map((s) => s.name)));
@@ -66,6 +67,9 @@ it("finds the primary surface for every tool, gateway alias and skill without hi
   expect(areaFor("coordinate-controls")).toMatchObject({id:"joint-controls",sample:"/studio?example=regional&view=joint",guide:"joint-controls"});
   expect(areaFor("design-a-measurement-policy")).toMatchObject({id:"measurement-policies",sample:"/studio?example=adaptive&view=adaptive",guide:"measurement-policies"});
   expect(areaFor("check-operating-limits")).toMatchObject({id:"operating-limits",sample:"/studio?example=thermal&view=invariance",guide:"operating-limits"});
+  expect(areaFor("select-measurements")).toMatchObject({id:"measurement-trace",sample:"/studio?example=region&view=scale&panel=diagnosis",guide:"measurement-trace"});
+  expect(areaFor("trace-shared-loads")).toMatchObject({id:"shared-conditions",sample:"/studio?example=region&view=scale&panel=conditions",guide:"shared-conditions"});
+  expect(areaFor("compare-pool-limits")).toMatchObject({id:"joint-capacity",sample:"/studio?example=region&view=scale",guide:"joint-capacity"});
   expect(areaFor("test-installed-modes")).toMatchObject({id:"installed-modes",sample:"/studio?example=twin&view=modes",guide:"installed-modes"});
   expect(areaFor("plan-startup")).toMatchObject({id:"startup",sample:"/studio?example=yard&view=wiring&panel=fallbacks",guide:"startup"});
   expect(areaFor("synthesize-wiring")).toMatchObject({id:"wiring",sample:"/studio?example=yard&view=wiring",guide:"wiring"});

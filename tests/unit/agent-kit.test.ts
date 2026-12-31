@@ -14,11 +14,17 @@ import { listSkills } from "@/lib/skills/catalog";
 import profiles from "@/lib/mcp/profiles.json";
 import manifest from "../../public/.well-known/admetos-app.json";
 
-async function download() {
+// Check one actual download with fresh CLI directories, catalogs and clients.
+async function fetchKit() {
   const url = "https://fabric1.si/api/skills?kit=agent";
   const response = GET(new Request(url));
   expect(response.headers.get("content-disposition")).toContain("fabric1-agent-kit.zip");
-  const files = unzipSync(new Uint8Array(await response.arrayBuffer()));
+  return unzipSync(new Uint8Array(await response.arrayBuffer()));
+}
+
+let archive: ReturnType<typeof fetchKit> | undefined;
+async function download() {
+  const files = await (archive ??= fetchKit());
   const read = (path: string) => strFromU8(files["fabric1/" + path]);
   const { client, destination, serve, dispatch } = await import(/* @vite-ignore */ resolve("integrations/fabric1/client.mjs"));
   const catalog = JSON.parse(read("catalog.json"));
@@ -37,6 +43,12 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
   expect(JSON.parse(read(".claude-plugin/plugin.json")).name).toBe("fabric1");
   expect(JSON.parse(read(".mcp.json")).mcpServers.fabric1.url).toBe(manifest.mcp.url);
   expect(GET(new Request("https://fabric1.si/api/skills?kit=agent&name=walk-a-run")).status).toBe(400);
+});
+
+// Keep the independent CLI processes isolated. A failed batch check should
+// still leave a result for the bridge, the study planner and the archive.
+async function unpack() {
+  const {read}=await download();
   const dir = mkdtempSync(join(tmpdir(), "kit-"));
   try {
     writeFileSync(join(dir, "assignment.mjs"), read("assignment.mjs"));
@@ -54,11 +66,27 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
     writeFileSync(join(dir, "catalog.json"), read("catalog.json"));
     const run = (action: string, input = "") => spawnSync(process.execPath, ["client.mjs", action], { cwd: dir, encoding: "utf8", input,
       env: { NODE_ENV: "test", FABRIC_MCP_URL: "https://admetos.si/mcp/acme", FABRIC_TOKEN: "disposable-test-token" } });
+    return {run,dispose:()=>rmSync(dir,{force:true,recursive:true})};
+  }catch(error){
+    rmSync(dir,{force:true,recursive:true});
+    throw error;
+  }
+}
+
+it("checks study plans in the downloaded client without executing them",async()=>{
+  const {run,dispose}=await unpack();
+  try{
     const plan=run("study-plan",JSON.stringify({format:"fabric1.study.v1",mix:[70,20,10],shift:15,
       source:{report:"ev_"+"0".repeat(32),version:"bp_"+"0".repeat(32)}}));
     expect(plan.status).toBe(0);
     expect(JSON.parse(plan.stdout)).toEqual({mode:"report",calls:["get_evaluation"],maximum:1});
     expect(run("study-plan",JSON.stringify({execute:true})).status).toBe(2);
+  }finally{dispose();}
+});
+
+it("resumes the pending batch item and refuses changed comparison counts",async()=>{
+  const {run,dispose}=await unpack();
+  try{
     const {batchId}=await import("../../integrations/fabric1/batch.mjs");
     const report=(c:string)=>({version:"bp_"+c.repeat(32),report:"ev_"+c.repeat(32)});
     const request:import("../../integrations/fabric1/batch.mjs").Batch={format:"fabric1.study-batch.v1",mix:[70,20,10],shift:10,items:[
@@ -73,6 +101,12 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
     expect(JSON.parse(pending.stdout)).toEqual({...request,comparisons:4,items:[request.items[1]]});
     saved.result.comparisons=2;
     expect(run("batch-pending",JSON.stringify(saved)).status).toBe(1);
+  }finally{dispose();}
+});
+
+it("opens the packaged stdio bridge without exposing its bearer",async()=>{
+  const {run,dispose}=await unpack();
+  try{
     const config = run("config");
     expect(config.status).toBe(0);
     expect(JSON.parse(config.stdout)).toEqual({ mcpServers: { fabric1: { type: "http", url: "https://admetos.si/mcp/acme" } } });
@@ -80,7 +114,7 @@ it("delivers both plugin manifests, the approved catalog and exactly the public 
     expect(bridge.status).toBe(0);
     expect(bridge.stdout.trim().split("\n").map((s) => JSON.parse(s).id)).toEqual([1, 2]);
     expect(bridge.stdout + bridge.stderr).not.toContain("disposable-test-token");
-  } finally { rmSync(dir, { force: true, recursive: true }); }
+  }finally{dispose();}
 });
 
 it("uses a live Fabric1 MCP handler, narrows each profile and refuses calls outside it", async () => {

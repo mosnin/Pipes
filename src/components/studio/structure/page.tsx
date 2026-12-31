@@ -132,7 +132,10 @@ export function Structure(){
         <Action onClick={()=>{reset();review(true);}}>Port checks</Action>
         <Action onClick={()=>openMode("Contracts")}>Port contracts</Action>
         <Action onClick={()=>openMode("Wiring")}>Wiring</Action>
-        {a.book.definitions.some(v=>v.modes)&&<Action onClick={()=>openMode("Modes")}>Installed modes</Action>}
+        {a.book.definitions.some(v=>v.modes)&&<>
+          <Action onClick={()=>openMode("Modes")}>Installed modes</Action>
+          <Action onClick={()=>openMode("Scale")}>Joint capacity</Action>
+        </>}
         <Action className="sx-route-open" onClick={()=>{reset();trace(true);}}>Trace routes</Action>
         <Action onClick={()=>loader.current?.click()}>Load view</Action>
         <input ref={loader} hidden type="file" accept=".json,application/json" aria-label="Structure file"

@@ -1,5 +1,6 @@
 import {ready} from "./calculation";
 import {receive as trace} from "./wiring/trace";
+import {receive as scale} from "./scale/worker";
 import {receive as modes} from "./modes/worker";
 import {receive as wiring} from "./wiring/worker";
 import {receive as histories} from "./reach/worker";
@@ -17,6 +18,7 @@ import {receive as stability} from "./stability/worker";
 
 export type Task =
   | ({view:"trace"} & Parameters<typeof trace>[0]["data"])
+  | ({view:"scale"} & Parameters<typeof scale>[0]["data"])
   | ({view:"modes"} & Parameters<typeof modes>[0]["data"])
   | ({view:"wiring"} & Parameters<typeof wiring>[0]["data"])
   | ({view:"histories"} & Parameters<typeof histories>[0]["data"])
@@ -35,6 +37,7 @@ export type Task =
 self.onmessage = ({data}: MessageEvent<Task>) => {
   switch(data.view){
     case "trace": return trace({data});
+    case "scale": return scale({data});
     case "modes": return modes({data});
     case "wiring": return wiring({data});
     case "histories": return histories({data});

@@ -331,6 +331,11 @@
     },
     {
       "arguments": [],
+      "description": "Count independent installations under shared resource limits, compare upgrades at integer prices and replay a whole-system witness.",
+      "name": "compare-pool-limits"
+    },
+    {
+      "arguments": [],
       "description": "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
       "name": "compare-responses"
     },
@@ -601,6 +606,11 @@
     },
     {
       "arguments": [],
+      "description": "Rank ambiguous readings and find a minimum cost panel that distinguishes a target from every passing start.",
+      "name": "select-measurements"
+    },
+    {
+      "arguments": [],
       "description": "Compare signal costs and choose safe commands for nested controls when each can see only part of the available information.",
       "name": "share-signals"
     },
@@ -668,6 +678,11 @@
       "arguments": [],
       "description": "Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them.",
       "name": "trace-routes"
+    },
+    {
+      "arguments": [],
+      "description": "Link conditions across installations, locate incompatible states and verify a rare shared resource shortage.",
+      "name": "trace-shared-loads"
     },
     {
       "arguments": [],

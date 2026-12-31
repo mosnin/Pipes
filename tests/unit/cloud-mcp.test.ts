@@ -3745,3 +3745,97 @@ it("measures installed modes through read grants and checks draft edits independ
   await save(checked,patch,true);
   await read(checked,{...view,show:"signals"},true);
 },30000);
+
+it("uses one assembly read grant to distinguish a target from every pass and replay a necessary comparison",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Measurement reviewer",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const read=(scale:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source:"region",view:"structure",structure:{scale},limit:2},deny);
+  expect(await read({show:"basis",slot:0})).toMatchObject({
+    path:"zone1.site1.alpha",total:3,next:2,items:[
+      ["east.load","kwh/hour",1,5,[14,24,14,35,14,9]],["north.load","kwh/hour",null,null,[35,35,35,14,9,19]]
+    ]});
+  const selectors=[{id:"shift",definition:"yard",count:24,states:["day","day","night","night","night","night"]},
+    ...[1,2,3,4].map(i=>({id:"district"+i,definition:"yard",under:"zone"+i,count:6,states:["low","high","high","low","low","high"]}))];
+  const trial={definition:"yard",count:24,path:"east.load",cost:3,tolerance:2};
+  const request={trace:"held",selectors,panel:{probes:[trial]}};
+  const include=[{show:"diagnosis"},{show:"loads",slot:0},{show:"panel"},{show:"panel_proof"}];
+  const summary=await read({request,include});
+  expect(summary).toMatchObject({trace:{target:"held",panel:"optimal",pairs:"17850625"},external_action_authorized:false});
+  const [ranking,loads,block,proof]=summary.included;
+  const input={request,expected:summary.expected};
+  expect(ranking).toMatchObject({total:48,next:2,focus:{count:"1"}});
+  expect(loads).toMatchObject({total:6,next:2,path:"zone1.site1.alpha"});
+  expect(block).toMatchObject({status:"optimal",id:"4738381338321616895",cost:12,next:2,total:4,channels:72});
+  expect(block).not.toHaveProperty("candidates");
+  expect(block).not.toHaveProperty("circuit");
+  expect(proof).toMatchObject({claim:"minimum_price",target:"4738381338321616895",passes:"17850625",nodes:145});
+  const packet=await read({...input,show:"panel_ledger"});
+  expect(packet.source_sha256).toBe(proof.source_sha256);
+  expect(packet.ledger.optimum).toMatchObject({cost:12});
+  expect(block.items[0]).toMatchObject({proposed:true,path:"zone1.site1.alpha.east.load",low:7,high:11});
+  expect(await read({...input,show:"replay",id:block.items[0].without})).toMatchObject({flag:"fit"});
+  await read({...input,show:"panel",request:{...request,panel:{probes:[{...trial,tolerance:2.5}]}}},true);
+  await read({...input,show:"loads"},true);
+  await read({request,include:[{show:"preview"}]},true);
+  await rpc(reader.secret,"save_assembly",{source:"region"},true);
+},30000);
+
+it("reads aggregate demand with one grant and binds a repriced draft to its study",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Capacity reviewer",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const writer=await services.protocol.createToken(ctx,{
+    name:"Capacity designer",capabilities:["systems:read","systems:design"],mcpTools:["save_assembly"]});
+  const read=(source:string,scale:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source,view:"structure",structure:{scale},limit:3},deny);
+  const save=(source:string,patch?:object,deny=false)=>rpc(writer.secret,"save_assembly",{source,patch},deny);
+  const {id}=await save("region");
+  expect(await read(id,{show:"quote"})).toMatchObject({
+    total:"4738381338321616896",instances:24,models:1,replays:36,copies:12});
+  expect(await read(id,{show:"installations"})).toMatchObject({
+    total:24,next:3,items:[["zone1.site1.alpha","yard",6],["zone1.site1.beta","yard",6],["zone1.site2.alpha","yard",6]]});
+  const selectors=[{id:"shift",definition:"yard",count:24,states:["day","day","night","night","night","night"]},
+    ...[1,2,3,4].map(i=>({id:"district"+i,definition:"yard",under:"zone"+i,count:6,states:["low","high","high","low","low","high"]}))];
+  const shared={selectors,budget:20};
+  const linked=await read(id,{request:shared});
+  expect(linked).toMatchObject({before:"4738381338321616896",drivers:5,selected:"268435472",eligible:"17850626",
+    fit:{count:"17850625"},held:{count:"1",first:"4738381338321616895"},cost:0,external_action_authorized:false});
+  const link={request:shared,expected:linked.expected};
+  expect(await read(id,{...link,show:"drivers"})).toMatchObject({total:17,peak:4,next:3});
+  expect(await read(id,{...link,show:"proof"})).toMatchObject({
+    claim:"least_cost_maximum",groups:17,condition_tables:12,condition_joins:11});
+  expect(await read(id,{...link,show:"replay",id:linked.held.first})).toMatchObject({
+    flag:"held",conditions:[["shift","night"],["district1","high"],["district2","high"],["district3","high"],["district4","high"]],
+    issue:"Resource shortage · grid"});
+  await read(id,{...link,show:"preview"},true);
+  await read(id,{request:{selectors:[{...selectors[0],count:23}]}},true);
+  await save(id,{scale:{...link,checked:id}},true);
+  const request={budget:20};
+  const report=await read(id,{request});
+  expect(report).toMatchObject({total:"4738381338321616896",cost:19,fit:{count:"423447983103861099"},
+    budget:20,external_action_authorized:false,draft_only:true});
+  const query={request,expected:report.expected};
+  expect(await read(id,{...query,show:"replay",id:report.held.first})).toMatchObject({
+    flag:"held",next:3,total:24,issue:"Resource shortage · reserve"});
+  expect(await read(id,{...query,show:"frontier"})).toMatchObject({enumerated:14,total:7,next:3});
+  const proof=await read(id,{...query,show:"proof"});
+  expect(proof).toMatchObject({claim:"least_cost_maximum",source:id,expected:report.expected,groups:17,totals:145});
+  expect(proof).not.toHaveProperty("ledger");
+  const data=await read(id,{...query,show:"ledger"});
+  expect(data.source_sha256).toBe(proof.source_sha256);
+  expect(data.ledger.totals).toHaveLength(145);
+  expect(data.ledger.tree).toHaveLength(17);
+  expect(data.external_action_authorized).toBe(false);
+  await read(id,{...query,show:"ledger",request:{budget:21}},true);
+  await read(id,{...query,show:"pools",request:{budget:21}},true);
+  await read(id,{show:"signals"},true);
+  const {checked}=await read(id,{...query,show:"preview"});
+  const patch={scale:{...query,checked}};
+  await rpc(reader.secret,"save_assembly",{source:id,patch},true);
+  await save(id,{...patch,settings:{"zone1.total":1}},true);
+  await save(id,{scale:{...query,checked:id}},true);
+  expect(await save(id,patch)).toMatchObject({id:checked,parent:id});
+  expect(await read(checked,{})).toMatchObject({baseline:"423447983103861099",delta:"0"});
+},60000);

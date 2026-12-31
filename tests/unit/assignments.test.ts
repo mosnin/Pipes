@@ -155,6 +155,37 @@ it("isolates grant discovery, refuses changed input with the same name, checks w
   expect(calls.filter(c=>c==="tools/call")).toHaveLength(1);
 });
 
+it("shares a verified definition with reads and checks changes and failed comparisons afresh",async()=>{
+  const {client,catalog}=await kit();
+  const allowed=toolDescriptors().filter(t=>task.mcpTools.includes(t.name));
+  let complete=true,listed=0,invoked=0;
+  const api=client(catalog,direct,async(_url:URL,init:RequestInit)=>{
+    const {id,method}=JSON.parse(String(init.body));
+    if(method==="tools/list"){
+      listed++;
+      return Response.json({id,jsonrpc:"2.0",result:{tools:complete?allowed:[]}});
+    }
+    invoked++;
+    return Response.json({id,jsonrpc:"2.0",result:{content:[]}});
+  },task);
+  const [report]=await Promise.all([api.verify(),api.tools(),api.call("simulate_assembly",{})]);
+  expect([listed,invoked]).toEqual([1,1]);
+  report.status="blocked";
+  await api.tools();
+  expect(listed).toBe(1);
+  await api.call("save_assembly",{});
+  expect([listed,invoked]).toEqual([2,2]);
+  complete=false;
+  const refused=await api.verify();
+  expect(refused.status).toBe("blocked");
+  refused.status="matched";
+  await expect(api.call("simulate_assembly",{})).rejects.toThrow("assignment_blocked");
+  expect([listed,invoked]).toEqual([4,2]);
+  complete=true;
+  await api.tools();
+  expect(listed).toBe(5);
+});
+
 it("checks all direct pages and rejects duplicate, unavailable and misbound definitions",async()=>{
   const {client,catalog}=await kit();
   const listed=toolDescriptors().filter(t=>task.mcpTools.includes(t.name));

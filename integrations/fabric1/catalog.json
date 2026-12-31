@@ -798,6 +798,14 @@
         "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
         "proof": "32d7f23ec8781ddc87dc521bb601b7635bf050855c80a25112a1ab416f075a0b"
       },
+      "compare-pool-limits": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Count independent installations under shared resource limits, compare upgrades at integer prices and replay a whole-system witness.",
+        "proof": "7d92ee0c737415dcadb9c61f5892950b0aa81ec74d490931b214744305056b1e"
+      },
       "compare-responses": {
         "tools": [
           "simulate_assembly"
@@ -1190,6 +1198,13 @@
         "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
         "proof": "a4ba6148ad87320e2a7f7f37aab50d91f673771e0a3f7c0c56a98c0448cf5dc9"
       },
+      "select-measurements": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Rank ambiguous readings and find a minimum cost panel that distinguishes a target from every passing start.",
+        "proof": "4636146be2881656e2001015a36f4740d82157cd4f29e24ef479e441c4ca7f3b"
+      },
       "share-signals": {
         "tools": [
           "simulate_assembly",
@@ -1284,6 +1299,13 @@
         ],
         "description": "Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them.",
         "proof": "8bb580a6ad8e2e1860cc3a8c445155d07d525cdc6e3a578fcdac9bb1521384d0"
+      },
+      "trace-shared-loads": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Link conditions across installations, locate incompatible states and verify a rare shared resource shortage.",
+        "proof": "7423c54706e1f38dee22e12e27aec5e330b523864282635cb71ecfce30f5d839"
       },
       "track-study-evidence": {
         "tools": [

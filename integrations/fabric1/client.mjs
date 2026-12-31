@@ -170,17 +170,19 @@ export function client(catalog, env = process.env, send = fetch, saved) {
       ...(managed?{}:{extra}),requests,resultBytes:bytes};
   }
   let verified;
-  async function checked() {
-    if(!pin)return;
-    // Coalesce simultaneous workers. Recheck before each mutation and at least
-    // once a minute for discovery and reads. A failed check invalidates the cache.
-    if(!verified||Date.now()-verified.at>=60000){
-      const finding=verify();
-      verified={at:Date.now(),finding};
+  async function checked(explicit=false) {
+    // An explicit inspection always goes to the installation. Readers can
+    // join that check, including when the caller verifies before listing.
+    // Cache only a client's own descriptor comparison, never a tool result.
+    const now=Date.now();
+    if(explicit||!verified||now<verified.at||now-verified.at>=60000){
+      verified={at:now,finding:verify()};
     }
     const active=verified;
     try{
       const report=await active.finding;
+      if(report.status!=="matched"&&verified===active)verified=undefined;
+      if(explicit)return structuredClone(report);
       check(report.status==="matched","assignment_blocked");
     }catch(error){
       if(verified===active)verified=undefined;
@@ -324,10 +326,7 @@ export function client(catalog, env = process.env, send = fetch, saved) {
     const {runObservation}=await import("./observations.mjs");
     return runObservation({tools,call},file,record,{signal,costMicros});
   }
-  return { tools, call, doctor, profile, study, batch, assembly, signalJobs,observation,verify:()=>{
-    verified=undefined;
-    return verify();
-  }};
+  return { tools, call, doctor, profile, study, batch, assembly, signalJobs,observation,verify:()=>checked(true)};
 }
 
 export async function dispatch(frame, connection) {

@@ -35,6 +35,36 @@ describe("protocol token and hardening flow", () => {
     expect(revoked?.revokedAt).toBeTruthy();
   });
 
+  it("keeps grants reviewable on a missing usage window and fails closed on missing authority",async()=>{
+    const repos=createMockRepositories();
+    const {protocol}=createBoundedServices(repos);
+    const ctx=await repos.users.provision({externalId:"mock|usr_1",email:"owner@pipes.local",name:"Alex Rivera"});
+    const created=await protocol.createToken(ctx,{name:"Usage check",capabilities:["systems:read"]});
+    const rows=repos.agentTokens.list,people=repos.memberships.list;
+    let calls=0;
+    const missing=async()=>{throw Error("unavailable");};
+    repos.audits.list=async(_,filter)=>{
+      ++calls;
+      if(filter?.actionPrefix==="protocol.")return missing();
+      return [{id:"a",createdAt:new Date().toISOString(),targetType:"tool",actorType:"agent",
+        actorId:created.id,action:"mcp.read",outcome:"success"}];
+    };
+    await expect(protocol.listTokens({...ctx,actorType:"agent"})).rejects.toThrow();
+    expect(calls).toBe(0);
+    const list=await protocol.listTokens(ctx);
+    expect(list.find(x=>x.id===created.id)?.usageCount).toBeNull();
+    expect(JSON.stringify(list).includes(created.secret)).toBe(false);
+    expect(calls).toBe(2);
+    repos.agentTokens.list=missing;
+    await expect(protocol.listTokens(ctx)).rejects.toThrow("unavailable");
+    repos.agentTokens.list=rows;
+    repos.memberships.list=missing;
+    await expect(protocol.listTokens(ctx)).rejects.toThrow("unavailable");
+    repos.memberships.list=people;
+    await protocol.revokeToken(ctx,created.id);
+    expect((await protocol.listTokens(ctx)).find(x=>x.id===created.id)?.revokedAt).toBeTruthy();
+  });
+
   it("enforces capability and system scope for agent context", () => {
     const ctx = {
       userId: "usr_1",

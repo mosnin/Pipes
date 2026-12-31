@@ -1,5 +1,5 @@
 // Run after npm run build:preview. Count each referenced file only once.
-// Include noModule fallbacks and preloads here. An individual browser can
+// Include all module preloads here. An individual browser can
 // request fewer files. Archive bytes estimate tar padding before directories.
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative } from "node:path";
@@ -41,7 +41,7 @@ const headroom=8192; // directories, end marker and padding
 const target=6*MiB-headroom;
 const limits={
   entry:3*MiB,scriptEntry:2300*1024,entryGzip:MiB,
-  allGzip:Math.floor(2.5*MiB),maxArchive:7*MiB-headroom
+  allGzip:Math.floor(2.5*MiB),maxArchive:target
 };
 const measured={
   entry:initial.bytes,scriptEntry:scripts.bytes,entryGzip:initial.gzip,

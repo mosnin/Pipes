@@ -122,6 +122,7 @@ function Review({a}:{a:Assembly}){
   return <div className="st-scroll pg im" role="region" aria-label="Installed modes" aria-busy={!!pending} ref={root}>
     <Head title="Installed modes" detail="Test local startup rules in their enclosing system.">
       <Action onClick={()=>change("Structure")}>Structure</Action>
+      {enabled&&<Action onClick={()=>change("Scale")}>Joint capacity</Action>}
       <Action onClick={()=>change("Wiring")}>Wiring</Action>
       {!trial&&<>
         <Action disabled={!!pending} onClick={()=>file.current?.click()} aria-label="Open installed study">Open</Action>

@@ -354,17 +354,23 @@ export class ProtocolService {
   }
   async listTokens(ctx: AppContext) {
     this.ensureCanManageTokens(ctx);
-    const [tokens, audits, members, mcp] = await Promise.all([
+    // Revocation and review depend on authoritative grants and membership.
+    // Usage is advisory. A partial audit window cannot establish a call count.
+    const [tokens, members, usage] = await Promise.all([
       this.repos.agentTokens.list(ctx.workspaceId),
-      this.repos.audits.list(ctx.workspaceId, { actionPrefix: "protocol." }),
       this.repos.memberships.list(ctx.workspaceId),
-      this.repos.audits.list(ctx.workspaceId, { actionPrefix: "mcp." })
+      Promise.all([
+        this.repos.audits.list(ctx.workspaceId, { actionPrefix: "protocol." }),
+        this.repos.audits.list(ctx.workspaceId, { actionPrefix: "mcp." })
+      ]).catch(() => null)
     ]);
     const names = new Map(members.map((m) => [m.userId, m.name]));
     const counts = new Map<string, number>();
-    for (const a of [...audits,...mcp].sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,500)) if (a.actorType === "agent") counts.set(a.actorId, (counts.get(a.actorId) ?? 0) + 1);
+    if (usage) for (const a of usage.flat().sort((a,b)=>b.createdAt.localeCompare(a.createdAt)).slice(0,500)) {
+      if (a.actorType === "agent") counts.set(a.actorId, (counts.get(a.actorId) ?? 0) + 1);
+    }
     return tokens.map((token) => ({
-      ...token, capabilities:token.mcp?.capabilities??token.capabilities, usageCount: counts.get(token.id) ?? 0,
+      ...token, capabilities:token.mcp?.capabilities??token.capabilities, usageCount: usage ? counts.get(token.id) ?? 0 : null,
       creatorName: names.get(token.createdByUserId), reviewerName: token.reviewedBy ? names.get(token.reviewedBy) : undefined
     }));
   }

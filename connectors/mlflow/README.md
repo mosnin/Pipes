@@ -2,6 +2,34 @@
 
 This optional Python connector takes the numeric file downloaded from **System studio → Checks → Evidence**. It works with [MLflow 3.19.0](https://github.com/mlflow/mlflow/tree/v3.19.0). No MLflow service or SDK is required to run the studio.
 
+## Compare measurement panels
+
+A sensor that happens to detect one overload can still miss another one. Use one target start and keep the passing family, prices and error assumptions fixed while comparing panels. The importer accepts only a `fabric1.measurement-proof.v1` numeric ledger. It rejects a studio export containing the system names and configuration.
+
+1. For a saved joint capacity study run the command below from a reviewed Pipes checkout. It replays the simulation, reconstructs the numerical circuit and checks it with Lean 4 before printing a ledger. Choose a new output file and protect the ledger as study data.
+2. For an agent study request `panel_proof` for the digest and `panel_ledger` for the structured packet. Pin the source, study and digest. Verify the packet locally before tracking it. The ledger path checks the supplied circuit and skips simulation.
+3. Use a separate, access-controlled tracking directory and the Python environment described below. Run the importer from the connector folder.
+
+```sh
+# From the checkout, use one of the following input paths
+node scripts/check-measurements.mjs --emit-ledger saved-study.json > panel.json
+node scripts/check-measurements.mjs received-ledger.json "$SOURCE_SHA256"
+
+# From connectors/mlflow, try both included ledgers
+python import_measurements.py examples/measurement-panel.json --check
+python import_measurements.py examples/measurement-panel.json
+python import_measurements.py examples/measurement-overlap.json
+python import_measurements.py examples/measurement-panel.json --audit
+```
+
+The Python checker recomputes counts in the circuit. It independently checks the selected price, the surviving cases after each removal, all necessary sets and the lower bound. For a blind spot it counts passing starts that can give the same readings as the target across every available input. It does not reconstruct the source, recalculate physical errors or verify the Lean digest. Treat the result as conditional on the supplied inputs. The command reports `source_verified: false` even when you already ran Lean separately.
+
+In **Fabric1 measurement plans** inspect the parent and the child for each measurement. For the 24-yard example with error ±2 kW there are initially 17,850,625 passing starts. The four selected readings reduce the ambiguous counts to 274,624, 4,224, 64 and 0. Without any one of them, 64 alternatives remain. The plan costs 12. In the ±2.5 kW example, 15 passing starts can still match the target on every candidate. No measurement order can resolve that case.
+
+The order study minimizes the sum of each reading price multiplied by the number of ambiguous passing starts just before taking it. This gives equal weight to each declared start. It does not assume a frequency of occurrence. The price optimization selects a panel first. The order optimization then considers permutations of that panel only. A dynamic program checks all subsets for up to 12 selected channels when circuit size times subset count is at most 1,500,000. Larger plans retain the supplied order and report `declared_only` without a claim about optimal order.
+
+The parent histories `prefix.cost` and `prefix.ambiguous_fraction` begin at step zero. The children record numeric channel ordinals, cost and remaining counts. Exact populations and order scores are stored as decimal parameters because metric values are floating point. No case names, target IDs, readings, graph, raw file, source hashes or proof program are attached. A one-way digest of the numerical study identifies reruns. Costs, counts and ordinals can themselves be sensitive. Restrict access to the local database.
+
 ## Compare case families
 
 Open **Evaluations → Answer tests → Try 96 routing trials**. Choose **Export aggregates**. The full answer report includes trial details and is deliberately rejected. The bundled example uses the same aggregates with fixed illustrative latency values.

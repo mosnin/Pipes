@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Detect a shared overload across 24 cooling yards](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis) · [Sensor limits, Lean proofs and MLflow evidence](docs/product/measurement-trace.md)
+
 [Compare equipment and controls together](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=architecture) · [Motion replay, design interactions and independent solver checks](docs/product/joint-design.md)
 
 [Trace the source of a delivery](https://docs.admetos.si/pipes/lab#/studio?example=water&view=origins) · [Bounds, routing assumptions and independent verification](docs/product/material-origins.md)

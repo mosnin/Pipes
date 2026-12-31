@@ -4,6 +4,12 @@
 
 [Case families](review-agreement.md) compares versions on distinct incidents. [Try 96 routing trials](https://docs.admetos.si/pipes/lab#/evaluations?view=answers).
 
+[Sensor placement](measurement-trace.md) compares the readings of one overloaded start with every passing start. [Test the regional grid](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis) at two error limits and verify the minimum cost.
+
+[Shared conditions](shared-conditions.md) link load states across installations. [Trace one shared shortage](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=conditions) that survives all local checks.
+
+[Joint capacity](joint-capacity.md) counts nested plans under shared limits. [Compare 12 sites](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale) and test a budget.
+
 [Installed modes](installed-modes.md) check shared limits across independent copies of a subsystem. [Try the twin yards](https://docs.admetos.si/pipes/lab#/studio?example=twin&view=modes).
 
 [Startup plans](startup.md) select layouts from uncertain readings before each run. [Compare the six load cases](https://docs.admetos.si/pipes/lab#/studio?example=yard&view=wiring&panel=fallbacks).

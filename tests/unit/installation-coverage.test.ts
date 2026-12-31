@@ -1,6 +1,7 @@
 // @vitest-environment node
 import {expect,it} from "vitest";
 import {createHash} from "node:crypto";
+import {readFileSync} from "node:fs";
 import {spawnSync} from "node:child_process";
 import {canonical,coverage} from "../../integrations/fabric1/assignment.mjs";
 import {assignmentBook} from "@/lib/skills/assignments";
@@ -106,6 +107,14 @@ it("measures gains once per skill and keeps infeasible pins explicit",async()=>{
   const chosen=portfolio(impact,book,{...query,required});
   expect(chosen.best!.definitions).toContain("plan_repairs");
   expect(chosen.best!.adds).toContain("plan-repairs");
+  // These illustrative counts change as procedures acquire dependencies.
+  const guide=readFileSync("docs/product/installation-coverage.md","utf8");
+  const declared=new Map(baseline.mcp.tools.map(t=>[t.name,t.effect]));
+  const matching=Object.entries(book.tools).filter(([name,t])=>declared.get(name)===t.effect);
+  expect(guide).toContain(Object.keys(book.tools).length+" candidate tools and "+Object.keys(book.skills).length+" skills, "+matching.length+" tools match.");
+  expect(guide).toContain("The baseline covers "+basic.baseline+" full skills.");
+  expect(guide).toContain("Four extra read definitions could complete "+basic.best!.adds.length+" more");
+  expect(guide).toContain("The resulting gain is "+chosen.best!.adds.length+" skills.");
   expect(chosen.bestAt![0]).toBeUndefined();
   expect(portfolio(impact,book,{...query,mode:"read",required:["run-handoff-observer"]}).blocked).toMatch(/no tools/);
   const effect=impact.work.find(v=>v.missing.some(t=>book.tools[t].effect!=="read"))!;

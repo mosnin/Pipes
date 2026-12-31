@@ -13,6 +13,7 @@ import type { AssignmentBook } from "../../../../../integrations/fabric1/assignm
 import { FleetPlanner } from "@/components/settings/fleet/FleetPlanner";
 import { AccessPlanner } from "@/components/settings/AccessPlanner";
 import { validDesignGrant, type ToolAccess } from "@/lib/protocol/access";
+import { readGrants } from "@/components/settings/grant-list";
 import { apiErrorMessage } from "@/components/shell/api-error";
 import { PlanNote } from "@/components/shell/plan-note";
 import { useBillingStatus } from "@/components/shell/use-billing-status";
@@ -21,20 +22,25 @@ import { durations, grantStatus, reviewDue } from "@/domain/permissions/grants";
 import { TokenReview, type GrantRow } from "@/components/settings/TokenReview";
 import { Group, GroupList, GroupRow, GroupSkeleton, MetaPill, useGroupState } from "@/components/ui/group-list";
 
-function useTokenList() {
+function useTokenList(hideCredential: () => void) {
   const [tokens, setTokens] = useState<GrantRow[]>([]);
   const [selected, setSelected] = useState<{ id: string; revision: number }>();
-  const loadId = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const [now, setNow] = useState(0);
   const [loadError, setLoadError] = useState("");
   const [loaded, setLoaded] = useState(false);
   const load = useCallback(async () => {
-    const request = ++loadId.current;
-    const data = await fetch("/api/settings/tokens", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
-    if (request !== loadId.current) return;
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
+    const reply = await readGrants(request.signal);
+    const data = await reply?.json().catch(() => null);
+    if (request.signal.aborted) return;
+    pending.current = null;
     setNow(Date.now());
     setLoaded(true);
-    if (!data?.ok) {
+    if (!reply?.ok || !data?.ok || !Array.isArray(data.data)) {
+      if (reply?.status === 401 || reply?.status === 403) hideCredential();
       setSelected(undefined);
       setTokens([]);
       setLoadError(apiErrorMessage(data, "Could not load API tokens."));
@@ -44,12 +50,16 @@ function useTokenList() {
     setTokens(fresh);
     setLoadError("");
     return fresh;
-  }, []);
+  }, [hideCredential]);
   useEffect(() => {
     void load();
     const tick = window.setInterval(() => setNow(Date.now()), 30_000);
     window.addEventListener("focus", load);
-    return () => { window.clearInterval(tick); window.removeEventListener("focus", load); };
+    return () => {
+      pending.current?.abort();
+      window.clearInterval(tick);
+      window.removeEventListener("focus", load);
+    };
   }, [load]);
   const inspect = useCallback(async (token: GrantRow) => {
     // Bind the decision to the record displayed on open. The table might
@@ -64,7 +74,6 @@ function useTokenList() {
 export default function TokensSettingsPage({catalog,book,initialFleet=false}:{catalog:ToolAccess[];book:AssignmentBook;initialFleet?:boolean}) {
   const [fleet,setFleet] = useState<boolean | undefined>(initialFleet || undefined);
   const fieldId = useId();
-  const { tokens, selected, setSelected, inspect, now, load, loadError, loaded } = useTokenList();
   const [query, setQuery] = useState("");
   const [dueOnly, setDueOnly] = useState(false);
   const [period, setPeriod] = useState("30");
@@ -74,6 +83,8 @@ export default function TokensSettingsPage({catalog,book,initialFleet=false}:{ca
   const [mcpTools, setTools] = useState<string[]>();
   const [secret, setSecret] = useState<string | null>(null);
   const [authHeader, setAuthHeader] = useState<string | null>(null);
+  const hideCredential = useCallback(() => { setSecret(null); setAuthHeader(null); }, []);
+  const { tokens, selected, setSelected, inspect, now, load, loadError, loaded } = useTokenList(hideCredential);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const billing = useBillingStatus();
@@ -84,7 +95,7 @@ export default function TokensSettingsPage({catalog,book,initialFleet=false}:{ca
   const due = (t: GrantRow) => ["active", "paused"].includes(grantStatus(t, now)) && reviewDue(t, now);
   const matches = tokens.filter((t) => !dueOnly || due(t)).filter((t) =>
     [t.name, t.id, t.systemId, t.createdByUserId, t.creatorName, ...t.capabilities, ...t.mcp?.tools??[]].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
-  const show = !loadError && (showForm || (loaded && tokens.length === 0));
+  const show = !loadError && !secret && (showForm || (loaded && tokens.length === 0));
 
   const valid = canCreate && !!name.trim() && capabilities.length > 0 && (!mcpTools || mcpTools.length > 0) && validDesignGrant(capabilities);
   const create = async () => {
@@ -206,7 +217,7 @@ export default function TokensSettingsPage({catalog,book,initialFleet=false}:{ca
               <Group key={g.id} id={g.id} title={g.title} count={g.rows.length} state={groups}>
                 {g.rows.map((t) => {
                   const caps: string[] = t.capabilities ?? [];
-                  const calls = Number(t.usageCount ?? 0);
+                  const calls = t.usageCount;
                   return (
                     <GroupRow
                       key={t.id}
@@ -220,7 +231,7 @@ export default function TokensSettingsPage({catalog,book,initialFleet=false}:{ca
                             <MetaPill>{t.mcp ? t.mcp.tools.length+" MCP tools" : caps.length === 1 ? caps[0] : `${caps.length} capabilities`}</MetaPill>
                           </span>
                           {due(t) ? <MetaPill tone="warn">Review due</MetaPill> :
-                            <MetaPill>{`${calls.toLocaleString("en-US")} recent ${calls === 1 ? "call" : "calls"}`}</MetaPill>}
+                            <MetaPill>{calls == null ? "Calls unavailable" : `${calls.toLocaleString("en-US")} recent ${calls === 1 ? "call" : "calls"}`}</MetaPill>}
                           <span className="t-mono-hash min-w-0 truncate text-faint max-md:hidden">{t.id}</span>
                         </>
                       }
