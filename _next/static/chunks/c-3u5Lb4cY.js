@@ -1,0 +1,1 @@
+import{T as e}from"./c-CXeINszk.js";import{n as t,o as n}from"./c-zAtpmElJ.js";import{n as r}from"./c-Ue1mdN-w.js";self.onmessage=async({data:r})=>{try{let i=e(r.book),a=r.file?await t(i,await r.file.text()):await n(i,r.request);self.postMessage(a)}catch(e){self.postMessage({error:e instanceof Error?e.message:`Check the system and measurement.`})}},self.postMessage(r);
