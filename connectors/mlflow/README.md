@@ -2,6 +2,27 @@
 
 This optional Python connector takes the numeric file downloaded from **System studio → Checks → Evidence**. It works with [MLflow 3.19.0](https://github.com/mlflow/mlflow/tree/v3.19.0). No MLflow service or SDK is required to run the studio.
 
+## Connection effects
+
+Start from **System studio → Library**. Convert a component with another clock, or turn on **Review all insertions** for a component in the same unit. Choose the public signals to test. Under **Connection effects** select one measurement and download **MLflow metrics**. An agent can request the same `packet` from `inspect_assembly` with `structure.clock.show` set to `tracking`, the reviewed `request`, its `expected` value and a zero-based `measure` from the first 64 measurements.
+
+From this directory, start with either included packet.
+
+```sh
+python import_connections.py examples/connection-cases.json --check
+python import_connections.py examples/connection-cases.json --directory ./private-review
+python import_connections.py examples/connection-cases.json --directory ./private-review --audit
+python import_connections.py examples/connection-temperature.json --check
+```
+
+In these two files the first bit returns the temperature rise to the scheduler. The second sends its heat load back to the radiator. The pair reduces throughput by about 2,629.53 cases beyond their separate effects. Enabling both raises peak temperature by about 1.84 K relative to the default standalone component on the same grid. This is a hypothetical model of a queue and a heat exchanger.
+
+The strict 32 KiB packet contains positions, numeric readings, check counts and calculated effects. Keep the separate model review in an authorized workspace to recover the signal names and units. Do not publish private measurements. A packet has no system names, execution authority, raw traces, model IDs or connection credentials. Two different sources with identical numeric packets share one record. A match verifies arithmetic and tracking consistency only. Reproduce the study from the two models to confirm provenance.
+
+Each row of `main.runs` corresponds to the binary mask given by its position, starting at zero. The least significant bit selects signal A. The columns are value, passed checks, total checks, negative stock count and resource shortage count. `half` records the same cases at half the time step when available. The importer checks all rows and reconstructs individual effects, order-averaged shares and pair effects using exact rational sums over every possible order (at most 720). Failures remain in the comparison. Missing, nonfinite or inconsistent effects stop the import. An absent half-step comparison remains absent.
+
+The local MLflow parent contains the measured change, pair effects, counts and history by mask. Each child contains the signal's effect alone, its average share and its effect when added last. Check `held_sets`, `changed_verdicts` and `max_drift` before comparing changes. Shares give one allocation. Single effects plus pair terms give another. Adding both double counts the change. A matching reimport audits finished runs, parameters, metrics and ordered histories under a local file lock. The connector uses the private SQLite directory even when a tracking URI is present.
+
 ## Compare measurement panels
 
 A sensor that happens to detect one overload can still miss another one. Use one target start and keep the passing family, prices and error assumptions fixed while comparing panels. The importer accepts only a `fabric1.measurement-proof.v1` numeric ledger. It rejects a studio export containing the system names and configuration.

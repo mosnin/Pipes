@@ -3211,6 +3211,75 @@ it("compares priced policies with delayed reports using one assembly read grant"
   await inspect({ show: "reports", nested: { mode: "observe", order: 5 } }, {}, true);
 },60000);
 
+it("rechecks a cross-clock connection on immutable inputs before a new design is saved", async () => {
+  const { services, ctx } = await setup();
+  const reader = (await services.protocol.createToken(ctx, { name: "Clock reviewer",
+    capabilities: ["systems:read"], mcpTools: ["inspect_assembly", "simulate_assembly"] })).secret;
+  const writer = (await services.protocol.createToken(ctx, { name: "Clock designer",
+    capabilities: ["systems:read", "systems:design"], mcpTools: ["save_assembly"] })).secret;
+  const read = (source: string, clock: object, bad = false, offset = 0) =>
+    rpc(reader, "inspect_assembly", { source, view: "structure", structure: { clock }, limit: 2, offset }, bad);
+  const save = (source: string, patch?: object, bad = false) => rpc(writer, "save_assembly", { source, patch }, bad);
+  const { id: parent } = await save("compute");
+  const { id: child } = await save("radiator");
+  const { possible, rows } = await read(parent, { request: { child }, show: "signals" });
+  expect(possible).toBe(2);
+  expect(rows).toMatchObject([{ from: "rise", to: "pool.rise", unit: "k" }, { from: "pool.heat", to: "load", unit: "kwh/hour" }]);
+  const signals = rows.map(({ from, to }: { from: string; to: string }) => ({ from, to }));
+  const request = { child, signals };
+  const review = await read(parent, { request });
+  const { expected } = review;
+  expect(review).toMatchObject({
+    expected: "fct_a0070d661571faa8431eeed84f462c062f873040582210d9c66325d64ee94665",
+    models: { parent, original: child }, installation: { signals: 2, systems: 4, grid: { dt: 30, steps: 240 } },
+    draft_only: true, external_action_authorized: false
+  });
+  expect(await read("compute", { request: { ...request, child: "radiator" }, expected })).toMatchObject({ expected });
+  const detail = { expected, request };
+  expect(await read(parent, { ...detail, show: "cases" })).toMatchObject({ total: 1, rows: [{ ticks: 81 }] });
+  expect(await read(parent, { ...detail, show: "parent" })).toMatchObject({ total: 1, rows: [{ protected: 3 }] });
+  expect(await read(parent, { ...detail, show: "rates" })).toMatchObject({ total: 2 });
+  const measures = await read(parent, { ...detail, show: "measurements" }, false, 2);
+  expect(measures).toMatchObject({ total: 5, next: 4, rows: [{ path: "pool.completed" }, { path: "pool.queue" }] });
+  expect(measures.rows[0].connected).toBeCloseTo(22570.44, 2);
+  const index = measures.rows[0].signal;
+  const trace = await read(parent, { ...detail, show: "trace", index }, false, 239);
+  const effect = await read(parent, { ...detail, show: "effects", measure: 2 });
+  expect(effect).toMatchObject({ orders: 2, sets: 4, path: "pool.completed", held: 0, refined: true });
+  expect(effect.main.pairs[0].value).toBeCloseTo(-2629.534, 3);
+  expect(await read(parent, { ...detail, show: "combinations", measure: 2 })).toMatchObject({ total: 4, next: 2 });
+  await read(parent, { request, show: "effects", measure: 2 }, true);
+  const singlePacket = await read(parent, { ...detail, show: "tracking", measure: 2 });
+  expect(singlePacket.packet).toMatchObject({ format: "fabric1.connection-metrics.v1", signals: 2,
+    measure: 2, external_action_authorized: false, status: "hold" });
+  expect(JSON.stringify(singlePacket.packet).length).toBeLessThan(720);
+  expect(trace).toMatchObject({ path: "pool.completed", time: "s", total: 241, rows: [{ at: 7170 }, { at: 7200 }] });
+  expect(trace.rows[1].connected).toBeCloseTo(measures.rows[0].connected);
+  await read(parent, { request, show: "patch" }, true);
+  await read(parent, { request: { child }, expected }, true);
+  await read(parent, { ...detail, show: "trace" }, true);
+  await rpc(reader, "inspect_assembly", { source: parent, view: "structure", path: "pool", structure: { clock: detail } }, true);
+  const { patch } = await read(parent, { ...detail, show: "patch" });
+  expect(JSON.stringify(patch).length).toBeLessThan(340);
+  await rpc(reader, "save_assembly", { source: parent, patch }, true);
+  for (const clock of [
+    { request }, { ...detail, expected: "fct_" + "0".repeat(64) }, { ...detail, extra: true },
+    { expected, request: { child } }, { expected, request: { ...request, all: true } },
+    { expected, request: { ...request, child: parent } }, { expected, request: { ...request, id: "moved" } }
+  ]) await save(parent, { clock }, true);
+  await save(parent, { ...patch, settings: {} }, true);
+  const saved = await save(parent, patch);
+  expect(saved).toMatchObject({ id: review.models.result, parent, systems: 4, unit: "s" });
+  expect(await save(parent, patch)).toMatchObject({ id: saved.id });
+  const run = (source: string) => rpc(reader, "simulate_assembly", { source, path: "pool.completed" });
+  expect((await run(saved.id)).series.end).toBeCloseTo(22570.44, 2);
+  expect((await run(parent)).series.end).toBeCloseTo(25200);
+  const solo = { target: "min" };
+  const converted = await read(child, { request: solo });
+  const report = await read(child, { request: solo, expected: converted.expected, show: "patch" });
+  expect(await save(child, report.patch)).toMatchObject({ id: converted.models.translated, parent: child, systems: 2, unit: "min" });
+}, 60000);
+
 it("replays a reporting review at the design boundary without relaying its book",async()=>{
   const { ctx, token, services } = await setup();
   const read = (await services.protocol.createToken(ctx, { name: "Review reports",

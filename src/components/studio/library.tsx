@@ -15,6 +15,7 @@ import { MODEL_TEMPLATES } from "@/domain/dynamics/archetypes";
 import { fromDynamics } from "@/domain/studio/exchange";
 import { assemble } from "@/domain/studio/assemble";
 import { nest } from "@/domain/studio/composition";
+import { ClockReview } from "./clock-review";
 import { type Book } from "@/domain/studio/format";
 import { balance, blank, EXAMPLES } from "@/domain/studio/examples";
 import { snapshot, summary, type IndexEntry, type Release, type StudyInfo, type StudyRecord } from "@/domain/studio/release";
@@ -130,13 +131,20 @@ export function useLibrary(session?: Session) {
 
 export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>; insert: boolean }) {
   const { a, scope, change, load, notify, update, remember,session,rehearse } = useStudio();
-  const { guest } = useCloud();
+  const { guest, params } = useCloud();
+  const [review, compare] = useState(() => {
+    const candidate = !insert && EXAMPLES.find(s => s.id === params.get("clock"));
+    if (!candidate) return;
+    const book = candidate.build();
+    return { source: assemble(book), parent: a, path: scope.path };
+  });
   const { workspaceId } = useShell();
   const models = useSWR(guest ? null : ["/api/models", workspaceId], () => fetcher<{ models: ModelSummary[] }>("/api/models"), { shouldRetryOnError: false });
   const history = useSWR(guest ? null : [url + "?history", workspaceId], () => fetcher<StudyInfo[]>(url + "?history"), { shouldRetryOnError: false });
   const studies=guest ? session?.catalog().experiments : history.data;
   const [q, query] = useState("");
   const [pending, mark] = useState(false);
+  const [check, setCheck] = useState(false);
   const matches = (text: string) => text.toLowerCase().includes(q.toLowerCase());
   const [name, setName] = useState("");
   const [unit, setUnit] = useState(insert ? a.book.time.unit : "day");
@@ -147,6 +155,10 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
     try {
       const book = await get();
       if (nestHere) {
+        if (check || a.book.time.unit !== book.time.unit) {
+          compare({ source: assemble(book), parent: a, path: scope.path });
+          return;
+        }
         const result = nest(a, scope.path, book);
         update(() => result.book, "Inserted " + result.path, "Map", scope.path);
       } else load(book, id);
@@ -167,10 +179,13 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
     } catch (e) { notify(message(e), true); }
     finally { mark(false); }
   }
+  if (review && review.parent === a && review.path === scope.path)
+    return <ClockReview source={review.source} back={() => compare(undefined)}/>;
+  const action = (unit: string) => unit !== a.book.time.unit ? "Convert" : check ? "Connect" : "Insert";
   return <div className="st-scroll">
     <div className="st-header">
       <div><h2>{insert ? "Insert a system into " + scope.name : "System library"}</h2>
-        <p>{insert ? "Each instance has independent state. A component uses the parent clock and requires the same time unit." :
+        <p>{insert ? "Each instance has independent state. Convert different units and review the shared step before insertion." :
           guest ? "Save systems and components in this tab. Download JSON to take a version with you." : "Immutable snapshots shared in this workspace."}</p>
       </div>
       <div className="st-actions">
@@ -180,7 +195,13 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
     </div>
     <div className="st-two">
       <div>
-        <div className="st-block"><Filter label="Find a system" value={q} change={query} /></div>
+        <div className="st-block st-list">
+          <Filter label="Find a system" value={q} change={query} />
+          <div className="st-actions">
+            <Action aria-pressed={check} onClick={() => setCheck(!check)}>Review all insertions · {check ? "On" : "Off"}</Action>
+            <small>Match signals and compare results even when time units agree.</small>
+          </div>
+        </div>
         <div className="st-block"><h3>Saved versions</h3>
           {data.error && <p role="alert">{message(data.error)}</p>}
           {!entries.length && <p>{q ? "No matching versions." : "Save a system or a component to reuse it here."}</p>}
@@ -189,7 +210,7 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
               {s.merge&&s.parent&&<> · <CloudLink className="ref" href={"/studio?id="+s.parent+"&view=review&record="+s.id}>Review merge</CloudLink></>}
             </small></div>
             <Action disabled={pending} onClick={() => choose(async () => (await data.get(s.id)).book, false, s.id)}>Open</Action>
-            <Action disabled={pending || a.book.time.unit !== s.unit} onClick={() => choose(async () => (await data.get(s.id)).book, true)}>Insert</Action>
+            <Action disabled={pending} onClick={() => choose(async () => (await data.get(s.id)).book, true)}>{action(s.unit)}</Action>
           </div>)}
         </div>
         {(history.error || !!studies?.length) && <div className="st-block"><h3>Recorded experiments</h3>
@@ -220,7 +241,7 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
             return <div className="st-result" key={x.id}>
               <div><strong>{x.label}</strong><small>{x.domain} · {book.definitions.length} definitions · {book.time.unit}</small></div>
               <Action disabled={pending} onClick={() => choose(x.build, false)}>Open</Action>
-              <Action disabled={pending || a.book.time.unit !== book.time.unit} onClick={() => choose(x.build, true)}>Insert</Action>
+              <Action disabled={pending} onClick={() => choose(x.build, true)}>{action(book.time.unit)}</Action>
             </div>;
           })}
         </div>
@@ -229,8 +250,8 @@ export function Library({ data, insert }: { data: ReturnType<typeof useLibrary>;
             <div key={m.id} className="st-result">
               <div><strong>{m.name}</strong><small>{m.summary}</small></div>
               <Action disabled={pending} onClick={() => choose(() => fromDynamics(m.graph, m.name, m.summary), false)}>Open</Action>
-              <Action disabled={pending || a.book.time.unit !== m.graph.time.unit}
-                onClick={() => choose(() => fromDynamics(m.graph, m.name, m.summary), true)}>Insert</Action>
+              <Action disabled={pending}
+                onClick={() => choose(() => fromDynamics(m.graph, m.name, m.summary), true)}>{action(m.graph.time.unit)}</Action>
             </div>)}
         </div>
       </div>

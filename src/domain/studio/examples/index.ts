@@ -36,6 +36,7 @@ import {twinYards} from "./twin-yards";
 import {coolingYard} from "./cooling-yard";
 import {drift} from "./drift";
 import {rework} from "./rework";
+import { inferenceShift, rackCircuit } from "./inference-shift";
 import {powertrain,conservation} from "./powertrain";
 
 export const EXAMPLES = [
@@ -81,6 +82,8 @@ export const EXAMPLES = [
   { id: "transfer", label: "Shift transfer", domain: "Timed handoffs", build: shiftTransfer },
   { id: "changeover", label: "Campus changeover", domain: "Parallel changes", build: changeover },
   { id: "packing", label: "Packing network", domain: "System contributions", build: packingNetwork },
+  { id: "compute", label: "Inference shift", domain: "Demand and temperature", build: inferenceShift },
+  { id: "radiator", label: "Rack cooling circuit", domain: "Heat exchange", build: rackCircuit },
   { id: "adaptive", label: "Adaptive cooling", domain: "Measurement and control", build: adaptiveCooling }
 ];
 export function example(id?: string | null): Book {

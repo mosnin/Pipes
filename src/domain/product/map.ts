@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["structure", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "system-clocks", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -308,6 +308,14 @@ export const platform: Capability[] = [
     routes: [["Test four turns", "/studio?example=shifts&view=schedules"], ["Test two labs", "/studio?example=bursts&view=schedules"]],
     sample: "/studio?example=shifts&view=schedules", next: ["reporting-delay", "turn-projects", "shared-pools", "schedule-tests", "event-memory", "requirements", "cycles", "progress", "scenarios"],
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
+  },
+  {
+    group: "Design", id: "system-clocks", title: "System clocks", guide: "system-clocks",
+    description: "Combine systems that run on different clocks. Connect public signals, replay both models and separate step changes from the effect of feedback.",
+    boundary: "Fixed durations and aligned starts. Up to 16 signals, 20,000 parent steps and the simulation work limits. Passing a replay covers the sampled model only.",
+    routes: [["Clock review", "/studio?example=compute&view=library&clock=radiator"], ["Inference shift", "/studio?example=compute"], ["Cooling circuit", "/studio?example=radiator"]],
+    sample: "/studio?example=compute&view=library&clock=radiator", next: ["studio", "structure", "balance", "timing", "experiments"],
+    tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["align-system-clocks", "model-a-system"]
   },
   {
     group: "Evidence", id: "reporting-delay", title: "Reporting delay", guide: "reporting-delay",

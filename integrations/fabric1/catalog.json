@@ -612,6 +612,13 @@
         "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
         "proof": "02237931ee34f3041d808a6030a3ec3198f0b275be982fa4199eade37968e4f0"
       },
+      "align-system-clocks": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Review clock conversions, match public signals and measure the feedback between two nested systems.",
+        "proof": "52cc00dac24d718be51e4006ece4cb64bbe2583963aff4f743b23787d980905f"
+      },
       "analyze-reliability": {
         "tools": [
           "inspect_assembly",
@@ -1018,7 +1025,7 @@
           "run_experiment"
         ],
         "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
-        "proof": "ff44ef8958b6da73e415795368f8afef1ab7bcb40c88ac07659ca1795f11e7b7"
+        "proof": "ab8fa11a9a4fc13de5cd16bae29969b2e31c0bb47daefae1344a09ed0b133d60"
       },
       "nest-systems": {
         "tools": [

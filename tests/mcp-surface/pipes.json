@@ -221,6 +221,11 @@
   "prompts": [
     {
       "arguments": [],
+      "description": "Review clock conversions, match public signals and measure the feedback between two nested systems.",
+      "name": "align-system-clocks"
+    },
+    {
+      "arguments": [],
       "description": "Model shared failure causes across nested systems, find minimal failure sets and compare mitigations under a budget.",
       "name": "analyze-reliability"
     },

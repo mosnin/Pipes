@@ -275,6 +275,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if (options.structure && Object.hasOwn(options.structure, "clock")) {
+          if (Object.keys(options.structure).length !== 1 || options.path !== undefined)
+            return invalid("Review one clock request. Put the installation path inside request.");
+          const { inspectClock } = await import("@/domain/studio/clock/agent");
+          return inspectClock(await open(tc, source), options.structure.clock, id => open(tc, id), options.offset, options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"allowance")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Choose the resource and installation inside the allowance request.");
@@ -366,6 +372,13 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {saveMerge}=await import("@/domain/studio/merge/contract");
         const approved=parse(saveMerge.omit({base:true}),patch.merge);
         return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
+      if (patch && Object.hasOwn(patch, "clock")) {
+        if (Object.keys(patch).length !== 1) return invalid("Save the clock review as a separate draft.");
+        const { saveClock } = await import("@/domain/studio/clock/agent");
+        const book = await saveClock(await open(tc, source), patch.clock, id => open(tc, id));
+        const parent = typeof source === "string" && studioId.safeParse(source).success ? source : undefined;
+        return studioService(tc.repositories).save(tc.ctx, book, parent);
       }
       if(patch&&Object.hasOwn(patch,"scale")){
         if(Object.keys(patch).length!==1)return invalid("Save only the reviewed capacity proposal.");
