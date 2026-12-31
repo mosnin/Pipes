@@ -1,1 +1,0 @@
-import{o as e}from"./c-CXeINszk.js";import{s as t}from"./c-BApqkY52.js";function n(e){return e&&Math.abs(e)<1e-12?e.toExponential(3):t(e)}function r(e){return(e>0?`+`:``)+n(e)}function i(t,r){return[n(t),e(r)].filter(Boolean).join(` `)}function a(e,t,r){return(e===t?``:n(e)+` – `)+i(t,r)}export{a as i,i as n,r,n as t};
