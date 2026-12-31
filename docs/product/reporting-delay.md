@@ -140,4 +140,19 @@ LEAN="$(command -v lean)" node scripts/verify-reporting.mjs
 
 The check compares the TypeScript solver, a separate small-instance enumeration and the Rust search. It also tests altered witnesses, bounded searches and false Lean claims. The [solver review](review/reporting-delay.json) covers 21,776 cases and 93,162 outside histories. It includes 1,903 conflicts between histories with indistinguishable reports. Six exported systems passed their replay checks. Eight Lean claims checked and four changed claims failed. The [tracking comparison](review/reporting-tracking.json) checks 57,727 assignment and delay combinations across 3,344 studies against the separate Python importer.
 
-Add `--all-four` to include all binary passing tables on four turns with all assignments and delay choices. Omit `LEAN` to run only the numeric and state checks.
+The [full comparison](review/reporting-all-four.json) adds all 65,536 binary outcome tables on four turns. Each has 16 assignments and four reporting delays. The combined run covered 4,216,080 cases and 21,326,826 outside histories. TypeScript and Rust agreed on cost, perfect information cost and reason in every case. A separate enumeration also checked the two costs for 4,214,639 cases. It skips large branching problems. The check replayed both solvers' selected actions on every feasible case. Equal costs can admit different actions.
+
+| Result | Cases |
+| --- | ---: |
+| Feasible minimum | 1,794,703 |
+| Some outside history has no passing response | 1,578,887 |
+| Reports cannot distinguish histories in time | 837,769 |
+| Resource constraint prevents a policy | 4,721 |
+
+In 485,176 feasible cases an implementable policy cost more than a policy with perfect information. The binary tables exhaust this particular four-turn test space. They provide no sampling estimate for a deployed system.
+
+```sh
+LEAN="$(command -v lean)" node scripts/verify-reporting.mjs --all-four
+```
+
+Omit `LEAN` to run only the numeric and state checks.

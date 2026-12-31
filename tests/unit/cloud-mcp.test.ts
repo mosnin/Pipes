@@ -3211,6 +3211,47 @@ it("compares priced policies with delayed reports using one assembly read grant"
   await inspect({ show: "reports", nested: { mode: "observe", order: 5 } }, {}, true);
 },60000);
 
+it("binds a tuning patch to the source, search bounds and unseen test inputs", async () => {
+  const { services, ctx } = await setup();
+  const reader = (await services.protocol.createToken(ctx, { name: "Tuning reviewer",
+    capabilities: ["systems:read"], mcpTools: ["inspect_assembly", "simulate_assembly"] })).secret;
+  const writer = (await services.protocol.createToken(ctx, { name: "Tuning designer",
+    capabilities: ["systems:read", "systems:design"], mcpTools: ["save_assembly"] })).secret;
+  const read = (source: string, tuning: object, bad = false, offset = 0) =>
+    rpc(reader, "inspect_assembly", { source, view: "structure", structure: { tuning }, limit: 2, offset }, bad);
+  const save = (source: string, patch?: object, bad = false) => rpc(writer, "save_assembly", { source, patch }, bad);
+  const { id: parent } = await save("packing");
+  const request = { settings: [
+    { path: "east.pack.limit", down: 0, up: 5, together: true },
+    { path: "carrier.limit", down: 0, up: 8 }
+  ] };
+  const result = await read(parent, { request });
+  expect(result).toMatchObject({ status: "eligible", cases: 2, misses: 0 });
+  expect(result.draft).toMatch(/^fs_[0-9a-f]{64}$/);
+  const {expected, draft} = result;
+  expect(expected).toMatch(/^ftn_[0-9a-f]{64}$/);
+  const details = {request, expected};
+  expect(await read(parent, {...details, show:"settings"})).toMatchObject({total:5,next:2});
+  expect(await read(parent, {...details, show:"settings"},false,4)).toMatchObject({rows:[{path:"carrier.limit",before:16,after:20}]});
+  expect(await read(parent, {...details, show:"findings"})).toMatchObject({rows:[{status:"met",before:128,after:160},{status:"met",before:128,after:160}]});
+  await read(parent, {request,show:"patch"},true);
+  await read(parent, {...details,extra:1},true);
+  await read("compute",details,true);
+  const {patch} = await read(parent, {...details,show:"patch"});
+  expect(JSON.stringify(patch).length).toBeLessThan(350);
+  await rpc(reader, "save_assembly", {source:parent,patch},true);
+  for(const tuning of [{request},{...details,expected:"ftn_"+"0".repeat(64)},{...details,draft},
+    {...details,request:{...request,rounds:11}},{...details,request:{...request,targets:[{goal:0,min:161}]}}])
+    await save(parent,{tuning},true);
+  await save(parent,{...patch,settings:{}},true);
+  expect(await save(parent,patch)).toMatchObject({id:draft,parent});
+  expect(await save(parent,patch)).toMatchObject({id:draft});
+  await save(draft,patch,true);
+  const end = async (source: string) => (await rpc(reader,"simulate_assembly",{source,path:"delivered"})).series.end;
+  expect(await end(parent)).toBeCloseTo(128);
+  expect(await end(draft)).toBeCloseTo(160);
+}, 150000);
+
 it("replays a sensitivity change from the reviewed settings without trusting the client", async () => {
   const { services, ctx } = await setup();
   const reader = (await services.protocol.createToken(ctx, { name: "Sensitivity reviewer",

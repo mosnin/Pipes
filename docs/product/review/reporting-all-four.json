@@ -1,0 +1,218 @@
+{
+  "version": "fabric1.reporting.review.v1",
+  "pro": "4eb3c2e36cce139c995b851d9d2020fdd409e7e3",
+  "allFour": true,
+  "count": {
+    "cases": 4216080,
+    "optimal": 1794703,
+    "empty_domain": 1578887,
+    "observation_conflict": 837769,
+    "resource_limit": 4721,
+    "regret": 485176,
+    "oracle": 4214639,
+    "baseline": 1052091,
+    "worlds": 21326826,
+    "paths": 33705384,
+    "decisions": 18298750,
+    "optimalWitnesses": 6,
+    "changedWitnessesRejected": 36,
+    "stoppedSearches": 6,
+    "proofs": 8,
+    "falseClaimsRejected": 4,
+    "systems": 6
+  },
+  "scenarios": [
+    {
+      "label": "Fleet",
+      "controls": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cost": 34,
+      "floor": 34,
+      "reason": "guaranteed",
+      "delays": [
+        34,
+        34,
+        34,
+        34,
+        null,
+        null
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "Late",
+      "controls": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cost": null,
+      "floor": 34,
+      "reason": "observation_conflict",
+      "delays": [
+        34,
+        34,
+        34,
+        34,
+        null,
+        null
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "Last",
+      "controls": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cost": 34,
+      "floor": 34,
+      "reason": "guaranteed",
+      "delays": [
+        34,
+        34,
+        34,
+        34,
+        null,
+        null
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "Limit",
+      "controls": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cost": null,
+      "floor": null,
+      "reason": "resource_limit",
+      "delays": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "Loads",
+      "controls": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "cost": 34,
+      "floor": 34,
+      "reason": "guaranteed",
+      "delays": [
+        34,
+        34,
+        34,
+        34,
+        null,
+        null
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "Better",
+      "controls": [
+        1,
+        4,
+        5,
+        6
+      ],
+      "cost": 28,
+      "floor": 28,
+      "reason": "guaranteed",
+      "delays": [
+        28,
+        28,
+        28,
+        30,
+        30,
+        30
+      ],
+      "best": [
+        1,
+        4,
+        5,
+        6
+      ]
+    },
+    {
+      "label": "All",
+      "controls": [],
+      "cost": 34,
+      "floor": 34,
+      "reason": "guaranteed",
+      "delays": [
+        34,
+        34,
+        34,
+        34,
+        34,
+        34
+      ],
+      "best": []
+    },
+    {
+      "label": "Press",
+      "controls": [
+        2,
+        3
+      ],
+      "cost": 20,
+      "floor": 20,
+      "reason": "guaranteed",
+      "delays": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "best": [
+        2,
+        3
+      ]
+    }
+  ]
+}

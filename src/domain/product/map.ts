@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["structure", "system-clocks", "sensitivity", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "system-clocks", "sensitivity", "design-tuning", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -310,11 +310,19 @@ export const platform: Capability[] = [
     tools: ["inspect_experiment", "derive_assembly", "check_states", "simulate_assembly"], skills: ["design-turn-policy"]
   },
   {
+    group: "Design", id: "design-tuning", title: "Design tuning", guide: "design-tuning",
+    description: "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
+    boundary: "A bounded search for a simulated design. Every saved limit stays in force. The local estimate and the replay checks have different scopes.",
+    routes: [["Overhead crane", "/studio?example=crane&view=tuning"], ["Packing network", "/studio?example=packing&view=tuning"], ["Fleet dispatcher", "/studio?example=regulator&view=tuning"]],
+    sample: "/studio?example=crane&view=tuning", next: ["sensitivity", "studio", "experiments", "calibration", "system-clocks"],
+    tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["tune-a-system", "model-a-system"]
+  },
+  {
     group: "Evidence", id: "sensitivity", title: "Sensitivity", guide: "sensitivity",
     description: "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
     boundary: "One scalar reading in the nominal model. Slopes follow the sampled branch. Review ties and both directions, then test finite changes on both time steps.",
     routes: [["Drivetrain", "/studio?example=drive&view=sensitivity"], ["Twin tanks", "/studio?example=tanks&view=sensitivity"], ["Inference shift", "/studio?example=compute&view=sensitivity"]],
-    sample: "/studio?example=drive&view=sensitivity", next: ["studio", "contributions", "calibration", "experiments", "system-clocks"],
+    sample: "/studio?example=drive&view=sensitivity", next: ["design-tuning", "studio", "contributions", "calibration", "experiments", "system-clocks"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["check-sensitivity", "model-a-system"]
   },
   {

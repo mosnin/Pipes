@@ -7,7 +7,7 @@ import {READINGS} from "@/domain/studio/format";
 import {calculation} from "../calculation";
 import {CheckTabs} from "../checks";
 import {readings,useStudio} from "../context";
-import {Field,Head,Menu,toggleList,useChoices} from "../controls";
+import {Field,Head,Menu,Segments,toggleList,useChoices} from "../controls";
 import {Ranking} from "./charts";
 import {ReplayChart} from "./cases";
 import {Detail} from "./detail";
@@ -133,11 +133,13 @@ export function Sensitivity(){
           {!!request.setting&&<Action onClick={()=>reset(target)}>Reset setting</Action>}</div>
       </div>}
       {r&&<>
-        <div className="sv-tabs">{toggleList(compare?["Settings","Replays","Details"] as const:["Settings","Details"] as const,
-          pane==="Details"?"Details":showPlot?"Replays":"Settings",v=>{
+        <div className="sv-tabs"><Segments values={compare?["Settings","Replays","Details"] as const:["Settings","Details"] as const}
+          value={pane==="Details"?"Details":showPlot?"Replays":"Settings"} onChange={v=>{
             if(v!=="Details")selectSide(v);
             show(v==="Details"?"Details":"Settings");
-          },"Sensitivity view")}</div>
+            const el=tool.current,body=el?.querySelector(".sv-body");
+            if(el&&body)el.scrollTop+=body.getBoundingClientRect().top-el.getBoundingClientRect().top-(el.querySelector<HTMLElement>(".sv-tabs")?.offsetHeight??0);
+          }} label="Sensitivity view"/></div>
         <div className="sv-body" data-pane={pane} inert={!!prior}>
           <div className="sv-side">
             {compare&&<div className="sv-switch">{toggleList(["Replays","Settings"] as const,side,selectSide,"Rank or compare")}</div>}

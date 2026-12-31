@@ -12,6 +12,7 @@ const Matrix = dynamic(() => import("./screens/inspect").then((m) => m.Matrix), 
 const Impact = dynamic(() => import("./screens/inspect").then((m) => m.Impact), { loading: ViewLoading });
 const Source = dynamic(() => import("./screens/inspect").then((m) => m.Source), { loading: ViewLoading });
 const Behavior = dynamic(() => import("./screens/inspect").then((m) => m.Behavior), { loading: ViewLoading });
+const Tuning = dynamic(() => import("./tuning/study").then(m => m.Tuning), { loading: ViewLoading });
 const Sensitivity = dynamic(() => import("./adjoint/sensitivity").then(m => m.Sensitivity), { loading: ViewLoading });
 const Checks = dynamic(() => import("./screens/inspect").then((m) => m.Checks), { loading: ViewLoading });
 
@@ -56,6 +57,7 @@ export function Pages() {
   if (mode === "Invariance") return <OperatingLimits />;
   if (mode === "Sizing") return <Sizing key={JSON.stringify(a.book)} />;
   if (mode === "Sweep") return <Sweep key={JSON.stringify(a.book)} />;
+  if (mode === "Tuning") return <Tuning key={JSON.stringify(a.book)} />;
   if (mode === "Sensitivity") return <Sensitivity key={JSON.stringify(a.book)} />;
   if (mode === "Checks") return <Checks />;
   if (mode === "Reliability") return <Reliability />;

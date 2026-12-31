@@ -8,6 +8,18 @@ import {type Choice,finite} from "./selection";
 function events(r:Result){
   return r.events?.attempts.map(e=>[e.command,e.event,e.step,e.result])??[];
 }
+export function protectionIssue(left:Result,right:Result){
+  const timing=(right.timing??[]).filter(x=>x.status!=="pass");
+  const exposure=(left.timing??[]).find((r,i)=>r.counts.some((count,j)=>
+    count>(right.timing?.[i].counts[j]??0)));
+  const demand=right.demands.find(d=>!d.fits||d.declared<d.shares.length);
+  return timing[0]?"Review timing on "+timing[0].path+".":
+    exposure?"Fewer timing triggers on "+exposure.path+".":
+    demand?"Check resource coverage on "+demand.name+".":
+    right.negatives[0]?"A protected stock became negative at "+right.negatives[0].path+".":
+    right.events&&!right.events.ok?"A scenario requirement failed.":
+    !sameContent(events(left),events(right))?"The change alters the event sequence.":undefined;
+}
 function compare(a:Assembly,goal:Goal,left:Result,right:Result,name:string,fine:boolean){
   const misses=right.readings.filter(x=>x.pass===false);
   const findings=right.readings.flatMap((r,i)=>{
@@ -18,17 +30,7 @@ function compare(a:Assembly,goal:Goal,left:Result,right:Result,name:string,fine:
   });
   const lost=findings.filter(x=>x.status==="lost").length;
   const met=findings.filter(x=>x.status==="met").length;
-  const timing=(right.timing??[]).filter(x=>x.status!=="pass");
-  const exposure=(left.timing??[]).find((r,i)=>r.counts.some((count,j)=>
-    count>(right.timing?.[i].counts[j]??0)));
-  const demand=right.demands.find(d=>!d.fits||d.declared<d.shares.length);
-  const issue=misses[0]?"Missed "+misses[0].name+" ("+misses[0].variable+").":
-    timing[0]?"Review timing on "+timing[0].path+".":
-    exposure?"Fewer timing triggers on "+exposure.path+".":
-    demand?"Check resource coverage on "+demand.name+".":
-    right.negatives[0]?"A protected stock became negative at "+right.negatives[0].path+".":
-    right.events&&!right.events.ok?"A scenario requirement failed.":
-    !sameContent(events(left),events(right))?"The change alters the event sequence.":undefined;
+  const issue=misses[0]?"Missed "+misses[0].name+" ("+misses[0].variable+").":protectionIssue(left,right);
   return {name,fine,before:measure(a,left.run,goal).value,after:measure(a,right.run,goal).value,
     findings,lost,met,passed:right.passed,tested:right.tested,previous:left.passed,attempts:right.events?.attempts.length??0,
     ...(issue?{issue}:{})};

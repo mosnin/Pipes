@@ -1032,7 +1032,7 @@
           "run_experiment"
         ],
         "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
-        "proof": "a9e2f484df1e231e47fbb3c1d09d44281728ab2397753a04c9b3cfe562f0fb92"
+        "proof": "effd0a98592cf8bd60a187165bb27c8ffd4dbb485c258c2a40bf4df3383c7feb"
       },
       "nest-systems": {
         "tools": [
@@ -1341,6 +1341,13 @@
         ],
         "description": "Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment.",
         "proof": "92c69be0d6e14dc0861c91226fde4d24f1128c64ce4fae47fc46d857a7bb7c28"
+      },
+      "tune-a-system": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
+        "proof": "9dd7608d5176975ec3b44f52304b15325d9ed144cf3657d2f6446c15ae45237c"
       },
       "verify-a-design": {
         "tools": [

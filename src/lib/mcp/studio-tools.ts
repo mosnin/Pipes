@@ -275,6 +275,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if (options.structure && Object.hasOwn(options.structure, "tuning")) {
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Use one tuning request with all settings and cases.");
+          const {inspectTuning}=await import("@/domain/studio/tuning/agent");
+          return inspectTuning(await open(tc,source),options.structure.tuning,options.offset,options.limit);
+        }
         if (options.structure && Object.hasOwn(options.structure, "sensitivity")) {
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Use the measurement and setting inside the sensitivity request.");
@@ -378,6 +384,13 @@ export const STUDIO_TOOLS: McpTool[] = [
         const {saveMerge}=await import("@/domain/studio/merge/contract");
         const approved=parse(saveMerge.omit({base:true}),patch.merge);
         return studioService(tc.repositories).merge(tc.ctx,{base:source,...approved});
+      }
+      if(patch&&Object.hasOwn(patch,"tuning")){
+        if(Object.keys(patch).length!==1)return invalid("Save only the reviewed tuning change.");
+        const {saveTuning}=await import("@/domain/studio/tuning/agent");
+        const book=await saveTuning(await open(tc,source),patch.tuning);
+        const parent=typeof source==="string"&&studioId.safeParse(source).success?source:undefined;
+        return studioService(tc.repositories).save(tc.ctx,book,parent);
       }
       if(patch&&Object.hasOwn(patch,"sensitivity")){
         if(Object.keys(patch).length!==1)return invalid("Save only the reviewed sensitivity change.");

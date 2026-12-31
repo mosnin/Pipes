@@ -56,6 +56,7 @@ Read each row as an inventory for the complete procedure. Read-only steps often 
 | [inspect-structure](../src/skills/inspect-structure/SKILL.md) | Inspect nested systems, trace crossings through any boundary and compare occurrences of a reusable part. Recover the wires behind a diagram link. | `systems:read` |
 | [measure-transients](../src/skills/measure-transients/SKILL.md) | Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations. | `systems:read` |
 | [merge-systems](../src/skills/merge-systems/SKILL.md) | Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base. | `systems:read`, `systems:design` |
+| [tune-a-system](../src/skills/tune-a-system/SKILL.md) | Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft. | `systems:read` |
 | [check-sensitivity](../src/skills/check-sensitivity/SKILL.md) | Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies. | `systems:read` |
 | [align-system-clocks](../src/skills/align-system-clocks/SKILL.md) | Review clock conversions, match public signals and measure the feedback between two nested systems. | `systems:read` |
 | [model-a-system](../src/skills/model-a-system/SKILL.md) | Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving. | `systems:read`, `systems:design` |

@@ -48,6 +48,11 @@ export function toggleList<T extends string>(values: readonly T[], value: T, cho
     <SurfaceButton key={text} aria-pressed={value === text} type="button" onClick={() => choose(text)}>{text}</SurfaceButton>
   )}</nav>;
 }
+export function Segments<T extends string>({values,value,onChange,label}:{
+  values:readonly T[];value:T;onChange:(v:T)=>void;label:string;
+}){
+  return toggleList(values,value,onChange,label);
+}
 export function Head({ title, detail, children }: { title: string; detail?: ReactNode; children?: ReactNode }) {
   return <div className="st-header">
     <div><h2>{title}</h2>{detail && <p>{detail}</p>}</div>

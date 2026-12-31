@@ -1,6 +1,6 @@
 ---
 name: model-a-system
-version: 1.2.0
+version: 1.3.0
 description: Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.
 triggers:
   - build a system of systems
@@ -29,6 +29,10 @@ You need to represent state, rates, decisions or feedback. Use a workspace grant
 3. Try a patch under `simulate_assembly`. The patch applies to one system path. Set `local` true to isolate it first. Insert a saved child with `insert` and an optional instance ID. Edits are atomic. The operations part, port, link and measure take a value. Use a local ID for parts and ports or index for existing links and measures. A link is {from,to,kind,polarity?,delay?}. Refer to children through ports. Feed a stock with a flow between two stocks or between a stock and a cloud. All equations use model arithmetic.
 4. Supply root-relative `settings` to adjust a single instance. Use the same patch with `save_assembly` after checking the output. Set extract true to save just that boundary. Keep the returned ID. Each version includes the definitions it needs.
 5. Use the verify-a-design skill to evaluate alternatives. Treat a workflow reference as a label for a simulated decision. Execution requires a separate reviewed project.
+
+## Change related settings together
+
+Use tune-a-system to challenge the same proposed changes on every design case, saved scenario and reserved case at both time steps. Confirm which adjustable copies change, check the receipt and send only `source` and the returned `patch` to `save_assembly` if the draft is intended. Compare the saved ID with the reviewed `draft`. Test inputs and tighter limits belong to the study. Only the checked setting values enter this draft. Never use an older receipt on a different source.
 
 ## Test a setting before changing it
 

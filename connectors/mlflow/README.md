@@ -292,3 +292,23 @@ The parent run records the sampled slope, its half-step counterpart, the initial
 - The compute pool adds 360 completed cases on both clocks. Its slope is 7,200 and the setting change is 0.05.
 
 The importer recomputes the time sum, cancellation, one-sided probes, linear prediction and case totals. It rejects unknown fields, nonfinite or excessive values, overlapping windows, contradictory pass counts and false completion. Reimporting the same evidence verifies the existing record, including individual history steps. A locally consistent packet cannot establish the source, physical model or authorization. See the [simulation method](../../docs/product/sensitivity.md).
+
+## Design tuning
+
+Use **Checks → Tuning → Metrics JSON** or the `packet` from a reviewed `inspect_assembly` tuning request with `show:"tracking"`. Keep the source and the named review private. The smaller file contains measurement counts and numerical results. It can still reveal operating limits.
+
+```sh
+python import_tuning.py examples/tuning-held.json --check
+python import_tuning.py examples/tuning-crane.json --check
+python import_tuning.py examples/tuning-packing.json --check
+python import_tuning.py examples/tuning-surge.json --check
+python import_tuning.py examples/tuning-drive.json --check
+python import_tuning.py examples/tuning-crane.json --directory ./private-review
+python import_tuning.py examples/tuning-crane.json --directory ./private-review --audit
+```
+
+The first crane study clears its design limits but fails two reserved replays. The second study includes the heavy load in its design and checks a new intermediate load. Its parent contains four rounds and 66 units of work. The three child runs each pair the original step with the half step. Contrast the packing network, where the first round needs a coordinated move, with a drive study that runs out of work before clearing every check.
+
+The importer reads at most 64 KiB. It verifies the trial count, work allowance, continuity between rounds, interval and tolerance, order of cases and accounting for losses and gains. Each case is identified only by ordinal and role. Histories use `has_model` to distinguish an absent local model from zero in the numerical series. A missing replay is held. A replay with every measurement passing may still have a protection issue.
+
+`eligible_draft` describes a simulated revision. All exports retain `status=hold` and prohibit external actions. The importer checks internal consistency. Use **Check file** with the named review on the original revision to recompute the study. The tracker has no authority to accept a design.

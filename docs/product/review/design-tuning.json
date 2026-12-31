@@ -1,0 +1,488 @@
+{
+  "high": {
+    "count": 4096,
+    "models": [
+      {
+        "scale": 0.125,
+        "problems": 4096,
+        "axes": 30681,
+        "active": 17693,
+        "tight": 4096,
+        "upper": 0,
+        "lower": 0,
+        "settled": 4096,
+        "maxError": 5.747486793872679e-10,
+        "maxGap": 1.5952377196981615e-9,
+        "largestDrop": 1.5952368315197418e-9
+      },
+      {
+        "scale": 1,
+        "problems": 4096,
+        "axes": 30797,
+        "active": 17637,
+        "tight": 4096,
+        "upper": 0,
+        "lower": 0,
+        "settled": 4096,
+        "maxError": 9.16482534307761e-9,
+        "maxGap": 5.423749449562365e-8,
+        "largestDrop": 5.773159728050814e-15
+      },
+      {
+        "scale": 16,
+        "problems": 4096,
+        "axes": 30728,
+        "active": 17646,
+        "tight": 4096,
+        "upper": 0,
+        "lower": 0,
+        "settled": 4096,
+        "maxError": 9.531741064196785e-9,
+        "maxGap": 3.9199140822177014e-8,
+        "largestDrop": 6.750155989720952e-14
+      },
+      {
+        "scale": 256,
+        "problems": 4096,
+        "axes": 30624,
+        "active": 17641,
+        "tight": 4096,
+        "upper": 0,
+        "lower": 0,
+        "settled": 4096,
+        "maxError": 9.970628431123034e-9,
+        "maxGap": 6.159459164933878e-8,
+        "largestDrop": 4.6772157702434924e-8
+      },
+      {
+        "scale": 4096,
+        "problems": 4096,
+        "axes": 30983,
+        "active": 17905,
+        "tight": 4096,
+        "upper": 0,
+        "lower": 0,
+        "settled": 4096,
+        "maxError": 9.978572906422254e-9,
+        "maxGap": 5.636206878989469e-8,
+        "largestDrop": 5.089024135429554e-8
+      }
+    ],
+    "bad": 0,
+    "failures": 0,
+    "settled": 20480,
+    "planes": 357397,
+    "clipped": 62679,
+    "iterations": 325347,
+    "pivots": 247245,
+    "usedFaces": 9907,
+    "largestGap": 6.159459164933878e-8,
+    "largestRelativeError": 9.978572906422254e-9
+  },
+  "local": {
+    "problems": 16384,
+    "planes": 74445,
+    "settled": 16384,
+    "largestError": 1.280458938879292e-8,
+    "largestGap": 1.28045885006145e-8,
+    "lowerViolations": 0,
+    "upperViolations": 0
+  },
+  "crane": {
+    "coarseAndFine": [
+      {
+        "compared": 40,
+        "error": 5.773159728050814e-15
+      },
+      {
+        "compared": 60,
+        "error": 7.105427357601002e-15
+      }
+    ],
+    "loads": {
+      "from": 12,
+      "through": 16,
+      "to": 18,
+      "increment": 0.0625
+    },
+    "initial": [
+      {
+        "dt": 0.05,
+        "inside": 0,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 12,
+          "goal": 0
+        },
+        "peak": 4.523114599070423,
+        "limiting": {
+          "kg": 12,
+          "goal": 3
+        }
+      },
+      {
+        "dt": 0.025,
+        "inside": 0,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 12,
+          "goal": 0
+        },
+        "peak": 4.523441730971834,
+        "limiting": {
+          "kg": 12,
+          "goal": 3
+        }
+      },
+      {
+        "dt": 0.0125,
+        "inside": 0,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 12,
+          "goal": 0
+        },
+        "peak": 4.523054591530688,
+        "limiting": {
+          "kg": 12,
+          "goal": 3
+        }
+      },
+      {
+        "dt": 0.00625,
+        "inside": 0,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 12,
+          "goal": 0
+        },
+        "peak": 4.523134611536875,
+        "limiting": {
+          "kg": 12,
+          "goal": 3
+        }
+      }
+    ],
+    "held": [
+      {
+        "dt": 0.05,
+        "inside": 25,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 13.5625,
+          "goal": 0
+        },
+        "peak": 1.013860747309345,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.025,
+        "inside": 25,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 13.5625,
+          "goal": 0
+        },
+        "peak": 1.0138477957661938,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.0125,
+        "inside": 25,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 13.5625,
+          "goal": 0
+        },
+        "peak": 1.0138451875024184,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.00625,
+        "inside": 25,
+        "beyond": 0,
+        "firstMiss": {
+          "kg": 13.5625,
+          "goal": 0
+        },
+        "peak": 1.0138458768090408,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      }
+    ],
+    "accepted": [
+      {
+        "dt": 0.05,
+        "inside": 65,
+        "beyond": 7,
+        "firstMiss": {
+          "kg": 16.5,
+          "goal": 0
+        },
+        "peak": 0.9961286169539256,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.025,
+        "inside": 65,
+        "beyond": 7,
+        "firstMiss": {
+          "kg": 16.5,
+          "goal": 0
+        },
+        "peak": 0.9961203884977943,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.0125,
+        "inside": 65,
+        "beyond": 7,
+        "firstMiss": {
+          "kg": 16.5,
+          "goal": 0
+        },
+        "peak": 0.9961143132489322,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      },
+      {
+        "dt": 0.00625,
+        "inside": 65,
+        "beyond": 7,
+        "firstMiss": {
+          "kg": 16.5,
+          "goal": 0
+        },
+        "peak": 0.9961161744398315,
+        "limiting": {
+          "kg": 16,
+          "goal": 0
+        }
+      }
+    ]
+  },
+  "reviews": [
+    {
+      "status": "held",
+      "stop": "met",
+      "selected": 25,
+      "replayed": 10,
+      "rounds": 4,
+      "attempts": 4,
+      "deltas": [
+        4.797937241114979,
+        -9.405127156690524,
+        5.54343089219713,
+        11.633428453827012
+      ],
+      "cases": [
+        [
+          "base",
+          3,
+          5
+        ],
+        [
+          "base",
+          3,
+          5
+        ],
+        [
+          "reserved",
+          3,
+          4
+        ],
+        [
+          "reserved",
+          3,
+          4
+        ]
+      ]
+    },
+    {
+      "status": "eligible",
+      "stop": "met",
+      "selected": 50,
+      "replayed": 16,
+      "rounds": 4,
+      "attempts": 4,
+      "deltas": [
+        11.810899500923707,
+        -8.067888642887139,
+        0,
+        22.833293031165347
+      ],
+      "cases": [
+        [
+          "base",
+          3,
+          5
+        ],
+        [
+          "base",
+          3,
+          5
+        ],
+        [
+          "design",
+          3,
+          5
+        ],
+        [
+          "design",
+          3,
+          5
+        ],
+        [
+          "reserved",
+          3,
+          5
+        ],
+        [
+          "reserved",
+          3,
+          5
+        ]
+      ]
+    },
+    {
+      "status": "eligible",
+      "stop": "met",
+      "selected": 6,
+      "replayed": 4,
+      "rounds": 1,
+      "attempts": 4,
+      "deltas": [
+        2.5,
+        4
+      ],
+      "cases": [
+        [
+          "base",
+          0,
+          1
+        ],
+        [
+          "base",
+          0,
+          1
+        ]
+      ]
+    },
+    {
+      "status": "held",
+      "stop": "budget",
+      "selected": 9,
+      "replayed": 22,
+      "rounds": 2,
+      "attempts": 2,
+      "deltas": [
+        -0.05630502816160902,
+        -0.042356900709717524
+      ],
+      "cases": [
+        [
+          "base",
+          3,
+          3
+        ],
+        [
+          "base",
+          3,
+          3
+        ],
+        [
+          "scenario",
+          3,
+          2
+        ],
+        [
+          "scenario",
+          3,
+          2
+        ],
+        [
+          "scenario",
+          2,
+          2
+        ],
+        [
+          "scenario",
+          2,
+          2
+        ],
+        [
+          "scenario",
+          3,
+          2
+        ],
+        [
+          "scenario",
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "status": "eligible",
+      "stop": "met",
+      "selected": 14,
+      "replayed": 16,
+      "rounds": 2,
+      "attempts": 2,
+      "deltas": [
+        -0.5110950171301132
+      ],
+      "cases": [
+        [
+          "base",
+          0,
+          2
+        ],
+        [
+          "base",
+          0,
+          2
+        ],
+        [
+          "design",
+          0,
+          2
+        ],
+        [
+          "design",
+          0,
+          2
+        ],
+        [
+          "reserved",
+          0,
+          2
+        ],
+        [
+          "reserved",
+          0,
+          2
+        ]
+      ]
+    }
+  ]
+}

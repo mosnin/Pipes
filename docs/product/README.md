@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Design tuning](design-tuning.md) tests coordinated edits against several conditions and checks the proposed settings on reserved cases. [Tune the crane](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=tuning) and see how the accepted load range changes.
+
 [Sensitivity](sensitivity.md) traces a measured outcome to the installed settings that affect it. [Test the drivetrain](https://docs.admetos.si/pipes/lab#/studio?example=drive&view=sensitivity) and see how a change that reduces peak current also increases tracking error.
 
 [System clocks](system-clocks.md) joins systems with different units and sample intervals. [Compare heat and throughput](https://docs.admetos.si/pipes/lab#/studio?example=compute&view=library&clock=radiator) before adding a feedback connection to a nested system.

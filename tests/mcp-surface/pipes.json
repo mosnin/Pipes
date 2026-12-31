@@ -716,6 +716,11 @@
     },
     {
       "arguments": [],
+      "description": "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
+      "name": "tune-a-system"
+    },
+    {
+      "arguments": [],
       "description": "Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate.",
       "name": "verify-a-design"
     },

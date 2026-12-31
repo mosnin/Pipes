@@ -20,7 +20,7 @@ import { Status } from "./inspector";
 
 const sections=[
   {title:"System requirements",items:[
-    ["Checks","Measure outcomes"],["Sensitivity","Trace a measurement"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
+    ["Checks","Measure outcomes"],["Sensitivity","Trace a measurement"],["Tuning","Tune settings together"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
   ]},
   {title:"System design",items:[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Joint","Coordinate controls"],["Signals","Price information"],["Stability","Check feedback stability"],["Sweep","Search many designs"],["Placement","Place tasks"]
