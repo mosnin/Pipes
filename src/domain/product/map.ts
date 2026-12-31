@@ -82,7 +82,7 @@ export const platform: Capability[] = [
     description: "Model nested systems with reusable definitions, typed ports, equations, feedback, delays and separate instance settings. Inspect the network, schematic, matrix and impact paths.",
     boundary: "The simulator computes model behavior. It cannot actuate a device, launch a workflow or prove a physical system safe.",
     routes: [["System studio", "/studio"], ["Saved versions", "/studio?view=library"], ["Schematic", "/studio?view=schematic"], ["Source", "/studio?view=source"]],
-    sample: "/studio", next: ["structure", "system-clocks", "sensitivity", "design-tuning", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
+    sample: "/studio", next: ["structure", "system-clocks", "sensitivity", "design-tuning", "stress-grid", "version-review", "map-levels", "transitions", "contributions", "sharing", "balance", "timing", "transients", "placement", "resilience", "states", "progress", "cycles", "scenarios", "reliability", "architecture", "calibration", "decisions", "experiments", "models", "systems", "graph"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["model-a-system"]
   },
   {
@@ -314,8 +314,16 @@ export const platform: Capability[] = [
     description: "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
     boundary: "A bounded search for a simulated design. Every saved limit stays in force. The local estimate and the replay checks have different scopes.",
     routes: [["Overhead crane", "/studio?example=crane&view=tuning"], ["Packing network", "/studio?example=packing&view=tuning"], ["Fleet dispatcher", "/studio?example=regulator&view=tuning"]],
-    sample: "/studio?example=crane&view=tuning", next: ["sensitivity", "studio", "experiments", "calibration", "system-clocks"],
+    sample: "/studio?example=crane&view=tuning", next: ["stress-grid", "sensitivity", "studio", "experiments", "calibration", "system-clocks"],
     tools: ["inspect_assembly", "save_assembly", "simulate_assembly"], skills: ["tune-a-system", "model-a-system"]
+  },
+  {
+    group: "Evidence", id: "stress-grid", title: "Stress testing", guide: "stress-grid",
+    description: "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
+    boundary: "A finite set of conditions and a fresh reserved test. Decay covers the fixed affine model when the check succeeds.",
+    routes: [["Fleet dispatcher", "/studio?example=regulator&view=tuning&panel=stress"], ["Load on a crane", "/studio?example=crane&view=tuning&panel=stress"]],
+    sample: "/studio?example=regulator&view=tuning&panel=stress", next: ["design-tuning", "stability", "studio", "sensitivity"],
+    tools: ["inspect_assembly", "save_assembly"], skills: ["stress-test-a-system", "tune-a-system"]
   },
   {
     group: "Evidence", id: "sensitivity", title: "Sensitivity", guide: "sensitivity",

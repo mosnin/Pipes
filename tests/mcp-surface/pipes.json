@@ -656,6 +656,11 @@
     },
     {
       "arguments": [],
+      "description": "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
+      "name": "stress-test-a-system"
+    },
+    {
+      "arguments": [],
       "description": "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
       "name": "synthesize-wiring"
     },

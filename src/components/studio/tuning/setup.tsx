@@ -3,8 +3,10 @@
 import {useMemo,useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {SurfaceButton} from "@/components/ui/button";
-import {ChevronRight} from "@/components/ui/icon";
+import {Input} from "@/components/ui/input";
+import {ChevronRight,Dismiss} from "@/components/ui/icon";
 import {available,type Request} from "@/domain/studio/tuning/bounds";
+import {challengeStudy,dispatchGrid,dispatchLimit,dispatchFocus} from "@/domain/studio/tuning/examples";
 import type {Tuning} from "@/domain/studio/tuning/search";
 import {useStudio} from "../context";
 import {Field,Menu,toggleList} from "../controls";
@@ -32,6 +34,7 @@ function Dials({request,set,choices,r}:{r?:Tuning}&Editor){
   const [edit,expand]=useState(-1);
   const [path,pick]=useState("");
   const assigned=new Set([...(request.design??[]),...(request.reserved??[])].flatMap(d=>d.values.map(x=>x.path)));
+  for(const factor of request.challenge?.factors??[])assigned.add(factor.path);
   const spare=choices.filter(x=>!x.integer&&!assigned.has(x.path)&&!settings.some(s=>s.path===x.path||
     (s.together&&choices.find(v=>v.path===s.path)?.family===x.family)));
   const next=spare.find(x=>x.path===path)??spare[0];
@@ -73,6 +76,7 @@ function Dials({request,set,choices,r}:{r?:Tuning}&Editor){
           set({...request,settings:[...settings,axis(next.path,next.value)]});expand(settings.length);pick("");
         }}>Add setting</Action></div>
       </>}
+      <Feedback request={request} set={set}/>
       <Field label="Maximum rounds" type="number" step={1} min={1} max={32} value={input(request.rounds??12)}
         onChange={e=>set({...request,rounds:e.currentTarget.valueAsNumber})}/>
       <small>Up to 12 continuous settings. Each range starts from the original value. The simulation budget can end the search earlier.</small>
@@ -178,12 +182,100 @@ function Conditions({request,set,choices}:Editor){
   </div>;
 }
 
+function Feedback({request,set}:Setup){
+  return <>
+    <Menu label="Feedback stability" value={request.stability??"skip"} options={[
+      {value:"skip",label:"Time window only"},{value:"observe",label:"Report decay"},
+      {value:"required",label:"Require decay"}
+    ]} choose={v=>{
+      const s={...request};
+      if(v==="observe"||v==="required")s.stability=v;
+      else delete s.stability;
+      set(s);
+    }}/>
+    {request.stability&&<small>Checks all interconnected states at fixed settings. {request.stability==="required"?
+      "A growing, persistent or unverified mode blocks the draft.":"The result is advisory. A growing mode can still meet time-window targets."}</small>}
+  </>;
+}
+
+function Stress({request,set,choices,choose}:Editor&{choose:(t:Tab)=>void}){
+  const {a}=useStudio();
+  const example=challengeStudy(a),grid=request.challenge;
+  const [path,pick]=useState("");
+  const tuned=new Set(request.settings.flatMap(s=>{
+    const family=choices.find(x=>x.path===s.path)?.family;
+    return s.together?choices.filter(x=>x.family===family).map(x=>x.path):[s.path];
+  }));
+  const factors=grid?.factors??[];
+  const spare=choices.filter(c=>!tuned.has(c.path)&&!factors.some(f=>f.path===c.path));
+  const next=spare.find(x=>x.path===path)??spare[0];
+  const combinations=factors.reduce((s,x)=>s*x.values.length,1)-
+    Number(factors.every(x=>x.values.includes(a.controls.get(x.path)!)));
+  const retry=Math.max(0,4-(request.design?.length??0));
+  function change(items:typeof factors,n=grid?.refinements??2){
+    const copy={...request};
+    if(items.length)copy.challenge={factors:items,refinements:n};
+    else delete copy.challenge;
+    set(copy);
+  }
+  return <>
+    <section className="st-block tu-form">
+      <div className="tu-line"><h3>Operating conditions</h3>{!!grid&&<small data-alert={combinations>16||combinations<1}>
+        {combinations} of 16</small>}</div>
+      <Feedback request={request} set={set}/>
+      <p>Test every combination. After a miss the search can add the worst case to the design and start again.</p>
+      {example===dispatchGrid?<div className="st-actions">
+        <Action onClick={()=>set(dispatchGrid)}>Two regions</Action>
+        <Action onClick={()=>set(dispatchLimit)}>Wider test</Action>
+        <Action onClick={()=>set(dispatchFocus)}>Focus on corners</Action>
+      </div>:example&&<div><Action onClick={()=>set(example)}>Load crane test</Action></div>}
+      {example&&<small>Choosing an example replaces the current study inputs.</small>}
+    </section>
+    {factors.map((factor,i)=>{
+      const c=choices.find(x=>x.path===factor.path)!;
+      const changeValues=(values:number[])=>change(replace(factors,i,{...factor,values}));
+      return <section key={factor.path} className="st-block tu-form">
+        <div className="tu-line"><h3>Input {i+1} · {c.name}</h3><small>Base {qty(c.value,c.unit)}</small></div>
+        <small>{c.path}</small>
+        <div className="tu-values">{factor.values.map((v,k)=>{
+          const label="Input "+(i+1)+" · Value "+(k+1);
+          return <div key={k} className="tu-factor">
+            <Input density="compact" aria-label={label} title={label} type="number" step="any" value={input(v)}
+              onChange={e=>changeValues(replace(factor.values,k,e.currentTarget.valueAsNumber))}/>
+            {factor.values.length>1&&<SurfaceButton surface="studioLevelRemove" aria-label={"Remove "+label} title="Remove value"
+              onClick={()=>changeValues(remove(factor.values,k))}><Dismiss aria-hidden="true"/></SurfaceButton>}
+          </div>;
+        })}</div>
+        <div className="st-actions">
+          {factor.values.length<17&&<Action onClick={()=>changeValues([...factor.values,NaN])}>Add value</Action>}
+          <Action onClick={()=>change(remove(factors,i))}>Remove input</Action>
+        </div>
+      </section>;
+    })}
+    {next&&factors.length<6?<section className="st-block tu-form">
+      <Menu label="Challenge input" options={options(spare)} value={next.path} choose={pick}/>
+      <div><Action onClick={()=>{
+        const step=next.integer?1:size(next.value);
+        change([...factors,{path:next.path,values:[next.value,next.value+step]}]);
+      }}>Add challenge input</Action></div>
+    </section>:!factors.length&&<p className="st-block">Keep one adjustable input separate from the settings being tuned.</p>}
+    {grid&&<section className="st-block tu-form">
+      <Field label="Maximum revisions" type="number" step={1} min={0} max={4}
+        value={input(grid.refinements??2)} onChange={e=>change(factors,e.currentTarget.valueAsNumber)}/>
+      <p>Room for {retry} more design {retry===1?"case":"cases"}. Set zero to test the original search without revisions.</p>
+      <p data-alert={!request.reserved?.length}>Keep a separate case in reserve. Only the frozen design sees the reserved test and the half step.</p>
+      <div className="st-actions"><Action onClick={()=>choose("Cases")}>Review cases</Action>
+        <Action onClick={()=>change([])}>Remove grid</Action></div>
+    </section>}
+  </>;
+}
+
 export function SetupPane({request,set,r,section,choose}:Setup&{r?:Tuning;section:Tab;choose:(t:Tab)=>void}){
   const {a}=useStudio(),choices=useMemo(()=>available(a),[a]);
   return <section className="tu-settings" aria-label="Study inputs">
-    {toggleList(["Settings","Targets","Cases"] as const,section,choose,"Study inputs")}
-    {section==="Settings"?<Dials {...{request,set,choices,r}}/>:section==="Cases"?
+    {toggleList(["Settings","Targets","Cases","Stress"] as const,section,choose,"Study inputs")}
+    {section==="Stress"?<Stress {...{request,set,choices,choose}}/>:section==="Settings"?<Dials {...{request,set,choices,r}}/>:section==="Cases"?
       <Conditions {...{request,set,choices}}/>:<Targets {...{request,set}}/>}
   </section>;
 }
-export type Tab="Settings"|"Targets"|"Cases";
+export type Tab="Settings"|"Targets"|"Cases"|"Stress";

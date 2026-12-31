@@ -1272,6 +1272,13 @@
         "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
         "proof": "66e8a8c4f8feed7565c66ed5a7571da561584d7056303fb0b1ddd486245ac9fe"
       },
+      "stress-test-a-system": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
+        "proof": "ac163903e6855e4422f600346073850806c78ea5457ff989bac39c6ba269f6e1"
+      },
       "synthesize-wiring": {
         "tools": [
           "inspect_assembly",
@@ -1347,7 +1354,7 @@
           "inspect_assembly"
         ],
         "description": "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
-        "proof": "9dd7608d5176975ec3b44f52304b15325d9ed144cf3657d2f6446c15ae45237c"
+        "proof": "92b93c02b96b58d664e80bbfc19a56a0c657eed757733cbb96db351d78311c18"
       },
       "verify-a-design": {
         "tools": [

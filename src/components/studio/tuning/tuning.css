@@ -81,3 +81,57 @@
   .tu-findings table {font-size:11px}
   .tu-findings :is(th,td) {padding:6px 2px}
 }
+
+.tu-feedback {border-top:1px solid var(--line-border);padding-top:10px}
+.tu-feedback strong {font-weight:500}
+.tu-feedback p {margin-top:5px}
+.tu-feedback .tu-findings {margin-top:4px;border:0}
+.tu-plan .tu-summary {margin-top:9px}
+.tu-plan .tu-summary strong {display:block}
+.tu-plan p+.tu-line {padding-top:10px}
+.tu-preview {overflow:auto}
+.tu-preview table {margin-block:3px 10px}
+.tu-preview :is(td,th):first-child {width:23%}
+.tu-preview td[data-change=false] {color:var(--text-tertiary)}
+.tu-preview tr:hover {background:var(--state-hover)}
+.tu-preview tbody td {font-size:12px;padding-block:6px}
+.tu-values {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(114px,100%),1fr));gap:6px}
+.tu-factor {display:flex;align-items:center;border-radius:7px;border:1px solid var(--line-border);background:var(--surface-canvas)}
+.tu-factor:focus-within {border-color:var(--accent)}
+.tu .tu-factor input {min-width:0;flex:1;width:100%;height:31px;padding:4px 2px 4px 8px;background:none;border:0;outline:0}
+.tu .tu-remove {display:grid;place-items:center;width:28px;height:30px;border-radius:6px;color:var(--text-secondary)}
+.tu .tu-remove svg {width:13px;height:13px}
+.tu .tu-remove:hover {background:var(--state-hover);color:var(--text-primary)}
+.tu-passes .tu-line small {min-width:0}
+.tu-passes {display:grid;grid-template-columns:minmax(0,1fr);gap:9px}
+.tu-passes>.st-segments {border:0}
+.tu-pass-settings,.tu-levels {display:grid;gap:4px;font:inherit;font-size:12px}
+.tu-pass-settings {padding-block:8px;border-block:1px solid var(--line-border)}
+.tu .tu-pressure {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;font-weight:500;
+  text-align:right;background:var(--surface-canvas);border:1px solid var(--line-border);
+  border-radius:6px;font-size:12px;padding:8px 9px;line-height:1.3;min-height:50px;min-width:0}
+.tu .tu-pressure small {color:var(--text-secondary);font-weight:400;font-size:11px}
+.tu-pressure:hover {background:var(--state-hover)}
+.tu .tu-pressure[aria-pressed=true] {background:var(--state-active);border-color:var(--text-primary)}
+.tu-cross table {width:100%;table-layout:fixed;border-spacing:3px;margin-inline:-3px}
+.tu-cross th {font-size:11px;text-align:right;color:var(--text-secondary);font-weight:400;padding:4px 8px}
+.tu-cross tr>:first-child {width:16%;padding-left:0}
+.tu-cross td {padding:0;vertical-align:top}
+.tu .tu-pressure span {overflow-wrap:anywhere;min-width:0}
+.tu-progress {border-top:1px solid var(--line-border);padding-top:14px;min-width:0}
+.tu-progress .tu-levels {margin-block:8px}
+.tu .tu-progress .tu-tests :is(th,td):first-child {width:21%}
+.tu .tu-progress .tu-tests :is(th,td):nth-child(2) {width:32%;text-align:left}
+.tu-progress .tu-tests [data-current=true] td {background:var(--state-active)}
+.tu-progress .tu-tests [data-current=true] td:first-child {box-shadow:inset 2px 0 var(--text-primary);padding-left:7px}
+.tu-condition-list {display:grid}
+.tu-condition {display:grid;gap:9px;grid-template-columns:minmax(0,1fr) 90px;border-bottom:1px solid var(--line-border);padding-block:8px;align-items:center}
+.tu-condition strong {font-weight:500}
+.tu-condition .tu-levels {margin-top:5px}
+@container tuning (max-width:450px) {
+  .tu .tu-pressure {font-size:11px;padding-inline:4px}
+  .tu-cross th {font-size:10.5px;padding-right:4px}
+  .tu .tu-progress .tu-tests :is(th,td) {font-size:11px;padding-inline:3px}
+  .tu .tu-progress .tu-tests :is(th,td):first-child {width:22%}
+  .tu .tu-progress .tu-tests :is(th,td):nth-child(2) {width:28%}
+}

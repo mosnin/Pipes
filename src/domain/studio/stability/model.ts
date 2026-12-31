@@ -12,7 +12,7 @@ export type Family=ReturnType<typeof family>;
 // Resolve port aliases before extracting coefficients. A finite information
 // delay stores a value. A finite material delay stores an amount. Its output
 // and every downstream transfer are rates, so include 1/tau exactly once.
-export function family(a:Assembly,settings:Record<string,number>,knob?:string){
+export function family(a:Assembly,settings:Record<string,number>,knob?:string,w=new Work()){
   control(a,settings);
   const {compiled:c,problems,blackBoxes}=compile(a.root.graph);
   if(!c)fail(problems.find(p=>p.severity==="error")?.message??"Check the system equations.");
@@ -22,7 +22,7 @@ export function family(a:Assembly,settings:Record<string,number>,knob?:string){
   const n=c.stocks.length+c.delays.reduce((s,d)=>s+(d.order==="pipeline"?0:d.order),0);
   if(c.delays.some(d=>d.order==="pipeline"))fail("A transport delay needs its full history. Use finite lag stages or Shock response.");
   if(!n||n>stateLimit)fail("Use 1–"+stateLimit+" stock and lag states for stability.");
-  const w=new Work(),env=new Map<string,Poly>(),rates=new Map<string,Poly>();
+  const env=new Map<string,Poly>(),rates=new Map<string,Poly>();
   const stockSet=new Set(c.stocks);
   const coordinates:Coordinate[]=c.stocks.map(path=>{
     const v=a.variables.get(path)??fail("Unknown stock "+path+".");

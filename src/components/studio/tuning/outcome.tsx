@@ -3,7 +3,8 @@
 import {useState} from "react";
 import {Action} from "@/components/cloud/ui";
 import {SurfaceButton} from "@/components/ui/button";
-import type {Tuning} from "@/domain/studio/tuning/search";
+import {designNames,type Tuning} from "@/domain/studio/tuning/search";
+import {Passes} from "./passes";
 import {worst} from "@/domain/studio/tuning/bounds";
 import {prettyUnit,unitOf} from "@/domain/studio/evaluate";
 import {useStudio} from "../context";
@@ -70,7 +71,7 @@ function Cases({r,revise}:{r:Tuning;revise:(index:number)=>void}){
     <div className="st-block tu-matrix">
       <div className="tu-grid"><small>Case</small><small>Original step</small><small>Half step</small></div>
       {distinct.map((caseRow,i)=><div className="tu-grid" key={i}>
-        <span>{caseRow.name}<small>{{base:"Original",design:"Design",reserved:"Reserved",scenario:"Scenario"}[caseRow.kind]}</small></span>
+        <span>{caseRow.name}<small>{{base:"Original",design:"Design",grid:"Grid",reserved:"Reserved",scenario:"Scenario"}[caseRow.kind]}</small></span>
         {[i*2,i*2+1].map(j=>{
           const x=cases[j];
           return <SurfaceButton key={j} surface="studioTuneCell" aria-pressed={j===index} data-alert={!!x.issue}
@@ -101,6 +102,7 @@ function Rounds({r}:{r:Tuning}){
   return <>
     <div className="st-block tu-rounds">
       <div className="tu-line"><h3>Largest miss</h3><small>Log scale · select a round</small></div>
+      {r.exchange&&<p>Pass {r.exchange.passes.length} · {designNames(r).join(" · ")}</p>}
       {r.history.map((v,i)=><SurfaceButton key={i} surface="studioTuneRound" aria-label={"Review round "+v.round}
         aria-pressed={i===index} onClick={()=>select(i)}>
         <span>{v.round}</span>
@@ -112,7 +114,7 @@ function Rounds({r}:{r:Tuning}){
     </div>
     <div className="st-block tu-findings">
       <div className="tu-line"><h3>Round {h.round}</h3><small>{h.attempts} tested · {n(h.radius*100)}% of range</small></div>
-      <p>Largest initial miss · {r.checks.find(c=>c.goal===h.goal)?.name} · {h.condition?r.request.design[h.condition-1].name:"Base"}</p>
+      <p>Largest initial miss · {r.checks.find(c=>c.goal===h.goal)?.name} · {designNames(r)[h.condition]}</p>
       {h.skipped&&<p data-alert>{h.skipped}</p>}
       {h.predicted!==undefined&&<p>Local estimate {severity(h.predicted)} · Simulated {severity(h.after)}</p>}
       {attempts.map(t=><details className="tu-attempt" key={t.i}>
@@ -125,7 +127,7 @@ function Rounds({r}:{r:Tuning}){
         <p>Lower {n(q.lower)} · Upper {n(q.upper)} · Gap {n(q.gap)} · {q.iterations} iterations · {q.pivots} pivots</p>
         <p>Weights describe the competing limits in this round. The bounds cover only the local approximation with its movement penalty.</p>
         {q.pressures.map(v=><div className="tu-line" key={[v.goal,v.side,v.condition].join("-")}>
-          <span>{r.checks.find(x=>x.goal===v.goal)?.name} · {v.side} · {v.condition?r.request.design[v.condition-1].name:"Base"}</span>
+          <span>{r.checks.find(x=>x.goal===v.goal)?.name} · {v.side} · {designNames(r)[v.condition]}</span>
           <strong>{n(v.weight*100)}%</strong></div>)}
         {q.interior>0&&<div className="tu-line"><span>Interior target</span><strong>{n(q.interior*100)}%</strong></div>}
         <p>{h.branched.length} conditional readings · {h.tied.length} tied extrema</p>
@@ -147,20 +149,53 @@ function Changes({r}:{r:Tuning}){
   </details>;
 }
 
-export function Outcome({r,apply,revise}:{r:Tuning;apply?:()=>void;revise:(i:number)=>void}){
-  const [tab,set]=useState<"Verification"|"Rounds">("Verification");
+function FeedbackResult({r,requireDecay}:{r:Tuning;requireDecay:()=>void}){
+  const data=r.stability;
+  if(!data)return null;
+  const trouble=data.cases.filter(c=>c.issue);
+  const count=trouble.length;
+  const label=data.mode==="required"?"Decay required":"Advisory";
+  const display=(v:typeof data.cases[number]["before"])=>{
+    if(!v.counts)return "Unchecked";
+    const {growing,axis,decaying}=v.counts;
+    return [growing&&growing+" growing",axis&&axis+" persistent",decaying&&decaying+" decaying"].filter(Boolean).join(" · ");
+  };
+  return <div className="tu-feedback">
+    <div className="tu-line">
+      <strong data-alert={!!count} data-ok={!count}>{count?"Decay unconfirmed in "+count+" of "+data.cases.length:
+        "Decay verified in all "+data.cases.length+" conditions"}</strong>
+      <small>{label}</small>
+    </div>
+    {count>0&&<p>{trouble[0].name} · {trouble[0].issue} Review long-term behavior separately from time-window results.</p>}
+    <details className="tu-findings">
+      <summary>Feedback modes</summary>
+      <p>Exact sign checks on the coupled affine rates at each fixed input. Time-varying inputs and switches require separate tests.</p>
+      <table><thead><tr><th>Condition</th><th>Original</th><th>Proposed</th></tr></thead>
+        <tbody>{data.cases.map(c=><tr key={c.name}><td>{c.name}</td><td>{display(c.before)}</td>
+          <td data-alert={!!c.issue} title={c.issue}>{display(c.after)}</td></tr>)}</tbody>
+      </table>
+      <small>{data.checked} configurations · {data.blocks} distinct blocks · {data.reused} reused checks</small>
+    </details>
+    {data.mode==="observe"&&count>0&&<Action onClick={requireDecay}>Require decay and rerun</Action>}
+  </div>;
+}
+
+export function Outcome({r,apply,revise,requireDecay}:{r:Tuning;apply?:()=>void;revise:(i:number)=>void;requireDecay:()=>void}){
+  const [tab,set]=useState<"Verification"|"Rounds"|"Passes">(r.exchange?"Passes":"Verification");
   const missed=r.validation.cases.filter(x=>x.issue).length;
   return <section className="tu-outcome" aria-label="Search result" data-status={r.status}>
     <div className="st-block tu-form">
       <div className="tu-line"><h3 data-alert={r.status==="held"} data-ok={r.status==="eligible"}>
-        {{held:"Change blocked",eligible:"Ready for draft",unchanged:"No change needed"}[r.status]}</h3>
-        <small>{r.history.length} rounds · {r.attempts.length} proposals</small></div>
+        {{held:"Change blocked",eligible:r.stability?.cases.some(c=>c.issue)?"Time-window targets met":"Ready for draft",unchanged:"No change needed"}[r.status]}</h3>
+        <small>{r.exchange?r.exchange.passes.length+" passes · "+r.exchange.points.length+" conditions":
+          r.history.length+" rounds · "+r.attempts.length+" proposals"}</small></div>
       {r.blocked&&<p>{r.blocked}</p>}
       <div className="tu-summary">
-        <div><small>Design miss</small><strong>{severity(worst(r.initial).score)} → {severity(worst(r.final).score)}</strong></div>
+        <div><small>{r.exchange?"Last pass":"Design miss"}</small><strong>{severity(worst(r.initial).score)} → {severity(worst(r.final).score)}</strong></div>
         <div><small>Replays clear</small><strong>{r.validation.cases.length-missed} / {r.validation.cases.length}</strong></div>
         <div><small>Budget used</small><strong>{r.used+r.reserved} / {r.budget}</strong></div>
       </div>
+      <FeedbackResult r={r} requireDecay={requireDecay}/>
       <Changes r={r}/>
       <div className="st-actions">
         {apply&&<Action primary onClick={apply}>Apply to draft</Action>}
@@ -168,7 +203,7 @@ export function Outcome({r,apply,revise}:{r:Tuning;apply?:()=>void;revise:(i:num
         <Action onClick={()=>saveFile("fabric1-tuning-metrics.json",JSON.stringify(metrics(r),null,2))}>Metrics JSON</Action>
       </div>
     </div>
-    {toggleList(["Verification","Rounds"] as const,tab,set,"Search result")}
-    {tab==="Verification"?<Cases r={r} revise={revise}/>:<Rounds r={r}/>}
+    {toggleList(r.exchange?["Passes","Verification","Rounds"] as const:["Verification","Rounds"] as const,tab,set,"Search result")}
+    {tab==="Passes"?<Passes r={r}/>:tab==="Verification"?<Cases r={r} revise={revise}/>:<Rounds r={r}/>}
   </section>;
 }

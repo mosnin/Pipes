@@ -10,7 +10,12 @@ const target=z.strictObject({goal:z.number().int().min(0).max(BOUNDS.measures-1)
   min:z.number().optional(),max:z.number().optional()}).refine(s=>s.min!==undefined||s.max!==undefined);
 const holdout=z.strictObject({name:z.string().trim().min(1).max(64),values:z.array(z.strictObject({
   path:address,value:z.number()})).min(1).max(16)});
+export const grid=z.strictObject({
+  factors:z.array(z.strictObject({path:address,values:z.array(z.number().finite()).min(1).max(17)})).min(1).max(6),
+  refinements:z.number().int().min(0).max(4).default(2)
+});
 export const schema=z.strictObject({
+  challenge:grid.optional(),stability:z.enum(["observe","required"]).optional(),
   settings:z.array(axis).min(1).max(12),targets:z.array(target).max(16).default([]),
   design:z.array(holdout).max(4).default([]),reserved:z.array(holdout).max(8).default([]),rounds:z.number().int().min(1).max(32).default(12)
 });
@@ -86,25 +91,31 @@ export function challenges(a:Assembly,s:Spec,axes:Axis[]){
   return {design:cases.slice(0,s.design.length),reserved:cases.slice(s.design.length)};
 }
 
-export function requirements(a:Assembly,base:Result,s:Spec){
+export function limits(a:Assembly,s:Spec){
   const edits=new Map(s.targets.map(x=>[x.goal,x]));
   if(edits.size!==s.targets.length||s.targets.some(x=>!a.goals[x.goal]))
     fail("Select distinct existing measurements.");
-  const checks=base.readings.flatMap((r,goal)=>{
+  const checks=a.goals.flatMap((r,goal)=>{
     const e=edits.get(goal),min=e?.min??r.min,max=e?.max??r.max;
     if(min===undefined&&max===undefined)return [];
     if((r.min!==undefined&&min!==undefined&&min<r.min)||(r.max!==undefined&&max!==undefined&&max>r.max))
       fail("Tuning can tighten the bounds on "+r.name+" but cannot relax them.");
     if(min!==undefined&&max!==undefined&&min>max)fail("Check the requested range for "+r.name+".");
-    const size=Math.max(Math.abs(min??0),Math.abs(max??0))||Math.abs(r.value)||1;
-    return [{goal,min,max,scale:size,name:r.name,path:r.variable,unit:r.unit,custom:!!e}];
+    return [{goal,min,max,custom:!!e}];
   });
   if(!checks.length)fail("Set a limit for at least one saved measurement.");
   return checks;
 }
+export function requirements(base:Result,planned:ReturnType<typeof limits>){
+  return planned.map(({goal,min,max,custom})=>{
+    const r=base.readings[goal];
+    const size=Math.max(Math.abs(min??0),Math.abs(max??0))||Math.abs(r.value)||1;
+    return {goal,min,max,scale:size,name:r.name,path:r.variable,unit:r.unit,custom};
+  });
+}
 export type Requirement=ReturnType<typeof requirements>[number];
 
-export function values(checks:Requirement[],r:Result,condition=0){
+export function values(checks:Requirement[],r:Pick<Result,"readings">,condition=0){
   return checks.map(({goal,min,max,scale})=>{
     const {value,at}=r.readings[goal];
     const lower=min===undefined?-Infinity:finite((min-value)/scale);

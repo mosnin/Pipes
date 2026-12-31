@@ -1,0 +1,74 @@
+{
+  "format": "fabric1.tuning-metrics.v2",
+  "status": "hold",
+  "external_action_authorized": false,
+  "stability": {
+    "required": true,
+    "initial_issue": true,
+    "checked": 2,
+    "blocks": 2,
+    "work": 7776,
+    "terms": 198,
+    "counts": [
+      [
+        [
+          0,
+          2,
+          4
+        ],
+        [
+          0,
+          0,
+          6
+        ]
+      ]
+    ]
+  },
+  "limit": 128,
+  "selection": 4,
+  "reserved": 4,
+  "axes": 1,
+  "goals": 2,
+  "design": 1,
+  "held_out": 0,
+  "proposals": 1,
+  "original": -0.3333333333333333,
+  "final": -0.3333333333333333,
+  "eligible": true,
+  "rounds": [
+    [
+      -0.3333333333333333,
+      -0.3333333333333333,
+      1,
+      2,
+      0.5,
+      -0.3333333333333333,
+      -0.005,
+      -0.005,
+      1,
+      1
+    ]
+  ],
+  "cases": [
+    [
+      "base",
+      0,
+      2,
+      2,
+      0,
+      0,
+      -0.3333333333333333,
+      0
+    ],
+    [
+      "base",
+      1,
+      2,
+      2,
+      0,
+      0,
+      -0.3333333333333333,
+      0
+    ]
+  ]
+}

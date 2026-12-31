@@ -5,10 +5,10 @@ import {type Book,fail,ModelError} from "../format";
 import {offsets} from "./probe";
 import {type Choice,finite} from "./selection";
 
-function events(r:Result){
+function events(r:Pick<Result,"events">){
   return r.events?.attempts.map(e=>[e.command,e.event,e.step,e.result])??[];
 }
-export function protectionIssue(left:Result,right:Result){
+export function protectionIssue(left:Pick<Result,"timing"|"events">,right:Result){
   const timing=(right.timing??[]).filter(x=>x.status!=="pass");
   const exposure=(left.timing??[]).find((r,i)=>r.counts.some((count,j)=>
     count>(right.timing?.[i].counts[j]??0)));

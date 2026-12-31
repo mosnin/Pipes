@@ -2,14 +2,16 @@
 
 import {useEffect,useRef,useState} from "react";
 import {Action} from "@/components/cloud/ui";
+import {useCloud} from "@/components/cloud/data";
 import {calculation} from "../calculation";
 import {Head,Segments} from "../controls";
 import {CheckTabs} from "../checks";
 import {useStudio} from "../context";
 import type {Request} from "@/domain/studio/tuning/bounds";
 import {reportBytes} from "@/domain/studio/tuning/replay";
-import {exampleStudy} from "@/domain/studio/tuning/examples";
+import {exampleStudy,challengeStudy} from "@/domain/studio/tuning/examples";
 import {SetupPane,promote,type Tab} from "./setup";
+import {Plan} from "./plan";
 import {Before,Outcome} from "./outcome";
 import type {Answer,Input} from "./worker";
 import "./tuning.css";
@@ -17,11 +19,13 @@ import "./tuning.css";
 type Review={request:Request;answer:Answer;restored?:boolean};
 export function Tuning(){
   const {a,update,change}=useStudio(),{book}=a;
-  const [request,edit]=useState<Request>(()=>exampleStudy(a)??{settings:[]});
+  const {params}=useCloud();
+  const stress=params.get("panel")==="stress";
+  const [request,edit]=useState<Request>(()=>(stress?challengeStudy(a):undefined)??exampleStudy(a)??{settings:[]});
   const [queued,start]=useState<{request:Request;file?:File}>();
   const file=useRef<HTMLInputElement>(null);
   const [record,accept]=useState<Review>();
-  const [tab,choose]=useState<Tab>("Settings");
+  const [tab,choose]=useState<Tab>(stress?"Stress":"Settings");
   const [pane,show]=useState<"Inputs"|"Results">("Inputs");
   const [recent,note]=useState<number>();
   const body=useRef<HTMLDivElement>(null);
@@ -34,7 +38,7 @@ export function Tuning(){
       job.terminate();
       const restored=!!queued.file&&"report" in answer;
       const next=restored&&"report" in answer?answer.report.request:queued.request;
-      if(restored){edit(next);choose("Settings");}
+      if(restored){edit(next);choose(next.challenge?"Stress":"Settings");}
       accept({request:next,answer,restored});start(undefined);show("report" in answer?"Results":"Inputs");
       top();
     };
@@ -62,10 +66,11 @@ export function Tuning(){
     choose("Cases");top();
   }
   const controls=!!a.controls.size&&!!a.goals.length;
-  const cases=(request.design?.length??0)+1;
+  const plan=!r&&!!request.challenge;
+  const cases=(request.design?.length??0)+1+(r?.exchange?.added.length??0);
   return <div className="st-scroll tu" ref={body} aria-busy={!!queued}>
     <CheckTabs/>
-    <Head title="Design tuning" detail={cases+" design "+(cases===1?"case":"cases")+" · "+(request.reserved?.length??0)+" reserved · "+(book.scenarios?.length??0)+" scenarios"}>
+    <Head title="Design tuning" detail={cases+" design "+(cases===1?"case":"cases")+" · "+(request.reserved?.length??0)+" reserved · "+(book.scenarios?.length??0)+" scenarios"+(request.challenge?" · Stress grid":"")}>
       {queued?<Action onClick={()=>start(undefined)}>Stop search</Action>:<>
         {prior&&<Action onClick={()=>{set(prior.request);show("Results");top();}}>Restore last review</Action>}
         {controls&&<>
@@ -91,13 +96,17 @@ export function Tuning(){
         {(request.reserved?.length??0)<8&&<Action onClick={()=>set({...request,reserved:[...request.reserved??[],
           {name:"Midpoint "+(recent!+1),values:midpoint}]})}>Reserve midpoint</Action>}
       </div>}
-      <div className="tu-tabs"><Segments values={["Inputs","Results"] as const} value={pane}
-        onChange={v=>{show(v);top();}} label="Design tuning"/></div>
+      <div className="tu-tabs"><Segments values={["Inputs",plan?"Plan":"Results"] as const} value={pane==="Results"&&plan?"Plan":pane}
+        onChange={v=>{show(v==="Inputs"?v:"Results");top();}} label="Design tuning"/></div>
       <div className="tu-layout" data-pane={pane} inert={!!queued}>
         <SetupPane key={record?.restored&&"report" in record.answer?record.answer.report.expected:"current"} request={request} set={set} r={r} section={tab} choose={choose}/>
         <div className="tu-main">
           {r?<Outcome r={r} key={r.expected} revise={revise}
-            apply={success?.book?()=>update(()=>success.book!,"Applied the checked settings","Checks"):undefined}/>:<Before/>}
+            requireDecay={()=>{
+              const next={...request,stability:"required" as const};
+              edit(next);note(undefined);top();start({request:next});
+            }}
+            apply={success?.book?()=>update(()=>success.book!,"Applied the checked settings","Checks"):undefined}/>:<>{plan&&<Plan request={request}/>}<Before/></>}
         </div>
       </div>
     </>}

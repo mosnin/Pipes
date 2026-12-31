@@ -312,3 +312,26 @@ The first crane study clears its design limits but fails two reserved replays. T
 The importer reads at most 64 KiB. It verifies the trial count, work allowance, continuity between rounds, interval and tolerance, order of cases and accounting for losses and gains. Each case is identified only by ordinal and role. Histories use `has_model` to distinguish an absent local model from zero in the numerical series. A missing replay is held. A replay with every measurement passing may still have a protection issue.
 
 `eligible_draft` describes a simulated revision. All exports retain `status=hold` and prohibit external actions. The importer checks internal consistency. Use **Check file** with the named review on the original revision to recompute the study. The tracker has no authority to accept a design.
+
+### Stress grids and feedback stability
+
+Use **Checks → Tuning → Stress** to construct joint operating tests. The v2 packet includes a grid, feedback evidence, or both. Existing v1 exports still work. The joint tests below use paired regional dispatchers. Import them in one private directory to compare them.
+
+```sh
+python import_tuning.py examples/tuning-stopped.json --check
+python import_tuning.py examples/tuning-wide.json --directory ./private-review
+python import_tuning.py examples/tuning-decay.json --directory ./private-review
+python import_tuning.py examples/tuning-wide.json --directory ./private-review --audit
+```
+
+| Example | Evidence in the local tracker |
+| --- | --- |
+| `tuning-stopped` | One revision is allowed. Two grid replays still fail. |
+| `tuning-wide` | Three passes use 51 search credits, 15 screening credits and 58 verification credits. All 20 time-window replays clear. Two feedback modes grow in each condition. |
+| `tuning-decay` | Requiring decay changes the selected setting. Each of ten conditions has six decaying modes. |
+| `tuning-axis`, `tuning-recover`, `tuning-persistent` | The initial simulation passes. Requiring decay distinguishes a stabilizing change from a range that only permits persistent or growing behavior. |
+| `tuning-unsupported` | The decay check cannot establish an affine model. The chosen result remains unavailable and the draft stays blocked. |
+
+The parent records final search rounds. Each case child holds two replay results and, when requested, mode counts for a fixed set of inputs. A missing verdict has its own resolved flag. The `unavailable` and `nondecaying` counts refer to selected settings. Scenarios are timed changes and have no fixed-input verdict. Each pass child records charges, its decision and the ordered screening history. Slots and goal numbers in the export start at zero. Use `has_reading` to distinguish missing readings from zero. A slot of zero means Grid 1. A promoted slot of −1 means no promotion.
+
+The importer reconstructs membership after every pass, checks screen completeness, validates the largest observed miss and accounts for paired replay. It rejects inconsistent dimensions and a draft that claims required decay when a mode grows, persists or has no verdict. A small score after a finite interval cannot establish decay. Recheck the named study in Fabric1 to reproduce the dynamics. No mode counts or metrics authorize an external action.

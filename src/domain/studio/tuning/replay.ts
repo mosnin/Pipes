@@ -17,7 +17,7 @@ export async function recheck(a:Assembly,source:string){
   let supplied;
   try{supplied=JSON.parse(source);}
   catch{fail("Choose an exported design tuning review.");}
-  if(!supplied||supplied.edition!=="fabric1.tuning.v1"||typeof supplied.expected!=="string"||
+  if(!supplied||!["fabric1.tuning.v1","fabric1.tuning.v2"].includes(supplied.edition)||typeof supplied.expected!=="string"||
     !/^ftn_[0-9a-f]{64}$/.test(supplied.expected))fail("Choose an exported design tuning review.");
   if(supplied.source!==await releaseId(a.book))fail("Open the same system revision as this review.");
   const fresh=await tune(a,supplied.request);

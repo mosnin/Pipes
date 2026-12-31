@@ -1,6 +1,6 @@
 ---
 name: tune-a-system
-version: 1.0.0
+version: 1.1.0
 description: Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.
 triggers:
   - reduce the worst missed requirement in a nested system
@@ -30,6 +30,8 @@ Use this read-only skill to test bounded changes to a saved simulation. Use `ins
 3. Read the summary first. Keep the original request and `expected` together. Add `show:"settings"` or `"cases"` beside `request` and `expected`. Pass `next` as the outer `offset`. Use small pages. For a missed requirement read `checks` and the affected `findings`. To explain a plateau inspect `rounds`, then `attempts` or `pressure` only if needed. The local interval applies to the affine model with its penalty. It cannot certify nonlinear behavior.
 4. If a reserved case fails, retain the failed review. To design for that input move it into `design` in a fresh request. Choose a new reserved case. Omit the old receipt. For example, train against a 16 kg payload and check 14 kg with `{"name":"Intermediate","values":[{"path":"payload","value":14}]}`. A repeated case provides no independent evidence.
 5. Stop on `held` or `unchanged`. For an intended `eligible` result, request `show:"patch"` with the receipt. Hand only the source and returned patch to an authorized designer using model-a-system. For private MLflow analysis, request `show:"tracking"` and pass just `packet` to the approved local connector.
+
+For interacting loads use stress-test-a-system. Start with `show:"plan"` for the budget, then `"brief"` for a compact decision. The search can promote joint failures into a new pass. Keep the frozen revision and a separate reserved case. For fixed affine dynamics use `stability:"required"` when the design must settle after the simulation window.
 
 ## Rules
 

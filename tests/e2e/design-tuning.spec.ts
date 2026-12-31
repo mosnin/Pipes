@@ -2,7 +2,7 @@ import {expect,test,type Page} from "@playwright/test";
 import {readFile} from "node:fs/promises";
 
 async function open(page:Page,width:number,url:string){
-  test.setTimeout(245000);
+  test.setTimeout(url.includes("panel=stress")&&width===1440?480000:245000);
   const errors:string[]=[];
   page.on("pageerror",e=>errors.push(e.message));
   page.on("request",req=>{if(new URL(req.url()).pathname.startsWith("/api/"))errors.push("Unexpected network action");});
@@ -18,7 +18,7 @@ async function open(page:Page,width:number,url:string){
     if(process.env.FABRIC1_SCREENSHOTS)
       await page.screenshot({path:process.env.FABRIC1_SCREENSHOTS+"/design-tuning-"+label+"-"+width+".png",animations:"disabled"});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(1);
-    expect(await app.locator(".tu-form,.tu-layout,.tu-outcome,.tu-entry,.tu-cell,.tu-findings,.tu-option,.tu-grid,.tu-tests,.tu-round,.tu-matrix,.tu-line,.tu-main,.tu-settings")
+    expect(await app.locator(".tu-form,.tu-layout,.tu-outcome,.tu-entry,.tu-cell,.tu-findings,.tu-option,.tu-grid,.tu-tests,.tu-round,.tu-matrix,.tu-line,.tu-main,.tu-settings,.tu-passes,.tu-condition,.tu-cross,.tu-pressure,.tu-factor,.tu-plan,.tu-values")
       .evaluateAll(nodes=>nodes.filter(n=>n.scrollWidth>n.clientWidth+2).map(n=>n.className))).toEqual([]);
     expect(await app.evaluate(n=>n.scrollWidth-n.clientWidth)).toBeLessThanOrEqual(1);
     expect(errors).toEqual([]);
@@ -127,4 +127,96 @@ test("edits shared limits and exports joint clearances",async({page})=>{
   await expect(by("Edit carrier.limit")).toBeVisible();
   await expect(by("Apply to draft")).toBeVisible();
   await check("rechecked");
+});
+
+for(const width of [1440,390,1024,320])test("reviews two interacting regions on a stress grid at "+width,async({page})=>{
+  const {app,by,check,run,ready,download}=await open(page,width,"regulator&panel=stress");
+  await expect(app.locator(".tu-factor")).toHaveCount(6);
+  await check("factors");
+  if(await by("Plan").isVisible())await by("Plan").click();
+  const plan=app.getByRole("table",{name:"Planned operating conditions"});
+  await expect(plan.locator("tbody tr")).toHaveCount(9);
+  await expect(app.locator(".tu-plan .tu-summary strong")).toHaveText(["10 × 2","70","58"]);
+  await check("plan");
+  if(await by("Inputs").isVisible())await by("Inputs").click();
+  await by("Wider test").click();
+  await run("eligible");
+  await expect(app.locator(".tu-summary strong").nth(1)).toHaveText("20 / 20");
+  await expect(app.locator(".tu-summary strong").nth(2)).toHaveText("124 / 128");
+  const grid=app.getByRole("table",{name:"Joint operating conditions"});
+  await expect(grid.getByRole("button")).toHaveCount(9);
+  await expect(app.locator(".tu-passes h3").first()).toHaveText("Grid 8 joins the design");
+  await check("first-pass");
+  await by("Pass 2").click();
+  await expect(app.locator(".tu-passes h3").first()).toHaveText("Grid 4 joins the design");
+  await check("next-pass");
+  await by("Pass 3").click();
+  await expect(app.locator(".tu-passes h3").first()).toHaveText("Frozen design");
+  await expect(grid.getByRole("button",{name:/Added|Miss/})).toHaveCount(0);
+  await grid.getByRole("button",{name:/^Grid 8 ·/}).click();
+  await expect(app.locator(".tu-progress h3")).toHaveText("Grid 8 across passes");
+  await expect(app.locator(".tu-progress tbody tr")).toHaveCount(3);
+  await check("last-pass");
+  await by("Rounds").click();
+  await expect(app.locator(".tu-rounds")).toContainText("Grid");
+  await by("Verification").click();
+  await expect(app.locator(".tu-cell")).toHaveCount(20);
+  await by("Inspect Unequal reports half step").click();
+  await expect(app.locator(".tu-outcome > .tu-findings")).toContainText("West backlog");
+  await check("reserved-grid");
+  if(width!==1440)return;
+  const review=await download("Export review");
+  expect(review.exchange.added).toEqual([7,3]);
+  expect(review.exchange.passes[1].training).toEqual([7]);
+  const data=await download("Metrics JSON");
+  expect(data.refinement.passes.length).toBe(3);
+  const input=app.getByLabel("Maximum revisions");
+  await input.fill("1");
+  await run("held");
+  await expect(by("Apply to draft")).toHaveCount(0);
+  await expect(app.locator(".tu-summary strong").nth(1)).toHaveText("18 / 20");
+  await check("grid-held");
+  await by("Focus on corners").click();
+  await run("eligible");
+  await expect(app.locator(".tu-summary strong").nth(1)).toHaveText("12 / 12");
+  const upload=app.locator('input[type="file"]');
+  await upload.setInputFiles({name:"review.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(review))});
+  await expect(app.getByRole("status").filter({hasText:"Rechecked"})).toBeVisible({timeout:75000});
+  await expect(app.locator(".tu-summary strong").nth(2)).toHaveText("124 / 128");
+  await expect(by("Apply to draft")).toBeVisible();
+  await expect(app.locator(".tu-feedback")).toContainText("2 growing feedback modes");
+  await by("Require decay and rerun").click();
+  await ready();
+  await expect(app.locator(".tu-feedback")).toContainText("Decay verified in all 10 conditions");
+  await app.locator(".tu-feedback summary").click();
+  await expect(app.locator(".tu-feedback tbody tr")).toHaveCount(10);
+  await expect(app.locator(".tu-feedback tbody tr").first()).toContainText("6 decaying");
+  const stable=await download("Export review");
+  expect(stable.deltas).toEqual([-3]);
+  expect(stable.request.stability).toBe("required");
+  await check("decay");
+});
+
+test("adds a custom condition and rejects overlap on the stress grid",async({page})=>{
+  const {app,by,check,run,ready}=await open(page,390,"crane&panel=stress");
+  await app.getByRole("spinbutton",{name:"Input 1 · Value 1",exact:true}).fill("13.5");
+  await by("Plan").click();
+  await expect(app.locator(".tu-plan")).toContainText("duplicates");
+  await by("Inputs").click();
+  await by("Run search").click();
+  await ready();
+  await expect(app.getByRole("alert")).toContainText("duplicates");
+  await expect(by("Apply to draft")).toHaveCount(0);
+  await app.getByRole("spinbutton",{name:"Input 1 · Value 1",exact:true}).fill("13");
+  await by("Add value").click();
+  const fifth=app.getByRole("spinbutton",{name:"Input 1 · Value 5",exact:true});
+  await fifth.fill("15.25");
+  await by("Remove Input 1 · Value 5").click();
+  await expect(fifth).toHaveCount(0);
+  await by("Add value").click();
+  await fifth.fill("15.5");
+  await run("eligible");
+  await expect(app.locator(".tu-condition")).toHaveCount(5);
+  await expect(app.locator(".tu-summary strong").nth(1)).toHaveText("14 / 14");
+  await check("load-grid");
 });

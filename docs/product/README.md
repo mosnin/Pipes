@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Stress tests](stress-grid.md) combine pressures on installed systems, carry observed failures into new design passes and test for growing feedback. [Compare two dispatch regions](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=tuning&panel=stress) with short-horizon and decay requirements.
+
 [Design tuning](design-tuning.md) tests coordinated edits against several conditions and checks the proposed settings on reserved cases. [Tune the crane](https://docs.admetos.si/pipes/lab#/studio?example=crane&view=tuning) and see how the accepted load range changes.
 
 [Sensitivity](sensitivity.md) traces a measured outcome to the installed settings that affect it. [Test the drivetrain](https://docs.admetos.si/pipes/lab#/studio?example=drive&view=sensitivity) and see how a change that reduces peak current also increases tracking error.

@@ -3211,6 +3211,43 @@ it("compares priced policies with delayed reports using one assembly read grant"
   await inspect({ show: "reports", nested: { mode: "observe", order: 5 } }, {}, true);
 },60000);
 
+it("plans a grid on a read grant and saves only a study that still satisfies the decay gate", async () => {
+  const { services, ctx } = await setup();
+  const issue = async (write: boolean) => (await services.protocol.createToken(ctx, write
+    ? { name: "Bounded designer", capabilities: ["systems:read", "systems:design"], mcpTools: ["save_assembly"] }
+    : { name: "Study reviewer", capabilities: ["systems:read"], mcpTools: ["inspect_assembly", "simulate_assembly"] })).secret;
+  const reader = await issue(false), designer = await issue(true);
+  const { id: source } = await rpc(designer, "save_assembly", { source: "regulator" });
+  const request = {
+    settings: [{ path: "gain", down: 6, up: 0 }], stability: "required",
+    challenge: { factors: ["east.monitor.start", "west.monitor.start"].map(path => ({ path, values: [0, -0.55, 0.25] })) },
+    reserved: [{ name: "Unequal reports", values: [{ path: "east.monitor.start", value: -0.29 }, { path: "west.monitor.start", value: -0.435 }] }]
+  };
+  const args = (tuning: object) => ({ source, view: "structure", structure: { tuning }, limit: 2 });
+  const read = (tuning: object, refused = false) => rpc(reader, "inspect_assembly", args(tuning), refused);
+  const plan = await read({ request, show: "plan" });
+  expect(plan).toMatchObject({ status: "planned", grid: 8, replays: 20, search: 70, reserved: 58, heldOut: 1, canRevise: true });
+  expect(plan).not.toHaveProperty("expected");
+  await rpc(designer, "inspect_assembly", args({ request, show: "plan" }), true);
+  await read({ request: { ...request, reserved: [] }, show: "plan" }, true);
+  const brief = await read({ request, show: "brief" });
+  expect(brief).toMatchObject({ source, status: "eligible", feedback: "required", noDecay: 0,
+    moves: [{ path: "gain", copies: 1, by: -3 }], spent: 71, cases: 20, misses: 0, decision: "clear" });
+  expect(JSON.stringify(brief).length).toBeLessThan(1024);
+  const { expected, draft } = brief;
+  await read({ request, expected, show: "plan" }, true);
+  const page = await read({ request, expected, show: "stability" });
+  expect(page).toMatchObject({ total: 10, next: 2 });
+  expect(page.rows[0]).toMatchObject({ before: { counts: { growing: 2 } }, after: { counts: { decaying: 6 } } });
+  const { patch } = await read({ request, expected, show: "patch" });
+  await rpc(reader, "save_assembly", { source, patch }, true);
+  const weakened = { ...request, stability: "observe" };
+  await rpc(designer, "save_assembly", { source, patch: { tuning: { request: weakened, expected } } }, true);
+  expect(await rpc(designer, "save_assembly", { source, patch })).toMatchObject({ id: draft, parent: source });
+  const end = async (source: string) => (await rpc(reader,"simulate_assembly",{source,path:"east.queue.offset"})).series.end;
+  expect(Math.abs(await end(draft))).toBeLessThan(Math.abs(await end(source)));
+}, 240000);
+
 it("binds a tuning patch to the source, search bounds and unseen test inputs", async () => {
   const { services, ctx } = await setup();
   const reader = (await services.protocol.createToken(ctx, { name: "Tuning reviewer",

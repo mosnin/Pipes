@@ -28,3 +28,24 @@ export function exampleStudy(a:Assembly):Request|undefined{
   if(root==="regulator"&&a.controls.get("gain")===10&&a.controls.get("east.queue.start")===1)return dispatchStudy;
   if(a.controls.get("control.regulator.kp")===.34&&a.controls.get("control.regulator.ki")===.45)return driveStudy;
 }
+
+// These grids deliberately leave the fresh tests outside their finite
+// product. Unknown installations always start without a challenge grid.
+export const craneGrid:Request={settings:craneControls,
+  challenge:{factors:[{path:"payload",values:[13,14,15,16]}],refinements:2},
+  reserved:[{name:"Separate load",values:[{path:"payload",value:13.5}]}]};
+const regions=["east.monitor.start","west.monitor.start"];
+const regional=(points:number[],east:number,west:number):Request=>({
+  settings:dispatchStudy.settings,stability:"observe",
+  challenge:{factors:regions.map(path=>({path,values:points.slice()})),refinements:2},
+  reserved:[{name:"Unequal reports",values:[{path:regions[0],value:east},{path:regions[1],value:west}]}]
+});
+export const dispatchGrid=regional([0,-.25,-.5],-.3,-.45);
+export const dispatchLimit=regional([0,-.55,.25],-.29,-.435);
+export const dispatchFocus=regional([-.55,.25],-.29,-.435);
+
+export function challengeStudy(a:Assembly):Request|undefined{
+  const original=exampleStudy(a);
+  if(original===craneStudy)return craneGrid;
+  if(original===dispatchStudy&&regions.every(p=>a.controls.get(p)===0))return dispatchGrid;
+}
