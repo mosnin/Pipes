@@ -31,6 +31,10 @@ A difference or unavailable endpoint gives a nonzero status. Preserve it as a fa
 
 A comparison reference (`fci_`) identifies a canonical report and includes its time. Its `fcd_` field binds the candidate declaration. These references detect accidental changes. They do not authenticate an exporter. Verify the source, time, principal, endpoint and workspace independently. Local files may be old. The importer rejects a report dated more than 60 seconds in the future.
 
+## Update an installed organization
+
+[Rehearse the change](workspace-connections.md#rehearse-an-upgrade) before treating a registration as an installation. The operator can update the client while existing grants remain unchanged. An organization owner or administrator can accept a reviewed set of pending tools. A new machine scope requires a review of the complete installation. Installing again also accepts its current tools. Keep the gateway listing, the workspace connection grants and the result of a scoped call as separate checks.
+
 ## Decide which definitions to review
 
 **Skills** lists dependencies for each procedure. A full skill needs its complete tool set. **Reading only** omits writes, destructive actions and external operations. Three procedures in the reference study have no read tools and remain unverified. **Areas** uses the product map's direct tool list. An area with no direct tools is unverified, even when its screen works locally.

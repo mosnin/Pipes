@@ -105,7 +105,19 @@ SYSTEMS_PRO=/path/to/systems-pro npx vitest run tests/unit/cloud-impact.test.ts 
 python3 -B scripts/verify-connections.py --systems-pro /path/to/systems-pro --summary case.json
 ```
 
-For an installation rehearsal use a trusted Admetos checkout with the Accounts and Connections test dependencies installed and their workspace packages built. The test registers a prior manifest, installs it in one isolated organization and submits an upgrade. It exercises a member's denied attempt, administrator approval, product and personal grants, a second organization, grant withdrawal, reinstall checks and uninstall. The test invokes local handlers with disposable stores and provider fixtures.
+## Rehearse an upgrade
+
+Admetos keeps the tool declarations and machine scopes approved by each organization. Updating a product registration does not expand an existing installation.
+
+1. **Operator registration.** Review the manifest, client identity, redirect and logout addresses, machine and agent scopes, events and object types. Preserve the existing client unless a separate rotation is planned. Confirm that the running service exposes the reviewed release.
+2. **Tool review.** In Accounts, open the organization and inspect the exact pending names and effects. An owner or administrator can approve the displayed tool declarations. An ordinary member cannot. If the digest is stale, reload the review. This approval leaves machine scopes unchanged.
+3. **Scope change.** When a new machine scope is needed, review the complete installation again. Installing again updates the installation in place, including the current tool declarations and subscription filters. Review them all before accepting. An installation with `connections:read` can check the workspace catalog. That scope does not grant `connections:use`.
+4. **Product grants.** Ask the connection manager to grant the required organization connection to `app:pipes`. A personal grant is insufficient. Check each organization independently. Repeat the catalog check after withdrawal and confirm the task stops at the missing grant.
+5. **Agent call.** Verify the scoped gateway listing and use a read assignment for the target workspace. Recheck the actor, product entitlement, tool descriptor, version and result. Stop if the observed contract or scope differs.
+
+The [connected rehearsal](../../tests/unit/connected-providers.test.ts) uses the 41-tool [reference registration](../../src/domain/product/contracts/pipes-2026-12-22.json) and this release. It sends the update through the local operator review, checks the exact pending set, refuses stale and member approvals, checks the audit event and verifies that accepting tools alone cannot obtain a Connections token. A second organization, a personal grant, withdrawal, removal and reinstallation exercise the remaining boundaries. The test uses disposable stores and provider fixtures.
+
+Use a trusted Admetos checkout with the Accounts and Connections test dependencies installed and their workspace packages built.
 
 ```sh
 ADMETOS_ACCOUNTS_DIR=/path/to/Admetos/platform/apps/accounts npx vitest run --testTimeout=90000 tests/unit/connected-providers.test.ts tests/unit/connection-access.test.ts
