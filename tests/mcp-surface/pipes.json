@@ -251,6 +251,11 @@
     },
     {
       "arguments": [],
+      "description": "Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem.",
+      "name": "check-allowances"
+    },
+    {
+      "arguments": [],
       "description": "Find skills covered by a grant, compile an exact tool list and check the installed definitions before starting work.",
       "name": "check-an-assignment"
     },
