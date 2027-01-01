@@ -57,3 +57,33 @@ for (const width of [1440, 390]) test("keeps a draft available when the next vie
   expect(visits).toHaveLength(1);
   expect(other).toEqual([]);
 });
+
+// A visit to the map should still work after a different view fails.
+// This module is separate only in the standalone export.
+for(const width of [1440,390]) test("can return to studio when the public agent catalog fails at "+width,async({page})=>{
+  const base=process.env.FABRIC1_PREVIEW;
+  test.skip(!base, "Requires the standalone browser modules");
+  test.setTimeout(150000);
+  await page.setViewportSize({width,height:width>800?900:844});
+  const studio=page.locator(".studio[data-ready=true]");
+  await page.goto(base+"#/studio",{waitUntil:"domcontentloaded",timeout:70000});
+  await studio.waitFor({timeout:45000});
+  const script=/\/_next\/static\/chunks\/[^/]+\.js(?:\?.*)?$/;
+  let dropped=0;
+  await page.route(script,async route=>{
+    const response=await route.fetch();
+    const code=await response.text();
+    if(code.includes("check-continuous-limits")&&code.includes("remember-what-matters")&&code.includes("catalog:")){
+      dropped++;
+      await route.abort("failed");
+    }else await route.fulfill({response});
+  });
+  await page.goto(base+"#/map?view=product",{waitUntil:"domcontentloaded"});
+  const alert=page.getByRole("alert").filter({hasText:"Couldn’t open this view"});
+  await expect(alert).toBeVisible();
+  expect(dropped).toBe(1);
+  await page.unroute(script);
+  await alert.getByRole("button",{name:"Open studio"}).click();
+  await expect(studio).toBeVisible();
+  await expect(page.getByRole("alert").filter({hasText:"Couldn’t open this view"})).toHaveCount(0);
+});

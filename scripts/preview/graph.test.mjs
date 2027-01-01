@@ -23,6 +23,31 @@ test("all panels and workers resolve inside the standalone browser build", async
   }
   assert.deepEqual(new Set([entry, ...preload]), pending);
   assert.ok(preload.length > 0);
+  // Opening one analysis should not transfer the other studios, the
+  // agent directory or a compiler used only by the project builder.
+  const owns = suffix => {
+    const matches = [...files.values()].filter(chunk =>
+      chunk.moduleIds.some(id => id.replaceAll("\\", "/").endsWith(suffix)));
+    assert.equal(matches.length, 1, "Missing or repeated module " + suffix);
+    const [match] = matches;
+    assert.ok(!pending.has(match.fileName), "Eager dependency " + suffix);
+    return match.fileName;
+  };
+  const panels = ["build", "timing", "placement", "states", "budget", "experiment", "reliability",
+    "continuous/view", "sizing/view", "invariance/view", "stability/view", "sweep/view"]
+    .map(name => owns("/src/components/studio/" + name + ".tsx"));
+  const deferred = [owns("\0preview-data"), owns("/src/domain/cloud/signals/compile.ts"),
+    owns("/src/domain/cloud/timed/compile.ts")];
+  assert.equal(new Set(panels).size, panels.length, "Independent panels were grouped together");
+  for (const name of panels) {
+    const opening = new Set([name]);
+    for (const file of opening) {
+      for (const child of files.get(file).imports) opening.add(child);
+    }
+    for (const other of [...panels, ...deferred]) {
+      if (other !== name) assert.ok(!opening.has(other), name + " also opens " + other);
+    }
+  }
   assert.ok(workers.length > 0);
   for (const worker of workers) {
     const chunk = [...files.values()].find(item => item.facadeModuleId === worker);

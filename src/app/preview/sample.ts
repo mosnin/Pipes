@@ -1,13 +1,8 @@
 import { plants,incoming } from "./plants";
 import { checkedJson } from "@/domain/cloud/rule";
 import { canReviewSignals, spec as signalSpec,groups as signalGroups } from "@/domain/cloud/signals/protocol";
-import { compileTimed,verifyTimed } from "@/domain/cloud/timed/compile";
 import { sourceSpec as timedSpec,canReviewTimed,groups as timedGroups } from "@/domain/cloud/timed/protocol";
-import { compileRound,verifySources } from "@/domain/cloud/signals/compile";
 import { canReviewTurns } from "@/domain/cloud/turns";
-import { compileTurns, turnSpec } from "@/domain/cloud/turn-plan";
-import { dispatchPlan, dispatchSpec } from "@/domain/cloud/measurement-plan";
-import { prepareReview } from "@/domain/cloud/study-review";
 import type { Session } from "@/components/studio/library";
 import { canonicalJson } from "@/domain/runs/version";
 import { shadow } from "@/domain/cloud/shadow";
@@ -624,6 +619,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         return next;
       }
       case "turns": {
+        const { compileTurns, turnSpec } = await import("@/domain/cloud/turn-plan");
         const input=turnSpec.parse(body.request);
         const record=studio?.study(input.study),release=record&&studio?.find?.(record.release);
         if(!studio || !record || !release || (await studio.check(input.study)).status!=="matched")
@@ -637,6 +633,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         return next;
       }
       case "timed": {
+        const { compileTimed } = await import("@/domain/cloud/timed/compile");
         const input=timedSpec.parse(body.request);
         const release=studio?.find?.(input.source);
         if(!release)throw new Error("Save this system in this workspace first.");
@@ -645,6 +642,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         return repeat??draft(plan);
       }
       case "signals": {
+        const { compileRound } = await import("@/domain/cloud/signals/compile");
         const input=signalSpec.parse(body.request);
         const release=studio?.find?.(input.source);
         if(!release)throw new Error("Save this system in this workspace first.");
@@ -653,6 +651,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         return repeat??draft(plan);
       }
       case "measurements": {
+        const { dispatchPlan, dispatchSpec } = await import("@/domain/cloud/measurement-plan");
         const input=dispatchSpec.parse(body.request);
         const release=studio?.find?.(input.source);
         if(!studio || !release)throw new Error("Save this system in this workspace first.");
@@ -669,6 +668,7 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
         return next;
       }
       case "commission": {
+        const { prepareReview } = await import("@/domain/cloud/study-review");
         const record = studio?.study(body.experiment);
         if (!record || !studio) throw new Error("Save the experiment in this workspace first.");
         const checked = await studio.check(record.id);
@@ -718,16 +718,22 @@ export function createSample(options: { id: string; name: string; seed: Seed } =
       }
       case "draft": {
         const plan=planOf(body.plan);
-        if(plan.tasks.some(t=>t.timed))await verifyTimed(plan,async id=>{
-          const saved=studio?.find?.(id);
-          if(!saved)throw new Error("Save this handoff source in this workspace first.");
-          return saved;
-        });
-        if(plan.tasks.some(t=>t.signal))await verifySources(plan,async id=>{
-          const saved=studio?.find?.(id);
-          if(!saved)throw new Error("Save this signal source in this workspace first.");
-          return saved;
-        });
+        if(plan.tasks.some(t=>t.timed)){
+          const { verifyTimed } = await import("@/domain/cloud/timed/compile");
+          await verifyTimed(plan,async id=>{
+            const saved=studio?.find?.(id);
+            if(!saved)throw new Error("Save this handoff source in this workspace first.");
+            return saved;
+          });
+        }
+        if(plan.tasks.some(t=>t.signal)){
+          const { verifySources } = await import("@/domain/cloud/signals/compile");
+          await verifySources(plan,async id=>{
+            const saved=studio?.find?.(id);
+            if(!saved)throw new Error("Save this signal source in this workspace first.");
+            return saved;
+          });
+        }
         return draft(plan,body.parent);
       }
       case "evaluate": return test(body.version, body.options);

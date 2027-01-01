@@ -1,4 +1,5 @@
 import {rolldown} from "rolldown";
+import {shareElements} from "./elements.mjs";
 import {createJiti} from "jiti";
 import {dirname,resolve,relative,isAbsolute,sep} from "node:path";
 import {fileURLToPath} from "node:url";
@@ -28,6 +29,7 @@ function publicData(){
 function isolatedPreview(data,workers){
   return {
     name:"isolated-preview",
+    renderChunk:shareElements,
     resolveId(id,importer){
       if(adapters.has(id))return adapters.get(id);
       if(id==="preview:catalog"&&importer===resolve(parts,"client.mjs"))return privateData;

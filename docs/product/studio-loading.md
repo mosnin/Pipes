@@ -16,12 +16,23 @@ Run `npm run test:preview` to check the sample boundary. Build with `npm run bui
 
 The complete sample includes the analysis tools and proof exporters that open on demand. The 6 MiB release limit includes an allowance of 8 KiB for directory headers and padding. The size check fails the build on an overrun. The documentation build limits the compressed download to 3 MiB, binds decompression to the exact reviewed tar length and checks its digest before extraction. Check the final compressed and inflated archive separately before pinning it.
 
-An empty-cache Chromium comparison on the same machine used the electric drivetrain and the sample export. These are cumulative uncompressed response bytes without headers. Client caches, network compression and server timing affect transfer and latency.
+## Opening an analysis
 
-| Screen | Eager load | On demand |
-| --- | ---: | ---: |
-| First map at 1440 and 390 px | 5,116,653 | 2,578,918 |
-| Structure, then Routes at 1440 px | 5,157,676 | 2,661,255 |
-| Return to map, Structure, Routes and Balance | 5,157,676 | 2,821,517 |
+Each analysis loads through its own import. Related code can still be cached and shared. In particular, opening Capacity no longer loads Timing, Reliability, Experiment and the rest of the operations panels together. The sample also waits to load the agent catalog until the first visit to the product map, Agents or Settings. A project that needs a signal, handoff or measurement compiler loads it on demand and still performs the source checks before saving.
 
-Run the browser tests in [view-recovery.spec.ts](../../tests/e2e/view-recovery.spec.ts) on the built preview. They block the next view's script after editing a quantity and compare the exported file with the last visible source. The operating limits, stability, switching, adaptive, joint and signal tests exercise each worker across four screen widths. The editor opens independently of optional screens. This is not an offline guarantee.
+An empty-cache comparison in Chromium started in [the regional grid](https://docs.admetos.si/pipes/lab#/studio?example=region), opened the capacity proof and then searched for `check-continuous-limits` in the product map. Both 1,440 px and 390 px windows gave the same JavaScript byte counts. These are incremental response bodies after decompression, including newly requested worker scripts. Gzip estimates compress each script separately at level six. Browser caches, codecs and network latency can change delivery time.
+
+| Action | Before, bytes | After, bytes | After, files | After, gzip estimate |
+| --- | ---: | ---: | ---: | ---: |
+| Open map | 1,742,049 | 1,597,010 | 32 | 515,633 |
+| Open capacity proof | 1,391,476 | 39,867 | 3 | 13,920 |
+| Search the product map | 101,565 | 148,776 | 6 | 47,450 |
+| All three | 3,235,090 | 1,785,653 | 41 | 577,003 |
+
+The baseline was [4bffdf1](https://github.com/mosnin/Pipes/commit/4bffdf19b3467417e8066bb8466b97fd33db92b8). The first directory visit is larger because it now pays the catalog cost. The comparison covers this route sequence. Visiting every panel can cost more compressed bytes and requests due to module boundaries. It does not measure total session latency.
+
+The [standalone compiler](../../scripts/preview/elements.mjs) also shares repeated element creation calls within each module. It passes the original factory and values in evaluation order. It leaves getters, computed properties, inferred method names and spreads alone. The transformation runs before minification and asset hashing. It adds no external dependency, script evaluation or browser decoder. The normal Next.js build uses its own compiler.
+
+[Graph tests](../../scripts/preview/graph.test.mjs) follow actual static imports and fail if one independent view loads another or pulls in the catalog. [Element tests](../../scripts/preview/elements.test.mjs) compare the original and compact modules including nested expressions, keys, order, shadowed bindings, exception handling and skipped forms.
+
+For a browser check, run [view-recovery.spec.ts](../../tests/e2e/view-recovery.spec.ts) with `FABRIC1_PREVIEW` pointing to a served export. Interrupting a view after an edit must leave the current model available to download. Interrupting the public catalog must leave Studio accessible. Repeat on desktop and phone.
