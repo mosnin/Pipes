@@ -1,0 +1,1 @@
+import{T as e}from"./c-CXeINszk.js";import{t}from"./c-9869B50C.js";self.onmessage=async({data:n})=>{try{self.postMessage({result:await t(e(n.book),n.request,n.exercise,!0)})}catch(e){self.postMessage({reason:e instanceof Error?e.message:`Could not compare shared stocks.`})}};

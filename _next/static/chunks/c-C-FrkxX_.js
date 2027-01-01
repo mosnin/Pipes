@@ -1,1 +1,0 @@
-import{T as e}from"./c-CXeINszk.js";import{o as t}from"./c-CWZnOWjx.js";import{i as n,n as r}from"./c-CpHCXukI.js";self.onmessage=async({data:i})=>{try{let{book:a,plan:o,result:s}=i,c=e(a),l=await n(c,o,s),u=t(c,l);await r(u,s),self.postMessage({study:u})}catch(e){self.postMessage({error:e instanceof Error?e.message:`Confirmation failed.`})}};

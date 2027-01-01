@@ -1,0 +1,1 @@
+import{t as e}from"./c-Ue1mdN-w.js";function t(){return e(()=>new Worker(new URL(`c-BGdQFNmH.js`,import.meta.url).href,{type:`module`}))}function n(e,t){e.start(t)}export{n,t};
