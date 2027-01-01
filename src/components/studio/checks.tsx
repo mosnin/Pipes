@@ -20,7 +20,7 @@ import { Status } from "./inspector";
 
 const sections=[
   {title:"System requirements",items:[
-    ["Checks","Measure outcomes"],["Sensitivity","Trace a measurement"],["Tuning","Tune settings together"],["Continuous","Check between readings"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
+    ["Checks","Measure outcomes"],["Sensitivity","Trace a measurement"],["Tuning","Tune settings together"],["Continuous","Check between readings"],["Choice","Choose an operating policy"],["Timing","Check deadlines"],["Capacity","Verify resources"],["Reliability","Trace failures"],["Invariance","Check operating limits"],["Adaptive","Design a measurement policy"]
   ]},
   {title:"System design",items:[
     ["Architecture","Compose alternatives"],["Sizing","Allocate shared limits"],["Joint","Coordinate controls"],["Signals","Price information"],["Stability","Check feedback stability"],["Sweep","Search many designs"],["Placement","Place tasks"]
@@ -45,7 +45,7 @@ export function CheckTabs() {
         {sections.map(({title,items})=><DropdownMenuGroup key={title}>
           <DropdownMenuLabel>{title}</DropdownMenuLabel>
           {items.map(([name,action])=><DropdownMenuItem key={name} onSelect={()=>change(name)} textValue={name}>
-            <span className="st-tool-name">{name}</span><span className="st-tool-action">{action}</span>
+            <span className="st-tool-name">{name==="Choice"?"Policy":name}</span><span className="st-tool-action">{action}</span>
             {mode===name&&<Checkmark/>}
           </DropdownMenuItem>)}
         </DropdownMenuGroup>)}

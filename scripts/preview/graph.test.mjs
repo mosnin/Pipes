@@ -34,7 +34,7 @@ test("all panels and workers resolve inside the standalone browser build", async
     return match.fileName;
   };
   const panels = ["build", "timing", "placement", "states", "budget", "experiment", "reliability",
-    "continuous/view", "sizing/view", "invariance/view", "stability/view", "sweep/view"]
+    "continuous/view", "choice/view", "sizing/view", "invariance/view", "stability/view", "sweep/view"]
     .map(name => owns("/src/components/studio/" + name + ".tsx"));
   const deferred = [owns("\0preview-data"), owns("/src/domain/cloud/signals/compile.ts"),
     owns("/src/domain/cloud/timed/compile.ts")];

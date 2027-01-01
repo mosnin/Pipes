@@ -349,3 +349,15 @@ python import_continuous.py examples/continuous-refined.json --directory ./local
 Each study has one parent with a refinement history and one child per output. Compare the number of open windows alongside resolution. The parent reports the width of the first possible crossing window when the review found a witness. Child runs retain lower and upper limits, directional crossings, the inner and outer bounds on extrema and any tail bounds. No system names, paths, input schedules, equations or receipt identifiers are included.
 
 The importer requires a numeric packet under 32 KiB. It checks consistency and reconstructs the three outcomes in decimal arithmetic before logging approximate numeric metrics. For independent model review, keep the full receipt in approved storage and use **Check file** with the matching revision. Logging the packet cannot verify a model or authorize a change. Reimporting an unchanged packet audits and reuses the original runs. A missing history or an unexpected logged value fails the audit.
+
+## Price readings before choosing
+
+Open **System studio → Checks → Policy → Record → MLflow metrics**. The download carries the numerical deadline curve, elapsed steps, fees and regret by condition. The file omits identifiers and readings. Values can still be sensitive. The local importer groups rows by the number of readings and writes at most nine child runs. It checks the loss totals, ordering, deadline, tolerance and stored histories. It cannot verify classifications or recreate a system. Recheck the full review in Studio before making a decision.
+
+```sh
+python import_choice.py examples/choice-sensors.json --check
+python import_choice.py examples/choice-sensors.json --directory ./review
+python import_choice.py examples/choice-sensors.json --directory ./review --audit
+```
+
+The [examples](https://docs.admetos.si/pipes/operating-policy) cover a ready rule, a wait limit of three, unresolved continuous limits, a service desk and a missing volume report. The delay allowance and regret cap describe the policy. They do not represent a measured service level.

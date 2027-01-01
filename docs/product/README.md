@@ -2,6 +2,8 @@
 
 [Try the example](https://docs.admetos.si/pipes/lab) · [Interactive product map](https://docs.admetos.si/pipes/lab#/map?view=product) · [Operating guides](https://docs.admetos.si/pipes) · [Blueprint](ACTIVE.md) · [48 journeys and recovery paths](journeys.md) · [Deployment and cutover](cutover.md)
 
+[Operating policies](operating-policy.md) compare acting now with paying for readings. [Evaluate a nested instrument](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=choice&panel=sensors) or [price a support decision](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=choice&panel=service).
+
 [Continuous limits](continuous-limits.md) bound all times in an affine system, including between readings. Find the first possible crossing and replay a disturbance through every output. [Try a rotation with hidden peaks](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=continuous&panel=alias).
 
 [Stress tests](stress-grid.md) combine pressures on installed systems, carry observed failures into new design passes and test for growing feedback. [Compare two dispatch regions](https://docs.admetos.si/pipes/lab#/studio?example=regulator&view=tuning&panel=stress) with short-horizon and decay requirements.

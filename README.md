@@ -2,6 +2,8 @@
 
 [Public systems lab](https://docs.admetos.si/pipes/lab) · [User guides](https://docs.admetos.si/pipes) · [Product map](docs/product/README.md) · [Release checklist](docs/product/cutover.md)
 
+[Choose what to measure](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=choice&panel=sensors) · [Operating policy guide](docs/product/operating-policy.md) · [Agent procedure](src/skills/choose-an-operating-policy/SKILL.md)
+
 [Check between sensor readings](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=continuous&panel=alias) · [Time bounds, replay and MLflow evidence](docs/product/continuous-limits.md)
 
 [Test delayed reports across two routing designs](https://docs.admetos.si/pipes/lab#/studio?example=bursts&view=schedules&panel=reports) · [Control, cost, Systems Pro and Lean 4](docs/product/reporting-delay.md)

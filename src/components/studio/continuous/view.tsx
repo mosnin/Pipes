@@ -5,6 +5,7 @@ import {Action} from "@/components/cloud/ui";
 import {useCloud} from "@/components/cloud/data";
 import {calculation,type Computation} from "../calculation";
 import {Head,Segments} from "../controls";
+import {fromTrial} from "@/domain/studio/choice/template";
 import {CheckTabs} from "../checks";
 import {useStudio} from "../context";
 import {presets,type Preset} from "@/domain/studio/continuous/examples";
@@ -19,10 +20,11 @@ import "./continuous.css";
 type Task={plan:Plan;file?:File;refinements?:number;maxGap?:number};
 type Pane="Conditions"|"Range"|"Replay"|"Record";
 export function Continuous(){
-  const {a,change}=useStudio(),{book}=a;
+  const {a,change,policyTrial,keepPolicyTrial,keepPolicy,policy}=useStudio(),{book}=a;
   const {params}=useCloud();
-  const [choices]=useState(()=>presets(a));
-  const initial=choices.find(c=>c.key===params.get("panel"))??choices[0];
+  const [choices]=useState(()=>policyTrial?.book===book?
+    [{key:"policy",label:"Policy condition",plan:policyTrial.plan},...presets(a)]:presets(a));
+  const initial=choices[0]?.key==="policy"?choices[0]:choices.find(c=>c.key===params.get("panel"))??choices[0];
   const [plan,edit]=useState(initial.plan),[preset,name]=useState(initial.key);
   const auto=initial.key!=="installed";
   const [task,start]=useState<Task|undefined>(()=>auto?{plan}:undefined);
@@ -57,6 +59,7 @@ export function Continuous(){
     start(next);note("");show(undefined);accept(undefined);wait("review");choose("Range");top();
   }
   function select(next:Preset){
+    keepPolicyTrial(next.key==="policy"?{book,plan:next.plan}:undefined);
     reset(next.plan,next.key);
     if(next.plan.targets.length)begin({plan:next.plan});
   }
@@ -66,6 +69,7 @@ export function Continuous(){
     worker.current.postMessage({expected:result.receipt.expected,choice} satisfies Input);
   }
   const ready=!!plan.targets.length;
+  const next=result?fromTrial(a,result.review.plan):undefined;
   return <div className="st-scroll ct" ref={container} aria-busy={!!busy}>
     <CheckTabs/>
     <Head title="Continuous limits" detail="Check all times between readings in a fixed affine system. Case changes stay in this review.">
@@ -73,6 +77,8 @@ export function Continuous(){
         const file=e.currentTarget.files?.[0];e.currentTarget.value="";
         if(file)begin({plan,file});
       }}/>
+      {preset==="policy"&&policy?.book===book?<Action disabled={!!busy} onClick={()=>change("Choice")}>Back to policy</Action>:
+        next&&<Action disabled={!!busy} onClick={()=>{keepPolicy({book,plan:next,draft:true});change("Choice");}}>Build policy</Action>}
       <Action disabled={!!busy} onClick={()=>picker.current?.click()} aria-label="Check file"><span className="ct-file"><span className="ct-minor">Check </span>file</span></Action>
       {busy?<Action onClick={()=>reset(plan,preset)}>Cancel</Action>:
         <Action primary disabled={!ready} onClick={()=>begin({plan})}>Check limits</Action>}

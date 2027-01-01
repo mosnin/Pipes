@@ -326,6 +326,11 @@
     },
     {
       "arguments": [],
+      "description": "Choose which readings to buy before committing to a setting, bound worst regret and replay a proposed rule.",
+      "name": "choose-an-operating-policy"
+    },
+    {
+      "arguments": [],
       "description": "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
       "name": "choose-experiments"
     },

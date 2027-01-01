@@ -29,6 +29,8 @@ Use on a continuous system with declared operating limits and one shared setting
 4. With show duration pass grid `{"tick":0.01,"count":400}`. Last and first bound the transition on this grid only. Use show trace for finite RK4 comparisons or phases for the actual switches. Check first deviations and step disagreement. Treat simulation as a separate challenge.
 5. For a reviewed design, request systems:design and save_assembly too. Use the original saved source and only `patch.adaptive={design,expected}`. Recheck the returned version. Saving keeps the sensor design without applying a command. On a stale ID, read the new source and restart.
 
+For stationary conditions with exact readings and additive delays, use `choose-an-operating-policy` to compare the regret of buying observations with acting immediately. Validate those assumptions before switching models.
+
 ## Done when
 
 Report version, expected ID, depth, worst acquisition cost, shared setting, measurement assumptions, units and remaining risks. Separate a fixed solution, an adaptive solution, an unresolved family and an incomplete search.

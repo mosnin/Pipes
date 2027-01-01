@@ -4065,6 +4065,35 @@ it("lets a read-only agent price a repeated installation and inspect the first r
   await rpc(reader.secret,"save_assembly",{source:"regions"},true);
 });
 
+it("reviews an operating policy from readings alone with one assembly read grant",async()=>{
+  const {services,ctx}=await setup();
+  const reader=await services.protocol.createToken(ctx,{
+    name:"Review policies",capabilities:["systems:read"],mcpTools:["inspect_assembly"]});
+  const read=(choice:object,deny=false)=>rpc(reader.secret,"inspect_assembly",
+    {source:"drift",view:"structure",structure:{choice},limit:2},deny);
+  const request={case:"service"};
+  const head=await read(request);
+  expect(head).toMatchObject({status:"ready",upper:10,conditions:8,next:{probe:"scope"},
+    draft_only:true,external_action_authorized:false});
+  const review={...request,expected:head.expected};
+  expect(await read({...review,show:"conditions"})).toMatchObject({total:8,next:2});
+  const history=[{probe:"scope",value:"restricted",elapsed:2}];
+  expect(await read({...review,show:"next",history})).toMatchObject({next:{status:"read",probe:"volume"}});
+  expect(await read({...review,show:"next",history:[...history,{probe:"volume",value:"steady",elapsed:2}]}))
+    .toMatchObject({next:{status:"review",action:"review"},external_action_authorized:false});
+  expect(await read({...review,show:"next",history:[{...history[0],elapsed:4}]}))
+    .toMatchObject({next:{status:"hold",reason:"late"}});
+  await read({...review,show:"next",row:1},true);
+  await read({...review,show:"frontier",case:"blind"},true);
+  await read({...request,show:"cell"},true);
+  await read({...request,save:true},true);
+  await rpc(reader.secret,"inspect_assembly",{source:"drift",view:"structure",
+    path:"left",structure:{choice:request}},true);
+  await rpc(reader.secret,"inspect_assembly",{source:"drift",view:"structure",
+    structure:{continuous:{},choice:request}},true);
+  await rpc(reader.secret,"save_assembly",{source:"drift"},true);
+});
+
 it("reviews, refines and replays continuous limits with one assembly read grant",async()=>{
   const {services,ctx}=await setup();
   const reader=await services.protocol.createToken(ctx,{

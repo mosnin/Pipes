@@ -275,6 +275,12 @@ export const STUDIO_TOOLS: McpTool[] = [
       if(options.view==="structure"){
         if(!source||[options.risk,options.levels,options.placement,options.target,options.reverse,options.shared].some(v=>v!==undefined))
           return invalid("Supply a source and structure options only.");
+        if(options.structure&&Object.hasOwn(options.structure,"choice")){
+          if(Object.keys(options.structure).length!==1||options.path!==undefined)
+            return invalid("Inspect one operating policy at a time.");
+          const {inspectChoice}=await import("@/domain/studio/choice/agent");
+          return inspectChoice(await open(tc,source),options.structure.choice,options.offset,options.limit);
+        }
         if(options.structure&&Object.hasOwn(options.structure,"continuous")){
           if(Object.keys(options.structure).length!==1||options.path!==undefined)
             return invalid("Inspect one continuous study at a time.");

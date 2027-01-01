@@ -12,6 +12,7 @@ const Matrix = dynamic(() => import("./matrix").then((m) => m.Matrix), { loading
 const Impact = dynamic(() => import("./matrix").then((m) => m.Impact), { loading: ViewLoading });
 const Source = dynamic(() => import("./source").then((m) => m.Source), { loading: ViewLoading });
 const Behavior = dynamic(() => import("./behavior").then((m) => m.Behavior), { loading: ViewLoading });
+const Choice = dynamic(() => import("./choice/view").then(m => m.Choice), { loading: ViewLoading });
 const Continuous = dynamic(() => import("./continuous/view").then(m => m.Continuous), { loading: ViewLoading });
 const Tuning = dynamic(() => import("./tuning/study").then(m => m.Tuning), { loading: ViewLoading });
 const Sensitivity = dynamic(() => import("./adjoint/sensitivity").then(m => m.Sensitivity), { loading: ViewLoading });
@@ -58,6 +59,7 @@ export function Pages() {
   if (mode === "Invariance") return <OperatingLimits />;
   if (mode === "Sizing") return <Sizing key={JSON.stringify(a.book)} />;
   if (mode === "Sweep") return <Sweep key={JSON.stringify(a.book)} />;
+  if (mode === "Choice") return <Choice key={JSON.stringify(a.book)} />;
   if (mode === "Continuous") return <Continuous key={JSON.stringify(a.book)} />;
   if (mode === "Tuning") return <Tuning key={JSON.stringify(a.book)} />;
   if (mode === "Sensitivity") return <Sensitivity key={JSON.stringify(a.book)} />;

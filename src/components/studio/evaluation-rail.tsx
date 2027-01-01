@@ -5,7 +5,7 @@ import {SurfaceButton} from "@/components/ui/button";
 import {ChevronLeft,ChevronRight} from "@/components/ui/icon";
 import {useStudio} from "./context";
 
-const tools=["Checks","Sensitivity","Tuning","Continuous","Timing","Capacity","Experiment","Schedules","Resilience","Placement","Evidence","Reliability","Architecture","Sweep","Sizing","Invariance","Adaptive","Joint","Signals","Stability","Calibration","Decisions"] as const;
+const tools=["Checks","Sensitivity","Tuning","Continuous","Choice","Timing","Capacity","Experiment","Schedules","Resilience","Placement","Evidence","Reliability","Architecture","Sweep","Sizing","Invariance","Adaptive","Joint","Signals","Stability","Calibration","Decisions"] as const;
 
 // Keep native horizontal scrolling and keyboard focus. Align the current
 // tool on entry and trim just the partial labels at the viewport edges.
@@ -74,7 +74,7 @@ export function EvaluationRail(){
   return <>
     <nav className="st-segments" aria-label="Evaluation tools" ref={ref} onScroll={measure}>
       {tools.map(text=><SurfaceButton key={text} type="button" aria-pressed={mode===text} onClick={()=>change(text)}
-        onFocus={e=>show(e.currentTarget)}>{text}</SurfaceButton>)}
+        onFocus={e=>show(e.currentTarget)}>{text==="Choice"?"Policy":text}</SurfaceButton>)}
     </nav>
     {(more.left||more.right)&&<span className="st-tool-pages">
       <SurfaceButton type="button" surface="icon" disabled={!more.left} aria-label="Earlier evaluation tools" onClick={()=>page(false)}><ChevronLeft/></SurfaceButton>

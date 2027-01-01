@@ -691,7 +691,7 @@
           "inspect_assembly"
         ],
         "description": "Bound an installed affine system between samples, localize a possible crossing and play a shared input history.",
-        "proof": "534d00951846e7f0099c6f72ec56e5237f0ad943ab4ea7cd22f26f3334f55a1b"
+        "proof": "e25dc352c85a653060a80f44bd03a81d4fe7c43fac481233516c07c2da1c606d"
       },
       "check-dispatch-delay": {
         "tools": [
@@ -777,6 +777,13 @@
         ],
         "description": "Find which nested routes depend on workspace tools, trace blocked work, test shared losses and identify minimal repairs.",
         "proof": "87c6ac66f57a07ad6278ae808abb16ac2e47498d41c75f6687d7cf1cb08f5ccf"
+      },
+      "choose-an-operating-policy": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Choose which readings to buy before committing to a setting, bound worst regret and replay a proposed rule.",
+        "proof": "c14cf5710441afc2949426fbbce7b742ab97db4c17b80c5c86c6c9f7a91b1589"
       },
       "choose-experiments": {
         "tools": [
@@ -917,7 +924,7 @@
           "save_assembly"
         ],
         "description": "Find a low-cost decision tree when a single setting cannot cover the declared operating range. Bound measurement error and refresh time.",
-        "proof": "56091c5234fce388570b786bb9fe7cec8cdf2ea6982a85e2f76e59360b018b9b"
+        "proof": "b31ce85d2088ec4a72c8c5b420dc356e3286aae4601e9ad70183c1970dd70e54"
       },
       "design-from-scenarios": {
         "tools": [

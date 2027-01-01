@@ -9,7 +9,7 @@ import type { Book, Measure, Part } from "@/domain/studio/format";
 import { describe } from "@/domain/studio/projection";
 
 export const MODES = ["Map", "Structure", "Schematic", "Matrix", "Feedback", "Balance", "States", "Behavior", "Checks", "Review", "Source"] as const;
-export type Mode = typeof MODES[number] | "Wiring" | "Modes" | "Scale" | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sensitivity" | "Tuning" | "Continuous" | "Sharing" | "Origins";
+export type Mode = typeof MODES[number] | "Wiring" | "Modes" | "Scale" | "Contracts" | "Library" | "Build" | "Capacity" | "Reliability" | "Architecture" | "Sweep" | "Sizing" | "Invariance" | "Adaptive" | "Joint" | "Signals" | "Stability" | "Calibration" | "Resilience" | "Schedules" | "Decisions" | "Experiment" | "Evidence" | "Impact" | "Interfaces" | "Watch" | "Scenarios" | "Contributions" | "Transition" | "Response" | "Placement" | "Timing" | "Sensitivity" | "Tuning" | "Continuous" | "Choice" | "Sharing" | "Origins";
 export type Selection = { path: string; wire?: string };
 // Reviewed analysis inputs belong to this local revision, never to the
 // released system or the operator's authority. Recompute on every open.
@@ -32,6 +32,10 @@ export type StudioState = {
   transition?: { book:Book; spec:import("@/domain/studio/contributions/model").Spec };
   keepTransition:(v?:StudioState["transition"])=>void;
   schedulePlan?:ScheduleSession; planSchedules:(session?:ScheduleSession)=>void;
+  policy?: {book:Book; plan:import("@/domain/studio/choice/grid").Plan; key?:string; draft?:boolean};
+  keepPolicy:(v:StudioState["policy"])=>void;
+  policyTrial?: {book:Book; plan:import("@/domain/studio/continuous/model").Plan};
+  keepPolicyTrial:(v:StudioState["policyTrial"])=>void;
   placement?: { book: Book; spec: import("@/domain/studio/placement/spec").Placement };
   keepPlacement: (v: StudioState["placement"]) => void;
   response?: import("./response").ResponseSession;
