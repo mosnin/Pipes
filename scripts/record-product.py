@@ -14,9 +14,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs/product"
-BASE = "4df27983a0b52682e249e49325cee4db46fc9cad"
-REV = "0a3287a8675677a6cc4a5425619b8f3280b4b5e5"
-DATE = "2026-12-29"
+BASE = "3af87b383d25eb8b66de5906fa584d8eaf09b52e"
+REV = "8f41c3ccf717d9f2d82bcc37d9398a6722292a1c"
+DATE = "2027-01-01"
 REVIEW = DATE + "-systems"
 OWNER = "mosnin/Pipes"
 
@@ -112,10 +112,10 @@ def support(key, role, owner, start, finish, failure, resume, reason, flows, nod
 
 def refresh():
     """Extend the last engineering record without rebuilding its past."""
-    revise("Two visible paths can depend on the same hidden quantity, service or supply.",
-           repo_link("docs/product/protection.md"),
-           "Record installation identity, direction, joint losses, control costs and separate obligations.",
-           "Test the full graph against a shared failure and recheck the feasible price after excluding one change.")
+    revise("Local checks omit shared supply, installation choices and measurements that fit several starts.",
+           repo_link("docs/product/measurement-trace.md"),
+           "Model the installed occurrences, their shared conditions and the cost of distinguishing an overloaded start.",
+           "Repeat the whole-system case and find a passing start at a common error endpoint.")
     # Preserve earlier reviews. Bind current implementation and support citations
     # to the candidate after checking each path still resolves. Historical
     # customer intent and third-party citations retain their original revision.
@@ -146,233 +146,692 @@ def refresh():
           "A past Product Pro revision changed")
 
 
-def installed():
-    area("map-levels", "src/domain/studio/levels/choose.ts", "studio",
-         "Expand selected parts under one point limit and account for hidden wiring.",
-         "Keep pinned occurrences visible or explain which limit prevents it.")
-    area("structure", "src/domain/studio/structure/tree.ts", "studio map_levels",
-         "Compare occurrences in layers and rings and account for every folded crossing in each direction.",
-         "Hold interpretations that conflate installed identity, definition and direction.")
-    area("separation", "src/domain/studio/separation/study.ts", "structure",
-         "Resolve a path inside the boundary and check one separating set and its disjoint routes.",
-         "Show the internal break when a folded drawing appears connected.")
-    area("causes", "src/domain/studio/separation/causes.ts", "separation",
-         "Compare installed failures with shared events and verify lost and surviving routes independently.",
-         "Retain both bounds and any excluded events on an unfinished search.")
-    area("protection", "src/domain/studio/separation/protect.ts", "causes",
-         "Check every route tolerance after joint changes and preserve the tested selection and price bounds.",
-         "Keep an unresolved price distinct from an unavoidable loss and from a verified least cost.")
-    part("protection_witness", "Control price evidence", "Evidence", "specialist",
-         "Verify why each affordable crossing forces intervention and when its price certifies the minimum.",
-         "Compare total charges with control costs and the feasible plan under the same assumptions.",
-         "Reject a route guarantee based only on the displayed loss columns.",
-         "kernels/structure/Protection.lean", "protection")
-    fact("shared_meter", "tests/unit/protection.test.ts",
-         "A change can address multiple failures, and touching a loss can still leave a route disconnected.",
-         challenged="impl_protection", test="Compare every subset of changes and losses on small independent graphs.",
-         consequence="Keep the complete path check separate from the pricing argument.")
-    board["nodes"]["protection"]["facts"].append("shared_meter")
-    fact("folded_gap", "tests/unit/separation.test.ts",
-         "Two links meeting a folded component can terminate on unrelated quantities.",
-         challenged="impl_separation", test="Expand the apparent crossing and check the original directed graph.",
-         consequence="Report a break inside the component even when a compact drawing suggests a route.")
-    board["nodes"]["separation"]["facts"].append("folded_gap")
-    journey("reach_service", "Design engineer", "An installation has repeated drives with a common failure mode.",
-            "Protect the required measurements with the least verified spend under the stated losses.",
-            "studio map_levels structure separation causes protection protection_witness",
-            "System revision, boundary, direction, tolerances, failure assignments, selected controls and witnesses.",
-            "Hold any physical change. Preserve the first unavoidable loss or unfinished price range.",
-            "Load the original revision, check the study and reconsider one cost or shared dependency.",
-            "Does a feasible selection meet every tolerance and match the lower bound?",
-            "The checked route results and least cost agree.", "Submit the option for an independent engineering review.",
-            "One service fails or the price is unresolved.", "Keep the evidence and challenge the assumptions.")
-    support("service_path", "Service designer", "Systems engineer", "A drawing conceals a missing route or common fault.",
-            "The owner can replay the crossing, a cheaper alternative and the remaining gap.",
-            "A rank changed or a cut cannot be reproduced.", "Recover the exact revision, boundary and cause assignments.",
-            "Visual redundancy can mask dependence on the same underlying source.",
-            "reach_service", "map_levels structure separation causes protection protection_witness",
-            [("open_layers", "Studio", "src/components/studio/structure/diagram.tsx", "Follow installed links at a chosen depth", "one hierarchy"),
-             ("inspect_cut", "Studio", "src/domain/studio/separation/flow.ts", "Check disjoint paths and a separating set", "one directed service"),
-             ("review_events", "Studio", "src/domain/studio/separation/minimize.ts", "Bound the least simultaneous loss", "one event model"),
-             ("check_plan", "Studio", "src/domain/studio/separation/protection-report.ts", "Recalculate a saved plan", "one revision and study")])
+def revise_installation():
+    area("version-review", "src/domain/studio/merge/review.ts", "studio structure",
+         "Compare a merged draft with the common ancestor and both contributors under the original tests.",
+         "Keep competing values visible. Passing samples cannot settle an unfinished search.")
+    area("alternatives", "src/domain/studio/merge/search.ts", "version_review",
+         "Find edits that interact after composition and replay the proposed withdrawals.",
+         "Keep an unfinished search separate from a checked minimum and reproduce the combined failure first.")
+    area("port-contracts", "src/domain/studio/contracts/study.ts", "studio",
+         "Evaluate the port guarantee across its declared domain and check a proposed relation on every copy.",
+         "Record the first failed relationship. Keep affine evidence separate from a dynamic safety decision.")
+    area("port-context", "src/domain/studio/ports/study.ts", "port_contracts structure",
+         "Identify each directed connection through its enclosing assemblies and compare two installed copies.",
+         "Withhold reuse when an interface changes or the occurrence review is incomplete.")
+    area("wiring", "src/domain/studio/wiring/space.ts", "port_context",
+         "Enumerate type-compatible connections at one occurrence, reproduce a failed load and retest a selected layout.",
+         "Report the number of untested layouts and keep feedback and load checks distinct from type matching.")
+    fact("composed_edits", "tests/unit/alternatives.test.ts",
+         "Two contributions can disagree only after they share an enclosing assembly.",
+         challenged="impl_version_review", test="Restore the selected edits and rerun the original joint checks.",
+         consequence="Carry the base and both contributions through the review.")
+    board["nodes"]["version_review"]["facts"].append("composed_edits")
+    journey("combine_edits", "Integration engineer", "Two teams changed copies of the same subassembly.",
+            "Choose a compatible revision that still carries the intended signals.",
+            "studio structure version_review alternatives port_contracts port_context wiring",
+            "A three-way comparison, a reproducible interaction and a tested installation path.",
+            "Retain unresolved choices with the exact source versions and the first failed case.",
+            "Reopen all three revisions. Check the selected withdrawals on the original occurrence.",
+            "Can the accepted edits still meet the interface and load checks?",
+            "The reviewed revision preserves the required relations under the declared tests.",
+            "Send the installed candidate for independent review.",
+            "A decision, layout or relationship is still in doubt.",
+            "Keep the draft separate and return the failing example to its author.")
+    support("integration_change", "Contributor", "Integration engineer", "A merge appears to work in isolation.",
+            "Both teams can reproduce the decision in the installed context.",
+            "A changed port invalidates an earlier check.", "Rebuild the revision from its three inputs and trace the original signals.",
+            "An edit that succeeds on a single instance can conflict with an enclosing constraint.",
+            "combine_edits", "version_review alternatives port_contracts port_context wiring",
+            [("merge_inputs", "Studio", "src/domain/studio/merge/reconcile.ts", "Resolve concurrent edits", "three revisions"),
+             ("find_interaction", "Studio", "src/domain/studio/merge/alternatives.ts", "Retest a group of edits", "one combined version"),
+             ("follow_parent", "Studio", "src/domain/studio/ports/reach.ts", "Trace the parent signal", "one installed port"),
+             ("test_layout", "Studio", "src/domain/studio/wiring/study.ts", "Exercise a connection plan", "one occurrence and load set")])
 
 
-def reliability_review():
-    revise("A connected route does not determine how long a service is usable when a repair crew is shared.",
-           repo_link("docs/product/outage-risk.md"),
-           "Record rate evidence, competing repairs and the distribution of time outside service.",
-           "Repeat the same incident with a different crew rule and expose sensitivity to the supplied rates.")
-    area("repairs", "src/domain/studio/repairs/forecast.ts", "reliability",
-         "Allocate shared repair capacity under one incident and compare priority with periodic review.",
-         "Reject infeasible effort, unsupported dependencies and uncontrolled state growth.")
-    area("repair-rates", "src/domain/studio/repairs/rates/review.ts", "repairs",
-         "Keep time at risk and actual repair exposure separate and check rates against observation intervals.",
-         "Keep sparse observations, censored periods and missing exposure visible.")
-    area("outage-risk", "src/domain/studio/repairs/outage/distribution.ts", "repairs",
-         "Report the probability of exceeding the downtime budget and the severe-loss tail under one model.",
-         "Retain numerical bounds at the budget and reject an unresolved comparison.")
-    area("repair-tracking", "integrations/fabric1/repair-metrics.mjs", "repairs repair_rates outage_risk",
-         "Keep candidate and reference measures, unit scales and opaque IDs together in the exported comparison.",
-         "Hold a mismatched policy, reference, snapshot or unavailable tracking destination.")
-    fact("duplicate_incident", "tests/unit/repair-tracking.test.ts",
-         "Numerical comparisons are only meaningful on compatible incidents and consistent reference plans.",
-         challenged="impl_repair_tracking", test="Change the reference, replay the export and inspect rejected inputs.",
-         consequence="Keep exports manual and verify the parent experiment before recording any child run.")
-    board["nodes"]["repair_tracking"]["facts"].append("duplicate_incident")
-    journey("staff_repairs", "Reliability lead", "A service exceeds its downtime allowance despite adequate average availability.",
-            "Compare repair schedules against a common incident, observation window and loss budget.",
-            "studio reliability repairs repair_rates outage_risk repair_tracking",
-            "Failure tree, rates and exposure, staffing limits, reference plan, tail bounds and numeric comparison.",
-            "Withhold a policy change or external upload when the assumptions or destination differ.",
-            "Rebuild the comparison against the pinned incident and inspect the open tail interval.",
-            "Do rate assumptions and downtime risk support the proposed priority rule?",
-            "The recorded comparison is consistent and the budget result is decisive.", "Forward the comparison to the service owner.",
-            "The clocks are uninformative or the loss interval crosses the target.", "Request more observations or review a different rule.")
-    support("rate_history", "Reliability analyst", "Service owner", "Two repairs report the same mean with different risk.",
-            "Inspect compatible time windows, crew exposure and a checked export.",
-            "Comparison inputs diverge or the rate interval remains open.", "Recover the original log and baseline plan.",
-            "An outage budget concerns the distribution over the horizon.", "staff_repairs",
-            "repairs repair_rates outage_risk repair_tracking",
-            [("replay_rates", "Agent kit", "integrations/fabric1/clocks.mjs", "Recount failure and service exposure", "one observation history"),
-             ("check_tail", "Studio", "src/domain/studio/repairs/outage/report.ts", "Review loss limits", "one fixed policy"),
-             ("compare_repairs", "Agent kit", "integrations/fabric1/repair-metrics.mjs", "Inspect numerical tracking rows", "one reference and its alternatives")])
+def study_installed_choices():
+    area("startup", "src/domain/studio/wiring/contingency.ts", "wiring",
+         "Select before startup and compare all declared loads compatible with the same reading.",
+         "Preserve ties at a common interval endpoint and keep a partial fallback separate from complete coverage.")
+    area("installed-modes", "src/domain/studio/modes/study.ts", "startup",
+         "Install one plan at multiple occurrences and retest the enclosing system at two resolutions.",
+         "Refuse a decision on incomplete coverage or a reading compatible with a failed case.")
+    area("joint-capacity", "src/domain/studio/scale/study.ts", "installed_modes shared_pools",
+         "Count the tested starts, local failures and pool overloads. Compare a priced change under the same budget.",
+         "Keep coupled blocks together, include unclassified cases and withhold any unsupported optimum.")
+    area("shared-conditions", "src/domain/studio/scale/couple.ts", "joint_capacity",
+         "Count each compatible load once and replay a shortage on the original unsplit model.",
+         "Stop a capacity edit that depends on conditional coverage or partial observations.")
+    area("measurement-trace", "src/domain/studio/scale/panel.ts", "shared_conditions",
+         "Compare one target with every pass, locate an indistinguishable alternative or verify minimum price.",
+         "Hold a proposed panel when intervals touch, a case remains unchecked or the search stops early.")
+    part("panel_witness", "Sensor price and overlap proof", "Evidence", "specialist",
+         "Check the separation count and price argument relative to a reviewed table of possible measurements.",
+         "Rebuild the table from the source, compare the proof and independently challenge one cost.",
+         "Treat the result as conditional on the inputs. An exported proof grants no authority to install sensors.",
+         "kernels/structure/Measurement.lean", "measurement_trace")
+    fact("closed_endpoint", "tests/unit/measurement-trace.test.ts",
+         "A reading exactly on two error limits can support a safe and an overloaded start under the same conditions.",
+         challenged="impl_measurement_trace", test="Repeat the sensor plan at errors of 2 and 2.5. Replay a compatible passing alternative.",
+         consequence="Show a remaining ambiguity and require separate approval for any physical change.")
+    board["nodes"]["measurement_trace"]["facts"].append("closed_endpoint")
+    fact("private_grid", "tests/unit/example-cases.test.ts",
+         "A private copy of an example can have a different authority and lifetime even when the models are identical.",
+         challenged="impl_joint_capacity", test="Change the observations, revisit the example and check two independent copies.",
+         consequence="Limit process reuse to complete local results built from public library code.")
+    board["nodes"]["joint_capacity"]["facts"].append("private_grid")
+    fact("measurement_revocation", "tests/unit/agent-measurements.test.ts",
+         "An agent can lose its workspace grant between two reads of the same study.",
+         challenged="impl_measurement_trace", test="Exercise the signed read through the gateway, apply an agent revocation and repeat it before expiry.",
+         consequence="Treat tool discovery and cached local simulations as independent from permission to read.")
+    board["nodes"]["measurement_trace"]["facts"].append("measurement_revocation")
+    fact("review_scopes", "tests/unit/connected-providers.test.ts",
+         "A product update can add 32 tool declarations while an existing workspace keeps its original 41 and lacks catalog access.",
+         challenged="impl_installation", test="Rehearse a registration, refuse stale and member approvals, then accept the tools and check the Connections audience again.",
+         consequence="Review tool changes, machine scopes and individual product grants separately. A personal grant cannot open a workspace connection.")
+    board["nodes"]["installation"]["facts"].append("review_scopes")
+    board["nodes"]["connections"]["facts"].append("review_scopes")
+    area("replacement-limits", "src/domain/studio/allowance/solve.ts", "shared_pools port_context",
+         "Reconcile the highest uniform reservation with the first rejected unit across the chosen installations.",
+         "Report an infeasible zero and an unspecified retained reservation separately. Never apply a change from the report.")
+    part("limit_witness", "Reservation proof", "Evidence", "specialist",
+         "Check a blocked replacement or a largest whole allowance independently of the browser display.",
+         "Rebuild the ledger from the source, verify the source digest and replay the exported proof in Lean.",
+         "Stop on a changed model, missing declaration, mismatched proof or unsupported overlap.",
+         "kernels/resource/proof/Allowance.lean", "replacement_limits")
+    fact("reserve_copies", "tests/unit/allowance.test.ts",
+         "Changing just one processor can leave the other 31 at their installed wattage. A uniform replacement covers all 32 charges.",
+         challenged="impl_replacement_limits", test="Compare 19,000 W at one location and 1,562 W at each copy. Replay the first rejected unit.",
+         consequence="Carry the target set, retained load and resource identity into review before choosing a part.")
+    fact("select_occurrence", "tests/e2e/component-search.spec.ts",
+         "In a 165-system installation, the same spare label occurs in four regions. One selection can change the wrong review scope.",
+         challenged="impl_port_context", test="Search across pages, pick a complete path by keyboard and cancel a second selection on a phone.",
+         consequence="Keep the chosen installation visible. Test the port matrix independently of the outer page width.")
+    fact("missing_reservation", "tests/unit/allowance.test.ts",
+         "A known zero is a constraint. An undeclared load outside the change can invalidate the entire bound.",
+         challenged="impl_limit_witness", test="Remove a retained declaration and contrast the missing result with zero capacity and a blocked tree.",
+         consequence="Withhold the proof and ask for declarations when the physical assumptions are incomplete.")
+    fact("reservation_tool", "tests/unit/cloud-mcp.test.ts",
+         "The same study supports a single read without granting authority to edit any occurrence.",
+         challenged="impl_replacement_limits", test="Request the limit through inspect_assembly with a read grant and attempt the protected write.",
+         consequence="Report the result independently from a decision to install a replacement.")
+    board["nodes"]["port_context"]["facts"].append("select_occurrence")
+    board["nodes"]["limit_witness"]["facts"].append("missing_reservation")
+    board["nodes"]["replacement_limits"]["facts"].extend(["reserve_copies","reservation_tool"])
+    area("reporting-delay", "src/domain/studio/schedules/reporting/study.ts", "turn_policies policy_component",
+         "Use only reports that have arrived. Cover all outside histories under the requested bounds or return an obstruction.",
+         "Separate missing orders, information conflict and insufficient resources. Never treat unknown schedules as passing.")
+    part("causal_controller", "Controller review", "Evidence", "specialist",
+         "Check the chosen dispatcher before giving an agent permission to save a separate system.",
+         "Replay the finite histories, check the pricing and compare the exact review with the generated controller.",
+         "Stop on a changed review, unsatisfied limit, mismatched assignment or unsupported input clock.",
+         "src/domain/studio/schedules/reporting/draft.ts", "reporting_delay grants")
+    part("usage_commit", "Workspace usage", "Administration", "context",
+         "Charge admitted work once in its workspace and enforce the plan when the work starts.",
+         "Two independent callers contest the last included run. Only the admitted work and its charge persist.",
+         "Reconcile an uncertain acknowledgement. Refuse work with incomplete history until indexing finishes.",
+         "src/domain/usage/admission.ts", "settings projects telemetry")
+    fact("hidden_lane", "tests/unit/reporting-delay.test.ts",
+         "At four extra turns of delay, two different outside histories can require incompatible choices before the dispatcher can tell them apart.",
+         challenged="impl_reporting_delay", test="Compare turns 3 through 6 at delays three and four. Keep both routing designs and the same prices.",
+         consequence="Report the two histories and the decision where their information is identical. Do not propose a controller for that assignment.")
+    fact("value_of_time", "docs/product/review/reporting-delay.json",
+         "Control of turns 1, 4, 5 and 6 keeps the worst cost at 28 through two extra turns. Without reports the smallest guarantee is 30.",
+         challenged="impl_reporting_delay", test="Keep the same number of owned turns and replay all four outside histories at each distinct delay.",
+         consequence="Show the price of the two units of reserve separately from any change in authority.")
+    fact("replay_review", "tests/unit/cloud-mcp.test.ts",
+         "A retained controller depends on the resource terms, authority assignment and delayed observations as well as the study.",
+         challenged="impl_causal_controller", test="Change prices, delays and protected turns separately after review and send the original receipt to derive_assembly.",
+         consequence="Reconstruct the controller in the workspace and reject changed evidence before storing a draft.")
+    fact("offline_observer", "scripts/verify-reporting.mjs",
+         "A covering plan must make equal decisions on equal visible histories, including those that occur only in a different design.",
+         challenged="impl_causal_controller", test="Check each witness against Systems Pro and test altered costs, paths and Lean claims.",
+         consequence="Expose the finite pass table and the proof boundary separately from the physical test.")
+    fact("last_slot", "tests/unit/usage-commit.test.ts",
+         "Two callers can observe the same remaining slot. A receipt posted after the work leaves an unmetered interval.",
+         challenged="impl_usage_commit", test="Race starts against a disposable Convex index with one remaining slot and interrupt the reply.",
+         consequence="Commit the run and its unique receipt together. On retry distinguish a missing outcome from rejected work.")
+    fact("reindex_history", "scripts/verify-usage.mjs",
+         "A replay after a correction or removal can inflate total activity even when all identifiers are unique.",
+         challenged="impl_usage_commit", test="Compare a million generated events, corrections and removals with a direct count of the retained rows.",
+         consequence="Preserve the journal and verify reconstructed counters before trusting plan decisions.")
+    board["nodes"]["reporting_delay"]["facts"].extend(["hidden_lane", "value_of_time"])
+    board["nodes"]["causal_controller"]["facts"].extend(["replay_review", "offline_observer"])
+    board["nodes"]["usage_commit"]["facts"].extend(["last_slot", "reindex_history"])
+    area("system-clocks", "src/domain/studio/clock/install.ts", "studio structure port_context",
+         "Align independent component clocks, keep parent sample boundaries and replay every parent scenario before inserting.",
+         "A displaced start, unresolved duration, missing input, excessive step count or lost parent requirement prevents insertion.")
+    part("linked_effects", "Connection effects", "Evidence", "specialist",
+         "Measure a change that emerges only when two systems close a feedback loop.",
+         "Compare the same readings on the same grid with every combination of selected signals and report numerical drift.",
+         "Preserve failed checks. Decline to allocate a change when a required subset is unavailable.",
+         "src/domain/studio/clock/effects.ts", "system_clocks")
+    fact("coarse_lattice", "kernels/structure/Clock.lean",
+         "Equal durations can require different subdivision factors. Every exact common refinement subdivides at least as far as the reduced ratio.",
+         challenged="impl_system_clocks", test="Ask for a common clock of 60 and 90 seconds with a 239 interval budget over two hours.",
+         consequence="Reject 239 steps. A step of 30 seconds preserves every original boundary in 240 steps.")
+    fact("clock_replay", "docs/product/review/system-clocks.json",
+         "A rate can contribute the right amount over the wrong time window and still change a threshold event.",
+         challenged="impl_system_clocks", test="Compare 90 independent cases from 45 systems including scenario attempts and native measurements.",
+         consequence="Refuse the conversion on a changed attempt, decision or out of tolerance observation.")
+    fact("connection_reversal", "scripts/verify-clock.mjs",
+         "Returning temperature to an inference scheduler barely changes throughput until the scheduler also supplies the heat load.",
+         challenged="impl_linked_effects", test="Disable either link and replay the four combinations at four resolutions against an independent heat and queue model.",
+         consequence="Keep distinct comparisons for the clock step and for closing the physical feedback loop.")
+    fact("interaction_closure", "connectors/mlflow/test_connections.py",
+         "Treating the average share of each signal as an additional pair contribution counts a change twice.",
+         challenged="impl_linked_effects", test="Recompute the two sums on all 256 three-input Boolean tables, then reject an altered tracker history.",
+         consequence="Offer shares and single effects plus pair terms as different accounts of one total. Recheck imported numbers locally.")
+    board["nodes"]["system_clocks"]["facts"].extend(["coarse_lattice", "clock_replay"])
+    board["nodes"]["linked_effects"]["facts"].extend(["connection_reversal", "interaction_closure"])
+    journey("connect_clocks", "Systems engineer", "An installed queue and its cooling circuit use different units, intervals and defaults.",
+            "Locate the affected boundary, compare both links and save the independently reviewed draft.",
+            "studio structure port_context system_clocks linked_effects",
+            "The original grid and receipts reproduce. All four link choices account for the change in completed work.",
+            "Retain the original parent and component if a check, timing rule or required signal changes unexpectedly.",
+            "Narrow the installation, revise the assumption, then replay all cases before handing off the patch.",
+            "Can the two-way connection preserve original sample boundaries and keep required results?",
+            "The conversion agrees, installation passes parent checks, and the effect is explained.",
+            "Send the pinned patch and parent to a designer for a separate version.",
+            "No shared step fits or a previously passing completion target fails.",
+            "Keep the independent conversion and identify the target or time interval to revisit.")
+    support("audit_connection", "Simulation reviewer", "Systems engineer", "A customer reports a large throughput loss after connecting a cooling circuit.",
+            "Distinguish the clock change, isolated signals and feedback interaction before proposing a new design.",
+            "An apparently safe connection fails as part of a closed loop.",
+            "Open all signal combinations at a common step. Repeat at half the step and review the failed measurements.",
+            "One link can carry the input that makes the other link consequential.",
+            "connect_clocks", "studio structure port_context system_clocks linked_effects",
+            [("translate_duration", "Studio", "src/domain/studio/clock/translate.ts", "Preserve the exposed native rate", "one definition library"),
+             ("inspect_feedback", "Studio", "src/components/studio/clock-effects.tsx", "Compare the actual and disconnected readings", "up to 64 combinations"),
+             ("read_grid", "MCP", "src/skills/align-system-clocks/SKILL.md", "Hand off the reviewed recipe under a read grant", "one compact receipt"),
+             ("save_grid", "MCP", "src/domain/studio/clock/agent.ts", "Replay both inputs before storage with design authority", "one separate draft"),
+             ("compare_link_sets", "MLflow", "connectors/mlflow/import_connections.py", "Reconstruct all contributions by enumerating orders", "one numeric measurement")])
+    area("sensitivity", "src/domain/studio/adjoint/reverse.ts", "studio structure system_clocks",
+         "Trace one measurement through each solver stage back to installed settings, check the sum and compare finite perturbations.",
+         "Flag ties, uncertain directions, discrete controls and moved peaks. Stop on replay gaps or incomplete histories.")
+    part("checked_effects", "Checked setting changes", "Evidence", "specialist",
+         "Prevent an apparent gain on one requirement from displacing a different passing requirement.",
+         "Check actual trial readings, transitions and resource limits on both grids for every saved case before offering a patch.",
+         "Expose the first failure and each new miss. Preserve the source and return no patch on a partial or held trial.",
+         "src/domain/studio/adjoint/trial.ts", "sensitivity")
+    fact("reverse_pairing", "kernels/structure/Sensitivity.lean",
+         "Two references to the same register and assignment over an earlier operand change how a local slope must be accumulated.",
+         challenged="impl_sensitivity", test="Bind the rational linearized steps, then drop one transpose contribution or overwrite its seed.",
+         consequence="The changed identity fails. Keep both contributions and clear the overwritten slot before adding them.")
+    fact("timed_effects", "docs/product/review/sensitivity.json",
+         "Exact replay of a trajectory does not imply that nearby interventions follow the same branch.",
+         challenged="impl_sensitivity", test="Replay 1,172,587 sample values across 45 systems and perturb 903 continuous settings in both directions.",
+         consequence="Show the 37 disputes and 23 weak signals. Keep integer settings separate and preserve peak time evidence.")
+    fact("gain_regression", "tests/e2e/sensitivity.spec.ts",
+         "The motor meets three requirements both times. Meeting the current limit loses the tracking requirement.",
+         challenged="impl_checked_effects", test="Decrease proportional gain by 0.08 then inspect each of eight paired cases from a desktop or phone.",
+         consequence="Withhold the patch even though the original and changed pass counts are equal.")
+    fact("cancelled_terms", "connectors/mlflow/test_sensitivity.py",
+         "A correct net effect can hide offsetting terms or an incomplete set of case comparisons.",
+         challenged="impl_checked_effects", test="Tamper with the numeric evidence and an imported history, then repeat the local audit.",
+         consequence="Reject the changed evidence. Retain the original numbers, authority boundary and reviewed outcomes.")
+    fact("reserve_gate", "tests/e2e/region-sweep.spec.ts",
+         "A design selected from thousands of passing training choices still misses a reserved queue requirement.",
+         challenged="impl_checked_effects", test="Screen 4,097 regional alternatives. Inspect the failing case, integration step and queue limit.",
+         consequence="Distinguish the screening rank from the reserved decision and keep the unconfirmed design out of handoff.")
+    board["nodes"]["sensitivity"]["facts"].extend(["reverse_pairing", "timed_effects"])
+    board["nodes"]["checked_effects"]["facts"].extend(["gain_regression", "cancelled_terms", "reserve_gate"])
+    journey("trace_measure", "Control engineer", "A motor exceeds its current limit and a regulator is installed deep inside its controller.",
+            "Identify settings that contribute to the peak and decide whether changing the gain is defensible.",
+            "studio structure system_clocks sensitivity checked_effects",
+            "Show the local estimate and a complete before and after comparison for every required measurement.",
+            "Retain the earlier revision if a change loses tracking, changes protection events or fails a separate case.",
+            "Trace the competing measurement and test another setting or family before handing over a checked change.",
+            "Does the tested change keep all requirements and all protected event sequences?",
+            "All original and half step trials meet the saved requirements with unchanged protected behavior.",
+            "Give a separate designer the pinned change and source for replay before saving a version.",
+            "The peak falls but the tracking error exceeds its maximum.",
+            "Keep the original design. Trace the tracking error on that revision and review alternatives.")
+    support("trace_change", "Design reviewer", "Control engineer", "An agent suggests a lower gain after reviewing a high peak.",
+            "Separate the local effect, actual replay and disposition for each check and each installed instance.",
+            "The measurement ties on a plateau, depends on a threshold or changes where its maximum occurs.",
+            "Compare both sides, repeat at a smaller step and select each held case before considering a new revision.",
+            "A local slope cannot predict a change to protection events or prove suitability outside tested cases.",
+            "trace_measure", "studio structure system_clocks sensitivity checked_effects",
+            [("choose_measure", "Studio", "src/components/studio/checks.tsx", "Select the measurement by name", "one named reading"),
+             ("inspect_gradient", "Studio", "src/components/studio/adjoint/charts.tsx", "Compare effects over time and by copy", "up to 32 intervals"),
+             ("ask_sensitivity", "MCP", "src/skills/check-sensitivity/SKILL.md", "Review a setting using read authority", "one compact receipt"),
+             ("save_effect", "MCP", "src/domain/studio/adjoint/agent.ts", "Repeat the checked change under design authority", "one independent version"),
+             ("audit_effect", "MLflow", "connectors/mlflow/import_sensitivity.py", "Rebuild the numerical review and verify stored histories", "one comparison")])
+    area("design-tuning", "src/domain/studio/tuning/search.ts", "studio sensitivity checked_effects",
+         "Test changes to several settings across nested instances and find which saved requirements still fail after each round.",
+         "Respect each original range and every saved limit. Reserve independent tests, and withhold a patch if any replay fails.")
+    part("tuning_review", "Review a frozen design", "Evidence", "specialist",
+         "Distinguish a candidate chosen using a failure from a candidate that passed a fresh test on different inputs.",
+         "Keep independent loads away from the search. Recompute a named review and compare all measurements before a draft is available.",
+         "Show incomplete and protected cases alongside failed thresholds. Give the designer the original source and checked patch only.",
+         "src/domain/studio/tuning/validation.ts", "design_tuning")
+    fact("box_interval", "kernels/structure/Tuning.lean",
+         "A schedule of setting adjustments needs a defensible estimate of its local accuracy.",
+         challenged="impl_design_tuning", test="Use a weighted set of affine costs with rational coefficients. Reverse one multiplier or remove the gap from the regret bound.",
+         consequence="A correct lower bound uses nonnegative weights and respects both walls of each interval. Reject claims that omit the gap.")
+    fact("active_faces", "scripts/verify-tuning.mjs",
+         "A steep combination of requirements can stall a controller search with clipped settings.",
+         challenged="impl_design_tuning", test="Compare against enumerated local optima and against high dimensional examples with prescribed active rows.",
+         consequence="Try the active equalities directly. Report incomplete convergence and require a full simulation for every accepted change.")
+    fact("unseen_load", "docs/product/review/design-tuning.json",
+         "A result at the middle of a validated interval can conceal a failure near a different load.",
+         challenged="impl_tuning_review", test="Solve the same five states using an independent implementation and sample 97 loads at four time steps.",
+         consequence="The second design meets all sampled loads from 12 to 16 kg and first misses at 16.5 kg. Report the range as a finite test.")
+    fact("tuning_transfer", "tests/e2e/design-tuning.spec.ts",
+         "An exported set of changes can differ from the study that justified them.",
+         challenged="impl_tuning_review", test="Modify the packing report after export and then open the original copy on the same source.",
+         consequence="Preserve the active inputs on a failed check. Rebuild the eligible change from the source and request.")
+    fact("work_replay", "connectors/mlflow/test_tuning.py",
+         "A tracker can preserve a final score while omitting an earlier reversal or overstating independent coverage.",
+         challenged="impl_tuning_review", test="Change work counts, grid order, case totals and the stored interval history.",
+         consequence="Verify accounting and each entry in the histories. Keep every tracking record outside execution authority.")
+    board["nodes"]["design_tuning"]["facts"].extend(["box_interval", "active_faces"])
+    board["nodes"]["tuning_review"]["facts"].extend(["unseen_load", "tuning_transfer", "work_replay"])
+    journey("tune_design", "Systems engineer", "The base crane can reach its destination while a heavier load moves outside the tracking limit.",
+            "Choose allowed changes to the installed controller, satisfy every saved requirement and challenge the frozen result on a new input.",
+            "studio sensitivity checked_effects design_tuning tuning_review",
+            "Compare design cases with reserved inputs. Show tested settings and replay findings at both time steps.",
+            "Keep a blocked result and move the failure into the next design only with a different test reserved.",
+            "Inspect the revised settings and replay all checks before handing a proposal to a separate designer.",
+            "Does the candidate satisfy the design cases and every reserved replay within the work allowance?",
+            "All 30 requirements across the two design inputs, the new midpoint and both time steps pass.",
+            "Send the source and checked proposal to an authorized designer to create an independent version.",
+            "The full load misses integrated error or a replay changes a protected event.",
+            "Keep the source unchanged. Inspect a failed cell and revise the allowed settings or design inputs.")
+    support("test_load", "Design reviewer", "Systems engineer", "The best result for one load has no independent confirmation.",
+            "The distinct tests, allowed changes, before and after results and the exact scope of the review.",
+            "One change looks strong in a local model yet fails outside its design cases or at another time step.",
+            "Reserve separate cases, inspect the most stressed requirement and recheck the original report.",
+            "A local interval measures a finite approximation and gives no safety claim for a physical installation.",
+            "tune_design", "studio sensitivity checked_effects design_tuning tuning_review",
+            [("enter_bounds", "Studio", "src/components/studio/tuning/setup.tsx", "Select instances and explicit allowances", "up to twelve settings"),
+             ("ask_design", "MCP", "src/skills/tune-a-system/SKILL.md", "Test an authorized range under read access", "one initial summary"),
+             ("inspect_miss", "Studio", "src/components/studio/tuning/outcome.tsx", "Investigate a failed replay", "one selected cell"),
+             ("draft_design", "MCP", "src/domain/studio/tuning/agent.ts", "Recheck the proposal under separate authority", "one draft version"),
+             ("study_record", "MLflow", "connectors/mlflow/import_tuning.py", "Verify rounds and paired trials locally", "one parent and one child per case")])
+    area("stress-grid", "src/domain/studio/tuning/exchange.ts", "design_tuning tuning_review",
+         "Find a joint failure that disappears when each copy runs in isolation. Revisit the source under every promoted assignment.",
+         "Stop consuming the work allowance before touching the replay reserve. Keep every reserved input outside the screen.")
+    part("tuned_feedback", "Require feedback decay", "Evidence", "specialist",
+         "Distinguish simulation success from settling of the full coupled installation.",
+         "Allow the designer to require strictly decaying modes under each fixed assignment, including the reserved ones.",
+         "Show a growing or persistent mode, or why the check was unavailable. Block any unmet requirement.",
+         "src/domain/studio/tuning/feedback.ts", "stress_grid")
+    fact("retained_tests", "kernels/structure/Refinement.lean",
+         "Adding a failing case consumes independent evidence and could also drop a previously tested input.",
+         challenged="impl_stress_grid", test="Move an unseen assignment into the design. Check separation, progress and coverage over an arbitrary sequence of moves.",
+         consequence="Withhold the independent cases and replay all grid positions regardless of how early the search stopped.")
+    fact("joint_feedback", "scripts/verify-refinement.mjs",
+         "Two delayed reports influence the same control signal. The mean and difference dynamics have different time constants.",
+         challenged="impl_tuned_feedback", test="Compare both coupled queue trajectories against the solution in mean and difference coordinates at the same times.",
+         consequence="Check the full installation. Separate the window of observed values from the signs of the feedback modes.")
+    fact("late_peak", "docs/product/review/refinement.json",
+         "A design that stays below a limit for a day can cross it an hour later.",
+         challenged="impl_tuned_feedback", test="Extend the numerical check for the two endpoint disturbances after the declared simulation horizon.",
+         consequence="At a gain near 8.926, report a late miss at 25.140625 hours. A gain of 7 clears all joint tests with decaying feedback.")
+    fact("growth_gate", "tests/unit/tuning-exchange.test.ts",
+         "A passed simulation can have a growing mode, a persistent mode or unsupported rates.",
+         challenged="impl_tuned_feedback", test="Require decay for an already passing case, a restricted adjustment and a nonlinear load.",
+         consequence="Promote only a candidate with confirmed decay under the requested rule. Never rely on a client supplied patch.")
+    fact("joint_review", "tests/e2e/design-tuning.spec.ts",
+         "A designer needs the individual grid position, the promotion sequence and the withheld result to interpret a revision.",
+         challenged="impl_stress_grid", test="Inspect a two-region simulation at four widths, recheck the named study, then add the decay requirement.",
+         consequence="Keep each pass visible. Show the time-window result and asymptotic verdict separately.")
+    board["nodes"]["stress_grid"]["facts"].extend(["retained_tests", "joint_review"])
+    board["nodes"]["tuned_feedback"]["facts"].extend(["joint_feedback", "late_peak", "growth_gate"])
+    journey("revise_joint", "Control engineer", "Either delayed report passes individually but the dispatcher overreacts to a simultaneous delay.",
+            "Test a bounded revision under joint disturbances and reject growing feedback beyond the simulation window.",
+            "studio design_tuning tuning_review stress_grid tuned_feedback",
+            "Check each pass, all withheld conditions and the full coupled spectrum for fixed inputs.",
+            "Keep a blocked revision when the paired checks fail or decay cannot be established.",
+            "Expand the case list or adjust the approved setting range and reserve independent evidence before a fresh run.",
+            "Does the proposed controller meet both the time limit and the required mode test?",
+            "The gain of 7 clears all twenty paired checks with six decaying modes in each fixed configuration.",
+            "Send the bound source and reviewed settings to the authorized designer.",
+            "The gain near 8.926 meets the time window but two modes grow.",
+            "Show the two growing modes and rerun with decay required.")
+    support("inspect_joint", "Operations engineer", "Control engineer", "One passing regional test leaves shared pressure untested.",
+            "The assignment table, sequence of revisions, paired replay and mode classification.",
+            "A growing mode is hidden by the original simulation duration.",
+            "Recheck the selected revision under a stricter feedback requirement.",
+            "A measured time window does not establish stability after it ends.",
+            "revise_joint", "studio design_tuning tuning_review stress_grid tuned_feedback",
+            [("plan_grid", "Studio", "src/components/studio/tuning/plan.tsx", "Check the assignment product and costs", "up to sixteen extra assignments"),
+             ("request_grid", "MCP", "src/skills/stress-test-a-system/SKILL.md", "Check the budget and request a concise result", "one preview and one brief"),
+             ("trace_grid", "Studio", "src/components/studio/tuning/passes.tsx", "Follow a failing input across revisions", "up to five passes"),
+             ("mode_grid", "Studio", "src/domain/studio/tuning/feedback.ts", "Test the whole fixed installation", "one shared arithmetic allowance")])
+    area("capacity-proof", "src/domain/studio/reservation/review.ts", "replacement_limits installed_modes",
+         "Check the peak of one installed pool even when charges are incomplete.",
+         "Keep the model unchanged and distinguish a declaration from an omitted amount.")
+    part("charge_profile", "Check a minimum overload", "Evidence", "specialist",
+         "Show which missing local charges together can overload a system.",
+         "Track the greatest declared demand at each count. Keep a feasible split for replay.",
+         "A different schedule can govern a larger count. Never price an inactive sibling twice.",
+         "src/domain/studio/reservation/pressure.ts", "capacity_proof")
+    part("proof_review", "Rebuild a proof offline", "Evidence", "specialist",
+         "Relate the arithmetic of the installed example to both Pion extractions.",
+         "Check one bounded schedule model with unbounded totals in Lean and bind both local files to the source.",
+         "Reject modified receipts. Review the compiler and actual operating overlap separately.",
+         "kernels/resource/proof/Bridge.lean", "capacity_proof charge_profile")
+    fact("charge_replay", "tests/unit/reservation.test.ts",
+         "An expensive exclusive configuration can leave fewer positions for extra charges than a cheaper one.",
+         challenged="impl_charge_profile", test="Enumerate independent assignments in 144 small installations. Change counts, amounts and declarations.",
+         consequence="Replay the whole assignment before reporting the first charge count.")
+    fact("avoid_overcount", "kernels/resource/proof/Pressure.lean",
+         "One failing completion establishes an upper bound on the minimum.",
+         challenged="impl_charge_profile", test="Use nondominated pairs of fixed demand and omissions to bound every smaller completion.",
+         consequence="Reject an overstated minimum even if the proposed assignment really fails.")
+    fact("source_proof", "tests/e2e/reservation.spec.ts",
+         "A receipt for the wrong pool or amount may still have a plausible total.",
+         challenged="impl_capacity_proof", test="Select the reserve, export both files, change the amount and review the selected installations.",
+         consequence="Bind files to the source, pool index and selected amount. Page through evidence only on that receipt.")
+    fact("pion_version", "kernels/resource/verify-next.sh",
+         "A new compiler can change the exported symbol, trap behavior, arithmetic or trust dependencies.",
+         challenged="impl_proof_review", test="Rebuild both extractions, check the Lean theorems and compare native and WebAssembly decisions.",
+         consequence="Preserve the deployed bytes while the new compiler is under review.")
+    fact("audit_charge", "scripts/verify-reservation.mjs",
+         "A downloaded proof can contain arbitrary Lean commands.",
+         challenged="impl_proof_review", test="Generate files from trusted definitions and compare each supplied byte before allowing local review.",
+         consequence="Execute only the trusted reconstruction in the verification environment.")
+    board["nodes"]["charge_profile"]["facts"].extend(["charge_replay", "avoid_overcount"])
+    board["nodes"]["capacity_proof"]["facts"].append("source_proof")
+    board["nodes"]["proof_review"]["facts"].extend(["pion_version", "audit_charge"])
+    journey("prove_capacity", "Reliability engineer", "An installation has a declared peak below budget but several missing local reservations.",
+            "Find the smallest overload across permitted schedules and verify the bound on an independent machine.",
+            "studio shared_pools replacement_limits capacity_proof charge_profile proof_review",
+            "Replay the selected schedule, check a smaller count and match the trusted files before running Lean.",
+            "Uncertain overlap or an unmatched receipt keeps the finding open.",
+            "Confirm the schedule and missing local values, choose the correct revision and request a new receipt.",
+            "Can 30 one-unit omissions overload the mobile reserve?",
+            "No. The peak at 30 is 378 kW. A group of 31 reaches 379 kW.",
+            "Pass the evidence and assumptions to the person responsible for the resource.",
+            "The reviewer changes the test amount or uses a file from another installation.",
+            "The receipt no longer matches. Regenerate the projection before trusting a result.")
+    support("check_charges", "Capacity reviewer", "Reliability engineer", "A partially declared resource could exceed its limit.",
+            "A numeric receipt, one schedule, input bounds, the smallest failing count and source digest.",
+            "The observed schedule violates exclusivity or the system revision has changed.",
+            "Return to the source and update the actual scheduling assumption.",
+            "An encoded load calculation cannot reserve capacity or attest operational overlap.",
+            "prove_capacity", "studio capacity_proof charge_profile proof_review",
+            [("see_load", "Studio", "src/components/studio/reservation/index.tsx", "Set one ceiling and inspect missing declarations", "one pool at a time"),
+             ("find_set", "Studio", "src/components/studio/reservation/evidence.tsx", "Open the busiest active branch and page through the selected group", "eight rows per page"),
+             ("ask_minimum", "MCP", "src/skills/verify-reservations/SKILL.md", "Retain the minimum and expected digest", "four paths per detail page"),
+             ("match_files", "Local", "scripts/verify-reservation.mjs", "Reconstruct the receipt and check both supplied files", "one source revision")])
+    area("continuous-limits", "src/domain/studio/continuous/solver.ts", "load_history stress_grid",
+         "Bracket a possible threshold crossing across all permitted starts, held inputs and disturbance histories.",
+         "An unresolved interval remains open. Unsupported dynamics require a different experiment.")
+    part("bound_response", "Enclose a continuous observation", "Evidence", "specialist",
+         "Track repeated contributions from one input through all installed paths and throughout the interval.",
+         "Compare the full enclosure with the limit and record a separate all-time decision.",
+         "Check units and common signal assumptions. Do not exceed the current model and work budgets.",
+         "src/domain/studio/continuous/sweep.ts", "continuous_limits")
+    part("driver_replay", "Replay a crossing", "Evidence", "specialist",
+         "Observe every output under one realizable history selected by a single target.",
+         "Play each rate in time order and confirm the crossing by independent forward propagation.",
+         "A different target can require a different history. Keep the source and review identity with the replay.",
+         "src/domain/studio/continuous/play.ts", "continuous_limits bound_response")
+    fact("missed_turn", "tests/e2e/continuous.spec.ts",
+         "The readings of a rotating instrument can miss every extreme.",
+         challenged="impl_continuous_limits", test="Refine from four intervals, replay one crossing, then check the saved result and an altered copy.",
+         consequence="Keep the first pass open and show the earliest window separately from the first confirmed reading.")
+    fact("exact_signals", "tests/unit/continuous.test.ts",
+         "An exact cancellation, a slightly mismatched common disturbance and two independent inputs need different enclosures.",
+         challenged="impl_bound_response", test="Vary the channel identities and rates across the same installed pair.",
+         consequence="Combine signed contributions from one signal before bounding its effects.")
+    fact("analytic_orbit", "scripts/verify-continuous.py",
+         "Checking the grid alone cannot validate a continuous response bound.",
+         challenged="impl_bound_response", test="Compare driven rotations with analytic solutions at and between samples, including a replay.",
+         consequence="Reject a narrow enclosure or an unattainable inner claim.")
+    fact("changed_history", "src/domain/studio/continuous/record.ts",
+         "A saved decision may refer to a different revision, grid or driver.",
+         challenged="impl_driver_replay", test="Repeat the complete search on the original source and compare the supplied bytes with the reconstructed review.",
+         consequence="Disallow partial matches before interpreting a witness.")
+    fact("tracked_limits", "connectors/mlflow/test_continuous.py",
+         "One observation can cross both sides of a limit at different times.",
+         challenged="impl_driver_replay", test="Import both sides and repeat the study. Change one stored value before audit.",
+         consequence="Retain both extrema and flag inconsistent tracking data.")
+    board["nodes"]["continuous_limits"]["facts"].append("missed_turn")
+    board["nodes"]["bound_response"]["facts"].extend(["exact_signals", "analytic_orbit"])
+    board["nodes"]["driver_replay"]["facts"].extend(["changed_history", "tracked_limits"])
+    journey("verify_time", "Systems engineer", "A rotating instrument reports four passing intervals in two complete turns.",
+            "Locate the earliest possible departure from the specified range and replay a single history.",
+            "studio load_history continuous_limits bound_response driver_replay",
+            "Refine the grid, bracket the first crossing and replay the same starting error through every measured value.",
+            "An unresolved interval or unsupported dynamics leave the question open.",
+            "Reduce the requested window or review the model assumptions with the system owner.",
+            "Can the horizontal error exceed 0.96 metres per second?",
+            "Yes. The first possible crossing lies between 1.2762 and 1.2886 seconds.",
+            "Record the release and assumptions with the witness. Review the operating rule.",
+            "The reviewer has changed a channel or the duration.",
+            "Recompute the bound and compare the history with the new assumptions.")
+    support("review_time", "Instrument reviewer", "Systems engineer", "A sampling clock could conceal an operating limit violation.",
+            "A checked review, a first time bracket and the measurements from one common replay.",
+            "An altered source, ambiguous coupling or a coarse enclosure prevents a decision.",
+            "Confirm how the rates are related and repeat the study against the intended installation.",
+            "A continuous bound assumes a fixed affine model. An operational decision needs independent review.",
+            "verify_time", "studio continuous_limits bound_response driver_replay",
+            [("set_conditions", "Studio", "src/components/studio/continuous/setup.tsx", "Choose stock errors and signed rate channels", "one source at a time"),
+             ("read_window", "Studio", "src/components/studio/continuous/range.tsx", "Inspect the earliest possible crossing window", "one observation at a time"),
+             ("ask_driver", "MCP", "src/skills/check-continuous-limits/SKILL.md", "Read the driver and another output in one replay", "eight rows per detail page"),
+             ("audit_window", "Local", "connectors/mlflow/import_continuous.py", "Compare the numerical study and audit retained extrema", "one review identity")])
+    area("operating-policy", "src/domain/studio/choice/policy.ts", "continuous_limits",
+         "Compare a fixed action with buying the readings needed for a safe choice.",
+         "A recommendation requires a rule within the regret and wait limits for all conditions.")
+    part("matched_choices", "Evaluate settings in context", "Evidence", "specialist",
+         "Pair each alternative with every combination of declared operating conditions.",
+         "Keep every controlled comparison and separate unknown outcome from a positive excess.",
+         "Refuse incomplete grids or conflicting controls. Keep the trial inside the combined work budget.",
+         "src/domain/studio/choice/study.ts", "operating_policy continuous_limits")
+    part("reading_order", "Request the next observation", "Evidence", "specialist",
+         "Price the next observation using only the values already received in time.",
+         "A late, hidden or missing reading supplies no authority. Report a proposed choice only for review.",
+         "Stop on a changed policy, a wrong signal, a missed deadline or an unfavorable bound.",
+         "src/domain/studio/choice/agent.ts", "operating_policy matched_choices")
+    fact("missed_budget", "tests/e2e/choice.spec.ts",
+         "One installation can support a decision at five time units and miss the same regret limit at three.",
+         challenged="impl_operating_policy", test="Inspect the policy, lower the deadline, restore the first acceptable wait and replay a failing cell.",
+         consequence="Report the wait and the upper regret bound together. Retain the audit path separately from observed signals.")
+    fact("unresolved_cell", "tests/unit/choice-oracle.test.ts",
+         "A missing measurement could change the cheapest feasible choice.",
+         challenged="impl_matched_choices", test="Enumerate all completions of small open grids and compare both bounds and every guaranteed choice.",
+         consequence="Keep optimistic and guaranteed decisions separate. Recheck when new data arrives.")
+    fact("native_choice", "scripts/test-choice.py",
+         "A second planner can agree on the value and use another tree at a tie.",
+         challenged="impl_matched_choices", test="Compare full grids to the native Pro tools and check the actual Fabric1 paths.",
+         consequence="Test optima and receipts, allowing distinct tied policies.")
+    fact("hidden_signals", "kernels/adaptive/Choice.lean",
+         "A rule must be able to choose without consulting the hidden condition identity.",
+         challenged="impl_reading_order", test="Induct over permitted readings, prove the deadline and eligibility bounds and split each branch.",
+         consequence="Disallow hidden probes and require a separately approved observation history.")
+    fact("decision_log", "connectors/mlflow/test_choice.py",
+         "A retained wait curve can be inconsistent even when the latest decision is unchanged.",
+         challenged="impl_reading_order", test="Import policy metrics twice, alter the recorded improvement curve and repeat the audit.",
+         consequence="Refuse conflicting stored evidence and separate cost tracking from model verification.")
+    board["nodes"]["operating_policy"]["facts"].append("missed_budget")
+    board["nodes"]["matched_choices"]["facts"].extend(["unresolved_cell", "native_choice"])
+    board["nodes"]["reading_order"]["facts"].extend(["hidden_signals", "decision_log"])
+    journey("price_readings", "Operations engineer", "The spin of either instrument can change which correction meets every limit.",
+            "Decide whether to pay for a sensor reading before selecting an operating setting.",
+            "studio continuous_limits operating_policy matched_choices reading_order",
+            "Price a complete set of alternatives, shorten the wait, restore the first acceptable budget and replay a failure.",
+            "A late report, unresolved limit or unaffordable worst case prevents a proposal.",
+            "Check the first open cell or revise the budget with the responsible owner.",
+            "Which readings keep the worst extra cost within 12 credits?",
+            "Read the left instrument first, then the right only on the fast branch. Allow five steps.",
+            "Keep the reviewed evidence and request one reading at a time.",
+            "A report misses the per-reading deadline or another version is supplied.",
+            "Stop. Review the observation and the current version before deciding again.")
+    support("review_choice", "Policy reviewer", "Operations engineer", "A feasible correction may cost too much in a different condition.",
+            "A pinned decision, matched alternatives, a verified deadline and a sequence of actual readings.",
+            "A hidden value, invalid timing or an evidence gap blocks the next step.",
+            "Check the condition table, review the limits and repeat the same decision against a verified revision.",
+            "A proposed setting needs independent review before anyone changes a live system.",
+            "price_readings", "studio continuous_limits operating_policy matched_choices reading_order",
+            [("set_reading_price", "Studio", "src/components/studio/choice/setup.tsx", "Set reading costs and delay limits", "one study at a time"),
+             ("open_policy_trial", "Studio", "src/components/studio/choice/cases.tsx", "Examine one condition in the continuous model", "one chosen option"),
+             ("observe_policy", "MCP", "src/skills/choose-an-operating-policy/SKILL.md", "Request only the next permitted reading", "one verified history"),
+             ("audit_policy_grid", "Local", "scripts/verify-choice.py", "Check the grid against Pro and replay each choice", "one pinned review")])
+    journey("dispatch_late", "Service designer", "Outside requests can arrive before their reports reach the operator.",
+            "Find a dispatcher that covers every permitted outside request under the reviewed timing, price and capacity limits.",
+            "studio schedule_tests turn_policies reporting_delay causal_controller",
+            "The visible histories agree with the clock. Each decision uses only those histories and covers the stated assignment.",
+            "Freeze the study, prices, outside reservations, reports and first conflicting histories. Keep the source intact.",
+            "Recover the same study, test the assignment again and check the proof before allowing a separate draft.",
+            "Is there one reviewed controller within the limits for all tested outside histories?",
+            "The worst bound fits, no unknown result was used and the review agrees with a replay of the exported system.",
+            "Give the authorized designer the compact draft for an independent save. Keep deployment separate.",
+            "No common policy fits or the evidence has changed since inspection.",
+            "Review the obstruction, compare timing or authority changes and repeat the original test before choosing another assignment.")
+    support("audit_dispatch_delay", "Independent reviewer", "Service designer",
+            "A proposed controller names a pricing rule, a study and a delay.",
+            "An independent reviewer can recover the policy, price bound and information assumptions using the same study.",
+            "An outside history has no admissible response, two histories disagree or the replayed bound differs.",
+            "Rebuild the source packet, locate the first incompatible prefix and compare the proof with the recorded review.",
+            "Safe schedules in isolation can require information the dispatcher cannot have in time.",
+            "dispatch_late", "turn_policies reporting_delay causal_controller",
+            [("review_delay", "Studio", "src/components/studio/reporting.tsx", "Price late reports for every allowed outside request", "one assignment"),
+             ("inspect_delay", "MCP", "src/skills/check-dispatch-delay/SKILL.md", "Read the conflict or a reduced list of alternatives", "one paged review"),
+             ("prove_causal_cost", "Lean", "src/domain/studio/schedules/reporting/proof.ts", "Check whether a cheaper covering rule exists", "one finite pass table"),
+             ("compare_delay", "MLflow", "connectors/mlflow/import_reporting.py", "Replay numeric evidence before importing it locally", "one screened record"),
+             ("save_controller", "MCP", "src/domain/studio/schedules/reporting/draft.ts", "Recheck terms under a separate grant before saving", "one reviewed draft")])
+    journey("meter_work", "Workspace operator", "Several agents attempt to start work with one included run left.",
+            "Admit work within the current plan and recover its charge after a lost acknowledgement.",
+            "settings projects usage_commit telemetry",
+            "An admitted run has one workspace receipt and the monthly, daily and event totals agree.",
+            "Keep the workspace, UTC month and idempotent identifier. Stop retrying on ambiguous work.",
+            "Read the receipt, finish any historical indexing and recheck the workspace totals before releasing more work.",
+            "Can this workspace admit one more start under the active plan?",
+            "The historical meter is complete and the same transaction reserved an available slot.",
+            "Return the admitted run and publish its usage for review.",
+            "The slot was already taken or historical receipts are incomplete.",
+            "Return a limit or maintenance decision and preserve the event journal for reconciliation.")
+    support("audit_work", "Billing operator", "Workspace operator", "A caller cannot tell whether a start was charged.",
+            "Reconcile the charge against its workspace receipt without replaying the original task.",
+            "The counters are stale or an older receipt lacks a projection.",
+            "Check the recorded run identifier, finish a bounded migration and compare the same month again.",
+            "Summing only the latest page can understate usage. Repeating the call can consume another slot.",
+            "meter_work", "settings projects usage_commit telemetry",
+            [("admit_work", "Runtime", "src/domain/usage/admission.ts", "Reserve a start with its receipt", "one transaction"),
+             ("read_counter", "Convex", "src/lib/convex/usage.ts", "Read one month of scoped counters", "at most 64 populated counters"),
+             ("recover_meter", "Operations", "docs/product/usage.md", "Resume indexing and compare corrected totals", "one bounded page")])
+    journey("size_replacement", "Systems engineer", "A substitute is available for one processor or the whole fleet.",
+            "Choose a safe whole allowance for a proposed replacement under the reviewed power limit.",
+            "studio structure port_context shared_pools replacement_limits limit_witness",
+            "Every target has an installed path. A bound has a passing value and a rejected successor, or zero is already impossible.",
+            "Freeze the book, scope, overlap assumption and first unresolved declaration. Keep the installed system unchanged.",
+            "Restore that book, confirm the target list and replay the report before checking its Lean source.",
+            "Does the proposed amount fit across all selected installations?",
+            "The declarations are complete, the requested amount fits and the first failing unit is reproducible.",
+            "Send the bound and overlap assumptions for engineering approval.",
+            "The amount is too high, a retained load is unknown or no uniform amount fits.",
+            "Revise the scope or the declaration, then request another read on the new source.")
+    support("verify_replacement", "Reviewer", "Systems engineer", "A proposed change names a reusable subsystem.",
+            "The reviewer can replay the limiting load without changing the system or granting a write.",
+            "The previous report disagrees with the source or applies to a different set of installations.",
+            "Recover the version and identify the exact path. Re-run the study against the complete declaration set.",
+            "A spare may reserve power even when it carries no traffic. A local limit does not establish a fleet limit.",
+            "size_replacement", "port_context shared_pools replacement_limits limit_witness",
+            [("locate_copy", "Studio", "src/components/studio/ports/page.tsx", "Choose a path in the installation list", "one occurrence"),
+             ("read_reserve", "MCP", "src/domain/studio/allowance/agent.ts", "Price one or all copies", "one bounded question"),
+             ("replay_reserve", "Studio", "src/domain/studio/allowance/record.ts", "Recheck the first rejected unit", "one source and report"),
+             ("replay_allowance_ledger", "Lean", "scripts/check-allowance.mjs", "Rebuild the proof source for checking", "one numeric ledger")])
+    journey("size_installed", "Capacity planner", "Every site has a local startup plan, yet the region can exceed its shared supply.",
+            "Find a least-cost set of measurements that distinguishes a shared shortage from acceptable operation.",
+            "studio wiring startup installed_modes joint_capacity shared_conditions measurement_trace panel_witness",
+            "A count of compatible starts, an enclosing replay and a checked price bound or a passing start with overlapping readings.",
+            "Preserve the study, compatible loads and one unresolved comparison. Do not apply a conditional capacity change.",
+            "Restore the same study, remove a proposed reading and replay the alternative it was needed to distinguish.",
+            "Can a reviewed measurement set separate this target from all passing alternatives?",
+            "Every comparison is covered and the minimum cost has a matching bound.",
+            "Send the measurement proposal, assumptions and proof for field review.",
+            "A passing start still fits the readings or the coverage cannot be established.",
+            "Preserve the hold and revise the measurements or the declared case set.")
+    support("regional_load", "Reviewer", "Capacity engineer", "Two sites compete for the same reserve.",
+            "The reviewer can reproduce coverage, cost and the first unresolved comparison.",
+            "An imported result has changed or the recorded load is outside the study.",
+            "Repeat from the original system and compare the study identity before reviewing evidence.",
+            "Local success cannot establish a shared limit or distinguish a specific missed condition.",
+            "size_installed", "startup installed_modes joint_capacity shared_conditions measurement_trace panel_witness",
+            [("start_layout", "Studio", "src/domain/studio/wiring/fallback.ts", "Check fallback coverage", "one startup plan"),
+             ("install_modes", "Studio", "src/domain/studio/modes/compile.ts", "Validate each installation", "one nested system"),
+             ("price_shared", "Studio", "src/domain/studio/scale/budget.ts", "Compare capacity purchases", "one demand table"),
+             ("replicate_shortage", "Studio", "src/domain/studio/scale/receipt.ts", "Replay the whole system", "one original combination"),
+             ("test_panel", "MCP", "src/domain/studio/scale/agent.ts", "Inspect the requested evidence together", "one pinned study"),
+             ("audit_panel", "MLflow", "connectors/mlflow/import_measurements.py", "Audit aggregate costs and residual counts", "one local tracker")])
 
 
-def observe_change():
-    revise("A component that accepts the same inputs can refuse a later command after a private step.",
-           repo_link("docs/product/interfaces.md"),
-           "Check the behavior available to the local owner before releasing a substitution.",
-           "Require a reproducible public history, a decision from allowed readings and a separate root check.")
-    area("interfaces", "src/domain/studio/interfaces/compare.ts", "states",
-         "Reproduce a refusal, mismatch or hidden cycle after the same public history.",
-         "Preserve unknown comparisons when the finite review reaches its limit.")
-    area("watch", "src/domain/studio/watch/solve.ts", "states",
-         "Check recurring progress from the permitted readings and known commands at each reachable state.",
-         "Return the conflicting possibilities when a choice requires hidden information.")
-    area("contributions", "src/domain/studio/contributions/values.ts", "studio experiments",
-         "Reconcile signed contributions with a fixed comparison and inspect sibling interactions.",
-         "Keep the unexplained remainder or incompatible experiment visible.")
-    area("transitions", "src/domain/studio/transitions/solver.ts", "studio scenarios",
-         "Check every allowed partial installation against required margins before proposing a wave.",
-         "Preserve a failing intermediate configuration even when the final design passes.")
-    area("arrival", "src/domain/studio/arrival/game.ts", "transitions",
-         "Carry the current state through uncertain completion times and constrain each decision by known history.",
-         "Keep an unsafe arrival sequence or a decision needing future knowledge.")
-    area("timed-handoffs", "src/domain/cloud/timed/compile.ts", "transitions projects",
-         "Map a reviewed schedule to observer and reviewer tasks for each occurrence, preserving the time reference.",
-         "Reject a stale plan or an observation for another instance.")
-    area("observers", "src/domain/cloud/timed/order.ts", "timed_handoffs",
-         "Issue one scoped observation order and compare its receipt with the project journal.",
-         "Hold a lost reply until the original record and exposure are reconciled.")
-    fact("unobservable_choice", "tests/unit/watch.test.ts",
-         "Different private situations can require opposite responses after identical sensor reports.",
-         challenged="impl_watch", test="Vary the paid readings and search for an ambiguous decision or missed checkpoint.",
-         consequence="Price observations before accepting a controller that relies on that distinction.")
-    board["nodes"]["watch"]["facts"].append("unobservable_choice")
-    fact("unsettled_order", "tests/unit/observation-order-convex.test.ts",
-         "A missing reply can coexist with a recorded observation and a consumed allowance.",
-         challenged="impl_observers", test="Replay a committed order and inspect its record in a second transaction.",
-         consequence="Reconcile the journal before issuing further work.")
-    board["nodes"]["observers"]["facts"].append("unsettled_order")
-    journey("replace_component", "Component maintainer", "Two versions share an interface but operators see different choices.",
-            "Check the substitution and the readings a local controller needs.",
-            "studio states interfaces watch upgrades",
-            "Versions, visible history, differing commands, hidden transitions, selected readings and root review.",
-            "Hold the replacement while the local decision or a root obligation is unresolved.",
-            "Load the original versions and replay the shortest conflicting history before the next review.",
-            "Can every affected installation still respond with the permitted observations?",
-            "The required behavior, local policy and root checks agree.", "Request approval for the checked instances only.",
-            "A refusal, hidden cycle or missing reading remains.", "Retain the old implementation and report the first conflicting observation.")
-    journey("install_waves", "Change manager", "A coordinated deployment has a safe endpoint but uncertain arrival times.",
-            "Select a change order whose partial states and delayed responses meet the conditions.",
-            "studio experiments contributions transitions arrival",
-            "Baseline, change contributions, wave schedule, reserve, admissible delays and observed decisions.",
-            "Preserve a failing prefix and hold any change dependent on future observations.",
-            "Replay that branch from the original state and check a smaller first wave.",
-            "Does a fixed or responsive plan satisfy the bounded delay cases?",
-            "All modeled branches pass using only visible history.", "Submit the timetable to a separate project review.",
-            "A branch fails or falls outside the modeled horizon.", "Keep the current installation and revise the proposal.")
-    journey("confirm_handoff", "Field observer", "A versioned handoff needs an independent record from each copy.",
-            "Join one measured observation to the correct order and recover an ambiguous acknowledgement.",
-            "transitions timed_handoffs projects observers reconcile",
-            "Occurrence, clock, real or sample environment, order, attempt, receipt, evidence and review.",
-            "Withhold repeat action until the project settles any earlier attempt.",
-            "Read the journal for the same order and compare its version, position and receipt.",
-            "Does the accepted record identify the expected occurrence and attempt?",
-            "A matching entry is confirmed once.", "Forward the evidence for independent approval.",
-            "The receipt is missing, belongs elsewhere or reports a discrepancy.", "Retain the unresolved exposure and contact the project owner.")
-    support("installed_change", "Change manager", "Systems owner", "A replacement or timed change cannot be repeated.",
-            "Rebuild the observable choice, affected configuration and original evidence.",
-            "A private action, arrival or lost reply changes the decision.", "Restore the version pins and inspect the earliest divergence.",
-            "Matching final outputs cannot establish safe intermediate use.",
-            "replace_component install_waves confirm_handoff",
-            "interfaces watch contributions transitions arrival timed_handoffs observers",
-            [("read_peer", "Studio", "src/domain/studio/interfaces/reduce.ts", "Compare observable histories", "one pair of interfaces"),
-             ("price_sensor", "Studio", "src/domain/studio/watch/price.ts", "Review a minimum sensor set", "one checkpoint and price list"),
-             ("test_delay", "Studio", "src/domain/studio/arrival/simulation.ts", "Replay a completion sequence", "one initial state"),
-             ("find_order", "Project", "src/domain/cloud/timed/ledger.ts", "Locate time and occurrence evidence", "one handoff attempt")])
+def review_system_behaviour():
+    area("experiment-design", "src/domain/studio/diagnosis/choose.ts", "studio",
+         "Compare a priced test selection against every required design pair under the declared fault allowance.",
+         "Expose an indistinguishable pair and record the assumed resets, errors and missing stations.")
+    area("response-match", "src/domain/studio/equivalence/span.ts", "experiment_design",
+         "Check whether the declared inputs and observations can distinguish two affine responses at any step.",
+         "Replay a separating input or withhold equivalence outside the supported model.")
+    area("load-history", "src/domain/studio/reach/solve.ts", "response_match",
+         "Bound a selected finite observation under the declared load history and replay a witness.",
+         "Keep a finite trace separate from a persistent operating guarantee.")
+    area("propagation", "src/domain/studio/propagation/study.ts", "load_history",
+         "Trace a bounded disturbance through feedback and verify a proposed limit on every monitored state.",
+         "Keep an unresolved bound distinct from evidence of an actual failure.")
+    fact("finite_comparison", "tests/unit/response-equivalence.test.ts",
+         "A finite run can miss a later disagreement between installed systems.",
+         challenged="impl_response_match", test="Compare the spanning argument with independently replayed words.",
+         consequence="Distinguish sampled agreement from a checked response claim.")
+    board["nodes"]["response_match"]["facts"].append("finite_comparison")
+    journey("compare_dynamics", "Controls engineer", "Two candidate controllers agree on a short trial.",
+            "Choose informative tests and locate a disturbance that matters in the assembled system.",
+            "studio experiment_design response_match load_history propagation",
+            "A priced experiment, a response check and the reviewed time horizon and persistent limits.",
+            "Keep an unresolved model or missing observation attached to the last reproducible state.",
+            "Restore the declared inputs, reset rule and clock, then challenge a candidate with the saved disturbance.",
+            "Do the checks cover the operating conditions in the comparison?",
+            "Each required pair and each monitored state has evidence under the stated assumptions.",
+            "Submit the cases for independent engineering review.",
+            "The candidate differs on an allowed input or a necessary bound is missing.",
+            "Preserve the separating input and narrow the claim.")
+    support("signal_review", "Systems reviewer", "Controls engineer", "A short demonstration conceals a delayed response.",
+            "A reviewer can explain the test coverage, clock, error assumptions and response difference.",
+            "A reset, sample interval or observed quantity changed.", "Rebuild the model and the experiment before comparison.",
+            "A finite observation and a uniform disturbance limit support different decisions.",
+            "compare_dynamics", "experiment_design response_match load_history propagation",
+            [("challenge_test", "Studio", "src/domain/studio/diagnosis/verify.ts", "Verify design separation", "one set of tests"),
+             ("compare_outputs", "Studio", "src/domain/studio/equivalence/trace.ts", "Replay a distinguishing input", "two candidates"),
+             ("check_history", "Studio", "src/domain/studio/reach/replay.ts", "Compare the replay to its bounds", "one load history"),
+             ("revise_gain", "Studio", "src/domain/studio/propagation/tune.ts", "Recheck disturbance limits", "one proposed change")])
 
 
-def operate_review():
-    revise("A catalog entry can be missing on a live host or require more access than a worker should have.",
-           repo_link("docs/product/installation-coverage.md"),
-           "Review scoped definitions, actual assignment boundaries, unresolved replies and evaluation coverage together.",
-           "Compare the least grant against the observed host, then rerun the same workload mix before increasing scale.")
-    area("installation", "src/domain/product/contracts/portfolio.ts", "skills gateway",
-         "Compare the reference declaration with the supplied manifest and discovery. Find the covered task bundles.",
-         "Keep undeclared, absent, changed and unverified operations separate.")
-    area("fleet-access", "integrations/fabric1/fleet.mjs", "skills assignments",
-         "Separate incompatible role requests and price extra read access and descriptor transfer.",
-         "Return the conflicting role constraints without proposing a broader live delegation.")
-    area("work-mix", "integrations/fabric1/work-mix.mjs", "outcomes evals",
-         "Use a common admission mix to compare every start, including unresolved work.",
-         "Preserve missing groups and reversals under a shifted mix instead of picking a winner.")
-    part("document_recovery", "Document timeout review", "Operations", "specialist",
-         "Review local read and write timeouts, bounded retries and unconfirmed replies.",
-         "Recheck the original mutation and grant under contention with the same idempotency information.",
-         "Preserve a conflict or lost reply and respect the retry budget.",
-         "src/lib/convex/recovery.ts", "operator")
-    fact("saved_reply", "tests/unit/document-recovery-convex.test.ts",
-         "The same retry path can report a current revision conflict or an already committed result.",
-         challenged="impl_document_recovery", test="Race a second write against retry and separately discard a success response.",
-         consequence="Inspect the actual receipt and revision before issuing a new command.")
-    board["nodes"]["document_recovery"]["facts"].append("saved_reply")
-    journey("assign_team", "Automation owner", "A team needs the smallest viable installation for several isolated roles.",
-            "Discover the precise declarations and grants needed to perform the approved tasks.",
-            "skills installation assignments fleet_access grants",
-            "Requested skills, reference, host report, unavailable tools, descriptor sizes, read exposure and role plan.",
-            "Issue no credentials when role separation, discovery, membership or authority is unclear.",
-            "Refresh the host view and compare the exact required tasks before a new grant review.",
-            "Can the proposed team operate within both the installed and delegated limits?",
-            "The definitions and role boundaries agree.", "Submit only the necessary access for owner review.",
-            "A declaration is missing or a role would gain excess access.", "Narrow the work and return the gap to the administrator.")
-    journey("compare_intake", "Evaluation lead", "A service appears faster after the mix of incoming requests changed.",
-            "Distinguish a better policy from easier work and unfinished cases.",
-            "telemetry outcomes work_mix evals",
-            "Admission counts, unresolved bounds, common weighting, missing groups and a reversal threshold.",
-            "Withhold a ranking when open cases or a plausible shift reverse it.",
-            "Collect the missing group and repeat with a documented reference population.",
-            "Does the comparison hold for the stated population and open work?",
-            "The interval and sensitivity test retain the direction.", "Submit a bounded trial with independent follow-up.",
-            "A credible mix or missing outcome changes the direction.", "Report uncertainty and keep the original comparison.")
-    journey("recover_document", "Application operator", "A project update times out during contention.",
-            "Distinguish an eligible bounded retry, a competing write and an unknown result.",
-            "operator document_recovery telemetry reconcile",
-            "Operation type, deployment instance, counter window, original request, current revision and receipt.",
-            "Suspend new commands while the original effect is uncertain.",
-            "Read the current journal, reconcile the earlier attempt and refresh the revision.",
-            "Can the original operation be confirmed with its original authority?",
-            "An existing result or a definite conflict is recorded.", "Resume from that state under current authorization.",
-            "The reply is missing or access has changed.", "Retain uncertainty and escalate for operator review.")
-    support("limited_service", "Application operator", "Installation owner", "A proposed workload or retry exceeds a known boundary.",
-            "Determine what is installed, who can execute it and which results are confirmed.",
-            "Incomplete discovery, missing work or a conflicting write.", "Return to the pinned operations and the original receipt.",
-            "Counting tools, successful jobs or retries alone can hide a blocked operation.",
-            "assign_team compare_intake recover_document", "installation fleet_access work_mix document_recovery",
-            [("scope_tools", "Product map", "src/domain/product/contracts/impact.ts", "Inspect missing declarations", "one catalog comparison"),
-             ("split_roles", "Agent kit", "integrations/fabric1/fleet.mjs", "Inspect incompatible roles", "one assignment plan"),
-             ("bound_open", "Evaluations", "integrations/fabric1/work-mix.mjs", "Include missing and unresolved starts", "one reference mix"),
-             ("retry_window", "Release review", "src/components/admin/document-recovery.tsx", "Inspect instance-local retry counters", "one server process")])
+def trace_evaluated_work():
+    area("work-trace", "src/domain/cloud/lineage/trace.ts", "map projects",
+         "Trace dependencies in both directions and recheck which records occur on every remaining route.",
+         "Label the visible scope. Excluding a record changes the analysis only.")
+    area("review-agreement", "src/domain/cloud/agreement.ts", "answers work_trace",
+         "Compare both versions against the same authorized references at case and independent family levels.",
+         "Report a family regression hidden by repeated cases. Keep private answers outside the export.")
+    fact("case_duplication", "tests/unit/family-agreement.test.ts",
+         "Repeated cases can dominate a comparison even when an independent group regresses.",
+         challenged="impl_review_agreement", test="Duplicate one family and recompute both the grouped and individual scores.",
+         consequence="Review group membership and retain regressions before authorizing a change.")
+    board["nodes"]["review_agreement"]["facts"].append("case_duplication")
+    journey("review_evidence", "Evaluation lead", "A delegated team proposes a replacement using a higher aggregate score.",
+            "Check where the evidence came from and whether independent groups agree.",
+            "projects map work_trace answers review_agreement",
+            "Authorized provenance, baseline and candidate identities, and both case and family comparisons.",
+            "Preserve the comparison and the visible provenance. Do not promote the candidate.",
+            "Reopen the same workspace, restore the source set and repeat after reviewing family assignments.",
+            "Does each required independent group meet the review rule?",
+            "The reference set, provenance and grouped results pass the separate review.",
+            "Forward the aggregate evidence to the release owner.",
+            "An independent group regressed or a dependency was outside the authorized view.",
+            "Hold the change and request a scoped investigation.")
+    support("lineage_review", "Evaluation owner", "Workspace reviewer", "An aggregate improvement lacks independent support.",
+            "A reviewer can reproduce the same authorized dependency path and comparison.",
+            "Access or family membership changed.", "Confirm the latest workspace scope and start a fresh review.",
+            "Repeated derivations from one source can conceal a regression.",
+            "review_evidence", "work_trace review_agreement",
+            [("trace_record", "MCP", "src/domain/cloud/lineage/agent.ts", "Check alternate dependency routes", "one visible record"),
+             ("repeat_comparison", "Workspace", "src/domain/cloud/benchmark.ts", "Compare eligible project versions", "one authorized reference set"),
+             ("audit_families", "MLflow", "connectors/mlflow/import_agreement.py", "Verify numeric aggregates", "one reviewed agreement")])
 
 
 def product(name, rec):
@@ -447,10 +906,10 @@ def records():
     previous = read("product")
     pro.validate(previous)
     refresh()
-    installed()
-    reliability_review()
-    observe_change()
-    operate_review()
+    revise_installation()
+    study_installed_choices()
+    review_system_behaviour()
+    trace_evaluated_work()
     check(set(AREAS) == set(LINKS), "Unmapped areas " + str(set(AREAS) ^ set(LINKS)))
     now = product("Engineering review for " + DATE, book)
     verify_features(now)
@@ -472,6 +931,39 @@ def records():
 # diff. More than one rule may call for a regression check. These are review
 # assignments, never substitutes for direct citations or passed tests.
 CHECKS = {
+    "policy_deadline": ("price_readings", "verify the choices against the full table, retest the deadline and replay the observed branch",
+                 r"(?i)(choice|operating-policy|choose-an-operating-policy)"),
+    "bound_time": ("verify_time", "replay every continuous decision, compare the earliest bracket and inspect both tracking limits",
+                r"(?i)(continuous|check-continuous-limits)"),
+    "capacity_evidence": ("prove_capacity", "check exclusive alternatives, omissions and numeric proofs under both compiler versions",
+                r"(?i)(reservation|capacity-proof|kernels/resource/|studio/budget[.]tsx)"),
+    "joint_tests": ("revise_joint", "screen simultaneous conditions, retain failures, test feedback signs and reserve paired checks",
+                r"(?i)(refinement|stress-grid|stress-test-a-system|studio/tuning/|tuning-exchange)"),
+    "bounded_design": ("tune_design", "verify coordinated changes on independent cases, hold counterexamples and record an exact replay",
+                r"(?i)(tuning|tune-a-system|src/components/studio/controls[.]tsx)"),
+    "localized": ("trace_measure", "trace local effects, compare protected outcomes and check withheld changes",
+                r"(?i)(sensitivity|adjoint|src/components/studio/(checks|context|pages|studio|evaluation-rail)[.]|/studio/sweep/|region-sweep)"),
+    "coupled": ("connect_clocks", "replay nested clocks, check a connection in each context and verify the numeric claims",
+                r"(?i)(system-clocks|inference-shift|/studio/clock[./-]|/studio/library[.]tsx|clock-review|verify-clock|/Clock[.]lean|_connections[.]py|examples/connection-|model-a-system)"),
+    "delay": ("dispatch_late", "replay delayed reports, the compact review and controller at each information boundary",
+              r"(?i)(reporting[./-]|/reporting/|_reporting|dispatch-delay|schedule-worker|schedule-job|design-turn-policy|schedules/dispatch-agent|/studio/dispatch[.]tsx|turn-policies[.]md)"),
+    "meter": ("meter_work", "race for a last run, lose the reply and reconcile receipts across the active month",
+              r"(usage-commit|/usage[./]|verify-usage|convex/(documents|schema)|domain/runs/service|lib/convex/recovery)"),
+    "reserve": ("size_replacement", "recheck retained loads, the first failure and the exact proof file",
+                r"(?i)(allowance|replacement-limits|component-search)"),
+    "selection": ("size_replacement first_run", "review path selection, cancellation and mobile layout in independent studios",
+                  r"(components/ui/(button|select|dropdown-menu)|lint/design-system-baseline|choose-option|component-search|src/components/(studio/ports|studio/levels|cloud/installation|cloud/lineage|settings/fleet))"),
+    "revisions": ("combine_edits", "verify combined edits, port relations, installed signal paths and revisions",
+                  r"(?i)(merge|alternative|interaction|port[-_]?(context|contract|evidence)|inspect-ports|verify-ports|/ports/|/contracts/|version-review|signal-chain)"),
+    "planning": ("size_installed", "retest connection ranks, coverage, shared conditions, remaining ambiguity and price bounds",
+                 r"(?i)(wiring|startup|fallback|installed-mode|/modes|/scale|/capacity-proof|/joint|shared-condition|linked-proof|cooling-yard|twin-yard|/measurements?|measurement[s-]|/sensor|compare-pool|trace-shared|example-cases|regional-grid|drivers|/installations)"),
+    "dynamics": ("compare_dynamics", "compare horizons, separating tests, response proofs and disturbance limits",
+                 r"(?i)(experiment-plan|/diagnosis|/reach/|/equivalence/|response|load[-_]?history|verify-history-networks|histories|propagation|bound-feedback|choose-experiments|/drift|/rework)"),
+    "lineage": ("review_evidence", "check authorized record paths, independent family score, private reference handling and numeric import",
+                r"(?i)(work[-_]?trace|lineage|dependencies|agreement|benchmark|review-family|case-famil|check-graph|graph-check|trace-work)"),
+    "lease": ("search_designs dispatch", "test concurrent claims against isolated workspace budgets", r"(claim-window)"),
+    "isolation": ("combine_edits recover_document scope_agent", "validate the isolated public bundle, worker recovery, scope discovery and agent kit",
+                 r"(^package(-lock)?\.json|^next\.config|^scripts/preview|preview|/shell/|/lib/mcp|catalog|/skills|agent-measurements|^integrations/fabric1/|^docs/skills|/gate/|control-start|/grant|/agent-catalog)"),
     "installed": ("reach_service", "compare two views of installed endpoints and replay cuts, simultaneous losses and protection budgets",
                   r"(structure|separation|causes|/levels|map-levels|verify-levels|[pP]rotect|[sS]haredCauses|[wW]ireSeparation|/twins|/arrange)"),
     "incident": ("staff_repairs", "check effort allocation, failure rates under exposure, loss distribution and reference identity",
@@ -555,6 +1047,31 @@ def change_index(companion):
 # Explicit release checks, bound to one source identity. These are focused
 # checks of a user action or boundary, not production service guarantees.
 TESTS = {
+    "version-review": "system-merge alternatives",
+    "alternatives": "alternatives system-merge",
+    "wiring": "wiring adaptive-wiring",
+    "startup": "adaptive-wiring",
+    "installed-modes": "installed-modes",
+    "joint-capacity": "scale capacity-proof example-cases",
+    "shared-conditions": "shared-conditions linked-proof",
+    "capacity-proof": "reservation capacity-proof cloud-mcp",
+    "operating-policy": "choice choice-oracle cloud-mcp",
+    "continuous-limits": "continuous cloud-mcp",
+    "stress-grid": "tuning-exchange design-tuning cloud-mcp",
+    "design-tuning": "design-tuning tuning-tracking cloud-mcp",
+    "sensitivity": "adjoint adjoint-review adjoint-tracking cloud-mcp",
+    "system-clocks": "clock-review cloud-mcp",
+    "reporting-delay": "reporting-delay schedule-job cloud-mcp",
+    "replacement-limits": "allowance cloud-mcp",
+    "measurement-trace": "measurement-trace example-cases agent-measurements",
+    "port-contracts": "port-contracts",
+    "port-context": "port-context port-evidence",
+    "experiment-design": "experiment-plan",
+    "response-match": "response-equivalence response-proof",
+    "load-history": "load-history",
+    "propagation": "propagation",
+    "review-agreement": "family-agreement answer-benchmark",
+    "work-trace": "work-trace work-trace-sample graph-check",
     "map-levels": "levels", "structure": "structure structure-model", "separation": "separation",
     "causes": "causes separation", "protection": "protection protection-evidence causes cloud-mcp",
     "watch": "watch watch-review watch-offline", "interfaces": "interfaces interface-evidence interface-observers",
@@ -598,14 +1115,14 @@ TESTS = {
     "decisions": "system-studio-decision", "measurement-projects": "measurement-project observation-worker cloud-load cloud-mcp",
     "calibration": "system-studio-calibration", "experiments": "system-studio-study system-studio-pairs",
     "models": "systemgraph-version systemgraph-ports", "memory": "memory recall",
-    "projects": "cloud-projects cloud-convex", "composition": "cloud-hierarchy",
+    "projects": "cloud-projects cloud-convex usage-commit", "composition": "cloud-hierarchy",
     "fleet": "cloud-dispatch fleet-worker fleet-capacity", "runs": "run-engine run-version",
     "reviews": "run-corrections cloud-projects", "loops": "loops",
     "limits": "cloud-envelope", "simulations": "simulation cloud-projects",
     "answers": "answer-benchmark route-votes", "replay": "observed",
     "priorities": "schedule-replay", "outcomes": "cloud-projects answer-benchmark",
     "graph": "project-directory cloud-mcp", "study-history": "system-studio-service",
-    "study-review": "study-review", "monitoring": "monitoring observability-trace guard-metrics connected-browser",
+    "study-review": "study-review", "monitoring": "monitoring observability-trace guard-metrics connected-browser usage-commit",
     "schedules": "trigger-grants cron", "protocol": "mcp-check cloud-mcp agent-kit server-package rate-limits",
     "access": "connected-accounts admetos-members workspace-identity connected-browser",
     "governance": "agent-grants audit-evidence governance-rules",
@@ -614,80 +1131,134 @@ TESTS = {
 }
 
 
-def capture_evidence(results, signed, signed_browser, operator_json, operator_browser, development, build, stage, public, contracts):
+def capture_evidence(results, signed, signed_browser, operator_json, operator_browser, development, build, stage, public, contracts, confirmation=None):
     """Never store private paths, runtime records, stdout, credentials or raw test data."""
     import re
     from collections import Counter
 
-    def report(path, allow_pending):
+    def report(path, allow_pending=False, *, retry=None):
         doc = json.loads(path.read_text())
-        check(doc["success"] and not doc["numFailedTests"] and not doc["numTodoTests"], "Incomplete test run")
-        checks, pending = {}, {}
+        check(not doc["numTodoTests"] and not doc.get("unhandledErrors"), "Unfinished test run")
+        failed_run = retry is not None
+        check(doc["success"] is (not failed_run) and bool(doc["numFailedTests"]) == failed_run
+              and bool(doc["numFailedTestSuites"]) == failed_run, "Unexpected failure status")
+        checks, pending, failures = {}, {}, {}
         for suite in doc["testResults"]:
             # A clean test worktree can sit next to the reviewed checkout.
             # Match exact test bytes, including tests run against a built app.
             physical = pathlib.Path(suite["name"]).resolve(strict=True)
-            # Keep nested suites (for example tests/unit/dynamics/) and
-            # require the exact tests/unit boundary before checking the blob.
             _, marker, tail = physical.as_posix().rpartition("/tests/unit/")
             check(bool(marker), "Expected a unit test path")
             key = "tests/unit/" + tail
             check(key in TRACKED and re.fullmatch(r"tests/unit/.+\.test\.tsx?", key) and
                   physical.read_bytes() == at(REV, key), "Unpinned test source " + key)
             cases = suite["assertionResults"]
-            check(suite["status"] == "passed" and cases and key not in checks and key not in pending,
-                  "Incomplete or repeated suite " + key)
-            target = pending if any(r["status"] != "passed" for r in cases) else checks
-            if target is pending:
-                check(allow_pending and all(r["status"] == "skipped" for r in cases), "Unexpected pending suite " + key)
+            check(cases and key not in checks and key not in pending, "Incomplete or repeated suite " + key)
+            counts = Counter(r["status"] for r in cases)
+            if counts["failed"]:
+                check(failed_run and suite["status"] == "failed" and
+                      counts["passed"] + counts["failed"] == len(cases), "Unexpected failed suite " + key)
+                failures[key] = counts["failed"]
+                target = checks
+            else:
+                check(suite["status"] == "passed", "Incomplete suite " + key)
+                target = checks if counts["passed"] == len(cases) else pending
+                if target is pending:
+                    check(allow_pending and counts["skipped"] == len(cases), "Unexpected pending suite " + key)
             target[key] = [r["fullName"] for r in cases]
-        passed = sum(map(len, checks.values()))
+        failed = sum(failures.values())
+        attempted = sum(map(len, checks.values()))
         held = sum(map(len, pending.values()))
-        check(doc["numPassedTests"] == passed and doc["numPendingTests"] == held and doc["numTotalTests"] == passed + held,
-              "Incomplete suite counts")
-        return checks, pending
+        check(doc["numFailedTests"] == failed and doc["numPassedTests"] == attempted - failed and
+              doc["numPendingTests"] == held and doc["numTotalTests"] == attempted + held, "Incomplete suite counts")
+        if failed_run:
+            # Recheck every case in each affected file. A filtered test, renamed
+            # assertion, skipped case or different checkout must block capture.
+            repeated, deferred, _ = report(retry)
+            check(not deferred and repeated == {f: checks[f] for f in failures},
+                  "Repeat every affected suite in full against the pinned source")
+        return checks, pending, failures
 
-    checks, held = report(results, True)
-    session, none = report(signed, False)
+    checks, held, initial_failures = report(results, True, retry=confirmation)
+    session, none, _ = report(signed)
     check(not none and set(held) == {"tests/unit/connected-browser.test.ts"} and session == held,
           "Run the exact deferred session test separately against the compiled app")
-    operator, pending = report(operator_json, False)
+    operator, pending, _ = report(operator_json)
     check(not pending and operator == session, "Operator harness must be the pinned session test")
     checks.update(session)
     files = {key: len(cases) for key, cases in sorted(checks.items())}
     expected = {f for f in TRACKED if re.fullmatch(r"tests/unit/.+\.test\.tsx?", f)}
     check(files.keys() == expected, "Missing unit suite or unexpected suite")
 
-    def browser(log, signed_in=False):
+    def browser(log, signed_in=False, *, recovery=None, disposable=()):
+        # Shards use independent Playwright numbering. Repeat only entire
+        # failed specs and keep first-run failures on the published record.
+        if log.is_dir():
+            parts = sorted(log.glob("*.log"))
+            check(not signed_in and parts, "Expected complete browser shards")
+            check(all(p.with_suffix("") in parts for p in log.glob("*.recheck")), "Orphan browser repeat")
+            rows, files = [], {}
+            for part in parts:
+                cases, counts = browser(part, recovery=recovery, disposable=disposable)
+                check(files.keys().isdisjoint(counts), "Browser spec appears in several shards")
+                files.update(counts)
+                rows.extend(cases)
+            return sorted(rows), dict(sorted(files.items()))
         body = log.read_text()
-        matches = re.findall(r"✓\s+(\d+)\s+(?:[.A-Za-z0-9_/-]+/)?(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):(\d+):(\d+) › (.*) \([^\n]+\)\s*$",
+        matches = re.findall(r"([✓✘])\s+(\d+)\s+(?:[.A-Za-z0-9_/-]+/)?(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):(\d+):(\d+) › (.*) \([^\n]+\)\s*$",
                              body, re.MULTILINE)
-        ids = [int(i) for i, *_ in matches]
-        tests = [tuple(m[1:]) for m in matches]
+        # The merge test is guarded against writes on the static sample.
+        # Its identical case must pass in the signed disposable session.
+        held = re.findall(r"^ +-\s+(\d+)\s+(?:[.A-Za-z0-9_/-]+/)?(tests/e2e/[A-Za-z0-9_./-]+\.spec\.ts):(\d+):(\d+) › (.+)$",
+                          body, re.MULTILINE)
+        if held:
+            check(len(held) == 1 and held[0][1] == "tests/e2e/merge-access.spec.ts" and
+                  tuple(held[0][1:]) in disposable and re.findall(r"(\d+) skipped\b", body) == ["1"],
+                  "Run the exact guarded merge case in the signed session")
+        else:
+            check(not re.search(r"\d+ skipped\b", body), "Unexpected skipped browser case")
+        ids = [int(m[1]) for m in matches] + [int(m[0]) for m in held]
+        tests = sorted(tuple(m[2:]) for m in matches)
         check(matches and sorted(ids) == list(range(1, len(ids) + 1)) and len(set(tests)) == len(tests)
               and all(m[0] in TRACKED for m in tests), "Missing or duplicated browser cases")
+        failed = Counter(m[2] for m in matches if m[0] == "✘")
+        totals = Counter(m[0] for m in tests)
+        passed = len(matches) - sum(failed.values())
         ending = r"(?=\n)" if signed_in else r"\s*$"
-        check(re.search(rf"(?:^|\n)\s*{len(matches)} passed \([^\n]+\)" + ending, body), "Incomplete browser run")
-        check(not re.search(r"\d+ (failed|skipped|interrupted|flaky|did not run)", body), "Browser suite incomplete")
+        check(re.search(rf"(?:^|\n)\s*{passed} passed \([^\n]+\)" + ending, body), "Incomplete browser run")
+        check(not re.search(r"\d+ (interrupted|flaky|did not run)", body), "Browser suite incomplete")
+        retry = log.with_name(log.name + ".recheck")
+        if failed:
+            check(recovery is not None and not signed_in and retry.is_file() and
+                  re.findall(r"(\d+) failed\b", body) == [str(sum(failed.values()))], "Unconfirmed browser failure")
+            repeated, counts = browser(retry)
+            check(repeated == [row for row in tests if row[0] in failed], "Repeat every affected browser spec in full")
+            for name in sorted(failed):
+                recovery[name] = {"initialFailures": failed[name], "recheckedInFull": counts[name]}
+        else:
+            check(not retry.exists() and not re.search(r"\d+ failed\b", body), "Unexpected browser repeat or failure")
         if signed_in:
             check(body.rstrip().endswith("vitest-exit=0"), "Session did not close successfully")
-        return sorted(tests), dict(sorted(Counter(m[0] for m in tests).items()))
+        return tests, dict(sorted(totals.items()))
 
-    cases, previews = browser(build)
-    check(cases == browser(stage)[0] == browser(public)[0], "Built, staged and public test identities differ")
-    private = browser(signed_browser, True)[1]
+    session_cases, private = browser(signed_browser, True)
+    local = browser(development)[1]
+    rechecks = {"build": {}, "staged": {}, "public": {}}
+    cases, previews = browser(build, recovery=rechecks["build"], disposable=session_cases)
+    check(cases == browser(stage, recovery=rechecks["staged"], disposable=session_cases)[0] ==
+          browser(public, recovery=rechecks["public"], disposable=session_cases)[0],
+          "Built, staged and public test identities differ")
     operator_files = browser(operator_browser, True)[1]
     check(set(operator_files) == {"tests/e2e/installation-review.spec.ts"} and not set(private) & set(operator_files),
           "Expected a separate operator eligibility and recovery exercise")
     private.update(operator_files)
-    local = browser(development)[1]
     scope = (set(previews), set(private), set(local))
     all_browser = {f for f in TRACKED if re.fullmatch(r"tests/e2e/.+\.spec\.ts", f)}
     check(set.union(*scope) == all_browser and sum(map(len, scope)) == len(all_browser),
           "Every browser suite must belong to exactly one environment")
     check(set(private) == {"tests/e2e/" + f + ".spec.ts" for f in
                            ["guard-monitor", "monitoring", "limited-grant", "agent-grants", "audit-export",
-                            "role-grant", "mcp-catalog", "installation-review"]}, "Signed suite changed")
+                            "role-grant", "mcp-catalog", "merge-access", "installation-review"]}, "Signed suite changed")
     probes = json.loads(contracts.read_text())
     check(probes["target"] == "public" and probes["ok"] is False, "Review new deployment before changing this record")
     status = {probe["key"]: probe["status"] for probe in probes["rows"]}
@@ -697,9 +1268,12 @@ def capture_evidence(results, signed, signed_browser, operator_json, operator_br
     return {"source": REV, "date": DATE, "organizationAuthorized": False,
             "scope": "Internal engineering record. Counts describe the tested release. No end-user records or raw logs.",
             "connected": {"scope": "Local tests with isolated Convex, load cases and repository contracts. Counts the signed session test once across two roles.",
-                          "passed": sum(files.values()), "files": files, "completedSeparately": sorted(session)},
+                          "passed": sum(files.values()), "files": files, "completedSeparately": sorted(session),
+                          "initialFailures": dict(sorted(initial_failures.items())),
+                          "recheckedInFull": {key: files[key] for key in sorted(initial_failures)}},
             "browsers": {"scope": "Chromium on the built, staged and public sample with tab-local state.",
-                         "targets": ["build", "staged", "public"], "passedPerTarget": sum(previews.values()), "files": previews},
+                         "targets": ["build", "staged", "public"], "passedPerTarget": sum(previews.values()),
+                         "rechecks": rechecks, "files": previews},
             "development": {"scope": "Separate disposable development store. Mock account, two browser contexts, workflow editing and shared projects.",
                             "passed": sum(local.values()), "files": local},
             "signed": {"scope": "Two connected session runs, including an operator fixture with a document timeout. Local Admetos Accounts, Convex and the application build.",
@@ -726,8 +1300,8 @@ def verify_features(model):
 
 
 def publication():
-    return {"source": REV, "review": DATE, "preview": "ef2e794591cb53f68b168a336ca83d4d7352d15f",
-            "docs": "19d631c314353627ff7f66a11290feed8f7b8b5d",
+    return {"source": REV, "review": DATE, "preview": "4171bc572f17cee093e163ad54381fa53e9659c6",
+            "docs": "822d72a078097190e8faad4e63466120ad5e2362",
             "public": "https://docs.admetos.si/pipes/lab",
             "publicScope": "Isolated browser example. Changes remain in the current tab.",
             "reviewFolder": REVIEW,
@@ -737,7 +1311,7 @@ def publication():
                              "unverified": ["production workspace", "live event delivery", "Cloudflare deployment", "ongoing Neo4j projection"],
                              "recheck": "npm run -s check:deployment -- --public"},
             "blueprint": {"review": "Product Pro", "revision": 1+len(book["history"]),
-                          "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
+                          "engine": "9beff61f02ac5cdc69c861e2dfb7bf17f6490e05",
                           "nodes": len(board["nodes"]), "journeys": len(board["flows"]),
                           "operations": len(research["operations"]), "facts": len(research["facts"])},
             "areas": len(LINKS), "tools": INDEX["tools"], "skills": INDEX["skills"]}
@@ -800,7 +1374,7 @@ def outputs():
 if __name__ == "__main__":
     check("PRODUCT_PRO" in os.environ, "Set PRODUCT_PRO to a reviewed Product Pro checkout.")
     tool = pathlib.Path(os.environ["PRODUCT_PRO"]).resolve()
-    check(git("rev-parse", "HEAD", root=tool).decode().strip().startswith("ff9daea449bf6222bc8fed14958ffe89ae942582"), "Expected Product Pro ff9daea")
+    check(git("rev-parse", "HEAD", root=tool).decode().strip().startswith("9beff61f02ac5cdc69c861e2dfb7bf17f6490e05"), "Expected Product Pro 9beff61")
     sys.path.insert(0, str(tool))
     import blueprint as bp
     import blueprint_change as impact
@@ -813,11 +1387,11 @@ if __name__ == "__main__":
     INDEX = catalog()
     AREAS = {x["id"]: x for x in INDEX["capabilities"]}
     args = sys.argv[1:]
-    if args[:2] == ["--write", "--capture"] and len(args) == 12:
+    if args[:2] == ["--write", "--capture"] and len(args) in (12, 13):
         check(git("rev-parse", "HEAD").decode().strip() == REV, "Capture at the pinned application revision")
         observed = capture_evidence(*map(pathlib.Path, args[2:]))
     else:
-        check(args in ([], ["--write"]), "Expected [--write [--capture VITEST_JSON SIGNED_JSON SESSION_LOG OPERATOR_JSON OPERATOR_LOG DEV_LOG BUILD_LOG STAGED_LOG PUBLIC_LOG CHECK_JSON]]")
+        check(args in ([], ["--write"]), "Expected [--write [--capture VITEST_JSON SIGNED_JSON SESSION_LOG OPERATOR_JSON OPERATOR_LOG DEV_LOG BUILD_LOG STAGED_LOG PUBLIC_LOG CHECK_JSON [RECHECK_JSON]]]")
         observed = json.loads((OUT / "review/verification.json").read_text())
     candidate, audit, report = records()
     changes = change_index(report)

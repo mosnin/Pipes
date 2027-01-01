@@ -5,7 +5,7 @@ import { expect, it } from "vitest";
 import { platformIndex } from "@/domain/product/map";
 import current from "../../docs/product/current.json";
 import evidence from "../../docs/product/review/verification.json";
-import release from "../../docs/product/review/2026-12-29-systems/release.json";
+import release from "../../docs/product/review/2027-01-01-systems/release.json";
 import audit from "../../docs/product/blueprint-audit.json";
 
 const read = (name: string) => readFileSync("docs/product/" + name, "utf8");
@@ -21,6 +21,15 @@ it("binds the reviewed source, evidence, product and challenge record to the sam
   expect(audit.misses).toEqual([]);
   expect(audit.external_action_authorized).toBe(false);
   expect(evidence.organizationAuthorized).toBe(false);
+  const { initialFailures, recheckedInFull, files } = evidence.connected;
+  expect(Object.keys(initialFailures).sort()).toEqual(Object.keys(recheckedInFull).sort());
+  for (const [suite, failed] of Object.entries(initialFailures)) {
+    const key = suite as keyof typeof initialFailures;
+    expect(Number.isSafeInteger(failed)).toBe(true);
+    expect(failed).toBeGreaterThan(0);
+    expect(failed).toBeLessThanOrEqual(files[key]);
+    expect(recheckedInFull[key]).toBe(files[key]);
+  }
   expect(release.organization.status).toBe("hold");
   expect(Object.keys(release.digests)).toEqual(expect.arrayContaining(Object.values(release.artifacts)));
   for (const [path, digest] of Object.entries(release.digests)) {
@@ -32,14 +41,25 @@ it("binds the reviewed source, evidence, product and challenge record to the sam
 it("assigns each Chromium suite to a single environment and includes all three samples", () => {
   const {browsers,signed,development}=evidence;
   expect(browsers.targets).toEqual(["build","staged","public"]);
+  expect(Object.keys(browsers.rechecks).sort()).toEqual([...browsers.targets].sort());
+  type Repeat = { initialFailures: number; recheckedInFull: number };
+  for (const retries of Object.values<Record<string, Repeat>>(browsers.rechecks)) {
+    for (const [name, result] of Object.entries(retries)) {
+      expect(Number.isSafeInteger(result.initialFailures)).toBe(true);
+      expect(result.initialFailures).toBeGreaterThan(0);
+      expect(result.initialFailures).toBeLessThanOrEqual(result.recheckedInFull);
+      expect(browsers.files[name as keyof typeof browsers.files]).toBe(result.recheckedInFull);
+    }
+  }
   expect(sum(browsers.files)).toBe(browsers.passedPerTarget);
   expect(sum(signed.files)).toBe(signed.passed);
   expect(sum(development.files)).toBe(development.passed);
+  expect(signed.files["tests/e2e/merge-access.spec.ts"]).toBe(1);
   expect(signed.files["tests/e2e/audit-export.spec.ts"]).toBeGreaterThan(0);
   const groups = [browsers.files,signed.files,development.files];
   const paths = groups.flatMap(g=>Object.keys(g));
   expect(new Set(paths).size).toBe(paths.length);
-  expect(paths).toHaveLength(99);
+  expect(paths).toHaveLength(128);
   for (const group of groups) for (const [file,count] of Object.entries(group)) {
     expect(file).toMatch(/^tests\/e2e\/[a-zA-Z0-9-]+\.spec\.ts$/);
     expect(count).toBeGreaterThan(0);

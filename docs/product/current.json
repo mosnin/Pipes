@@ -1,11 +1,11 @@
 {
-  "source": "0a3287a8675677a6cc4a5425619b8f3280b4b5e5",
-  "review": "2026-12-29",
-  "preview": "ef2e794591cb53f68b168a336ca83d4d7352d15f",
-  "docs": "19d631c314353627ff7f66a11290feed8f7b8b5d",
+  "source": "8f41c3ccf717d9f2d82bcc37d9398a6722292a1c",
+  "review": "2027-01-01",
+  "preview": "4171bc572f17cee093e163ad54381fa53e9659c6",
+  "docs": "822d72a078097190e8faad4e63466120ad5e2362",
   "public": "https://docs.admetos.si/pipes/lab",
   "publicScope": "Isolated browser example. Changes remain in the current tab.",
-  "reviewFolder": "2026-12-29-systems",
+  "reviewFolder": "2027-01-01-systems",
   "organization": {
     "status": "hold",
     "decision": "Owner decision pending",
@@ -30,16 +30,16 @@
   },
   "blueprint": {
     "review": "Product Pro",
-    "revision": 19,
-    "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
-    "nodes": 131,
-    "journeys": 48,
-    "operations": 84,
-    "facts": 204
+    "revision": 20,
+    "engine": "9beff61f02ac5cdc69c861e2dfb7bf17f6490e05",
+    "nodes": 170,
+    "journeys": 62,
+    "operations": 144,
+    "facts": 294
   },
-  "areas": 98,
+  "areas": 123,
   "tools": 73,
-  "skills": 85,
+  "skills": 110,
   "catalog": [
     {
       "group": "Design",
@@ -95,10 +95,10 @@
       ],
       "acceptance": "Graph and table agree on the saved steps.",
       "stop": "Invalid edges or stale saves need correction.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/components/editor/EditorCanvas.tsx",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/components/editor/EditorCanvas.tsx",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/preview-workflow.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/pipe-semantics.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/preview-workflow.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/pipe-semantics.test.ts"
       ],
       "checksPassed": 7
     },
@@ -140,10 +140,10 @@
       ],
       "acceptance": "A template creates a separately editable draft.",
       "stop": "Missing bindings prevent a safe run.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/templates/catalog.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/templates/catalog.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/template-comparison-detail.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/template-usecase-navigation.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/template-comparison-detail.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/template-usecase-navigation.test.ts"
       ],
       "checksPassed": 2
     },
@@ -197,10 +197,10 @@
       ],
       "acceptance": "Published references pin the reviewed plan and workflow versions.",
       "stop": "An untested or conflicting version is held.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/catalog.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/catalog.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-routes.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-routes.test.ts"
       ],
       "checksPassed": 20
     },
@@ -256,10 +256,10 @@
       ],
       "acceptance": "Every reachable path has unambiguous inputs.",
       "stop": "Competing inputs or an unguarded action block drafting.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/paths.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/paths.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/routing.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/route-votes.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/routing.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/route-votes.test.ts"
       ],
       "checksPassed": 9
     },
@@ -310,10 +310,10 @@
       ],
       "acceptance": "Typed values take their declared branch without a worker.",
       "stop": "A missing or mistyped value stops the rule.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/rule.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/rule.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/field-rule.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/threshold-study.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/field-rule.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/threshold-study.test.ts"
       ],
       "checksPassed": 13
     },
@@ -356,9 +356,9 @@
       ],
       "acceptance": "The receiving workspace reviews a fresh draft.",
       "stop": "Unsupported effects and unbound references require repair.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/exchange.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/exchange.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-exchange.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-exchange.test.ts"
       ],
       "checksPassed": 8
     },
@@ -402,9 +402,9 @@
       ],
       "acceptance": "Human checkpoints survive the translation.",
       "stop": "Incompatible procedure semantics block import.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/procedures.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/procedures.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/procedures.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/procedures.test.ts"
       ],
       "checksPassed": 6
     },
@@ -452,10 +452,10 @@
       ],
       "acceptance": "A bounded candidate has named roles and testable acceptance conditions.",
       "stop": "Unreviewed proposals cannot run.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/synthesis.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/synthesis.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-builder.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-builder.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts"
       ],
       "checksPassed": 21
     },
@@ -487,6 +487,11 @@
       "sample": "/studio",
       "next": [
         "structure",
+        "system-clocks",
+        "sensitivity",
+        "design-tuning",
+        "stress-grid",
+        "version-review",
         "map-levels",
         "transitions",
         "contributions",
@@ -534,13 +539,25 @@
         "reach_service",
         "staff_repairs",
         "replace_component",
-        "install_waves"
+        "install_waves",
+        "combine_edits",
+        "connect_clocks",
+        "trace_measure",
+        "tune_design",
+        "revise_joint",
+        "prove_capacity",
+        "verify_time",
+        "price_readings",
+        "dispatch_late",
+        "size_replacement",
+        "size_installed",
+        "compare_dynamics"
       ],
       "acceptance": "The same component can be reused with an independent instance path.",
       "stop": "Unresolved symbols or invalid units prevent execution.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/assemble.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/assemble.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio.test.ts"
       ],
       "checksPassed": 14
     },
@@ -580,11 +597,528 @@
       ],
       "acceptance": "Expand selected parts under one point limit and account for hidden wiring.",
       "stop": "Keep pinned occurrences visible or explain which limit prevents it.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/levels/choose.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/levels/choose.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/levels.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/levels.test.ts"
       ],
       "checksPassed": 8
+    },
+    {
+      "group": "Design",
+      "id": "version-review",
+      "title": "Version review",
+      "guide": "version-review",
+      "description": "Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base.",
+      "boundary": "Event coverage depends on a closed search. Measured responses cover sampled instants. Saving keeps a draft and cannot authorize a release.",
+      "routes": [
+        [
+          "Compare teams",
+          "/studio?example=research&view=review&case=teams"
+        ],
+        [
+          "Resolve a conflict",
+          "/studio?example=research&view=review&case=conflict"
+        ],
+        [
+          "Choose versions",
+          "/studio?view=review"
+        ]
+      ],
+      "sample": "/studio?example=research&view=review&case=teams",
+      "next": [
+        "studio",
+        "alternatives",
+        "structure",
+        "states",
+        "experiments",
+        "work-trace"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "merge-systems"
+      ],
+      "component": "version_review",
+      "owner": "Fabric1",
+      "journeys": [
+        "combine_edits"
+      ],
+      "acceptance": "Compare a merged draft with the common ancestor and both contributors under the original tests.",
+      "stop": "Keep competing values visible. Passing samples cannot settle an unfinished search.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/merge/review.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-merge.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/alternatives.test.ts"
+      ],
+      "checksPassed": 16
+    },
+    {
+      "group": "Design",
+      "id": "alternatives",
+      "title": "Compatible changes",
+      "guide": "alternatives",
+      "description": "Diagnose interactions between concurrent system edits and find low-cost sets of changes to withdraw.",
+      "boundary": "The search covers selected fields and checks. A winning proposal requires a fresh review against the original requests.",
+      "routes": [
+        [
+          "Try alternatives",
+          "/studio?example=research&view=review&case=alternatives"
+        ],
+        [
+          "Compare teams",
+          "/studio?example=research&view=review&case=teams"
+        ],
+        [
+          "Choose versions",
+          "/studio?view=review"
+        ]
+      ],
+      "sample": "/studio?example=research&view=review&case=alternatives",
+      "next": [
+        "version-review",
+        "structure",
+        "states",
+        "experiments"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "resolve-interactions"
+      ],
+      "component": "alternatives",
+      "owner": "Fabric1",
+      "journeys": [
+        "combine_edits"
+      ],
+      "acceptance": "Find edits that interact after composition and replay the proposed withdrawals.",
+      "stop": "Keep an unfinished search separate from a checked minimum and reproduce the combined failure first.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/merge/search.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/alternatives.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-merge.test.ts"
+      ],
+      "checksPassed": 16
+    },
+    {
+      "group": "Design",
+      "id": "wiring",
+      "title": "Wiring",
+      "guide": "wiring",
+      "description": "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
+      "boundary": "Match up to 12 sibling outputs to 12 open inputs in one occurrence. Structural counts cover every legal layout. Simulation covers only the tested ranks, loads and grids.",
+      "routes": [
+        [
+          "Cooling yard",
+          "/studio?example=yard&view=wiring"
+        ],
+        [
+          "Current system",
+          "/studio?view=wiring"
+        ]
+      ],
+      "sample": "/studio?example=yard&view=wiring",
+      "next": [
+        "startup",
+        "structure",
+        "port-contracts",
+        "port-context",
+        "stability",
+        "load-history"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "synthesize-wiring"
+      ],
+      "component": "wiring",
+      "owner": "Fabric1",
+      "journeys": [
+        "combine_edits",
+        "size_installed"
+      ],
+      "acceptance": "Enumerate type-compatible connections at one occurrence, reproduce a failed load and retest a selected layout.",
+      "stop": "Report the number of untested layouts and keep feedback and load checks distinct from type matching.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/wiring/space.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/wiring.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adaptive-wiring.test.ts"
+      ],
+      "checksPassed": 17
+    },
+    {
+      "group": "Design",
+      "id": "startup",
+      "title": "Startup plans",
+      "guide": "startup",
+      "description": "Choose a small set of layouts for changing loads and test how sensor error changes the decision.",
+      "boundary": "The plan covers the tested ranks and up to six declared cases with closed reading intervals. It selects one layout before startup. It never switches a running system.",
+      "routes": [
+        [
+          "Rotating loads",
+          "/studio?example=yard&view=wiring&panel=fallbacks"
+        ],
+        [
+          "Current system",
+          "/studio?view=wiring&panel=fallbacks"
+        ]
+      ],
+      "sample": "/studio?example=yard&view=wiring&panel=fallbacks",
+      "next": [
+        "installed-modes",
+        "wiring",
+        "experiment-design",
+        "switching",
+        "load-history"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "plan-startup"
+      ],
+      "component": "startup",
+      "owner": "Fabric1",
+      "journeys": [
+        "size_installed"
+      ],
+      "acceptance": "Select before startup and compare all declared loads compatible with the same reading.",
+      "stop": "Preserve ties at a common interval endpoint and keep a partial fallback separate from complete coverage.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/wiring/contingency.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adaptive-wiring.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Design",
+      "id": "installed-modes",
+      "title": "Installed modes",
+      "guide": "installed-modes",
+      "description": "Reuse startup plans in nested systems and check whether independent choices overload a shared resource.",
+      "boundary": "Each installation chooses once. A partial page cannot clear an observation. A draft declaration preserves the active connections. No hardware is controlled.",
+      "routes": [
+        [
+          "Twin cooling yards",
+          "/studio?example=twin&view=modes"
+        ],
+        [
+          "Current system",
+          "/studio?view=modes"
+        ]
+      ],
+      "sample": "/studio?example=twin&view=modes",
+      "next": [
+        "joint-capacity",
+        "startup",
+        "structure",
+        "wiring",
+        "causes"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "test-installed-modes"
+      ],
+      "component": "installed_modes",
+      "owner": "Fabric1",
+      "journeys": [
+        "size_installed"
+      ],
+      "acceptance": "Install one plan at multiple occurrences and retest the enclosing system at two resolutions.",
+      "stop": "Refuse a decision on incomplete coverage or a reading compatible with a failed case.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/modes/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/installed-modes.test.ts"
+      ],
+      "checksPassed": 6
+    },
+    {
+      "group": "Design",
+      "id": "capacity-proof",
+      "title": "Capacity proof",
+      "guide": "capacity-proof",
+      "description": "Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4.",
+      "boundary": "One installed resource with fixed overlap rules. Undeclared amounts vary independently. Check actual overlap and every other resource separately.",
+      "routes": [
+        [
+          "Regional grid",
+          "/studio?example=region&view=capacity&panel=proof"
+        ],
+        [
+          "Current system",
+          "/studio?view=capacity&panel=proof"
+        ]
+      ],
+      "sample": "/studio?example=region&view=capacity&panel=proof",
+      "next": [
+        "replacement-limits",
+        "joint-capacity",
+        "shared-conditions",
+        "installed-modes",
+        "structure"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "verify-reservations"
+      ],
+      "component": "capacity_proof",
+      "owner": "Fabric1",
+      "journeys": [
+        "prove_capacity"
+      ],
+      "acceptance": "Check the peak of one installed pool even when charges are incomplete.",
+      "stop": "Keep the model unchanged and distinguish a declaration from an omitted amount.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/reservation/review.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/reservation.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/capacity-proof.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 107
+    },
+    {
+      "group": "Design",
+      "id": "replacement-limits",
+      "title": "Replacement limits",
+      "guide": "replacement-limits",
+      "description": "Find the largest reservation each copy can use and trace the first unit that exceeds a shared limit.",
+      "boundary": "One pool and one installed revision. A replacement must cover its entire subtree. Verify actual overlap, other resources and port compatibility separately.",
+      "routes": [
+        [
+          "Regional processors",
+          "/studio?example=regions&view=capacity&panel=allowance"
+        ],
+        [
+          "Current system",
+          "/studio?view=capacity&panel=allowance"
+        ]
+      ],
+      "sample": "/studio?example=regions&view=capacity&panel=allowance",
+      "next": [
+        "capacity-proof",
+        "joint-capacity",
+        "sizing",
+        "architecture",
+        "shared-pools",
+        "port-contracts"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "check-allowances"
+      ],
+      "component": "replacement_limits",
+      "owner": "Fabric1",
+      "journeys": [
+        "prove_capacity",
+        "size_replacement"
+      ],
+      "acceptance": "Reconcile the highest uniform reservation with the first rejected unit across the chosen installations.",
+      "stop": "Report an infeasible zero and an unspecified retained reservation separately. Never apply a change from the report.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/allowance/solve.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/allowance.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 107
+    },
+    {
+      "group": "Design",
+      "id": "joint-capacity",
+      "title": "Joint capacity",
+      "guide": "joint-capacity",
+      "description": "Count combinations across sites, price shared capacity and check the optimum independently in Lean.",
+      "boundary": "Only independent containers split. Counts cover declared cases and integer pool limits. Lean takes the demand table as input. A reviewed draft cannot allocate external resources.",
+      "routes": [
+        [
+          "Regional power system",
+          "/studio?example=region&view=scale"
+        ],
+        [
+          "Current system",
+          "/studio?view=scale"
+        ]
+      ],
+      "sample": "/studio?example=region&view=scale",
+      "next": [
+        "capacity-proof",
+        "replacement-limits",
+        "shared-conditions",
+        "installed-modes",
+        "shared-pools",
+        "sizing",
+        "joint-controls"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "compare-pool-limits"
+      ],
+      "component": "joint_capacity",
+      "owner": "Fabric1",
+      "journeys": [
+        "size_installed"
+      ],
+      "acceptance": "Count the tested starts, local failures and pool overloads. Compare a priced change under the same budget.",
+      "stop": "Keep coupled blocks together, include unclassified cases and withhold any unsupported optimum.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/scale/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/scale.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/capacity-proof.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/example-cases.test.ts"
+      ],
+      "checksPassed": 12
+    },
+    {
+      "group": "Design",
+      "id": "shared-conditions",
+      "title": "Shared conditions",
+      "guide": "shared-conditions",
+      "description": "Link load states across installed systems, locate a shared shortage and verify the compatible populations.",
+      "boundary": "States describe which loads may coexist. They carry no probabilities or operational authority. Recheck all loads before changing a draft.",
+      "routes": [
+        [
+          "Regional conditions",
+          "/studio?example=region&view=scale&panel=conditions"
+        ],
+        [
+          "Current system",
+          "/studio?view=scale&panel=conditions"
+        ]
+      ],
+      "sample": "/studio?example=region&view=scale&panel=conditions",
+      "next": [
+        "measurement-trace",
+        "joint-capacity",
+        "installed-modes",
+        "causes",
+        "measurement-policies"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "trace-shared-loads"
+      ],
+      "component": "shared_conditions",
+      "owner": "Fabric1",
+      "journeys": [
+        "size_installed"
+      ],
+      "acceptance": "Count each compatible load once and replay a shortage on the original unsplit model.",
+      "stop": "Stop a capacity edit that depends on conditional coverage or partial observations.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/scale/couple.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/shared-conditions.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/linked-proof.test.ts"
+      ],
+      "checksPassed": 8
+    },
+    {
+      "group": "Design",
+      "id": "measurement-trace",
+      "title": "Sensor placement",
+      "guide": "measurement-trace",
+      "description": "Map target loads, compare ambiguous readings and find a least-cost way to distinguish one start from every passing start.",
+      "boundary": "Assumes independent bounded errors on the declared cases. Trials are hypothetical. A separating panel covers only one target at the selected limits.",
+      "routes": [
+        [
+          "Regional diagnosis",
+          "/studio?example=region&view=scale&panel=diagnosis"
+        ],
+        [
+          "Current system",
+          "/studio?view=scale&panel=diagnosis"
+        ]
+      ],
+      "sample": "/studio?example=region&view=scale&panel=diagnosis",
+      "next": [
+        "shared-conditions",
+        "joint-capacity",
+        "installed-modes",
+        "measurement-policies"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "select-measurements"
+      ],
+      "component": "measurement_trace",
+      "owner": "Fabric1",
+      "journeys": [
+        "size_installed"
+      ],
+      "acceptance": "Compare one target with every pass, locate an indistinguishable alternative or verify minimum price.",
+      "stop": "Hold a proposed panel when intervals touch, a case remains unchecked or the search stops early.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/scale/panel.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/measurement-trace.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/example-cases.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-measurements.test.ts"
+      ],
+      "checksPassed": 9
+    },
+    {
+      "group": "Design",
+      "id": "port-contracts",
+      "title": "Port contracts",
+      "guide": "port-contracts",
+      "description": "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
+      "boundary": "Checks instantaneous affine information signals over the specified input domain. Time, unmodeled effects and physical safety require separate validation.",
+      "routes": [
+        [
+          "Check power limits",
+          "/studio?example=powertrain&view=contracts"
+        ],
+        [
+          "Refine across levels",
+          "/studio?example=conservation&view=contracts"
+        ],
+        [
+          "Current system",
+          "/studio?view=contracts"
+        ]
+      ],
+      "sample": "/studio?example=conservation&view=contracts",
+      "next": [
+        "structure",
+        "wiring",
+        "port-context",
+        "operating-limits",
+        "version-review"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "check-port-contracts"
+      ],
+      "component": "port_contracts",
+      "owner": "Fabric1",
+      "journeys": [
+        "combine_edits"
+      ],
+      "acceptance": "Evaluate the port guarantee across its declared domain and check a proposed relation on every copy.",
+      "stop": "Record the first failed relationship. Keep affine evidence separate from a dynamic safety decision.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/contracts/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/port-contracts.test.ts"
+      ],
+      "checksPassed": 11
     },
     {
       "group": "Design",
@@ -606,6 +1140,9 @@
       "sample": "/studio?example=drive&view=structure",
       "next": [
         "studio",
+        "wiring",
+        "port-contracts",
+        "port-context",
         "separation",
         "map-levels",
         "sharing"
@@ -619,16 +1156,70 @@
       "component": "structure",
       "owner": "Fabric1",
       "journeys": [
-        "reach_service"
+        "reach_service",
+        "combine_edits",
+        "connect_clocks",
+        "trace_measure",
+        "size_replacement"
       ],
       "acceptance": "Compare occurrences in layers and rings and account for every folded crossing in each direction.",
       "stop": "Hold interpretations that conflate installed identity, definition and direction.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/structure/tree.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/structure/tree.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/structure.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/structure-model.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/structure.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/structure-model.test.ts"
       ],
       "checksPassed": 11
+    },
+    {
+      "group": "Design",
+      "id": "port-context",
+      "title": "Port checks",
+      "guide": "port-context",
+      "description": "Compare installed copies of a system, find paths through a parent, and reuse checks on another revision with the same interface.",
+      "boundary": "A directed path can span several enclosing systems. Verify the dynamics separately. A partial review cannot certify every copy.",
+      "routes": [
+        [
+          "Water tanks",
+          "/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return"
+        ],
+        [
+          "Motor armature",
+          "/studio?example=transfers&view=structure&ports=primary.motor.armature&fromPort=voltage&toPort=emf&shape=rings"
+        ],
+        [
+          "Shared battery",
+          "/studio?example=grid&view=structure&ports=north.clinic&fromPort=charge&toPort=level&shape=layers"
+        ]
+      ],
+      "sample": "/studio?example=water&view=structure&ports=delivery&fromPort=depth&toPort=stored&expect=no-return",
+      "next": [
+        "structure",
+        "separation",
+        "sharing",
+        "timing"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "inspect-ports"
+      ],
+      "component": "port_context",
+      "owner": "Fabric1",
+      "journeys": [
+        "combine_edits",
+        "connect_clocks",
+        "size_replacement"
+      ],
+      "acceptance": "Identify each directed connection through its enclosing assemblies and compare two installed copies.",
+      "stop": "Withhold reuse when an interface changes or the occurrence review is incomplete.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/ports/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/port-context.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/port-evidence.test.ts"
+      ],
+      "checksPassed": 10
     },
     {
       "group": "Design",
@@ -667,9 +1258,9 @@
       ],
       "acceptance": "Resolve a path inside the boundary and check one separating set and its disjoint routes.",
       "stop": "Show the internal break when a folded drawing appears connected.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/separation/study.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/separation/study.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/separation.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/separation.test.ts"
       ],
       "checksPassed": 8
     },
@@ -709,14 +1300,14 @@
       ],
       "acceptance": "Check every route tolerance after joint changes and preserve the tested selection and price bounds.",
       "stop": "Keep an unresolved price distinct from an unavoidable loss and from a verified least cost.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/separation/protect.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/separation/protect.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/protection.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/protection-evidence.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/causes.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/protection.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/protection-evidence.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/causes.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
       ],
-      "checksPassed": 86
+      "checksPassed": 111
     },
     {
       "group": "Design",
@@ -755,10 +1346,10 @@
       ],
       "acceptance": "Compare installed failures with shared events and verify lost and surviving routes independently.",
       "stop": "Retain both bounds and any excluded events on an unfinished search.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/separation/causes.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/separation/causes.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/causes.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/separation.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/causes.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/separation.test.ts"
       ],
       "checksPassed": 16
     },
@@ -804,9 +1395,9 @@
       ],
       "acceptance": "Count each physical store once and preserve the selected grouping through materialization.",
       "stop": "Reject incompatible units or initial values. Ask the owner which stores really are the same.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/sharing/partition.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/sharing/partition.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-sharing.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-sharing.test.ts"
       ],
       "checksPassed": 10
     },
@@ -851,9 +1442,9 @@
       ],
       "acceptance": "Realize both bounds with consistent allocations and verify the cut at each extreme.",
       "stop": "Keep a range when the ledger cannot identify a unique source. Do not substitute an assumed mixing law.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/origins/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/origins/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-origins.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-origins.test.ts"
       ],
       "checksPassed": 10
     },
@@ -903,9 +1494,9 @@
       ],
       "acceptance": "Explain the change in each inventory using external transfers, delay contents and changes of state.",
       "stop": "Keep a discrepancy visible. Missing observations or an untracked transfer block the claim.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/boundary/audit.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/boundary/audit.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-boundary.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-boundary.test.ts"
       ],
       "checksPassed": 12
     },
@@ -951,11 +1542,11 @@
       ],
       "acceptance": "Check recurring progress from the permitted readings and known commands at each reachable state.",
       "stop": "Return the conflicting possibilities when a choice requires hidden information.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/watch/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/watch/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/watch.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/watch-review.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/watch-offline.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/watch.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/watch-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/watch-offline.test.ts"
       ],
       "checksPassed": 10
     },
@@ -999,11 +1590,11 @@
       ],
       "acceptance": "Reproduce a refusal, mismatch or hidden cycle after the same public history.",
       "stop": "Preserve unknown comparisons when the finite review reaches its limit.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/interfaces/compare.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/interfaces/compare.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/interfaces.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/interface-evidence.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/interface-observers.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/interfaces.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/interface-evidence.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/interface-observers.test.ts"
       ],
       "checksPassed": 18
     },
@@ -1057,9 +1648,9 @@
       ],
       "acceptance": "The check returns a bounded result or a trace of the violation.",
       "stop": "A truncated search is inconclusive.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/states.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/states.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-states.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-states.test.ts"
       ],
       "checksPassed": 8
     },
@@ -1111,9 +1702,9 @@
       ],
       "acceptance": "Verify a recurring checkpoint, all forced transitions and a separately replayed schedule.",
       "stop": "Retain an adverse path, a conflict or a partial search. None supports replacing the controller.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/progress.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/progress.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-progress.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-progress.test.ts"
       ],
       "checksPassed": 7
     },
@@ -1165,9 +1756,9 @@
       ],
       "acceptance": "Inspect every wait bound and the observable decisions at the shared resource.",
       "stop": "A sibling can keep a team waiting. Recheck individual obligations in the full system.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/service-cycle.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/service-cycle.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-cycle.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-cycle.test.ts"
       ],
       "checksPassed": 7
     },
@@ -1222,9 +1813,9 @@
       ],
       "acceptance": "Replay every required command, check its response and report any cost in waits.",
       "stop": "Keep the first opposing pair. A silent or unfinished requirement cannot justify reuse.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/requirements.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/requirements.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-requirements.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-requirements.test.ts"
       ],
       "checksPassed": 10
     },
@@ -1283,9 +1874,9 @@
       ],
       "acceptance": "Count actual firings per occurrence. Remove only the proposed memory and recover the original transitions.",
       "stop": "A counter that passes the selected shifts can still miss the next burst. Preserve the missed visit.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/counter.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/counter.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-counter.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-counter.test.ts"
       ],
       "checksPassed": 12
     },
@@ -1335,13 +1926,14 @@
       "owner": "Fabric1",
       "journeys": [
         "distinguish_visits",
-        "reserve_turns"
+        "reserve_turns",
+        "dispatch_late"
       ],
       "acceptance": "Run every declared order on the same designs at both resolutions and reopen the first failure.",
       "stop": "Hold an undecided result. Reusing a missed case in design ends its use as independent evidence.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/schedules/run.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/schedules/run.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-schedules.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-schedules.test.ts"
       ],
       "checksPassed": 15
     },
@@ -1364,6 +1956,7 @@
       ],
       "sample": "/studio?example=shifts&view=schedules",
       "next": [
+        "reporting-delay",
         "turn-projects",
         "shared-pools",
         "schedule-tests",
@@ -1385,15 +1978,386 @@
       "component": "turn_policies",
       "owner": "Fabric1",
       "journeys": [
-        "reserve_turns"
+        "reserve_turns",
+        "dispatch_late"
       ],
       "acceptance": "Recover every viable order with the stated authority. Explain a forced loss by following external choices.",
       "stop": "A reachable unresolved outcome can leave feasibility unknown. Never remove an outside choice to improve the result.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/schedules/dispatch.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/schedules/dispatch.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-dispatch.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-dispatch.test.ts"
       ],
       "checksPassed": 12
+    },
+    {
+      "group": "Design",
+      "id": "design-tuning",
+      "title": "Design tuning",
+      "guide": "design-tuning",
+      "description": "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
+      "boundary": "A bounded search for a simulated design. Every saved limit stays in force. The local estimate and the replay checks have different scopes.",
+      "routes": [
+        [
+          "Overhead crane",
+          "/studio?example=crane&view=tuning"
+        ],
+        [
+          "Packing network",
+          "/studio?example=packing&view=tuning"
+        ],
+        [
+          "Fleet dispatcher",
+          "/studio?example=regulator&view=tuning"
+        ]
+      ],
+      "sample": "/studio?example=crane&view=tuning",
+      "next": [
+        "stress-grid",
+        "sensitivity",
+        "studio",
+        "experiments",
+        "calibration",
+        "system-clocks"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "tune-a-system",
+        "model-a-system"
+      ],
+      "component": "design_tuning",
+      "owner": "Fabric1",
+      "journeys": [
+        "tune_design",
+        "revise_joint"
+      ],
+      "acceptance": "Test changes to several settings across nested instances and find which saved requirements still fail after each round.",
+      "stop": "Respect each original range and every saved limit. Reserve independent tests, and withhold a patch if any replay fails.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/tuning/search.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/design-tuning.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/tuning-tracking.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 115
+    },
+    {
+      "group": "Evidence",
+      "id": "operating-policy",
+      "title": "Operating policies",
+      "guide": "operating-policy",
+      "description": "Compare acting now with paying for readings. Find the least wait for a rule that works across all conditions and test each branch.",
+      "boundary": "A fixed condition, accurate readings and additive fees and delays. A proposal needs human review. No live action is authorized.",
+      "routes": [
+        [
+          "Rotating instruments",
+          "/studio?example=drift&view=choice&panel=sensors"
+        ],
+        [
+          "Support team",
+          "/studio?example=drift&view=choice&panel=service"
+        ],
+        [
+          "Short deadline",
+          "/studio?example=drift&view=choice&panel=deadline"
+        ],
+        [
+          "Missing evidence",
+          "/studio?example=drift&view=choice&panel=coarse"
+        ]
+      ],
+      "sample": "/studio?example=drift&view=choice&panel=sensors",
+      "next": [
+        "continuous-limits",
+        "load-history",
+        "operating-limits",
+        "stress-grid",
+        "design-tuning"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "choose-an-operating-policy"
+      ],
+      "component": "operating_policy",
+      "owner": "Fabric1",
+      "journeys": [
+        "price_readings"
+      ],
+      "acceptance": "Compare a fixed action with buying the readings needed for a safe choice.",
+      "stop": "A recommendation requires a rule within the regret and wait limits for all conditions.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/choice/policy.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/choice.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/choice-oracle.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 106
+    },
+    {
+      "group": "Evidence",
+      "id": "continuous-limits",
+      "title": "Continuous limits",
+      "guide": "continuous-limits",
+      "description": "Bound every time between readings, narrow a first possible crossing and replay one input across nested systems.",
+      "boundary": "Fixed affine equations, explicit stocks and specified input ranges. A finite result covers only the checked horizon unless the tail is also certified.",
+      "routes": [
+        [
+          "Between readings",
+          "/studio?example=drift&view=continuous&panel=alias"
+        ],
+        [
+          "Fleet dispatcher",
+          "/studio?example=regulator&view=continuous&panel=long"
+        ],
+        [
+          "Shared inputs",
+          "/studio?example=regulator&view=continuous&panel=opposite"
+        ],
+        [
+          "Rotating frames",
+          "/studio?example=drift&view=continuous"
+        ]
+      ],
+      "sample": "/studio?example=drift&view=continuous&panel=alias",
+      "next": [
+        "operating-policy",
+        "load-history",
+        "operating-limits",
+        "stress-grid",
+        "stability",
+        "sensitivity"
+      ],
+      "tools": [
+        "inspect_assembly"
+      ],
+      "skills": [
+        "check-continuous-limits"
+      ],
+      "component": "continuous_limits",
+      "owner": "Fabric1",
+      "journeys": [
+        "verify_time",
+        "price_readings"
+      ],
+      "acceptance": "Bracket a possible threshold crossing across all permitted starts, held inputs and disturbance histories.",
+      "stop": "An unresolved interval remains open. Unsupported dynamics require a different experiment.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/continuous/solver.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/continuous.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 111
+    },
+    {
+      "group": "Evidence",
+      "id": "stress-grid",
+      "title": "Stress testing",
+      "guide": "stress-grid",
+      "description": "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
+      "boundary": "A finite set of conditions and a fresh reserved test. Decay covers the fixed affine model when the check succeeds.",
+      "routes": [
+        [
+          "Fleet dispatcher",
+          "/studio?example=regulator&view=tuning&panel=stress"
+        ],
+        [
+          "Load on a crane",
+          "/studio?example=crane&view=tuning&panel=stress"
+        ]
+      ],
+      "sample": "/studio?example=regulator&view=tuning&panel=stress",
+      "next": [
+        "continuous-limits",
+        "design-tuning",
+        "stability",
+        "studio",
+        "sensitivity"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "stress-test-a-system",
+        "tune-a-system"
+      ],
+      "component": "stress_grid",
+      "owner": "Fabric1",
+      "journeys": [
+        "revise_joint"
+      ],
+      "acceptance": "Find a joint failure that disappears when each copy runs in isolation. Revisit the source under every promoted assignment.",
+      "stop": "Stop consuming the work allowance before touching the replay reserve. Keep every reserved input outside the screen.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/tuning/exchange.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/tuning-exchange.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/design-tuning.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 126
+    },
+    {
+      "group": "Evidence",
+      "id": "sensitivity",
+      "title": "Sensitivity",
+      "guide": "sensitivity",
+      "description": "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
+      "boundary": "One scalar reading in the nominal model. Slopes follow the sampled branch. Review ties and both directions, then test finite changes on both time steps.",
+      "routes": [
+        [
+          "Drivetrain",
+          "/studio?example=drive&view=sensitivity"
+        ],
+        [
+          "Twin tanks",
+          "/studio?example=tanks&view=sensitivity"
+        ],
+        [
+          "Inference shift",
+          "/studio?example=compute&view=sensitivity"
+        ]
+      ],
+      "sample": "/studio?example=drive&view=sensitivity",
+      "next": [
+        "design-tuning",
+        "studio",
+        "contributions",
+        "calibration",
+        "experiments",
+        "system-clocks"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "check-sensitivity",
+        "model-a-system"
+      ],
+      "component": "sensitivity",
+      "owner": "Fabric1",
+      "journeys": [
+        "trace_measure",
+        "tune_design"
+      ],
+      "acceptance": "Trace one measurement through each solver stage back to installed settings, check the sum and compare finite perturbations.",
+      "stop": "Flag ties, uncertain directions, discrete controls and moved peaks. Stop on replay gaps or incomplete histories.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/adjoint/reverse.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adjoint.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adjoint-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adjoint-tracking.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 146
+    },
+    {
+      "group": "Design",
+      "id": "system-clocks",
+      "title": "System clocks",
+      "guide": "system-clocks",
+      "description": "Combine systems that run on different clocks. Connect public signals, replay both models and separate step changes from the effect of feedback.",
+      "boundary": "Fixed durations and aligned starts. Up to 16 signals, 20,000 parent steps and the simulation work limits. Passing a replay covers the sampled model only.",
+      "routes": [
+        [
+          "Clock review",
+          "/studio?example=compute&view=library&clock=radiator"
+        ],
+        [
+          "Inference shift",
+          "/studio?example=compute"
+        ],
+        [
+          "Cooling circuit",
+          "/studio?example=radiator"
+        ]
+      ],
+      "sample": "/studio?example=compute&view=library&clock=radiator",
+      "next": [
+        "studio",
+        "structure",
+        "balance",
+        "timing",
+        "experiments"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "align-system-clocks",
+        "model-a-system"
+      ],
+      "component": "system_clocks",
+      "owner": "Fabric1",
+      "journeys": [
+        "connect_clocks",
+        "trace_measure"
+      ],
+      "acceptance": "Align independent component clocks, keep parent sample boundaries and replay every parent scenario before inserting.",
+      "stop": "A displaced start, unresolved duration, missing input, excessive step count or lost parent requirement prevents insertion.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/clock/install.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/clock-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 112
+    },
+    {
+      "group": "Evidence",
+      "id": "reporting-delay",
+      "title": "Reporting delay",
+      "guide": "reporting-delay",
+      "description": "See what a dispatcher can know before each decision. Minimize worst cost across outside requests, compare turn assignments and export a reusable controller.",
+      "boundary": "Up to 64 tested orders. A common reporting delay, complete outside choices and whole-unit costs. Unknown orders stay out of the policy. No live actuation.",
+      "routes": [
+        [
+          "Delayed dispatch",
+          "/studio?example=bursts&view=schedules&panel=reports"
+        ],
+        [
+          "Press line",
+          "/studio?example=shifts&view=schedules&panel=reports"
+        ]
+      ],
+      "sample": "/studio?example=bursts&view=schedules&panel=reports",
+      "next": [
+        "schedule-tests",
+        "turn-policies",
+        "watch",
+        "turn-projects"
+      ],
+      "tools": [
+        "inspect_experiment",
+        "derive_assembly",
+        "check_states",
+        "simulate_assembly"
+      ],
+      "skills": [
+        "check-dispatch-delay",
+        "design-turn-policy"
+      ],
+      "component": "reporting_delay",
+      "owner": "Fabric1",
+      "journeys": [
+        "dispatch_late"
+      ],
+      "acceptance": "Use only reports that have arrived. Cover all outside histories under the requested bounds or return an obstruction.",
+      "stop": "Separate missing orders, information conflict and insufficient resources. Never treat unknown schedules as passing.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/schedules/reporting/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/reporting-delay.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/schedule-job.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
+      ],
+      "checksPassed": 107
     },
     {
       "group": "Evidence",
@@ -1451,9 +2415,9 @@
       ],
       "acceptance": "An event trace and the continuous response share a clock.",
       "stop": "Unresolved event order requires a finer run.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/scenario.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/scenario.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-hybrid.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-hybrid.test.ts"
       ],
       "checksPassed": 14
     },
@@ -1498,10 +2462,10 @@
       ],
       "acceptance": "Allocate shared repair capacity under one incident and compare priority with periodic review.",
       "stop": "Reject infeasible effort, unsupported dependencies and uncontrolled state growth.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/repairs/forecast.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/repairs/forecast.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-repairs.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/repair-offline.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-repairs.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/repair-offline.test.ts"
       ],
       "checksPassed": 12
     },
@@ -1542,9 +2506,9 @@
       ],
       "acceptance": "Keep candidate and reference measures, unit scales and opaque IDs together in the exported comparison.",
       "stop": "Hold a mismatched policy, reference, snapshot or unavailable tracking destination.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/repair-metrics.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/repair-metrics.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/repair-tracking.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/repair-tracking.test.ts"
       ],
       "checksPassed": 3
     },
@@ -1586,9 +2550,9 @@
       ],
       "acceptance": "Keep time at risk and actual repair exposure separate and check rates against observation intervals.",
       "stop": "Keep sparse observations, censored periods and missing exposure visible.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/repairs/rates/review.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/repairs/rates/review.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/repair-rates.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/repair-rates.test.ts"
       ],
       "checksPassed": 9
     },
@@ -1631,9 +2595,9 @@
       ],
       "acceptance": "Report the probability of exceeding the downtime budget and the severe-loss tail under one model.",
       "stop": "Retain numerical bounds at the budget and reject an unresolved comparison.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/repairs/outage/distribution.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/repairs/outage/distribution.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/outage-risk.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/outage-risk.test.ts"
       ],
       "checksPassed": 8
     },
@@ -1678,9 +2642,9 @@
       ],
       "acceptance": "Repeated references to one cause are counted together.",
       "stop": "Check common causes and independence assumptions.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/failure/network.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/failure/network.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-reliability.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-reliability.test.ts"
       ],
       "checksPassed": 9
     },
@@ -1728,9 +2692,9 @@
       ],
       "acceptance": "The selected architecture is challenged under reserved conditions.",
       "stop": "A failing holdout leaves the design on hold.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/architecture/analysis.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/architecture/analysis.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-architecture.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-architecture.test.ts"
       ],
       "checksPassed": 7
     },
@@ -1772,10 +2736,10 @@
       ],
       "acceptance": "Each mounted limit has an inward rate or allowed value for the selected setting.",
       "stop": "Open a witness with its component path, corner and units. Do not infer that a nominal trace covers the boundary.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/invariance/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/invariance/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/operating-limits.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/operating-reference.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/operating-limits.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/operating-reference.test.ts"
       ],
       "checksPassed": 10
     },
@@ -1816,11 +2780,11 @@
       ],
       "acceptance": "Reconstruct the cost, independent errors and binding inequalities at every installed occurrence.",
       "stop": "Preserve the conflicting inequalities or the computational limit. Never install a partial solution.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/joint/study.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/joint/study.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/joint-simplex.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/joint-reference.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/joint-sample.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/joint-simplex.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/joint-reference.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/joint-sample.test.ts"
       ],
       "checksPassed": 18
     },
@@ -1859,10 +2823,10 @@
       ],
       "acceptance": "Actions agree for every pair of indistinguishable observations. Price shared subscriptions once.",
       "stop": "Show the missing observation, gap or conflict and retain the failed knowledge pattern.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/recourse/search.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/recourse/search.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/recourse.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-scheduler.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/recourse.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-scheduler.test.ts"
       ],
       "checksPassed": 14
     },
@@ -1900,10 +2864,10 @@
       ],
       "acceptance": "A report partition leaves a common feasible setting for every uncertainty cell until its next reading.",
       "stop": "Withhold the setting for an ambiguous, expired or missing report.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/adaptive/search.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/adaptive/search.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/adaptive.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/adaptive-reference.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adaptive.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/adaptive-reference.test.ts"
       ],
       "checksPassed": 10
     },
@@ -1943,13 +2907,13 @@
       ],
       "acceptance": "Count labelled assignments under local and shared limits, materialize a witness and retest it on independent cases.",
       "stop": "Reject unbounded work. A static count cannot establish behavior or safety.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/sizing/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/sizing/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-sizing.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-ranks.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-sizing.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-ranks.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
       ],
-      "checksPassed": 78
+      "checksPassed": 103
     },
     {
       "group": "Evidence",
@@ -1994,15 +2958,15 @@
       ],
       "acceptance": "Reassemble ranked groups without duplicates, freeze the shortlist and reproduce the chosen cases on the pinned source.",
       "stop": "Pause on a lost lease or changed release. A failed replay or missing group keeps confirmation unavailable.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/sweep/service.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/sweep/service.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-sweep.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-sweep-service.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-ranks.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/sweep-worker.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-sweep.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-sweep-service.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-ranks.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/sweep-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-convex.test.ts"
       ],
-      "checksPassed": 27
+      "checksPassed": 29
     },
     {
       "group": "Evidence",
@@ -2043,11 +3007,92 @@
       ],
       "acceptance": "Test equipment and control settings together and reconstruct each reversal on the same cases.",
       "stop": "Treat an incomplete reversal as unresolved. Interaction effects depend on the model and the specified comparison.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/architecture/joint.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/architecture/joint.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-codesign.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-codesign.test.ts"
       ],
       "checksPassed": 9
+    },
+    {
+      "group": "Evidence",
+      "id": "experiment-design",
+      "title": "Experiment design",
+      "guide": "experiment-design",
+      "description": "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
+      "boundary": "Up to eight affine designs and sixteen prescribed tests. Reset to the same baseline. Stations can fail together. Check sensor tolerances, safety and model validity separately.",
+      "routes": [
+        [
+          "Dispatch tests",
+          "/studio?example=handoff&view=stability&panel=experiments"
+        ]
+      ],
+      "sample": "/studio?example=handoff&view=stability&panel=experiments",
+      "next": [
+        "response-match",
+        "switching",
+        "placement",
+        "decisions"
+      ],
+      "tools": [
+        "simulate_assembly"
+      ],
+      "skills": [
+        "choose-experiments"
+      ],
+      "component": "experiment_design",
+      "owner": "Fabric1",
+      "journeys": [
+        "compare_dynamics"
+      ],
+      "acceptance": "Compare a priced test selection against every required design pair under the declared fault allowance.",
+      "stop": "Expose an indistinguishable pair and record the assumed resets, errors and missing stations.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/diagnosis/choose.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/experiment-plan.test.ts"
+      ],
+      "checksPassed": 7
+    },
+    {
+      "group": "Evidence",
+      "id": "response-match",
+      "title": "Response comparison",
+      "guide": "response-match",
+      "description": "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
+      "boundary": "Up to 64 affine states across both designs. Shared clocks and no resets. The comparison covers deviations from each baseline. Check absolute readings, safety and stability separately.",
+      "routes": [
+        [
+          "Dispatch handoff",
+          "/studio?example=handoff&view=stability&panel=match"
+        ]
+      ],
+      "sample": "/studio?example=handoff&view=stability&panel=match",
+      "next": [
+        "experiment-design",
+        "switching",
+        "stability",
+        "transients",
+        "architecture",
+        "interfaces"
+      ],
+      "tools": [
+        "simulate_assembly"
+      ],
+      "skills": [
+        "compare-responses"
+      ],
+      "component": "response_match",
+      "owner": "Fabric1",
+      "journeys": [
+        "compare_dynamics"
+      ],
+      "acceptance": "Check whether the declared inputs and observations can distinguish two affine responses at any step.",
+      "stop": "Replay a separating input or withhold equivalence outside the supported model.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/equivalence/span.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/response-equivalence.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/response-proof.test.ts"
+      ],
+      "checksPassed": 8
     },
     {
       "group": "Evidence",
@@ -2064,6 +3109,7 @@
       ],
       "sample": "/studio?example=handoff&view=stability&panel=switching",
       "next": [
+        "response-match",
         "stability",
         "timing",
         "transients",
@@ -2084,11 +3130,103 @@
       ],
       "acceptance": "Recheck an allowed growing cycle or the decay certificate for every permitted transition and hold.",
       "stop": "An exhausted search must leave the conclusion open. Reject an altered clock or transition graph.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/switching/assess.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/switching/assess.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/switching.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/switching.test.ts"
       ],
       "checksPassed": 8
+    },
+    {
+      "group": "Evidence",
+      "id": "load-history",
+      "title": "Load histories",
+      "guide": "load-history",
+      "description": "Find and replay changing loads that can break a limit, compare constant inputs and test one setting across the entire system.",
+      "boundary": "Up to 16 fixed affine states, independent bounded input rates and equal initial states. The guarantee applies to deviations. Unresolved bounds give no permission to act.",
+      "routes": [
+        [
+          "Rotating frames",
+          "/studio?example=drift&view=stability&panel=histories"
+        ],
+        [
+          "Current system",
+          "/studio?view=stability&panel=histories"
+        ]
+      ],
+      "sample": "/studio?example=drift&view=stability&panel=histories",
+      "next": [
+        "propagation",
+        "stability",
+        "transients",
+        "switching",
+        "operating-limits"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "replay-load-history"
+      ],
+      "component": "load_history",
+      "owner": "Fabric1",
+      "journeys": [
+        "verify_time",
+        "compare_dynamics"
+      ],
+      "acceptance": "Bound a selected finite observation under the declared load history and replay a witness.",
+      "stop": "Keep a finite trace separate from a persistent operating guarantee.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/reach/solve.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/load-history.test.ts"
+      ],
+      "checksPassed": 10
+    },
+    {
+      "group": "Evidence",
+      "id": "propagation",
+      "title": "Feedback propagation",
+      "guide": "propagation",
+      "description": "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
+      "boundary": "Up to 96 affine stock or finite lag states with independent rate bounds. Limits concern deviations under fixed settings. Comparison can leave signed feedback unresolved.",
+      "routes": [
+        [
+          "Rework network",
+          "/studio?example=rework&view=stability&panel=propagation"
+        ],
+        [
+          "Current system",
+          "/studio?view=stability&panel=propagation"
+        ]
+      ],
+      "sample": "/studio?example=rework&view=stability&panel=propagation",
+      "next": [
+        "load-history",
+        "stability",
+        "transients",
+        "switching",
+        "port-contracts",
+        "operating-limits"
+      ],
+      "tools": [
+        "inspect_assembly",
+        "save_assembly"
+      ],
+      "skills": [
+        "bound-feedback"
+      ],
+      "component": "propagation",
+      "owner": "Fabric1",
+      "journeys": [
+        "compare_dynamics"
+      ],
+      "acceptance": "Trace a bounded disturbance through feedback and verify a proposed limit on every monitored state.",
+      "stop": "Keep an unresolved bound distinct from evidence of an actual failure.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/propagation/study.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/propagation.test.ts"
+      ],
+      "checksPassed": 12
     },
     {
       "group": "Evidence",
@@ -2105,6 +3243,7 @@
       ],
       "sample": "/studio?example=regulator&view=stability",
       "next": [
+        "propagation",
         "switching",
         "transients",
         "placement",
@@ -2126,9 +3265,9 @@
       ],
       "acceptance": "Check the full coupled dynamics and distinguish growth, marginal modes and decay.",
       "stop": "Keep the original equations and identify the scope of any unclassified result.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/stability/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/stability/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/stability.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/stability.test.ts"
       ],
       "checksPassed": 8
     },
@@ -2172,9 +3311,9 @@
       ],
       "acceptance": "Check every allowed partial installation against required margins before proposing a wave.",
       "stop": "Preserve a failing intermediate configuration even when the final design passes.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/transitions/solver.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/transitions/solver.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-transitions.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-transitions.test.ts"
       ],
       "checksPassed": 9
     },
@@ -2213,9 +3352,9 @@
       ],
       "acceptance": "Carry the current state through uncertain completion times and constrain each decision by known history.",
       "stop": "Keep an unsafe arrival sequence or a decision needing future knowledge.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/arrival/game.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/arrival/game.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-arrival.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-arrival.test.ts"
       ],
       "checksPassed": 10
     },
@@ -2258,9 +3397,9 @@
       ],
       "acceptance": "Reconcile signed contributions with a fixed comparison and inspect sibling interactions.",
       "stop": "Keep the unexplained remainder or incompatible experiment visible.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/contributions/values.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/contributions/values.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/studio-contributions.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/studio-contributions.test.ts"
       ],
       "checksPassed": 10
     },
@@ -2308,9 +3447,9 @@
       ],
       "acceptance": "Test both signs of a disturbance in physical units.",
       "stop": "A small observed response can conceal a large internal excursion.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/response/run.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/response/run.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-response.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-response.test.ts"
       ],
       "checksPassed": 20
     },
@@ -2359,9 +3498,9 @@
       ],
       "acceptance": "Trace one response to its triggering occurrence, deadline and deciding samples.",
       "stop": "Keep an unfinished deadline open. A silent condition cannot count as tested.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/temporal/monitor.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/temporal/monitor.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-timing.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-timing.test.ts"
       ],
       "checksPassed": 9
     },
@@ -2409,9 +3548,9 @@
       ],
       "acceptance": "Compare a certified graph assignment with the local numerical test and channel outages.",
       "stop": "A hidden mode or untested loss precludes a robustness claim.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/placement/search.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/placement/search.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/placement.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/placement.test.ts"
       ],
       "checksPassed": 7
     },
@@ -2458,9 +3597,9 @@
       ],
       "acceptance": "Repeat selection on the same expanded cases for every design.",
       "stop": "Keep a failure on a reserved case separate from tuning.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/resilience/run.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/resilience/run.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-resilience.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-resilience.test.ts"
       ],
       "checksPassed": 11
     },
@@ -2506,9 +3645,9 @@
       ],
       "acceptance": "Choose a common action or identify the worst-case cost of more information.",
       "stop": "If the budget or model set fails, hold.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/decision/policy.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/decision/policy.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-decision.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-decision.test.ts"
       ],
       "checksPassed": 13
     },
@@ -2562,10 +3701,10 @@
       ],
       "acceptance": "Map a reviewed schedule to observer and reviewer tasks for each occurrence, preserving the time reference.",
       "stop": "Reject a stale plan or an observation for another instance.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/timed/compile.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/timed/compile.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/timed-handoff.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/timed-handoff-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/timed-handoff.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/timed-handoff-convex.test.ts"
       ],
       "checksPassed": 8
     },
@@ -2607,11 +3746,11 @@
       ],
       "acceptance": "Issue one scoped observation order and compare its receipt with the project journal.",
       "stop": "Hold a lost reply until the original record and exposure are reconciled.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/timed/order.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/timed/order.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observation-order.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observation-order-convex.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observation-worker.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observation-order.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observation-order-convex.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observation-worker.test.ts"
       ],
       "checksPassed": 18
     },
@@ -2666,11 +3805,11 @@
       ],
       "acceptance": "Each required reading and confirmation belongs to this occurrence and remains fresh at independent review.",
       "stop": "Close late work and refuse a participant review, stale evidence or a substituted decision.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/signals/round.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/signals/round.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-round.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-round-convex.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-scheduler.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-round.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-round-convex.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-scheduler.test.ts"
       ],
       "checksPassed": 19
     },
@@ -2716,10 +3855,10 @@
       ],
       "acceptance": "The role, project, version, next attempts, validity and maximum spend match the reviewed pass.",
       "stop": "Stop on drift. Reconcile any missing reply against the journal before issuing more work.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/signals/pass.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/signals/pass.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-pass.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/signal-pass-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-pass.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/signal-pass-convex.test.ts"
       ],
       "checksPassed": 8
     },
@@ -2775,14 +3914,14 @@
       ],
       "acceptance": "Pin the study, replay the prefix after each receipt and pass only the selected reviewed transcript to its parent.",
       "stop": "Stop on a stale choice, mismatched evidence or refusal. Keep siblings and the source at their original versions.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/turns.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/turns.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/turn-projects.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/turn-worker.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/turn-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/turn-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-convex.test.ts"
       ],
-      "checksPassed": 94
+      "checksPassed": 119
     },
     {
       "group": "Execution",
@@ -2828,14 +3967,16 @@
       "component": "shared_pools",
       "owner": "Fabric1",
       "journeys": [
-        "share_machine"
+        "share_machine",
+        "prove_capacity",
+        "size_replacement"
       ],
       "acceptance": "Align each installation to a common clock and recover its allowed orders and shared peak.",
       "stop": "An unmeasured load, undeclared overlap or incompatible order needs a new review.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/reservations/solve.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/reservations/solve.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/shared-pools.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/turn-projects.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/shared-pools.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/turn-projects.test.ts"
       ],
       "checksPassed": 14
     },
@@ -2886,9 +4027,9 @@
       ],
       "acceptance": "Replay the same decision for equal histories and preserve every allowed future request.",
       "stop": "Keep a counterexample if a planner needs a request that the workers cannot yet observe.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/coordinated/game.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/coordinated/game.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/coordination.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/coordination.test.ts"
       ],
       "checksPassed": 3
     },
@@ -2942,14 +4083,14 @@
       ],
       "acceptance": "One verified review exits each funded path.",
       "stop": "Unexplained readings stop the project.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/measurement-plan.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/measurement-plan.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/measurement-project.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observation-worker.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-load.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/measurement-project.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observation-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-load.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
       ],
-      "checksPassed": 92
+      "checksPassed": 117
     },
     {
       "group": "Evidence",
@@ -2994,9 +4135,9 @@
       ],
       "acceptance": "Retain admitted parameters and separate validation records.",
       "stop": "An ambiguous fit cannot establish one true parameter set.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/calibration/profile.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/calibration/profile.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-calibration.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-calibration.test.ts"
       ],
       "checksPassed": 9
     },
@@ -3059,10 +4200,10 @@
       ],
       "acceptance": "A study can be replayed against the stored version.",
       "stop": "A failed refinement or drift check remains visible.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/study.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/study.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-study.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-pairs.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-study.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-pairs.test.ts"
       ],
       "checksPassed": 10
     },
@@ -3108,10 +4249,10 @@
       ],
       "acceptance": "A version resolves its component references.",
       "stop": "Invalid structure prevents publication.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/services/system_graph.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/services/system_graph.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/systemgraph-version.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/systemgraph-ports.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/systemgraph-version.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/systemgraph-ports.test.ts"
       ],
       "checksPassed": 19
     },
@@ -3156,10 +4297,10 @@
       ],
       "acceptance": "Reusable context follows workspace permissions.",
       "stop": "Review stale context and sensitive strings before reuse.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/memory/service.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/memory/service.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/memory.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/recall.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/memory.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/recall.test.ts"
       ],
       "checksPassed": 19
     },
@@ -3205,16 +4346,16 @@
       ],
       "acceptance": "Resolve each required installation and tool grant for the active organization and step.",
       "stop": "Keep the affected step and downstream dependencies held when a current server check fails.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/providers/check.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/providers/check.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connection-access.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connected-providers.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-providers.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-connections-local.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-impact.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-loss.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/guard-metrics.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/dispatch-drill.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connection-access.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connected-providers.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-providers.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-connections-local.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-impact.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-loss.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/guard-metrics.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/dispatch-drill.test.ts"
       ],
       "checksPassed": 48
     },
@@ -3263,16 +4404,19 @@
         "run_cells",
         "run_signals",
         "restore_access",
-        "confirm_handoff"
+        "confirm_handoff",
+        "meter_work",
+        "review_evidence"
       ],
       "acceptance": "One launch key identifies one project and one immutable version.",
       "stop": "Stale revisions and exhausted budgets block work.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/projects.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/projects.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-convex.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/usage-commit.test.ts"
       ],
-      "checksPassed": 28
+      "checksPassed": 41
     },
     {
       "group": "Design",
@@ -3323,9 +4467,9 @@
       ],
       "acceptance": "Instance measurements retain local task identity and pinned sources.",
       "stop": "References, limits or boundary ports conflict.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/hierarchy.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/hierarchy.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-hierarchy.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-hierarchy.test.ts"
       ],
       "checksPassed": 7
     },
@@ -3372,11 +4516,11 @@
       ],
       "acceptance": "Trace a revision across frozen author and reviewer systems to the selected result.",
       "stop": "Hold a missing or exhausted answer. Do not publish a corrected result without checking its source.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/feedback.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/feedback.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-feedback.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/feedback-route.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/feedback-service.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-feedback.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/feedback-route.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/feedback-service.test.ts"
       ],
       "checksPassed": 13
     },
@@ -3425,9 +4569,9 @@
       ],
       "acceptance": "The reviewer can identify the changed occurrence and the parent that would be drafted.",
       "stop": "A stale review, changed pin or missing port blocks the change.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/upgrade.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/upgrade.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-upgrades.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-upgrades.test.ts"
       ],
       "checksPassed": 11
     },
@@ -3486,11 +4630,11 @@
       ],
       "acceptance": "Claims respect role, remaining budget and parallelism.",
       "stop": "A lost external receipt stays uncertain.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/transaction.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/transaction.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-dispatch.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/fleet-worker.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/fleet-capacity.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-dispatch.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/fleet-worker.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/fleet-capacity.test.ts"
       ],
       "checksPassed": 25
     },
@@ -3547,10 +4691,10 @@
       ],
       "acceptance": "A run replays the selected graph version.",
       "stop": "An invalid receipt cannot advance the run.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/runs/service.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/runs/service.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/run-engine.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/run-version.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/run-engine.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/run-version.test.ts"
       ],
       "checksPassed": 14
     },
@@ -3605,10 +4749,10 @@
       ],
       "acceptance": "Only a permitted person can authorize or reconcile the task.",
       "stop": "A rejection stops downstream work.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/runtime.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/runtime.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/run-corrections.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/run-corrections.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts"
       ],
       "checksPassed": 23
     },
@@ -3658,9 +4802,9 @@
       ],
       "acceptance": "The objective advances within its limits.",
       "stop": "A stopped or exhausted objective remains on hold.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/loops/service.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/loops/service.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/loops.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/loops.test.ts"
       ],
       "checksPassed": 37
     },
@@ -3702,10 +4846,10 @@
       ],
       "acceptance": "Before and after cohorts follow the recorded activation at a common trigger mix.",
       "stop": "Incomplete admissions or unresolved outcomes limit the comparison.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/loops/follow-up.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/loops/follow-up.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/loop-adoption.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/delivery-windows.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/loop-adoption.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/delivery-windows.test.ts"
       ],
       "checksPassed": 16
     },
@@ -3749,9 +4893,9 @@
       ],
       "acceptance": "Shared prerequisites are counted once on each reachable route.",
       "stop": "A shortfall lists the limiting resources.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/envelope.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/envelope.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-envelope.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-envelope.test.ts"
       ],
       "checksPassed": 5
     },
@@ -3797,10 +4941,10 @@
       ],
       "acceptance": "The held-out comparison retains counterexamples and uncertainty.",
       "stop": "The control or a reachable route misses the target.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/evaluation.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/evaluation.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/simulation.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/simulation.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts"
       ],
       "checksPassed": 17
     },
@@ -3844,10 +4988,10 @@
       ],
       "acceptance": "Find the first missed path under a stated change of demand and compare both policies under that mix.",
       "stop": "Report a path without adequate evidence as unresolved. Keep the original limits for a retest.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/stress/assess.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/stress/assess.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/operating-mix.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/schedule-replay.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/operating-mix.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/schedule-replay.test.ts"
       ],
       "checksPassed": 12
     },
@@ -3894,12 +5038,12 @@
       ],
       "acceptance": "Retain the plan, completed calls, first shortfall and the remaining budget across a restart.",
       "stop": "Stop before unsupported writes or an unaffordable comparison. Resolve uncertain effects before retry.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/study.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/study.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/study-session.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-kit.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/study-session.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-kit.test.ts"
       ],
-      "checksPassed": 15
+      "checksPassed": 18
     },
     {
       "group": "Evidence",
@@ -3945,9 +5089,9 @@
       ],
       "acceptance": "Keep each study on its pinned target and honor the shared call, concurrency and error budgets.",
       "stop": "Show unstarted work separately. A passing parent cannot clear a failed child.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/batch.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/batch.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/study-batch.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/study-batch.test.ts"
       ],
       "checksPassed": 6
     },
@@ -3989,9 +5133,9 @@
       ],
       "acceptance": "Recompute the numeric record and distinguish measured client time from simulated performance.",
       "stop": "Quarantine mismatched totals and keep recording time separate from execution time.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/metrics.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/metrics.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/study-tracking.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/study-tracking.test.ts"
       ],
       "checksPassed": 3
     },
@@ -4010,11 +5154,11 @@
       ],
       "sample": "/evaluations?view=answers",
       "next": [
+        "review-agreement",
         "systems",
         "feedback",
         "cutoffs",
-        "fleet",
-        "outcomes"
+        "fleet"
       ],
       "tools": [
         "register_benchmark",
@@ -4030,16 +5174,65 @@
       "journeys": [
         "routing_review",
         "replace",
-        "challenge_cutoff"
+        "challenge_cutoff",
+        "review_evidence"
       ],
       "acceptance": "Trials retain separate baseline and candidate scores.",
       "stop": "Retuned or reused evidence cannot count as fresh.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/benchmark.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/benchmark.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/answer-benchmark.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/route-votes.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/answer-benchmark.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/route-votes.test.ts"
       ],
-      "checksPassed": 31
+      "checksPassed": 32
+    },
+    {
+      "group": "Evidence",
+      "id": "review-agreement",
+      "title": "Case families",
+      "guide": "review-agreement",
+      "description": "Compare two versions against private reference answers, group related cases and detect regressions hidden by repeated examples.",
+      "boundary": "Published baseline and authorized read-only candidate. Up to 120 projects. Families must be independent. A passing comparison requires human review.",
+      "routes": [
+        [
+          "Compare case families",
+          "/evaluations?view=answers"
+        ],
+        [
+          "Register cases",
+          "/evaluations?new=test"
+        ]
+      ],
+      "sample": "/evaluations?view=answers",
+      "next": [
+        "answers",
+        "cutoffs",
+        "outcomes",
+        "fleet",
+        "systems"
+      ],
+      "tools": [
+        "register_benchmark",
+        "launch_trials",
+        "get_benchmark",
+        "get_system"
+      ],
+      "skills": [
+        "check-review-agreement"
+      ],
+      "component": "review_agreement",
+      "owner": "Fabric1",
+      "journeys": [
+        "review_evidence"
+      ],
+      "acceptance": "Compare both versions against the same authorized references at case and independent family levels.",
+      "stop": "Report a family regression hidden by repeated cases. Keep private answers outside the export.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/agreement.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/family-agreement.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/answer-benchmark.test.ts"
+      ],
+      "checksPassed": 34
     },
     {
       "group": "Evidence",
@@ -4082,9 +5275,9 @@
       ],
       "acceptance": "Report unknown cases and compare the draft to its parent on new inputs.",
       "stop": "A stopped history cannot supply a later round. A fresh regression leaves the parent in place.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/cutoff-study.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/cutoff-study.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cutoff-study.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cutoff-study.test.ts"
       ],
       "checksPassed": 8
     },
@@ -4129,9 +5322,9 @@
       ],
       "acceptance": "A recorded decision can be compared without replaying effects.",
       "stop": "Unobserved paths stay unknown.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/observed/replay.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/observed/replay.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observed.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observed.test.ts"
       ],
       "checksPassed": 33
     },
@@ -4170,9 +5363,9 @@
       ],
       "acceptance": "Fresh evidence justifies a scheduling proposal.",
       "stop": "Changed timings invalidate an earlier suggestion.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/learning.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/learning.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/schedule-replay.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/schedule-replay.test.ts"
       ],
       "checksPassed": 5
     },
@@ -4219,12 +5412,12 @@
       ],
       "acceptance": "The observed review is separate from a simulation.",
       "stop": "Missing participation records cannot demonstrate independence.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/evidence.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/evidence.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-projects.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/answer-benchmark.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-projects.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/answer-benchmark.test.ts"
       ],
-      "checksPassed": 41
+      "checksPassed": 42
     },
     {
       "group": "Evidence",
@@ -4259,11 +5452,57 @@
       ],
       "acceptance": "Use a common admission mix to compare every start, including unresolved work.",
       "stop": "Preserve missing groups and reversals under a shifted mix instead of picking a winner.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/work-mix.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/work-mix.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/work-mix.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/work-mix.test.ts"
       ],
       "checksPassed": 8
+    },
+    {
+      "group": "Operations",
+      "id": "work-trace",
+      "title": "Dependency traces",
+      "guide": "work-trace",
+      "description": "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
+      "boundary": "Recent authorized workspace records. A link describes recorded use or evidence. Hidden records change the analysis only. Confirm real dependencies separately.",
+      "routes": [
+        [
+          "Delivery trace",
+          "/map?view=trace&example=dispatch"
+        ],
+        [
+          "Workspace trace",
+          "/map?view=trace"
+        ]
+      ],
+      "sample": "/map?view=trace&example=dispatch",
+      "next": [
+        "graph",
+        "systems",
+        "projects",
+        "study-history",
+        "version-review"
+      ],
+      "tools": [
+        "get_work_graph"
+      ],
+      "skills": [
+        "trace-dependencies"
+      ],
+      "component": "work_trace",
+      "owner": "Fabric1",
+      "journeys": [
+        "review_evidence"
+      ],
+      "acceptance": "Trace dependencies in both directions and recheck which records occur on every remaining route.",
+      "stop": "Label the visible scope. Excluding a record changes the analysis only.",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/lineage/trace.ts",
+      "checks": [
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/work-trace.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/work-trace-sample.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/graph-check.test.ts"
+      ],
+      "checksPassed": 10
     },
     {
       "group": "Operations",
@@ -4284,6 +5523,7 @@
       ],
       "sample": "/map",
       "next": [
+        "work-trace",
         "projects",
         "systems",
         "study-history",
@@ -4300,16 +5540,17 @@
       "journeys": [
         "observe",
         "respond",
-        "share"
+        "share",
+        "review_evidence"
       ],
       "acceptance": "A selected version resolves to its scoped dependencies.",
       "stop": "Recent history can be incomplete.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/topology.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/topology.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/project-directory.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/project-directory.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
       ],
-      "checksPassed": 82
+      "checksPassed": 107
     },
     {
       "group": "Evidence",
@@ -4361,9 +5602,9 @@
       ],
       "acceptance": "The study links to the exact source and any derived copy.",
       "stop": "A replay mismatch prevents reuse.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/studio/service.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/studio/service.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/system-studio-service.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/system-studio-service.test.ts"
       ],
       "checksPassed": 6
     },
@@ -4419,9 +5660,9 @@
       ],
       "acceptance": "An unconfirmed test retains its qualification in the review.",
       "stop": "Review alone cannot clear a failed holdout.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/study-review.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/study-review.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/study-review.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/study-review.test.ts"
       ],
       "checksPassed": 8
     },
@@ -4481,18 +5722,20 @@
         "run_signals",
         "restore_access",
         "compare_intake",
-        "recover_document"
+        "recover_document",
+        "meter_work"
       ],
       "acceptance": "Trace the affected tasks, distinguish guarded dispatch from execution and observe delivery history.",
       "stop": "Preserve provider holds, uncertain effects and missing delivery receipts as separate states.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/cloud/metrics.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/cloud/metrics.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/monitoring.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/observability-trace.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/guard-metrics.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connected-browser.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/monitoring.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/observability-trace.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/guard-metrics.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connected-browser.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/usage-commit.test.ts"
       ],
-      "checksPassed": 30
+      "checksPassed": 43
     },
     {
       "group": "Operations",
@@ -4525,10 +5768,10 @@
       ],
       "acceptance": "A scheduled start rechecks authority.",
       "stop": "Withdrawal or expiry blocks future work.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/triggers/authority.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/triggers/authority.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/trigger-grants.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cron.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/trigger-grants.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cron.test.ts"
       ],
       "checksPassed": 9
     },
@@ -4580,15 +5823,15 @@
       ],
       "acceptance": "A scoped request returns one authorized result.",
       "stop": "A role or a discovered tool alone conveys no authority.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/lib/mcp/cloud-tools.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/lib/mcp/cloud-tools.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/mcp-check.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-kit.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/server-package.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/rate-limits.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/mcp-check.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-kit.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/server-package.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/rate-limits.test.ts"
       ],
-      "checksPassed": 91
+      "checksPassed": 119
     },
     {
       "group": "Administration",
@@ -4628,12 +5871,12 @@
       ],
       "acceptance": "Separate incompatible role requests and price extra read access and descriptor transfer.",
       "stop": "Return the conflicting role constraints without proposing a broader live delegation.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/fleet.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/fleet.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/fleet-plan.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/assignments.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/fleet-plan.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/assignments.test.ts"
       ],
-      "checksPassed": 17
+      "checksPassed": 18
     },
     {
       "group": "Administration",
@@ -4676,13 +5919,13 @@
       ],
       "acceptance": "The selected procedures resolve to reviewed tool names, effects, scopes and definitions.",
       "stop": "Return missing, changed and excess authority for a new decision. Never create a grant from an export.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/integrations/fabric1/assignment.mjs",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/integrations/fabric1/assignment.mjs",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/assignments.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-kit.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/assignments.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-kit.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts"
       ],
-      "checksPassed": 86
+      "checksPassed": 115
     },
     {
       "group": "Administration",
@@ -4718,9 +5961,9 @@
       ],
       "acceptance": "Compare the reference declaration with the supplied manifest and discovery. Find the covered task bundles.",
       "stop": "Keep undeclared, absent, changed and unverified operations separate.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/product/contracts/portfolio.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/product/contracts/portfolio.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/installation-coverage.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/installation-coverage.test.ts"
       ],
       "checksPassed": 7
     },
@@ -4767,15 +6010,15 @@
       ],
       "acceptance": "Compare the proposed tool list with effective permissions, then verify the issued identity.",
       "stop": "A smaller discovery response cannot authorize an action. Reject a revoked or unrelated grant.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/permissions/grants.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/permissions/grants.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/access-plan.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-grants.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/cloud-mcp.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connected-browser.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/assignments.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/access-plan.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-grants.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/cloud-mcp.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connected-browser.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/assignments.test.ts"
       ],
-      "checksPassed": 86
+      "checksPassed": 112
     },
     {
       "group": "Administration",
@@ -4813,12 +6056,12 @@
       ],
       "acceptance": "Issuer, session and selected organization agree.",
       "stop": "A revoked membership requires a new sign-in.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/lib/admetos/flow.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/lib/admetos/flow.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connected-accounts.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/admetos-members.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/workspace-identity.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/connected-browser.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connected-accounts.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/admetos-members.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/workspace-identity.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/connected-browser.test.ts"
       ],
       "checksPassed": 34
     },
@@ -4869,11 +6112,11 @@
       ],
       "acceptance": "Each grant has bounded authority and can be withdrawn.",
       "stop": "Expired or paused grants stop future work.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/domain/permissions/grants.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/domain/permissions/grants.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/agent-grants.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/audit-evidence.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/governance-rules.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/agent-grants.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/audit-evidence.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/governance-rules.test.ts"
       ],
       "checksPassed": 12
     },
@@ -4918,14 +6161,15 @@
       "owner": "Fabric1",
       "journeys": [
         "govern",
-        "rollout"
+        "rollout",
+        "meter_work"
       ],
       "acceptance": "The active organization and its settings are visible.",
       "stop": "Account selection is incomplete.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/components/shell/workspace-menu.tsx",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/components/shell/workspace-menu.tsx",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/workspace-identity.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/governance-auth-settings.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/workspace-identity.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/governance-auth-settings.test.ts"
       ],
       "checksPassed": 4
     },
@@ -4969,14 +6213,14 @@
       ],
       "acceptance": "Inspect deployment readiness, scoped support activity, retry allowances and document timeouts.",
       "stop": "Limit instance-local counters to authorized operators and keep uncertain writes unresolved.",
-      "implementation": "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/src/app/api/admin/release/route.ts",
+      "implementation": "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/src/app/api/admin/release/route.ts",
       "checks": [
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/installation-review.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/release-review.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/document-recovery.test.ts",
-        "https://github.com/mosnin/Pipes/blob/0a3287a8675677a6cc4a5425619b8f3280b4b5e5/tests/unit/document-recovery-convex.test.ts"
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/installation-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/release-review.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/document-recovery.test.ts",
+        "https://github.com/mosnin/Pipes/blob/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c/tests/unit/document-recovery-convex.test.ts"
       ],
-      "checksPassed": 15
+      "checksPassed": 16
     }
   ]
 }

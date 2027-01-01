@@ -1,8 +1,8 @@
 # Fabric1 engineering blueprint
 
-[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 48 journeys](journeys.md) · [Read the decision record](review/2026-12-29-systems/decisions.md)
+[Try the public lab](https://docs.admetos.si/pipes/lab#/studio) · [Find a capability](https://docs.admetos.si/pipes/lab#/map?view=product) · [Review the catalog](README.md#release-inventory) · [Trace all 62 journeys](journeys.md) · [Read the decision record](review/2027-01-01-systems/decisions.md)
 
-**29 December 2026 · Revision 19.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/0a3287a8675677a6cc4a5425619b8f3280b4b5e5), a released [sample build](https://github.com/mosnin/Pipes/tree/ef2e794591cb53f68b168a336ca83d4d7352d15f) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/19d631c314353627ff7f66a11290feed8f7b8b5d). Organization rollout remains on hold.
+**1 January 2027 · Revision 20.** Follow one system from an idea to a finding a second system can use. This map covers the reviewed [Pipes source](https://github.com/mosnin/Pipes/tree/8f41c3ccf717d9f2d82bcc37d9398a6722292a1c), a released [sample build](https://github.com/mosnin/Pipes/tree/4171bc572f17cee093e163ad54381fa53e9659c6) and the [guide release](https://github.com/mosnin/zeroindex-theme/tree/822d72a078097190e8faad4e63466120ad5e2362). Organization rollout remains on hold.
 
 ```mermaid
 flowchart TB
@@ -49,6 +49,79 @@ flowchart TB
 | Use findings in a second system | [Measurement project](measurement-projects.md) or reviewed handoff | Original source, policy, conditions, review and the chosen output | Preserve unexplained readings. A review that ends in refusal cannot release a result. |
 
 The same component can appear at multiple levels. Definitions supply common behavior. Instance paths separate local state and settings. A feedback edge can connect components without creating an infinite containment chain. A running project keeps its original definitions even if an author revises the library.
+
+## Select an operating rule inside a system
+
+Open [two rotating instruments](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=choice&panel=sensors). A single decision covers both installations. Each instrument has a hidden spin rate and three settings are available to the pair. Four possible conditions give twelve trials. Each trial checks four limits.
+
+```mermaid
+flowchart LR
+  Left{"Read left<br/>3 steps"} -->|slow| Both["Correct both"]
+  Left -->|fast| Right{"Read right<br/>2 steps"}
+  Right -->|slow| One["Correct right"]
+  Right -->|fast| Keep["Keep the standard setting"]
+  Both --> Review["Review proposed setting"]
+  One --> Review
+  Keep --> Review
+  Review --> Draft["Apply controls to a draft"]
+```
+
+1. Check the [continuous model](continuous-limits.md) between readings. An unresolved interval can hide a crossing. Verify the time horizon and inspect a failing trial before treating any alternative as safe.
+2. In [Policy](operating-policy.md), compare acting immediately and waiting for a reading. Regret is the additional cost over the cheapest safe choice in that condition, including fees and delay. Here the worst extra cost is 90 credits for the best fixed decision, 35 with three steps and 10 with five. Only the last meets a 12-credit limit. These numbers describe the example.
+3. An [agent](../../src/skills/choose-an-operating-policy/SKILL.md) with `systems:read` calls `inspect_assembly` with `{"source":"drift","view":"structure","structure":{"choice":{"case":"sensors"}}}`. Keep the review identifier and request just the next permitted reading. A missing or late reading stops this decision. A hypothetical row in the audit cannot count as an observation.
+4. Repeat with the [support team](https://docs.admetos.si/pipes/lab#/studio?example=drift&view=choice&panel=service). A hidden shift affects the processing costs. The decision must work for both shifts without inspecting that value. Hide volume and compare how the guarantee changes.
+5. Recompute a saved review against the matching version. Use the [MLflow importer](../../connectors/mlflow/README.md) for numerical comparisons. Use [Pro](operating-policy.md#verify-and-compare) for an independent check of a resolved grid. [Lean](../../kernels/adaptive/Choice.lean) checks properties of the discrete rule. Neither the calculation nor a recorded metric authenticates a measurement or approves an external action.
+
+## Check a change across the entire installation
+
+| Decision | What to compare | Reason to keep the proposal open |
+| --- | --- | --- |
+| Couple two subsystems | [Clocks and units](system-clocks.md) convert a rack controller to the scheduler clock. Test each link individually, then both directions. | The finer time step or the feedback path changes throughput. |
+| Change a setting | [Sensitivity](sensitivity.md) locates an influential setting. Replay the full response at two step sizes. | A lower armature current can mask a newly missed tracking limit. |
+| Tune several settings together | [Tuning](design-tuning.md) challenges a controller on another load. [Stress grids](stress-grid.md) pair disturbances and test long-term decay. | An untouched load fails, a growing mode remains or the replay budget is insufficient. |
+| Replace one shared definition | [Replacement limits](replacement-limits.md) price one occurrence and a common replacement across all copies. [Capacity proofs](capacity-proof.md) locate a smallest overrun when missing amounts are assigned. | The missing quantities are hypothetical. A local change can exceed a parent's limit. |
+| Act on a late report | [Reporting delay](reporting-delay.md) compares dispatch policies that must act before the next observation arrives. | Two orders with identical visible history need different decisions. |
+| Deploy several agents | [Installation coverage](installation-coverage.md) compares tool definitions and scopes with the required roles. [Usage](usage.md) tracks admitted work and quotas. | A published tool name cannot grant access. Reconcile the installation, operator and workspace before scaling. |
+
+## Follow one shortage through a nested system
+
+Open [the regional power system](https://docs.admetos.si/pipes/lab#/studio?example=region&view=scale&panel=diagnosis). The region contains four districts. Each district has three sites and each site contains two cooling yards. Every yard shares a definition and has its own installation path. One shared reserve covers the largest district demand. The grid supplies all districts together.
+
+```mermaid
+flowchart LR
+  R["Region"] --> A["District 1"]
+  R --> B["Districts 2 to 4"]
+  A --> S["Site 1"]
+  A --> T["Sites 2 and 3"]
+  S --> U["Yard A"]
+  S --> V["Yard B"]
+  L["One reusable definition"] -.-> U
+  L -.-> V
+  C["Common shift"] -.-> A
+  C -.-> B
+  A --> G["Grid total"]
+  B --> G
+  A --> P["Largest district demand"]
+  B --> P
+```
+
+1. In [Wiring](wiring.md), compare layouts and inspect a failed connection. A legal layout can still fail a load test. The [startup plan](startup.md) chooses before the run. [Installed modes](installed-modes.md) checks interactions after the system is assembled.
+2. Open [Joint capacity](joint-capacity.md). Six choices in each of 24 yards give 4,738,381,338,321,616,896 possible starts. The regional model needs 36 local simulations. The composition step retains the constraints of each enclosing site.
+3. Choose **Trace regional shortage**. The common shift and four [district conditions](shared-conditions.md) leave 268,435,472 compatible starts. Of the 17,850,626 that pass locally, exactly one exceeds the grid limit. Replay it to see 1,512 kW against 1,488 kW. These counts describe the declared cases. They say nothing about event frequency.
+4. In [Sensor placement](measurement-trace.md), try an error limit of ±2.5 kW. Readings of 9 and 14 kW can both appear as 11.5. Even with all candidate probes, 15 passing starts remain compatible with the target. At ±2 kW one trial probe per district distinguishes the target from every pass. The minimum price is 12 in the supplied cost model.
+5. Select **Replay without** on a proposed measurement. The full model shows a passing start that the remaining measurements cannot distinguish. Save the study and proof. Reproduce the numerical inputs before checking the Lean claim or [auditing cost and residual counts in MLflow](../../connectors/mlflow/README.md). A trial probe never changes field equipment.
+
+A [read-only role](../../src/skills/select-measurements/SKILL.md) can request the diagnosis, selected installation, minimum panel and proof summary in one call to `inspect_assembly`. Request the ledger and full-model replay separately with the study identity. Changing a tolerance changes that identity. Recheck the assignment whenever the workspace or grant changes.
+
+## Challenge a proposed change
+
+| Review question | Evidence to inspect | Reason to stop |
+| --- | --- | --- |
+| Can two teams safely combine revisions? | [Version review](version-review.md) compares both drafts and the ancestor. [Compatible changes](alternatives.md) locates interacting edits. | The combined model fails a check or a relevant choice is unresolved. |
+| Does an interface still work inside another system? | [Port contracts](port-contracts.md) test the declared domain. [Port checks](port-context.md) follow the enclosing signal paths. | A relation is missing, a port changed or an installed copy has no evidence. |
+| Would an experiment tell two candidates apart? | [Experiment design](experiment-design.md) prices informative tests. [Response comparison](response-match.md) traces an input that separates the designs. | A station can be missing or wrong under the allowed fault model and the readings overlap. |
+| Can the installed design withstand a varying load? | [Load histories](load-history.md) bound a finite run. [Feedback propagation](propagation.md) examines persistent changes. | The required time range exceeds the evidence or an assumed gain or delay changed. |
+| Is a higher score independent evidence? | [Dependency traces](work-trace.md) follow authorized sources. [Case families](review-agreement.md) compare results with and without repeated cases. | A critical group regressed, a result was reused as independent evidence or the reference set changed. |
 
 ## Follow a design through several levels
 
@@ -126,16 +199,27 @@ The same component can appear at multiple levels. Definitions supply common beha
 - Open the [research council](https://docs.admetos.si/pipes/lab#/systems?network=research&impact=1) and inspect the affected recipients. Change one replica, publish one evaluated parent at a time and check that its sibling keeps the original pin. See [component change impact](upgrades.md).
 - For a standing procedure in a connected workspace, rehearse both methods on the same admissions. Compare [post-activation delivery](../loops.md#check-what-changed-after-adoption) at a common trigger mix. A change in mix can reverse a ranking. Treat open admissions as unresolved.
 
+## Know what each integration does
+
+| Component | Evidence you can check | Boundary |
+| --- | --- | --- |
+| [Admetos Accounts and MCP](cutover.md) | The signed local build exercises organization selection, a scoped exchange, role checks, revocation and audit. The [installation guide](installation-coverage.md) compares the declared tool surface. | The published service has a different contract. The public lab cannot perform an organization sign-in or issue a grant. |
+| [Cloudflare Workers](https://docs.admetos.si/pipes/cloudflare) | Local tests cover scoped queue work, retries, duplicate messages and lost replies. | Production bindings, credentials, delivery checks and deployment evidence are separate. A local pass cannot activate a Worker. |
+| [Pion](../../kernels/resource/README.md) and [Lean 4](../../kernels/adaptive/Choice.lean) | Pion evaluates the pinned integer reservation rule. Lean checks that rule and selected mathematical properties of policies. | The assumptions must match the model and units. The proofs do not establish sensor accuracy or field safety. |
+| [MLflow](../../connectors/mlflow/README.md) | Local imports preserve repeatable comparisons and check selected metrics and receipts. | Keep study files inside the approved environment. Recompute in Fabric1 to check the model itself. |
+| [Graph of work](https://docs.admetos.si/pipes/graph) | The workspace owns the authoritative event and result history. A bounded Neo4j projection has its own configuration and isolation checks. | The projection must be authorized for the workspace. It never grants permission, and its absence does not erase execution receipts. |
+| [pstack research](studio.md) | Distinct design and confirmation cases, change impact and explicit limits on what a result proves inform the studio. | These techniques run in Fabric1. The examples have no dependency on a hosted pstack service. |
+
 ## Find evidence
 
 | Question | Record | How to read it |
 | --- | --- | --- |
-| Which screen, skill or API supports the job? | [current.json](current.json) | 98 areas, 73 tool names, 85 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
-| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 131 components along 48 paths. Read both branches, transfers and how to resume. |
-| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 204 facts and 84 support operations. Source, tests and owner decisions are distinct. |
-| Which changes need review? | [Change scope](review/change-scope.json) | 466 paths from revision 15, including 55 with direct citations. The other 411 have supplemental regression assignments. A filename match supplies no test evidence. |
-| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 1,777 checks across 253 files with a disposable local provider. This includes one session suite run separately for ten signed browser cases and two operator cases. A separate development workspace passed 11 browser cases. 326 browser cases each on the local build, staged sample and public lab. Product Pro detected 368 deliberate map defects. Shared suites count once in the total. |
-| Is the organization ready? | [Release manifest](review/2026-12-29-systems/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
+| Which screen, skill or API supports the job? | [current.json](current.json) | 123 areas, 73 tool names, 110 skills. Filter `catalog` by ID, route, tool or skill. An area without `sample` has no direct example URL. |
+| Who makes the decision? | [Journeys](journeys.md) and [blueprint](blueprint.json) | 170 components along 62 paths. Read both branches, transfers and how to resume. |
+| What supports that statement? | [Inventory](inventory.json) and [product record](product.json) | 294 facts and 144 support operations. Source, tests and owner decisions are distinct. |
+| Which changes need review? | [Change scope](review/change-scope.json) | 767 paths from revision 19, including 160 with direct citations. The other 607 have supplemental regression assignments. A filename match supplies no test evidence. |
+| Which checks actually ran? | [Verification](review/verification.json) and [challenge record](blueprint-audit.json) | 2,158 checks across 294 files with a disposable local provider. 3 cases failed on the first run. All 21 cases in those files passed on an isolated repeat. The session harness counts once for 11 signed and 2 operator browser cases. A separate development workspace passed 11 additional browser cases. The merge test also passed there and counts only in the signed suite. The same 456 browser cases passed on the local build, staged sample and public lab. The staging total includes four regional cases repeated after a host policy correction. Product Pro detected 509 deliberate map defects. Shared suites count once in the total. |
+| Is the organization ready? | [Release manifest](review/2027-01-01-systems/release.json) and [cutover](cutover.md) | Compare this record with current public contracts. The map carries no authority to activate a service. |
 
 ## What remains before organization traffic
 
@@ -146,11 +230,11 @@ The same component can appear at multiple levels. Definitions supply common beha
 
 ## Reproduce the review
 
-Use a full Git clone, Node 24, Python 3.11+ and [Product Pro](https://github.com/mosnin/product-pro/tree/ff9daea449bf6222bc8fed14958ffe89ae942582) at the pinned revision. Run from the repository root.
+Use a full Git clone, Node 24, Python 3.11+ and [Product Pro](https://github.com/mosnin/product-pro/tree/9beff61f02ac5cdc69c861e2dfb7bf17f6490e05) at the pinned revision. Run from the repository root.
 
 ```sh
 PRODUCT_PRO=/path/to/product-pro python3 -B scripts/record-product.py
 FABRIC1_RELEASE_CANDIDATE=1 npx vitest run tests/unit/product-map.test.ts tests/unit/release-map.test.ts
 ```
 
-The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2026-12-29-systems/decisions.md) explains how to capture a new review.
+The first command rebuilds the review in memory and compares every generated file. The second verifies release digests and compares the checked-in catalog to the working application. Ordinary tests check snapshot consistency between releases. The [decision record](review/2027-01-01-systems/decisions.md) explains how to capture a new review.

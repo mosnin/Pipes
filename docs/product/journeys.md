@@ -1,4 +1,4 @@
-# Fabric1 · blueprint 19
+# Fabric1 · blueprint 20
 
 How can people and agents model a system, test a change and reuse a reviewed result?
 
@@ -1450,6 +1450,410 @@ flowchart TD
 
 **No** · The reply is missing or access has changed. → Retain uncertainty and escalate for operator review.
 
+## Choose a compatible revision that still carries the intended signals. · Integration engineer
+
+**combine_edits** · Two teams changed copies of the same subassembly.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System structure"]
+  n0 --> n1
+  n2["Fabric1 · Version review"]
+  n1 --> n2
+  n3["Fabric1 · Compatible changes"]
+  n2 --> n3
+  n4["Fabric1 · Port contracts"]
+  n3 --> n4
+  n5["Fabric1 · Port checks"]
+  n4 --> n5
+  n6["Fabric1 · Wiring"]
+  n5 --> n6
+  n6 --> q{"Can the accepted edits still meet the interface and load checks?"}
+  q -->|"Yes"| b0["Send the installed candidate for independent review."]
+  q -->|"No"| b1["Keep the draft separate and return the failing example to its author."]
+~~~
+
+**Interruption** · A decision, layout or relationship is still in doubt. Retain unresolved choices with the exact source versions and the first failed case. Reopen all three revisions. Check the selected withdrawals on the original occurrence.
+
+**Proof** · A three-way comparison, a reproducible interaction and a tested installation path.
+
+**Yes** · The reviewed revision preserves the required relations under the declared tests. → Send the installed candidate for independent review.
+
+**No** · A decision, layout or relationship is still in doubt. → Keep the draft separate and return the failing example to its author.
+
+## Locate the affected boundary, compare both links and save the independently reviewed draft. · Systems engineer
+
+**connect_clocks** · An installed queue and its cooling circuit use different units, intervals and defaults.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System structure"]
+  n0 --> n1
+  n2["Fabric1 · Port checks"]
+  n1 --> n2
+  n3["Fabric1 · System clocks"]
+  n2 --> n3
+  n4["Fabric1 · Connection effects"]
+  n3 --> n4
+  n4 --> q{"Can the two-way connection preserve original sample boundaries and keep required results?"}
+  q -->|"Yes"| b0["Send the pinned patch and parent to a designer for a separate version."]
+  q -->|"No"| b1["Keep the independent conversion and identify the target or time interval to revisit."]
+~~~
+
+**Interruption** · No shared step fits or a previously passing completion target fails. Retain the original parent and component if a check, timing rule or required signal changes unexpectedly. Narrow the installation, revise the assumption, then replay all cases before handing off the patch.
+
+**Proof** · The original grid and receipts reproduce. All four link choices account for the change in completed work.
+
+**Yes** · The conversion agrees, installation passes parent checks, and the effect is explained. → Send the pinned patch and parent to a designer for a separate version.
+
+**No** · No shared step fits or a previously passing completion target fails. → Keep the independent conversion and identify the target or time interval to revisit.
+
+## Identify settings that contribute to the peak and decide whether changing the gain is defensible. · Control engineer
+
+**trace_measure** · A motor exceeds its current limit and a regulator is installed deep inside its controller.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System structure"]
+  n0 --> n1
+  n2["Fabric1 · System clocks"]
+  n1 --> n2
+  n3["Fabric1 · Sensitivity"]
+  n2 --> n3
+  n4["Fabric1 · Checked setting changes"]
+  n3 --> n4
+  n4 --> q{"Does the tested change keep all requirements and all protected event sequences?"}
+  q -->|"Yes"| b0["Give a separate designer the pinned change and source for replay before saving a version."]
+  q -->|"No"| b1["Keep the original design. Trace the tracking error on that revision and review alternatives."]
+~~~
+
+**Interruption** · The peak falls but the tracking error exceeds its maximum. Retain the earlier revision if a change loses tracking, changes protection events or fails a separate case. Trace the competing measurement and test another setting or family before handing over a checked change.
+
+**Proof** · Show the local estimate and a complete before and after comparison for every required measurement.
+
+**Yes** · All original and half step trials meet the saved requirements with unchanged protected behavior. → Give a separate designer the pinned change and source for replay before saving a version.
+
+**No** · The peak falls but the tracking error exceeds its maximum. → Keep the original design. Trace the tracking error on that revision and review alternatives.
+
+## Choose allowed changes to the installed controller, satisfy every saved requirement and challenge the frozen result on a new input. · Systems engineer
+
+**tune_design** · The base crane can reach its destination while a heavier load moves outside the tracking limit.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Sensitivity"]
+  n0 --> n1
+  n2["Fabric1 · Checked setting changes"]
+  n1 --> n2
+  n3["Fabric1 · Design tuning"]
+  n2 --> n3
+  n4["Fabric1 · Review a frozen design"]
+  n3 --> n4
+  n4 --> q{"Does the candidate satisfy the design cases and every reserved replay within the work allowance?"}
+  q -->|"Yes"| b0["Send the source and checked proposal to an authorized designer to create an independent version."]
+  q -->|"No"| b1["Keep the source unchanged. Inspect a failed cell and revise the allowed settings or design inputs."]
+~~~
+
+**Interruption** · The full load misses integrated error or a replay changes a protected event. Keep a blocked result and move the failure into the next design only with a different test reserved. Inspect the revised settings and replay all checks before handing a proposal to a separate designer.
+
+**Proof** · Compare design cases with reserved inputs. Show tested settings and replay findings at both time steps.
+
+**Yes** · All 30 requirements across the two design inputs, the new midpoint and both time steps pass. → Send the source and checked proposal to an authorized designer to create an independent version.
+
+**No** · The full load misses integrated error or a replay changes a protected event. → Keep the source unchanged. Inspect a failed cell and revise the allowed settings or design inputs.
+
+## Test a bounded revision under joint disturbances and reject growing feedback beyond the simulation window. · Control engineer
+
+**revise_joint** · Either delayed report passes individually but the dispatcher overreacts to a simultaneous delay.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Design tuning"]
+  n0 --> n1
+  n2["Fabric1 · Review a frozen design"]
+  n1 --> n2
+  n3["Fabric1 · Stress testing"]
+  n2 --> n3
+  n4["Fabric1 · Require feedback decay"]
+  n3 --> n4
+  n4 --> q{"Does the proposed controller meet both the time limit and the required mode test?"}
+  q -->|"Yes"| b0["Send the bound source and reviewed settings to the authorized designer."]
+  q -->|"No"| b1["Show the two growing modes and rerun with decay required."]
+~~~
+
+**Interruption** · The gain near 8.926 meets the time window but two modes grow. Keep a blocked revision when the paired checks fail or decay cannot be established. Expand the case list or adjust the approved setting range and reserve independent evidence before a fresh run.
+
+**Proof** · Check each pass, all withheld conditions and the full coupled spectrum for fixed inputs.
+
+**Yes** · The gain of 7 clears all twenty paired checks with six decaying modes in each fixed configuration. → Send the bound source and reviewed settings to the authorized designer.
+
+**No** · The gain near 8.926 meets the time window but two modes grow. → Show the two growing modes and rerun with decay required.
+
+## Find the smallest overload across permitted schedules and verify the bound on an independent machine. · Reliability engineer
+
+**prove_capacity** · An installation has a declared peak below budget but several missing local reservations.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Shared capacity"]
+  n0 --> n1
+  n2["Fabric1 · Replacement limits"]
+  n1 --> n2
+  n3["Fabric1 · Capacity proof"]
+  n2 --> n3
+  n4["Fabric1 · Check a minimum overload"]
+  n3 --> n4
+  n5["Fabric1 · Rebuild a proof offline"]
+  n4 --> n5
+  n5 --> q{"Can 30 one-unit omissions overload the mobile reserve?"}
+  q -->|"Yes"| b0["Pass the evidence and assumptions to the person responsible for the resource."]
+  q -->|"No"| b1["The receipt no longer matches. Regenerate the projection before trusting a result."]
+~~~
+
+**Interruption** · The reviewer changes the test amount or uses a file from another installation. Uncertain overlap or an unmatched receipt keeps the finding open. Confirm the schedule and missing local values, choose the correct revision and request a new receipt.
+
+**Proof** · Replay the selected schedule, check a smaller count and match the trusted files before running Lean.
+
+**Yes** · No. The peak at 30 is 378 kW. A group of 31 reaches 379 kW. → Pass the evidence and assumptions to the person responsible for the resource.
+
+**No** · The reviewer changes the test amount or uses a file from another installation. → The receipt no longer matches. Regenerate the projection before trusting a result.
+
+## Locate the earliest possible departure from the specified range and replay a single history. · Systems engineer
+
+**verify_time** · A rotating instrument reports four passing intervals in two complete turns.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Load histories"]
+  n0 --> n1
+  n2["Fabric1 · Continuous limits"]
+  n1 --> n2
+  n3["Fabric1 · Enclose a continuous observation"]
+  n2 --> n3
+  n4["Fabric1 · Replay a crossing"]
+  n3 --> n4
+  n4 --> q{"Can the horizontal error exceed 0.96 metres per second?"}
+  q -->|"Yes"| b0["Record the release and assumptions with the witness. Review the operating rule."]
+  q -->|"No"| b1["Recompute the bound and compare the history with the new assumptions."]
+~~~
+
+**Interruption** · The reviewer has changed a channel or the duration. An unresolved interval or unsupported dynamics leave the question open. Reduce the requested window or review the model assumptions with the system owner.
+
+**Proof** · Refine the grid, bracket the first crossing and replay the same starting error through every measured value.
+
+**Yes** · Yes. The first possible crossing lies between 1.2762 and 1.2886 seconds. → Record the release and assumptions with the witness. Review the operating rule.
+
+**No** · The reviewer has changed a channel or the duration. → Recompute the bound and compare the history with the new assumptions.
+
+## Decide whether to pay for a sensor reading before selecting an operating setting. · Operations engineer
+
+**price_readings** · The spin of either instrument can change which correction meets every limit.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Continuous limits"]
+  n0 --> n1
+  n2["Fabric1 · Operating policies"]
+  n1 --> n2
+  n3["Fabric1 · Evaluate settings in context"]
+  n2 --> n3
+  n4["Fabric1 · Request the next observation"]
+  n3 --> n4
+  n4 --> q{"Which readings keep the worst extra cost within 12 credits?"}
+  q -->|"Yes"| b0["Keep the reviewed evidence and request one reading at a time."]
+  q -->|"No"| b1["Stop. Review the observation and the current version before deciding again."]
+~~~
+
+**Interruption** · A report misses the per-reading deadline or another version is supplied. A late report, unresolved limit or unaffordable worst case prevents a proposal. Check the first open cell or revise the budget with the responsible owner.
+
+**Proof** · Price a complete set of alternatives, shorten the wait, restore the first acceptable budget and replay a failure.
+
+**Yes** · Read the left instrument first, then the right only on the fast branch. Allow five steps. → Keep the reviewed evidence and request one reading at a time.
+
+**No** · A report misses the per-reading deadline or another version is supplied. → Stop. Review the observation and the current version before deciding again.
+
+## Find a dispatcher that covers every permitted outside request under the reviewed timing, price and capacity limits. · Service designer
+
+**dispatch_late** · Outside requests can arrive before their reports reach the operator.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Schedule comparison"]
+  n0 --> n1
+  n2["Fabric1 · Dispatch policies"]
+  n1 --> n2
+  n3["Fabric1 · Reporting delay"]
+  n2 --> n3
+  n4["Fabric1 · Controller review"]
+  n3 --> n4
+  n4 --> q{"Is there one reviewed controller within the limits for all tested outside histories?"}
+  q -->|"Yes"| b0["Give the authorized designer the compact draft for an independent save. Keep deployment separate."]
+  q -->|"No"| b1["Review the obstruction, compare timing or authority changes and repeat the original test before choosing another assignment."]
+~~~
+
+**Interruption** · No common policy fits or the evidence has changed since inspection. Freeze the study, prices, outside reservations, reports and first conflicting histories. Keep the source intact. Recover the same study, test the assignment again and check the proof before allowing a separate draft.
+
+**Proof** · The visible histories agree with the clock. Each decision uses only those histories and covers the stated assignment.
+
+**Yes** · The worst bound fits, no unknown result was used and the review agrees with a replay of the exported system. → Give the authorized designer the compact draft for an independent save. Keep deployment separate.
+
+**No** · No common policy fits or the evidence has changed since inspection. → Review the obstruction, compare timing or authority changes and repeat the original test before choosing another assignment.
+
+## Admit work within the current plan and recover its charge after a lost acknowledgement. · Workspace operator
+
+**meter_work** · Several agents attempt to start work with one included run left.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Workspace and plans"]
+  n1["Fabric1 · Projects and tasks"]
+  n0 --> n1
+  n2["Fabric1 · Workspace usage"]
+  n1 --> n2
+  n3["Fabric1 · Telemetry and traces"]
+  n2 --> n3
+  n3 --> q{"Can this workspace admit one more start under the active plan?"}
+  q -->|"Yes"| b0["Return the admitted run and publish its usage for review."]
+  q -->|"No"| b1["Return a limit or maintenance decision and preserve the event journal for reconciliation."]
+~~~
+
+**Interruption** · The slot was already taken or historical receipts are incomplete. Keep the workspace, UTC month and idempotent identifier. Stop retrying on ambiguous work. Read the receipt, finish any historical indexing and recheck the workspace totals before releasing more work.
+
+**Proof** · An admitted run has one workspace receipt and the monthly, daily and event totals agree.
+
+**Yes** · The historical meter is complete and the same transaction reserved an available slot. → Return the admitted run and publish its usage for review.
+
+**No** · The slot was already taken or historical receipts are incomplete. → Return a limit or maintenance decision and preserve the event journal for reconciliation.
+
+## Choose a safe whole allowance for a proposed replacement under the reviewed power limit. · Systems engineer
+
+**size_replacement** · A substitute is available for one processor or the whole fleet.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · System structure"]
+  n0 --> n1
+  n2["Fabric1 · Port checks"]
+  n1 --> n2
+  n3["Fabric1 · Shared capacity"]
+  n2 --> n3
+  n4["Fabric1 · Replacement limits"]
+  n3 --> n4
+  n5["Fabric1 · Reservation proof"]
+  n4 --> n5
+  n5 --> q{"Does the proposed amount fit across all selected installations?"}
+  q -->|"Yes"| b0["Send the bound and overlap assumptions for engineering approval."]
+  q -->|"No"| b1["Revise the scope or the declaration, then request another read on the new source."]
+~~~
+
+**Interruption** · The amount is too high, a retained load is unknown or no uniform amount fits. Freeze the book, scope, overlap assumption and first unresolved declaration. Keep the installed system unchanged. Restore that book, confirm the target list and replay the report before checking its Lean source.
+
+**Proof** · Every target has an installed path. A bound has a passing value and a rejected successor, or zero is already impossible.
+
+**Yes** · The declarations are complete, the requested amount fits and the first failing unit is reproducible. → Send the bound and overlap assumptions for engineering approval.
+
+**No** · The amount is too high, a retained load is unknown or no uniform amount fits. → Revise the scope or the declaration, then request another read on the new source.
+
+## Find a least-cost set of measurements that distinguishes a shared shortage from acceptable operation. · Capacity planner
+
+**size_installed** · Every site has a local startup plan, yet the region can exceed its shared supply.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Wiring"]
+  n0 --> n1
+  n2["Fabric1 · Startup plans"]
+  n1 --> n2
+  n3["Fabric1 · Installed modes"]
+  n2 --> n3
+  n4["Fabric1 · Joint capacity"]
+  n3 --> n4
+  n5["Fabric1 · Shared conditions"]
+  n4 --> n5
+  n6["Fabric1 · Sensor placement"]
+  n5 --> n6
+  n7["Fabric1 · Sensor price and overlap proof"]
+  n6 --> n7
+  n7 --> q{"Can a reviewed measurement set separate this target from all passing alternatives?"}
+  q -->|"Yes"| b0["Send the measurement proposal, assumptions and proof for field review."]
+  q -->|"No"| b1["Preserve the hold and revise the measurements or the declared case set."]
+~~~
+
+**Interruption** · A passing start still fits the readings or the coverage cannot be established. Preserve the study, compatible loads and one unresolved comparison. Do not apply a conditional capacity change. Restore the same study, remove a proposed reading and replay the alternative it was needed to distinguish.
+
+**Proof** · A count of compatible starts, an enclosing replay and a checked price bound or a passing start with overlapping readings.
+
+**Yes** · Every comparison is covered and the minimum cost has a matching bound. → Send the measurement proposal, assumptions and proof for field review.
+
+**No** · A passing start still fits the readings or the coverage cannot be established. → Preserve the hold and revise the measurements or the declared case set.
+
+## Choose informative tests and locate a disturbance that matters in the assembled system. · Controls engineer
+
+**compare_dynamics** · Two candidate controllers agree on a short trial.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · System studio"]
+  n1["Fabric1 · Experiment design"]
+  n0 --> n1
+  n2["Fabric1 · Response comparison"]
+  n1 --> n2
+  n3["Fabric1 · Load histories"]
+  n2 --> n3
+  n4["Fabric1 · Feedback propagation"]
+  n3 --> n4
+  n4 --> q{"Do the checks cover the operating conditions in the comparison?"}
+  q -->|"Yes"| b0["Submit the cases for independent engineering review."]
+  q -->|"No"| b1["Preserve the separating input and narrow the claim."]
+~~~
+
+**Interruption** · The candidate differs on an allowed input or a necessary bound is missing. Keep an unresolved model or missing observation attached to the last reproducible state. Restore the declared inputs, reset rule and clock, then challenge a candidate with the saved disturbance.
+
+**Proof** · A priced experiment, a response check and the reviewed time horizon and persistent limits.
+
+**Yes** · Each required pair and each monitored state has evidence under the stated assumptions. → Submit the cases for independent engineering review.
+
+**No** · The candidate differs on an allowed input or a necessary bound is missing. → Preserve the separating input and narrow the claim.
+
+## Check where the evidence came from and whether independent groups agree. · Evaluation lead
+
+**review_evidence** · A delegated team proposes a replacement using a higher aggregate score.
+
+~~~mermaid
+flowchart TD
+  n0["Fabric1 · Projects and tasks"]
+  n1["Fabric1 · Graph of work"]
+  n0 --> n1
+  n2["Fabric1 · Dependency traces"]
+  n1 --> n2
+  n3["Fabric1 · Answer tests"]
+  n2 --> n3
+  n4["Fabric1 · Case families"]
+  n3 --> n4
+  n4 --> q{"Does each required independent group meet the review rule?"}
+  q -->|"Yes"| b0["Forward the aggregate evidence to the release owner."]
+  q -->|"No"| b1["Hold the change and request a scoped investigation."]
+~~~
+
+**Interruption** · An independent group regressed or a dependency was outside the authorized view. Preserve the comparison and the visible provenance. Do not promote the candidate. Reopen the same workspace, restore the source set and repeat after reviewing family assignments.
+
+**Proof** · Authorized provenance, baseline and candidate identities, and both case and family comparisons.
+
+**Yes** · The reference set, provenance and grouped results pass the separate review. → Forward the aggregate evidence to the release owner.
+
+**No** · An independent group regressed or a dependency was outside the authorized view. → Hold the change and request a scoped investigation.
+
 ## Account or workspace change · Administrator
 
 **access** · first_run, govern · 3 entries
@@ -1747,5 +2151,215 @@ flowchart TD
   b -->|"Confirmed"| c["Determine what is installed, who can execute it and which results are confirmed."]
   b -->|"Interrupted"| d["Incomplete discovery, missing work or a conflicting write."]
   d --> e["Return to the pinned operations and the original receipt."]
+  e --> b
+~~~
+
+## A merge appears to work in isolation. · Contributor
+
+**integration_change** · combine_edits · 4 entries
+
+An edit that succeeds on a single instance can conflict with an enclosing constraint.
+
+~~~mermaid
+flowchart TD
+  a["A merge appears to work in isolation."] --> b{"Integration engineer"}
+  b -->|"Confirmed"| c["Both teams can reproduce the decision in the installed context."]
+  b -->|"Interrupted"| d["A changed port invalidates an earlier check."]
+  d --> e["Rebuild the revision from its three inputs and trace the original signals."]
+  e --> b
+~~~
+
+## A customer reports a large throughput loss after connecting a cooling circuit. · Simulation reviewer
+
+**audit_connection** · connect_clocks · 5 entries
+
+One link can carry the input that makes the other link consequential.
+
+~~~mermaid
+flowchart TD
+  a["A customer reports a large throughput loss after connecting a cooling circuit."] --> b{"Systems engineer"}
+  b -->|"Confirmed"| c["Distinguish the clock change, isolated signals and feedback interaction before proposing a new design."]
+  b -->|"Interrupted"| d["An apparently safe connection fails as part of a closed loop."]
+  d --> e["Open all signal combinations at a common step. Repeat at half the step and review the failed measurements."]
+  e --> b
+~~~
+
+## An agent suggests a lower gain after reviewing a high peak. · Design reviewer
+
+**trace_change** · trace_measure · 5 entries
+
+A local slope cannot predict a change to protection events or prove suitability outside tested cases.
+
+~~~mermaid
+flowchart TD
+  a["An agent suggests a lower gain after reviewing a high peak."] --> b{"Control engineer"}
+  b -->|"Confirmed"| c["Separate the local effect, actual replay and disposition for each check and each installed instance."]
+  b -->|"Interrupted"| d["The measurement ties on a plateau, depends on a threshold or changes where its maximum occurs."]
+  d --> e["Compare both sides, repeat at a smaller step and select each held case before considering a new revision."]
+  e --> b
+~~~
+
+## The best result for one load has no independent confirmation. · Design reviewer
+
+**test_load** · tune_design · 5 entries
+
+A local interval measures a finite approximation and gives no safety claim for a physical installation.
+
+~~~mermaid
+flowchart TD
+  a["The best result for one load has no independent confirmation."] --> b{"Systems engineer"}
+  b -->|"Confirmed"| c["The distinct tests, allowed changes, before and after results and the exact scope of the review."]
+  b -->|"Interrupted"| d["One change looks strong in a local model yet fails outside its design cases or at another time step."]
+  d --> e["Reserve separate cases, inspect the most stressed requirement and recheck the original report."]
+  e --> b
+~~~
+
+## One passing regional test leaves shared pressure untested. · Operations engineer
+
+**inspect_joint** · revise_joint · 4 entries
+
+A measured time window does not establish stability after it ends.
+
+~~~mermaid
+flowchart TD
+  a["One passing regional test leaves shared pressure untested."] --> b{"Control engineer"}
+  b -->|"Confirmed"| c["The assignment table, sequence of revisions, paired replay and mode classification."]
+  b -->|"Interrupted"| d["A growing mode is hidden by the original simulation duration."]
+  d --> e["Recheck the selected revision under a stricter feedback requirement."]
+  e --> b
+~~~
+
+## A partially declared resource could exceed its limit. · Capacity reviewer
+
+**check_charges** · prove_capacity · 4 entries
+
+An encoded load calculation cannot reserve capacity or attest operational overlap.
+
+~~~mermaid
+flowchart TD
+  a["A partially declared resource could exceed its limit."] --> b{"Reliability engineer"}
+  b -->|"Confirmed"| c["A numeric receipt, one schedule, input bounds, the smallest failing count and source digest."]
+  b -->|"Interrupted"| d["The observed schedule violates exclusivity or the system revision has changed."]
+  d --> e["Return to the source and update the actual scheduling assumption."]
+  e --> b
+~~~
+
+## A sampling clock could conceal an operating limit violation. · Instrument reviewer
+
+**review_time** · verify_time · 4 entries
+
+A continuous bound assumes a fixed affine model. An operational decision needs independent review.
+
+~~~mermaid
+flowchart TD
+  a["A sampling clock could conceal an operating limit violation."] --> b{"Systems engineer"}
+  b -->|"Confirmed"| c["A checked review, a first time bracket and the measurements from one common replay."]
+  b -->|"Interrupted"| d["An altered source, ambiguous coupling or a coarse enclosure prevents a decision."]
+  d --> e["Confirm how the rates are related and repeat the study against the intended installation."]
+  e --> b
+~~~
+
+## A feasible correction may cost too much in a different condition. · Policy reviewer
+
+**review_choice** · price_readings · 4 entries
+
+A proposed setting needs independent review before anyone changes a live system.
+
+~~~mermaid
+flowchart TD
+  a["A feasible correction may cost too much in a different condition."] --> b{"Operations engineer"}
+  b -->|"Confirmed"| c["A pinned decision, matched alternatives, a verified deadline and a sequence of actual readings."]
+  b -->|"Interrupted"| d["A hidden value, invalid timing or an evidence gap blocks the next step."]
+  d --> e["Check the condition table, review the limits and repeat the same decision against a verified revision."]
+  e --> b
+~~~
+
+## A proposed controller names a pricing rule, a study and a delay. · Independent reviewer
+
+**audit_dispatch_delay** · dispatch_late · 5 entries
+
+Safe schedules in isolation can require information the dispatcher cannot have in time.
+
+~~~mermaid
+flowchart TD
+  a["A proposed controller names a pricing rule, a study and a delay."] --> b{"Service designer"}
+  b -->|"Confirmed"| c["An independent reviewer can recover the policy, price bound and information assumptions using the same study."]
+  b -->|"Interrupted"| d["An outside history has no admissible response, two histories disagree or the replayed bound differs."]
+  d --> e["Rebuild the source packet, locate the first incompatible prefix and compare the proof with the recorded review."]
+  e --> b
+~~~
+
+## A caller cannot tell whether a start was charged. · Billing operator
+
+**audit_work** · meter_work · 3 entries
+
+Summing only the latest page can understate usage. Repeating the call can consume another slot.
+
+~~~mermaid
+flowchart TD
+  a["A caller cannot tell whether a start was charged."] --> b{"Workspace operator"}
+  b -->|"Confirmed"| c["Reconcile the charge against its workspace receipt without replaying the original task."]
+  b -->|"Interrupted"| d["The counters are stale or an older receipt lacks a projection."]
+  d --> e["Check the recorded run identifier, finish a bounded migration and compare the same month again."]
+  e --> b
+~~~
+
+## A proposed change names a reusable subsystem. · Reviewer
+
+**verify_replacement** · size_replacement · 4 entries
+
+A spare may reserve power even when it carries no traffic. A local limit does not establish a fleet limit.
+
+~~~mermaid
+flowchart TD
+  a["A proposed change names a reusable subsystem."] --> b{"Systems engineer"}
+  b -->|"Confirmed"| c["The reviewer can replay the limiting load without changing the system or granting a write."]
+  b -->|"Interrupted"| d["The previous report disagrees with the source or applies to a different set of installations."]
+  d --> e["Recover the version and identify the exact path. Re-run the study against the complete declaration set."]
+  e --> b
+~~~
+
+## Two sites compete for the same reserve. · Reviewer
+
+**regional_load** · size_installed · 6 entries
+
+Local success cannot establish a shared limit or distinguish a specific missed condition.
+
+~~~mermaid
+flowchart TD
+  a["Two sites compete for the same reserve."] --> b{"Capacity engineer"}
+  b -->|"Confirmed"| c["The reviewer can reproduce coverage, cost and the first unresolved comparison."]
+  b -->|"Interrupted"| d["An imported result has changed or the recorded load is outside the study."]
+  d --> e["Repeat from the original system and compare the study identity before reviewing evidence."]
+  e --> b
+~~~
+
+## A short demonstration conceals a delayed response. · Systems reviewer
+
+**signal_review** · compare_dynamics · 4 entries
+
+A finite observation and a uniform disturbance limit support different decisions.
+
+~~~mermaid
+flowchart TD
+  a["A short demonstration conceals a delayed response."] --> b{"Controls engineer"}
+  b -->|"Confirmed"| c["A reviewer can explain the test coverage, clock, error assumptions and response difference."]
+  b -->|"Interrupted"| d["A reset, sample interval or observed quantity changed."]
+  d --> e["Rebuild the model and the experiment before comparison."]
+  e --> b
+~~~
+
+## An aggregate improvement lacks independent support. · Evaluation owner
+
+**lineage_review** · review_evidence · 3 entries
+
+Repeated derivations from one source can conceal a regression.
+
+~~~mermaid
+flowchart TD
+  a["An aggregate improvement lacks independent support."] --> b{"Workspace reviewer"}
+  b -->|"Confirmed"| c["A reviewer can reproduce the same authorized dependency path and comparison."]
+  b -->|"Interrupted"| d["Access or family membership changed."]
+  d --> e["Confirm the latest workspace scope and start a fresh review."]
   e --> b
 ~~~
