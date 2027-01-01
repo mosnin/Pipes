@@ -1,0 +1,143 @@
+{
+  "format": "fabric1.reporting-metrics.v1",
+  "status": "hold",
+  "externalActionAuthorized": false,
+  "ledger": {
+    "fixed": [],
+    "slots": 6,
+    "outcomes": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1
+    ],
+    "designs": [
+      0,
+      1
+    ],
+    "paired": 0,
+    "verified": 1,
+    "overlap": 0,
+    "control": 57,
+    "reserved": 0,
+    "delay": 5,
+    "prices": [
+      3,
+      5
+    ],
+    "change": 2,
+    "budget": 33,
+    "switches": -1,
+    "loads": [
+      1,
+      2
+    ],
+    "extraLoad": 1,
+    "capacity": 18,
+    "cost": 30,
+    "perfect": 28,
+    "optimistic": 30,
+    "reason": 0,
+    "delays": [
+      28,
+      28,
+      28,
+      30,
+      30,
+      30
+    ],
+    "selected": [
+      32,
+      34,
+      36,
+      38
+    ],
+    "recommendation": [
+      57,
+      30,
+      5
+    ],
+    "frontier": [
+      [
+        57,
+        28,
+        2
+      ],
+      [
+        57,
+        30,
+        5
+      ],
+      [
+        31,
+        22,
+        5
+      ],
+      [
+        63,
+        18,
+        5
+      ]
+    ]
+  }
+}

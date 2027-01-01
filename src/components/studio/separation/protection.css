@@ -1,0 +1,74 @@
+.px .px-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:13px var(--pad);flex-wrap:wrap;
+  border-bottom:1px solid var(--line-border);line-height:1.45;overflow-wrap:anywhere;color:var(--text-secondary);}
+.px .px-heading strong{font-size:13px;letter-spacing:-.01em;color:var(--text-primary);}
+.px .px-table{padding-top:0;}
+.px-table .sx-graphic{border:none;display:block;overscroll-behavior:auto;}
+.px-scroll{overflow:auto;overscroll-behavior-inline:contain;}
+.px-table .px-scroll:first-child{max-height:min(31vh,322px);}
+.px-table .cx-toolbar{padding:12px var(--pad);border-top:1px solid var(--line-border);}
+.px-table .cx-key{display:block;line-height:1.5;}
+.px-table .cx-event{align-items:center;}
+.px-table [data-duty] .cx-event{max-width:clamp(180px,34cqi,520px);}
+.px-table th>.px-loss{color:var(--text-secondary);padding:0;font-size:inherit;min-height:20px;}
+.px-table .px-loss:is([aria-pressed=true],:hover){color:var(--text-primary);text-decoration:underline;text-underline-offset:4px;}
+.px-table .px-scroll .cx-event small{color:var(--text-secondary);}
+.px-table [data-result=fail],.px .sx-stats [data-price=impossible]{color:var(--critical-text);}
+.px-table [data-result=pass],.px-table [data-chosen=true] th .cx-event small{color:var(--positive-text);}
+.px-table [data-result=unknown],.px .sx-stats :is([data-price=unknown],[data-price=bounded]){color:var(--caution-text);}
+.px .px-table tr[data-chosen=true] td[data-hit=true]{color:var(--positive-text);background:color-mix(in srgb,var(--positive-text) 10%,transparent);}
+.px-table .px-scroll td[data-current=true]{box-shadow:inset 0 -1px var(--text-tertiary);}
+.px-table td[data-hit]{font-size:10.5px;text-align:center;}
+.px-table tfoot td{font-variant-numeric:tabular-nums;text-align:center;}
+.px-table [data-excluded=true] span{color:var(--text-secondary);}
+.px .sx-stats{grid-template-columns:1.25fr 1fr 1fr;}
+.px .sx-stats strong{font-size:13px;overflow-wrap:anywhere;white-space:normal;}
+.px .sx-stats button{padding-inline:4px;}
+.px .cx-lab .sx-actions [aria-pressed=true]{border-color:var(--text-secondary);}
+.px .cx-lab .sx-row{flex-wrap:wrap;gap:5px;}
+.px .sx-bottom{min-height:35px;color:var(--text-secondary);flex-wrap:wrap;}
+.px .sx-guide{gap:12px;}
+.px .cx-editor{grid-template-columns:minmax(0,1fr);}
+@container studio (max-width:795px){
+  .px .px-table{height:clamp(536px,76cqi,660px);}
+  .px .sx-main{scroll-margin-top:8px;}
+  .px .px-heading{padding:9px 12px;}
+}
+@container studio (max-width:560px){
+  .px .sx-tools .sx-actions{margin-left:0;}
+  .px .sx-tools button{padding-inline:6px;}
+  .px .px-table :is(th,td){padding-inline:6px;}
+  .px-table td[data-hit]{min-width:44px;}
+  .px-table th>.px-loss{font-size:10.5px;}
+  .px-table [data-duty] .cx-event{max-width:clamp(104px,37cqi,180px);}
+  .px-table .cx-event{align-items:start;flex-direction:column;gap:1px;justify-content:center;}
+  .px .sx-bottom{font-size:11px;}
+  .px .sx-bottom:has([aria-label="Fit structure"])>span:first-child{flex:1 0 100%;}
+  .px .px-table th:first-child{padding-left:12px;}
+  .px .px-table :is(th,td):last-child{padding-right:12px;}
+}
+.px .px-table{container:protection / inline-size;}
+.px .px-losses th:not(:first-child):nth-child(n+4){text-align:center;padding-inline:2px;}
+.px .px-losses .px-loss{display:inline-flex;min-width:24px;min-height:26px;gap:0;align-items:center;justify-content:center;}
+.px-word{margin-right:.26em;}
+.px-code{display:none;}
+@container protection (max-width:675px){
+  .px .px-losses table{min-width:0;table-layout:fixed;}
+  .px .px-losses :is(th,td){padding-inline:4px;overflow-wrap:anywhere;}
+  .px .px-losses th:first-child{padding-left:12px;}
+  .px .px-losses .cx-event{max-width:100%;flex-direction:column;align-items:start;gap:1px;justify-content:center;}
+  .px .px-losses thead th:nth-child(2){width:40px;}
+  .px .px-losses thead th:nth-child(3){width:50px;}
+  .px .px-losses thead th:nth-child(n+4){width:clamp(26px,8cqi,46px);}
+  .px .px-losses td[data-hit]{min-width:0;}
+  .px .px-losses :is(th,td):last-child{padding-right:2px;}
+  .px .px-losses :is(td,th):nth-child(2),.px .px-losses :is(td,th):nth-child(3){text-align:center;}
+  .px-code{display:inline;}
+  .px-word{display:none;}
+}
+@container protection (max-width:365px){
+  .px .px-losses table :is(td,th){padding-inline:2px;}
+  .px .px-losses th:first-child{padding-left:8px;}
+  .px .px-losses thead th:nth-child(2){width:32px;}
+  .px .px-losses thead th:nth-child(3){width:43px;}
+  .px .px-losses .cx-event{font-size:10.7px;}
+}

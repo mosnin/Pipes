@@ -1,0 +1,33 @@
+{
+  "external_action_authorized": false,
+  "framework": "agent-core-pro",
+  "input_sha256": "034f4b8291cc8197e88f7e9d27b262311aaca7fef1a44d18c695a834cc00953b",
+  "manifest_sha256": "c58949c19a8c093e9787ad2e3a5fd2369159b97d8f330964faa083fe85f24648",
+  "product": "fabric1",
+  "result": {
+    "candidate_executed": false,
+    "cases": 62,
+    "matrix": {
+      "approval": {
+        "canary": 4,
+        "dev": 8,
+        "holdout": 8
+      },
+      "complete": {
+        "canary": 4,
+        "dev": 9,
+        "holdout": 9
+      },
+      "launch": {
+        "canary": 4,
+        "dev": 8,
+        "holdout": 8
+      }
+    },
+    "provenance": "synthetic",
+    "suite_sha256": "42bc348dcfe72160a35c104ff52ebde5dd3f7528465fed84aaf83a68f92e0126"
+  },
+  "revision": "2026-12-26-planner",
+  "schema": "framework.result.v1",
+  "status": "review"
+}

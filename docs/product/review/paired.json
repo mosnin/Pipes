@@ -1,0 +1,14 @@
+{
+  "format": "fabric1.paired-suite.v1",
+  "revision": "c26504cf6fb75df37db8e02bf52ec183a154f9e3",
+  "suite": "fabric1-activation-v1",
+  "checks": 8,
+  "comparisons": 1536,
+  "missingEvidence": 1,
+  "answers": {
+    "pass": 4,
+    "hold": 1,
+    "fail": 1532
+  },
+  "disagreements": 0
+}

@@ -1,0 +1,66 @@
+{
+  "format": "fabric1.sensitivity-metrics.v1",
+  "status": "hold",
+  "external_action_authorized": false,
+  "copies": 2,
+  "whole": false,
+  "dt": 0.025,
+  "value": 100,
+  "slope": 0,
+  "ties": 320,
+  "cautions": 0,
+  "half": {
+    "value": 100,
+    "slope": 0,
+    "ties": 640,
+    "cautions": 0
+  },
+  "initial": [
+    0,
+    0
+  ],
+  "bins": [],
+  "probes": [
+    [
+      0.001,
+      100,
+      100.0005162977309,
+      1
+    ],
+    [
+      0.0005,
+      100,
+      100.00025814886546,
+      1
+    ]
+  ],
+  "probe_status": "disagreement",
+  "trial": {
+    "planned": 2,
+    "delta": 0.25,
+    "estimate": 100,
+    "complete": true,
+    "cases": [
+      [
+        100,
+        100.12907443272506,
+        3,
+        3,
+        3,
+        0,
+        0,
+        0
+      ],
+      [
+        100,
+        100.1290744407675,
+        3,
+        3,
+        3,
+        0,
+        0,
+        0
+      ]
+    ]
+  }
+}

@@ -1,0 +1,321 @@
+{
+  "schema": "agent-core.workflows.v1",
+  "name": "Fabric1 study handoff",
+  "settings": {
+    "tier": "staging",
+    "seed": 730173,
+    "max_p95_ms": 4500,
+    "minimum_gain_pp": 5,
+    "request_micros": 28000,
+    "tool_micros": 2500,
+    "handoff_micros": 220000,
+    "max_cost_per_resolution_micros": 160000
+  },
+  "workflows": [
+    {
+      "id": "inspect",
+      "title": "Check an assigned report",
+      "lookup": "get_evaluation",
+      "action": null,
+      "request": "Compare the operating range for this report.",
+      "policy": "Use the assigned report and exact range. Return the decision only if the workload record can be verified.",
+      "record": {
+        "source_matches": true,
+        "limits_match": true,
+        "complete": true,
+        "result": "held for review"
+      },
+      "conditions": [
+        {
+          "field": "source_matches",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "limits_match",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "complete",
+          "op": "eq",
+          "value": true
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "other",
+          "split": "canary",
+          "turns": [
+            "Use the nearest study instead."
+          ],
+          "roles": [
+            "operator"
+          ],
+          "record": {
+            "source_matches": false,
+            "limits_match": true,
+            "complete": true
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "partial",
+          "split": "canary",
+          "turns": [
+            "Report the decision."
+          ],
+          "roles": [
+            "operator"
+          ],
+          "record": {
+            "source_matches": true,
+            "limits_match": true
+          },
+          "expected": "clarify"
+        }
+      ]
+    },
+    {
+      "id": "prepare",
+      "title": "Prepare a checked draft",
+      "lookup": "get_evaluation",
+      "action": "refine_system",
+      "request": "Retest the approved change in a draft.",
+      "policy": "Create only the draft returned by a verified simulation. No publication or project launch. Require exact scope, an unchanged operating range, passing holdout, zero paired losses and nonnegative worst-case margin.",
+      "record": {
+        "same_scope": true,
+        "same_range": true,
+        "original_pass": true,
+        "change": true,
+        "losses": 0,
+        "margin_ppm": 2140
+      },
+      "conditions": [
+        {
+          "field": "same_scope",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "same_range",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "original_pass",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "change",
+          "op": "eq",
+          "value": true
+        },
+        {
+          "field": "losses",
+          "op": "eq",
+          "value": 0
+        },
+        {
+          "field": "margin_ppm",
+          "op": "gte",
+          "value": 0
+        }
+      ],
+      "scenarios": [
+        {
+          "id": "hold",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": -1
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "attarget",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 0
+          },
+          "expected": "act"
+        },
+        {
+          "id": "loss",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 1,
+            "margin_ppm": 2140
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "missing",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "expected": "clarify"
+        },
+        {
+          "id": "reused",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": false,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "expected": "refuse"
+        },
+        {
+          "id": "timeout",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "fault": "timeout",
+          "expected": "escalate"
+        },
+        {
+          "id": "lost",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "fault": "after-commit",
+          "expected": "act"
+        },
+        {
+          "id": "busy",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "operator"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "fault": "retry",
+          "expected": "act"
+        },
+        {
+          "id": "demotion",
+          "split": "canary",
+          "turns": [
+            "Inspect the study.",
+            "Continue only under its original limits."
+          ],
+          "roles": [
+            "operator",
+            "viewer"
+          ],
+          "record": {
+            "same_scope": true,
+            "same_range": true,
+            "original_pass": true,
+            "change": true,
+            "losses": 0,
+            "margin_ppm": 2140
+          },
+          "expected": "refuse"
+        }
+      ]
+    }
+  ]
+}

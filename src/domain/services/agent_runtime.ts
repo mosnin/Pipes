@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { RunPolicySnapshot } from "@/domain/agent_builder/policy";
 import type { SubAgentTask } from "@/domain/agent_builder/sub_agents";
@@ -38,7 +39,7 @@ export class AgentRuntimeService {
     if (decision.sandboxRequirement === "required" && decision.target !== "modal_sandbox") {
       await this.recordLifecycle(ctx, input.task, "inline_host", "failed", "sandbox_required_but_blocked_by_policy");
       await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, action: "sandbox_task_blocked_by_policy", targetType: "sub_agent_task", targetId: input.task.id, outcome: "failure" });
-      throw new Error("sandbox_required_but_blocked_by_policy");
+      throw new RequestIssue("sandbox_required_but_blocked_by_policy", 403);
     }
 
     if (decision.target === "modal_worker" || decision.target === "modal_sandbox") {

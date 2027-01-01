@@ -229,7 +229,11 @@ export function print(ast: Ast): string {
 
 export type EvalEnv = {
   get(name: string): number;
+  /** Only the in-memory stepper binds verified references to slots. */
+  slots?: Float64Array;
   time: number;
+  /** Time used only to compare step and pulse thresholds. */
+  triggerTime?: number;
   dt: number;
   /** A deterministic draw in [0, 1) for the nth random() call in this equation. */
   draw(index: number): number;
@@ -237,84 +241,108 @@ export type EvalEnv = {
 
 const truthy = (x: number) => x !== 0 && !Number.isNaN(x);
 
-export function evaluate(ast: Ast, env: EvalEnv): number {
-  let draws = 0;
-  const ev = (n: Ast): number => {
+/** Lower a checked expression once before stepping. Terms close over
+ * literals, valid names or numeric positions only. No code is generated.
+ * Laziness matters for guards, zero denominators and seeded random draws. */
+export function bindEquation(ast: Ast, slot?: (name:string) => number | undefined): (env:EvalEnv) => number {
+  type Term = (env:EvalEnv)=>number;
+  let draws = 0, stochastic = false;
+  function lower(n: Ast): Term {
     switch (n.t) {
-      case "num":
-        return n.v;
-      case "var":
-        if (n.name === "time") return env.time;
-        if (n.name === "dt") return env.dt;
-        if (n.name === "pi") return Math.PI;
-        return env.get(n.name);
-      case "neg":
-        return -ev(n.a);
+      case "num": return () => n.v;
+      case "var": {
+        if (n.name === "time") return env => env.time;
+        if (n.name === "dt") return env => env.dt;
+        if (n.name === "pi") return () => Math.PI;
+        const index = slot?.(n.name);
+        if (index !== undefined) return env => env.slots![index];
+        return env => env.get(n.name);
+      }
+      case "neg": {
+        const a=lower(n.a);
+        return env => -a(env);
+      }
       case "bin": {
-        const a = ev(n.a);
-        const b = ev(n.b);
+        const a=lower(n.a), b=lower(n.b);
         switch (n.op) {
-          case "+": return a + b;
-          case "-": return a - b;
-          case "*": return a * b;
-          case "/": return a / b;
-          case "^": return a ** b;
-          case "<": return a < b ? 1 : 0;
-          case ">": return a > b ? 1 : 0;
-          case "<=": return a <= b ? 1 : 0;
-          case ">=": return a >= b ? 1 : 0;
-          case "==": return a === b ? 1 : 0;
-          case "!=": return a !== b ? 1 : 0;
+          case "+": return e => a(e) + b(e);
+          case "-": return e => a(e) - b(e);
+          case "*": return e => a(e) * b(e);
+          case "/": return e => a(e) / b(e);
+          case "^": return e => a(e) ** b(e);
+          case "<": return e => a(e) < b(e) ? 1 : 0;
+          case ">": return e => a(e) > b(e) ? 1 : 0;
+          case "<=": return e => a(e) <= b(e) ? 1 : 0;
+          case ">=": return e => a(e) >= b(e) ? 1 : 0;
+          case "==": return e => a(e) === b(e) ? 1 : 0;
+          case "!=": return e => a(e) !== b(e) ? 1 : 0;
         }
-        return Number.NaN;
+        return () => Number.NaN;
       }
       case "call": {
-        const x = (i: number) => ev(n.args[i]);
+        const terms = n.args.map(lower);
+        const [a,b,c] = terms;
         switch (n.fn) {
-          case "min": return Math.min(...n.args.map(ev));
-          case "max": return Math.max(...n.args.map(ev));
-          case "abs": return Math.abs(x(0));
-          case "exp": return Math.exp(x(0));
-          case "ln": return Math.log(x(0));
-          case "sqrt": return Math.sqrt(x(0));
-          case "sin": return Math.sin(x(0));
-          case "cos": return Math.cos(x(0));
-          case "floor": return Math.floor(x(0));
-          case "if": return truthy(x(0)) ? x(1) : x(2);
-          case "and": return truthy(x(0)) && truthy(x(1)) ? 1 : 0;
-          case "or": return truthy(x(0)) || truthy(x(1)) ? 1 : 0;
-          case "not": return truthy(x(0)) ? 0 : 1;
-          // step(height, at): 0 before `at`, height from it on.
-          case "step": return env.time >= x(1) - 1e-9 ? x(0) : 0;
-          // pulse(at, width): 1 from `at` for `width`, so pulse * quantity / width delivers the quantity.
-          case "pulse": {
-            const at = x(0);
-            const width = Math.max(x(1), env.dt);
-            return env.time >= at - 1e-9 && env.time < at + width - 1e-9 ? 1 : 0;
+          case "min": case "max": {
+            const f=n.fn==="min" ? Math.min : Math.max;
+            if (terms.length === 2) return e => f(a(e),b(e));
+            return e => {
+              let best=a(e);
+              for (let i=1; i<terms.length; i++) best=f(best,terms[i](e));
+              return best;
+            };
           }
-          // ramp(slope, start, end?): rises at `slope` from `start`, flat after `end`.
-          case "ramp": {
-            const slope = x(0);
-            const start = x(1);
-            const end = n.args.length > 2 ? x(2) : Number.POSITIVE_INFINITY;
-            return slope * Math.max(0, Math.min(env.time, end) - start);
-          }
-          case "random": {
-            const lo = x(0);
-            const hi = x(1);
-            return lo + (hi - lo) * env.draw(draws++);
-          }
-          // safediv(a, b, fallback = 0): a / b, or the fallback when b is zero.
-          case "safediv": {
-            const b = x(1);
-            return b === 0 ? (n.args.length > 2 ? x(2) : 0) : x(0) / b;
-          }
+          case "abs": return e => Math.abs(a(e));
+          case "exp": return e => Math.exp(a(e));
+          case "ln": return e => Math.log(a(e));
+          case "sqrt": return e => Math.sqrt(a(e));
+          case "sin": return e => Math.sin(a(e));
+          case "cos": return e => Math.cos(a(e));
+          case "floor": return e => Math.floor(a(e));
+          case "if": return e => truthy(a(e)) ? b(e) : c(e);
+          case "and": return e => truthy(a(e)) && truthy(b(e)) ? 1 : 0;
+          case "or": return e => truthy(a(e)) || truthy(b(e)) ? 1 : 0;
+          case "not": return e => truthy(a(e)) ? 0 : 1;
+          case "step": return e => (e.triggerTime ?? e.time) >= b(e) - (e.triggerTime===undefined ? 1e-9 : e.dt*1e-8) ? a(e) : 0;
+          case "pulse": return e => {
+            const at=a(e), width=Math.max(b(e),e.dt);
+            const t=e.triggerTime ?? e.time;
+            const tolerance=e.triggerTime===undefined ? 1e-9 : e.dt*1e-8;
+            return t >= at - tolerance && t < at + width - tolerance ? 1 : 0;
+          };
+          case "ramp": return e => {
+            const slope=a(e), start=b(e), end=c ? c(e) : Number.POSITIVE_INFINITY;
+            return slope * Math.max(0, Math.min(e.time, end) - start);
+          };
+          case "random":
+            stochastic = true;
+            return e => {
+              const lo=a(e), hi=b(e);
+              return lo + (hi-lo)*e.draw(draws++);
+            };
+          case "safediv": return e => {
+            const divisor=b(e);
+            return divisor===0 ? (c ? c(e) : 0) : a(e)/divisor;
+          };
         }
-        return Number.NaN;
+        return () => Number.NaN;
       }
     }
+  }
+  const run=lower(ast);
+  if (!stochastic) return run;
+  return env => {
+    // get and draw are callbacks. A nested evaluation must never borrow
+    // the caller's random stream or consume its next draw.
+    const cursor=draws;
+    draws=0;
+    try { return run(env); }
+    finally { draws=cursor; }
   };
-  return ev(ast);
+}
+
+export function evaluate(ast:Ast,env:EvalEnv): number {
+  return bindEquation(ast)(env);
 }
 
 /**

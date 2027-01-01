@@ -18,7 +18,8 @@ export const SESSION_COOKIE = "pipes_admetos_session";
 export const FLOW_TTL_SECONDS = 600;
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 7;
 
-export type FlowState = { state: string; nonce: string; verifier: string; returnTo: string };
+export type LegacyProof = { externalId: string; sessionId: string };
+export type FlowState = { state: string; nonce: string; verifier: string; returnTo: string; link?: LegacyProof };
 export type SessionCookie = { sessionId: string };
 
 export const MIN_SECRET_LENGTH = 32;
@@ -70,6 +71,11 @@ export async function openFlow(value: string | undefined, secret: string, now = 
   if (!v) return null;
   const { state, nonce, verifier, returnTo } = v;
   if (typeof state !== "string" || typeof nonce !== "string" || typeof verifier !== "string" || typeof returnTo !== "string") return null;
+  if (v.link !== undefined) {
+    const link = v.link as Partial<LegacyProof>;
+    if (!link || !link.externalId || !link.sessionId || typeof link.externalId !== "string" || typeof link.sessionId !== "string") return null;
+    return { state, nonce, verifier, returnTo, link: { externalId: link.externalId, sessionId: link.sessionId } };
+  }
   return { state, nonce, verifier, returnTo };
 }
 

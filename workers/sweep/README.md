@@ -1,0 +1,10 @@
+# Fabric1 screening relay
+
+This optional Cloudflare Worker forwards one authorized design group to the Fabric1 service. It has no scheduler, public route, model key, storage, model data or authority to freeze or confirm a study. Screening runs at the Fabric1 service. Use the app or MCP directly when a relay adds no value.
+
+1. Run `npx wrangler deploy --dry-run --config workers/sweep/wrangler.jsonc` from the repository root. Verify the target Cloudflare account and that the app exposes screen_sweep for the chosen workspace. Do not enable workers.dev or preview URLs.
+2. Set FABRIC_MCP_URL in the target environment to the reviewed HTTPS Fabric1 /api/mcp endpoint without a query or the managed https://admetos.si/mcp/WORKSPACE endpoint. Use an approved host. The direct connection adds profile=screen. Managed requests call admetos_call with pipes_screen_sweep. Set FABRIC_MANDATE_ID only if required on the managed route.
+3. Bind a private CREDENTIALS service as in the [fleet transport](../fleet/transport.ts) or provision a short-lived FABRIC_WORKER_TOKEN using a secret binding. Scope the actual grant to the one workspace and screen_sweep alone. Provision a separate random DISPATCH_SECRET of at least 32 printable non-space characters. Never commit credentials or send them in query strings. Deploy only after verifying bindings. Invoke over an internal service binding. Do not log headers or bodies.
+4. Send POST /screen with a bearer dispatch secret, application/json, and exactly `{"id":"SEARCH_ID","part":0}` using a ready group from inspect_sweep. A successful call returns only the search, group, attempts, receipt and retry indication. On 202 or 429 honor Retry-After. On an interrupted call check group status and retry that group only. Pause on repeated expiration and investigate capacity. Revoke both secrets when retiring the service.
+
+The request limit is 512 bytes. The transport refuses redirects and limits upstream time to 45 seconds. A timeout can leave accepted work on the server. The [operator guide](../../docs/product/distributed-search.md) explains verification, limits and costs. A local dry run verifies packaging only.

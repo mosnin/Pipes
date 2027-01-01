@@ -1,0 +1,84 @@
+{
+  "guide": [
+    "get_product_map",
+    "get_skill",
+    "list_skills"
+  ],
+  "states": [
+    "inspect_assembly",
+    "check_states",
+    "simulate_assembly",
+    "save_assembly",
+    "get_skill"
+  ],
+  "sweep": [
+    "inspect_sweep",
+    "screen_sweep",
+    "run_experiment",
+    "save_assembly",
+    "inspect_experiment",
+    "derive_assembly",
+    "get_skill"
+  ],
+  "screen": [
+    "screen_sweep"
+  ],
+  "studio": [
+    "inspect_assembly",
+    "check_states",
+    "save_assembly",
+    "simulate_assembly",
+    "explain_change",
+    "plan_repairs",
+    "check_transition",
+    "plan_measurements",
+    "run_experiment",
+    "inspect_experiment",
+    "get_work_graph",
+    "derive_assembly",
+    "get_skill"
+  ],
+  "worker": [
+    "project_queue",
+    "work_project",
+    "get_project",
+    "get_current_step",
+    "complete_step",
+    "get_run",
+    "get_skill"
+  ],
+  "feedback": [
+    "get_skill",
+    "list_systems",
+    "get_system",
+    "draft_system",
+    "evaluate_system",
+    "get_evaluation",
+    "register_benchmark",
+    "launch_trials",
+    "get_benchmark",
+    "refine_system",
+    "get_project"
+  ],
+  "designer": [
+    "list_workflows",
+    "get_workflow",
+    "list_systems",
+    "get_system",
+    "draft_system",
+    "design_system",
+    "evaluate_system",
+    "get_evaluation",
+    "measure_system",
+    "register_benchmark",
+    "get_benchmark",
+    "launch_trials",
+    "measure_loop",
+    "refine_system",
+    "get_skill",
+    "validate_workflow",
+    "edit_workflow_graph",
+    "import_workflow",
+    "create_workflow_version"
+  ]
+}

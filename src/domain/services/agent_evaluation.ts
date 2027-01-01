@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { BuilderStrategy } from "@/domain/agent_builder/memory";
 
@@ -19,7 +20,7 @@ export class AgentEvaluationService {
       this.repos.agentMemory.listBuilderStrategies({ workspaceId: ctx.workspaceId, systemId: input.systemId }),
       this.repos.agentMemory.listPatternArtifacts({ workspaceId: ctx.workspaceId, systemId: input.systemId })
     ]);
-    if (!run) throw new Error("run_not_found");
+    if (!run) throw new RequestIssue("run_not_found", 404);
 
     const approvedCount = proposals.filter((p) => p.status === "approved" || p.status === "applied").length;
     const rejectedCount = proposals.filter((p) => p.status === "rejected").length;

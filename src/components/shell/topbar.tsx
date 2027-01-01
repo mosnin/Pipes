@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight, Navigation, Search } from "@/components/ui/icon";
+import { ActivityMenu } from "./activity";
 import { findNavItem } from "@/components/shell/nav-config";
 import { cn } from "@/lib/utils";
 
@@ -67,11 +68,11 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
         : { label: segments[1] ?? "Workflow", href: `/systems/${segments[1]}`, mono: true }
     );
     if (segments[2]) crumbs.push({ label: SYSTEM_SECTIONS[segments[2]] ?? deslugify(segments[2]) });
-  } else if (pathname.startsWith("/runs/") && match) {
+  } else if ((pathname.startsWith("/runs/") || pathname.startsWith("/projects/")) && match) {
     // A single run: Runs, then the run's id, which is an identifier and set in mono.
     const runId = pathname.split("/").filter(Boolean)[1];
     crumbs.push({ label: match.item.label, href: match.item.href });
-    if (runId) crumbs.push({ label: decodeURIComponent(runId), mono: true });
+    if (runId) crumbs.push({ label: runId.startsWith("prj_") ? "Project " + runId.slice(4, 12) : runId, mono: true });
   } else if (match) {
     if (match.group) crumbs.push({ label: match.group, href: match.groupHref });
     crumbs.push({ label: match.item.label, href: match.item.href });
@@ -121,6 +122,7 @@ export function Topbar({ onMenu, onSearch }: { onMenu: () => void; onSearch: () 
       >
         <Search className="size-[17px]" />
       </button>
+      <ActivityMenu />
     </header>
   );
 }

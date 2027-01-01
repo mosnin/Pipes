@@ -1,0 +1,88 @@
+import {expect,test} from "@playwright/test";
+import {readFileSync} from "node:fs";
+
+for(const width of [1440,390,320,1280])test("holds a joint overload, revises a reservation and follows the reports at "+width,async({page})=>{
+  test.setTimeout(150000);
+  const errors:string[]=[];
+  page.setDefaultTimeout(22000);
+  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/"))errors.push("API request");});
+  page.on("pageerror",e=>errors.push(e.message));
+  await page.setViewportSize({width,height:width>1000?1030:844});
+  await page.addInitScript(w=>localStorage.setItem("theme",w===1280?"light":"dark"),width);
+  await page.goto((process.env.FABRIC1_PREVIEW??"/preview")+"#/systems?network=plants&view=pool",{timeout:70000});
+  const by=(name:string)=>page.getByRole("button",{name,exact:true});
+  const pool=page.getByRole("region",{name:"Shared capacity"});
+  const choice=by("14 units · 5 slots · 864 orders");
+  const save=by("Draft reserved system");
+  async function capture(stage:string,selector=".pl-work"){
+    await pool.locator(selector===".pl-work"?".pl-facts":selector).first().evaluate(el=>el.scrollIntoView({block:"center"}));
+    await page.evaluate(async()=>{await document.fonts.ready;await new Promise(resolve=>requestAnimationFrame(resolve));});
+    if(process.env.FABRIC1_SCREENSHOTS)await page.screenshot({path:process.env.FABRIC1_SCREENSHOTS+"/pool-"+stage+"-"+width+".png",animations:"disabled"});
+    expect(errors).toEqual([]);
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+    const excess=await pool.locator(".pl-cell,.pl-facts,.pl-order,.pl-tools,.pl-fields,.pl-choice,.pl-slot,.pl-key").evaluateAll(
+      rows=>rows.filter(el=>el.clientWidth&&el.scrollWidth>el.clientWidth+2).map(el=>[el.className,el.clientWidth,el.scrollWidth]));
+    expect(excess).toEqual([]);
+  }
+  await expect(choice).toHaveAttribute("aria-pressed","true",{timeout:55000});
+  await expect(by("Start original version")).toBeVisible();
+  await expect(pool).toContainText("16 → 14");
+  await expect(pool).toContainText(/Slot sums checked · 5 with (Pion|TypeScript)/);
+  await capture("plan",".pl-strip");
+  await by("Before").click();
+  await expect(pool).toContainText("2 over limit");
+  await expect(save).toHaveCount(0);
+  const [download]=await Promise.all([page.waitForEvent("download"),by("Export for Systems Pro").click()]);
+  const original=JSON.parse(readFileSync(await download.path(),"utf8"));
+  expect(original.limits.slot_2).toBe(14);
+  expect(Object.values(original.nodes).reduce((n:number,r)=>n+(r as {uses:{slot_2:number}}).uses.slot_2,0)).toBe(16);
+  await capture("over",".pl-strip");
+  await by("Proposed").click();
+  await by("16 units · 5 slots · 1,296 orders").click();
+  await expect(save).toBeDisabled();
+  await by("Flexible starts").click();
+  await expect(by("14 units · 6 slots · 1,296 orders")).toHaveAttribute("aria-pressed","true");
+  await capture("windows",".pl-strip");
+  await by("Edit demand").click();
+  await page.getByLabel("Pool limit",{exact:true}).fill("10");
+  await capture("inputs",".pl-form");
+  await by("Compare calendars").first().click();
+  await expect(pool).toContainText("No independent plan fits");
+  await expect(save).toBeDisabled();
+  await by("Edit demand").click();
+  await page.getByLabel("Pool limit",{exact:true}).fill("14");
+  await by("Compare calendars").first().click();
+  await choice.click();
+  await by("Inspect source sequence North plant / Press 2").click();
+  await expect(page.getByRole("region",{name:"Turn ledger"})).toBeVisible();
+  await by("Shared pool").click();
+  await expect(choice).toHaveAttribute("aria-pressed","true");
+  await save.click();
+  await expect(pool).toContainText("Reserved calendar");
+  const [d]=await Promise.all([page.waitForEvent("download"),by("Export calendar").click()]);
+  const record=JSON.parse(readFileSync(await d.path(),"utf8"));
+  expect(record).toMatchObject({engine:"fabric1.pool.v1",calendar:{peak:14,orders:"864",load:[8,14,12,12,8]}});
+  expect(record.calendar.rows[1].orders).toEqual([6,7,14,15]);
+  await page.getByRole("link",{name:"Reopen inputs",exact:true}).click();
+  await expect(pool).toContainText("Using the saved inputs");
+  await expect(choice).toHaveAttribute("aria-pressed","true");
+  await save.click();
+  await expect(pool).toContainText("Reserved calendar");
+  await capture("reserved",".pl-issue");
+  for(const action of ["Run evaluation","Publish this version","Confirm publication","Start project"])await by(action).click();
+  await expect(pool).toContainText("0 / 16");
+  await expect(pool).toContainText("Open means");
+  await capture("empty",".pl-strip");
+  await by("Simulate team").click();
+  await expect(pool).toContainText("16 / 16");
+  await expect(pool).toContainText("Joint orders left1");
+  await capture("active",".pl-strip");
+  await by("Inspect sequence North plant / Press 2").click();
+  await expect(page.getByRole("region",{name:"Turn ledger"})).toContainText("Order 14");
+  const sequences=page.getByRole("group",{name:"Turn sequences"});
+  for(const [k,text] of ["ABBA","ABBB","BABA","BABB"].entries()){
+    await expect(sequences.getByRole("button").nth(k)).toContainText(text);
+  }
+  await expect(by("Approve")).toBeVisible();
+  expect(errors).toEqual([]);
+});

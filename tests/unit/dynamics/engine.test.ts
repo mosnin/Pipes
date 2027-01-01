@@ -1,4 +1,5 @@
 import fc from "fast-check";
+import {createStepper,simulationSeries,type StepInputs} from "@/domain/dynamics/simulate";
 import { describe, expect, it } from "vitest";
 import {
   classifyBehaviour,
@@ -36,6 +37,73 @@ const info = (from: string, to: string, polarity?: "+" | "-", extra: Partial<Gra
 const codes = (g: SystemGraph) => compile(g).problems.filter((p) => p.severity === "error").map((p) => p.code);
 
 /** A stock that drains at stock / tau into a sink: x(t) = x0 * exp(-t / tau). */
+describe("isolated simulation trials",()=>{
+  for(const method of ["euler","rk4"] as const) for(const order of [1,3,"pipeline"] as const)
+    it("matches independent public steps, sampled rates and transfers with "+method+" / "+order,()=>{
+      const graph=model([
+        cloud("outside"),konst("drive",2),aux("seen","drive"),flow("feed","seen + random(0, 1)"),
+        stock("x",1),flow("move","x * 0.15"),stock("y",0)
+      ],[
+        info("drive","seen","+",{delay:{time:.5,order}}),info("seen","feed","+"),
+        mat("outside","feed"),mat("feed","x"),info("x","move","+"),
+        mat("x","move"),mat("move","y",{delay:{time:.5,order}})
+      ],{stop:3,dt:.125},method);
+      const sample=(_:number,i:number):StepInputs=>({
+        ...(i%3===0?{values:{drive:5+i}}:{}),...(i%5===1?{rates:{x:-.1}}:{})
+      });
+      const session=simulationSeries(graph);
+      for(const seed of [71,88,71]) {
+        const opts={seed,sample,traceTransfers:true,account:true};
+        const result=session(opts);
+        expect(result.ok).toBe(true);
+        const s=createStepper(graph,opts).stepper!;
+        let state=s.initial;
+        const first=s.step(state,sample(0,0));
+        const frozen=structuredClone(first);
+        for(const [i,t] of result.times.entries()){
+          const inputs=sample(t,i);
+          const step=s.step(state,inputs);
+          const out=step.outputs;
+          for(const [name,value] of Object.entries(out.values)) expect(result.series[name][i]).toBe(value);
+          for(const [name,value] of Object.entries(out.delayed)) expect(result.delayed[name][i]).toBe(value);
+          expect(result.boundary[i]).toBe(s.boundary(out));
+          expect(result.transit[i]).toBe(s.held(state));
+          if(i+1<result.times.length) for(const [name,n] of Object.entries(out.transfers!))
+            expect(result.material!.movement[name][i]).toBe(n);
+          state=step.next;
+        }
+        expect(first).toEqual(frozen);
+      }
+    });
+
+  it("pins nested graph data while single runs continue to honor edits and failed trials stay separate",()=>{
+    const graph=model([konst("amount",2),stock("x","amount"),flow("feed","1 / amount"),cloud("inlet")],
+      [info("amount","feed","-"),mat("inlet","feed"),mat("feed","x")],{stop:2});
+    const session=simulationSeries(graph),before=simulate(graph);
+    expect(before.ok).toBe(true);
+    const changed=structuredClone(graph);
+    graph.time.stop=4;
+    graph.nodes[0]=konst("amount",6);
+    const first=session();
+    expect(first).toEqual(before);
+    first.series.x[0]=123456;
+    expect(simulate(graph).series.x[0]).toBe(6);
+    expect(session({overrides:{amount:0}}).status).toBe("diverged");
+    const trial={impulse:{step:1,changes:{x:4}},dt:.0625,traceTransfers:true};
+    expect(session(trial)).toEqual(simulate(changed,trial));
+    expect(session()).toEqual(before);
+  });
+
+  it("cannot mutate a later refusal through earlier diagnostics",()=>{
+    const graph=model([aux("x","missing")],[]);
+    const session=simulationSeries(graph),issue=session();
+    expect(issue.status).toBe("refused");
+    issue.problems[0].message="edited";
+    issue.problems.length=0;
+    expect(session()).toEqual(simulate(graph));
+  });
+});
+
 function decay(x0: number, tau: number, method: SystemGraph["method"], dt: number) {
   return model([stock("x", x0), konst("tau", tau), flow("out", "x / tau"), cloud("sink")], [mat("x", "out"), mat("out", "sink"), info("x", "out", "+"), info("tau", "out", "-")], { stop: 10, dt }, method);
 }
@@ -265,6 +333,8 @@ describe("behaviour modes", () => {
   const range = (n: number, f: (t: number) => number) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
   it("names the classic shapes", () => {
     expect(classifyBehaviour(range(100, () => 3))).toBe("equilibrium");
+    expect(classifyBehaviour(range(301, (t) => 2 + t * 360))).toBe("linear_growth");
+    expect(classifyBehaviour(range(301, (t) => 2 - t * 360))).toBe("linear_decline");
     expect(classifyBehaviour(range(100, (t) => Math.exp(4 * t)))).toBe("growth");
     expect(classifyBehaviour(range(100, (t) => 10 - 8 * Math.exp(-5 * t)))).toBe("goal_seeking");
     expect(classifyBehaviour(range(100, (t) => 1 / (1 + Math.exp(-12 * (t - 0.5)))))).toBe("s_shaped");

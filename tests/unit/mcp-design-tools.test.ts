@@ -38,7 +38,16 @@ describe("design tools on /api/mcp", () => {
 
     const report = await call("validate_workflow", { systemId });
     expect(report.isError).toBeUndefined();
-    expect(Array.isArray(report.structuredContent.issues)).toBe(true);
+    expect(report.structuredContent.issues).toEqual([]);
+    expect(report.structuredContent.paths).toBeUndefined();
+    const review = await call("validate_workflow", { systemId, paths: true });
+    expect(review.structuredContent.paths).toMatchObject({
+      entry: a.structuredContent.id, reachable: 2, covered: 1, through: [pipe.structuredContent.id]
+    });
+    const example = await call("validate_workflow", { systemId, pipe: pipe.structuredContent.id });
+    expect(example.structuredContent.paths.example).toMatchObject({
+      nodes: [a.structuredContent.id, b.structuredContent.id], pipes: [pipe.structuredContent.id], stop: "end"
+    });
 
     expect((await call("create_workflow_version", { systemId, name: "First cut" })).isError).toBeUndefined();
 

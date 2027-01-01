@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createOAuthService } from "@/domain/oauth/service";
 import { createSwitchService } from "@/domain/rails/switches";
@@ -7,6 +7,14 @@ import { createSwitchService } from "@/domain/rails/switches";
 // Admetos ADR 0062 at Pipes: every 429 carries Retry-After and the `rate_limited` body (JSON-RPC -32029 on
 // /api/mcp), failing bearers count per address and failing grants per client, and only failures are ever
 // refused: a valid credential is served whatever its address or client has spent.
+
+// This checks a single fixed window. Running across a real minute boundary
+// used to start the next window between the setup and the last assertion.
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-27T12:00:15.000Z"));
+});
+afterEach(() => { vi.useRealTimers(); });
 
 const REDIRECT = "https://claude.ai/api/mcp/auth_callback";
 const s256 = (v: string) => crypto.createHash("sha256").update(v).digest("base64url");
@@ -58,6 +66,9 @@ describe("/api/oauth/token", () => {
 });
 
 describe("/api/mcp", () => {
+  // Compiling the complete MCP tool graph on the first import is setup.
+  // Keep that variable cost outside the clock for the 62-request exercise.
+  beforeAll(async () => { await import("@/app/api/mcp/route"); });
   it("answers failing bearers from an address past the limit with a JSON-RPC refusal, and serves a valid token from it", async () => {
     const { client, code, verifier } = await oauthClient();
     const token = await (await (await import("@/app/api/oauth/token/route")).POST(grant({ grant_type: "authorization_code", code, client_id: client.clientId, redirect_uri: REDIRECT, code_verifier: verifier }))).json();

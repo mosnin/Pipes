@@ -52,7 +52,7 @@ export function PageHeader({
     // Measured against the reference's index page: the title's cap sits
     // 23.6px below the pane's top edge and the card starts 19.7px under it.
     // `PageShell` already supplies 16 of that top inset as its gutter.
-    <header className={cn("t-stagger pb-7", className)}>
+    <header className={cn("fabric-page-head t-stagger pb-7", className)}>
       {/* justify-between, never a flex-1 spacer, so the action cluster lands at
           the same x on every route (anti-pattern 40). Below `sm` the cluster
           drops under the title block: a primary button beside a title on a

@@ -1,0 +1,1 @@
+{"format":"fabric1.choice-metrics.v1","conditions":4,"options":3,"open":0,"checks":12,"states":9,"operations":76,"limit":12,"wait":3,"fixed":90,"lower":35,"frontier":[[0,90],[3,35],[5,10]],"ledger":[[0,2,3,1],[0,2,3,1],[0,2,3,1],[30,2,3,1]]}

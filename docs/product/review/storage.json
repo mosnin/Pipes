@@ -1,0 +1,343 @@
+{
+  "seed": 87654321,
+  "trees": 9,
+  "choices": 906,
+  "levels": 448495,
+  "controllers": 235530,
+  "balances": 906,
+  "sizes": [
+    {
+      "shape": [
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "choices": 6
+    },
+    {
+      "shape": [
+        2,
+        2
+      ],
+      "choices": 5
+    },
+    {
+      "shape": [
+        2,
+        2,
+        2
+      ],
+      "choices": 26
+    },
+    {
+      "shape": [
+        3,
+        2
+      ],
+      "choices": 9
+    },
+    {
+      "shape": [
+        2,
+        3,
+        2
+      ],
+      "choices": 82
+    },
+    {
+      "shape": [
+        3,
+        3
+      ],
+      "choices": 9
+    },
+    {
+      "shape": [
+        4,
+        3
+      ],
+      "choices": 17
+    },
+    {
+      "shape": [
+        3,
+        2,
+        2
+      ],
+      "choices": 126
+    },
+    {
+      "shape": [
+        4,
+        2,
+        2
+      ],
+      "choices": 626
+    }
+  ],
+  "large": {
+    "count": "18446744073709551617",
+    "checked": [
+      "0",
+      "1",
+      "9007199254740992",
+      "9007199254740993",
+      "18446744073709551615",
+      "18446744073709551616"
+    ]
+  },
+  "grid": [
+    {
+      "id": "fj_933d92c3f1bbc48c82eab194d174cc838ea3713962feada9a4b3f2527bd8deaf",
+      "source": "fs_1b4ab2b8bceff7103d7ca1d8fc956fb3b076fd9e94e3ef5dc6cfa2097a52d94f",
+      "dt": 0.05,
+      "unit": "kwh",
+      "metric": {
+        "index": 10,
+        "path": "loss",
+        "name": "Energy shortfall",
+        "reading": "integral",
+        "unit": "kwh"
+      },
+      "entries": [
+        {
+          "index": "0",
+          "id": "fs_1b4ab2b8bceff7103d7ca1d8fc956fb3b076fd9e94e3ef5dc6cfa2097a52d94f",
+          "locations": [
+            [
+              "energy",
+              160,
+              95.92398518326706
+            ]
+          ],
+          "shortfall": 0,
+          "passed": 8,
+          "tested": 8
+        },
+        {
+          "index": "1",
+          "id": "fs_7d83ad0549a693a92905a69e69a47ede1bd5c81f117337b0a528bc048d333af4",
+          "locations": [
+            [
+              "north.energy",
+              80,
+              154.91411435047303
+            ],
+            [
+              "south.energy",
+              80,
+              0.00011800268637295077
+            ]
+          ],
+          "shortfall": 58.98706022213373,
+          "passed": 4,
+          "tested": 8
+        },
+        {
+          "index": "2",
+          "id": "fs_789b774b24cdf68216873a3e6f4ee6415c63ce287c07fec4b24b29c7e27d71ca",
+          "locations": [
+            [
+              "north.clinic.energy",
+              40,
+              0.00003067855691331428
+            ],
+            [
+              "north.shop.energy",
+              40,
+              212.76974166558807
+            ],
+            [
+              "south.energy",
+              80,
+              0.00011800268637295077
+            ]
+          ],
+          "shortfall": 116.82294890243874,
+          "passed": 1,
+          "tested": 8
+        },
+        {
+          "index": "3",
+          "id": "fs_f4a082cf902df67ecdfb17c08553cd6d36952101fa15ece60e2c6e8d05cdf0b1",
+          "locations": [
+            [
+              "north.energy",
+              80,
+              154.91411435047303
+            ],
+            [
+              "south.clinic.energy",
+              40,
+              0.00003067855691331428
+            ],
+            [
+              "south.shop.energy",
+              40,
+              1.5792732142585555
+            ]
+          ],
+          "shortfall": 60.54947847220566,
+          "passed": 4,
+          "tested": 8
+        },
+        {
+          "index": "4",
+          "id": "fs_176081cea99a9363d7d483cd3a3e16edfbd8a14a360f4bcf7abeee9343c4e19b",
+          "locations": [
+            [
+              "north.clinic.energy",
+              40,
+              0.00003067855691331428
+            ],
+            [
+              "north.shop.energy",
+              40,
+              212.76974166558807
+            ],
+            [
+              "south.clinic.energy",
+              40,
+              0.00003067855691331428
+            ],
+            [
+              "south.shop.energy",
+              40,
+              1.5792732142585555
+            ]
+          ],
+          "shortfall": 118.38536715251078,
+          "passed": 1,
+          "tested": 8
+        }
+      ]
+    },
+    {
+      "id": "fj_db0730f27e55a0763f48029315334e2ca8621d5127d2f76c34b6c2b3a358ebbd",
+      "source": "fs_1b4ab2b8bceff7103d7ca1d8fc956fb3b076fd9e94e3ef5dc6cfa2097a52d94f",
+      "dt": 0.025,
+      "unit": "kwh",
+      "metric": {
+        "index": 10,
+        "path": "loss",
+        "name": "Energy shortfall",
+        "reading": "integral",
+        "unit": "kwh"
+      },
+      "entries": [
+        {
+          "index": "0",
+          "id": "fs_1b4ab2b8bceff7103d7ca1d8fc956fb3b076fd9e94e3ef5dc6cfa2097a52d94f",
+          "locations": [
+            [
+              "energy",
+              160,
+              95.92398517859304
+            ]
+          ],
+          "shortfall": 0,
+          "passed": 8,
+          "tested": 8
+        },
+        {
+          "index": "1",
+          "id": "fs_7d83ad0549a693a92905a69e69a47ede1bd5c81f117337b0a528bc048d333af4",
+          "locations": [
+            [
+              "north.energy",
+              80,
+              154.9141143471131
+            ],
+            [
+              "south.energy",
+              80,
+              0.0001179779493086073
+            ]
+          ],
+          "shortfall": 58.98999310576559,
+          "passed": 4,
+          "tested": 8
+        },
+        {
+          "index": "2",
+          "id": "fs_789b774b24cdf68216873a3e6f4ee6415c63ce287c07fec4b24b29c7e27d71ca",
+          "locations": [
+            [
+              "north.clinic.energy",
+              40,
+              0.000030680975925034834
+            ],
+            [
+              "north.shop.energy",
+              40,
+              212.76974166296023
+            ],
+            [
+              "south.energy",
+              80,
+              0.0001179779493086073
+            ]
+          ],
+          "shortfall": 116.83552874694479,
+          "passed": 1,
+          "tested": 8
+        },
+        {
+          "index": "3",
+          "id": "fs_f4a082cf902df67ecdfb17c08553cd6d36952101fa15ece60e2c6e8d05cdf0b1",
+          "locations": [
+            [
+              "north.energy",
+              80,
+              154.9141143471131
+            ],
+            [
+              "south.clinic.energy",
+              40,
+              0.000030680975925034834
+            ],
+            [
+              "south.shop.energy",
+              40,
+              1.5792547639825438
+            ]
+          ],
+          "shortfall": 60.55930916116898,
+          "passed": 4,
+          "tested": 8
+        },
+        {
+          "index": "4",
+          "id": "fs_176081cea99a9363d7d483cd3a3e16edfbd8a14a360f4bcf7abeee9343c4e19b",
+          "locations": [
+            [
+              "north.clinic.energy",
+              40,
+              0.000030680975925034834
+            ],
+            [
+              "north.shop.energy",
+              40,
+              212.76974166296023
+            ],
+            [
+              "south.clinic.energy",
+              40,
+              0.000030680975925034834
+            ],
+            [
+              "south.shop.energy",
+              40,
+              1.5792547639825438
+            ]
+          ],
+          "shortfall": 118.4048448023479,
+          "passed": 1,
+          "tested": 8
+        }
+      ]
+    }
+  ]
+}

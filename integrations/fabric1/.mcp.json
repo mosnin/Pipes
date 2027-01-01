@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fabric1": {
+      "type": "http",
+      "url": "https://fabric1.si/api/mcp"
+    }
+  }
+}

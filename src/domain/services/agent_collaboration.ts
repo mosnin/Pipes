@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import { notFound, requireApprovalInWorkspace, requireRunInWorkspace } from "@/domain/services/object_access";
 import { CommentTargetTypeSchema, HandoffRecordSchema, ReviewCommentSchema, ReviewDecisionRecordSchema, RevisionRequestSchema, type HandoffRecord } from "@/domain/agent_builder/collaboration";
@@ -46,7 +47,7 @@ export class ApprovalCollaborationService {
   }
 
   async addDecision(ctx: AppContext, input: { runId: string; approvalRequestId?: string; batchId?: string; decision: "recommend_approve" | "recommend_reject" | "object" | "final_approved" | "final_rejected"; note: string; systemId?: string }) {
-    if ((input.decision === "final_approved" || input.decision === "final_rejected") && !this.canFinalApprove(ctx)) throw new Error("final_approval_requires_owner_or_admin");
+    if ((input.decision === "final_approved" || input.decision === "final_rejected") && !this.canFinalApprove(ctx)) throw new RequestIssue("final_approval_requires_owner_or_admin", 403);
     await requireRunInWorkspace(this.repos, ctx, input.runId);
     if (input.approvalRequestId) await requireApprovalInWorkspace(this.repos, ctx, input.approvalRequestId);
     const record = await this.repos.agentBuilder.addReviewDecisionRecord(ReviewDecisionRecordSchema.omit({ id: true }).parse({ runId: input.runId, workspaceId: ctx.workspaceId, systemId: input.systemId, approvalRequestId: input.approvalRequestId, batchId: input.batchId, actorId: ctx.userId, decision: input.decision, note: input.note, createdAt: now() }));

@@ -51,12 +51,14 @@ type RunPolicySnapshot = { id: string; risk: { posture: string; safeAutoApplyEna
 type PlanAccess = { status: "loading" } | { status: "ready"; plan: string; aiGeneration: boolean } | { status: "unknown" };
 
 export function AgentChatPanel({
+  initialSession,
   systemId,
   systemName,
   systemDescription,
   onRegionFocus,
   onPreviewChange
 }: {
+  initialSession?: string;
   systemId: string;
   systemName: string;
   systemDescription?: string;
@@ -121,8 +123,8 @@ export function AgentChatPanel({
     const body = await res.json();
     if (!body.ok) return;
     setSessions(body.data);
-    if (!sessionId && body.data[0]) setSessionId(body.data[0].id);
-  }, [sessionId, systemId]);
+    if (!sessionId && body.data[0]) setSessionId(body.data.find((s: Session) => s.id === initialSession)?.id ?? body.data[0].id);
+  }, [initialSession, sessionId, systemId]);
 
   const refreshRunArtifacts = async (runId?: string) => {
     if (!runId) return;

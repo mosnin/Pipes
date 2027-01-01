@@ -5,7 +5,7 @@ import { importBundled } from "./stubs/bundle-contracts";
 import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT, type JWK, type JWTPayload } from "jose";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
-import { AgentTokenError, capabilitiesFor, looksLikeJwt, verifyAgentToken } from "@/lib/admetos/agent-token";
+import { AgentTokenError, capabilitiesFor, looksLikeJwt, verifyAgentToken, verifyGatewayToken } from "@/lib/admetos/agent-token";
 import { admetosBusConfig, BusTokenCache } from "@/lib/admetos/bus";
 import { ADMETOS_OBJECTS, ADMETOS_PUBLISHES, envelopeId, LINK_RELATIONS, objectUrn, UNIVERSAL_KINDS } from "@/lib/admetos/events-contract";
 import { drainSoon, systemEnvelope } from "@/lib/admetos/events";
@@ -38,16 +38,32 @@ function agentToken(claims: JWTPayload = {}, opts: { typ?: string; ttl?: number 
     .sign(privateKey);
 }
 
+describe("Accounts to gateway exchange", () => {
+  const org = { ...ORG, role: "member", membershipVersion: 8 };
+  const claims = { org, agent: undefined, sub: "usr_ada00001", client_id: "gateway" };
+  const options = () => ({ jwks, issuer: ISSUER });
+  it("accepts the exact person form only on the delegated path", async () => {
+    const token = await agentToken(claims);
+    await expect(verifyGatewayToken(token, options())).resolves.toMatchObject({ orgId: ORG.id, subject: claims.sub, canWrite: false, membershipVersion: 8 });
+    await expect(verifyAgentToken(token, options())).rejects.toThrow("not_agent_token");
+  });
+  it.each([{ sub: "agent:agt_abcdef123" }, { app: "another" }, { client_id: "" }, { sid: "state" },
+    { org: { ...org, role: "root" } }, { org: { ...org, membershipVersion: -1 } }, { aud: ISSUER }, { agent: AGENT }
+  ])("rejects a mixed or invalid identity %#", async (change) => {
+    await expect(verifyGatewayToken(await agentToken({ ...claims, ...change }), options())).rejects.toBeInstanceOf(AgentTokenError);
+  });
+});
+
 describe("Admetos agent tokens", () => {
   it("tells an agent token from a Pipes protocol token", async () => {
     expect(looksLikeJwt(await agentToken())).toBe(true);
     expect(looksLikeJwt("ptk_abcdef0123456789")).toBe(false);
   });
 
-  it("maps scopes to capabilities: read only reads, write gets everything an agent may do", () => {
+  it("maps scopes to capabilities: read only reads, write excludes explicit personal and secret grants", () => {
     expect(capabilitiesFor(["context:read"])).toEqual(["systems:read", "schema:read", "templates:read", "versions:read", "validation:read"].filter((c) => (AGENT_CAPABILITIES as readonly string[]).includes(c)));
     expect(capabilitiesFor(["context:read"]).some((c) => c.endsWith(":write"))).toBe(false);
-    expect(capabilitiesFor(["context:write"])).toEqual([...AGENT_CAPABILITIES]);
+    expect(capabilitiesFor(["context:write"])).toEqual(AGENT_CAPABILITIES.filter((c) => c !== "memory:private" && c !== "connections:secrets"));
     expect(capabilitiesFor(["openid", "events:publish"])).toEqual([]);
   });
 
@@ -110,7 +126,7 @@ describe("Admetos events", () => {
       actortype: "system",
       data: { object: { is: "document", title: "Support triage" }, workspaceId: "wks_1" }
     });
-    expect(Object.keys(env!.data.object)).toEqual(["is", "title"]);
+    expect(Object.keys(env!.data.object!)).toEqual(["is", "title"]);
   });
 
   it("publishes nothing for a workspace that mirrors no org", async () => {

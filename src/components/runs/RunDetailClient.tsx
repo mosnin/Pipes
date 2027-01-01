@@ -122,7 +122,7 @@ export function RunDetailClient({ runId }: { runId: string }): ReactNode {
         ) : null}
         {loadError ? (
           <Banner role="caution" title="Live updates paused">
-            {loadError.message} Pipes will keep trying.
+            {loadError.message} Fabric1 will keep trying.
           </Banner>
         ) : null}
         {run.status === "failed" && run.error ? <Banner role="critical" title="This run failed">{run.error}</Banner> : null}
@@ -171,6 +171,9 @@ function RunHeader({ run, busy, onCancel, onMarkWrong }: { run: WorkflowRun; bus
       description={<span className="t-mono-hash text-ink-3">{run.id}</span>}
       actions={
         <>
+          {run.loopActivationId && run.loopId && <Button asChild variant="secondary" size="sm">
+            <Link href={`/loops/${run.loopId}?activation=${run.loopActivationId}`}>Activation review</Link>
+          </Button>}
           <Button asChild variant="secondary" size="sm">
             <Link href={`/systems/${run.systemId}/runs`} className="group/arrow">
               Run history

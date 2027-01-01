@@ -1,0 +1,35 @@
+{
+  "caller": "systems-pro",
+  "evidence": {
+    "basis": "synthetic",
+    "source": "planning_fixture"
+  },
+  "external_action_authorized": false,
+  "horizon": 1,
+  "id": "fleet01",
+  "objective": "meet_target",
+  "reason": "optimal",
+  "request_sha256": "1ee95db478be985a772a03ed57ec9089cec29b3d91f08cc38827a92832b167a1",
+  "result": {
+    "allocation": {
+      "human": 1,
+      "specialist": 7,
+      "standard": 16
+    },
+    "budget_gap": 0,
+    "exchangeable": [],
+    "lower_bound": 68,
+    "marginal_price": 4,
+    "minimum_cost": 68
+  },
+  "schema": "math.result.v1",
+  "scope": "review_capacity",
+  "solver": "allocate",
+  "status": "review",
+  "units": {
+    "cost": "credits",
+    "quantity": "reviews",
+    "time": "hour"
+  },
+  "version": "1.1.0"
+}

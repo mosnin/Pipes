@@ -1,0 +1,69 @@
+{
+  "format": "fabric1.placement-study.v1",
+  "seed": 450822,
+  "structures": "f9c4c305f0c88eae3a4449331f23eb204b286c36",
+  "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "proofs": 9,
+  "refutations": 2,
+  "networks": 650,
+  "placements": 22472,
+  "orientations": 1300,
+  "plans": 22827,
+  "impossible": 8001,
+  "hall": 5825,
+  "uncovered": 7856,
+  "matrices": 88,
+  "exactRanks": 5610,
+  "simpleSpectra": 28,
+  "proCoverChecks": 1050,
+  "coverWitnesses": 661,
+  "repeatedSpectra": 10,
+  "optimalTankPlans": 440,
+  "unsatisfiedTankPlans": 100,
+  "review": {
+    "format": "fabric1.placement.v1",
+    "source": "fs_c0ab185beabbff06d155be6c250493b2c75089a10f74d8bab91b96a6ecafaef3",
+    "spec": {
+      "kind": "sensor",
+      "check": "local",
+      "tolerate": 0,
+      "installed": [],
+      "blocked": [],
+      "prices": {
+        "header": 1,
+        "east.volume": 3,
+        "west.volume": 4
+      },
+      "scales": {},
+      "settings": {},
+      "tick": 0,
+      "tolerance": 1e-7
+    },
+    "expected": "fp_03dc94d4153aba5a14a7cec053de0f961dd85849ca7b4bddadf385cd674c3e45"
+  },
+  "graphMinimum": {
+    "site": 3,
+    "rank": 2,
+    "price": 1
+  },
+  "local": {
+    "site": 1,
+    "rank": 3,
+    "price": 3
+  },
+  "outagePrice": 7,
+  "hidden": {
+    "observed": 0,
+    "step": 0.0125,
+    "clockDisagreement": 8.111314397929448e-11,
+    "changes": {
+      "east.volume": 7.0710678118654755,
+      "west.volume": -7.071067811865475
+    },
+    "newBreaches": [
+      "East ceiling",
+      "West floor"
+    ],
+    "opposite": 0
+  }
+}

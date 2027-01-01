@@ -1,0 +1,45 @@
+import {test,expect} from "@playwright/test";
+
+test("keeps a fifty-kilowatt regional service unconfirmed after a reserved failure",async({page})=>{
+  test.setTimeout(280000);
+  page.setDefaultTimeout(20000);
+  const errors:string[]=[];
+  page.on("pageerror",e=>errors.push(e.message));
+  page.on("request",r=>{if(new URL(r.url()).pathname.startsWith("/api/"))errors.push(r.url());});
+  await page.addInitScript(()=>localStorage.setItem("theme","dark"));
+  await page.setViewportSize({width:1440,height:946});
+  await page.goto((process.env.FABRIC1_PREVIEW??"/preview")+"#/studio?example=regions&view=sweep",{timeout:80000,waitUntil:"domcontentloaded"});
+  const app=page.locator(".studio .sw");
+  const by=(name:string)=>app.getByRole("button",{name,exact:true});
+  const shot=async(label:string)=>{
+    expect(errors).toEqual([]);
+    expect(await app.evaluate(n=>n.scrollWidth<=n.clientWidth+1)).toBeTruthy();
+    if(process.env.FABRIC1_SCREENSHOTS)await page.screenshot({path:process.env.FABRIC1_SCREENSHOTS+"/regions-"+label+".png",animations:"disabled"});
+  };
+  const stats=app.locator(".sw-counts strong");
+  await expect(stats).toHaveText(["4097","133","12","17,016"],{timeout:60000});
+  await expect(app.locator(".sw-locations")).toContainText("32 positions");
+  await shot("setup");
+  await by("Start search").click();
+  await expect(by("Freeze shortlist")).toBeVisible({timeout:215000});
+  await by("Freeze shortlist").click();
+  await expect(by("Verify shortlist")).toBeEnabled({timeout:30000});
+  await expect(stats.nth(2)).toHaveText("2222");
+  await expect(app.locator(".sw-detail")).toContainText("Rank 14129926622496892199");
+  await shot("selected");
+  await by("Verify shortlist").click();
+  await expect(by("Open experiment")).toBeVisible({timeout:45000});
+  await expect(app).toContainText("Review required");
+  await expect(app).toContainText("Reserved case 1");
+  await expect(app.locator(".sw-miss")).toContainText("Remaining queue");
+  await expect(app.locator(".sw-detail")).toContainText("Screening");
+  await expect(app).not.toContainText("Confirmed in simulation");
+  await shot("rejected");
+  await page.setViewportSize({width:390,height:834});
+  await app.locator(".sw-verdict").evaluate(n=>n.scrollIntoView({block:"start"}));
+  await expect(app.locator(".sw-miss")).toBeInViewport({ratio:.99});
+  await shot("phone");
+  await by("Open experiment").click();
+  await expect(page.locator(".arch-detail")).toContainText("Unconfirmed");
+  expect(errors).toEqual([]);
+});

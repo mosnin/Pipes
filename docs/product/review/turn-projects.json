@@ -1,0 +1,31 @@
+{
+  "format": "fabric1.turn-tests.v1",
+  "scope": "In-memory synthetic schedule replay",
+  "single": {
+    "press": 6,
+    "fleet": 64,
+    "accepted": 140,
+    "released": 70,
+    "rejected": 4
+  },
+  "twoPlants": {
+    "instances": 4,
+    "tasks": 24,
+    "frames": 6,
+    "completed": 1296,
+    "declined": 16,
+    "requestPatterns": 256,
+    "reports": 20992,
+    "gates": 5224
+  },
+  "tenPlants": {
+    "instances": 20,
+    "tasks": 120,
+    "frames": 30,
+    "completed": 24,
+    "declined": 0,
+    "requestPatterns": 6,
+    "reports": 1920,
+    "gates": 480
+  }
+}

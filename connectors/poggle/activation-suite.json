@@ -1,0 +1,72 @@
+{
+  "name": "Fabric1 paired review",
+  "slug": "fabric1-activation-v1",
+  "description": "Check every historical case for regressions before human approval. A separate follow-up uses independent deliveries.",
+  "pass_threshold": 1,
+  "cases": [
+    {
+      "key": "verdict",
+      "expected": "improved",
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "lost",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "stuck",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "baseline_drift",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "corrected",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "cost_increases",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "open",
+      "expected": 0,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    },
+    {
+      "key": "performer_changed",
+      "expected": false,
+      "must": true,
+      "grader": {
+        "kind": "equals"
+      }
+    }
+  ]
+}

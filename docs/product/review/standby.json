@@ -1,0 +1,244 @@
+{
+  "version": "fs_b1c42db351dfcf8757555f3ad08fdf799e29b680d5973d10f5bf8a185c02a655",
+  "clock": {
+    "start": 0,
+    "stop": 30,
+    "dt": 0.025,
+    "unit": "s"
+  },
+  "systems": 23,
+  "reachable": 13,
+  "rules": 6,
+  "grid": {
+    "resistance": [
+      0.53,
+      0.56,
+      0.6,
+      0.64,
+      0.68,
+      0.72
+    ],
+    "load": [
+      2.25,
+      2.75,
+      3.25,
+      3.75,
+      4
+    ]
+  },
+  "assumedStandbyResistance": 0.64,
+  "cases": [
+    {
+      "scenario": "cutout",
+      "withoutStandby": {
+        "tested": 30,
+        "passed": 30,
+        "failures": {},
+        "minTrips": 1,
+        "maxTrips": 1,
+        "reserveFaults": 0,
+        "highestMagnitude": 50.71597,
+        "highestTrackingError": 1.583664
+      },
+      "withStandby": {
+        "tested": 30,
+        "passed": 30,
+        "failures": {},
+        "minTrips": 1,
+        "maxTrips": 1,
+        "reserveFaults": 0,
+        "highestMagnitude": 50.59236,
+        "highestTrackingError": 1.512628
+      },
+      "trackingChange": {
+        "lower": 9,
+        "higher": 21,
+        "unchanged": 0,
+        "median": 0.01204015,
+        "range": [
+          -0.071036,
+          0.0390678
+        ]
+      },
+      "lossChange": {
+        "lower": 0,
+        "higher": 30,
+        "unchanged": 0,
+        "median": 479.0435,
+        "range": [
+          454.107,
+          503.738
+        ]
+      },
+      "gain": 0,
+      "regression": 0
+    },
+    {
+      "scenario": "reactive",
+      "withoutStandby": {
+        "tested": 30,
+        "passed": 4,
+        "failures": {
+          "Tracking error": 26
+        },
+        "minTrips": 1,
+        "maxTrips": 1,
+        "reserveFaults": 0,
+        "highestMagnitude": 50.70841,
+        "highestTrackingError": 6.147853,
+        "firstMiss": {
+          "r": 0.53,
+          "l": 3.75,
+          "available": 0,
+          "pass": false,
+          "failed": [
+            "Tracking error"
+          ],
+          "shift": 0,
+          "drift": 0.001867624,
+          "calls": 1,
+          "stops": 0,
+          "peakMagnitude": 50.70841,
+          "tracking": 2.060988,
+          "loss": 9459.715
+        }
+      },
+      "withStandby": {
+        "tested": 30,
+        "passed": 30,
+        "failures": {},
+        "minTrips": 1,
+        "maxTrips": 1,
+        "reserveFaults": 0,
+        "highestMagnitude": 50.70841,
+        "highestTrackingError": 1.358827
+      },
+      "trackingChange": {
+        "lower": 30,
+        "higher": 0,
+        "unchanged": 0,
+        "median": -1.83958,
+        "range": [
+          -4.970136,
+          -1.291026
+        ]
+      },
+      "lossChange": {
+        "lower": 30,
+        "higher": 0,
+        "unchanged": 0,
+        "median": -482.534,
+        "range": [
+          -517.21,
+          -433.244
+        ]
+      },
+      "gain": 26,
+      "regression": 0
+    },
+    {
+      "scenario": "recurring",
+      "withoutStandby": {
+        "tested": 30,
+        "passed": 0,
+        "failures": {
+          "Final speed": 30,
+          "Tracking error": 30
+        },
+        "minTrips": 6,
+        "maxTrips": 6,
+        "reserveFaults": 0,
+        "highestMagnitude": 50.70841,
+        "highestTrackingError": 179.0493,
+        "firstMiss": {
+          "r": 0.53,
+          "l": 2.25,
+          "available": 0,
+          "pass": false,
+          "failed": [
+            "Final speed",
+            "Tracking error"
+          ],
+          "shift": 0,
+          "drift": 0.0005987599,
+          "calls": 6,
+          "stops": 0,
+          "peakMagnitude": 50.70841,
+          "tracking": 129.1966,
+          "loss": 5828.794
+        }
+      },
+      "withStandby": {
+        "tested": 30,
+        "passed": 8,
+        "failures": {
+          "Tracking error": 21,
+          "command": 7,
+          "Final speed": 12,
+          "numerical drift": 1
+        },
+        "minTrips": 2,
+        "maxTrips": 6,
+        "reserveFaults": 11,
+        "highestMagnitude": 50.70841,
+        "highestTrackingError": 4.126357,
+        "firstMiss": {
+          "r": 0.53,
+          "l": 3.25,
+          "available": 1,
+          "pass": false,
+          "failed": [
+            "Tracking error"
+          ],
+          "shift": 0,
+          "drift": 0.002637959,
+          "calls": 4,
+          "stops": 0,
+          "peakMagnitude": 50.70841,
+          "tracking": 2.205279,
+          "loss": 8446.219
+        }
+      },
+      "trackingChange": {
+        "lower": 30,
+        "higher": 0,
+        "unchanged": 0,
+        "median": -154.3221,
+        "range": [
+          -175.7918,
+          -127.5373
+        ]
+      },
+      "lossChange": {
+        "lower": 0,
+        "higher": 30,
+        "unchanged": 0,
+        "median": 2846.92,
+        "range": [
+          1048.461,
+          4355.079
+        ]
+      },
+      "gain": 8,
+      "regression": 0
+    }
+  ],
+  "reserveOverheat": {
+    "r": 0.64,
+    "l": 2.5,
+    "available": 1,
+    "pass": false,
+    "failed": [
+      "Final speed",
+      "Tracking error"
+    ],
+    "shift": 0,
+    "drift": 0.005204141,
+    "calls": 6,
+    "stops": 6,
+    "peakMagnitude": 41.99983,
+    "tracking": 96.0092,
+    "loss": 7187.257
+  },
+  "integrations": 362
+}

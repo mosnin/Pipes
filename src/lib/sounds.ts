@@ -18,11 +18,13 @@ const listeners = new Set<() => void>();
 
 function read(): boolean {
   try {
-    return window.localStorage.getItem(KEY) !== "off";
+    return sessionOverride ?? (window.localStorage.getItem(KEY) !== "off");
   } catch {
-    return true;
+    return sessionOverride ?? true;
   }
 }
+
+let sessionOverride: boolean | undefined;
 
 export function applySoundsPreference(): void {
   setVolume(read() ? 1 : 0);
@@ -31,8 +33,9 @@ export function applySoundsPreference(): void {
 export function setSoundsEnabled(on: boolean): void {
   try {
     window.localStorage.setItem(KEY, on ? "on" : "off");
+    sessionOverride = undefined;
   } catch {
-    // Private mode: the choice holds for this page only.
+    sessionOverride = on;
   }
   setVolume(on ? 1 : 0);
   for (const listener of listeners) listener();
@@ -51,6 +54,11 @@ export function useSoundsEnabled(): boolean {
 
 /** Plays an icon's sound for something the person just did, at their chosen volume. */
 export function chime(icon: JiggiconComponent): void {
-  applySoundsPreference();
-  void playSound(icon.icon);
+  if (typeof window === "undefined" || !read()) return;
+  try {
+    applySoundsPreference();
+    void Promise.resolve(playSound(icon.icon)).catch(() => undefined);
+  } catch {
+    // Sound is optional. A blocked audio context must never fail a completed action.
+  }
 }

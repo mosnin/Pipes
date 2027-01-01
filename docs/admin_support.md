@@ -2,16 +2,17 @@
 
 ## Authorization model
 
-Pipes uses a simple **internal operator allowlist** by email via `PIPES_ADMIN_ALLOWLIST`.
+Fabric1 checks a verified identity and the **internal operator allowlist** in `PIPES_ADMIN_ALLOWLIST`.
 
 - `src/lib/admin/access.ts` parses and normalizes the allowlist.
 - In mock mode (`PIPES_USE_MOCKS=true`), `owner@pipes.local` is allowed by default.
-- Admin API routes call `services.access.ensureInternalOperator(identity.email)`.
+- Admin API routes call `services.access.ensureInternalOperator(identity)`.
 
 This is intentionally separate from workspace collaboration roles.
 
 ## Internal surfaces
 
+- `/admin/release` includes installation checks and [document recovery](product/storage-recovery.md).
 - `/admin` — support inspection surface
 - `/admin/insights` — post-launch insights summary surface
 - `/settings/audit` — richer audit filters + CSV export

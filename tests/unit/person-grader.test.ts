@@ -39,15 +39,15 @@ describe("person graders", () => {
     expect(linkedSubject([...rows, { issuer: ISSUER, subject: "usr_ada0000002" }], ISSUER)).toBe("usr_ada0000002");
   });
 
-  it("resolves a person linked by email at their first Admetos sign-in, and no one unlinked", async () => {
+  it("resolves a person linked with proof of their old account at their first Admetos sign-in, and no one unlinked", async () => {
     vi.stubEnv("PIPES_USE_MOCKS", "true");
     for (const [k, v] of Object.entries(BUS)) vi.stubEnv(k, v);
     const db = emptyDb();
-    // An account that existed before Admetos: account linking ties it to the subject by verified email.
+    // An account that existed before Admetos: the callback confirmed the same active legacy session.
     db.users.push({ id: "user_ada", externalId: "auth0|ada", email: "ada@example.com", name: "Ada", createdAt: "" } as never);
     db.users.push({ id: "user_bo", externalId: "auth0|bo", email: "bo@example.com", name: "Bo", createdAt: "" } as never);
     const now = Date.now();
-    const linked = await signIn(dbRepo(db), { issuer: ISSUER, subject: "usr_ada0000001", email: "ada@example.com", emailVerified: true, name: "Ada", sid: "sid_ada", org: { id: "org_1", slug: "acme", name: "Acme", role: "member" }, expiresAt: now + 60_000 }, now);
+    const linked = await signIn(dbRepo(db), { issuer: ISSUER, linkExternalId: "auth0|ada", subject: "usr_ada0000001", email: "ada@example.com", emailVerified: true, name: "Ada", sid: "sid_ada", org: { id: "org_1", slug: "acme", name: "Acme", role: "member" }, expiresAt: now + 60_000 }, now);
     expect(linked).toMatchObject({ ok: true, linked: true });
     mockStore.writeDb(db);
     const users = createMockRepositories().users;

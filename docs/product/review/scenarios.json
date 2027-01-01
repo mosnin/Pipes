@@ -1,0 +1,494 @@
+{
+  "models": {
+    "drive": "fs_82f855c8db350b930f381f5abd35d6fd4bb3b9e3e1c131d08d90f21259d33fbb",
+    "interlock": "fs_ee05201b9042aecffc11bc656f18545f24e0a311f67cb0c0ae72d04969b97d89",
+    "water": "fs_b6801a50b7c74f1bc82e1be9190c439a982ed50d67aeb6f76dc5bcca81dd32a7",
+    "regulated": "fs_fec3f30c03453a2ae39ddaeac90e662c75d71c66ea34cbbefd9ead7ffb1d7d89",
+    "selected": "fs_209be1ed4af4fe8135e5c813a4c47c0949b604fee3fcdb0445388c2df37feabd"
+  },
+  "before": {
+    "scenario": "thermal",
+    "events": [
+      [
+        "power.charge",
+        "fired",
+        0
+      ],
+      [
+        "start",
+        "fired",
+        0.5
+      ],
+      [
+        "trip",
+        "fired",
+        1.175
+      ],
+      [
+        "power.charge",
+        "fired",
+        2
+      ],
+      [
+        "start",
+        "fired",
+        2.25
+      ],
+      [
+        "start",
+        "unavailable",
+        8.25
+      ]
+    ],
+    "violations": [
+      "restart"
+    ],
+    "missed": [
+      4,
+      5,
+      6
+    ],
+    "checks": [
+      [
+        "Final speed",
+        1718.8733,
+        true
+      ],
+      [
+        "Peak temperature",
+        333.75702,
+        true
+      ],
+      [
+        "Tracking error",
+        1.5734991,
+        true
+      ],
+      [
+        "Peak current",
+        87.549814,
+        false
+      ]
+    ]
+  },
+  "after": {
+    "scenario": "thermal",
+    "events": [
+      [
+        "power.charge",
+        "fired",
+        0
+      ],
+      [
+        "start",
+        "fired",
+        0.5
+      ],
+      [
+        "trip",
+        "fired",
+        1.175
+      ],
+      [
+        "power.charge",
+        "fired",
+        2
+      ],
+      [
+        "start",
+        "blocked",
+        2.25
+      ],
+      [
+        "cooling.pack.recover",
+        "fired",
+        7.625
+      ],
+      [
+        "start",
+        "fired",
+        8.25
+      ]
+    ],
+    "violations": [],
+    "missed": [],
+    "checks": [
+      [
+        "Final speed",
+        1718.8733,
+        true
+      ],
+      [
+        "Peak temperature",
+        340.48907,
+        true
+      ],
+      [
+        "Tracking error",
+        1.0606545,
+        true
+      ],
+      [
+        "Peak current",
+        88.242195,
+        false
+      ]
+    ]
+  },
+  "pump": {
+    "scenario": "reserve",
+    "events": [
+      [
+        "dispatch.throttle",
+        "fired",
+        12.45
+      ],
+      [
+        "dispatch.boost",
+        "fired",
+        23.65
+      ],
+      [
+        "dispatch.throttle",
+        "fired",
+        37.2
+      ]
+    ],
+    "violations": [],
+    "missed": [],
+    "checks": [
+      [
+        "Peak level",
+        80.017393,
+        true
+      ],
+      [
+        "Peak level",
+        23.654248,
+        true
+      ],
+      [
+        "Demand shortfall",
+        0,
+        true
+      ],
+      [
+        "Reserve",
+        1740.6817,
+        true
+      ],
+      [
+        "Lowest service level",
+        12.364067,
+        true
+      ]
+    ]
+  },
+  "injected": {
+    "scenario": "cutout",
+    "events": [
+      [
+        "power.charge",
+        "fired",
+        0
+      ],
+      [
+        "start",
+        "fired",
+        0.5
+      ],
+      [
+        "trip",
+        "fired",
+        1.175
+      ],
+      [
+        "power.charge",
+        "fired",
+        2
+      ],
+      [
+        "start",
+        "blocked",
+        2.25
+      ],
+      [
+        "cooling.pack.recover",
+        "fired",
+        7.75
+      ],
+      [
+        "start",
+        "fired",
+        8.25
+      ]
+    ],
+    "violations": [],
+    "missed": [],
+    "checks": [
+      [
+        "Final speed",
+        1718.8771,
+        true
+      ],
+      [
+        "Peak temperature",
+        325.17685,
+        true
+      ],
+      [
+        "Tracking error",
+        1.0061113,
+        true
+      ],
+      [
+        "Peak current",
+        47.999866,
+        true
+      ]
+    ]
+  },
+  "triggered": {
+    "scenario": "reactive",
+    "events": [
+      [
+        "power.charge",
+        "fired",
+        0
+      ],
+      [
+        "start",
+        "fired",
+        0.5
+      ],
+      [
+        "trip",
+        "fired",
+        9.9
+      ],
+      [
+        "power.charge",
+        "fired",
+        10.725
+      ],
+      [
+        "start",
+        "blocked",
+        10.975
+      ],
+      [
+        "cooling.pack.recover",
+        "fired",
+        25.15
+      ],
+      [
+        "start",
+        "fired",
+        25.75
+      ]
+    ],
+    "violations": [],
+    "missed": [],
+    "checks": [
+      [
+        "Final speed",
+        1741.6217,
+        true
+      ],
+      [
+        "Peak temperature",
+        338.93701,
+        true
+      ],
+      [
+        "Tracking error",
+        263.07935,
+        false
+      ],
+      [
+        "Peak current",
+        47.999999,
+        true
+      ]
+    ]
+  },
+  "experiment": {
+    "plan": {
+      "exercise": "cutout",
+      "axes": [
+        {
+          "path": "motor.limiter.ceiling",
+          "values": [
+            42,
+            44,
+            46,
+            48,
+            50
+          ]
+        }
+      ],
+      "objective": {
+        "reading": 10,
+        "direction": "min"
+      },
+      "validation": [
+        {
+          "shaft.load": 2.9
+        },
+        {
+          "motor.armature.r": 0.6
+        },
+        {
+          "shaft.load": 3.1,
+          "motor.armature.r": 0.665
+        }
+      ]
+    },
+    "runs": 15,
+    "selected": {
+      "id": 1,
+      "settings": {
+        "motor.limiter.ceiling": 42
+      }
+    },
+    "confirmed": true,
+    "verification": {
+      "ok": true,
+      "complete": true,
+      "states": 5,
+      "rules": 4,
+      "passed": 4,
+      "deadlocks": 0,
+      "tolerance": 0.025,
+      "sameSequence": true,
+      "maxShift": 0
+    },
+    "largestDrift": 0.0035334142
+  },
+  "challenge": {
+    "inputs": {
+      "resistance": [
+        0.53,
+        0.56,
+        0.6,
+        0.64,
+        0.68,
+        0.72
+      ],
+      "load": [
+        2.25,
+        2.75,
+        3.25,
+        3.75,
+        4
+      ]
+    },
+    "checks": [
+      {
+        "reference": 48,
+        "exercise": "cutout",
+        "conditions": 30,
+        "integrations": 60,
+        "passed": 15,
+        "failures": {
+          "Peak current": 5,
+          "Tracking error": 10
+        },
+        "peak": {
+          "current": 57.955449,
+          "resistance": 0.53,
+          "load": 2.25,
+          "dt": 0.0125
+        },
+        "counterexample": {
+          "resistance": 0.53,
+          "load": 2.25,
+          "failed": [
+            "Peak current"
+          ]
+        }
+      },
+      {
+        "reference": 48,
+        "exercise": "reactive",
+        "conditions": 30,
+        "integrations": 60,
+        "passed": 0,
+        "failures": {
+          "Tracking error": 30,
+          "Peak current": 5,
+          "event sequence or timing": 4,
+          "numerical drift": 4,
+          "Final speed": 24,
+          "command or state": 18
+        },
+        "peak": {
+          "current": 57.961855,
+          "resistance": 0.53,
+          "load": 2.75,
+          "dt": 0.0125
+        },
+        "counterexample": {
+          "resistance": 0.53,
+          "load": 2.25,
+          "failed": [
+            "Tracking error",
+            "Peak current",
+            "event sequence or timing",
+            "numerical drift"
+          ]
+        }
+      },
+      {
+        "reference": 42,
+        "exercise": "cutout",
+        "conditions": 30,
+        "integrations": 60,
+        "passed": 20,
+        "failures": {
+          "Tracking error": 10
+        },
+        "peak": {
+          "current": 50.716239,
+          "resistance": 0.53,
+          "load": 2.25,
+          "dt": 0.0125
+        },
+        "counterexample": {
+          "resistance": 0.6,
+          "load": 3.75,
+          "failed": [
+            "Tracking error"
+          ]
+        }
+      },
+      {
+        "reference": 42,
+        "exercise": "reactive",
+        "conditions": 30,
+        "integrations": 60,
+        "passed": 0,
+        "failures": {
+          "Tracking error": 30,
+          "Final speed": 29,
+          "numerical drift": 6,
+          "command or state": 20,
+          "event sequence or timing": 7
+        },
+        "peak": {
+          "current": 50.716932,
+          "resistance": 0.53,
+          "load": 2.25,
+          "dt": 0.0125
+        },
+        "counterexample": {
+          "resistance": 0.53,
+          "load": 2.25,
+          "failed": [
+            "Tracking error"
+          ]
+        }
+      }
+    ]
+  }
+}

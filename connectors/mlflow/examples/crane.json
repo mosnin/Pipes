@@ -1,0 +1,4156 @@
+{
+  "architecture": {
+    "total": "27",
+    "affordable": "27",
+    "complete": true,
+    "budget": 8,
+    "trials": 27,
+    "seed": 33731,
+    "priority": "cost",
+    "axes": [
+      [
+        3,
+        [
+          85,
+          45,
+          130
+        ]
+      ]
+    ],
+    "prices": [
+      2,
+      4,
+      1,
+      4
+    ],
+    "slots": [
+      {
+        "scope": 2,
+        "options": [
+          0,
+          1
+        ]
+      },
+      {
+        "scope": 3,
+        "options": [
+          2,
+          3
+        ]
+      }
+    ],
+    "designs": [
+      {
+        "choices": [
+          0,
+          0,
+          0
+        ],
+        "cost": 0,
+        "rank": "0",
+        "method": "base",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          0,
+          1
+        ],
+        "cost": 0,
+        "rank": "1",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          0,
+          2
+        ],
+        "cost": 0,
+        "rank": "2",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          1,
+          0
+        ],
+        "cost": 1,
+        "rank": "3",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          1,
+          1
+        ],
+        "cost": 1,
+        "rank": "4",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          1,
+          2
+        ],
+        "cost": 1,
+        "rank": "5",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          2,
+          0
+        ],
+        "cost": 4,
+        "rank": "6",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          2,
+          1
+        ],
+        "cost": 4,
+        "rank": "7",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          0,
+          2,
+          2
+        ],
+        "cost": 4,
+        "rank": "8",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          0,
+          0
+        ],
+        "cost": 2,
+        "rank": "9",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          0,
+          1
+        ],
+        "cost": 2,
+        "rank": "10",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          0,
+          2
+        ],
+        "cost": 2,
+        "rank": "11",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          1,
+          0
+        ],
+        "cost": 3,
+        "rank": "12",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          1,
+          1
+        ],
+        "cost": 3,
+        "rank": "13",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          1,
+          2
+        ],
+        "cost": 3,
+        "rank": "14",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          2,
+          0
+        ],
+        "cost": 6,
+        "rank": "15",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          2,
+          1
+        ],
+        "cost": 6,
+        "rank": "16",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          1,
+          2,
+          2
+        ],
+        "cost": 6,
+        "rank": "17",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          0,
+          0
+        ],
+        "cost": 4,
+        "rank": "18",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          0,
+          1
+        ],
+        "cost": 4,
+        "rank": "19",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          0,
+          2
+        ],
+        "cost": 4,
+        "rank": "20",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          1,
+          0
+        ],
+        "cost": 5,
+        "rank": "21",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          1,
+          1
+        ],
+        "cost": 5,
+        "rank": "22",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          1,
+          2
+        ],
+        "cost": 5,
+        "rank": "23",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          2,
+          0
+        ],
+        "cost": 8,
+        "rank": "24",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          2,
+          1
+        ],
+        "cost": 8,
+        "rank": "25",
+        "method": "exact",
+        "parents": []
+      },
+      {
+        "choices": [
+          2,
+          2,
+          2
+        ],
+        "cost": 8,
+        "rank": "26",
+        "method": "exact",
+        "parents": []
+      }
+    ],
+    "riskIndex": null,
+    "frontier": [
+      17,
+      26
+    ]
+  },
+  "format": "fabric1.evidence.v9",
+  "source": "simulation",
+  "method": "rk4",
+  "dt": 0.05,
+  "seed": 42,
+  "kernel": null,
+  "selected": 17,
+  "confirmed": true,
+  "largestDrift": 0.0024205376210046925,
+  "paired": {
+    "driftLimit": 0.05,
+    "eventLimit": 0.05,
+    "regressions": [],
+    "uncertain": [],
+    "baseline": [
+      [
+        3,
+        85
+      ]
+    ],
+    "objective": [
+      0,
+      1
+    ]
+  },
+  "models": [
+    {
+      "revision": "fs_5217cbf7dc65113f1dda7528a37b193d99f02e23a1b10aa4914e307571ef43f2",
+      "parameters": [],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_e11a3113bff09fdadc86b242874f6127e2be40556c98f0ce65edbe558b043944",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_4fc213cf1dece324dba623cf48341ee73a0dff40f3c58d9cdfbc288868a4930a",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_28906c004b7659d002325762530203a3d6e275cdfc32df7fec0712e5ba365d19",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_ed966049d4db2331a6bf550054fcbf7a0c25bd5d6c53a877b7ab201c3b46ab0d",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_d8e1c2a6b879ffcfe4be34e618ea6c1e60c1f850a6dfe694bad295d5bc5d558a",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_2c89c84dfd40139fff3dd5517db153e9b16b35a6918d6f51e7cdf0705a574d1d",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_4d42e0bb9400472d294c1b0ec3efed1f9226295b23623d5384aa8e94da7983f5",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_d2d1486484797a0c771dcf12f4c7d84ba75c3813c8c8685edd0affa71c5a5717",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_7b2fba376b33f21cd46edfcfd17f9ebc73a7c9536d4bfe1accd682fdcb932c66",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_0ca154dbd55a57f14bf4a7f374ca97cbc9b8577de4abb22a7b51f3afd30f5c28",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_d50c6802bb10497f8c573d3bd77c4810d258fffcb632f5fa67dc4c7e1830661c",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_2019fc145f9b23de152f5a6e69080e159085f33cb1dfdb94fd5103ae970ffda1",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_9e0ec01567fa3b975d124ad83b77b285f34596df4bc57e995721ae321ffae174",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_cbd720b6e1374ffec2d786c3500235b36a42a9ba2d36910c986b88803056abdc",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_1627dfe0a9cccefb9faac3f32e1e90affa1ba8f3718ef157360242c62a5eb3f4",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_f38d41f58205d4fed05eb913ed1787766918d46aecad19d72432ad66028083ac",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_2dec8d69124305c8bb6ecfe4f360d7c435d5db86f9727fb6428e4e44ec3618fe",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_137bd48350322ceeb214ba0bd0d2769dc3109193953b7506c2609b54bb68b8b1",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_a4cee32315c1600571dfda24c4dae241fb8c149dcd84f458c29755bd5b5ec418",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_3f9749386928a88a828b45ba8cd9fc0780477936623e63f84ed293c09f1228cb",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_73bde7b0563c78af27ffddb40ea006a19cd549bc6d2b87ea413e4ce00c203f2f",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_99b47a19a8243970a6f421660af9d012424151382ef1bfb99255d7cedbe7a6e8",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_287ea98438afc3183f47b9358318d0d5d4d82a020cec2df5cf84b268e6dd0d6a",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_035a9c8c786e388ada4bb7acd4e31f6ee1bd871eddf9051f90477afcfd41d3e8",
+      "parameters": [
+        [
+          3,
+          85
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_cc883eab3471a9ebd445a7ed382ff3d711c3c798bac3452c63a7c536f6bbefef",
+      "parameters": [
+        [
+          3,
+          45
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    },
+    {
+      "revision": "fs_07e3e4ff26a1441d6c6c48535971a2280de325711c6613e278933cc48f07886c",
+      "parameters": [
+        [
+          3,
+          130
+        ]
+      ],
+      "response": null,
+      "scopes": [
+        [
+          -1,
+          8,
+          3,
+          14,
+          0
+        ],
+        [
+          0,
+          21,
+          10,
+          43,
+          1
+        ],
+        [
+          1,
+          8,
+          3,
+          7,
+          2
+        ],
+        [
+          0,
+          10,
+          6,
+          9,
+          3
+        ]
+      ]
+    }
+  ],
+  "conditions": [
+    [],
+    [
+      [
+        0,
+        24
+      ],
+      [
+        1,
+        1.5
+      ]
+    ],
+    [
+      [
+        0,
+        20
+      ],
+      [
+        1,
+        1.25
+      ]
+    ],
+    [
+      [
+        0,
+        26
+      ],
+      [
+        1,
+        1.35
+      ]
+    ]
+  ],
+  "checks": [
+    {
+      "scope": 0,
+      "reading": 5,
+      "min": null,
+      "max": 2.9,
+      "start": 0,
+      "stop": 12
+    },
+    {
+      "scope": 0,
+      "reading": 2,
+      "min": null,
+      "max": 0.2,
+      "start": 0,
+      "stop": 12
+    },
+    {
+      "scope": 0,
+      "reading": 2,
+      "min": null,
+      "max": 0.005,
+      "start": 9,
+      "stop": 12
+    },
+    {
+      "scope": 0,
+      "reading": 2,
+      "min": null,
+      "max": 0.003,
+      "start": 9,
+      "stop": 12
+    },
+    {
+      "scope": 0,
+      "reading": 2,
+      "min": null,
+      "max": 1.3,
+      "start": 0,
+      "stop": 12
+    },
+    {
+      "scope": 1,
+      "reading": 5,
+      "min": null,
+      "max": null,
+      "start": 0,
+      "stop": 12
+    }
+  ],
+  "cases": [
+    {
+      "model": 0,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.101811887092318,
+        0.12350979166252034,
+        0.003090685615334765,
+        0.013569343797211263,
+        1.0214042913538772,
+        34.627596840078574
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.1410950393298913,
+        0.10294126118209415,
+        0.00034852375249716516,
+        0.0011078374947926712,
+        0.9646428571986017,
+        40.84841882093565
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.101784340362862,
+        0.12350995673693518,
+        0.0030909692966196722,
+        0.013570325192915237,
+        1.021620416914491,
+        34.62310751504959
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1410756683369465,
+        0.1029413101177813,
+        0.00034855812180012435,
+        0.0011079598184703268,
+        0.9647163938224199,
+        40.846731391179105
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 1,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.808675360968843,
+        0.10515555979758144,
+        0.04488031589458741,
+        0.031070894316274723,
+        0.7296663212491077,
+        13.809266693624831
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 1,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.817941787332689,
+        0.08523509010538745,
+        0.04115590262129443,
+        0.01632706361511311,
+        0.6743352198087478,
+        17.149964092009682
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 1,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.8086600584174874,
+        0.1053937392346102,
+        0.04487940039170901,
+        0.0310674656893632,
+        0.7306553641624226,
+        13.813962554666695
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 1,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.8179131765448,
+        0.08523947149294007,
+        0.04115560428625131,
+        0.0163269370766229,
+        0.6743464212617587,
+        17.147381159019957
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 2,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8157002622597775,
+        0.12350979166252034,
+        0.0016324550256825443,
+        0.0049047164815330425,
+        1.075975872265561,
+        52.59651326115227
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 2,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.199586927922825,
+        0.10294126118209415,
+        0.0010524466364649765,
+        0.0018506793502562479,
+        1.0133916152536302,
+        58.328595431174975
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 2,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.815783974564533,
+        0.12350995673693518,
+        0.001630363093288345,
+        0.004893552338839686,
+        1.0761153604790092,
+        52.59404537169528
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 2,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1994635305825803,
+        0.1029413101177813,
+        0.001052474995551167,
+        0.0018513047306556328,
+        1.0134267110234452,
+        58.30960926024615
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 3,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.367868698193867,
+        0.1220192702966288,
+        0.0022214520145094063,
+        0.004863639606250762,
+        0.9154701736486022,
+        26.866255812835128
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 3,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.3968561110646713,
+        0.10172569799327365,
+        0.00005371188262204285,
+        0.00036224638613009685,
+        0.8721746116319322,
+        32.53351505691621
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 3,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.3678323269425974,
+        0.1221156048803068,
+        0.002221553766129203,
+        0.004879657825334803,
+        0.9164142538471982,
+        26.871831397457168
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 3,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.3968177950840404,
+        0.10188661263009105,
+        0.00005373887834880797,
+        0.0003622404499209729,
+        0.8729407963637347,
+        32.52915999539398
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 4,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.516925947420414,
+        0.09129577110545996,
+        0.08592529219822054,
+        0.032087705843333286,
+        0.5877638403040903,
+        11.22614241847065
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 4,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.532759754834681,
+        0.07425523076579403,
+        0.07833206356832312,
+        0.029012286148966063,
+        0.5514077166588285,
+        12.364222487794843
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 4,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.517207599079318,
+        0.09131073300991009,
+        0.08593028194924446,
+        0.03208650297836965,
+        0.587803332051851,
+        11.227448277938896
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 4,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.532699312817917,
+        0.07426139115519417,
+        0.07833077890158657,
+        0.029011790684974025,
+        0.5516582193705813,
+        12.364374702992555
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 5,
+      "phase": "design",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8506649689117736,
+        0.12350979166252034,
+        0.00046650886561971916,
+        0.0018925025669332685,
+        1.0596971936242654,
+        43.49679624864478
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 5,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.158880232624917,
+        0.10294126118209415,
+        0.0008315994320673425,
+        0.0006703781561953272,
+        1.0008476889052242,
+        50.22027461652145
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 5,
+      "phase": "finer",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.850744378783241,
+        0.12350995673693518,
+        0.00046595574672769757,
+        0.0018862777223633289,
+        1.0596032806315105,
+        43.48848407518848
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 5,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1589211913324764,
+        0.1029413101177813,
+        0.0008315375024612326,
+        0.0006701877052867564,
+        1.0013290699506843,
+        50.212430336886385
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 6,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.449533467635942,
+        0.1159074838637127,
+        0.0028838342828956254,
+        0.002221875195358322,
+        0.8565780267356407,
+        29.4571627913943
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 6,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.4879089401611747,
+        0.09759657070689771,
+        0.001402951948082043,
+        0.0012073173184526998,
+        0.8252309590184244,
+        33.515759499743986
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 6,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.4494758801410756,
+        0.11614790197982844,
+        0.002883728234262195,
+        0.00222179339182073,
+        0.8568311275230023,
+        29.46298902414336
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 6,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.4879747457785166,
+        0.09772404373651981,
+        0.0014030217594129812,
+        0.0012073758635272906,
+        0.8253706027833705,
+        33.50448380482339
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 7,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.80529768757204,
+        0.075685607542499,
+        0.10483881904555847,
+        0.03400492715170559,
+        0.5041198763613884,
+        9.730415394673853
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 7,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.827254001219169,
+        0.0636515509032128,
+        0.09885069520375933,
+        0.03313911851258748,
+        0.48977457564333515,
+        11.527068567278466
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 7,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.805258190411507,
+        0.07579814858934364,
+        0.10483784906058746,
+        0.03400461255239865,
+        0.5044164139209963,
+        9.733159062209095
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 7,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.827368072596676,
+        0.06364270734726228,
+        0.09885325935346767,
+        0.03313997895492736,
+        0.49003253572085903,
+        11.528646065746802
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 8,
+      "phase": "design",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.804503905785632,
+        0.12350979166252034,
+        0.00008388786427060424,
+        0.00008702954659106489,
+        1.0630010447873743,
+        47.0693756332735
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 8,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.1631999929984547,
+        0.10294126118209415,
+        0.0011571433064749836,
+        0.002370645942207286,
+        1.0025779151845824,
+        52.001763850082206
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 8,
+      "phase": "finer",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.804543094283572,
+        0.12350995673693518,
+        0.00008387612692462021,
+        0.00008705622978336366,
+        1.063447733649902,
+        47.066976441875596
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 8,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1632079481105815,
+        0.1029413101177813,
+        0.0011571572900048732,
+        0.002370528625173943,
+        1.0027464332175813,
+        51.99129430489824
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 9,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8168163788450684,
+        0.1742640415238811,
+        0.012010564108392074,
+        0.03840158570609949,
+        1.1996937420908733,
+        40.13113600480336
+      ],
+      "breaches": [
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 9,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8345040534078265,
+        0.14044992464405923,
+        0.002244052722385703,
+        0.008118466161082492,
+        1.1183289672902033,
+        48.37093427045797
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 9,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.8167333018365226,
+        0.1742868252809965,
+        0.012012256074625638,
+        0.0383999466069757,
+        1.2010630535347793,
+        40.14000739192437
+      ],
+      "breaches": [
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 9,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.8346013040827214,
+        0.14062514916555702,
+        0.0022435170238621627,
+        0.008119272170627303,
+        1.1182569259156452,
+        48.3727824740141
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 10,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.667520826855356,
+        0.10770165653917307,
+        0.03644415115014965,
+        0.03757457274151052,
+        0.7239579179747793,
+        14.089645143934906
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 10,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.675591020607375,
+        0.0865761773579966,
+        0.03541156874061224,
+        0.014726160126327416,
+        0.6716191457871361,
+        17.443178743397088
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 10,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.667493033425162,
+        0.10799694571140799,
+        0.03644247933724132,
+        0.03756732969290565,
+        0.7249629943901,
+        14.089561565179585
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 10,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.675562599477711,
+        0.08657703413006812,
+        0.035411597640848,
+        0.014726134339277663,
+        0.6716215726108308,
+        17.43928793080509
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 11,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.477547942528012,
+        0.21860714138905601,
+        0.009958594063466775,
+        0.039304336778700016,
+        1.4609941277617455,
+        68.42257806833747
+      ],
+      "breaches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 11,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8118257328745604,
+        0.1720204020970368,
+        0.003239181259081514,
+        0.007134178929877071,
+        1.3796323681114364,
+        78.74305190754987
+      ],
+      "breaches": [
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 11,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.4777562869789245,
+        0.2186127006988407,
+        0.009958577612687591,
+        0.03930359710823739,
+        1.461011521922029,
+        68.40968038717062
+      ],
+      "breaches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 11,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.811649140764811,
+        0.17209139558850095,
+        0.0032390160601536433,
+        0.007138499019375209,
+        1.38069180790411,
+        78.73393171331725
+      ],
+      "breaches": [
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 12,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.0906888721483736,
+        0.15170876775735762,
+        0.001952708221705679,
+        0.00631537775496044,
+        0.9903110872848286,
+        30.699718030203332
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 12,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.114301180212277,
+        0.12468124199909623,
+        0.00046446732803118174,
+        0.0007679949435174316,
+        0.9355909183214048,
+        36.47948626371695
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 12,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.090673876311,
+        0.15185937865658178,
+        0.0019525119610466213,
+        0.0063377520033769345,
+        0.9903159069062868,
+        30.711301564520152
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 12,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.114325391306375,
+        0.12467592189762176,
+        0.0004644461387872667,
+        0.0007690625353497216,
+        0.9360142581818343,
+        36.486467735879366
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 13,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.401783125278156,
+        0.09162799263518041,
+        0.08096689063704421,
+        0.029164356620227153,
+        0.5790453910370775,
+        11.44115536644414
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 13,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.414508107347385,
+        0.07429786101668241,
+        0.07321358841861358,
+        0.0281119886030343,
+        0.5472769108535485,
+        12.674888488683923
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 13,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.4017855519565305,
+        0.0918921967601107,
+        0.08096696937757475,
+        0.029164803817846283,
+        0.5790454441833319,
+        11.439056059339189
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 13,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.414508837597395,
+        0.07429793498354269,
+        0.0732135179492146,
+        0.028112001495519703,
+        0.5472763294259231,
+        12.676835925587524
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 14,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.5379224147467947,
+        0.1811048177252133,
+        0.0017821148721028912,
+        0.005971811877064427,
+        1.298602832411925,
+        51.10824500745508
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 14,
+      "phase": "design",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.7701693993718712,
+        0.15146958298045357,
+        0.0009605281581224201,
+        0.0019462207939982092,
+        1.2327405399816533,
+        61.624127966030116
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 14,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.5379552775074914,
+        0.1812751115886638,
+        0.0017817085911473463,
+        0.005994342280834328,
+        1.2985675927117173,
+        51.103721112122216
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 14,
+      "phase": "finer",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.7702036640156864,
+        0.15165139231547062,
+        0.0009612215302794436,
+        0.0019463162499407016,
+        1.2331972553909019,
+        61.6382991588144
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 15,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.2269592603813666,
+        0.1291943476307424,
+        0.0015733378483295812,
+        0.001340611739087792,
+        0.8741908524235156,
+        31.976329158055698
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 15,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.2397509463449254,
+        0.1090647482722598,
+        0.0003097095728534782,
+        0.0003501503262252366,
+        0.8472437808984867,
+        36.0848693498251
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 15,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.226949668861278,
+        0.12948188253664533,
+        0.0015733274189915214,
+        0.001340602774209304,
+        0.8748414953374046,
+        31.97354039306996
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 15,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.2398388605402793,
+        0.1090985917481543,
+        0.00030973340277951067,
+        0.0003501773466353083,
+        0.8472157279446841,
+        36.07934898903285
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 16,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.719536715334388,
+        0.07423085009577646,
+        0.10022671733131605,
+        0.03309050085087655,
+        0.49634809004684954,
+        10.043968956453272
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 16,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.734068387581287,
+        0.06254119916224511,
+        0.09392074846411802,
+        0.03214388481762685,
+        0.4863583673627613,
+        11.840482403400262
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 16,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.719495534997993,
+        0.07423116187283309,
+        0.10022577502190755,
+        0.03309018953606468,
+        0.4967597658506673,
+        10.044741385518197
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 16,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.734027255952245,
+        0.06259901250810822,
+        0.09391984085673166,
+        0.03214357383701945,
+        0.4864512303393129,
+        11.8403921371167
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "design",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.4888744245615544,
+        0.16984243975106955,
+        0.000055302696524206496,
+        0.000047052186720204676,
+        1.2134349554601458,
+        58.19900309174427
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "design",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.8056654171434987,
+        0.14308187538611467,
+        0.0009380545011328234,
+        0.0007318568206985202,
+        1.1634192680554667,
+        64.70153856366117
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "finer",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.488771326286901,
+        0.1702545472879271,
+        0.00005530294803279823,
+        0.000047055999903368846,
+        1.2135789158873875,
+        58.224553085294424
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "finer",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.8056720477910675,
+        0.1433936237271824,
+        0.0009380557292015812,
+        0.0007318638932490408,
+        1.1634306547161621,
+        64.687056285853
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 18,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.682065295132128,
+        0.19071510462213528,
+        0.017325065329783174,
+        0.05228784375916458,
+        1.249644777703974,
+        41.55530932125537
+      ],
+      "breaches": [
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 18,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.6845264934362465,
+        0.15220703950278724,
+        0.004007643716393394,
+        0.013959192782531027,
+        1.1509766819651075,
+        50.12941237340157
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 18,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.6820148314741354,
+        0.1907192930162911,
+        0.017325197851444818,
+        0.052287680421024656,
+        1.249660176407122,
+        41.55862334401994
+      ],
+      "breaches": [
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 18,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.684539652822117,
+        0.15220843120278202,
+        0.004014265931934213,
+        0.013958720219600491,
+        1.151131831011532,
+        50.123457049751714
+      ],
+      "breaches": [
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 19,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.667301292552629,
+        0.10485934668290608,
+        0.034445291948944856,
+        0.04277243361753459,
+        0.7072928078426415,
+        13.758793263983847
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 19,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        4.675599409040957,
+        0.08438093377550353,
+        0.03350486980214051,
+        0.016208816578420285,
+        0.6599973414286595,
+        17.0937788510641
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 19,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.667302425062391,
+        0.10485939871777811,
+        0.0344441188883311,
+        0.04276605640425475,
+        0.7072927961600328,
+        13.762165926259538
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 19,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        4.675600334184127,
+        0.08438076019444793,
+        0.03350520023562287,
+        0.016216093644081032,
+        0.6599964712977336,
+        17.09568639608357
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 20,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.3006655036548844,
+        0.2932932738025604,
+        0.02047855980271418,
+        0.06190881183966045,
+        1.6977990452481242,
+        76.53319348708776
+      ],
+      "breaches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 20,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.5562627957697206,
+        0.2172086082520709,
+        0.003501175253589617,
+        0.014687530910966766,
+        1.5641396032322938,
+        89.46498982743115
+      ],
+      "breaches": [
+        1,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 20,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.3003237777104073,
+        0.29333701232426096,
+        0.02051312862874055,
+        0.061903594293953305,
+        1.6979036111685701,
+        76.54650726284486
+      ],
+      "breaches": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 20,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.556431900876755,
+        0.217247099104237,
+        0.0035006855826436034,
+        0.014690737168238727,
+        1.564222863733809,
+        89.46894524477372
+      ],
+      "breaches": [
+        1,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 21,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.9380769717502546,
+        0.16187058743157673,
+        0.0018245948080459762,
+        0.006446527907611042,
+        1.0073848877039207,
+        31.681166155298925
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 21,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.9672018940762905,
+        0.1308995589166538,
+        0.0006066781133649002,
+        0.0011304855718171872,
+        0.9492917035470587,
+        37.34206729889946
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 21,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.937974652704799,
+        0.16188715029572306,
+        0.0018246212847032872,
+        0.006470985869839796,
+        1.0083052214326682,
+        31.67845262320277
+      ],
+      "breaches": [
+        0,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 21,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.9671290913756336,
+        0.13090586894555808,
+        0.0006068118730579997,
+        0.001132286343701695,
+        0.9493129458054057,
+        37.35158986094202
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 22,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.402625761365977,
+        0.08870488285010694,
+        0.07953201031439705,
+        0.027616528847420257,
+        0.5645641965834642,
+        11.064044224728162
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 22,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.415414763061037,
+        0.0720411180584355,
+        0.0723343775118328,
+        0.02766304546370707,
+        0.538054342628485,
+        12.467393312347355
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 22,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.402627033778769,
+        0.08870471990291766,
+        0.07953228342385987,
+        0.027623914138721797,
+        0.5645623131178908,
+        11.068864342418456
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 22,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.415416101346468,
+        0.07204079217145024,
+        0.07233432304481369,
+        0.027663180312862072,
+        0.5381480407096012,
+        12.467592407927901
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 23,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.3193131693179105,
+        0.22225412986599652,
+        0.0023283178728190634,
+        0.007492655871457053,
+        1.4062358755157653,
+        55.90851382538698
+      ],
+      "breaches": [
+        1,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 23,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.5138878720745685,
+        0.18164149088060513,
+        0.0010700563703733845,
+        0.002675942791769668,
+        1.3197680962963982,
+        67.24075727019965
+      ],
+      "breaches": [
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 23,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.3192279856209823,
+        0.22278112516465948,
+        0.0023282685035210804,
+        0.007523629223199261,
+        1.4072681504203064,
+        55.917359159636035
+      ],
+      "breaches": [
+        1,
+        3,
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 23,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.5140140739966768,
+        0.18162957094559024,
+        0.0010713412296083913,
+        0.0026757454490529383,
+        1.3197256532327766,
+        67.25662271782814
+      ],
+      "breaches": [
+        4
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 24,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.1078897723188583,
+        0.1315554084986787,
+        0.0010845289600036612,
+        0.0009935074289864833,
+        0.8767803938136958,
+        32.25139509835669
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 24,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.1099103155709535,
+        0.11086124889934823,
+        0.00010009903134555742,
+        0.00005173217185089373,
+        0.8504598582553116,
+        36.4418569155278
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 24,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1077273323963968,
+        0.1317164593612372,
+        0.0010844176145905493,
+        0.0009934056316014247,
+        0.8768061830792142,
+        32.27144801780936
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 24,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.1098244807464575,
+        0.11104236803227645,
+        0.00010009818877465548,
+        0.00005173207981662779,
+        0.8510356524859563,
+        36.43306969065083
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 25,
+      "phase": "design",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.720849111880054,
+        0.0715404326924054,
+        0.09936192054514303,
+        0.0330303307911567,
+        0.4902146330069691,
+        9.952386989926634
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 25,
+      "phase": "design",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        5.735432505328973,
+        0.060671117091010564,
+        0.0929641612101213,
+        0.03207592009894866,
+        0.48206718848489677,
+        11.747783886206776
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 25,
+      "phase": "finer",
+      "condition": 0,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.720850981519182,
+        0.07165900140033928,
+        0.09936191950936801,
+        0.03303032863534914,
+        0.4905474695522496,
+        9.951729718846439
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 25,
+      "phase": "finer",
+      "condition": 1,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        5.735434268702435,
+        0.06077806015151086,
+        0.09296416159242349,
+        0.03207592013752102,
+        0.48217195920678435,
+        11.746658313382959
+      ],
+      "breaches": [
+        0,
+        2,
+        3
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 26,
+      "phase": "design",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.3044177351556483,
+        0.1886928918602767,
+        0.00005177030625236334,
+        0.00007609068760757348,
+        1.249462015159129,
+        61.198877523982965
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 26,
+      "phase": "design",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.591259137189329,
+        0.15834645681492646,
+        0.0006859408637998055,
+        0.000459537104788721,
+        1.1999518259413489,
+        67.98245333120836
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 26,
+      "phase": "finer",
+      "condition": 0,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.304326148748904,
+        0.1889215749404014,
+        0.00005177219798113697,
+        0.00007606416643272089,
+        1.2507188178585646,
+        61.19890975490667
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 26,
+      "phase": "finer",
+      "condition": 1,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.591196313694366,
+        0.15868746137519119,
+        0.0006863776328935867,
+        0.0004595529817064,
+        1.200004608556548,
+        67.97619783974638
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "validation",
+      "condition": 2,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.121002579494359,
+        0.10916705047459381,
+        0.0006589925724642676,
+        0.0017604938226967641,
+        0.9674669192450829,
+        38.665020866120344
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "validation",
+      "condition": 3,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        3.1733589086149934,
+        0.10052725855555007,
+        0.00021532454554096248,
+        0.0004517561285541639,
+        0.9103995963425376,
+        40.82604040315487
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "validation",
+      "condition": 2,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.6705342822861184,
+        0.1529382146760993,
+        0.00039455628257067943,
+        0.000302241750992738,
+        1.1744136883814873,
+        63.04170629322583
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "validation",
+      "condition": 3,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 241,
+      "values": [
+        2.791184362554158,
+        0.14442139803736745,
+        0.0008943907404517226,
+        0.0006228343633632154,
+        1.1381858871304316,
+        67.30594546240332
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "finer",
+      "condition": 2,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.120963545920284,
+        0.10916711350530163,
+        0.0006596108155085822,
+        0.0017608021250155614,
+        0.9675024823515628,
+        38.658835017087746
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 0,
+      "phase": "finer",
+      "condition": 3,
+      "ok": false,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        3.173364347851849,
+        0.10052729589482377,
+        0.00021530198180141902,
+        0.00045169543106458437,
+        0.9103988217390103,
+        40.83581219278875
+      ],
+      "breaches": [
+        0
+      ],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "finer",
+      "condition": 2,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.670567203629158,
+        0.15325747975706264,
+        0.0003945512241356752,
+        0.0003022244418494136,
+        1.1743392815653566,
+        63.06350072117702
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    },
+    {
+      "model": 17,
+      "phase": "finer",
+      "condition": 3,
+      "ok": true,
+      "error": false,
+      "negativeStocks": 0,
+      "samples": 481,
+      "values": [
+        2.7912339412592932,
+        0.1444294137121257,
+        0.0008944068011558226,
+        0.0006228456656816324,
+        1.138208870043481,
+        67.28390185530633
+      ],
+      "breaches": [],
+      "incomplete": 0,
+      "capacity": []
+    }
+  ]
+}

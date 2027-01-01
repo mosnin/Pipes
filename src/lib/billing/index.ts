@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import "server-only";
 import { getEntitlements } from "@/domain/templates/plans";
 import type { Plan } from "@/domain/pipes_schema_v1/schema";
@@ -15,9 +16,9 @@ export type BillingSummary = {
   entitlements: ReturnType<typeof getEntitlements>;
 };
 
-export class BillingNotConfiguredError extends Error {
+export class BillingNotConfiguredError extends RequestIssue {
   constructor() {
-    super("Billing isn't set up on this deployment yet. An operator needs to add the Creem keys.");
+    super("Billing isn't set up on this deployment yet. An operator needs to add the Creem keys.", 503);
   }
 }
 
@@ -105,7 +106,7 @@ export class CreemBillingService implements BillingService {
    */
   async createCheckoutSession(input: CheckoutInput) {
     const productId = creemProducts(this.source)[input.plan];
-    if (!productId) throw new Error(`The ${input.plan} plan is not for sale yet.`);
+    if (!productId) throw new RequestIssue(`The ${input.plan} plan is not for sale yet.`);
     const body = await this.post("/checkouts", {
       product_id: productId,
       request_id: `${input.workspaceId}:${input.plan}:${Date.now()}`,
@@ -118,7 +119,7 @@ export class CreemBillingService implements BillingService {
   }
 
   async createPortalSession(input: { workspaceId: string; customerId?: string | null; returnUrl: string }) {
-    if (!input.customerId) throw new Error("No subscription to manage yet.");
+    if (!input.customerId) throw new RequestIssue("No subscription to manage yet.");
     const body = await this.post("/customers/billing", { customer_id: input.customerId });
     if (typeof body.customer_portal_link !== "string") throw new Error("Billing provider returned no portal link.");
     return { portalUrl: body.customer_portal_link };

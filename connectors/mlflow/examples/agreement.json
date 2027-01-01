@@ -1,0 +1,235 @@
+{
+  "method": "review.family.v1",
+  "reference": "registered",
+  "minimum": 60,
+  "reason": "regression",
+  "review": false,
+  "all": {
+    "candidate": {
+      "families": 13,
+      "cases": 24,
+      "observations": 48,
+      "correct": 40,
+      "accuracy": 0.8333333333333334,
+      "reliableCases": 20,
+      "reliable": 9,
+      "interval": {
+        "estimate": 0.6923076923076923,
+        "lower": 0.42369343160570194,
+        "upper": 0.8731929635334927,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 43200,
+      "p95Ms": 270,
+      "meanFamilyAccuracy": 0.6923076923076923,
+      "categories": {
+        "classes": 3,
+        "kappa": 0.6390977443609023,
+        "balanced": 0.8095238095238096,
+        "outside": 0
+      }
+    },
+    "baseline": {
+      "families": 13,
+      "cases": 24,
+      "observations": 48,
+      "correct": 24,
+      "accuracy": 0.5,
+      "reliableCases": 12,
+      "reliable": 12,
+      "interval": {
+        "estimate": 0.9230769230769231,
+        "lower": 0.6668604905332156,
+        "upper": 0.9862895787730128,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 43200,
+      "p95Ms": 350,
+      "meanFamilyAccuracy": 0.9230769230769231,
+      "categories": {
+        "classes": 3,
+        "kappa": 0.26903553299492383,
+        "balanced": 0.7333333333333334,
+        "outside": 0
+      }
+    },
+    "cases": {
+      "gains": 12,
+      "losses": 4,
+      "both": 8,
+      "neither": 0,
+      "change": 0.3333333333333333
+    },
+    "sensitivity": {
+      "se": 0.3535533905932738,
+      "naiveSe": 0.15541746804005227,
+      "low": -0.3333333333333333,
+      "high": 0.391304347826087
+    },
+    "families": {
+      "gains": 1,
+      "losses": 4,
+      "both": 8,
+      "neither": 0,
+      "change": -0.23076923076923078,
+      "p": 0.375
+    },
+    "costChangeMicros": 0
+  },
+  "development": {
+    "candidate": {
+      "families": 5,
+      "cases": 16,
+      "observations": 32,
+      "correct": 30,
+      "accuracy": 0.9375,
+      "reliableCases": 15,
+      "reliable": 4,
+      "interval": {
+        "estimate": 0.8,
+        "lower": 0.37553462948323696,
+        "upper": 0.9637758914091483,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 28800,
+      "p95Ms": 270,
+      "meanFamilyAccuracy": 0.8,
+      "categories": {
+        "classes": 3,
+        "kappa": 0.7746478873239436,
+        "balanced": 0.8333333333333334,
+        "outside": 0
+      }
+    },
+    "baseline": {
+      "families": 5,
+      "cases": 16,
+      "observations": 32,
+      "correct": 8,
+      "accuracy": 0.25,
+      "reliableCases": 4,
+      "reliable": 4,
+      "interval": {
+        "estimate": 0.8,
+        "lower": 0.37553462948323696,
+        "upper": 0.9637758914091483,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 28800,
+      "p95Ms": 350,
+      "meanFamilyAccuracy": 0.8,
+      "categories": {
+        "classes": 3,
+        "kappa": 0.102803738317757,
+        "balanced": 0.6923076923076922,
+        "outside": 0
+      }
+    },
+    "cases": {
+      "gains": 12,
+      "losses": 1,
+      "both": 3,
+      "neither": 0,
+      "change": 0.6875
+    },
+    "sensitivity": {
+      "se": 0.26757099671162043,
+      "naiveSe": 0.1505199322349037,
+      "low": -0.25,
+      "high": 0.8
+    },
+    "families": {
+      "gains": 1,
+      "losses": 1,
+      "both": 3,
+      "neither": 0,
+      "change": 0,
+      "p": 1
+    },
+    "costChangeMicros": 0
+  },
+  "holdout": {
+    "candidate": {
+      "families": 8,
+      "cases": 8,
+      "observations": 16,
+      "correct": 10,
+      "accuracy": 0.625,
+      "reliableCases": 5,
+      "reliable": 5,
+      "interval": {
+        "estimate": 0.625,
+        "lower": 0.3057423944034373,
+        "upper": 0.8631557142872454,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 14400,
+      "p95Ms": 270,
+      "meanFamilyAccuracy": 0.625,
+      "categories": {
+        "classes": 3,
+        "kappa": 0.4418604651162791,
+        "balanced": 0.7999999999999999,
+        "outside": 0
+      }
+    },
+    "baseline": {
+      "families": 8,
+      "cases": 8,
+      "observations": 16,
+      "correct": 16,
+      "accuracy": 1,
+      "reliableCases": 8,
+      "reliable": 8,
+      "interval": {
+        "estimate": 1,
+        "lower": 0.6755924347627305,
+        "upper": 1,
+        "level": 0.95
+      },
+      "failures": 0,
+      "unstable": 0,
+      "costMicros": 14400,
+      "p95Ms": 350,
+      "meanFamilyAccuracy": 1,
+      "categories": {
+        "classes": 3,
+        "kappa": 1,
+        "balanced": 1,
+        "outside": 0
+      }
+    },
+    "cases": {
+      "gains": 0,
+      "losses": 3,
+      "both": 5,
+      "neither": 0,
+      "change": -0.375
+    },
+    "sensitivity": {
+      "se": 0.1711632992203644,
+      "naiveSe": 0.18298126367784998,
+      "low": -0.42857142857142855,
+      "high": -0.2857142857142857
+    },
+    "families": {
+      "gains": 0,
+      "losses": 3,
+      "both": 5,
+      "neither": 0,
+      "change": -0.375,
+      "p": 0.25
+    },
+    "costChangeMicros": 0
+  }
+}

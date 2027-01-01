@@ -1,4 +1,5 @@
 // @ts-nocheck
+import { authorityFor } from "../src/lib/convex/authority";
 /**
  * Every Pipes Convex function is reachable only by the Pipes server.
  *
@@ -35,4 +36,15 @@ export function query(definition: Definition) {
 
 export function mutation(definition: Definition) {
   return rawMutation({ args: { ...(definition.args ?? {}), serverKey: v.string() }, handler: guarded(definition) });
+}
+
+export async function currentAuthority(ctx, workspaceId, level, userId?) {
+  const w = ctx.db.normalizeId("workspaces", workspaceId);
+  const workspace = w && await ctx.db.get(w);
+  if (!workspace || workspace.admetosEndedAt != null) return null;
+  const u = ctx.db.normalizeId("users", userId ?? workspace.ownerId);
+  if (!u) return null;
+  const member = await ctx.db.query("workspace_members").withIndex("by_workspace_user", (q) =>
+    q.eq("workspaceId", w).eq("userId", u)).first();
+  return authorityFor(workspace, member && { id: member._id, role: member.role, userId: u }, level, userId);
 }

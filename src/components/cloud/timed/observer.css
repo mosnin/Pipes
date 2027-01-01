@@ -1,0 +1,47 @@
+.th-ledger.ob-work {gap:16px;}
+.ob-work [data-slot="select-trigger"]{max-width:100%;width:fit-content;}
+.ob-work :is(.ob-intro,.ob-files,.ob-drills) {border-top:1px solid var(--line-border);padding-top:14px;}
+.ob-intro,.ob-actions {display:flex;flex-wrap:wrap;align-items:center;gap:10px;}
+.ob-intro {justify-content:space-between;}
+.ob-intro>div:first-child{flex:1 1 230px;}
+.ob-intro small {margin-top:3px;}
+.ob-actions {gap:6px;}
+.ob-files,.ob-verdict {display:grid;gap:8px;}
+.ob-files code {user-select:all;font-size:12px;color:var(--text-secondary);}
+.ob-drills>.th-line {padding-bottom:10px;}
+.ob-drills .ob-grid {
+  display:grid;
+  grid-template-columns:minmax(0,1.5fr) minmax(0,.91fr) minmax(0,.61fr) repeat(2,minmax(0,1fr));
+  gap:6px 12px;
+  align-items:center;
+  height:auto;
+  width:100%;
+  white-space:normal;
+  text-align:right;
+  border-radius:0;
+  border-bottom:1px solid var(--line-hairline);
+  padding:10px 8px;
+  font-size:13px;
+  font-weight:400;
+  font-variant-numeric:tabular-nums;
+  color:var(--text-secondary);
+  line-height:1.4;
+}
+.ob-grid>*:nth-child(-n+2) {text-align:left;}
+.ob-drills .ob-grid small {display:none;}
+.ob-grid[data-slot] {cursor:pointer;}
+.ob-drills .ob-grid:hover {background:var(--state-hover);}
+.ob-drills .ob-grid[aria-pressed="true"] {background:var(--state-active);}
+.ob-drills .ob-grid [data-status="check"],.ob-drills .ob-grid [data-status="stopped"] {color:var(--caution-text);}
+.ob-drills .ob-head,.ob-drills .ob-head:hover {font-size:12px;color:var(--text-tertiary);background:none;}
+.ob-verdict {gap:5px;margin:12px 0;}
+.ob-verdict .th-line span {font-size:12px;}
+.ob-verdict .ob-actions {margin-top:4px;}
+@container timed (max-width:590px){
+  .ob-drills .ob-head {display:none;}
+  .ob-drills .ob-grid {grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;padding:10px 6px;}
+  .ob-drills .ob-grid>* {grid-column:span 2;text-align:left;}
+  .ob-drills .ob-grid>*:nth-child(-n+2) {grid-column:span 3;}
+  .ob-drills .ob-grid>*:nth-child(2) {text-align:right;}
+  .ob-drills .ob-grid small {display:block;}
+}

@@ -17,3 +17,11 @@ tsconfig.tsbuildinfo
 
 # Jiggicons drawings, rebuilt by scripts/sync-jiggicons.mjs. Licensed: never commit.
 /src/components/jiggicons/
+
+/out/
+/.preview-export-*/
+
+# Local Worker bindings and temporary deployment metadata
+.wrangler/
+.dev.vars
+.dev.vars.*

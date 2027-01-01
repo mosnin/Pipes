@@ -73,7 +73,7 @@ function BillingSettings() {
     fetch("/api/billing/status", { cache: "no-store" })
       .then((r) => r.json())
       .then((d) => (d?.ok ? setSummary(d.data) : setLoadError(apiErrorMessage(d, "The plan could not be loaded."))))
-      .catch(() => setLoadError("Pipes could not be reached. Check your connection and try again."));
+      .catch(() => setLoadError("Fabric1 could not be reached. Check your connection and try again."));
   }, []);
 
   const unconfigured = summary?.billingMode === "unconfigured";
@@ -95,7 +95,7 @@ function BillingSettings() {
       }
       setActionError(apiErrorMessage(data, key === "portal" ? "The billing portal could not be opened." : "Checkout could not be started."));
     } catch {
-      setActionError("Pipes could not be reached. Check your connection and try again.");
+      setActionError("Fabric1 could not be reached. Check your connection and try again.");
     }
     setBusy(null);
   };

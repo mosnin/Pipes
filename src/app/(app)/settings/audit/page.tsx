@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
-import { Download } from "@/components/ui/icon";
+import { AuditDownload } from "@/components/settings/AuditDownload";
+import { apiErrorMessage } from "@/components/shell/api-error";
+import type { AuditRecord } from "@/lib/repositories/contracts";
 import { RelativeTime } from "@/components/ledger/relative-time";
 import { SettingsSection, SettingsShell } from "@/components/settings/SettingsShell";
 import { sentenceCase } from "@/components/settings/fact-list";
@@ -31,7 +33,9 @@ function transportOf(metadata: string | undefined) {
 
 export default function AuditSettingsPage() {
   const fieldId = useId();
-  const [events, setEvents] = useState<any[]>([]);
+  const [events, setEvents] = useState<AuditRecord[]>([]);
+  const requestId = useRef(0);
+  const [failure, setFailure] = useState("");
   const [loaded, setLoaded] = useState(false);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -42,6 +46,7 @@ export default function AuditSettingsPage() {
   const [transport, setTransport] = useState("");
   const [outcome, setOutcome] = useState("");
   const [since, setSince] = useState("");
+  const [until, setUntil] = useState("");
   const groups = useGroupState("audit");
 
   const queryFor = useCallback(() => {
@@ -53,50 +58,46 @@ export default function AuditSettingsPage() {
     if (transport) query.set("transport", transport);
     if (outcome) query.set("outcome", outcome);
     if (since) query.set("since", since);
+    if (until) query.set("until", until);
     return query;
-  }, [actorType, actorId, actionPrefix, outcome, since, systemId, transport]);
+  }, [actorType, actorId, actionPrefix, outcome, since, systemId, transport, until]);
 
-  // The first page for the current filters; "Load more" appends the next one.
-  const load = useCallback(() => {
-    fetch(`/api/settings/audit?${queryFor().toString()}`).then((r) => r.json()).then((d) => {
-      setEvents(d.data?.items ?? []);
-      setNextCursor(d.data?.nextCursor ?? null);
-      setLoaded(true);
-    });
-  }, [queryFor]);
-
-  const loadMore = () => {
-    if (!nextCursor) return;
+  // Each response belongs to one filter selection. Discard older responses even if
+  // an administrator changes filters while another page is still in flight.
+  const load = useCallback(async (cursor?: string) => {
+    const request = ++requestId.current;
     const query = queryFor();
-    query.set("cursor", nextCursor);
-    setLoadingMore(true);
-    fetch(`/api/settings/audit?${query.toString()}`)
-      .then((r) => r.json())
-      .then((d) => {
-        setEvents((current) => [...current, ...(d.data?.items ?? [])]);
-        setNextCursor(d.data?.nextCursor ?? null);
-      })
-      .catch(() => undefined)
-      .finally(() => setLoadingMore(false));
-  };
-
-  useEffect(() => { load(); }, [load]);
-
-  const filtered = Boolean(actorType || actorId || actionPrefix || systemId || transport || outcome || since);
-  const csvHref = `/api/settings/audit?${new URLSearchParams({ actorType, actorId, actionPrefix, systemId, transport, outcome, since, format: "csv" }).toString()}`;
+    if (cursor) {
+      query.set("cursor", cursor);
+      setLoadingMore(true);
+    } else {
+      setEvents([]);
+      setLoaded(false);
+      setNextCursor(null);
+      setLoadingMore(false);
+    }
+    setFailure("");
+    const data = await fetch("/api/settings/audit?" + query, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    if (request !== requestId.current) return;
+    setLoadingMore(false);
+    setLoaded(true);
+    if (!data?.ok) { setFailure(apiErrorMessage(data, "The audit log could not be loaded.")); return; }
+    setEvents((current) => cursor ? [...current, ...data.data.items] : data.data.items);
+    setNextCursor(data.data.nextCursor);
+  }, [queryFor]);
+  useEffect(() => {
+    requestId.current++;
+    const timer = window.setTimeout(() => void load(), 140);
+    return () => window.clearTimeout(timer);
+  }, [load]);
+  const loadMore = () => { if (nextCursor && !loadingMore) void load(nextCursor); };
+  const filtered = queryFor().size > 0;
 
   return (
     <SettingsShell
       title="Audit log"
-      description="Every protocol call and product signal recorded for this workspace, newest first."
-      actions={
-        <Button asChild variant="secondary" size="sm">
-          <a href={csvHref}>
-            <Download aria-hidden="true" />
-            Export CSV
-          </a>
-        </Button>
-      }
+      description="Protocol calls, access decisions and other recorded events for this workspace, newest first."
+      actions={<AuditDownload query={queryFor()} />}
     >
       <SettingsSection title="Filters">
         <Card>
@@ -119,14 +120,18 @@ export default function AuditSettingsPage() {
             <Field label="Outcome" htmlFor={`${fieldId}-outcome`}>
               <Select id={`${fieldId}-outcome`} size="sm" value={outcome} onValueChange={setOutcome} options={[{ value: "", label: "Any" }, { value: "success", label: "Success" }, { value: "failure", label: "Failure" }]} />
             </Field>
-            <Field label="Since" htmlFor={`${fieldId}-since`} hint="An ISO timestamp." className="sm:col-span-2">
+            <Field label="Since" htmlFor={`${fieldId}-since`} hint="UTC or an ISO timestamp.">
               <Input id={`${fieldId}-since`} value={since} onChange={(e) => setSince(e.target.value)} placeholder="2026-11-01T00:00:00Z" />
+            </Field>
+            <Field label="Until" htmlFor={`${fieldId}-until`} hint="Includes the end time.">
+              <Input id={`${fieldId}-until`} value={until} onChange={(e) => setUntil(e.target.value)} placeholder="2026-12-01T00:00:00Z" />
             </Field>
           </div>
         </Card>
       </SettingsSection>
 
-      {loaded && events.length === 0 ? (
+      {failure && <p role="alert" className="t-caption text-critical-text">{failure}</p>}
+      {loaded && events.length === 0 && !failure && !nextCursor ? (
         <EmptyState
           art="activity"
           variant={filtered ? "filtered" : "never"}

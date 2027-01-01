@@ -1,0 +1,33 @@
+{
+  "name": "fabric1-signal-collector",
+  "main": "index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "SIGNAL_ROLE": "Collector",
+    "ALLOW_SIGNAL_PASSES": "false"
+  },
+  "services": [
+    {
+      "binding": "ACQUISITION",
+      "service": "fabric1-signal-instruments"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "APPROVALS",
+      "bucket_name": "fabric1-signal-collector-approvals"
+    },
+    {
+      "binding": "JOURNAL",
+      "bucket_name": "fabric1-signal-collector-journal"
+    }
+  ]
+}

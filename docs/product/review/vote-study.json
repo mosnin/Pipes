@@ -1,0 +1,144 @@
+{
+  "synthetic": true,
+  "parameters": {
+    "seed": 20261226,
+    "cohorts": 512,
+    "cases": 24,
+    "repeats": 5,
+    "futureCases": 256
+  },
+  "results": [
+    {
+      "name": "Independent",
+      "accuracy": 0.7,
+      "shared": 0,
+      "actions": {
+        "keep": 383,
+        "check": 104,
+        "three": 19,
+        "five": 6
+      },
+      "proposed": 25,
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 6400,
+        "original": 4532,
+        "correct": 5121,
+        "gains": 1008,
+        "losses": 419,
+        "splits": 624,
+        "calls": 18032,
+        "firstAccuracy": 0.70813,
+        "panelAccuracy": 0.80016,
+        "change": 0.09203,
+        "callsPerCase": 2.8175
+      }
+    },
+    {
+      "name": "Shared mistakes",
+      "accuracy": 0.7,
+      "shared": 0.75,
+      "actions": {
+        "keep": 319,
+        "check": 129,
+        "three": 37,
+        "five": 27
+      },
+      "proposed": 64,
+      "worse": 1,
+      "futureOnProposals": {
+        "n": 16384,
+        "original": 11509,
+        "correct": 11960,
+        "gains": 698,
+        "losses": 247,
+        "splits": 424,
+        "calls": 42511,
+        "firstAccuracy": 0.70245,
+        "panelAccuracy": 0.72998,
+        "change": 0.02753,
+        "callsPerCase": 2.59467
+      }
+    },
+    {
+      "name": "Identical answers",
+      "accuracy": 0.7,
+      "shared": 1,
+      "actions": {
+        "keep": 512,
+        "check": 0,
+        "three": 0,
+        "five": 0
+      },
+      "proposed": 0,
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 0,
+        "original": 0,
+        "correct": 0,
+        "gains": 0,
+        "losses": 0,
+        "splits": 0,
+        "calls": 0,
+        "firstAccuracy": null,
+        "panelAccuracy": null,
+        "change": null,
+        "callsPerCase": null
+      }
+    },
+    {
+      "name": "High initial accuracy",
+      "accuracy": 0.95,
+      "shared": 0,
+      "actions": {
+        "keep": 278,
+        "check": 127,
+        "three": 87,
+        "five": 20
+      },
+      "proposed": 107,
+      "worse": 0,
+      "futureOnProposals": {
+        "n": 27392,
+        "original": 25985,
+        "correct": 27220,
+        "gains": 1290,
+        "losses": 55,
+        "splits": 83,
+        "calls": 62930,
+        "firstAccuracy": 0.94863,
+        "panelAccuracy": 0.99372,
+        "change": 0.04509,
+        "callsPerCase": 2.29739
+      }
+    },
+    {
+      "name": "Changed inputs",
+      "accuracy": 0.8,
+      "shared": 0,
+      "future": 0.35,
+      "oneAlternative": true,
+      "actions": {
+        "keep": 136,
+        "check": 133,
+        "three": 107,
+        "five": 136
+      },
+      "proposed": 243,
+      "worse": 241,
+      "futureOnProposals": {
+        "n": 62208,
+        "original": 21912,
+        "correct": 15940,
+        "gains": 5041,
+        "losses": 11013,
+        "splits": 0,
+        "calls": 206358,
+        "firstAccuracy": 0.35224,
+        "panelAccuracy": 0.25624,
+        "change": -0.096,
+        "callsPerCase": 3.31723
+      }
+    }
+  ]
+}

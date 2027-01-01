@@ -1,0 +1,9 @@
+{
+  "name": "fabric1",
+  "version": "1.0.0",
+  "description": "Design reusable systems, run scoped assignments and compare evidence with Fabric1.",
+  "author": {
+    "name": "Admetos"
+  },
+  "homepage": "https://docs.admetos.si/pipes"
+}

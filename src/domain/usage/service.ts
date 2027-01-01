@@ -1,27 +1,16 @@
 import crypto from "node:crypto";
 import type { Plan } from "@/domain/pipes_schema_v1/schema";
-import type { RepositorySet } from "@/lib/repositories/contracts";
+import type { DocumentsRepository, RepositorySet } from "@/lib/repositories/contracts";
+import { RunError } from "@/domain/runs/engine";
+import { FREE_MONTHLY_RUNS, START_METRIC, USAGE_KIND } from "./admission";
+import { countReceipt, emptyCounters, usageTotals, type UsageEvent, type UsageMetric } from "./counters";
 
-export const USAGE_KIND = "usage_event";
-
-/** Everything Pipes meters. Each event is one unit unless `quantity` says otherwise. */
-export type UsageMetric = "run_started" | "step_completed" | "api_call" | "mcp_call" | "webhook_received" | "decision_fast" | "decision_deliberate";
-
-export type UsageEvent = {
-  metric: UsageMetric;
-  quantity: number;
-  at: string;
-  month: string;
-  systemId?: string;
-  runId?: string;
-  actorType?: string;
-  /** What the event cost Pipes, in integer micro-dollars (decisions report model spend). */
-  costMicros?: number;
-};
+export { USAGE_KIND };
+export type { UsageEvent, UsageMetric };
 
 /** Included each month per plan; usage beyond it is billable (Pro, Builder) or blocked (Free). */
 export const MONTHLY_INCLUDED: Record<Plan, Record<"runs" | "steps" | "calls", number>> = {
-  Free: { runs: 100, steps: 1_000, calls: 2_000 },
+  Free: { runs: FREE_MONTHLY_RUNS, steps: 1_000, calls: 2_000 },
   Pro: { runs: 5_000, steps: 50_000, calls: 100_000 },
   Builder: { runs: 50_000, steps: 500_000, calls: 1_000_000 }
 };
@@ -32,15 +21,6 @@ export const OVERAGE_CENTS: Record<"runs" | "steps" | "calls", number> = { runs:
 export function monthKey(date = new Date()): string {
   return date.toISOString().slice(0, 7);
 }
-
-/** Billable groups. Decisions are metered on their own (count and model spend) and are not in a group. */
-const METRIC_GROUP: Partial<Record<UsageMetric, "runs" | "steps" | "calls">> = {
-  run_started: "runs",
-  step_completed: "steps",
-  api_call: "calls",
-  mcp_call: "calls",
-  webhook_received: "calls"
-};
 
 export type UsageSummary = {
   month: string;
@@ -60,45 +40,81 @@ export interface UsageReporter {
   report(input: { workspaceId: string; metric: UsageMetric; quantity: number; at: string }): Promise<void>;
 }
 
+type Fields = Partial<Pick<UsageEvent, "systemId" | "runId" | "actorType" | "costMicros" | "quantity">> & { id?: string };
+type UsageRow = { kind: string; id: string; workspaceId: string; refId: string; data: UsageEvent };
+export type UsageCharge = { row: UsageRow; freeStart?: true };
+
+function entry(workspaceId: string, metric: UsageMetric, at: string, fields: Fields): UsageRow {
+  const month = at.slice(0, 7);
+  const data: UsageEvent = {
+    metric, at, month, quantity: fields.quantity ?? 1,
+    ...(fields.systemId !== undefined && { systemId: fields.systemId }),
+    ...(fields.runId !== undefined && { runId: fields.runId }),
+    ...(fields.actorType !== undefined && { actorType: fields.actorType }),
+    ...(fields.costMicros && { costMicros: Math.round(fields.costMicros) })
+  };
+  return { kind: USAGE_KIND, id: "use_" + (fields.id || crypto.randomUUID()), workspaceId,
+    refId: workspaceId + ":" + month, data };
+}
+
+const quotaMessage = `The Free plan includes ${FREE_MONTHLY_RUNS} runs a month and this workspace has used them. Upgrade to keep running.`;
+
 export function createUsageService(repos: RepositorySet, reporter?: UsageReporter) {
+  // The durable record is part of the business transaction. The optional
+  // external hook is best effort and only called by the winning writer.
+  async function notify({ workspaceId, data: { metric, quantity, at } }: UsageRow) {
+    if (!reporter) return;
+    try { await reporter.report({ workspaceId, metric, quantity, at }); }
+    catch { /* A reporter outage cannot undo or repeat a committed transition. */ }
+  }
+
   return {
-    /**
-     * Record one usage event. Pass `id` when the event belongs to something
-     * that can be retried (a run start, a step completion): the same id is
-     * written once, so a retried request is never billed twice.
-     */
-    async record(workspaceId: string, metric: UsageMetric, extra: { quantity?: number; systemId?: string; runId?: string; actorType?: string; id?: string; costMicros?: number } = {}) {
-      const at = new Date().toISOString();
-      const event: UsageEvent = { metric, quantity: extra.quantity ?? 1, at, month: monthKey(), systemId: extra.systemId, runId: extra.runId, actorType: extra.actorType, costMicros: extra.costMicros ? Math.round(extra.costMicros) : undefined };
-      const id = extra.id ? `use_${extra.id}` : `use_${crypto.randomUUID()}`;
-      if (extra.id && (await repos.documents.get(USAGE_KIND, id))) return;
-      await repos.documents.put<UsageEvent>({ kind: USAGE_KIND, id, workspaceId, refId: `${workspaceId}:${event.month}`, data: event });
-      if (reporter) await reporter.report({ workspaceId, metric, quantity: event.quantity, at }).catch(() => undefined);
+    notify,
+    async prepareStart(workspaceId: string, plan: Plan, actorType: string, id: string, at: string, systemId?: string): Promise<UsageCharge> {
+      // External repositories without an atomic quota check retain the
+      // original preflight. Both built-in stores check inside the write.
+      if (plan === "Free" && !repos.documents.atomicRunLimit) {
+        const gate = await this.canStartRun(workspaceId, plan, at.slice(0, 7));
+        if (!gate.allowed) throw new RunError("quota_exceeded", quotaMessage);
+      }
+      return {
+        row: entry(workspaceId, START_METRIC, at, { id: "start_" + id, actorType, systemId,
+          ...(systemId !== undefined && { runId: id }) }),
+        ...(plan === "Free" && repos.documents.atomicRunLimit && { freeStart: true as const })
+      };
+    },
+
+    prepareStep(workspaceId: string, systemId: string, runId: string, rev: number, at: string, actorType: string): UsageCharge {
+      return { row: entry(workspaceId, "step_completed", at,
+        { systemId, runId, actorType, id: `step_${runId}_${rev}` }) };
+    },
+
+    async commit(input: Parameters<DocumentsRepository["commit"]>[0], charge?: UsageCharge) {
+      if (!charge) return repos.documents.commit(input);
+      if (charge.row.workspaceId !== input.put.workspaceId) throw new Error("workspace_mismatch");
+      const result = await repos.documents.commit({
+        ...input, inserts: [...(input.inserts ?? []), charge.row],
+        ...(charge.freeStart && { freeStart: true })
+      });
+      if (!result.ok && result.limit === "runs") throw new RunError("quota_exceeded", quotaMessage);
+      return result;
+    },
+
+    /** Standalone events such as API calls have no parent transition. */
+    async record(workspaceId: string, metric: UsageMetric, extra: Fields = {}) {
+      const row = entry(workspaceId, metric, new Date().toISOString(), extra);
+      const result = await repos.documents.commit({ put: { ...row, expectedRev: -1 } });
+      if (result.ok) await notify(row);
     },
 
     async summary(workspaceId: string, plan: Plan, month = monthKey()): Promise<UsageSummary> {
-      const docs = await repos.documents.list<UsageEvent>(USAGE_KIND, { workspaceId, refId: `${workspaceId}:${month}` });
-      const totals = { runs: 0, steps: 0, calls: 0 };
-      const byMetric = { run_started: 0, step_completed: 0, api_call: 0, mcp_call: 0, webhook_received: 0, decision_fast: 0, decision_deliberate: 0 } as Record<UsageMetric, number>;
-      const days = new Map<string, { runs: number; steps: number; calls: number }>();
-      const decisions = { fast: 0, deliberate: 0, costMicros: 0 };
-      for (const doc of docs) {
-        const event = doc.data;
-        if (event.metric === "decision_fast" || event.metric === "decision_deliberate") {
-          byMetric[event.metric] += event.quantity;
-          decisions[event.metric === "decision_fast" ? "fast" : "deliberate"] += event.quantity;
-          decisions.costMicros += event.costMicros ?? 0;
-          continue;
-        }
-        const group = METRIC_GROUP[event.metric];
-        if (!group) continue;
-        totals[group] += event.quantity;
-        byMetric[event.metric] += event.quantity;
-        const day = event.at.slice(0, 10);
-        const bucket = days.get(day) ?? { runs: 0, steps: 0, calls: 0 };
-        bucket[group] += event.quantity;
-        days.set(day, bucket);
+      let counters = await repos.documents.monthlyUsage?.(workspaceId, month);
+      if (!counters) {
+        const docs = await repos.documents.list<UsageEvent>(USAGE_KIND, { workspaceId, refId: `${workspaceId}:${month}` });
+        counters = emptyCounters();
+        for (const doc of docs) countReceipt(counters, doc.data);
       }
+      const { totals, byMetric, decisions, daily } = usageTotals(counters);
       const included = MONTHLY_INCLUDED[plan];
       const overage = {
         runs: Math.max(0, totals.runs - included.runs),
@@ -106,16 +122,15 @@ export function createUsageService(repos: RepositorySet, reporter?: UsageReporte
         calls: Math.max(0, totals.calls - included.calls)
       };
       const overageCents = plan === "Free" ? 0 : Math.round(overage.runs * OVERAGE_CENTS.runs + overage.steps * OVERAGE_CENTS.steps + overage.calls * OVERAGE_CENTS.calls);
-      const daily = [...days.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([day, v]) => ({ day, ...v }));
       return { month, plan, totals, included, overage, overageCents, byMetric, daily, decisions };
     },
 
     /** Free workspaces stop at their included runs; paid plans run on and pay overage. */
-    async canStartRun(workspaceId: string, plan: Plan): Promise<{ allowed: boolean; reason?: string }> {
+    async canStartRun(workspaceId: string, plan: Plan, month = monthKey()): Promise<{ allowed: boolean; reason?: string }> {
       if (plan !== "Free") return { allowed: true };
-      const summary = await this.summary(workspaceId, plan);
+      const summary = await this.summary(workspaceId, plan, month);
       if (summary.totals.runs >= summary.included.runs) {
-        return { allowed: false, reason: `The Free plan includes ${summary.included.runs} runs a month and this workspace has used them. Upgrade to keep running.` };
+        return { allowed: false, reason: quotaMessage };
       }
       return { allowed: true };
     }

@@ -1,7 +1,6 @@
 # Pipes protocol
 
-Pipes has two ways in for code and agents, both behind the same tokens,
-permissions and audit log:
+Pipes has two interfaces for code and agents. They use common permissions and an audit log.
 
 - **MCP** at `/api/mcp`: how agents list workflows and run them step by step.
   OAuth clients only need the URL. See [mcp.md](mcp.md).
@@ -20,6 +19,8 @@ access start on the Pro plan.
 
 OAuth clients connected to `/api/mcp` receive the same kind of token, named
 after the client, and it can be revoked in the same place.
+
+The optional `mcpTools` field accepts distinct, eligible bare MCP tool names. This makes the token MCP-only. Requests to the REST protocol with that token return 403. A missing field retains capability-based access. An empty list is invalid. See [Agent permissions](product/agent-permissions.md).
 
 ## Error model
 See `docs/errors.md`.

@@ -1,0 +1,21 @@
+export type Counts=[number,number,number];
+export type GroupCounts={before:Counts;after:Counts};
+export type Admissions={format:"fabric1.admissions.v1";groups:GroupCounts[]};
+export type Reference="before"|"after"|"pooled"|"equal"|"custom";
+export type Options={reference?:Reference;weights?:number[];shiftBP?:number;targetBP?:number};
+export type Range=[number,number];
+export type Witness={shares:number[];moved:number;moves:[number,number,number][]};
+export type Result={
+  format:"fabric1.work-mix.v1";reference:Reference;shiftBP:number;targetBP:number;
+  verdict:"holds"|"misses"|"unresolved";starts:Range;open:Range;unsupported:number;
+  missingBefore:number[];missingAfter:number[];unresolved:number[];
+  raw:Range;fixed:Range;composition:Range;bounded:Range;any:Range;
+  reverses:boolean;reversesThroughout:boolean;firstMissBP:number|null;firstHitBP:number|null;
+  referenceShares:number[];groups:{before:Range;after:Range;difference:Range}[];
+  lower:Witness;upper:Witness;lines:[Range[],Range[]];curve:[number,number,number][];external_action_authorized:false;
+};
+export type Review={format:"fabric1.work-mix-review.v1";counts:Admissions;settings:Required<Omit<Options,"weights">>&{weights?:number[]};result:Result;external_action_authorized:false};
+export function mixReview(file:unknown,options?:Options):Review;
+export function readMixReview(file:unknown):Review;
+export function activationCounts(data:unknown,expected:string):Admissions;
+export function caseMix(file:unknown,options?:Options):Result;

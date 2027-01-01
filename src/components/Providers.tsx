@@ -5,7 +5,6 @@ import { ThemeProvider } from "next-themes";
 import type { ReactNode } from "react";
 import { SWRConfig, type SWRConfiguration } from "swr";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { SweepProvider } from "@/lib/sweep";
 import { fetcher } from "@/lib/swr";
 
 /**
@@ -23,11 +22,11 @@ const SWR_CONFIG: SWRConfiguration = {
 
 export function Providers({ children }: { children: ReactNode }): ReactNode {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem>
       <SWRConfig value={SWR_CONFIG}>
         <MotionConfig reducedMotion="user">
           <TooltipProvider>
-            <SweepProvider>{children}</SweepProvider>
+            {children}
           </TooltipProvider>
         </MotionConfig>
       </SWRConfig>

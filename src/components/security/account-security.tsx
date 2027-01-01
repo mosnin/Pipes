@@ -89,7 +89,7 @@ export function TwoStepSetup({ onDone }: { onDone: () => void }): ReactNode {
   };
 
   const download = () => {
-    const blob = new Blob([`Pipes recovery codes\nEach code works once.\n\n${codes!.join("\n")}\n`], { type: "text/plain" });
+    const blob = new Blob([`Fabric1 recovery codes\nEach code works once.\n\n${codes!.join("\n")}\n`], { type: "text/plain" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
     a.download = "pipes-recovery-codes.txt";
@@ -154,7 +154,7 @@ export function TwoStepSetup({ onDone }: { onDone: () => void }): ReactNode {
         <CardContent className="flex flex-col gap-4">
           {error ? <Banner role="critical" title="That code did not work">{error}</Banner> : null}
           <div className="flex flex-col gap-1.5">
-            <span className="t-caption-medium text-ink">1. Add Pipes to your authenticator app</span>
+            <span className="t-caption-medium text-ink">1. Add Fabric1 to your authenticator app</span>
             <span className="t-body text-ink-2">
               On your phone,{" "}
               <a href={secret.url} className="t-link">

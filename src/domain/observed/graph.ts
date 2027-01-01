@@ -9,7 +9,7 @@
 
 /** The parts of the Graph's node (Admetos `apps/events/src/node.ts`) Pipes reads. */
 export type GraphCard = { is: string; title: string };
-export type GraphNodeLite = { id: string; urns: string[]; card?: GraphCard; depth: number };
+export type GraphNodeLite = { id: string; urns: string[]; records?: { urn: string; card?: unknown }[]; card?: GraphCard; depth: number };
 export type GraphEdge = { from: string; rel: string; to: string };
 export type Neighbourhood = { root: string; nodes: GraphNodeLite[]; edges: GraphEdge[]; truncated: boolean };
 

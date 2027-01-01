@@ -1,6 +1,6 @@
 ---
 name: remember-what-matters
-version: 1.0.0
+version: 1.0.1
 description: Decide what a later run should know, store it as a clean fact with a key, and correct facts that stopped being true.
 triggers:
   - remember this
@@ -14,6 +14,7 @@ tools:
 capabilities:
   - memory:read
   - memory:write
+  - runs:write
 ---
 
 # Remember what matters
@@ -38,7 +39,7 @@ preference, a quirk of a tool, an owner, a rule nobody wrote down.
    one and keeps the old one in history.
 4. Scope it to the workflow by default. Use `scope: "workspace"` only for
    facts every workflow needs.
-5. Pass it in `remember` on `complete_step`, so it is tied to the step that
+5. Completing an assigned step also requires runs:write. Pass it in `remember` on `complete_step`, so it is tied to the step that
    taught it. Use the `remember` tool only outside a step.
 6. If a fact in `memory` turned out to be wrong, remember the right one with
    the same key, or `forget_memory` with a reason if there is no right one.

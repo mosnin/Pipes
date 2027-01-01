@@ -151,7 +151,7 @@ export function UsageSections(): ReactNode {
       ) : null}
 
       {summary?.decisions && summary.decisions.fast + summary.decisions.deliberate > 0 ? (
-        <SettingsSection title="Decisions" description="Questions Pipes asked decision models this month, and what the models charged. See the Decisions page for how often they were right.">
+        <SettingsSection title="Decisions" description="Questions Fabric1 asked decision models this month, and what the models charged. See the Decisions page for how often they were right.">
           <Card>
             <FactList
               facts={[

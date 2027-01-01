@@ -6,7 +6,7 @@ import { apiError } from "@/lib/api/errors";
 export async function GET(request: Request) {
   try {
     const { ctx, services, identity } = await getServerApp();
-    services.access.ensureInternalOperator(identity.email);
+    services.access.ensureInternalOperator(identity);
     const url = new URL(request.url);
     const since = url.searchParams.get("since") ?? undefined;
     const summary = await services.insights.summary(ctx, { since });

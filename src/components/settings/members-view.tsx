@@ -69,7 +69,7 @@ export function MembersView({ me }: { me: CurrentMember }) {
           setLoadError(null);
         } else setLoadError(apiErrorMessage(d, "Members could not be loaded."));
       })
-      .catch(() => setLoadError("Pipes could not be reached. Check your connection and try again."));
+      .catch(() => setLoadError("Fabric1 could not be reached. Check your connection and try again."));
   }, [query, roleFilter]);
 
   useEffect(() => { load(); // initial load

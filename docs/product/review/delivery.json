@@ -1,0 +1,12 @@
+{
+  "format": "fabric1.delivery-windows.v1",
+  "seed": 421208,
+  "revision": "89032f3b99e2bc22b1795d90995b0d96d647a344",
+  "comparisons": 4096,
+  "windows": 8192,
+  "starts": 431722,
+  "comparisonsWithOpenStarts": 1351,
+  "comparisonsMissingGroup": 665,
+  "settledReversals": 189,
+  "worstAbsoluteError": 2.220446049250313e-16
+}

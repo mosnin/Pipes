@@ -1,0 +1,32 @@
+{
+  "name": "fabric1-handoff-observer",
+  "main": "index.ts",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "observability": {
+    "enabled": false
+  },
+  "vars": {
+    "ALLOW_OBSERVATIONS": "false"
+  },
+  "services": [
+    {
+      "binding": "RECORDS",
+      "service": "fabric1-handoff-records"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "APPROVALS",
+      "bucket_name": "fabric1-handoff-approvals"
+    },
+    {
+      "binding": "JOURNAL",
+      "bucket_name": "fabric1-handoff-journal"
+    }
+  ]
+}

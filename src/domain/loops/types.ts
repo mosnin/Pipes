@@ -27,7 +27,7 @@ export type LoopMeasure = {
   id: string;
   label: string;
   unit?: string;
-  /** A gateway tool with effect `read`; `path` picks one number from its result. Not read yet. */
+  /** A read source. Only built-in loop metrics resolve automatically. */
   source: { tool: string; args: Record<string, unknown>; path: string };
   direction: MeasureDirection;
   target?: number;
@@ -66,8 +66,30 @@ export type Loop = {
   updatedAt: string;
   activatedBy?: Actor;
   activatedAt?: string;
+  /** Separate from the version so a pause and reactivation never pool their cohorts. */
+  activationId?: string;
+  /** Explicitly enabled by a manager for this activation. Older proposals are inert. */
+  schedulesEnabled?: boolean;
+  /** Computed on read from current access. Never stored in a loop version. */
+  scheduleBlocked?: boolean;
   /** Compare and set: a head write lands only if this has not moved. */
   rev: number;
+};
+
+/** Immutable record in the same conditional commit as the active pin. */
+export type LoopActivation = {
+  id: string;
+  loopId: string;
+  versionId: string;
+  workflowVersionId: string;
+  previous?: { versionId: string; workflowVersionId: string; activationId?: string };
+  revision: number;
+  at: string;
+  by: { type: "user"; id: string };
+  schedules: boolean;
+  sample: number;
+  gate: "not_requested" | "same_workflow" | "passed" | "paired";
+  replayId?: string;
 };
 
 export type LoopVersion = {

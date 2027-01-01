@@ -1,0 +1,86 @@
+{
+  "case": "fleet",
+  "details": {
+    "changed": [],
+    "combined": {
+      "contributors": {},
+      "excess": {},
+      "failed_evidence": [],
+      "known_demand": {
+        "micros": 1000000,
+        "slots": 4
+      },
+      "model": "feasible",
+      "provider_changed": false,
+      "status": "review",
+      "unresolved": []
+    },
+    "evidence": {},
+    "nodes": {
+      "new_work": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 500000,
+          "slots": 2
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      },
+      "parallel_review": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 720000,
+          "slots": 3
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      },
+      "settle": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 1000000,
+          "slots": 4
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      },
+      "unresolved": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 220000,
+          "slots": 1
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      }
+    },
+    "previous_sha256": null,
+    "providers": {},
+    "reports": {},
+    "sequence": null,
+    "snapshot_sha256": null
+  },
+  "external_action_authorized": false,
+  "framework": "systems-pro",
+  "input_sha256": "632a08b094f51864091d02e9cebe751484edcc2ebcee6c9f4163c68329bef4ee",
+  "model": "feasible",
+  "revision": 2,
+  "schema": "pro.verification.v1",
+  "status": "review"
+}

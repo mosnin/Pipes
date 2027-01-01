@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BuilderPresetId } from "./presets";
 
 export const PolicyScopeSchema = z.enum(["workspace", "system_override", "run_snapshot"]);
 export const RiskPostureSchema = z.enum(["conservative", "balanced", "aggressive"]);
@@ -14,13 +15,13 @@ export const ConcurrencyPolicySchema = z.object({ maxConcurrentRunsPerWorkspace:
 
 export const AgentPolicySchema = z.object({
   id: z.string(), workspaceId: z.string(), systemId: z.string().optional(), scope: PolicyScopeSchema,
-  tool: ToolPolicySchema, risk: RiskPolicySchema, approval: ApprovalPolicySchema, runtime: RuntimePolicySchema, cost: CostPolicySchema, concurrency: ConcurrencyPolicySchema, escalation: EscalationPolicySchema,
+  presetId: BuilderPresetId.optional(), tool: ToolPolicySchema, risk: RiskPolicySchema, approval: ApprovalPolicySchema, runtime: RuntimePolicySchema, cost: CostPolicySchema, concurrency: ConcurrencyPolicySchema, escalation: EscalationPolicySchema,
   createdAt: z.string(), updatedAt: z.string()
 });
 
 export const RunPolicySnapshotSchema = z.object({
   id: z.string(), runId: z.string(), workspaceId: z.string(), systemId: z.string().optional(), policyId: z.string(), resolvedFromScope: PolicyScopeSchema,
-  tool: ToolPolicySchema, risk: RiskPolicySchema, approval: ApprovalPolicySchema, runtime: RuntimePolicySchema, cost: CostPolicySchema, concurrency: ConcurrencyPolicySchema, escalation: EscalationPolicySchema,
+  presetId: BuilderPresetId.optional(), tool: ToolPolicySchema, risk: RiskPolicySchema, approval: ApprovalPolicySchema, runtime: RuntimePolicySchema, cost: CostPolicySchema, concurrency: ConcurrencyPolicySchema, escalation: EscalationPolicySchema,
   createdAt: z.string()
 });
 

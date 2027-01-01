@@ -1,0 +1,37 @@
+{
+  "format": "fabric1.response-study.v1",
+  "seed": 390217,
+  "structures": "f9c4c305f0c88eae3a4449331f23eb204b286c36",
+  "source": "fs_c39c016695c128058f07824954ae76aa76355088d502c5a6b80a46fde5d6c2e3",
+  "id": "fr_59b161600b5f2cf44e6b34e08fdf0e31c623684405896b27e4928a0b94804034",
+  "expected": "1f60179c246f75f724cb1a9dbda0fc02279d16b9e40f71e3bb71343f3940fbde",
+  "simulations": 7746,
+  "sample": {
+    "peak": 6.784347811038008,
+    "time": 4.775,
+    "last": 0.009943058279230598,
+    "returned": 12.975000000000001,
+    "failedTargets": 2
+  },
+  "probes": 256,
+  "matrices": 2048,
+  "fingerprint": "252741a14c9132dfc9092d8be928c24d9a0717e79350c5f0be9ed973cccfcc7b",
+  "numpy": "2.3.5",
+  "fineSamples": 111688,
+  "rankAgreements": 2304,
+  "maximumRelativeErrors": {
+    "matrixPeak": 7.105541839949296e-16,
+    "matrixDirection": 1.3089627584132919e-15,
+    "matrixSpectrum": 1.7681813973984517e-8,
+    "localEnvelope": 1.7763856592233585e-8,
+    "signedPositive": 5.868118716384972e-8,
+    "signedNegative": 5.868118716384972e-8,
+    "windowSpectrum": 1.094685653066508e-8
+  },
+  "observations": {
+    "totals": "infeasible",
+    "late": "infeasible",
+    "level": "feasible"
+  },
+  "limits": "Synthetic finite cases only. Numerical agreement over these samples does not establish stability, identifiability or field performance."
+}

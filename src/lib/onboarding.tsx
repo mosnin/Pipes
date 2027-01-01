@@ -30,9 +30,9 @@ export const INTROS: Record<IntroKey, Intro> = {
   workflows: {
     palette: "sky",
     icons: [Flowchart, Agents, Bot],
-    title: "Welcome to Pipes",
-    body: "One place for the workflows your people and your agents follow.",
-    points: ["Steps, loops and approvals", "Every change is versioned", "Any agent can run them"],
+    title: "Welcome to Fabric1",
+    body: "Build a workflow for your team or combine workflows into a reusable system.",
+    points: ["Define steps and human approvals", "Test a version before release", "Give agents access through Admetos"],
     cta: "Look around"
   },
   editor: {
@@ -63,7 +63,7 @@ export const INTROS: Record<IntroKey, Intro> = {
     palette: "bloom",
     icons: [Bot, PlugConnected, Key],
     title: "Connect an agent",
-    body: "Pipes is an MCP server. Point any agent at it and it can run your workflows.",
+    body: "Fabric1 is an MCP server. Point any agent at it and it can run your workflows.",
     points: ["Claude, ChatGPT, Cursor, yours", "Sign in with OAuth or a token", "Agents see only what you grant"],
     cta: "Got it"
   },
@@ -97,7 +97,7 @@ export interface Step {
 
 const STEP_DEFS: Omit<Step, "done">[] = [
   { id: "workflow", label: "Create a workflow", doneLabel: "First workflow created", href: "/dashboard", palette: "sky", icons: [Flowchart, Grid, Agents] },
-  { id: "agent", label: "Connect an agent", doneLabel: "An agent can reach Pipes", href: "/settings/agents", palette: "bloom", icons: [Bot, PlugConnected, Key] },
+  { id: "agent", label: "Connect an agent", doneLabel: "An agent can reach Fabric1", href: "/settings/agents", palette: "bloom", icons: [Bot, PlugConnected, Key] },
   { id: "run", label: "Start a run", doneLabel: "First run started", href: "/dashboard", palette: "sunrise", icons: [PlayCircle, Bot, Timer] },
   { id: "teammate", label: "Invite a teammate", doneLabel: "Teammate invited", href: "/settings/collaboration", palette: "lagoon", icons: [People, Send, ShieldCheckmark] }
 ];

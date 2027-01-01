@@ -1,0 +1,212 @@
+{
+  "format": "fabric1.refinement.review.v1",
+  "accounting": [
+    {
+      "name": "wide",
+      "passes": 3,
+      "added": [
+        7,
+        3
+      ],
+      "used": 66,
+      "reserved": 58,
+      "changes": [
+        -1.0737803508608947
+      ],
+      "paired": 10,
+      "issues": 0,
+      "eligible": true
+    },
+    {
+      "name": "joint",
+      "passes": 2,
+      "added": [
+        7
+      ],
+      "used": 42,
+      "reserved": 58,
+      "changes": [
+        -0.9542825660332555
+      ],
+      "paired": 10,
+      "issues": 0,
+      "eligible": true
+    },
+    {
+      "name": "corners",
+      "passes": 3,
+      "added": [
+        3,
+        0
+      ],
+      "used": 58,
+      "reserved": 34,
+      "changes": [
+        -1.0737803508608947
+      ],
+      "paired": 6,
+      "issues": 0,
+      "eligible": true
+    },
+    {
+      "name": "stopped",
+      "passes": 2,
+      "added": [
+        7
+      ],
+      "used": 29,
+      "reserved": 58,
+      "changes": [
+        -1.0082498342779131
+      ],
+      "paired": 10,
+      "issues": 2,
+      "eligible": false
+    },
+    {
+      "name": "decay",
+      "passes": 1,
+      "added": [],
+      "used": 13,
+      "reserved": 58,
+      "changes": [
+        -3
+      ],
+      "paired": 10,
+      "issues": 0,
+      "eligible": true
+    },
+    {
+      "name": "adverse",
+      "passes": 1,
+      "added": [],
+      "used": 8,
+      "reserved": 28,
+      "changes": [
+        -3
+      ],
+      "paired": 5,
+      "issues": 2,
+      "eligible": false
+    },
+    {
+      "name": "grid",
+      "passes": 2,
+      "added": [
+        3
+      ],
+      "used": 82,
+      "reserved": 34,
+      "changes": [
+        11.810899500923707,
+        -8.067888642887139,
+        0,
+        22.833293031165347
+      ],
+      "paired": 6,
+      "issues": 0,
+      "eligible": true
+    }
+  ],
+  "comparisons": [
+    {
+      "name": "wide",
+      "gain": 8.926219649139105,
+      "decisions": 2,
+      "models": 20,
+      "readings": 101,
+      "coarse": 0.00006448559489813377,
+      "fine": 0.000003909042819216779
+    },
+    {
+      "name": "joint",
+      "gain": 9.045717433966745,
+      "decisions": 2,
+      "models": 20,
+      "readings": 98,
+      "coarse": 0.0000677261321557765,
+      "fine": 0.0000041118527231986945
+    },
+    {
+      "name": "corners",
+      "gain": 8.926219649139105,
+      "decisions": 2,
+      "models": 12,
+      "readings": 61,
+      "coarse": 0.00006448559489813377,
+      "fine": 0.000003909042819216779
+    },
+    {
+      "name": "stopped",
+      "gain": 8.991750165722086,
+      "decisions": 1,
+      "models": 20,
+      "readings": 91,
+      "coarse": 0.00006448559489813377,
+      "fine": 0.000003909042819216779
+    },
+    {
+      "name": "decay",
+      "gain": 7,
+      "decisions": 1,
+      "models": 20,
+      "readings": 89,
+      "coarse": 0.00006448559489813377,
+      "fine": 0.000003909042819216779
+    }
+  ],
+  "regions": [
+    {
+      "g": 8.926219649139105,
+      "l": -0.55,
+      "h": 0.25,
+      "step": 0.001953125,
+      "growth": 0.03719208549166031,
+      "ends": [
+        {
+          "mean": -0.55,
+          "maximum": 1.491444135759552,
+          "interpolation": 0.000005185849084039143,
+          "tail": null,
+          "first": {
+            "time": 25.140625,
+            "value": 1.5073818090799456
+          }
+        },
+        {
+          "mean": 0.25,
+          "maximum": 1.357060754191165,
+          "interpolation": 0.0000024769904280128933,
+          "tail": null,
+          "first": {
+            "time": 27.4609375,
+            "value": 1.5051035503650037
+          }
+        }
+      ]
+    },
+    {
+      "g": 7,
+      "l": -0.55,
+      "h": 0.25,
+      "step": 0.001953125,
+      "growth": -0.04353440861380542,
+      "ends": [
+        {
+          "mean": -0.55,
+          "maximum": 1,
+          "interpolation": 0.0000031275318239603237,
+          "tail": 0.21375527009047685,
+          "first": null
+        },
+        {
+          "mean": 0.25,
+          "maximum": 1,
+          "interpolation": 0.0000010074613955361159,
+          "tail": 0.19868054598791826,
+          "first": null
+        }
+      ]
+    }
+  ]
+}

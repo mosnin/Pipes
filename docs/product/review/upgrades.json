@@ -1,0 +1,22 @@
+{
+  "source": "scripts/verify-upgrade.mjs",
+  "workload": "Synthetic decisions, wait links, result links and automatic merges",
+  "configurations": 27,
+  "replacements": 81,
+  "projects": 1296,
+  "reports": 9072,
+  "automaticMerges": 3888,
+  "skippedTasks": 3888,
+  "pairObservations": 9048,
+  "addedPairs": 116,
+  "heldBack": 81,
+  "mismatches": 0,
+  "deep": {
+    "instances": 16,
+    "depth": 16,
+    "tasks": 128,
+    "projectedParents": 16,
+    "savedParents": 0,
+    "repeatableReview": true
+  }
+}

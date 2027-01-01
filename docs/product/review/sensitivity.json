@@ -1,0 +1,725 @@
+{
+  "analytic": {
+    "runs": 30,
+    "comparisons": 90,
+    "maxAbsoluteGap": 1.5987211554602254e-13
+  },
+  "totals": {
+    "systems": 45,
+    "controls": 985,
+    "discrete": 82,
+    "probes": 1806,
+    "matched": 277,
+    "flat": 566,
+    "unresolved": 23,
+    "disputed": 37,
+    "samplesCompared": 1172587,
+    "maxReplayGap": 0,
+    "maxTimeGap": 4.440892098500624e-16,
+    "peakSlots": 3672,
+    "largestHistory": 56447,
+    "largestTape": 996540
+  },
+  "reasons": {
+    "conditional path": 16,
+    "extremum moved": 11,
+    "tied samples": 9,
+    "other": 1
+  },
+  "rows": [
+    {
+      "id": "drive",
+      "quantity": "motor.armature.current",
+      "statistic": "maximum",
+      "controls": 23,
+      "ties": 0,
+      "cautions": [
+        "gate"
+      ],
+      "matched": 8,
+      "flat": 15,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "company",
+      "quantity": "accounts.customers",
+      "statistic": "end",
+      "controls": 20,
+      "ties": 0,
+      "cautions": [],
+      "matched": 16,
+      "flat": 4,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "water",
+      "quantity": "shortage",
+      "statistic": "integral",
+      "controls": 15,
+      "ties": 0,
+      "cautions": [],
+      "matched": 0,
+      "flat": 15,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "research",
+      "quantity": "replica.verified",
+      "statistic": "end",
+      "controls": 13,
+      "ties": 0,
+      "cautions": [
+        "tie"
+      ],
+      "matched": 8,
+      "flat": 1,
+      "discrete": 2,
+      "unresolved": 2,
+      "disputed": 0
+    },
+    {
+      "id": "region",
+      "quantity": "zone1.site1.alpha.north.mass.rise",
+      "statistic": "maximum",
+      "controls": 360,
+      "ties": 0,
+      "cautions": [
+        "corner"
+      ],
+      "matched": 1,
+      "flat": 286,
+      "discrete": 72,
+      "unresolved": 0,
+      "disputed": 1
+    },
+    {
+      "id": "twin",
+      "quantity": "highest",
+      "statistic": "maximum",
+      "controls": 30,
+      "ties": 0,
+      "cautions": [
+        "corner",
+        "tie"
+      ],
+      "matched": 0,
+      "flat": 26,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 4
+    },
+    {
+      "id": "yard",
+      "quantity": "peak",
+      "statistic": "maximum",
+      "controls": 15,
+      "ties": 0,
+      "cautions": [
+        "corner"
+      ],
+      "matched": 2,
+      "flat": 12,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 1
+    },
+    {
+      "id": "drift",
+      "quantity": "left.x.error",
+      "statistic": "end",
+      "controls": 6,
+      "ties": 0,
+      "cautions": [],
+      "matched": 0,
+      "flat": 6,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "rework",
+      "quantity": "east.intake.work",
+      "statistic": "maximum",
+      "controls": 17,
+      "ties": 0,
+      "cautions": [],
+      "matched": 17,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "powertrain",
+      "quantity": "accounted",
+      "statistic": "maximum",
+      "controls": 10,
+      "ties": 10,
+      "cautions": [],
+      "matched": 10,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "conservation",
+      "quantity": "accounted",
+      "statistic": "maximum",
+      "controls": 10,
+      "ties": 10,
+      "cautions": [],
+      "matched": 10,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "regulated",
+      "quantity": "shaft.rpm",
+      "statistic": "end",
+      "controls": 25,
+      "ties": 0,
+      "cautions": [
+        "gate"
+      ],
+      "matched": 11,
+      "flat": 10,
+      "discrete": 0,
+      "unresolved": 4,
+      "disputed": 0
+    },
+    {
+      "id": "transfers",
+      "quantity": "shaft.rpm",
+      "statistic": "end",
+      "controls": 43,
+      "ties": 0,
+      "cautions": [
+        "corner",
+        "gate"
+      ],
+      "matched": 10,
+      "flat": 25,
+      "discrete": 0,
+      "unresolved": 6,
+      "disputed": 2
+    },
+    {
+      "id": "standby",
+      "quantity": "shaft.rpm",
+      "statistic": "end",
+      "controls": 43,
+      "ties": 0,
+      "cautions": [
+        "corner",
+        "gate"
+      ],
+      "matched": 10,
+      "flat": 25,
+      "discrete": 0,
+      "unresolved": 6,
+      "disputed": 2
+    },
+    {
+      "id": "support",
+      "quantity": "queue.pending",
+      "statistic": "maximum",
+      "controls": 7,
+      "ties": 0,
+      "cautions": [],
+      "matched": 6,
+      "flat": 1,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "sales",
+      "quantity": "wins",
+      "statistic": "integral",
+      "controls": 6,
+      "ties": 0,
+      "cautions": [],
+      "matched": 6,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "regen",
+      "quantity": "primary.motor.armature.current",
+      "statistic": "minimum",
+      "controls": 44,
+      "ties": 0,
+      "cautions": [
+        "corner",
+        "gate"
+      ],
+      "matched": 12,
+      "flat": 26,
+      "discrete": 0,
+      "unresolved": 4,
+      "disputed": 2
+    },
+    {
+      "id": "inference",
+      "quantity": "margin",
+      "statistic": "minimum",
+      "controls": 7,
+      "ties": 60,
+      "cautions": [
+        "tie"
+      ],
+      "matched": 1,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 6
+    },
+    {
+      "id": "pumping",
+      "quantity": "minimum",
+      "statistic": "minimum",
+      "controls": 10,
+      "ties": 0,
+      "cautions": [],
+      "matched": 4,
+      "flat": 6,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "cooling",
+      "quantity": "outlet",
+      "statistic": "maximum",
+      "controls": 5,
+      "ties": 0,
+      "cautions": [
+        "corner"
+      ],
+      "matched": 5,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "supply",
+      "quantity": "sourcing.supplier.orders",
+      "statistic": "maximum",
+      "controls": 13,
+      "ties": 320,
+      "cautions": [],
+      "matched": 1,
+      "flat": 11,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 1
+    },
+    {
+      "id": "shifts",
+      "quantity": "demand",
+      "statistic": "maximum",
+      "controls": 10,
+      "ties": 320,
+      "cautions": [],
+      "matched": 4,
+      "flat": 2,
+      "discrete": 4,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "line",
+      "quantity": "demand",
+      "statistic": "maximum",
+      "controls": 8,
+      "ties": 320,
+      "cautions": [],
+      "matched": 4,
+      "flat": 0,
+      "discrete": 4,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "lab",
+      "quantity": "cases",
+      "statistic": "end",
+      "controls": 6,
+      "ties": 0,
+      "cautions": [],
+      "matched": 3,
+      "flat": 3,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "fleet",
+      "quantity": "cases",
+      "statistic": "end",
+      "controls": 12,
+      "ties": 0,
+      "cautions": [],
+      "matched": 6,
+      "flat": 6,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "bursts",
+      "quantity": "cases",
+      "statistic": "end",
+      "controls": 12,
+      "ties": 0,
+      "cautions": [],
+      "matched": 6,
+      "flat": 6,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "tanks",
+      "quantity": "header",
+      "statistic": "maximum",
+      "controls": 6,
+      "ties": 320,
+      "cautions": [],
+      "matched": 0,
+      "flat": 3,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 3
+    },
+    {
+      "id": "motors",
+      "quantity": "fleet.coverage",
+      "statistic": "minimum",
+      "controls": 19,
+      "ties": 0,
+      "cautions": [
+        "corner"
+      ],
+      "matched": 19,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "grid",
+      "quantity": "loss",
+      "statistic": "integral",
+      "controls": 24,
+      "ties": 0,
+      "cautions": [],
+      "matched": 0,
+      "flat": 24,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "crane",
+      "quantity": "error",
+      "statistic": "integral",
+      "controls": 13,
+      "ties": 0,
+      "cautions": [],
+      "matched": 12,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 1,
+      "disputed": 0
+    },
+    {
+      "id": "regions",
+      "quantity": "worst",
+      "statistic": "end",
+      "controls": 38,
+      "ties": 0,
+      "cautions": [],
+      "matched": 10,
+      "flat": 28,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "thermal",
+      "quantity": "temperature",
+      "statistic": "maximum",
+      "controls": 12,
+      "ties": 0,
+      "cautions": [],
+      "matched": 12,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "shifting",
+      "quantity": "waiting",
+      "statistic": "maximum",
+      "controls": 11,
+      "ties": 0,
+      "cautions": [],
+      "matched": 11,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "regional",
+      "quantity": "waiting",
+      "statistic": "maximum",
+      "controls": 10,
+      "ties": 0,
+      "cautions": [],
+      "matched": 10,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "handoff",
+      "quantity": "east.backlog.offset",
+      "statistic": "maximum",
+      "controls": 11,
+      "ties": 0,
+      "cautions": [],
+      "matched": 1,
+      "flat": 10,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "regulator",
+      "quantity": "east.queue.offset",
+      "statistic": "maximum",
+      "controls": 13,
+      "ties": 0,
+      "cautions": [],
+      "matched": 12,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 1
+    },
+    {
+      "id": "sorter",
+      "quantity": "station.row.power",
+      "statistic": "end",
+      "controls": 3,
+      "ties": 0,
+      "cautions": [],
+      "matched": 1,
+      "flat": 2,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "carousel",
+      "quantity": "drive.pockets",
+      "statistic": "end",
+      "controls": 1,
+      "ties": 0,
+      "cautions": [],
+      "matched": 1,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "desks",
+      "quantity": "standard.team.agent.rate",
+      "statistic": "end",
+      "controls": 5,
+      "ties": 0,
+      "cautions": [],
+      "matched": 1,
+      "flat": 4,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "transfer",
+      "quantity": "margin",
+      "statistic": "minimum",
+      "controls": 10,
+      "ties": 0,
+      "cautions": [],
+      "matched": 9,
+      "flat": 1,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "changeover",
+      "quantity": "margin",
+      "statistic": "minimum",
+      "controls": 9,
+      "ties": 8,
+      "cautions": [
+        "tie"
+      ],
+      "matched": 0,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 9
+    },
+    {
+      "id": "packing",
+      "quantity": "delivered",
+      "statistic": "end",
+      "controls": 5,
+      "ties": 0,
+      "cautions": [
+        "tie"
+      ],
+      "matched": 0,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 5
+    },
+    {
+      "id": "compute",
+      "quantity": "pool.completed",
+      "statistic": "end",
+      "controls": 9,
+      "ties": 0,
+      "cautions": [],
+      "matched": 2,
+      "flat": 7,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "radiator",
+      "quantity": "rise",
+      "statistic": "maximum",
+      "controls": 4,
+      "ties": 0,
+      "cautions": [],
+      "matched": 3,
+      "flat": 1,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    },
+    {
+      "id": "adaptive",
+      "quantity": "temperature",
+      "statistic": "maximum",
+      "controls": 12,
+      "ties": 0,
+      "cautions": [],
+      "matched": 12,
+      "flat": 0,
+      "discrete": 0,
+      "unresolved": 0,
+      "disputed": 0
+    }
+  ],
+  "trials": [
+    {
+      "id": "drive",
+      "request": {
+        "setting": "control.regulator.kp",
+        "change": -0.08
+      },
+      "probe": "matched",
+      "slope": 122.21381799727283,
+      "half": 118.43271771045461,
+      "value": 64.0192286684449,
+      "predicted": 54.24212322866307,
+      "actual": 55.29230722140897,
+      "lost": 1,
+      "restored": 1,
+      "cases": 8,
+      "permitted": false
+    },
+    {
+      "id": "tanks",
+      "request": {
+        "setting": "east.initial_volume",
+        "target": 0,
+        "together": true,
+        "change": 0.25
+      },
+      "probe": "disagreement",
+      "slope": 0,
+      "half": 0,
+      "value": 100,
+      "predicted": 100,
+      "actual": 100.12907443272506,
+      "lost": 0,
+      "restored": 0,
+      "cases": 2,
+      "permitted": true
+    },
+    {
+      "id": "tanks",
+      "request": {
+        "setting": "east.initial_volume",
+        "target": {
+          "path": "header",
+          "reading": "end"
+        },
+        "together": true,
+        "change": 0.25
+      },
+      "probe": "matched",
+      "slope": 0.18933389216227106,
+      "half": 0.18933389216192825,
+      "value": 100,
+      "predicted": 100.04733347304057,
+      "actual": 100.04733347304052,
+      "lost": 0,
+      "restored": 0,
+      "cases": 2,
+      "permitted": true
+    },
+    {
+      "id": "compute",
+      "request": {
+        "setting": "pool.base",
+        "change": 0.05
+      },
+      "probe": "matched",
+      "slope": 7200,
+      "half": 7200,
+      "value": 25199.999999999996,
+      "predicted": 25559.999999999996,
+      "actual": 25560,
+      "lost": 0,
+      "restored": 0,
+      "cases": 2,
+      "permitted": true
+    }
+  ]
+}

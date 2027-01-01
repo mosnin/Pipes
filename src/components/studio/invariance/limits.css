@@ -1,0 +1,112 @@
+.iv {container:iv / inline-size;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+.iv .st-strip,.iv-nav,.iv-owner,.iv-cell,.iv-key {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.iv .st-strip,.iv-nav {margin:0;padding:7px var(--pad);flex-wrap:wrap;min-height:40px;border-bottom:1px solid var(--line-hairline);}
+.iv .st-header {padding-block:12px;}
+.iv .st-header p {font-size:12px;margin-top:3px;}
+.iv :is(h3,strong,dd) {font-weight:530;color:var(--text-primary);}
+.iv :is(small,dt) {color:var(--text-tertiary);font-size:11.5px;line-height:1.35;}
+.iv small {display:block;}
+.iv [data-bad=true] :is(strong,dd),.iv [data-bad=true] > span:last-child,.iv-warning {color:var(--critical-text);}
+.iv .st-strip h3 {letter-spacing:-.012em;}
+.iv button {transition:background-color .12s,color .12s;cursor:pointer;}
+.iv button:disabled {cursor:default;opacity:.54;}
+.iv :is(button,summary,input[type=range]):focus-visible {outline:2px solid var(--line-strong);outline-offset:-2px;}
+.iv button,.iv .st-menu,.iv .cloud-field {min-width:0;}
+.iv-facts {display:grid;grid-template-columns:1fr .9fr 1.28fr 1.16fr;border-bottom:1px solid var(--line-border);}
+.iv-facts > div {display:grid;gap:5px;align-content:space-between;border-inline-end:1px solid var(--line-hairline);padding:14px var(--pad);min-width:0;}
+.iv-facts > div:last-child {border-inline-end:0;}
+.iv-facts dd {margin:0;font-size:clamp(15px,1.66cqi,21px);letter-spacing:-.033em;line-height:1.2;}
+.iv-nav {border-color:var(--line-border);padding-block:6px;gap:4px;}
+.iv-nav .st-segments,.iv-owner .st-segments {border:0;padding:0;min-width:0;gap:1px;}
+.iv-layout {display:grid;grid-template-columns:minmax(0,1fr) minmax(305px,33%);}
+.iv-layout > * {min-width:0;}
+.iv-side {border-inline-start:1px solid var(--line-border);}
+.iv-side > section {border-bottom:1px solid var(--line-border);}
+.iv-side > .st-strip {background:var(--surface-rail);border-bottom:1px solid var(--line-hairline);}
+.iv-note,.iv-warning,.iv-caption {font-size:12px;line-height:1.54;padding:11px var(--pad);margin:0;}
+.iv .iv-note {color:var(--text-secondary);}
+.iv .iv-warning {color:var(--critical-text);}
+.iv-note + .iv-note {padding-top:0;}
+.iv-note a {text-decoration:underline;text-underline-offset:3px;}
+.iv-note .st-actions {margin-top:10px;}
+.iv details {color:var(--text-secondary);font-size:12px;}
+.iv details summary {cursor:pointer;padding:9px var(--pad);}
+.iv-side details summary {border-top:1px solid var(--line-hairline);}
+.iv-note details summary {padding:7px 0 0;}
+.iv-caption {color:var(--text-tertiary);font-size:11.5px;padding-block:7px;border-bottom:1px solid var(--line-hairline);}
+.iv .iv-cell {min-height:32px;border-bottom:1px solid var(--line-hairline);padding:6px var(--pad);font-size:12px;line-height:1.4;}
+.iv-cell > :first-child {color:var(--text-secondary);}
+.iv-cell > :last-child {text-align:right;max-width:56%;}
+.iv-setting form,.iv-buttons {display:flex;gap:6px;padding:12px var(--pad) 0;align-items:center;}
+.iv-setting .iv-form {align-items:flex-end;}
+.iv-setting .cloud-field {flex:1;}
+.iv .iv-return {display:none;}
+.iv .iv-heading:focus-visible {outline:1px solid var(--line-strong);outline-offset:-1px;}
+.iv-buttons {flex-wrap:wrap;padding-block:8px 12px;}
+.iv-buttons:empty {padding-block:0 12px;}
+.iv-setting form input {min-width:0;flex:1;font-variant-numeric:tabular-nums;}
+.iv-setting .iv-note {padding-top:0;}
+.iv .iv-band,.iv .iv-constraint {display:grid;align-items:center;gap:14px;min-height:54px;padding:8px var(--pad);width:100%;text-align:start;color:var(--text-secondary);border-bottom:1px solid var(--line-hairline);font-size:12px;line-height:1.45;border-radius:0;white-space:normal;}
+.iv .iv-band {grid-template-columns:minmax(0,1.1fr) minmax(74px,2fr) minmax(85px,.8fr);}
+.iv .iv-constraint {grid-template-columns:minmax(0,1.4fr) minmax(86px,.92fr) minmax(68px,.68fr);}
+.iv .iv-select:hover {background:var(--state-hover);}
+.iv .iv-select[aria-pressed=true] {background:var(--state-active);}
+.iv .iv-select > :last-child,.iv-total > strong {text-align:right;}
+.iv .iv-total {color:var(--text-primary);min-height:46px;border-color:var(--line-border);}
+.iv-track {display:block;position:relative;height:6px;background:var(--line-hairline);border-radius:2px;}
+.iv-track > span {position:absolute;inset-block:0;background:var(--text-secondary);border-radius:2px;min-width:1px;}
+.iv-total .iv-track {height:8px;}
+.iv-total .iv-track > span {background:var(--positive-text);}
+.iv-track i {position:absolute;inset-block:-5px;width:1px;background:var(--text-primary);box-shadow:0 0 0 1px var(--surface-rail);}
+.iv [data-bad=true] .iv-track i {background:var(--critical-text);}
+.iv-picker,.iv-owner {padding:12px var(--pad);border-bottom:1px solid var(--line-hairline);}
+.iv .iv-picker > small {margin-top:8px;}
+.iv-owner .st-menu {flex:1;}
+.iv .iv-rule {display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(78px,.72fr)) auto;align-items:center;padding:10px var(--pad);gap:10px;border-bottom:1px solid var(--line-hairline);}
+.iv-rule > span {line-height:1.55;font-size:12px;}
+.iv-rule .cloud-field > span {font-size:11px;display:block;line-height:1.35;}
+.iv-rule .cloud-field {flex-direction:column;align-items:stretch;}
+.iv-rule .cloud-field > input {width:100%;min-width:0;}
+.iv-edit .iv-side .st-strip {margin-bottom:3px;}
+.iv-curve {padding:12px var(--pad);border-bottom:1px solid var(--line-hairline);}
+.iv-key {font-size:11.5px;color:var(--text-secondary);flex-wrap:wrap;justify-content:flex-start;column-gap:15px;}
+.iv-key > span {display:inline-flex;align-items:center;gap:6px;}
+.iv-key i {width:15px;border-top:2px solid var(--text-primary);}
+.iv-key i.other {border-color:var(--positive-text);}
+.iv-key i.bound {border-top:1px dashed var(--text-tertiary);}
+.iv-figure {display:flex;gap:10px;margin-top:10px;height:clamp(130px,18cqi,230px);align-items:stretch;}
+.iv-figure > div {display:flex;flex-direction:column;justify-content:space-between;font-size:11px;color:var(--text-tertiary);padding-block:6px;text-align:right;max-width:25%;}
+.iv-figure svg {width:100%;flex:1;min-width:0;}
+.iv-figure :is(polyline,line) {stroke:var(--text-primary);stroke-width:1.8px;vector-effect:non-scaling-stroke;fill:none;}
+.iv-figure .other {stroke:var(--positive-text);}
+.iv-figure .bound {stroke:var(--text-tertiary);stroke-dasharray:4 4;stroke-width:1px;}
+.iv-figure .gridline {stroke:var(--line-hairline);stroke-width:1px;}
+.iv-figure .cursor {stroke:var(--text-secondary);stroke-width:1px;}
+.iv-curve input {display:block;width:100%;margin:2px 0 8px;accent-color:var(--text-primary);height:18px;padding:0;border:none;cursor:ew-resize;}
+@container iv (max-width:775px) {
+  .iv-layout {grid-template-columns:minmax(0,1fr);}
+  .iv-side {border-inline-start:0;border-block-start:1px solid var(--line-border);}
+  .iv-side > *, .iv .iv-select {scroll-margin-block-start:4px;}
+  .iv .iv-return {display:block;padding:6px var(--pad);border-bottom:1px solid var(--line-hairline);}
+  .iv .iv-band,.iv .iv-constraint {gap:10px;}
+}
+@container iv (max-width:575px) {
+  .iv-facts {grid-template-columns:repeat(2,minmax(0,1fr));}
+  .iv-facts > div {gap:3px;padding-block:10px;}
+  .iv-facts > div:nth-child(2n) {border-inline-end:0;}
+  .iv-facts > div:nth-child(-n+2) {border-bottom:1px solid var(--line-hairline);}
+  .iv .iv-rule {grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;}
+  .iv-rule > span {grid-column:1;}
+  .iv-rule > button {grid-column:2;grid-row:1;justify-self:end;}
+  .iv-owner {flex-direction:column;align-items:stretch;}
+  .iv .iv-band {grid-template-columns:minmax(0,1fr) minmax(0,.85fr);padding-block:10px;gap:8px;}
+  .iv-band .iv-track {grid-column:1/-1;grid-row:2;margin:3px 0 4px;}
+  .iv .iv-constraint {grid-template-columns:minmax(0,1.1fr) minmax(70px,.84fr) minmax(55px,.6fr);gap:7px;}
+  .iv .iv-constraint small {font-size:10.5px;}
+  .iv-nav {column-gap:2px;padding-inline:9px;}
+  .iv .iv-nav .st-segments > button,.iv-nav > button {padding-inline:6px;font-size:11.5px;}
+  .iv-key {column-gap:12px;}
+}
+@media (pointer:coarse) {
+  .iv-nav button,.iv-owner button,.iv-rule > button,.iv-side summary,.iv-setting button,.iv .iv-select {min-height:44px;}
+}

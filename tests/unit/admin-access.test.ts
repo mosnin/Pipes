@@ -16,6 +16,10 @@ describe("admin access allowlist", () => {
 
     expect(getAdminAllowlist()).toEqual(["admin@pipes.local", "support@pipes.local"]);
     expect(canAccessAdmin("admin@pipes.local")).toBe(true);
+    const { isVerifiedOperator } = await import("@/lib/admin/access");
+    expect(isVerifiedOperator({ email: "admin@pipes.local", emailVerified: false })).toBe(false);
+    expect(isVerifiedOperator({ email: "admin@pipes.local", emailVerified: true })).toBe(true);
+    expect(isVerifiedOperator({ email: "someone@pipes.local", emailVerified: true })).toBe(false);
     expect(canAccessAdmin("owner@pipes.local")).toBe(false);
   });
 

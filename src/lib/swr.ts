@@ -5,6 +5,8 @@
  * the same way `callApi` failures always have.
  */
 
+import { workspaceHeaders } from "./workspace-request";
+
 export class ApiError extends Error {
   /** The route's machine-readable error, such as `run_not_found`, when it sent one. */
   readonly code?: string;
@@ -34,7 +36,7 @@ function messageOf(json: unknown, status: number): string {
 export async function fetcher<T = unknown>(url: string): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(url, { cache: "no-store" });
+    res = await fetch(url, { cache: "no-store", headers: url.startsWith("/api/") ? { ...workspaceHeaders(), "X-Fabric-Passive": "1" } : {} });
   } catch {
     throw new ApiError(UNREACHABLE_MESSAGE, 0);
   }

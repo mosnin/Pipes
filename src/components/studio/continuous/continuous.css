@@ -1,0 +1,101 @@
+.ct {container:continuous / inline-size;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.ct .st-tools-row,.ct .st-segments {overflow-wrap:normal}
+.ct .ct-layout {display:grid;grid-template-columns:minmax(305px,32fr) minmax(0,68fr);align-items:stretch}
+.ct :where(.ct-output,.ct-edit,.ct-run,.ct-remove,.ct-pair,.ct-flow,.ct-left,.ct-right,.ct-chart,.ct-line,.ct-summary)>* {min-width:0}
+.ct .ct-switch {display:none}
+.ct .ct-left {border-right:1px solid var(--line-border)}
+.ct .ct-left[inert] {opacity:.6}
+.ct :where(.ct-setup,.ct-switch,.ct-result)>.st-segments {padding-inline:var(--pad);border-bottom:1px solid var(--line-border);gap:2px}
+.ct .ct-setup>.st-segments {padding-inline:10px}
+.ct .ct-setup>.st-segments button {padding-inline:7px}
+.ct .ct-flow,.ct-edit {display:grid;grid-template-columns:minmax(0,1fr);gap:11px}
+.ct .ct-edit {padding:12px var(--pad);border-bottom:1px solid var(--line-border)}
+.ct .ct-pair,.ct-remove,.ct-run {display:grid;align-items:end;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.ct .ct-remove {grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.ct .ct-run {grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}
+.ct .ct-run>:first-child:nth-last-child(2) {grid-column:span 2}
+.ct .ct-line,.ct .ct-legend,.ct .ct-jump,.ct-pulse>div {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+.ct .ct-line {justify-content:space-between}
+.ct .ct-line>div:first-child {flex:1 1 160px}
+.ct .ct-output {flex:1 1 240px;max-width:100%}
+.ct .ct-detail {padding-top:16px}
+.ct .ct-summary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,1.4fr);gap:10px}
+.ct .ct-summary>div {display:grid;gap:4px;align-content:start}
+.ct .ct-summary strong {font-size:clamp(14px,1.86cqi,21px);font-weight:500;line-height:1.24;letter-spacing:-.02em}
+.ct :where(small,.ct-summary span,.ct-hint,.ct-legend) {color:var(--text-secondary);font-size:11.5px;line-height:1.48}
+.ct .ct-hint {padding:13px var(--pad) 2px}
+.ct .ct-note {padding:10px var(--pad);border-bottom:1px solid var(--line-border)}
+.ct .ct-inspection {padding-top:12px;border-top:1px solid var(--line-border)}
+.ct .ct-inspection strong {font-size:13px}
+.ct .ct-pulse {padding:8px 0;border-top:1px solid var(--line-border)}
+.ct .ct-pulse>div {max-width:100%}
+.ct .ct-pulse>div span {color:var(--text-secondary)}
+.ct .ct-pulse b {color:var(--text-primary)}
+.ct .ct-chart {padding:5px 0 2px}
+.ct .ct-chart>svg {display:block;touch-action:pan-y;cursor:crosshair;overflow:visible}
+.ct .ct-chart text {font-size:10.5px;fill:var(--text-secondary)}
+.ct .ct-gridline {stroke:var(--line-border)}
+.ct .ct-band {fill:var(--info-text);fill-opacity:.12;stroke:var(--info-text);stroke-width:.85;stroke-linejoin:round}
+.ct .ct-uncertain {fill:var(--caution-text);fill-opacity:.075}
+.ct .ct-end {fill:var(--text-primary)}
+.ct .ct-end[data-hit=true] {fill:var(--caution-text)}
+.ct .ct-trace {stroke:var(--info-text);stroke-width:1.9;fill:none;stroke-linejoin:round}
+.ct .ct-limit {stroke:var(--caution-text);stroke-dasharray:4 3}
+.ct .ct-cursor {stroke:var(--text-secondary)}
+.ct .ct-pin {stroke:var(--surface-canvas);fill:var(--text-primary)}
+.ct .ct-chart>input {display:block;margin-block:0 8px;accent-color:var(--text-primary);cursor:pointer;min-width:0}
+.ct .ct-legend {gap:5px 13px;justify-content:center;font-size:11px}
+.ct .ct-legend span:before {content:"";display:inline-block;width:10px;height:1px;background:currentColor;vertical-align:middle;margin-right:5px}
+.ct .ct-lit {color:var(--info-text)}
+.ct .ct-warn,.ct [data-state=violation],.ct [role=alert] {color:var(--caution-text)}
+.ct [data-state=inconclusive] {color:var(--info-text)}
+.ct [data-state=safe] {color:var(--positive-text)}
+@container continuous (max-width:815px) {
+  .ct .ct-layout {grid-template-columns:minmax(0,1fr)}
+  .ct .ct-switch {display:block}
+  .ct .ct-left {border-right:0}
+  .ct [data-pane=Conditions] .ct-right,.ct [data-pane]:not([data-pane=Conditions]) .ct-left {display:none}
+}
+@container continuous (max-width:520px) {
+  .ct .ct-summary {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ct .ct-summary>div:last-child {grid-column:span 2}
+  .ct .ct-summary>div:last-child {display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 8px}
+  .ct .ct-run {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ct .ct-run>:first-child {grid-column:span 2}
+  .ct .ct-run>:last-child {justify-self:start}
+  .ct .ct-legend {justify-content:flex-start}
+  .ct .ct-legend span {min-width:0}
+  .ct :where(.ct-setup,.ct-switch,.ct-result)>.st-segments {padding-inline:7px}
+  .ct .ct-pair {gap:7px}
+}
+
+.ct details>summary {cursor:pointer;color:var(--text-primary)}
+.ct details>.ct-flow {padding-top:8px}
+.ct .ct-chart>input {appearance:none;height:18px;background:none}
+.ct .ct-chart>input::-webkit-slider-runnable-track {background:var(--line-strong);height:3px;border-radius:3px}
+.ct .ct-chart>input::-webkit-slider-thumb {appearance:none;background:var(--text-primary);height:12px;width:12px;border-radius:50%;margin-top:-4.5px}
+.ct .ct-chart>input::-moz-range-track {background:var(--line-strong);height:3px;border-radius:3px}
+.ct .ct-chart>input::-moz-range-thumb {background:var(--text-primary);height:12px;width:12px;border:0;border-radius:50%}
+@container continuous (max-width:815px) {
+  .ct .ct-result>.st-segments {display:none}
+  .ct .ct-status {padding-block:11px;gap:5px}
+  .ct .ct-status>.ct-line:first-child {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.35fr)}
+  .ct .ct-detail {padding-top:11px}
+}
+@container continuous (max-width:520px) {
+  .ct .st-header p {display:none}
+  .ct .st-header {padding-block:8px;min-height:48px;gap:5px}
+  .ct .st-header h2 {font-size:13px}
+  .ct .ct-result .ct-status>div b {font-size:13px}
+  .ct .ct-status .ct-output span:first-child {font-size:11px}
+  .ct .ct-plot>.ct-chart {order:-2}
+  .ct .ct-plot>.ct-jump {order:-1}
+  .ct .ct-plot>.ct-summary {padding-block:7px;border-top:1px solid var(--line-border)}
+  .ct .ct-plot>.ct-legend {font-size:10.5px}
+  .ct .ct-plot {gap:9px}
+}
+@container continuous (max-width:365px) {
+  .ct .ct-minor {display:none}
+  .ct .st-header .st-actions button {padding-inline:8px}
+  .ct .ct-file {text-transform:capitalize}
+}

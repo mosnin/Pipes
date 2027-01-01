@@ -1,0 +1,58 @@
+{
+  "scope": "Synthetic orders and declared per-slot demand only.",
+  "tables": 4582,
+  "viable": 2222,
+  "subsets": 225763,
+  "studies": 1502,
+  "combinations": 213369,
+  "totalOrders": 5069887,
+  "rigid": [
+    {
+      "peak": 16,
+      "end": 5,
+      "orders": "1296"
+    },
+    {
+      "peak": 14,
+      "end": 5,
+      "orders": "864"
+    },
+    {
+      "peak": 12,
+      "end": 5,
+      "orders": "576"
+    }
+  ],
+  "flexible": [
+    {
+      "peak": 16,
+      "end": 5,
+      "orders": "1296"
+    },
+    {
+      "peak": 14,
+      "end": 6,
+      "orders": "1296"
+    },
+    {
+      "peak": 14,
+      "end": 5,
+      "orders": "864"
+    },
+    {
+      "peak": 12,
+      "end": 6,
+      "orders": "864"
+    },
+    {
+      "peak": 12,
+      "end": 5,
+      "orders": "576"
+    }
+  ],
+  "large": {
+    "peak": 16,
+    "end": 6,
+    "orders": "79228162514264337593543950336"
+  }
+}

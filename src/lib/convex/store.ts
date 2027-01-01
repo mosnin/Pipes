@@ -1,3 +1,4 @@
+import type { TokenSummary } from "@/domain/permissions/grants";
 import type { MembershipMarkRow } from "@/lib/admetos/membership";
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +16,8 @@ import type { AgentBlockRow, SessionRow } from "@/lib/admetos/core";
 import type { OutboxRow } from "@/lib/admetos/outbox";
 import type { AgentPolicy, EscalationRecord, PolicyDecisionRecord, RunPolicySnapshot, RuntimeUsageRecord } from "@/domain/agent_builder/policy";
 
-/** The local file-backed store. Tests point PIPES_MOCK_DB_FILE at a throwaway file. */
+/** This local store creates its data at runtime. A deployment must never
+ * bundle the developer's database or follow a machine-specific test path. */
 const dbFile = () => process.env.PIPES_MOCK_DB_FILE || path.join(process.cwd(), ".pipes-db.json");
 
 type Membership = {
@@ -80,7 +82,7 @@ type DbShape = {
   planState: Array<{ workspaceId: string; plan: Plan; status: "active" | "canceled" | "past_due" | "trialing"; updatedAt: string; externalCustomerId?: string; externalSubscriptionId?: string; lastEventAt?: number }>;
   /** Billing provider events seen, by event id, so a redelivery changes nothing. */
   billingEvents: Array<{ eventId: string; workspaceId: string; occurredAt: number; outcome: "applied" | "stale" | "superseded"; receivedAt: string }>;
-  agentTokens: Array<{ id: string; workspaceId: string; name: string; capabilities: string[]; systemId?: string; tokenHash: string; tokenPreview: string; createdByUserId: string; createdAt: string; lastUsedAt?: string; revokedAt?: string }>;
+  agentTokens: Array<TokenSummary & { workspaceId: string; tokenHash: string }>;
   audits: Array<{ id: string; actorType: "user" | "agent" | "system"; actorId: string; workspaceId: string; action: string; targetType: string; targetId?: string; outcome: "success" | "failure"; metadata?: string; systemId?: string; createdAt: string }>;
   idempotency: Array<{ id: string; workspaceId: string; actorId: string; route: string; key: string; requestHash: string; responseJson: string; statusCode: number; createdAt: string }>;
   rateLimits: Array<{ id: string; bucket: string; windowStart: string; count: number; updatedAt: string }>;
@@ -235,12 +237,12 @@ function seed(): DbShape {
 }
 
 function readDb(): DbShape {
-  if (!fs.existsSync(dbFile())) {
+  if (!fs.existsSync(/* turbopackIgnore: true */ dbFile())) {
     const initial = seed();
     fs.writeFileSync(dbFile(), JSON.stringify(initial, null, 2));
     return initial;
   }
-  const parsed = JSON.parse(fs.readFileSync(dbFile(), "utf8")) as Partial<DbShape>;
+  const parsed = JSON.parse(fs.readFileSync(/* turbopackIgnore: true */ dbFile(), "utf8")) as Partial<DbShape>;
   return {
     ...(seed() as DbShape),
     ...parsed,

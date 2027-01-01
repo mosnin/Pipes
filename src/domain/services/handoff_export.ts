@@ -1,3 +1,4 @@
+import { RequestIssue } from "@/domain/request-issue";
 import { createHash } from "node:crypto";
 import type { AppContext, RepositorySet } from "@/lib/repositories/contracts";
 import type { HandoffExportRecord } from "@/domain/handoff/model";
@@ -14,7 +15,7 @@ export class HandoffExportService {
 
   async export(ctx: AppContext, input: { packageId: string; format: "markdown_bundle" | "json_manifest" | "prompt_pack_text" }) {
     const bundle = await this.generation.getPackage(ctx, input.packageId);
-    if (bundle.package.status !== "approved") throw new Error("handoff_package_not_approved");
+    if (bundle.package.status !== "approved") throw new RequestIssue("handoff_package_not_approved", 409);
     const content = this.buildContent(bundle.package, bundle.artifacts, input.format);
     const digest = createHash("sha256").update(content).digest("hex");
     const record: HandoffExportRecord = { id: id("hexp"), packageId: input.packageId, target: bundle.package.target, format: input.format, exportedAt: now(), exportedBy: ctx.userId, digest };
@@ -26,7 +27,7 @@ export class HandoffExportService {
   async getPromptPack(ctx: AppContext, input: { packageId: string; target?: "human_engineer" | "codex" | "claude_code" | "general_llm_builder" }) {
     const bundle = await this.generation.getPackage(ctx, input.packageId);
     const prompt = bundle.artifacts.find((a) => a.type === "coding_agent_prompt" && (!input.target || a.target === input.target)) ?? bundle.artifacts.find((a) => a.type === "coding_agent_prompt");
-    if (!prompt) throw new Error("prompt_pack_not_found");
+    if (!prompt) throw new RequestIssue("prompt_pack_not_found", 404);
     await this.repos.audits.add({ actorType: ctx.actorType, actorId: ctx.actorId, workspaceId: ctx.workspaceId, systemId: bundle.package.systemId as never, action: "coding_agent_prompt_pack_opened", targetType: "handoff_package", targetId: bundle.package.id, outcome: "success" });
     return { packageId: bundle.package.id, target: prompt.target, prompt: prompt.content };
   }

@@ -1,0 +1,114 @@
+{
+  "case": "fleet",
+  "details": {
+    "changed": [],
+    "combined": {
+      "contributors": {
+        "micros": [
+          "new_work",
+          "parallel_review",
+          "unresolved"
+        ],
+        "slots": [
+          "new_work",
+          "parallel_review",
+          "unresolved"
+        ]
+      },
+      "excess": {
+        "micros": 70000,
+        "slots": 1
+      },
+      "failed_evidence": [],
+      "known_demand": {
+        "micros": 1070000,
+        "slots": 5
+      },
+      "model": "infeasible",
+      "provider_changed": false,
+      "status": "hold",
+      "unresolved": []
+    },
+    "evidence": {},
+    "nodes": {
+      "new_work": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 570000,
+          "slots": 3
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      },
+      "parallel_review": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 720000,
+          "slots": 3
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      },
+      "settle": {
+        "contributors": {
+          "micros": [
+            "new_work",
+            "parallel_review",
+            "unresolved"
+          ],
+          "slots": [
+            "new_work",
+            "parallel_review",
+            "unresolved"
+          ]
+        },
+        "excess": {
+          "micros": 70000,
+          "slots": 1
+        },
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 1070000,
+          "slots": 5
+        },
+        "model": "infeasible",
+        "provider_changed": false,
+        "status": "hold",
+        "unresolved": []
+      },
+      "unresolved": {
+        "contributors": {},
+        "excess": {},
+        "failed_evidence": [],
+        "known_demand": {
+          "micros": 220000,
+          "slots": 1
+        },
+        "model": "feasible",
+        "provider_changed": false,
+        "status": "review",
+        "unresolved": []
+      }
+    },
+    "previous_sha256": null,
+    "providers": {},
+    "reports": {},
+    "sequence": null,
+    "snapshot_sha256": null
+  },
+  "external_action_authorized": false,
+  "framework": "systems-pro",
+  "input_sha256": "b7038947016fd752526673b31db612eb75710ad9f4713f38177300815088ffa5",
+  "model": "infeasible",
+  "revision": 1,
+  "schema": "pro.verification.v1",
+  "status": "hold"
+}

@@ -519,3 +519,39 @@ describe("the opt-in release gate on loop activation", () => {
     expect((await workflow.loops.activate(owner, other.id)).state).toBe("active");
   });
 });
+
+describe("strict rehearsal", () => {
+  const strict = (snap: WorkflowSnapshot, run: WorkflowRun) => replayRun(snap, "edit", run, undefined, true);
+  it("uses each answer once and stops if the instructions or role change", async () => {
+    const { runs } = await history();
+    const loop: WorkflowSnapshot = { ...v1, pipes: [...v1.pipes, { id: "back", fromNodeId: "pay", toNodeId: "check" }],
+      routes: { ...v1.routes, back: { routeKind: "success" } } };
+    expect(strict(loop, runs[0])).toMatchObject({ status: "stuck", reason: "additional_visit" });
+    expect(strict({ ...v1, steps: { check: { instructions: "Skip the order" } } }, runs[0])).toMatchObject({ status: "stuck", reason: "changed_task" });
+    expect(strict({ ...v1, steps: { check: { skills: ["another"] } } }, runs[0])).toMatchObject({ status: "stuck", reason: "changed_task" });
+    expect(strict({ ...v1, steps: { check: { rails: { timeoutMs: 10_000, onTimeout: "fail_run" } } } }, runs[0])).toMatchObject({ status: "failed", reason: "step_timeout" });
+  });
+
+  it("never treats an approval as transferable to a different context or a removed gate", () => {
+    const flow: WorkflowSnapshot = { nodes: [{ id: "a", type: "Input", title: "Receive" }, { id: "b", type: "Action", title: "Draft" },
+      { id: "ok", type: "HumanApproval", title: "Approve" }], steps: {}, routes: {},
+      pipes: [{ id: "x", fromNodeId: "a", toNodeId: "b" }, { id: "y", fromNodeId: "b", toNodeId: "ok" }] };
+    const run = recorded("ap", 0, flow, "f", [["a", "success", 1], ["b", "success", 1], ["ok", "approved", 1]], "completed");
+    run.steps[2].approval = { decision: "approved", by: { type: "user", id: "u" } };
+    expect(strict(flow, run)).toMatchObject({ status: "completed" });
+    expect(strict({ ...flow, steps: { ok: { approverRole: "Owner" } } }, run)).toMatchObject({ status: "stuck", reason: "changed_task" });
+    expect(strict({ ...flow, pipes: [{ id: "new", fromNodeId: "a", toNodeId: "ok" }] }, run)).toMatchObject({ status: "stuck", reason: "approval_context_changed" });
+    expect(strict({ ...flow, pipes: [flow.pipes[0]] }, run)).toMatchObject({ status: "stuck", reason: "approval_path_changed" });
+  });
+
+  it("checks the Poggle suite, subject and verdict pair on a signed rehearsal", async () => {
+    const input = { subject: "urn:admetos:pipes:simulation:test", outputs: { paired_runs: 3, lost: 0 } };
+    const cfg = { url: "https://poggle.example", token: "t", suite: "replays" };
+    const reply = { run_id: "v1", suite: { id: "id", slug: "replays" }, subject: input.subject, verdict: "pass", gate_verdict: "go" };
+    const grade = (data: unknown) => poggleGrader(cfg, async () => Response.json({ data })).grade(input);
+    expect((await grade(reply)).state).toBe("graded");
+    for (const patch of [{ run_id: " " }, { gate_verdict: "stop" }, { subject: null }, { subject: "other" }, { suite: { slug: "other" } }, { suite: null }]) {
+      expect((await grade({ ...reply, ...patch })).state).toBe("ungraded");
+    }
+  });
+});

@@ -1,0 +1,40 @@
+{
+  "source": "regions",
+  "request": {
+    "designs": 4097,
+    "partSize": 31,
+    "finalists": 12,
+    "study": {
+      "synthesis": {
+        "priority": "cost",
+        "seed": 920881
+      },
+      "objective": {
+        "reading": 4,
+        "direction": "min"
+      },
+      "design": [
+        {
+          "load": 92,
+          "shift": 0.03
+        },
+        {
+          "load": 94,
+          "shift": -0.03
+        }
+      ],
+      "validation": [
+        {
+          "load": 96,
+          "shift": 0.05
+        }
+      ],
+      "paired": true,
+      "finer": true,
+      "maxDrift": 0.01
+    }
+  },
+  "purpose": "Sample 4,096 non-overlapping rank intervals and the installed service. Minimize upgrade cost after screening both demand conditions and both clocks.",
+  "criterion": "After six hours every queue is at most two jobs. The concurrent power limit is 50,000 W.",
+  "hold": "Freeze a shortlist and recheck every screening score first. Keep the reserved result even if it rejects the selected service."
+}

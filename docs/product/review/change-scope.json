@@ -1,0 +1,5031 @@
+{
+  "base": "3af87b383d25eb8b66de5906fa584d8eaf09b52e",
+  "head": "8f41c3ccf717d9f2d82bcc37d9398a6722292a1c",
+  "repository": "mosnin/Pipes",
+  "status": "hold",
+  "method": "Exact Product Pro source matches plus supplemental regression assignments. A match is not verification.",
+  "files": 767,
+  "direct": 160,
+  "supplemental": 607,
+  "withoutOutcome": [],
+  "retest": [
+    "account_material",
+    "assign_team",
+    "challenge",
+    "challenge_cutoff",
+    "combine_edits",
+    "compare_dynamics",
+    "compare_intake",
+    "compose",
+    "confirm_handoff",
+    "connect_clocks",
+    "coordinate",
+    "deadline",
+    "delegate",
+    "design_trade",
+    "dispatch",
+    "dispatch_late",
+    "distinguish_visits",
+    "first_run",
+    "govern",
+    "handoffs",
+    "install_waves",
+    "instrument",
+    "interchange",
+    "limit_design",
+    "load_review",
+    "measure",
+    "meter_work",
+    "modeling",
+    "observe",
+    "price_information",
+    "price_readings",
+    "prove_capacity",
+    "reach_service",
+    "recover",
+    "recover_document",
+    "regime_review",
+    "repeat_study",
+    "replace",
+    "replace_component",
+    "reserve_turns",
+    "respond",
+    "restore_access",
+    "review_evidence",
+    "revise_joint",
+    "rollout",
+    "routing_review",
+    "run_cells",
+    "run_signals",
+    "scope_agent",
+    "search_designs",
+    "share",
+    "share_machine",
+    "size_installed",
+    "size_network",
+    "size_replacement",
+    "staff_repairs",
+    "test_fleet",
+    "trace_measure",
+    "tracking",
+    "tune_design",
+    "verify_loop",
+    "verify_time"
+  ],
+  "controls": {
+    "policy_deadline": {
+      "review": "verify the choices against the full table, retest the deadline and replay the observed branch",
+      "journeys": [
+        "price_readings"
+      ],
+      "files": 35
+    },
+    "bound_time": {
+      "review": "replay every continuous decision, compare the earliest bracket and inspect both tracking limits",
+      "journeys": [
+        "verify_time"
+      ],
+      "files": 34
+    },
+    "capacity_evidence": {
+      "review": "check exclusive alternatives, omissions and numeric proofs under both compiler versions",
+      "journeys": [
+        "prove_capacity"
+      ],
+      "files": 27
+    },
+    "joint_tests": {
+      "review": "screen simultaneous conditions, retain failures, test feedback signs and reserve paired checks",
+      "journeys": [
+        "revise_joint"
+      ],
+      "files": 25
+    },
+    "bounded_design": {
+      "review": "verify coordinated changes on independent cases, hold counterexamples and record an exact replay",
+      "journeys": [
+        "tune_design"
+      ],
+      "files": 47
+    },
+    "localized": {
+      "review": "trace local effects, compare protected outcomes and check withheld changes",
+      "journeys": [
+        "trace_measure"
+      ],
+      "files": 52
+    },
+    "coupled": {
+      "review": "replay nested clocks, check a connection in each context and verify the numeric claims",
+      "journeys": [
+        "connect_clocks"
+      ],
+      "files": 30
+    },
+    "delay": {
+      "review": "replay delayed reports, the compact review and controller at each information boundary",
+      "journeys": [
+        "dispatch_late"
+      ],
+      "files": 32
+    },
+    "meter": {
+      "review": "race for a last run, lose the reply and reconcile receipts across the active month",
+      "journeys": [
+        "meter_work"
+      ],
+      "files": 11
+    },
+    "reserve": {
+      "review": "recheck retained loads, the first failure and the exact proof file",
+      "journeys": [
+        "size_replacement"
+      ],
+      "files": 14
+    },
+    "selection": {
+      "review": "review path selection, cancellation and mobile layout in independent studios",
+      "journeys": [
+        "size_replacement",
+        "first_run"
+      ],
+      "files": 25
+    },
+    "revisions": {
+      "review": "verify combined edits, port relations, installed signal paths and revisions",
+      "journeys": [
+        "combine_edits"
+      ],
+      "files": 74
+    },
+    "planning": {
+      "review": "retest connection ranks, coverage, shared conditions, remaining ambiguity and price bounds",
+      "journeys": [
+        "size_installed"
+      ],
+      "files": 109
+    },
+    "dynamics": {
+      "review": "compare horizons, separating tests, response proofs and disturbance limits",
+      "journeys": [
+        "compare_dynamics"
+      ],
+      "files": 86
+    },
+    "lineage": {
+      "review": "check authorized record paths, independent family score, private reference handling and numeric import",
+      "journeys": [
+        "review_evidence"
+      ],
+      "files": 33
+    },
+    "lease": {
+      "review": "test concurrent claims against isolated workspace budgets",
+      "journeys": [
+        "search_designs",
+        "dispatch"
+      ],
+      "files": 1
+    },
+    "isolation": {
+      "review": "validate the isolated public bundle, worker recovery, scope discovery and agent kit",
+      "journeys": [
+        "combine_edits",
+        "recover_document",
+        "scope_agent"
+      ],
+      "files": 57
+    },
+    "installed": {
+      "review": "compare two views of installed endpoints and replay cuts, simultaneous losses and protection budgets",
+      "journeys": [
+        "reach_service"
+      ],
+      "files": 39
+    },
+    "incident": {
+      "review": "check effort allocation, failure rates under exposure, loss distribution and reference identity",
+      "journeys": [
+        "staff_repairs"
+      ],
+      "files": 11
+    },
+    "observability": {
+      "review": "replay indistinguishable histories, refusals, reading costs and subscriber limits",
+      "journeys": [
+        "replace_component"
+      ],
+      "files": 9
+    },
+    "handover": {
+      "review": "reprice partial changes, local observation, delay windows and lost replies",
+      "journeys": [
+        "install_waves",
+        "confirm_handoff"
+      ],
+      "files": 16
+    },
+    "coverage": {
+      "review": "compare installed tools, scoped roles, cohort mix and the document retry guard",
+      "journeys": [
+        "assign_team",
+        "compare_intake",
+        "recover_document"
+      ],
+      "files": 28
+    },
+    "control": {
+      "review": "rebuild local and parent equations, corners, allocations, transition and gain bounds",
+      "journeys": [
+        "limit_design",
+        "regime_review"
+      ],
+      "files": 39
+    },
+    "signals": {
+      "review": "recheck local knowledge, leases, clock, costs, receipt recovery and review separation",
+      "journeys": [
+        "price_information",
+        "run_signals"
+      ],
+      "files": 5
+    },
+    "grants": {
+      "review": "compare restricted grants and registration, map shared outages and recheck the actual step before begin",
+      "journeys": [
+        "scope_agent",
+        "restore_access"
+      ],
+      "files": 22
+    },
+    "observations": {
+      "review": "verify shared reservations, observed decisions, case budgets, grant separation and study import",
+      "journeys": [
+        "share_machine",
+        "test_fleet",
+        "repeat_study"
+      ],
+      "files": 70
+    },
+    "quantities": {
+      "review": "test shared model partitions, delayed transfers, conservation and feasible origin bounds",
+      "journeys": [
+        "account_material"
+      ],
+      "files": 1
+    },
+    "configuration": {
+      "review": "compare coupled changes, partition ranks, reclaim stale leases and retest a materialized allocation",
+      "journeys": [
+        "size_network",
+        "search_designs"
+      ],
+      "files": 26
+    },
+    "orders": {
+      "review": "verify required visits, event memory, order coverage, turn authority and local approvals",
+      "journeys": [
+        "distinguish_visits",
+        "reserve_turns",
+        "run_cells"
+      ],
+      "files": 14
+    },
+    "service": {
+      "review": "compare adverse waits, missing reviews, repeated grants and independent paired grades",
+      "journeys": [
+        "coordinate",
+        "challenge_cutoff"
+      ],
+      "files": 3
+    },
+    "entry": {
+      "review": "login, membership, organization changes and empty state",
+      "journeys": [
+        "first_run",
+        "rollout"
+      ],
+      "files": 13
+    },
+    "client": {
+      "review": "tool discovery, permissions, limited context and grant withdrawal",
+      "journeys": [
+        "delegate",
+        "dispatch",
+        "govern"
+      ],
+      "files": 41
+    },
+    "editor": {
+      "review": "edit, validate, save, undo, share and approve",
+      "journeys": [
+        "first_run",
+        "compose",
+        "govern"
+      ],
+      "files": 10
+    },
+    "standing": {
+      "review": "repeat work under triggers and stop authority",
+      "journeys": [
+        "load_review",
+        "recover"
+      ],
+      "files": 13
+    },
+    "operations": {
+      "review": "trace a receipt, retry a delivery, withdraw a link and recover",
+      "journeys": [
+        "recover",
+        "observe",
+        "respond",
+        "share"
+      ],
+      "files": 55
+    },
+    "dispatch": {
+      "review": "reserve capacity, contend on claims, recover receipts and release boundaries",
+      "journeys": [
+        "dispatch",
+        "load_review",
+        "handoffs"
+      ],
+      "files": 27
+    },
+    "change": {
+      "review": "verify routes, approvals, score and fresh cases on a reviewed change",
+      "journeys": [
+        "routing_review",
+        "interchange"
+      ],
+      "files": 30
+    },
+    "review": {
+      "review": "verify hidden changes, timing, activation records and nested replacements",
+      "journeys": [
+        "instrument",
+        "deadline",
+        "replace",
+        "verify_loop"
+      ],
+      "files": 9
+    },
+    "model": {
+      "review": "reproduce alternative designs, state interlocks and resource limits",
+      "journeys": [
+        "modeling",
+        "design_trade",
+        "challenge"
+      ],
+      "files": 429
+    },
+    "evidence": {
+      "review": "replay studies and inspect withheld or rejected evidence",
+      "journeys": [
+        "measure",
+        "tracking",
+        "challenge"
+      ],
+      "files": 98
+    },
+    "settings": {
+      "review": "preferences, account policy, usage and administrative readiness",
+      "journeys": [
+        "govern",
+        "rollout"
+      ],
+      "files": 28
+    },
+    "delivery": {
+      "review": "isolated sample, client packaging, shell, build data and publication",
+      "journeys": [
+        "first_run",
+        "dispatch",
+        "rollout"
+      ],
+      "files": 77
+    }
+  },
+  "directCitations": {
+    "connectors/mlflow/README.md": [
+      "after/source/impl_experiment_export",
+      "before/source/impl_experiment_export"
+    ],
+    "connectors/mlflow/import_agreement.py": [
+      "after/support/lineage_review"
+    ],
+    "connectors/mlflow/import_connections.py": [
+      "after/support/audit_connection"
+    ],
+    "connectors/mlflow/import_continuous.py": [
+      "after/support/review_time"
+    ],
+    "connectors/mlflow/import_measurements.py": [
+      "after/support/regional_load"
+    ],
+    "connectors/mlflow/import_reporting.py": [
+      "after/support/audit_dispatch_delay"
+    ],
+    "connectors/mlflow/import_sensitivity.py": [
+      "after/support/trace_change"
+    ],
+    "connectors/mlflow/import_tuning.py": [
+      "after/support/test_load"
+    ],
+    "connectors/mlflow/test_choice.py": [
+      "after/source/decision_log"
+    ],
+    "connectors/mlflow/test_connections.py": [
+      "after/source/interaction_closure"
+    ],
+    "connectors/mlflow/test_continuous.py": [
+      "after/source/tracked_limits"
+    ],
+    "connectors/mlflow/test_sensitivity.py": [
+      "after/source/cancelled_terms"
+    ],
+    "connectors/mlflow/test_tuning.py": [
+      "after/source/work_replay"
+    ],
+    "docs/product/review/design-tuning.json": [
+      "after/source/unseen_load"
+    ],
+    "docs/product/review/refinement.json": [
+      "after/source/late_peak"
+    ],
+    "docs/product/review/reporting-delay.json": [
+      "after/source/value_of_time"
+    ],
+    "docs/product/review/sensitivity.json": [
+      "after/source/timed_effects"
+    ],
+    "docs/product/review/system-clocks.json": [
+      "after/source/clock_replay"
+    ],
+    "docs/product/usage.md": [
+      "after/support/audit_work"
+    ],
+    "kernels/adaptive/Choice.lean": [
+      "after/source/hidden_signals"
+    ],
+    "kernels/resource/README.md": [
+      "after/source/impl_resource_proof",
+      "before/source/impl_resource_proof"
+    ],
+    "kernels/resource/proof/Allowance.lean": [
+      "after/source/impl_limit_witness"
+    ],
+    "kernels/resource/proof/Bridge.lean": [
+      "after/source/impl_proof_review"
+    ],
+    "kernels/resource/proof/Pressure.lean": [
+      "after/source/avoid_overcount"
+    ],
+    "kernels/resource/verify-next.sh": [
+      "after/source/pion_version"
+    ],
+    "kernels/structure/Clock.lean": [
+      "after/source/coarse_lattice"
+    ],
+    "kernels/structure/Measurement.lean": [
+      "after/source/impl_panel_witness"
+    ],
+    "kernels/structure/Refinement.lean": [
+      "after/source/retained_tests"
+    ],
+    "kernels/structure/Sensitivity.lean": [
+      "after/source/reverse_pairing"
+    ],
+    "kernels/structure/Tuning.lean": [
+      "after/source/box_interval"
+    ],
+    "scripts/check-allowance.mjs": [
+      "after/support/verify_replacement"
+    ],
+    "scripts/test-choice.py": [
+      "after/source/native_choice"
+    ],
+    "scripts/verify-choice.py": [
+      "after/support/review_choice"
+    ],
+    "scripts/verify-clock.mjs": [
+      "after/source/connection_reversal"
+    ],
+    "scripts/verify-continuous.py": [
+      "after/source/analytic_orbit"
+    ],
+    "scripts/verify-refinement.mjs": [
+      "after/source/joint_feedback"
+    ],
+    "scripts/verify-reporting.mjs": [
+      "after/source/offline_observer"
+    ],
+    "scripts/verify-reservation.mjs": [
+      "after/source/audit_charge",
+      "after/support/check_charges"
+    ],
+    "scripts/verify-tuning.mjs": [
+      "after/source/active_faces"
+    ],
+    "scripts/verify-usage.mjs": [
+      "after/source/reindex_history"
+    ],
+    "src/app/api/admin/release/route.ts": [
+      "after/source/impl_operator",
+      "before/source/impl_operator"
+    ],
+    "src/components/studio/adjoint/charts.tsx": [
+      "after/support/trace_change"
+    ],
+    "src/components/studio/checks.tsx": [
+      "after/support/trace_change"
+    ],
+    "src/components/studio/choice/cases.tsx": [
+      "after/support/review_choice"
+    ],
+    "src/components/studio/choice/setup.tsx": [
+      "after/support/review_choice"
+    ],
+    "src/components/studio/clock-effects.tsx": [
+      "after/support/audit_connection"
+    ],
+    "src/components/studio/continuous/range.tsx": [
+      "after/support/review_time"
+    ],
+    "src/components/studio/continuous/setup.tsx": [
+      "after/support/review_time"
+    ],
+    "src/components/studio/ports/page.tsx": [
+      "after/support/verify_replacement"
+    ],
+    "src/components/studio/reporting.tsx": [
+      "after/support/audit_dispatch_delay"
+    ],
+    "src/components/studio/reservation/evidence.tsx": [
+      "after/support/check_charges"
+    ],
+    "src/components/studio/reservation/index.tsx": [
+      "after/support/check_charges"
+    ],
+    "src/components/studio/structure/diagram.tsx": [
+      "after/support/service_path",
+      "before/support/service_path"
+    ],
+    "src/components/studio/tuning/outcome.tsx": [
+      "after/support/test_load"
+    ],
+    "src/components/studio/tuning/passes.tsx": [
+      "after/support/inspect_joint"
+    ],
+    "src/components/studio/tuning/plan.tsx": [
+      "after/support/inspect_joint"
+    ],
+    "src/components/studio/tuning/setup.tsx": [
+      "after/support/test_load"
+    ],
+    "src/domain/cloud/agreement.ts": [
+      "after/source/impl_review_agreement"
+    ],
+    "src/domain/cloud/benchmark.ts": [
+      "after/source/impl_answers",
+      "after/support/lineage_review",
+      "before/source/impl_answers"
+    ],
+    "src/domain/cloud/lineage/agent.ts": [
+      "after/support/lineage_review"
+    ],
+    "src/domain/cloud/lineage/trace.ts": [
+      "after/source/impl_work_trace"
+    ],
+    "src/domain/cloud/projects.ts": [
+      "after/source/impl_projects",
+      "before/source/impl_projects"
+    ],
+    "src/domain/cloud/topology.ts": [
+      "after/source/impl_map",
+      "before/source/impl_map"
+    ],
+    "src/domain/runs/service.ts": [
+      "after/source/impl_run",
+      "before/source/impl_run"
+    ],
+    "src/domain/studio/adjoint/agent.ts": [
+      "after/support/trace_change"
+    ],
+    "src/domain/studio/adjoint/reverse.ts": [
+      "after/source/impl_sensitivity"
+    ],
+    "src/domain/studio/adjoint/trial.ts": [
+      "after/source/impl_checked_effects"
+    ],
+    "src/domain/studio/allowance/agent.ts": [
+      "after/support/verify_replacement"
+    ],
+    "src/domain/studio/allowance/record.ts": [
+      "after/support/verify_replacement"
+    ],
+    "src/domain/studio/allowance/solve.ts": [
+      "after/source/impl_replacement_limits"
+    ],
+    "src/domain/studio/choice/agent.ts": [
+      "after/source/impl_reading_order"
+    ],
+    "src/domain/studio/choice/policy.ts": [
+      "after/source/impl_operating_policy"
+    ],
+    "src/domain/studio/choice/study.ts": [
+      "after/source/impl_matched_choices"
+    ],
+    "src/domain/studio/clock/agent.ts": [
+      "after/support/audit_connection"
+    ],
+    "src/domain/studio/clock/effects.ts": [
+      "after/source/impl_linked_effects"
+    ],
+    "src/domain/studio/clock/install.ts": [
+      "after/source/impl_system_clocks"
+    ],
+    "src/domain/studio/clock/translate.ts": [
+      "after/support/audit_connection"
+    ],
+    "src/domain/studio/continuous/play.ts": [
+      "after/source/impl_driver_replay"
+    ],
+    "src/domain/studio/continuous/record.ts": [
+      "after/source/changed_history"
+    ],
+    "src/domain/studio/continuous/solver.ts": [
+      "after/source/impl_continuous_limits"
+    ],
+    "src/domain/studio/continuous/sweep.ts": [
+      "after/source/impl_bound_response"
+    ],
+    "src/domain/studio/contracts/study.ts": [
+      "after/source/impl_port_contracts"
+    ],
+    "src/domain/studio/diagnosis/choose.ts": [
+      "after/source/impl_experiment_design"
+    ],
+    "src/domain/studio/diagnosis/verify.ts": [
+      "after/support/signal_review"
+    ],
+    "src/domain/studio/equivalence/span.ts": [
+      "after/source/impl_response_match"
+    ],
+    "src/domain/studio/equivalence/trace.ts": [
+      "after/support/signal_review"
+    ],
+    "src/domain/studio/merge/alternatives.ts": [
+      "after/support/integration_change"
+    ],
+    "src/domain/studio/merge/reconcile.ts": [
+      "after/support/integration_change"
+    ],
+    "src/domain/studio/merge/review.ts": [
+      "after/source/impl_version_review"
+    ],
+    "src/domain/studio/merge/search.ts": [
+      "after/source/impl_alternatives"
+    ],
+    "src/domain/studio/modes/compile.ts": [
+      "after/support/regional_load"
+    ],
+    "src/domain/studio/modes/study.ts": [
+      "after/source/impl_installed_modes"
+    ],
+    "src/domain/studio/ports/reach.ts": [
+      "after/support/integration_change"
+    ],
+    "src/domain/studio/ports/study.ts": [
+      "after/source/impl_port_context"
+    ],
+    "src/domain/studio/propagation/study.ts": [
+      "after/source/impl_propagation"
+    ],
+    "src/domain/studio/propagation/tune.ts": [
+      "after/support/signal_review"
+    ],
+    "src/domain/studio/reach/replay.ts": [
+      "after/support/signal_review"
+    ],
+    "src/domain/studio/reach/solve.ts": [
+      "after/source/impl_load_history"
+    ],
+    "src/domain/studio/release.ts": [
+      "after/support/assurance",
+      "before/support/assurance"
+    ],
+    "src/domain/studio/reservation/pressure.ts": [
+      "after/source/impl_charge_profile"
+    ],
+    "src/domain/studio/reservation/review.ts": [
+      "after/source/impl_capacity_proof"
+    ],
+    "src/domain/studio/scale/agent.ts": [
+      "after/support/regional_load"
+    ],
+    "src/domain/studio/scale/budget.ts": [
+      "after/support/regional_load"
+    ],
+    "src/domain/studio/scale/couple.ts": [
+      "after/source/impl_shared_conditions"
+    ],
+    "src/domain/studio/scale/panel.ts": [
+      "after/source/impl_measurement_trace"
+    ],
+    "src/domain/studio/scale/receipt.ts": [
+      "after/support/regional_load"
+    ],
+    "src/domain/studio/scale/study.ts": [
+      "after/source/impl_joint_capacity"
+    ],
+    "src/domain/studio/schedules/reporting/draft.ts": [
+      "after/source/impl_causal_controller",
+      "after/support/audit_dispatch_delay"
+    ],
+    "src/domain/studio/schedules/reporting/proof.ts": [
+      "after/support/audit_dispatch_delay"
+    ],
+    "src/domain/studio/schedules/reporting/study.ts": [
+      "after/source/impl_reporting_delay"
+    ],
+    "src/domain/studio/schedules/run.ts": [
+      "after/source/impl_schedule_tests",
+      "before/source/impl_schedule_tests"
+    ],
+    "src/domain/studio/service.ts": [
+      "after/source/impl_study_history",
+      "before/source/impl_study_history"
+    ],
+    "src/domain/studio/study.ts": [
+      "after/source/impl_experiments",
+      "before/source/impl_experiments"
+    ],
+    "src/domain/studio/sweep/reduce.ts": [
+      "after/source/impl_search_lease",
+      "before/source/impl_search_lease"
+    ],
+    "src/domain/studio/sweep/service.ts": [
+      "after/source/impl_sweep",
+      "before/source/impl_sweep"
+    ],
+    "src/domain/studio/tuning/agent.ts": [
+      "after/support/test_load"
+    ],
+    "src/domain/studio/tuning/exchange.ts": [
+      "after/source/impl_stress_grid"
+    ],
+    "src/domain/studio/tuning/feedback.ts": [
+      "after/source/impl_tuned_feedback",
+      "after/support/inspect_joint"
+    ],
+    "src/domain/studio/tuning/search.ts": [
+      "after/source/impl_design_tuning"
+    ],
+    "src/domain/studio/tuning/validation.ts": [
+      "after/source/impl_tuning_review"
+    ],
+    "src/domain/studio/wiring/contingency.ts": [
+      "after/source/impl_startup"
+    ],
+    "src/domain/studio/wiring/fallback.ts": [
+      "after/support/regional_load"
+    ],
+    "src/domain/studio/wiring/space.ts": [
+      "after/source/impl_wiring"
+    ],
+    "src/domain/studio/wiring/study.ts": [
+      "after/support/integration_change"
+    ],
+    "src/domain/usage/admission.ts": [
+      "after/source/impl_usage_commit",
+      "after/support/audit_work"
+    ],
+    "src/lib/convex/recovery.ts": [
+      "after/source/impl_document_recovery",
+      "before/source/impl_document_recovery"
+    ],
+    "src/lib/convex/usage.ts": [
+      "after/support/audit_work"
+    ],
+    "src/lib/mcp/cloud-tools.ts": [
+      "after/source/impl_skills",
+      "before/source/impl_skills"
+    ],
+    "src/skills/align-system-clocks/SKILL.md": [
+      "after/support/audit_connection"
+    ],
+    "src/skills/check-continuous-limits/SKILL.md": [
+      "after/support/review_time"
+    ],
+    "src/skills/check-dispatch-delay/SKILL.md": [
+      "after/support/audit_dispatch_delay"
+    ],
+    "src/skills/check-sensitivity/SKILL.md": [
+      "after/support/trace_change"
+    ],
+    "src/skills/choose-an-operating-policy/SKILL.md": [
+      "after/support/review_choice"
+    ],
+    "src/skills/stress-test-a-system/SKILL.md": [
+      "after/support/inspect_joint"
+    ],
+    "src/skills/tune-a-system/SKILL.md": [
+      "after/support/test_load"
+    ],
+    "src/skills/verify-reservations/SKILL.md": [
+      "after/support/check_charges"
+    ],
+    "tests/e2e/choice.spec.ts": [
+      "after/source/missed_budget"
+    ],
+    "tests/e2e/component-search.spec.ts": [
+      "after/source/select_occurrence"
+    ],
+    "tests/e2e/continuous.spec.ts": [
+      "after/source/missed_turn"
+    ],
+    "tests/e2e/design-tuning.spec.ts": [
+      "after/source/joint_review",
+      "after/source/tuning_transfer"
+    ],
+    "tests/e2e/region-sweep.spec.ts": [
+      "after/source/reserve_gate"
+    ],
+    "tests/e2e/reservation.spec.ts": [
+      "after/source/source_proof"
+    ],
+    "tests/e2e/sensitivity.spec.ts": [
+      "after/source/gain_regression"
+    ],
+    "tests/unit/agent-measurements.test.ts": [
+      "after/source/measurement_revocation"
+    ],
+    "tests/unit/allowance.test.ts": [
+      "after/source/missing_reservation",
+      "after/source/reserve_copies"
+    ],
+    "tests/unit/alternatives.test.ts": [
+      "after/source/composed_edits"
+    ],
+    "tests/unit/assignments.test.ts": [
+      "after/source/grant_diff",
+      "before/source/grant_diff"
+    ],
+    "tests/unit/choice-oracle.test.ts": [
+      "after/source/unresolved_cell"
+    ],
+    "tests/unit/cloud-mcp.test.ts": [
+      "after/source/replay_review",
+      "after/source/reservation_tool",
+      "after/support/fleet_studies",
+      "before/support/fleet_studies"
+    ],
+    "tests/unit/connected-browser.test.ts": [
+      "after/source/grant_session",
+      "before/source/grant_session"
+    ],
+    "tests/unit/connected-providers.test.ts": [
+      "after/source/review_scopes"
+    ],
+    "tests/unit/continuous.test.ts": [
+      "after/source/exact_signals"
+    ],
+    "tests/unit/example-cases.test.ts": [
+      "after/source/private_grid"
+    ],
+    "tests/unit/family-agreement.test.ts": [
+      "after/source/case_duplication"
+    ],
+    "tests/unit/measurement-trace.test.ts": [
+      "after/source/closed_endpoint"
+    ],
+    "tests/unit/reporting-delay.test.ts": [
+      "after/source/hidden_lane"
+    ],
+    "tests/unit/reservation.test.ts": [
+      "after/source/charge_replay"
+    ],
+    "tests/unit/response-equivalence.test.ts": [
+      "after/source/finite_comparison"
+    ],
+    "tests/unit/tuning-exchange.test.ts": [
+      "after/source/growth_gate"
+    ],
+    "tests/unit/usage-commit.test.ts": [
+      "after/source/last_slot"
+    ]
+  },
+  "columns": [
+    "git status",
+    "review groups"
+  ],
+  "paths": {
+    "README.md": [
+      "M",
+      "delivery"
+    ],
+    "connectors/mlflow/README.md": [
+      "M",
+      "observations",
+      "evidence",
+      "delivery"
+    ],
+    "connectors/mlflow/examples/agreement.json": [
+      "A",
+      "lineage",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/choice-blind.json": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/choice-coarse.json": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/choice-deadline.json": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/choice-sensors.json": [
+      "A",
+      "policy_deadline",
+      "observability",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/choice-service.json": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/connection-cases.json": [
+      "A",
+      "coupled",
+      "grants",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/connection-temperature.json": [
+      "A",
+      "coupled",
+      "grants",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-alias.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-long.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-opposite.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-rates.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-refined.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/continuous-short.json": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/measurement-overlap.json": [
+      "A",
+      "planning",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/measurement-panel.json": [
+      "A",
+      "planning",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/reporting-early.json": [
+      "A",
+      "delay",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/reporting-late.json": [
+      "A",
+      "delay",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/reporting-robust.json": [
+      "A",
+      "delay",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/sensitivity-drive.json": [
+      "A",
+      "localized",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/sensitivity-header.json": [
+      "A",
+      "localized",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/sensitivity-pool.json": [
+      "A",
+      "localized",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-adverse.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-axis.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-corners.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-crane.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "configuration",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-decay.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-drive.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-grid.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-held.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-joint.json": [
+      "A",
+      "bounded_design",
+      "control",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-packing.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-persistent.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-recover.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-stopped.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-surge.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-unsupported.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/examples/tuning-wide.json": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/import_agreement.py": [
+      "A",
+      "lineage",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_choice.py": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_connections.py": [
+      "A",
+      "coupled",
+      "grants",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_continuous.py": [
+      "A",
+      "bound_time",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_measurements.py": [
+      "A",
+      "planning",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_repairs.py": [
+      "M",
+      "incident",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_reporting.py": [
+      "A",
+      "delay",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_sensitivity.py": [
+      "A",
+      "localized",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/import_tuning.py": [
+      "A",
+      "bounded_design",
+      "observations",
+      "change",
+      "evidence"
+    ],
+    "connectors/mlflow/numeric_tracking.py": [
+      "A",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_agreement.py": [
+      "A",
+      "lineage",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_choice.py": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_connections.py": [
+      "A",
+      "coupled",
+      "grants",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_continuous.py": [
+      "A",
+      "bound_time",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_measurements.py": [
+      "A",
+      "planning",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_reporting.py": [
+      "A",
+      "delay",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_sensitivity.py": [
+      "A",
+      "localized",
+      "observations",
+      "evidence"
+    ],
+    "connectors/mlflow/test_tuning.py": [
+      "A",
+      "bounded_design",
+      "observations",
+      "evidence"
+    ],
+    "convex/documents.ts": [
+      "M",
+      "meter",
+      "dispatch"
+    ],
+    "convex/schema.ts": [
+      "M",
+      "meter",
+      "dispatch"
+    ],
+    "docs/mcp.md": [
+      "M",
+      "client"
+    ],
+    "docs/product/README.md": [
+      "M",
+      "delivery"
+    ],
+    "docs/product/agent-permissions.md": [
+      "M",
+      "editor",
+      "delivery"
+    ],
+    "docs/product/alternatives.md": [
+      "A",
+      "revisions",
+      "delivery"
+    ],
+    "docs/product/assignments.md": [
+      "M",
+      "coverage",
+      "grants",
+      "delivery"
+    ],
+    "docs/product/capacity-proof.md": [
+      "A",
+      "capacity_evidence",
+      "planning",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/continuous-limits.md": [
+      "A",
+      "bound_time",
+      "delivery"
+    ],
+    "docs/product/cutover.md": [
+      "M",
+      "settings",
+      "delivery"
+    ],
+    "docs/product/design-tuning.md": [
+      "A",
+      "bounded_design",
+      "delivery"
+    ],
+    "docs/product/distributed-search.md": [
+      "M",
+      "delivery"
+    ],
+    "docs/product/experiment-design.md": [
+      "A",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/fleet-access.md": [
+      "M",
+      "coverage",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/handoff-observers.md": [
+      "M",
+      "handover",
+      "control",
+      "change",
+      "delivery"
+    ],
+    "docs/product/installation-coverage.md": [
+      "M",
+      "coverage",
+      "grants",
+      "entry",
+      "settings",
+      "delivery"
+    ],
+    "docs/product/installed-modes.md": [
+      "A",
+      "planning",
+      "settings",
+      "delivery"
+    ],
+    "docs/product/joint-capacity.md": [
+      "A",
+      "planning",
+      "control",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/load-history.md": [
+      "A",
+      "dynamics",
+      "coverage",
+      "delivery"
+    ],
+    "docs/product/measurement-trace.md": [
+      "A",
+      "planning",
+      "operations",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/operating-policy.md": [
+      "A",
+      "policy_deadline",
+      "delivery"
+    ],
+    "docs/product/port-context.md": [
+      "A",
+      "revisions",
+      "delivery"
+    ],
+    "docs/product/port-contracts.md": [
+      "A",
+      "revisions",
+      "delivery"
+    ],
+    "docs/product/propagation.md": [
+      "A",
+      "dynamics",
+      "delivery"
+    ],
+    "docs/product/replacement-limits.md": [
+      "A",
+      "reserve",
+      "review",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/reporting-delay.md": [
+      "A",
+      "delay",
+      "delivery"
+    ],
+    "docs/product/response-match.md": [
+      "A",
+      "dynamics",
+      "evidence",
+      "delivery"
+    ],
+    "docs/product/review-agreement.md": [
+      "A",
+      "lineage",
+      "delivery"
+    ],
+    "docs/product/review/design-tuning.json": [
+      "A",
+      "bounded_design",
+      "delivery"
+    ],
+    "docs/product/review/refinement.json": [
+      "A",
+      "joint_tests",
+      "delivery"
+    ],
+    "docs/product/review/reporting-all-four.json": [
+      "A",
+      "delay",
+      "delivery"
+    ],
+    "docs/product/review/reporting-delay.json": [
+      "A",
+      "delay",
+      "delivery"
+    ],
+    "docs/product/review/reporting-tracking.json": [
+      "A",
+      "delay",
+      "delivery"
+    ],
+    "docs/product/review/sensitivity.json": [
+      "A",
+      "localized",
+      "delivery"
+    ],
+    "docs/product/review/system-clocks.json": [
+      "A",
+      "coupled",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/sensitivity.md": [
+      "A",
+      "localized",
+      "delivery"
+    ],
+    "docs/product/shared-conditions.md": [
+      "A",
+      "planning",
+      "delivery"
+    ],
+    "docs/product/signal-passes.md": [
+      "M",
+      "signals",
+      "delivery"
+    ],
+    "docs/product/signal-planning.md": [
+      "M",
+      "signals",
+      "delivery"
+    ],
+    "docs/product/startup.md": [
+      "A",
+      "planning",
+      "delivery"
+    ],
+    "docs/product/storage-recovery.md": [
+      "M",
+      "coverage",
+      "quantities",
+      "delivery"
+    ],
+    "docs/product/stress-grid.md": [
+      "A",
+      "joint_tests",
+      "delivery"
+    ],
+    "docs/product/studio-loading.md": [
+      "M",
+      "model",
+      "delivery"
+    ],
+    "docs/product/system-clocks.md": [
+      "A",
+      "coupled",
+      "incident",
+      "delivery"
+    ],
+    "docs/product/turn-policies.md": [
+      "M",
+      "delay",
+      "orders",
+      "delivery"
+    ],
+    "docs/product/usage.md": [
+      "A",
+      "meter",
+      "review",
+      "settings",
+      "delivery"
+    ],
+    "docs/product/version-review.md": [
+      "A",
+      "revisions",
+      "delivery"
+    ],
+    "docs/product/wiring.md": [
+      "A",
+      "planning",
+      "delivery"
+    ],
+    "docs/product/work-trace.md": [
+      "A",
+      "lineage",
+      "operations",
+      "dispatch",
+      "delivery"
+    ],
+    "docs/product/workspace-connections.md": [
+      "M",
+      "grants",
+      "entry",
+      "delivery"
+    ],
+    "docs/skills.md": [
+      "M",
+      "isolation",
+      "client"
+    ],
+    "integrations/fabric1/README.md": [
+      "M",
+      "isolation",
+      "client",
+      "delivery"
+    ],
+    "integrations/fabric1/catalog.json": [
+      "M",
+      "isolation",
+      "client"
+    ],
+    "integrations/fabric1/client.mjs": [
+      "M",
+      "isolation",
+      "coverage",
+      "client"
+    ],
+    "kernels/adaptive/Choice.lean": [
+      "A",
+      "policy_deadline",
+      "control",
+      "model"
+    ],
+    "kernels/resource/README.md": [
+      "M",
+      "capacity_evidence",
+      "model",
+      "delivery"
+    ],
+    "kernels/resource/check-receipts.sh": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/compare-upgrade.mjs": [
+      "A",
+      "capacity_evidence",
+      "review",
+      "model"
+    ],
+    "kernels/resource/proof/Allowance.lean": [
+      "A",
+      "capacity_evidence",
+      "reserve",
+      "model"
+    ],
+    "kernels/resource/proof/Bridge.lean": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/proof/Pressure.lean": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/proof/Receipt.lean": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/proof/Upgrade.lean": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/receipts.mjs": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/resource/verify-next.sh": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "kernels/structure/Alternatives.lean": [
+      "A",
+      "revisions",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Clock.lean": [
+      "A",
+      "coupled",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Diagnosis.lean": [
+      "A",
+      "dynamics",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Joint.lean": [
+      "A",
+      "planning",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/LoadHistory.lean": [
+      "A",
+      "dynamics",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Measurement.lean": [
+      "A",
+      "planning",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Merge.lean": [
+      "A",
+      "revisions",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/PortContext.lean": [
+      "A",
+      "revisions",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/PortContracts.lean": [
+      "A",
+      "revisions",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Propagation.lean": [
+      "A",
+      "dynamics",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Refinement.lean": [
+      "A",
+      "joint_tests",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Response.lean": [
+      "A",
+      "dynamics",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Sensitivity.lean": [
+      "A",
+      "localized",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Startup.lean": [
+      "A",
+      "planning",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Tuning.lean": [
+      "A",
+      "bounded_design",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/Wiring.lean": [
+      "A",
+      "planning",
+      "installed",
+      "model"
+    ],
+    "kernels/structure/WorkTrace.lean": [
+      "A",
+      "lineage",
+      "installed",
+      "model"
+    ],
+    "lint/design-system-baseline.json": [
+      "M",
+      "selection",
+      "delivery"
+    ],
+    "package-lock.json": [
+      "M",
+      "isolation",
+      "delivery"
+    ],
+    "package.json": [
+      "M",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/check-allowance.mjs": [
+      "A",
+      "reserve"
+    ],
+    "scripts/check-graph.mjs": [
+      "A",
+      "lineage"
+    ],
+    "scripts/check-joint.mjs": [
+      "A",
+      "control"
+    ],
+    "scripts/check-measurements.mjs": [
+      "A",
+      "planning",
+      "evidence"
+    ],
+    "scripts/export-preview.mjs": [
+      "M",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview-cost.mjs": [
+      "M",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/bundle.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/client.mjs": [
+      "A",
+      "isolation",
+      "coverage",
+      "delivery"
+    ],
+    "scripts/preview/dynamic.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/elements.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/elements.test.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/graph.test.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/link.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/navigation.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/render.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/preview/render.test.mjs": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "scripts/test-choice.py": [
+      "A",
+      "policy_deadline"
+    ],
+    "scripts/verify-adjoint.mjs": [
+      "A",
+      "localized",
+      "control"
+    ],
+    "scripts/verify-agreement.py": [
+      "A",
+      "lineage"
+    ],
+    "scripts/verify-alternatives.py": [
+      "A",
+      "revisions"
+    ],
+    "scripts/verify-choice.py": [
+      "A",
+      "policy_deadline"
+    ],
+    "scripts/verify-clock.mjs": [
+      "A",
+      "coupled"
+    ],
+    "scripts/verify-continuous.py": [
+      "A",
+      "bound_time"
+    ],
+    "scripts/verify-drivers.py": [
+      "A",
+      "planning"
+    ],
+    "scripts/verify-experiments.py": [
+      "A",
+      "evidence"
+    ],
+    "scripts/verify-fallbacks.py": [
+      "A",
+      "planning"
+    ],
+    "scripts/verify-feedback.py": [
+      "A",
+      "service"
+    ],
+    "scripts/verify-histories.py": [
+      "A",
+      "dynamics"
+    ],
+    "scripts/verify-history-networks.py": [
+      "A",
+      "dynamics"
+    ],
+    "scripts/verify-installed.py": [
+      "A",
+      "settings"
+    ],
+    "scripts/verify-measurements.py": [
+      "A",
+      "planning",
+      "evidence"
+    ],
+    "scripts/verify-merge.py": [
+      "A",
+      "revisions"
+    ],
+    "scripts/verify-port-contracts.py": [
+      "A",
+      "revisions"
+    ],
+    "scripts/verify-ports.py": [
+      "A",
+      "revisions"
+    ],
+    "scripts/verify-refinement.mjs": [
+      "A",
+      "joint_tests"
+    ],
+    "scripts/verify-region.py": [
+      "A",
+      "configuration"
+    ],
+    "scripts/verify-reporting-tracking.mjs": [
+      "A",
+      "delay"
+    ],
+    "scripts/verify-reporting.mjs": [
+      "A",
+      "delay"
+    ],
+    "scripts/verify-reservation.mjs": [
+      "A",
+      "capacity_evidence"
+    ],
+    "scripts/verify-response.py": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "scripts/verify-sweep.mjs": [
+      "M",
+      "configuration"
+    ],
+    "scripts/verify-tuning.mjs": [
+      "A",
+      "bounded_design"
+    ],
+    "scripts/verify-usage.mjs": [
+      "A",
+      "meter",
+      "review"
+    ],
+    "scripts/verify-wiring.py": [
+      "A",
+      "planning"
+    ],
+    "scripts/verify-work-trace.py": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/app/(app)/admin/release/page.tsx": [
+      "M",
+      "coverage",
+      "entry",
+      "settings"
+    ],
+    "src/app/(app)/settings/tokens/token-settings.tsx": [
+      "M",
+      "client",
+      "settings"
+    ],
+    "src/app/api/admin/release/route.ts": [
+      "M",
+      "coverage",
+      "entry",
+      "change",
+      "settings"
+    ],
+    "src/app/api/studio/route.ts": [
+      "M",
+      "change",
+      "model"
+    ],
+    "src/app/preview/sample.ts": [
+      "M",
+      "isolation",
+      "delivery"
+    ],
+    "src/app/preview/workspace.tsx": [
+      "M",
+      "isolation",
+      "entry",
+      "delivery"
+    ],
+    "src/app/systems.css": [
+      "M",
+      "editor",
+      "delivery"
+    ],
+    "src/components/admin/sweep-claims.tsx": [
+      "A",
+      "coverage",
+      "configuration",
+      "entry",
+      "settings"
+    ],
+    "src/components/cloud/agreement-view.tsx": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/agreement.css": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/answer-report.tsx": [
+      "M",
+      "operations",
+      "dispatch",
+      "change"
+    ],
+    "src/components/cloud/answer-tests.tsx": [
+      "M",
+      "operations",
+      "dispatch",
+      "change"
+    ],
+    "src/components/cloud/data.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/cloud/installation/coverage.tsx": [
+      "A",
+      "selection",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/panel.tsx": [
+      "D",
+      "selection",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/plan.tsx": [
+      "M",
+      "selection",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/installation/view.tsx": [
+      "M",
+      "selection",
+      "coverage",
+      "grants",
+      "entry",
+      "operations",
+      "settings"
+    ],
+    "src/components/cloud/lineage/diagram.tsx": [
+      "A",
+      "selection",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/lineage/inspector.tsx": [
+      "A",
+      "selection",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/lineage/layout.ts": [
+      "A",
+      "selection",
+      "lineage",
+      "operations",
+      "delivery"
+    ],
+    "src/components/cloud/lineage/records.tsx": [
+      "A",
+      "selection",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/lineage/trace.css": [
+      "A",
+      "selection",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/lineage/view.tsx": [
+      "A",
+      "selection",
+      "lineage",
+      "operations"
+    ],
+    "src/components/cloud/mix/review.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/cloud/mix/starts.tsx": [
+      "M",
+      "operations"
+    ],
+    "src/components/cloud/timed/observer.tsx": [
+      "M",
+      "observability",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/timed/timeline.tsx": [
+      "M",
+      "handover",
+      "operations"
+    ],
+    "src/components/cloud/work-map.tsx": [
+      "M",
+      "operations",
+      "dispatch"
+    ],
+    "src/components/settings/TokenReview.tsx": [
+      "M",
+      "settings"
+    ],
+    "src/components/settings/fleet/FleetPlanner.tsx": [
+      "M",
+      "selection",
+      "coverage",
+      "grants",
+      "settings"
+    ],
+    "src/components/settings/fleet/Results.tsx": [
+      "M",
+      "selection",
+      "coverage",
+      "grants",
+      "settings"
+    ],
+    "src/components/settings/grant-list.ts": [
+      "A",
+      "isolation",
+      "settings"
+    ],
+    "src/components/studio/adaptive/use-policy.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/cases.tsx": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/charts.tsx": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/detail.tsx": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/numbers.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/panel.css": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/sensitivity.tsx": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/adjoint/worker.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/components/studio/allowance.css": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/components/studio/allowance.tsx": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/components/studio/arrival/choices.tsx": [
+      "M",
+      "policy_deadline",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/plot.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/arrival/table.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/budget.tsx": [
+      "M",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/components/studio/checks.tsx": [
+      "M",
+      "localized",
+      "model"
+    ],
+    "src/components/studio/choice/cases.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/choice.css": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/fields.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/model.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/result.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/rule.tsx": [
+      "A",
+      "policy_deadline",
+      "change",
+      "model"
+    ],
+    "src/components/studio/choice/setup.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/table.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/view.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/waiting.tsx": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/choice/worker.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/components/studio/clock-effects.tsx": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/clock-plot.tsx": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/clock-review.css": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/clock-review.tsx": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/clock-worker.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/context.tsx": [
+      "M",
+      "localized",
+      "model"
+    ],
+    "src/components/studio/continuous/continuous.css": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/continuous/range.tsx": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/continuous/replay.tsx": [
+      "A",
+      "bound_time",
+      "change",
+      "model"
+    ],
+    "src/components/studio/continuous/results.tsx": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/continuous/setup.tsx": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/continuous/view.tsx": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/continuous/worker.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/components/studio/contracts/contracts.css": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/control.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/editor.tsx": [
+      "A",
+      "revisions",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/contracts/evidence.tsx": [
+      "A",
+      "revisions",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/contracts/format.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/outline.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/page.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/track.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contracts/worker.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/contributions/cases.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/display.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/division.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/history.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/contributions/report.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/control-thread.ts": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/control-worker.ts": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/controls.tsx": [
+      "M",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/diagnosis/edit.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/diagnosis/evidence.tsx": [
+      "A",
+      "dynamics",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/diagnosis/readings.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/diagnosis/tests.css": [
+      "A",
+      "dynamics",
+      "change",
+      "model"
+    ],
+    "src/components/studio/diagnosis/use-lab.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/diagnosis/view.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/diagnosis/worker.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/dispatch.tsx": [
+      "M",
+      "delay",
+      "dispatch",
+      "model"
+    ],
+    "src/components/studio/equivalence/chart.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/editor.tsx": [
+      "A",
+      "dynamics",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/equivalence/match.css": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/panels.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/types.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/use-comparison.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/view.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/equivalence/worker.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/evaluation-rail.tsx": [
+      "M",
+      "localized",
+      "change",
+      "model"
+    ],
+    "src/components/studio/experiment.tsx": [
+      "M",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/inspector.tsx": [
+      "M",
+      "model"
+    ],
+    "src/components/studio/interfaces/observer.tsx": [
+      "M",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/interfaces/trace.tsx": [
+      "M",
+      "observability",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/interfaces/view.tsx": [
+      "M",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/invariance/use-limits.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/joint-controls/use-joint.ts": [
+      "M",
+      "planning",
+      "control",
+      "model"
+    ],
+    "src/components/studio/levels/navigator.tsx": [
+      "A",
+      "selection",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/levels/panel.tsx": [
+      "D",
+      "selection",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/library.tsx": [
+      "M",
+      "coupled",
+      "model"
+    ],
+    "src/components/studio/load-control.ts": [
+      "A",
+      "coverage",
+      "model"
+    ],
+    "src/components/studio/merge/alternatives.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/costs.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/decision.tsx": [
+      "A",
+      "revisions",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/merge/edits.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/events.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/resources.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/review.css": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/shared.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/signals.tsx": [
+      "A",
+      "revisions",
+      "signals",
+      "model"
+    ],
+    "src/components/studio/merge/sources.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/use-merge.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/view.tsx": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/merge/worker.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/modes/control.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/modes/detail.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/modes/matrix.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/modes/modes.css": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/modes/page.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/modes/worker.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/pages.tsx": [
+      "M",
+      "localized",
+      "model"
+    ],
+    "src/components/studio/ports/chart.tsx": [
+      "A",
+      "selection",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/ports/inspector.tsx": [
+      "A",
+      "selection",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/ports/matrix.tsx": [
+      "A",
+      "selection",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/ports/page.tsx": [
+      "A",
+      "selection",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/ports/ports.css": [
+      "A",
+      "selection",
+      "revisions",
+      "model"
+    ],
+    "src/components/studio/propagation/changes.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/chart.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/control.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/edit.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/evidence.tsx": [
+      "A",
+      "dynamics",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/propagation/format.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/page.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/paths.tsx": [
+      "A",
+      "dynamics",
+      "editor",
+      "model"
+    ],
+    "src/components/studio/propagation/propagation.css": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/propagation/worker.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/chart.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/format.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/inspect.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/page.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/reach.css": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/review.tsx": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/reach/worker.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/repairs/outage/plot.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/plot.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/table.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/rates/timeline.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/report.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/repairs/states.tsx": [
+      "M",
+      "incident",
+      "model"
+    ],
+    "src/components/studio/reporting.css": [
+      "A",
+      "delay",
+      "model"
+    ],
+    "src/components/studio/reporting.tsx": [
+      "A",
+      "delay",
+      "model"
+    ],
+    "src/components/studio/reservation/evidence.tsx": [
+      "A",
+      "capacity_evidence",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/reservation/index.tsx": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/components/studio/reservation/review.css": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/components/studio/scale/conditions.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/control.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/diagnosis.tsx": [
+      "A",
+      "planning",
+      "dynamics",
+      "model"
+    ],
+    "src/components/studio/scale/inputs.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/load-map.tsx": [
+      "A",
+      "planning",
+      "coverage",
+      "model"
+    ],
+    "src/components/studio/scale/page.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/profiles.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/scale.css": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/scale/sensors.tsx": [
+      "A",
+      "planning",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/scale/worker.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/schedule-job.ts": [
+      "A",
+      "delay",
+      "model"
+    ],
+    "src/components/studio/schedule-worker.ts": [
+      "A",
+      "delay",
+      "model"
+    ],
+    "src/components/studio/schedules.tsx": [
+      "M",
+      "standing",
+      "model"
+    ],
+    "src/components/studio/screens/inspect.ts": [
+      "D",
+      "model"
+    ],
+    "src/components/studio/screens/operations.ts": [
+      "D",
+      "model"
+    ],
+    "src/components/studio/separation/cause-view.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/edit.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/endpoints.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/exposure.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/page.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/pairs.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-edit.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-inspect.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protect-matrix.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/protection.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/review.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/separation/separation.css": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/signals/use-signals.ts": [
+      "M",
+      "signals",
+      "model"
+    ],
+    "src/components/studio/stability/use-stability.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/stability/view.tsx": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/structure/diagram.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/inspect.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/page.tsx": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/structure/structure.css": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/components/studio/studio.css": [
+      "M",
+      "localized",
+      "model"
+    ],
+    "src/components/studio/studio.tsx": [
+      "M",
+      "localized",
+      "model"
+    ],
+    "src/components/studio/sweep/board.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/locations.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/matrix.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/remote.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/review.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/sample.tsx": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/sweep.css": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/sweep/worker.ts": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/components/studio/switching/use-switching.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/switching/view.tsx": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/components/studio/transitions/diagram.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/flow.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/transitions/probe.tsx": [
+      "M",
+      "handover",
+      "model"
+    ],
+    "src/components/studio/tuning/outcome.tsx": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/tuning/passes.tsx": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/tuning/plan.tsx": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/tuning/setup.tsx": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/tuning/study.tsx": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/tuning/tuning.css": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/tuning/worker.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/components/studio/view-menu.tsx": [
+      "A",
+      "model"
+    ],
+    "src/components/studio/watch/decisions.tsx": [
+      "M",
+      "observability",
+      "editor",
+      "model",
+      "evidence"
+    ],
+    "src/components/studio/watch/design.tsx": [
+      "M",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/watch/player.tsx": [
+      "M",
+      "observability",
+      "model"
+    ],
+    "src/components/studio/wiring/control.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/fallbacks.css": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/fallbacks.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/format.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/loops.tsx": [
+      "A",
+      "planning",
+      "standing",
+      "model"
+    ],
+    "src/components/studio/wiring/matrix.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/page.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/review.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/setup.tsx": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/trace.ts": [
+      "A",
+      "planning",
+      "operations",
+      "model"
+    ],
+    "src/components/studio/wiring/wiring.css": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/studio/wiring/worker.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/components/ui/button.tsx": [
+      "M",
+      "selection",
+      "delivery"
+    ],
+    "src/components/ui/dropdown-menu.tsx": [
+      "M",
+      "selection",
+      "delivery"
+    ],
+    "src/components/ui/select.tsx": [
+      "M",
+      "selection",
+      "delivery"
+    ],
+    "src/domain/cloud/agreement.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/domain/cloud/benchmark.ts": [
+      "M",
+      "lineage",
+      "operations",
+      "change"
+    ],
+    "src/domain/cloud/design-access.ts": [
+      "M",
+      "observations",
+      "operations"
+    ],
+    "src/domain/cloud/lineage/agent.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/domain/cloud/lineage/mandatory.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/domain/cloud/lineage/reference.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/domain/cloud/lineage/trace.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/domain/cloud/projects.ts": [
+      "M",
+      "signals",
+      "operations",
+      "dispatch"
+    ],
+    "src/domain/cloud/topology.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/dynamics/simulate.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/product/map.ts": [
+      "M",
+      "operations"
+    ],
+    "src/domain/runs/service.ts": [
+      "M",
+      "meter",
+      "operations"
+    ],
+    "src/domain/services/bounded.ts": [
+      "M",
+      "editor"
+    ],
+    "src/domain/studio/adjoint/agent.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/expression.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/metrics.ts": [
+      "A",
+      "localized",
+      "control",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/adjoint/probe.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/program.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/reverse.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/review.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/selection.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/tape.ts": [
+      "A",
+      "localized",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/adjoint/trial.ts": [
+      "A",
+      "localized",
+      "control",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/agent.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/allowance/agent.ts": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/domain/studio/allowance/plot.ts": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/domain/studio/allowance/proof.ts": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/domain/studio/allowance/record.ts": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/domain/studio/allowance/solve.ts": [
+      "A",
+      "reserve",
+      "model"
+    ],
+    "src/domain/studio/architecture/model.ts": [
+      "M",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/architecture/plan.ts": [
+      "M",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/capacity.ts": [
+      "M",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/choice/agent.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/choice/examples.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/choice/export.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/choice/grid.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/choice/metrics.ts": [
+      "A",
+      "policy_deadline",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/choice/policy.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/choice/study.ts": [
+      "A",
+      "policy_deadline",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/choice/template.ts": [
+      "A",
+      "policy_deadline",
+      "model"
+    ],
+    "src/domain/studio/clock/agent.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/effects.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/exchange.ts": [
+      "A",
+      "coupled",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/clock/expressions.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/grid.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/install.ts": [
+      "A",
+      "coupled",
+      "model",
+      "settings"
+    ],
+    "src/domain/studio/clock/record.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/scale.ts": [
+      "A",
+      "coupled",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/clock/tracking.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/translate.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/clock/verify.ts": [
+      "A",
+      "coupled",
+      "model"
+    ],
+    "src/domain/studio/continuous/agent.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/algebra.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/curvature.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/examples.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/filter.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/metrics.ts": [
+      "A",
+      "bound_time",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/continuous/model.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/output.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/play.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/prepare.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/record.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/scale.ts": [
+      "A",
+      "bound_time",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/continuous/solver.ts": [
+      "A",
+      "bound_time",
+      "model"
+    ],
+    "src/domain/studio/continuous/sweep.ts": [
+      "A",
+      "bound_time",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/contracts/agent.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/change.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/explain.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/model.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/proof.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/refine.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/space.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/contracts/study.ts": [
+      "A",
+      "revisions",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/diagnosis/agent.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/diagnosis/choose.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/diagnosis/evidence.ts": [
+      "A",
+      "dynamics",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/diagnosis/model.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/diagnosis/record.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/diagnosis/sample.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/diagnosis/verify.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/agent.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/model.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/proof.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/record.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/span.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/equivalence/trace.ts": [
+      "A",
+      "dynamics",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/evaluate.ts": [
+      "M",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/examples/cooling-yard.ts": [
+      "A",
+      "planning",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/examples/drift.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/examples/handoff.ts": [
+      "M",
+      "handover",
+      "control",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/examples/index.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/examples/inference-shift.ts": [
+      "A",
+      "coupled",
+      "incident",
+      "model"
+    ],
+    "src/domain/studio/examples/powertrain.ts": [
+      "A",
+      "model"
+    ],
+    "src/domain/studio/examples/pumping.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/examples/regional-grid.ts": [
+      "A",
+      "planning",
+      "control",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/examples/regions.ts": [
+      "M",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/examples/rework.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/examples/twin-yards.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/format.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/merge/agent.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/alternatives.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/contract.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/language.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/order.ts": [
+      "A",
+      "revisions",
+      "handover",
+      "model"
+    ],
+    "src/domain/studio/merge/reconcile.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/review.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/sample.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/samples.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/merge/search.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/modes/agent.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/modes/compile.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/modes/receipt.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/modes/study.ts": [
+      "A",
+      "planning",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/ports/reach.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/ports/report.ts": [
+      "A",
+      "revisions",
+      "model"
+    ],
+    "src/domain/studio/ports/study.ts": [
+      "A",
+      "revisions",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/propagation/agent.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/propagation/clock.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/propagation/detail.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/propagation/limits.ts": [
+      "A",
+      "dynamics",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/propagation/matrix.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/propagation/record.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/propagation/study.ts": [
+      "A",
+      "dynamics",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/propagation/tune.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/agent.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/bounds.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/interval.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/record.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/replay.ts": [
+      "A",
+      "dynamics",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/reach/search.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/reach/solve.ts": [
+      "A",
+      "dynamics",
+      "model"
+    ],
+    "src/domain/studio/release.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/reservation/agent.ts": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/domain/studio/reservation/layout.ts": [
+      "A",
+      "capacity_evidence",
+      "model",
+      "delivery"
+    ],
+    "src/domain/studio/reservation/pressure.ts": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/domain/studio/reservation/proof.ts": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/domain/studio/reservation/receipt-template.ts": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/domain/studio/reservation/review.ts": [
+      "A",
+      "capacity_evidence",
+      "model"
+    ],
+    "src/domain/studio/scale/agent.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/budget.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/conditional.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/couple.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/diagnose.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/drivers.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/fold.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/lean.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/measurement-proof.ts": [
+      "A",
+      "planning",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/scale/minimum.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/panel.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/plan.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/receipt.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/scale/study.ts": [
+      "A",
+      "planning",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/scale/tape.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/schedules/dispatch-agent.ts": [
+      "M",
+      "delay",
+      "orders",
+      "standing",
+      "dispatch",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/check.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/component.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/draft.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/metrics.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/model.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/proof.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/solve.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/reporting/study.ts": [
+      "A",
+      "delay",
+      "observations",
+      "orders",
+      "standing",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/schedules/reporting/tradeoffs.ts": [
+      "A",
+      "delay",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/schedules/run.ts": [
+      "M",
+      "orders",
+      "standing",
+      "model"
+    ],
+    "src/domain/studio/service.ts": [
+      "M",
+      "model"
+    ],
+    "src/domain/studio/stability/model.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/structure/report.ts": [
+      "M",
+      "installed",
+      "model"
+    ],
+    "src/domain/studio/study.ts": [
+      "M",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/studio/sweep/claims.ts": [
+      "A",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/plan.ts": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/read.ts": [
+      "A",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/reduce.ts": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/service.ts": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/sweep/types.ts": [
+      "M",
+      "localized",
+      "configuration",
+      "model"
+    ],
+    "src/domain/studio/switching/agent.ts": [
+      "M",
+      "control",
+      "model"
+    ],
+    "src/domain/studio/tuning/agent.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/bounds.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/direction.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/examples.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/exchange.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/tuning/faces.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/feedback.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "service",
+      "operations",
+      "model",
+      "settings"
+    ],
+    "src/domain/studio/tuning/local.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/metrics.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "operations",
+      "model"
+    ],
+    "src/domain/studio/tuning/replay.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "change",
+      "model"
+    ],
+    "src/domain/studio/tuning/search.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "model"
+    ],
+    "src/domain/studio/tuning/validation.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "editor",
+      "model"
+    ],
+    "src/domain/studio/wiring/agent.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/circuits.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/compile.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/contingency.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/explain.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/fallback.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/lean.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/record.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/space.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/startup-lean.ts": [
+      "A",
+      "planning",
+      "model"
+    ],
+    "src/domain/studio/wiring/study.ts": [
+      "A",
+      "planning",
+      "observations",
+      "model",
+      "evidence"
+    ],
+    "src/domain/usage/admission.ts": [
+      "A",
+      "meter",
+      "review",
+      "settings"
+    ],
+    "src/domain/usage/counters.ts": [
+      "A",
+      "meter",
+      "orders",
+      "review",
+      "settings"
+    ],
+    "src/domain/usage/service.ts": [
+      "M",
+      "meter",
+      "review",
+      "settings"
+    ],
+    "src/lib/cloud/graph-check.ts": [
+      "A",
+      "lineage",
+      "operations"
+    ],
+    "src/lib/convex/project-mutation.ts": [
+      "M",
+      "operations",
+      "dispatch"
+    ],
+    "src/lib/convex/recovery.ts": [
+      "M",
+      "meter",
+      "coverage",
+      "dispatch"
+    ],
+    "src/lib/convex/usage.ts": [
+      "A",
+      "meter",
+      "dispatch",
+      "review",
+      "settings"
+    ],
+    "src/lib/mcp/cloud-tools.ts": [
+      "M",
+      "isolation",
+      "grants",
+      "client",
+      "operations"
+    ],
+    "src/lib/mcp/example-cases.ts": [
+      "A",
+      "planning",
+      "isolation",
+      "grants",
+      "client"
+    ],
+    "src/lib/mcp/studio-tools.ts": [
+      "M",
+      "isolation",
+      "grants",
+      "client",
+      "model"
+    ],
+    "src/lib/repositories/contracts.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/repositories/convex.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/lib/repositories/mock.ts": [
+      "M",
+      "dispatch"
+    ],
+    "src/skills/align-system-clocks/SKILL.md": [
+      "A",
+      "coupled",
+      "isolation",
+      "incident",
+      "client"
+    ],
+    "src/skills/bound-feedback/SKILL.md": [
+      "A",
+      "dynamics",
+      "isolation",
+      "service",
+      "client"
+    ],
+    "src/skills/check-allowances/SKILL.md": [
+      "A",
+      "reserve",
+      "isolation",
+      "client"
+    ],
+    "src/skills/check-continuous-limits/SKILL.md": [
+      "A",
+      "bound_time",
+      "isolation",
+      "client"
+    ],
+    "src/skills/check-dispatch-delay/SKILL.md": [
+      "A",
+      "delay",
+      "isolation",
+      "client"
+    ],
+    "src/skills/check-port-contracts/SKILL.md": [
+      "A",
+      "revisions",
+      "isolation",
+      "client"
+    ],
+    "src/skills/check-review-agreement/SKILL.md": [
+      "A",
+      "lineage",
+      "isolation",
+      "client"
+    ],
+    "src/skills/check-sensitivity/SKILL.md": [
+      "A",
+      "localized",
+      "isolation",
+      "client"
+    ],
+    "src/skills/choose-an-operating-policy/SKILL.md": [
+      "A",
+      "policy_deadline",
+      "isolation",
+      "client"
+    ],
+    "src/skills/choose-experiments/SKILL.md": [
+      "A",
+      "dynamics",
+      "isolation",
+      "client",
+      "evidence"
+    ],
+    "src/skills/compare-pool-limits/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client"
+    ],
+    "src/skills/compare-responses/SKILL.md": [
+      "A",
+      "dynamics",
+      "isolation",
+      "client",
+      "evidence"
+    ],
+    "src/skills/design-a-measurement-policy/SKILL.md": [
+      "M",
+      "planning",
+      "isolation",
+      "client",
+      "evidence"
+    ],
+    "src/skills/design-turn-policy/SKILL.md": [
+      "M",
+      "delay",
+      "isolation",
+      "orders",
+      "client"
+    ],
+    "src/skills/distribute-search/SKILL.md": [
+      "M",
+      "isolation",
+      "client"
+    ],
+    "src/skills/inspect-ports/SKILL.md": [
+      "A",
+      "revisions",
+      "isolation",
+      "client"
+    ],
+    "src/skills/merge-systems/SKILL.md": [
+      "A",
+      "revisions",
+      "isolation",
+      "client"
+    ],
+    "src/skills/model-a-system/SKILL.md": [
+      "M",
+      "coupled",
+      "isolation",
+      "client",
+      "model"
+    ],
+    "src/skills/plan-startup/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client"
+    ],
+    "src/skills/replay-load-history/SKILL.md": [
+      "A",
+      "dynamics",
+      "isolation",
+      "client",
+      "change"
+    ],
+    "src/skills/resolve-interactions/SKILL.md": [
+      "A",
+      "revisions",
+      "isolation",
+      "client"
+    ],
+    "src/skills/select-measurements/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client",
+      "evidence"
+    ],
+    "src/skills/stress-test-a-system/SKILL.md": [
+      "A",
+      "joint_tests",
+      "isolation",
+      "client"
+    ],
+    "src/skills/synthesize-wiring/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client"
+    ],
+    "src/skills/test-installed-modes/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client",
+      "settings"
+    ],
+    "src/skills/trace-dependencies/SKILL.md": [
+      "A",
+      "lineage",
+      "isolation",
+      "client",
+      "operations"
+    ],
+    "src/skills/trace-shared-loads/SKILL.md": [
+      "A",
+      "planning",
+      "isolation",
+      "client",
+      "operations"
+    ],
+    "src/skills/tune-a-system/SKILL.md": [
+      "A",
+      "bounded_design",
+      "isolation",
+      "client"
+    ],
+    "src/skills/verify-reservations/SKILL.md": [
+      "A",
+      "capacity_evidence",
+      "isolation",
+      "observations",
+      "client"
+    ],
+    "tests/e2e/allowance.spec.ts": [
+      "A",
+      "reserve"
+    ],
+    "tests/e2e/alternatives.spec.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/e2e/capacity-proof.spec.ts": [
+      "A",
+      "capacity_evidence",
+      "planning",
+      "dispatch"
+    ],
+    "tests/e2e/choice.spec.ts": [
+      "A",
+      "policy_deadline"
+    ],
+    "tests/e2e/choose-option.ts": [
+      "A",
+      "selection"
+    ],
+    "tests/e2e/clock-review.spec.ts": [
+      "A",
+      "coupled"
+    ],
+    "tests/e2e/component-search.spec.ts": [
+      "A",
+      "reserve",
+      "selection"
+    ],
+    "tests/e2e/continuous.spec.ts": [
+      "A",
+      "bound_time"
+    ],
+    "tests/e2e/control-start.spec.ts": [
+      "A",
+      "isolation"
+    ],
+    "tests/e2e/design-tuning.spec.ts": [
+      "A",
+      "bounded_design"
+    ],
+    "tests/e2e/experiment-plan.spec.ts": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "tests/e2e/fallbacks.spec.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/e2e/installation-review.spec.ts": [
+      "M",
+      "coverage",
+      "grants",
+      "entry",
+      "settings"
+    ],
+    "tests/e2e/limited-grant.spec.ts": [
+      "M",
+      "observations"
+    ],
+    "tests/e2e/load-history.spec.ts": [
+      "A",
+      "dynamics",
+      "coverage"
+    ],
+    "tests/e2e/measurement-plan.spec.ts": [
+      "A",
+      "planning",
+      "evidence"
+    ],
+    "tests/e2e/merge-access.spec.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/e2e/modes.spec.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/e2e/port-context.spec.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/e2e/port-contracts.spec.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/e2e/preview-style.spec.ts": [
+      "A",
+      "isolation",
+      "delivery"
+    ],
+    "tests/e2e/product-map.spec.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/e2e/propagation.spec.ts": [
+      "A",
+      "dynamics"
+    ],
+    "tests/e2e/protection.spec.ts": [
+      "M",
+      "installed"
+    ],
+    "tests/e2e/region-sweep.spec.ts": [
+      "M",
+      "localized",
+      "configuration"
+    ],
+    "tests/e2e/reporting-delay.spec.ts": [
+      "A",
+      "delay"
+    ],
+    "tests/e2e/reservation.spec.ts": [
+      "A",
+      "capacity_evidence"
+    ],
+    "tests/e2e/response-match.spec.ts": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "tests/e2e/review-agreement.spec.ts": [
+      "A",
+      "lineage"
+    ],
+    "tests/e2e/route-separation.spec.ts": [
+      "M",
+      "installed",
+      "change"
+    ],
+    "tests/e2e/scale.spec.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/e2e/sensitivity.spec.ts": [
+      "A",
+      "localized"
+    ],
+    "tests/e2e/shared-causes.spec.ts": [
+      "M",
+      "installed"
+    ],
+    "tests/e2e/shared-conditions.spec.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/e2e/sizing.spec.ts": [
+      "M",
+      "configuration"
+    ],
+    "tests/e2e/system-merge.spec.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/e2e/view-recovery.spec.ts": [
+      "M",
+      "coverage"
+    ],
+    "tests/e2e/wiring.spec.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/e2e/work-trace.spec.ts": [
+      "A",
+      "lineage",
+      "operations",
+      "dispatch"
+    ],
+    "tests/mcp-surface/pipes.json": [
+      "M",
+      "client"
+    ],
+    "tests/unit/adaptive-wiring.test.ts": [
+      "A",
+      "planning",
+      "control"
+    ],
+    "tests/unit/adjoint-review.test.ts": [
+      "A",
+      "localized",
+      "control"
+    ],
+    "tests/unit/adjoint-tracking.test.ts": [
+      "A",
+      "localized",
+      "control"
+    ],
+    "tests/unit/adjoint.test.ts": [
+      "A",
+      "localized",
+      "control"
+    ],
+    "tests/unit/admin-release-issues-routes.test.ts": [
+      "M",
+      "coverage",
+      "entry",
+      "change"
+    ],
+    "tests/unit/agent-kit.test.ts": [
+      "M",
+      "grants",
+      "client",
+      "editor",
+      "delivery"
+    ],
+    "tests/unit/agent-measurements.test.ts": [
+      "A",
+      "planning",
+      "isolation",
+      "editor",
+      "evidence",
+      "delivery"
+    ],
+    "tests/unit/allowance.test.ts": [
+      "A",
+      "reserve"
+    ],
+    "tests/unit/alternatives.test.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/unit/answer-benchmark.test.ts": [
+      "M",
+      "lineage",
+      "dispatch",
+      "change"
+    ],
+    "tests/unit/assignments.test.ts": [
+      "M",
+      "coverage",
+      "grants"
+    ],
+    "tests/unit/capacity-proof.test.ts": [
+      "A",
+      "capacity_evidence",
+      "planning",
+      "dispatch"
+    ],
+    "tests/unit/choice-oracle.test.ts": [
+      "A",
+      "policy_deadline"
+    ],
+    "tests/unit/choice.test.ts": [
+      "A",
+      "policy_deadline"
+    ],
+    "tests/unit/claim-window.test.ts": [
+      "A",
+      "lease"
+    ],
+    "tests/unit/clock-review.test.ts": [
+      "A",
+      "coupled"
+    ],
+    "tests/unit/cloud-mcp.test.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/unit/connected-browser.test.ts": [
+      "M",
+      "grants"
+    ],
+    "tests/unit/connected-providers.test.ts": [
+      "M",
+      "grants"
+    ],
+    "tests/unit/continuous.test.ts": [
+      "A",
+      "bound_time"
+    ],
+    "tests/unit/design-tuning.test.ts": [
+      "A",
+      "bounded_design"
+    ],
+    "tests/unit/document-recovery.test.ts": [
+      "M",
+      "coverage"
+    ],
+    "tests/unit/dynamics/engine.test.ts": [
+      "M",
+      "model"
+    ],
+    "tests/unit/example-cases.test.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/unit/experiment-plan.test.ts": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "tests/unit/family-agreement.test.ts": [
+      "A",
+      "lineage"
+    ],
+    "tests/unit/fleet-plan.test.ts": [
+      "M",
+      "coverage",
+      "dispatch"
+    ],
+    "tests/unit/grant-list.test.ts": [
+      "A",
+      "isolation"
+    ],
+    "tests/unit/graph-check.test.ts": [
+      "A",
+      "lineage"
+    ],
+    "tests/unit/installation-coverage.test.ts": [
+      "M",
+      "coverage",
+      "grants",
+      "entry",
+      "settings"
+    ],
+    "tests/unit/installed-modes.test.ts": [
+      "A",
+      "planning",
+      "settings"
+    ],
+    "tests/unit/linked-proof.test.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/unit/load-history.test.ts": [
+      "A",
+      "dynamics",
+      "coverage"
+    ],
+    "tests/unit/measurement-trace.test.ts": [
+      "A",
+      "planning",
+      "operations",
+      "evidence"
+    ],
+    "tests/unit/port-context.test.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/unit/port-contracts.test.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/unit/port-evidence.test.ts": [
+      "A",
+      "revisions",
+      "evidence"
+    ],
+    "tests/unit/product-map.test.ts": [
+      "M",
+      "operations"
+    ],
+    "tests/unit/propagation.test.ts": [
+      "A",
+      "dynamics"
+    ],
+    "tests/unit/protocol.test.ts": [
+      "M",
+      "client"
+    ],
+    "tests/unit/reporting-delay.test.ts": [
+      "A",
+      "delay"
+    ],
+    "tests/unit/reservation.test.ts": [
+      "A",
+      "capacity_evidence"
+    ],
+    "tests/unit/response-equivalence.test.ts": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "tests/unit/response-proof.test.ts": [
+      "A",
+      "dynamics",
+      "evidence"
+    ],
+    "tests/unit/scale.test.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/unit/schedule-job.test.ts": [
+      "A",
+      "delay"
+    ],
+    "tests/unit/shared-conditions.test.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/unit/studio-sweep.test.ts": [
+      "M",
+      "configuration",
+      "model"
+    ],
+    "tests/unit/system-merge.test.ts": [
+      "A",
+      "revisions"
+    ],
+    "tests/unit/tuning-exchange.test.ts": [
+      "A",
+      "joint_tests",
+      "bounded_design",
+      "change"
+    ],
+    "tests/unit/tuning-tracking.test.ts": [
+      "A",
+      "bounded_design"
+    ],
+    "tests/unit/usage-commit.test.ts": [
+      "A",
+      "meter",
+      "review",
+      "settings"
+    ],
+    "tests/unit/wiring.test.ts": [
+      "A",
+      "planning"
+    ],
+    "tests/unit/work-trace-sample.test.ts": [
+      "A",
+      "lineage",
+      "operations",
+      "dispatch"
+    ],
+    "tests/unit/work-trace.test.ts": [
+      "A",
+      "lineage",
+      "operations",
+      "dispatch"
+    ]
+  }
+}

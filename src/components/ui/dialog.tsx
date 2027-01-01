@@ -1,6 +1,7 @@
 "use client";
 
 import * as DialogPrimitive from "@radix-ui/react-dialog";
+import { InDialog } from "./overlay-layer";
 import { Dismiss, Warning } from "@/components/ui/icon";
 import {
   useEffect,
@@ -129,7 +130,7 @@ export function DialogContent({
         )}
         {...props}
       >
-        {children}
+        <InDialog.Provider value={true}>{children}</InDialog.Provider>
         {showClose ? (
           <DialogPrimitive.Close asChild>
             <IconButton
@@ -456,4 +457,17 @@ function ConfirmBody({
       </DialogFooter>
     </>
   );
+}
+
+/** An edge drawer follows the same focus trap and escape behavior as a modal. */
+export function NavigationDrawer({ title, children, ...props }: ComponentProps<typeof DialogPrimitive.Root> & { title: string }) {
+  return <DialogPrimitive.Root {...props}>
+    <DialogPrimitive.Portal>
+      <DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/60" />
+      <DialogPrimitive.Content aria-describedby={undefined} className="fabric-side fabric-drawer">
+        <DialogPrimitive.Title className="sr-only">{title}</DialogPrimitive.Title>
+        {children}
+      </DialogPrimitive.Content>
+    </DialogPrimitive.Portal>
+  </DialogPrimitive.Root>;
 }

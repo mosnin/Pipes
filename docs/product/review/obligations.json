@@ -1,0 +1,101 @@
+{
+  "synthetic": true,
+  "systemsPro": "2a43ecd143eb8410d6435496d3a6e59139937e8f",
+  "comparisons": 512,
+  "series": [
+    {
+      "layout": "joined",
+      "limits": {
+        "budgetMicros": 35500
+      },
+      "paths": 32,
+      "first": 32,
+      "funded": 0,
+      "jointOnly": 0
+    },
+    {
+      "layout": "joined",
+      "limits": {
+        "budgetMicros": 50000,
+        "reviews": 3,
+        "leases": 40,
+        "actions": 1
+      },
+      "paths": 32,
+      "first": 16,
+      "funded": 0,
+      "jointOnly": 0
+    },
+    {
+      "layout": "joined",
+      "limits": {
+        "budgetMicros": 60000,
+        "reviews": 6,
+        "leases": 50,
+        "actions": 1
+      },
+      "paths": 32,
+      "first": 32,
+      "funded": 32,
+      "jointOnly": 0
+    },
+    {
+      "layout": "joined",
+      "limits": {
+        "budgetMicros": 90000,
+        "actions": 0
+      },
+      "paths": 32,
+      "first": 0,
+      "funded": 0,
+      "jointOnly": 0
+    },
+    {
+      "layout": "independent",
+      "limits": {
+        "budgetMicros": 35500
+      },
+      "paths": 32,
+      "first": 32,
+      "funded": 0,
+      "jointOnly": 32
+    },
+    {
+      "layout": "independent",
+      "limits": {
+        "budgetMicros": 50000,
+        "reviews": 3,
+        "leases": 40,
+        "actions": 1
+      },
+      "paths": 32,
+      "first": 16,
+      "funded": 0,
+      "jointOnly": 32
+    },
+    {
+      "layout": "independent",
+      "limits": {
+        "budgetMicros": 60000,
+        "reviews": 6,
+        "leases": 50,
+        "actions": 1
+      },
+      "paths": 32,
+      "first": 32,
+      "funded": 32,
+      "jointOnly": 0
+    },
+    {
+      "layout": "independent",
+      "limits": {
+        "budgetMicros": 90000,
+        "actions": 0
+      },
+      "paths": 32,
+      "first": 0,
+      "funded": 0,
+      "jointOnly": 0
+    }
+  ]
+}

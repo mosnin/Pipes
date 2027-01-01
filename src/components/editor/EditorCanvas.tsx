@@ -3,11 +3,14 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   addEdge,
-  Background,
+  BaseEdge,
+  getSmoothStepPath,
+  type EdgeProps,
   ConnectionLineType,
-  Controls,
   Handle,
+  MarkerType,
   MiniMap,
+  Panel,
   type NodeChange,
   Position,
   ReactFlow,
@@ -17,12 +20,24 @@ import {
   type OnSelectionChangeParams,
   useEdgesState,
   useNodesState,
-  useReactFlow
+  useReactFlow,
+  useViewport
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
 import { cn } from "@/lib/utils";
+import { Button, IconButton } from "@/components/ui/button";
+import { wrapPath } from "./flow-wrap";
+import { drawPath, obstacles, route, type Box } from "./routing";
+import { StepType } from "@/components/editor/workspace-view";
 
-type EditorNodeData = { title: string; type: string; subtitle?: string; compact?: boolean };
+type EditorNodeData = {
+  title: string;
+  type: string;
+  subtitle?: string;
+  compact?: boolean;
+  sourcePosition?: Position | null;
+  targetPosition?: Position | null;
+};
 
 const ALIGN_THRESHOLD = 8;
 const EMPTY_IDS: string[] = [];
@@ -31,7 +46,7 @@ const EMPTY_IDS: string[] = [];
 // reference rather than a literal: both themes resolve through globals.css.
 const HANDLE_STYLE = { width: 10, height: 10, background: "var(--surface-raised)", border: "1.5px solid var(--line-strong)" } as const;
 const FLOW_THEME = {
-  "--xy-background-color": "var(--surface-inset)",
+  "--xy-background-color": "var(--workflow-canvas)",
   "--xy-edge-stroke": "var(--line-strong)",
   "--xy-edge-stroke-selected": "var(--text-primary)",
   "--xy-edge-label-background-color": "var(--surface-raised)",
@@ -42,12 +57,6 @@ const FLOW_THEME = {
   "--xy-selection-background-color": "var(--state-selected)",
   "--xy-selection-border": "1px dashed var(--line-strong)",
   "--xy-node-boxshadow-selected": "none",
-  "--xy-controls-button-background-color": "var(--surface-raised)",
-  "--xy-controls-button-background-color-hover": "var(--surface-selected)",
-  "--xy-controls-button-color": "var(--text-secondary)",
-  "--xy-controls-button-color-hover": "var(--text-primary)",
-  "--xy-controls-button-border-color": "var(--line-hairline)",
-  "--xy-controls-box-shadow": "0 0 0 1px var(--line-border)",
   "--xy-minimap-background-color": "var(--surface-raised)",
   "--xy-minimap-mask-background-color": "var(--state-active)",
   "--xy-minimap-mask-stroke-color": "var(--line-strong)",
@@ -60,32 +69,58 @@ function edgeStroke(tone: EdgeTone | undefined): { stroke: string; strokeWidth: 
   if (tone === "critical") return { stroke: "var(--critical-mark)", strokeWidth: 2 };
   if (tone === "positive") return { stroke: "var(--positive-mark)", strokeWidth: 2 };
   if (tone === "traced") return { stroke: "var(--text-secondary)", strokeWidth: 2 };
-  return { stroke: "var(--line-strong)", strokeWidth: 1.5 };
+  return { stroke: "var(--workflow-pipe)", strokeWidth: 1.5 };
 }
 
 function sameIds(a: string[], b: string[]) {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
+const RoutedPipe = memo(function RoutedPipe(props: EdgeProps) {
+  const data = props.data as { boxes?: Box[]; lane?: number } | undefined;
+  const points = data?.boxes && route(props, data.boxes, data.lane);
+  const [path, labelX, labelY] = points ? drawPath(points) : getSmoothStepPath(props);
+  const { id, style, markerStart, markerEnd, label, labelStyle, labelBgStyle, labelBgPadding, labelBgBorderRadius, interactionWidth } = props;
+  return <BaseEdge {...{ id, path, labelX, labelY, style, markerStart, markerEnd, label,
+    labelStyle, labelBgStyle, labelBgPadding, labelBgBorderRadius, interactionWidth }} />;
+});
+const edgeTypes = { routed: RoutedPipe };
+
 const PipesNode = memo(function PipesNode({ data, selected }: { data: EditorNodeData; selected?: boolean }) {
   const subsystem = data.type === "Subsystem";
   return (
     <div
       className={cn(
-        "flex min-w-[184px] max-w-[248px] flex-col gap-0.5 rounded-10 border bg-raised px-3 py-2 text-left",
+        "fabric-flow-node flex w-48 flex-col gap-1 rounded-10 border bg-raised px-3 py-3 text-left",
         "transition-[border-color,box-shadow] duration-[var(--dur-1)] ease-[var(--ease-out)]",
         subsystem && "border-dashed",
         selected ? "border-ink shadow-[0_0_0_1px_var(--text-primary)]" : "border-border hover:border-strong"
       )}
     >
-      <Handle type="target" position={Position.Left} style={HANDLE_STYLE} />
+      {data.targetPosition !== null ? <Handle type="target" position={data.targetPosition ?? Position.Left} style={HANDLE_STYLE} /> : null}
+      <span className="t-micro"><StepType type={data.type} /></span>
       <span className="truncate t-body-medium text-ink">{data.title}</span>
       {!data.compact && data.subtitle ? <span className="line-clamp-2 t-caption text-ink-3">{data.subtitle}</span> : null}
-      <span className="truncate t-mono-micro text-ink-3">{data.type}</span>
-      <Handle type="source" position={Position.Right} style={HANDLE_STYLE} />
+      {data.sourcePosition !== null ? <Handle type="source" position={data.sourcePosition ?? Position.Right} style={HANDLE_STYLE} /> : null}
     </div>
   );
 });
+
+function CanvasDock({ showMap, onToggleMap, wrapped, toggle }: { showMap: boolean; onToggleMap: () => void; wrapped: boolean; toggle?: () => void }) {
+  const flow = useReactFlow();
+  const { zoom } = useViewport();
+
+  return (
+    <Panel position="bottom-center" className="mb-4! flex items-center gap-1 rounded-full border border-border bg-background px-1 py-0.5">
+      <IconButton label="Zoom out" title="Zoom out" onClick={() => void flow.zoomOut()}><span aria-hidden="true" className="text-base">−</span></IconButton>
+      <output aria-label="Zoom level" className="min-w-10 text-center t-micro tabular-nums text-muted-foreground">{Math.round(zoom * 100)}%</output>
+      <IconButton label="Zoom in" title="Zoom in" onClick={() => void flow.zoomIn()}><span aria-hidden="true" className="text-base">+</span></IconButton>
+      <Button size="xs" variant="ghost" aria-label="Fit graph" onClick={() => void flow.fitView({ padding: 0.09, maxZoom: 1.2 })}>Fit</Button>
+      {toggle && <Button size="xs" variant="ghost" aria-pressed={wrapped} title="Wrap long paths for reading. Turn off to move nodes." onClick={toggle}>Wrap</Button>}
+      <Button size="xs" variant="ghost" aria-pressed={showMap} onClick={onToggleMap}>Minimap</Button>
+    </Panel>
+  );
+}
 
 function CanvasCommands({
   fitRequest,
@@ -121,6 +156,8 @@ export function EditorCanvas({
   initialEdges,
   fitRequest,
   frameRequest,
+  readOnly = false,
+  focusNodeId,
   previewItems,
   highlightedNodeIds,
   highlightedEdgeIds,
@@ -139,23 +176,26 @@ export function EditorCanvas({
   initialEdges: Edge[];
   fitRequest: number;
   frameRequest: number;
+  readOnly?: boolean;
+  focusNodeId?: string | null;
   previewItems?: Array<{ diffId: string; entityType: string; entityId: string; previewKind: string; emphasis: "pending_review" | "selected_preview" | "applied"; x?: number; y?: number }>;
   highlightedNodeIds?: string[];
   highlightedEdgeIds?: string[];
   regionStatus?: "pending_review" | "applied";
   onSelectNode: (id?: string) => void;
   onSelectionChange: (nodeIds: string[], edgeIds: string[]) => void;
-  onConnect: (source: string, target: string) => void;
-  onMove: (nodeId: string, x: number, y: number) => void;
-  onDeleteEdge: (edgeId: string) => void;
-  onDeleteNodes: (nodeIds: string[]) => void;
-  onRequestInsert: (context: { mode: "canvas" | "selectedNode" | "selectedEdge"; at: { x: number; y: number }; nodeId?: string; edgeId?: string }) => void;
+  onConnect?: (source: string, target: string) => void;
+  onMove?: (nodeId: string, x: number, y: number) => void;
+  onDeleteEdge?: (edgeId: string) => void;
+  onDeleteNodes?: (nodeIds: string[]) => void;
+  onRequestInsert?: (context: { mode: "canvas" | "selectedNode" | "selectedEdge"; at: { x: number; y: number }; nodeId?: string; edgeId?: string }) => void;
   onZoomChange?: (zoom: number) => void;
   onViewportSettled?: (nodeCount: number, edgeCount: number) => void;
 }) {
   const [nodes, setNodes, onNodesChangeBase] = useNodesState(initialNodes);
   const [edges, setEdges, onEdgesChange] = useEdgesState(initialEdges);
   const nodeTypes = useMemo(() => ({ pipesNode: PipesNode }), []);
+  const [showMap, setShowMap] = useState(false);
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [selection, setSelection] = useState<{ nodeIds: string[]; edgeIds: string[] }>({ nodeIds: [], edgeIds: [] });
   const [guide, setGuide] = useState<{ x?: number; y?: number }>({});
@@ -171,6 +211,12 @@ export function EditorCanvas({
     const selectedIds = new Set(prev.filter((e) => e.selected).map((e) => e.id));
     return selectedIds.size === 0 ? initialEdges : initialEdges.map((e) => (selectedIds.has(e.id) ? { ...e, selected: true } : e));
   }), [initialEdges, setEdges]);
+
+  useEffect(() => {
+    if (focusNodeId === undefined) return;
+    setNodes((prev) => prev.map((node) => ({ ...node, selected: node.id === focusNodeId })));
+    setEdges((prev) => prev.map((edge) => edge.selected ? { ...edge, selected: false } : edge));
+  }, [focusNodeId, setEdges, setNodes]);
 
   const onNodesChange = (changes: NodeChange<Node>[]) => {
     onNodesChangeBase(changes);
@@ -234,10 +280,12 @@ export function EditorCanvas({
     const selected = selection.edgeIds.includes(edge.id);
     const incoming = (edge.style ?? {}) as CSSProperties;
     const base = edgeStroke((edge.data as { tone?: EdgeTone } | undefined)?.tone);
+    const stroke = highlighted ? (regionStatus === "applied" ? "var(--positive-mark)" : "var(--agent-mark)") : selected ? "var(--text-primary)" : base.stroke;
     return {
       ...edge,
+      markerEnd: edge.markerEnd ?? { type: MarkerType.ArrowClosed, color: stroke, width: 14, height: 14 },
       style: {
-        stroke: highlighted ? (regionStatus === "applied" ? "var(--positive-mark)" : "var(--agent-mark)") : selected ? "var(--text-primary)" : base.stroke,
+        stroke,
         strokeWidth: highlighted ? 3 : selected ? 2.5 : base.strokeWidth,
         strokeDasharray: highlighted && regionStatus !== "applied" ? "6 4" : incoming.strokeDasharray,
         opacity: incoming.opacity
@@ -250,8 +298,35 @@ export function EditorCanvas({
     };
   }), [edges, highlightedEdgeSet, selection.edgeIds, regionStatus]);
 
+  const stage = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const [wrap, setWrap] = useState(true);
+  useEffect(() => {
+    if (!stage.current || readOnly || !window.ResizeObserver) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(stage.current);
+    return () => observer.disconnect();
+  }, [readOnly]);
+  const layout = useMemo(() => readOnly ? undefined : wrapPath(presentedNodes, edges, width), [readOnly, presentedNodes, edges, width]);
+  const wrapped = wrap && !!layout;
+  const visibleNodes = wrapped ? layout : presentedNodes;
+  const boxes = useMemo(() => obstacles(visibleNodes), [visibleNodes]);
+  const routed = useMemo(() => {
+    const groups = new Map<string, Edge[]>();
+    for (const edge of presentedEdges) {
+      const key = JSON.stringify([edge.source, edge.target]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key)!.push(edge);
+    }
+    const offsets = new Map<string, number>();
+    for (const group of groups.values()) {
+      group.forEach((e, i) => offsets.set(e.id, (i - (group.length - 1) / 2) * Math.min(24, 100 / group.length)));
+    }
+    return presentedEdges.map((edge) => ({ ...edge, type: "routed", data: { ...edge.data, boxes, lane: offsets.get(edge.id) } }));
+  }, [boxes, presentedEdges]);
+
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full" ref={stage}>
       {previewItems?.filter((item) => item.previewKind === "addition" && item.x !== undefined && item.y !== undefined).map((item) => (
         <div
           key={item.diffId}
@@ -264,18 +339,22 @@ export function EditorCanvas({
       {guide.x !== undefined ? <div className="pointer-events-none absolute inset-y-0 z-[4] w-px bg-strong" style={{ left: guide.x }} /> : null}
       {guide.y !== undefined ? <div className="pointer-events-none absolute inset-x-0 z-[4] h-px bg-strong" style={{ top: guide.y }} /> : null}
       <ReactFlow
-        nodes={presentedNodes}
-        edges={presentedEdges}
+        key={wrapped ? "wrapped" : "authored"}
+        nodesDraggable={!readOnly && !wrapped}
+        nodesConnectable={!readOnly && !wrapped}
+        nodes={visibleNodes}
+        edges={routed}
+        edgeTypes={edgeTypes}
         nodeTypes={nodeTypes}
         style={FLOW_THEME}
         fitView
-        fitViewOptions={{ padding: 0.2, duration: 300 }}
+        fitViewOptions={{ padding: 0.09, maxZoom: 1.2 }}
         minZoom={0.18}
         maxZoom={2.6}
         snapToGrid
         snapGrid={[16, 16]}
-        selectionOnDrag
-        panOnDrag={[1, 2]}
+        selectionOnDrag={!readOnly && !wrapped}
+        panOnDrag={readOnly || wrapped ? true : [1, 2]}
         panOnScroll
         zoomOnPinch
         zoomOnScroll
@@ -288,7 +367,7 @@ export function EditorCanvas({
         onInit={() => onViewportSettled?.(nodes.length, edges.length)}
         onNodeClick={(_, node) => onSelectNode(node.id)}
         onPaneClick={(event) => {
-          if (event.detail >= 2) {
+          if (event.detail >= 2 && onRequestInsert) {
             onRequestInsert({ mode: "canvas", at: { x: event.clientX, y: event.clientY } });
             return;
           }
@@ -303,17 +382,17 @@ export function EditorCanvas({
         onConnect={(connection: Connection) => {
           if (connection.source && connection.target && connection.source !== connection.target) {
             setEdges((eds) => addEdge({ ...connection, type: "smoothstep" }, eds));
-            onConnect(connection.source, connection.target);
+            onConnect?.(connection.source, connection.target);
           }
         }}
         // A click selects the pipe so the inspector can edit its route; Delete or the toolbar removes it.
-        onEdgesDelete={(deleted) => deleted.forEach((edge) => onDeleteEdge(edge.id))}
-        onEdgeDoubleClick={(event, edge) => onRequestInsert({ mode: "selectedEdge", edgeId: edge.id, at: { x: event.clientX, y: event.clientY } })}
-        onNodeDoubleClick={(event, node) => onRequestInsert({ mode: "selectedNode", nodeId: node.id, at: { x: event.clientX, y: event.clientY } })}
-        onNodesDelete={(deleted) => onDeleteNodes(deleted.map((n) => n.id))}
+        onEdgesDelete={(deleted) => deleted.forEach((edge) => onDeleteEdge?.(edge.id))}
+        onEdgeDoubleClick={(event, edge) => onRequestInsert?.({ mode: "selectedEdge", edgeId: edge.id, at: { x: event.clientX, y: event.clientY } })}
+        onNodeDoubleClick={(event, node) => onRequestInsert?.({ mode: "selectedNode", nodeId: node.id, at: { x: event.clientX, y: event.clientY } })}
+        onNodesDelete={(deleted) => onDeleteNodes?.(deleted.map((n) => n.id))}
         onNodeDragStart={(_, node) => setDraggingId(node.id)}
         onNodeDragStop={(_, node) => {
-          if (draggingId === node.id) onMove(node.id, node.position.x, node.position.y);
+          if (draggingId === node.id) onMove?.(node.id, node.position.x, node.position.y);
           setDraggingId(null);
           setGuide({});
         }}
@@ -322,9 +401,8 @@ export function EditorCanvas({
         onMove={(_, viewport) => onZoomChange?.(viewport.zoom)}
       >
         <CanvasCommands fitRequest={fitRequest} frameRequest={frameRequest} selectedNodeIds={selection.nodeIds} onEscapeClear={() => { lastSelection.current = { nodeIds: EMPTY_IDS, edgeIds: EMPTY_IDS }; setSelection({ nodeIds: [], edgeIds: [] }); onSelectionChange([], []); onSelectNode(undefined); }} />
-        <Background gap={16} size={1} color="var(--line-strong)" />
-        <MiniMap className="max-md:hidden!" pannable zoomable nodeColor={(node) => node.data?.type === "Subsystem" ? "var(--text-tertiary)" : "var(--line-strong)"} nodeBorderRadius={4} />
-        <Controls showInteractive={false} />
+        {showMap ? <MiniMap position="top-right" pannable zoomable nodeColor={() => "var(--line-strong)"} nodeBorderRadius={4} /> : null}
+        <CanvasDock wrapped={wrapped} toggle={layout ? () => setWrap((on) => !on) : undefined} showMap={showMap} onToggleMap={() => setShowMap((value) => !value)} />
       </ReactFlow>
     </div>
   );

@@ -1,14 +1,23 @@
 import crypto from "node:crypto";
+import { encryptSecret, decryptSecret } from "@/domain/connections/service";
+import { RunError } from "@/domain/runs/engine";
+import { deliverSigned, isSafeOutboundUrl } from "./delivery";
+import { requireAuthority } from "./authority";
+import { matchesAuthority, type Authority, type DocumentGuard } from "@/lib/convex/authority";
 import { describeCronError, nextFireBetween } from "@/domain/triggers/cron";
 import type { WorkflowRun } from "@/domain/runs/types";
 import type { RepositorySet } from "@/lib/repositories/contracts";
 
 export const TRIGGERS_KIND = "system_triggers";
 
-export type ScheduleEntry = { id: string; cron: string; enabled: boolean; label?: string; input?: unknown; lastFiredAt?: string; createdAt: string };
+export type ScheduleEntry = { enabledAt?: string; sponsor?: Authority; id: string; cron: string; enabled: boolean; label?: string; input?: unknown; lastFiredAt?: string; createdAt: string };
 
 export type SystemTriggers = {
   systemId: string;
+  rev?: number;
+  webhookSponsor?: Authority;
+  outboundSponsor?: Authority;
+  outboundCiphertext?: string;
   /** Inbound: POST /api/hooks/{systemId} with this key starts a run. Stored as a hash; shown once. */
   webhookKeyHash?: string;
   webhookKeyPreview?: string;
@@ -28,79 +37,112 @@ export function signPayload(secret: string, body: string, timestamp: string): st
   return crypto.createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
 }
 
-function isSafeOutboundUrl(value: string): boolean {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && url.protocol === "http:")) return false;
-    const host = url.hostname;
-    if (process.env.NODE_ENV === "production" && (host === "localhost" || host.endsWith(".local") || /^(127|10|192\.168|169\.254)\./.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host))) return false;
-    return true;
-  } catch {
-    return false;
-  }
+export type DueSchedule = {
+  workspaceId: string; systemId: string; schedule: ScheduleEntry; fireAt: string; checkedAt: string; rev: number
+};
+
+function sameKey(t: SystemTriggers, key: string | null) {
+  if (!key || !t.webhookEnabled || !t.webhookKeyHash) return false;
+  const a = Buffer.from(hashKey(key));
+  const b = Buffer.from(t.webhookKeyHash);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 export function createTriggerService(repos: RepositorySet) {
   async function read(systemId: string): Promise<SystemTriggers> {
     const doc = await repos.documents.get<SystemTriggers>(TRIGGERS_KIND, systemId);
-    return doc?.data ?? { systemId, webhookEnabled: false, schedules: [], outboundEvents: [...OUTBOUND_EVENTS] };
+    return doc ? { ...doc.data, rev: doc.data.rev ?? 0 } :
+      { systemId, rev: -1, webhookEnabled: false, schedules: [], outboundEvents: [...OUTBOUND_EVENTS] };
   }
-  async function write(workspaceId: string, data: SystemTriggers) {
-    await repos.documents.put<SystemTriggers>({ kind: TRIGGERS_KIND, id: data.systemId, workspaceId, refId: data.systemId, data });
+
+  async function write(workspaceId: string, source: SystemTriggers) {
+    const expectedRev = source.rev ?? 0;
+    const { outboundSecret, ...fields } = source;
+    const data = { ...fields, rev: expectedRev + 1,
+      ...(outboundSecret && !fields.outboundCiphertext ? { outboundCiphertext: encryptSecret(outboundSecret) } : {}) };
+    const result = await repos.documents.commit({
+      put: { kind: TRIGGERS_KIND, id: source.systemId, workspaceId, refId: source.systemId, data, expectedRev }
+    });
+    if (!result.ok) throw new RunError("conflict", "Another person or timer changed the triggers. Refresh and retry.");
     return data;
+  }
+  const approved = (workspaceId: string, userId?: string) => requireAuthority(repos, workspaceId, "Editor", userId);
+  async function guard(workspaceId: string, id: string, expectedRev: number, sponsor?: Authority): Promise<DocumentGuard> {
+    const authority = await requireAuthority(repos, workspaceId, "Editor", undefined, sponsor);
+    return { kind: TRIGGERS_KIND, id, expectedRev, authority };
   }
 
   return {
     read,
 
-    /** Public view: never includes key hashes or the outbound secret. */
+    /** Public view omits all key material and private membership identifiers. */
     async view(systemId: string) {
-      const t = await read(systemId);
+      const doc = await repos.documents.get<SystemTriggers>(TRIGGERS_KIND, systemId);
+      const t = doc?.data ?? await read(systemId);
+      const access = new Map<string, Promise<boolean>>();
+      const blocked = (sponsor?: Authority) => {
+        if (!doc) return false;
+        const key = JSON.stringify(sponsor) ?? "legacy";
+        if (!access.has(key)) access.set(key, requireAuthority(repos, doc.workspaceId, "Editor", undefined, sponsor)
+          .then(() => false).catch(() => true));
+        return access.get(key)!;
+      };
       return {
-        webhookEnabled: t.webhookEnabled,
-        webhookKeyPreview: t.webhookKeyPreview,
-        schedules: t.schedules,
-        outboundUrl: t.outboundUrl,
-        outboundConfigured: Boolean(t.outboundUrl && t.outboundSecret),
-        outboundEvents: t.outboundEvents
+        webhookEnabled: t.webhookEnabled, webhookKeyPreview: t.webhookKeyPreview,
+        webhookBlocked: !!t.webhookKeyHash && await blocked(t.webhookSponsor),
+        schedules: await Promise.all(t.schedules.map(async ({ sponsor, ...schedule }) => ({
+          ...schedule, blocked: schedule.enabled && await blocked(sponsor)
+        }))),
+        outboundUrl: t.outboundUrl, outboundConfigured: Boolean(t.outboundUrl && (t.outboundSecret || t.outboundCiphertext)),
+        outboundBlocked: !!t.outboundUrl && await blocked(t.outboundSponsor), outboundEvents: t.outboundEvents
       };
     },
 
-    /** Creates or rotates the inbound webhook key. Returns the key once. */
-    async rotateWebhookKey(workspaceId: string, systemId: string): Promise<string> {
+    async rotateWebhookKey(workspaceId: string, systemId: string, userId?: string): Promise<string> {
       const t = await read(systemId);
       const key = `pwh_${crypto.randomBytes(24).toString("base64url")}`;
-      await write(workspaceId, { ...t, webhookEnabled: true, webhookKeyHash: hashKey(key), webhookKeyPreview: `${key.slice(0, 8)}…${key.slice(-4)}` });
+      await write(workspaceId, { ...t, webhookEnabled: true, webhookSponsor: await approved(workspaceId, userId),
+        webhookKeyHash: hashKey(key), webhookKeyPreview: `${key.slice(0, 8)}…${key.slice(-4)}` });
       return key;
     },
 
-    async setWebhookEnabled(workspaceId: string, systemId: string, enabled: boolean) {
+    async setWebhookEnabled(workspaceId: string, systemId: string, enabled: boolean, userId?: string) {
       const t = await read(systemId);
+      if (enabled && t.webhookKeyHash) {
+        // Rotating is required if access has lapsed. Never reauthorize an old key silently.
+        await guard(workspaceId, systemId, t.rev ?? 0, t.webhookSponsor);
+        t.webhookSponsor = await approved(workspaceId, userId);
+      }
       return write(workspaceId, { ...t, webhookEnabled: enabled && Boolean(t.webhookKeyHash) });
     },
 
-    async verifyWebhookKey(systemId: string, key: string | null): Promise<boolean> {
-      if (!key) return false;
-      const t = await read(systemId);
-      if (!t.webhookEnabled || !t.webhookKeyHash) return false;
-      const a = Buffer.from(hashKey(key));
-      const b = Buffer.from(t.webhookKeyHash);
-      return a.length === b.length && crypto.timingSafeEqual(a, b);
+    async webhookGuard(systemId: string, key: string | null): Promise<DocumentGuard | null> {
+      const doc = await repos.documents.get<SystemTriggers>(TRIGGERS_KIND, systemId);
+      if (!doc || !sameKey(doc.data, key)) return null;
+      return guard(doc.workspaceId, systemId, doc.data.rev ?? 0, doc.data.webhookSponsor).catch(() => null);
     },
 
-    async addSchedule(workspaceId: string, systemId: string, input: { cron: string; label?: string; input?: unknown }) {
+    async verifyWebhookKey(systemId: string, key: string | null) {
+      return !!await this.webhookGuard(systemId, key);
+    },
+
+    async addSchedule(workspaceId: string, systemId: string, input: { cron: string; label?: string; input?: unknown }, userId?: string) {
       const error = describeCronError(input.cron);
-      if (error) throw new Error(error);
+      if (error) throw new RunError("bad_request", error);
       const t = await read(systemId);
-      if (t.schedules.length >= 10) throw new Error("A workflow can have at most 10 schedules.");
-      const entry: ScheduleEntry = { id: `sch_${crypto.randomUUID().slice(0, 8)}`, cron: input.cron.trim(), label: input.label?.trim() || undefined, input: input.input, enabled: true, createdAt: new Date().toISOString(), lastFiredAt: new Date().toISOString() };
+      if (t.schedules.length >= 10) throw new RunError("bad_request", "A workflow can have at most 10 schedules.");
+      const entry: ScheduleEntry = { id: "sch_" + crypto.randomUUID(), cron: input.cron.trim(), label: input.label?.trim() || undefined,
+        sponsor: await approved(workspaceId, userId), input: input.input, enabled: true, createdAt: new Date().toISOString() };
       await write(workspaceId, { ...t, schedules: [...t.schedules, entry] });
       return entry;
     },
 
-    async updateSchedule(workspaceId: string, systemId: string, scheduleId: string, patch: { enabled?: boolean }) {
+    async updateSchedule(workspaceId: string, systemId: string, scheduleId: string, patch: { enabled?: boolean }, userId?: string) {
       const t = await read(systemId);
-      return write(workspaceId, { ...t, schedules: t.schedules.map((s) => (s.id === scheduleId ? { ...s, ...patch } : s)) });
+      const sponsor = patch.enabled ? await approved(workspaceId, userId) : undefined;
+      return write(workspaceId, { ...t, schedules: t.schedules.map((s) => (s.id === scheduleId ? {
+        ...s, ...patch, ...(sponsor ? { sponsor, enabledAt: new Date().toISOString() } : {})
+      } : s)) });
     },
 
     async removeSchedule(workspaceId: string, systemId: string, scheduleId: string) {
@@ -108,23 +150,30 @@ export function createTriggerService(repos: RepositorySet) {
       return write(workspaceId, { ...t, schedules: t.schedules.filter((s) => s.id !== scheduleId) });
     },
 
-    async setOutbound(workspaceId: string, systemId: string, input: { url?: string; events?: string[] }): Promise<{ secret?: string }> {
+    async setOutbound(workspaceId: string, systemId: string, input: { url?: string; events?: string[] }, userId?: string): Promise<{ secret?: string }> {
       const t = await read(systemId);
       if (!input.url) {
-        await write(workspaceId, { ...t, outboundUrl: undefined, outboundSecret: undefined });
+        await write(workspaceId, { ...t, outboundUrl: undefined, outboundSponsor: undefined, outboundSecret: undefined, outboundCiphertext: undefined });
         return {};
       }
-      if (!isSafeOutboundUrl(input.url)) throw new Error("Use a public https URL for outbound events.");
-      const secret = t.outboundUrl === input.url && t.outboundSecret ? t.outboundSecret : `pws_${crypto.randomBytes(24).toString("base64url")}`;
+      if (!isSafeOutboundUrl(input.url)) throw new RunError("bad_request", "Use a public HTTPS URL for outbound events.");
+      const sponsor = await approved(workspaceId, userId);
+      const reuse = t.outboundUrl === input.url && t.outboundSponsor && matchesAuthority(sponsor, t.outboundSponsor) && t.outboundCiphertext;
+      const secret = reuse ? undefined : "pws_" + crypto.randomBytes(24).toString("base64url");
       const events = (input.events ?? t.outboundEvents).filter((e) => (OUTBOUND_EVENTS as readonly string[]).includes(e));
-      await write(workspaceId, { ...t, outboundUrl: input.url, outboundSecret: secret, outboundEvents: events });
-      return { secret: t.outboundSecret === secret ? undefined : secret };
+      await write(workspaceId, { ...t, outboundUrl: input.url, outboundSponsor: sponsor, outboundSecret: undefined,
+        outboundCiphertext: secret ? encryptSecret(secret) : t.outboundCiphertext, outboundEvents: events });
+      return { secret };
     },
 
     /** Deliver a run event to the system's outbound URL, if one is configured. Best effort, 5s timeout. */
     async deliver(event: string, run: WorkflowRun): Promise<void> {
       const t = await read(run.systemId);
-      if (!t.outboundUrl || !t.outboundSecret || !t.outboundEvents.includes(event)) return;
+      if (!t.outboundUrl || !t.outboundEvents.includes(event) || !isSafeOutboundUrl(t.outboundUrl)) return;
+      const grant = await requireAuthority(repos, run.workspaceId, "Editor", undefined, t.outboundSponsor).catch(() => null);
+      if (!grant) return;
+      const secret = t.outboundCiphertext ? decryptSecret(t.outboundCiphertext) : t.outboundSecret;
+      if (!secret) return;
       const body = JSON.stringify({
         event,
         runId: run.id,
@@ -136,32 +185,53 @@ export function createTriggerService(repos: RepositorySet) {
         at: new Date().toISOString()
       });
       const timestamp = String(Math.floor(Date.now() / 1000));
-      await fetch(t.outboundUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json", "x-pipes-event": event, "x-pipes-timestamp": timestamp, "x-pipes-signature": `sha256=${signPayload(t.outboundSecret, body, timestamp)}` },
-        body,
-        signal: AbortSignal.timeout(5000)
-      }).catch(() => undefined);
+      await deliverSigned(t.outboundUrl, {
+        "content-type": "application/json", "x-pipes-event": event, "x-pipes-timestamp": timestamp,
+        "x-pipes-signature": "sha256=" + signPayload(secret, body, timestamp)
+      }, body).catch(() => undefined);
     },
 
-    /** Schedules due between their last fire and `now`. Marks them fired. */
-    async collectDue(now = new Date()): Promise<Array<{ workspaceId: string; systemId: string; schedule: ScheduleEntry }>> {
+    /** Read only. The delivery cursor advances after a durable run receipt. */
+    async collectDue(now = new Date()) {
       const docs = await repos.documents.list<SystemTriggers>(TRIGGERS_KIND, { allWorkspaces: true });
-      const due: Array<{ workspaceId: string; systemId: string; schedule: ScheduleEntry }> = [];
-      for (const doc of docs) {
-        let changed = false;
-        const schedules = doc.data.schedules.map((s) => {
-          if (!s.enabled) return s;
-          const after = new Date(s.lastFiredAt ?? s.createdAt);
-          const fire = nextFireBetween(s.cron, after, now);
-          if (!fire) return s;
-          changed = true;
-          due.push({ workspaceId: doc.workspaceId, systemId: doc.data.systemId, schedule: s });
-          return { ...s, lastFiredAt: now.toISOString() };
-        });
-        if (changed) await write(doc.workspaceId, { ...doc.data, schedules });
+      const due: DueSchedule[] = [];
+      for (const { workspaceId, data } of docs) {
+        for (const schedule of data.schedules) {
+          if (!schedule.enabled) continue;
+          const after = new Date(Math.max(Date.parse(schedule.lastFiredAt ?? schedule.createdAt),
+            Date.parse(schedule.enabledAt ?? schedule.createdAt)));
+          if (describeCronError(schedule.cron)) continue;
+          const fire = nextFireBetween(schedule.cron, after, now);
+          if (fire) due.push({ workspaceId, systemId: data.systemId, schedule, fireAt: fire.toISOString(),
+            rev: data.rev ?? 0, checkedAt: now.toISOString() });
+        }
       }
       return due;
+    },
+
+    async scheduleGuard(item: DueSchedule) {
+      return guard(item.workspaceId, item.systemId, item.rev, item.schedule.sponsor);
+    },
+
+    async acknowledge(deliveries: DueSchedule[]) {
+      const groups = new Map<string, DueSchedule[]>();
+      for (const item of deliveries) {
+        const group = groups.get(item.systemId) ?? [];
+        group.push(item);
+        groups.set(item.systemId, group);
+      }
+      for (const [systemId, group] of groups) {
+        const t = await read(systemId);
+        const first = group[0];
+        // A concurrent edit invalidates this cursor. Replaying the same fire reads its receipt.
+        if (first.rev !== t.rev) continue;
+        const schedules = t.schedules.map((s) => {
+          const receipt = group.find((i) => i.schedule.id === s.id);
+          return receipt ? { ...s, lastFiredAt: receipt.checkedAt } : s;
+        });
+        try { await write(first.workspaceId, { ...t, schedules }); }
+        catch (e) { if (!(e instanceof RunError && e.code === "conflict")) throw e; }
+      }
     }
   };
 }

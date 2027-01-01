@@ -1,0 +1,19 @@
+test "nested capacity propagates child failure" {
+  let team = combine(14, 7, 8, false)
+  assert(team == -1, "simultaneous work needs 15 slots")
+  assert(combine(14, team, 3, true) == -1, "invalid child under maximum")
+  assert(combine(14, 0, team, false) == -1, "invalid child under sum")
+  let shifts = combine(14, 7, 8, true)
+  assert(shifts == 8, "separate shifts reuse capacity")
+  assert(combine(14, shifts, 6, false) == 14, "exact fit")
+}
+
+test "limits and overflow" {
+  let top = 2147483647
+  assert(combine(top, top, 0, false) == top, "full")
+  assert(combine(top, top, top, false) == -1, "sum would wrap")
+  assert(combine(top, top, 1, true) == top, "max is safe")
+  assert(combine(-1, 0, 0, true) == -1, "invalid limit")
+  assert(combine(0, 0, 0, false) == 0, "empty")
+  assert(combine(8, -4, 8, false) == -1, "invalid demand")
+}

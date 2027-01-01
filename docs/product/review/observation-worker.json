@@ -1,0 +1,12 @@
+{
+  "model": "cd454a00f53ccf4562a8c7e4140613b0e5de771abaa926c75505f3d14e299ae3",
+  "projects": 14,
+  "requests": 36,
+  "verified": 4,
+  "invalid": 9,
+  "outside": 1,
+  "reviews": 4,
+  "readings": 8,
+  "tokens": 0,
+  "environment": "Local workerd with R2 and in-process Fabric1 command handling"
+}

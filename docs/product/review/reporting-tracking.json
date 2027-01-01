@@ -1,0 +1,15 @@
+{
+  "schema": "fabric1.reporting-tracking-review.v1",
+  "cases": 3344,
+  "covered": 829,
+  "noOrders": 1460,
+  "limits": 874,
+  "conflict": 181,
+  "unresolved": 549,
+  "histories": 15049,
+  "comparisons": 57727,
+  "retained": 3396,
+  "recommended": 1711,
+  "bytes": 1628466,
+  "largest": 873
+}

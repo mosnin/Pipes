@@ -28,6 +28,7 @@
  * | notes, idempotencyKey, suggestion, decidedBy, check | Not reused: they describe the original run, not an answer the candidate needs. |
  */
 import { completeStep, decideApproval, isTerminal, outgoingOptions, RunError, startRun } from "@/domain/runs/engine";
+import { canonicalJson } from "@/domain/runs/version";
 import { enforceStepBudget, expire, gateComplete } from "@/domain/rails/gate";
 import type { Actor, StepRecord, WorkflowRun, WorkflowSnapshot } from "@/domain/runs/types";
 
@@ -44,6 +45,8 @@ export type ReplayedRun = {
    * Why a replay failed or stuck, as a code: no_recorded_outcome, start_step_removed, max_steps,
    * a rail's code (budget_steps, budget_cost, outcome_not_allowed, invalid_output, step_timeout,
    * deadline_exceeded), an engine code (choose_route), step_failed or rejected.
+   * Strict review can also report changed_task, approval_path_changed,
+   * approval_context_changed or additional_visit.
    */
   reason?: string;
   steps: number;
@@ -101,7 +104,22 @@ function recordedNext(run: WorkflowRun, record: StepRecord): string | undefined 
   return at >= 0 ? run.steps[at + 1]?.nodeId : undefined;
 }
 
-export function replayRun(version: WorkflowSnapshot, versionId: string, history: WorkflowRun, reached?: Set<string>): ReplayedRun {
+// A recorded answer is evidence about this exact task. A change to a limit can
+// be tested on the answer, but a different question or authority cannot.
+function task(snapshot: WorkflowSnapshot, id: string) {
+  const { rails: _limits, maxIterations: _visits, ...spec } = snapshot.steps[id] ?? {};
+  return canonicalJson([snapshot.nodes.find((n) => n.id === id), spec]);
+}
+
+function approvalContext(steps: StepRecord[]) {
+  return canonicalJson(steps.map((s) => [s.nodeId, s.outcome, s.output, s.approval?.decision, s.approval?.sentBackTo, s.endReason]));
+}
+
+function approvals(steps: StepRecord[]) {
+  return canonicalJson(steps.filter((s) => s.approval).map((s) => [s.nodeId, s.approval!.decision]));
+}
+
+export function replayRun(version: WorkflowSnapshot, versionId: string, history: WorkflowRun, reached?: Set<string>, paired = false): ReplayedRun {
   const recorded = answers(history);
   const used = new Map<string, number>();
   let duration = 0;
@@ -127,8 +145,10 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     return { runId: history.id, status: "stuck", reason, steps: 0, costMicros: 0, durationMs: 0 };
   }
 
-  const ended = (r: WorkflowRun) =>
-    r.status === "completed" ? stop("completed", undefined, r) : stop("failed", r.errorCode ?? (r.error?.includes("rejected") ? "rejected" : "step_failed"), r);
+  const ended = (r: WorkflowRun) => {
+    if (paired && approvals(history.steps) !== approvals(r.steps)) return stop("stuck", "approval_path_changed", r);
+    return r.status === "completed" ? stop("completed", undefined, r) : stop("failed", r.errorCode ?? (r.error?.includes("rejected") ? "rejected" : "step_failed"), r);
+  };
 
   for (let guard = 0; guard < REPLAY_MAX_STEPS; guard++) {
     if (isTerminal(run)) return ended(run);
@@ -136,9 +156,13 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
     reached?.add(nodeId);
     const list = recorded.get(nodeId) ?? [];
     if (list.length === 0) return stop("stuck", "no_recorded_outcome", run);
-    // The next unused answer; past the last one, the last answer repeats (a loop the record ran fewer times).
+    // Only exploratory mode can repeat the last answer on an extra visit.
     const k = used.get(nodeId) ?? 0;
+    if (paired && k >= list.length) return stop("stuck", "additional_visit", run);
+    if (paired && task(history.snapshot, nodeId) !== task(version, nodeId)) return stop("stuck", "changed_task", run);
     const record = list[Math.min(k, list.length - 1)];
+    if (paired && record.approval && approvalContext(history.steps.slice(0, history.steps.indexOf(record))) !==
+        approvalContext(run.steps.slice(0, -1))) return stop("stuck", "approval_context_changed", run);
     used.set(nodeId, k + 1);
     const took = Math.max(0, (ms(record.completedAt) || 0) - (ms(record.startedAt) || 0));
     // A step the engine closed (a timeout, a deadline, a budget: no performer on it) was still
@@ -196,9 +220,9 @@ export function replayRun(version: WorkflowSnapshot, versionId: string, history:
   return stop("stuck", "max_steps", run);
 }
 
-export function replayVersion(version: WorkflowSnapshot, versionId: string, history: readonly WorkflowRun[]): VersionReplay {
+export function replayVersion(version: WorkflowSnapshot, versionId: string, history: readonly WorkflowRun[], paired = false): VersionReplay {
   const reached = new Set<string>();
-  const results = history.map((h) => replayRun(version, versionId, h, reached));
+  const results = history.map((h) => replayRun(version, versionId, h, reached, paired));
   const completed = results.filter((r) => r.status === "completed").length;
   const starts = history.map((h) => ms(h.startedAt)).filter((t) => Number.isFinite(t));
   const spanWeeks = starts.length ? Math.max(1, (Math.max(...starts) - Math.min(...starts)) / (7 * 86_400_000)) : 1;

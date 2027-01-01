@@ -19,16 +19,19 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel,
 import { Add, ArrowUndo, BoxMultiple, Checkmark, ChevronDown, Copy, Delete, DocumentSearch, Download, Grid, PlayCircle, Route, Target } from "@/components/ui/icon";
 import { cn } from "@/lib/utils";
 import { Chord, CheckRow, Fact, ObjectRow, Quiet, SectionLabel, StatusPill, ToolButton, ToolbarRule, severityTone, type Tone } from "@/components/editor/editor-ui";
-import { validateSystem } from "@/domain/validation";
-import { simulateSystem } from "@/domain/simulation";
+import { validateGraph } from "@/domain/validation";
+import { traceRoute } from "@/domain/simulation";
+import { graphOf, inspectPaths } from "@/domain/simulation/paths";
+import { PathInspector } from "./path-review";
 import { EditorCanvas } from "@/components/editor/EditorCanvas";
+import { WorkflowSteps, WorkflowViewTabs, type WorkflowView } from "@/components/editor/workspace-view";
 import { clientRuntimeFlags } from "@/lib/env/client";
 import { deriveSaveState, type EditorGraphAction, type GraphNode, type GraphPipe, popRedo, popUndo, pushHistory, type HistoryState } from "@/components/editor/editor_state";
 import { EditorErrorBoundary } from "@/components/editor/EditorErrorBoundary";
 import { type InsertContext, groupByCategory, nodeLibraryCatalog, rankLibraryEntries } from "@/domain/templates/node_library";
 import { computeCompatibilityHint, createDefaultNodeDefinition, summarizeContract, type ContractType, type FieldContract, type NodeDefinition, validateNodeDefinition } from "@/components/editor/node_definition";
 import { autoArrange, collapseAwareGraph, computeSubsystemBoundary, createSubsystemFromSelection, type LayoutPreset, type Subsystem } from "@/components/editor/structure_model";
-import { presentPipes, summarizeTrace, traceEdgesFromSteps, type PipeRouteKind, type PipeSemantics } from "@/components/editor/pipe_semantics";
+import { presentPipes, summarizeTrace, type PipeRouteKind, type PipeSemantics } from "@/components/editor/pipe_semantics";
 import type { ConnectionsState } from "@/components/editor/AgentStepPanel";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSystemDesign } from "@/components/editor/design_sync";
@@ -117,7 +120,7 @@ function localApply(nodes: GraphNode[], pipes: GraphPipe[], action: EditorGraphA
   return { nodes, pipes };
 }
 
-function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; data: SystemPayload | null; reload: () => void }) {
+function EditorWorkspaceView({ systemId, data, reload, assistant }: { assistant?: string; systemId: string; data: SystemPayload | null; reload: () => void }) {
   const [selectedNodeIds, setSelectedNodeIds] = useState<string[]>([]);
   const [selectedEdgeIds, setSelectedEdgeIds] = useState<string[]>([]);
   const [comment, setComment] = useState("");
@@ -152,7 +155,11 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
   const [routeFocusMode, setRouteFocusMode] = useState(false);
   const [reviewPreviewItems, setReviewPreviewItems] = useState<ReviewPreviewItem[]>([]);
   const [reviewRegion, setReviewRegion] = useState<ReviewRegion | null>(null);
-  const [mode, setMode] = useState<EditorMode>("design");
+  const [mode, setMode] = useState<EditorMode>(assistant ? "agent" : "design");
+  const [view, setView] = useState<WorkflowView>("graph");
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [tableSelection, setTableSelection] = useState<string | null | undefined>(undefined);
   const hydratedRef = useRef(false);
   const router = useRouter();
   // Node definitions, route specs, subsystems and step specs are the system's design document, saved on the server.
@@ -344,15 +351,19 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
     return paletteGrouped ? groupByCategory(ranked).flatMap((group) => group.entries) : ranked;
   }, [favorites, insertContext, paletteGrouped, paletteQuery, recents]);
 
-  const validationReport = useMemo(() => validateSystem({ id: systemId, workspaceId: "wks", name: data?.system.name ?? "", description: data?.system.description ?? "", createdBy: "usr", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), nodeIds: nodes.map((n) => n.id), portIds: nodes.flatMap((n) => n.portIds), pipeIds: pipes.map((p) => p.id), groupIds: [], annotationIds: [], commentIds: data?.comments.map((c) => c.id) ?? [], assetIds: [], snippetIds: [], subsystemNodeIds: [] }, nodes as never, nodes.flatMap((n) => [{ id: n.portIds[0], nodeId: n.id, key: "in", label: "in", direction: "input", dataType: "any", required: false }, { id: n.portIds[1], nodeId: n.id, key: "out", label: "out", direction: "output", dataType: "any", required: false }]), pipes as never), [data?.comments, data?.system.description, data?.system.name, nodes, pipes, systemId]);
+  const validationReport = useMemo(() => validateGraph(systemId, nodes, pipes), [nodes, pipes, systemId]);
   useEffect(() => {
     if (nodes.length > 60 || pipes.length > 120) trackSignal("validation_slow", { nodeCount: nodes.length, pipeCount: pipes.length });
   }, [nodes.length, pipes.length, trackSignal]);
 
-  const sim = useMemo(() => simulateSystem({ id: systemId, workspaceId: "wks", name: data?.system.name ?? "", description: data?.system.description ?? "", createdBy: "usr", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), nodeIds: nodes.map((n) => n.id), portIds: nodes.flatMap((n) => n.portIds), pipeIds: pipes.map((p) => p.id), groupIds: [], annotationIds: [], commentIds: [], assetIds: [], snippetIds: [], subsystemNodeIds: [] }, nodes as never, nodes.flatMap((n) => [{ id: n.portIds[0], nodeId: n.id, key: "in", label: "in", direction: "input", dataType: "any", required: false }, { id: n.portIds[1], nodeId: n.id, key: "out", label: "out", direction: "output", dataType: "any", required: false }]), pipes as never, { decision: "primary" }), [data?.system.description, data?.system.name, nodes, pipes, systemId]);
-  const tracedEdgeIds = useMemo(() => traceEdgesFromSteps(sim.steps, pipes), [pipes, sim.steps]);
+  const [chosenPath, selectPath] = useState<string>();
+  const [priorityPipe, prioritize] = useState<string>();
+  const pathReview = useMemo(() => mode === "simulation" ? inspectPaths(nodes, pipes, priorityPipe) : null, [mode, nodes, pipes, priorityPipe]);
+  const activePath = pathReview?.examples.find((route) => route.through === chosenPath);
+  const sim = useMemo(() => traceRoute(systemId, graphOf(nodes, pipes), { decision: "primary" }, activePath), [nodes, pipes, systemId, activePath]);
+  const tracedEdgeIds = sim.pipeIds;
   const invalidPipeIds = useMemo(() => validationReport.issues.filter((issue) => issue.pipeId && issue.severity === "error").map((issue) => issue.pipeId as string), [validationReport.issues]);
-  const traceSummary = useMemo(() => summarizeTrace(sim.steps, pipes, pipeSemantics), [pipeSemantics, pipes, sim.steps]);
+  const traceSummary = useMemo(() => summarizeTrace(sim.steps, pipes, pipeSemantics, sim.pipeIds), [pipeSemantics, pipes, sim]);
   const presentedEdges = useMemo(
     () => presentPipes({ baseEdges: flowView.flowEdges, pipes, selectedEdgeIds, tracedEdgeIds, invalidEdgeIds: invalidPipeIds, focusNodeId: routeFocusMode ? selectedNodeId : undefined, semantics: pipeSemantics, nodeDefinitions }).map((edge) => {
       // The canvas paints edges from tokens; it reads the signal from `data.tone`.
@@ -619,19 +630,18 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
     if (insertRequest.mode === "targetPort") return `Connects upstream of ${nodeTitle(insertRequest.nodeId)}.`;
     return "Places the node on the canvas.";
   })();
-  const modeLabel: Record<EditorMode, string> = { design: "Inspector", validation: "Validation", simulation: "Simulation", versions: "Versions", agent: "Assistant" };
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-3 px-4 pb-4 pt-2 md:px-5 lg:px-6 [--editor-h:max(480px,calc(100dvh-228px))]">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <div className="flex min-w-0 items-center gap-1">
-            <h1 className="truncate t-title-3 text-ink">{data.system.name}</h1>
-            <Button size="xs" variant="ghost" onClick={openRename}>Rename</Button>
-          </div>
+    <div className="flex min-w-0 flex-1 flex-col">
+      <header className="grid items-center gap-x-4 gap-y-2 px-4 pb-2 pt-4 md:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] md:px-6">
+        <div className="col-start-1 row-start-2 md:col-start-2 md:row-start-1">
+          <WorkflowViewTabs value={view} onChange={setView} />
+        </div>
+        <div className="col-span-2 col-start-1 row-start-1 flex min-w-0 flex-col gap-0.5 md:col-span-1">
+          <h1 className="truncate t-title-3 text-ink">{data.system.name}</h1>
           {data.system.description ? <p className="line-clamp-1 t-caption text-ink-3">{data.system.description}</p> : null}
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-2 md:col-start-3 md:row-start-1">
           {data.presence.length > 0 ? (
             <ul aria-label="People in this workflow" className="flex items-center">
               {data.presence.map((p) => {
@@ -651,25 +661,37 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           ) : null}
           <span aria-live="polite"><StatusPill tone={saveTone}>{saveLabel}</StatusPill></span>
           {saveState === "error" ? <Button size="xs" variant="ghost" onClick={() => { setFailed(0); design.retry(); }}>Retry save</Button> : null}
-          <nav aria-label="Workflow" className="flex items-center gap-1">
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/runs`}>Runs</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/observed`}>Observed</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/memory`}>Memory</Link></Button>
-            <Button asChild size="sm" variant="ghost"><Link href={`/systems/${systemId}/rails`}>Rails</Link></Button>
-            <Button size="sm" variant="primary" loading={starting} onClick={startRun}>Run</Button>
-          </nav>
+          <Button size="sm" variant="primary" loading={starting} onClick={startRun}>Run</Button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="sm" aria-label="Workflow actions">Actions</Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={openRename}>Rename</DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={"/systems?workflow=" + encodeURIComponent(systemId)}>Use in a system</Link></DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/runs`}>Runs</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/architecture`}>System graph</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/observed`}>Observed</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/triggers`}>Triggers</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/memory`}>Memory</Link></DropdownMenuItem>
+              <DropdownMenuItem asChild><Link href={`/systems/${systemId}/rails`}>Rails</Link></DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
       {runError ? (
         <Banner role="critical" title="The run did not start" action={<Button size="xs" variant="ghost" onClick={() => setRunError(null)}>Dismiss</Button>}>{runError}</Banner>
       ) : null}
 
-      <div role="toolbar" aria-label="Editor actions" className="flex flex-wrap items-center gap-1 rounded-12 border border-border bg-raised px-1.5 py-1">
+      <div className="flex min-w-0 items-center gap-2 border-b border-border px-4 py-2 md:px-6">
+        <div role="toolbar" aria-label="Editor actions" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto p-0.5 [scrollbar-width:thin]">
+        <Button variant="ghost" size="sm" aria-pressed={libraryOpen} aria-controls="workflow-library" onClick={() => setLibraryOpen((value) => !value)}>Node library</Button>
+        <ToolbarRule />
         <ToolButton label="Undo" shortcut={["⌘", "Z"]} onClick={undo} disabled={history.undo.length === 0}><ArrowUndo aria-hidden="true" /></ToolButton>
         <ToolButton label="Redo" shortcut={["⇧", "⌘", "Z"]} onClick={redo} disabled={history.redo.length === 0}><ArrowUndo aria-hidden="true" className="-scale-x-100" /></ToolButton>
         <ToolbarRule />
-        <Button size="sm" variant="secondary" onClick={() => openInsertPalette(contextualInsert())}>
+        <Button className="max-sm:order-first" size="sm" variant="secondary" onClick={() => openInsertPalette(contextualInsert())}>
           <Add aria-hidden="true" />
           Insert node
           <span className="ml-0.5 hidden sm:inline-flex"><Chord keys={["⌘", "K"]} /></span>
@@ -699,15 +721,14 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
         </DropdownMenu>
         <ToolbarRule />
         <ToolButton label={routeFocusMode ? "Route focus on" : "Route focus off"} pressed={routeFocusMode} onClick={() => setRouteFocusMode((value) => !value)}><Route aria-hidden="true" /></ToolButton>
-        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => setFitRequest((n) => n + 1)}><DocumentSearch aria-hidden="true" /></ToolButton>
-        <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => setFrameRequest((n) => n + 1)} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
-        <span className="ml-auto hidden items-center gap-1 t-micro text-ink-3 lg:inline-flex">
-          {nodes.length} nodes · {pipes.length} pipes
-        </span>
+        <ToolButton label="Fit content" shortcut={["⌘", "0"]} onClick={() => { setView("graph"); setFitRequest((n) => n + 1); }}><DocumentSearch aria-hidden="true" /></ToolButton>
+        <ToolButton label="Frame selection" shortcut={["⇧", "F"]} onClick={() => { setView("graph"); setFrameRequest((n) => n + 1); }} disabled={selectedNodeIds.length === 0}><Target aria-hidden="true" /></ToolButton>
+        </div>
+        <Button variant="ghost" size="sm" aria-pressed={inspectorOpen} aria-controls="workflow-inspector" onClick={() => setInspectorOpen((value) => !value)}>Inspector</Button>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-[256px_minmax(0,1fr)_400px] 2xl:grid-cols-[288px_minmax(0,1fr)_420px]">
-        <section aria-label="Node library" className="order-3 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-12 border border-border bg-raised md:h-[520px] xl:order-1 xl:h-[var(--editor-h)]">
+      <div className="flex min-w-0 flex-1 flex-col md:min-h-[520px] md:flex-row">
+        <section id="workflow-library" aria-label="Node library" className={cn("order-3 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-1 md:w-60 md:shrink-0 md:border-r md:border-t-0", !libraryOpen && "hidden")}>
           <div className="flex flex-col gap-1.5 border-b border-hairline px-3 py-2">
             <div className="flex items-center justify-between gap-2">
               <h2 className="t-label-caps text-ink">Node library</h2>
@@ -723,7 +744,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               <Kbd>/</Kbd>
             </button>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-2">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-1.5 py-2 max-md:max-h-96 md:h-0">
             {groupedLibrary.length === 0 ? <Quiet className="px-1">No node matches “{libraryQuery}”.</Quiet> : null}
             {groupedLibrary.map((group) => (
               <div key={group.category} className="flex flex-col gap-0.5">
@@ -785,24 +806,29 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           </div>
         </section>
 
-        <section aria-label="Canvas" className="order-1 h-[62dvh] min-h-[360px] min-w-0 overflow-hidden rounded-12 border border-border bg-raised md:col-span-2 md:h-[var(--editor-h)] xl:order-2 xl:col-span-1">
+        <section aria-label={view === "graph" ? "Canvas" : "Steps"} className="order-1 flex min-w-0 flex-1 flex-col md:order-2">
+          <div className="relative h-[52dvh] min-h-80 md:h-auto md:flex-1">
+            <div className={cn("absolute inset-0", view !== "graph" && "invisible")} inert={view !== "graph"}>
           <EditorErrorBoundary area="Canvas" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
             <EditorCanvas
               initialNodes={flowView.flowNodes}
               initialEdges={presentedEdges}
               fitRequest={fitRequest}
               frameRequest={frameRequest}
+              focusNodeId={tableSelection}
               previewItems={reviewPreviewItems}
               highlightedNodeIds={reviewRegion?.nodeIds ?? []}
               highlightedEdgeIds={reviewRegion?.pipeIds ?? []}
               regionStatus={reviewRegion?.status}
               onSelectNode={(id) => {
+                setTableSelection(undefined);
                 if (!id) { setSelectedNodeIds([]); return; }
+                setInspectorOpen(true);
                 const subsystem = subsystems.find((item) => item.id === id);
                 if (subsystem) { setSelectedNodeIds(subsystem.nodeIds); setFrameRequest((n) => n + 1); return; }
                 setSelectedNodeIds([id]);
               }}
-              onSelectionChange={(nodeIds, edgeIds) => { setSelectedNodeIds(nodeIds); setSelectedEdgeIds(edgeIds); }}
+              onSelectionChange={(nodeIds, edgeIds) => { setSelectedNodeIds(nodeIds); setSelectedEdgeIds(edgeIds); if (edgeIds.length) setInspectorOpen(true); }}
               onConnect={(source, target) => { const clientPipeId = `tmp_pipe_${Math.random().toString(36).slice(2, 9)}`; recordAction({ action: "addPipe", systemId, fromNodeId: source, toNodeId: target, clientPipeId }, { action: "deletePipe", pipeId: clientPipeId }); }}
               onMove={(nodeId, x, y) => {
                 const node = nodes.find((n) => n.id === nodeId);
@@ -828,14 +854,31 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               }}
             />
           </EditorErrorBoundary>
+            </div>
+            {view === "table" ? (
+              <div className="absolute inset-0">
+                <WorkflowSteps nodes={nodes} pipes={pipes} selectedId={selectedNodeId} onSelect={(id) => {
+                  if (flowView.flowNodes.some((node) => node.id === id)) setTableSelection(id);
+                  setSelectedNodeIds([id]);
+                  setSelectedEdgeIds([]);
+                  setInspectorOpen(true);
+                  setMode("design");
+                }} />
+              </div>
+            ) : null}
+          </div>
+          <p className="border-t border-border bg-background px-4 py-2 t-micro tabular-nums text-muted-foreground md:px-6">
+            {nodes.length} {nodes.length === 1 ? "node" : "nodes"} · {pipes.length} {pipes.length === 1 ? "pipe" : "pipes"}
+          </p>
         </section>
 
-        <section aria-label={modeLabel[mode]} className="order-2 flex min-h-0 min-w-0 flex-col overflow-hidden rounded-12 border border-border bg-raised md:h-[520px] xl:order-3 xl:h-[var(--editor-h)]">
+        <aside id="workflow-inspector" aria-label="Workflow inspector" className={cn("order-2 flex min-h-0 min-w-0 flex-col border-t border-border bg-background md:order-3 md:w-80 md:shrink-0 md:border-l md:border-t-0 xl:w-88", !inspectorOpen && "hidden")}>
           <Tabs
             value={mode}
             onValueChange={(value) => setMode(value as EditorMode)}
             label="Editor mode"
-            className="shrink-0 border-hairline px-2"
+            compact
+            className="shrink-0 px-3"
             items={[
               { value: "design", label: "Design" },
               { value: "validation", label: "Validation", count: errorCount + warningCount },
@@ -844,7 +887,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               { value: "agent", label: "Assistant" }
             ]}
           />
-          <div className={cn("flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-3", mode === "agent" && "hidden")}>
+          <div className={cn("flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-4 py-4 md:h-0", mode === "agent" && "hidden")}>
             {mode === "design" ? (
               <EditorErrorBoundary area="Inspector" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
                 <div className="flex flex-col gap-4">
@@ -1070,18 +1113,30 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
                   <Fact label="Pipes traversed">{tracedEdgeIds.length}</Fact>
                 </div>
                 <div className="flex flex-col gap-1.5">
+                  {pathReview && <PathInspector review={pathReview} trace={sim} nodes={nodes} pipes={pipes}
+                    selection={activePath?.through} choose={(walk) => selectPath(walk?.through)} focus={(id) => { prioritize(id); selectPath(id); }}
+                    show={(id) => {
+                      setTableSelection(id);
+                      setSelectedNodeIds([id]);
+                      setSelectedEdgeIds([]);
+                      setInspectorTab("overview");
+                      setFrameRequest((n) => n + 1);
+                      setMode("design");
+                    }} />}
+                </div>
+                {traceSummary.branchDecisions.length > 0 && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Branch decisions</SectionLabel>
-                  {traceSummary.branchDecisions.length === 0 ? <Quiet>No labelled branches in this run.</Quiet> : traceSummary.branchDecisions.map((item) => <p key={item} className="t-mono-micro text-ink-2">{item}</p>)}
-                </div>
-                <div className="flex flex-col gap-1.5">
+                  {traceSummary.branchDecisions.map((item, i) => <p key={i} className="t-caption text-ink-2">{item}</p>)}
+                </div>}
+                {traceSummary.loopSummaries.length > 0 && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Loops</SectionLabel>
-                  {traceSummary.loopSummaries.length === 0 ? <Quiet>No loop revisits detected.</Quiet> : traceSummary.loopSummaries.map((item) => <p key={item} className="t-caption text-ink-2">{item}</p>)}
-                </div>
-                <div className="flex flex-col gap-1.5">
+                  {traceSummary.loopSummaries.map((item, i) => <p key={i} className="t-caption text-ink-2">{item}</p>)}
+                </div>}
+                {(traceSummary.blocked.length > 0 || invalidPipeIds.length > 0) && <div className="flex flex-col gap-1.5">
                   <SectionLabel>Blocked or invalid routes</SectionLabel>
-                  {traceSummary.blocked.length === 0 ? <Quiet>Nothing blocked the trace.</Quiet> : traceSummary.blocked.map((item) => <p key={item} className="t-caption text-critical-text">{item}</p>)}
-                  {invalidPipeIds.length > 0 ? <p className="t-caption text-ink-2">Validation errors on pipes <span className="t-mono-micro">{invalidPipeIds.join(", ")}</span></p> : null}
-                </div>
+                  {traceSummary.blocked.map((item, i) => <p key={i} className="t-caption text-critical-text">{item}</p>)}
+                  {invalidPipeIds.length > 0 && <p className="t-caption text-ink-2">Validation errors on pipes <span className="t-mono-micro">{invalidPipeIds.join(", ")}</span></p>}
+                </div>}
               </div>
             ) : null}
 
@@ -1163,9 +1218,10 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
           </div>
 
           {/* The agent stays mounted while hidden so a streaming run survives a mode switch. */}
-          <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto", mode !== "agent" && "hidden")}>
+          <div className={cn("flex min-h-0 flex-1 flex-col overflow-y-auto md:h-0", mode !== "agent" && "hidden")}>
             <EditorErrorBoundary area="Agent chat" onRecover={reload} onCrash={(area) => trackSignal("editor_crash_boundary_triggered", { area })}>
               <AgentChatPanel
+                initialSession={assistant}
                 systemId={systemId}
                 systemName={data.system.name}
                 systemDescription={data.system.description}
@@ -1180,7 +1236,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
               />
             </EditorErrorBoundary>
           </div>
-        </section>
+        </aside>
       </div>
 
       <Dialog open={renameOpen} onOpenChange={(open) => { if (!renameBusy) setRenameOpen(open); }}>
@@ -1257,7 +1313,7 @@ function EditorWorkspaceView({ systemId, data, reload }: { systemId: string; dat
 }
 
 
-function MockEditorWorkspace({ systemId }: { systemId: string }) {
+function MockEditorWorkspace({ systemId, assistant }: { systemId: string; assistant?: string }) {
   const [data, setData] = useState<SystemPayload | null>(null);
   const [missing, setMissing] = useState(false);
   const loadedRef = useRef(false);
@@ -1307,14 +1363,14 @@ function MockEditorWorkspace({ systemId }: { systemId: string }) {
     );
   }
 
-  return <EditorWorkspaceView systemId={systemId} data={data} reload={load} />;
+  return <EditorWorkspaceView key={assistant} assistant={assistant} systemId={systemId} data={data} reload={load} />;
 }
 
 /**
  * The editor loads through the Pipes API in every mode. The browser never
  * talks to Convex directly: Convex functions are locked to the Pipes server.
  */
-export function EditorWorkspace({ systemId }: { systemId: string }) {
+export function EditorWorkspace({ systemId, assistant }: { systemId: string; assistant?: string }) {
   useIntro("editor");
-  return <MockEditorWorkspace systemId={systemId} />;
+  return <MockEditorWorkspace assistant={assistant} systemId={systemId} />;
 }

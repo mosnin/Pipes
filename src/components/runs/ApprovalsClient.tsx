@@ -1,5 +1,6 @@
 "use client";
 
+import type { reviews } from "@/domain/cloud/overview";
 import type { ReactNode } from "react";
 import useSWR from "swr";
 import { PageShell } from "@/components/layouts/archetypes";
@@ -72,13 +73,22 @@ export function ApprovalsClient(): ReactNode {
   const groups = useGroupState("approvals");
   const { data, error: loadError } = useSWR<Waiting[], ApiError>("approvals:waiting", loadWaiting, { refreshInterval: POLL_MS });
   const { data: decided } = useSWR<Decided[], ApiError>("approvals:decided", loadDecided, { refreshInterval: DECIDED_POLL_MS });
+  const { data: projects, error: projectError } = useSWR<Awaited<ReturnType<typeof reviews>>>("/api/cloud?reviews");
   const rows = data ?? (loadError ? [] : null);
   const error = loadError?.message ?? null;
   const past = decided ?? [];
 
   return (
     <PageShell measure="page">
-      <PageHeader title="Approvals" description="Runs paused at a human approval step. The longest wait is at the top." />
+      <PageHeader title="Approvals" description="Review project tasks, reconcile uncertain actions and decide workflow approvals." />
+      {projectError && <Banner role="critical" title="Project reviews could not be loaded">Refresh the page to try again.</Banner>}
+      {!!projects?.items.length && <GroupList state={groups} hiddenLabels={{ projects: "Project decisions" }} bleed aria-label="Project decisions">
+        <Group id="projects" title="Project decisions" count={projects.items.length} state={groups}>
+          {projects.items.map((item) => <GroupRow key={item.project + item.id} href={"/projects/" + item.project + "?task=" + item.id}
+            title={item.title} meta={<><MetaPill>{item.name}</MetaPill><MetaPill tone="warn">{item.kind === "review" ? "Review" : "Reconcile"}</MetaPill></>}
+            right={<RelativeTime at={item.at} />} />)}
+        </Group>
+      </GroupList>}
 
       {error ? (
         <Banner role="critical" title="Approvals could not be loaded" className="mb-4">
@@ -86,7 +96,7 @@ export function ApprovalsClient(): ReactNode {
         </Banner>
       ) : null}
 
-      {rows !== null && rows.length === 0 && past.length === 0 ? (
+      {rows !== null && rows.length === 0 && past.length === 0 && !projects?.items.length && !projectError ? (
         <EmptyState
           art="notes"
           icon={Stamp}

@@ -1,80 +1,53 @@
 import type { Node, Pipe, Port, SimulationRun, System } from "@/domain/pipes_schema_v1/schema";
+import { graphOf, traceLimit, type Walk } from "./paths";
 
 type SimulationInput = Record<string, unknown>;
+export type Trace = SimulationRun & { pipeIds: string[]; reason?: string };
 
-export function simulateSystem(system: System, nodes: Node[], ports: Port[], pipes: Pipe[], input: SimulationInput): SimulationRun {
+/**
+ * Structural route preview. Does not run tools, read workflow input values as code,
+ * or make decisions on behalf of people. Every reported edge must have been traversed.
+ */
+export function traceRoute(id: string, graph: ReturnType<typeof graphOf>, input: SimulationInput, walk?: Walk): Trace {
   const startedAt = new Date().toISOString();
-  const portMap = new Map(ports.map((port) => [port.id, port]));
-  const nodeMap = new Map(nodes.map((node) => [node.id, node]));
-
-  const adjacency = new Map<string, string[]>();
-  for (const node of nodes.filter((n) => n.systemId === system.id)) adjacency.set(node.id, []);
-
-  for (const pipe of pipes) {
-    const from = portMap.get(pipe.fromPortId);
-    const to = portMap.get(pipe.toPortId);
-    if (!from || !to) continue;
-    adjacency.get(from.nodeId)?.push(to.nodeId);
-  }
-
-  const startNode = nodes.find((node) => node.systemId === system.id && (node.type === "Input" || node.type === "Trigger"));
-
-  if (!startNode) {
-    return {
-      id: `sim_${system.id}`,
-      systemId: system.id,
-      startedAt,
-      endedAt: new Date().toISOString(),
-      status: "halted",
-      input,
-      steps: []
-    };
-  }
-
   const steps: SimulationRun["steps"] = [];
-  const loopGuards = new Map<string, number>();
-  let current: Node | undefined = startNode;
-
-  for (let index = 1; index <= 20 && current; index++) {
-    steps.push({
-      step: index,
-      nodeId: current.id,
-      summary: `${current.type} node executed: ${current.title}`
-    });
-
-    if (current.type === "Decision" || current.type === "Condition") {
-      const nextIds = adjacency.get(current.id) ?? [];
-      current = nodeMap.get((input.decision === "secondary" ? nextIds[1] : nextIds[0]) ?? "");
-      continue;
+  const pipeIds: string[] = [];
+  const loops = new Map<string, number>();
+  const end = (status: Trace["status"], reason?: string): Trace => ({
+    id: "sim_" + id, systemId: id, startedAt, endedAt: new Date().toISOString(),
+    status, input, steps, pipeIds, ...(reason ? { reason } : {})
+  });
+  if (!graph.entry) return end("halted", "There is no starting step.");
+  let current = graph.entry;
+  for (let i = 0; i <= traceLimit; i++) {
+    const step = graph.byId.get(current);
+    if (!step) return end("error", "A pipe points to a missing step.");
+    steps.push({ step: i + 1, nodeId: step.id, summary: step.type + " · " + step.title });
+    const choices = graph.outgoing.get(current)!;
+    if (!choices.length) {
+      if (graph.broken.has(current)) return end("error", "A pipe points to a missing step.");
+      if (walk && i < walk.pipes.length) return end("halted", "The selected route changed.");
+      return end("success");
     }
-
-    if (current.type === "Loop") {
-      const count = (loopGuards.get(current.id) ?? 0) + 1;
-      loopGuards.set(current.id, count);
-      if (count > 2) {
-        return {
-          id: `sim_${system.id}`,
-          systemId: system.id,
-          startedAt,
-          endedAt: new Date().toISOString(),
-          status: "halted",
-          input,
-          steps
-        };
-      }
+    if (i === traceLimit) return end("halted", "Trace limit reached before an end step.");
+    if (walk && i >= walk.pipes.length) {
+      return end("halted", walk.stop === "cycle" ? "This branch enters a cycle with no exit." : "Trace ended before an end step.");
     }
-
-    const nextId = (adjacency.get(current.id) ?? [])[0];
-    current = nodeMap.get(nextId ?? "");
+    if (!walk && step.type === "Loop") {
+      const count = (loops.get(current) ?? 0) + 1;
+      loops.set(current, count);
+      if (count > 2) return end("halted", "Loop preview limit reached. Check the exit route.");
+    }
+    const secondary = ["Decision", "Condition", "Router"].includes(step.type) && input.decision === "secondary";
+    const edge = walk ? choices.find((edge) => edge.id === walk.pipes[i]) : choices[secondary ? 1 : 0];
+    if (!edge) return end("halted", "The selected branch is missing.");
+    pipeIds.push(edge.id);
+    current = edge.toNodeId;
   }
+  return end("halted", "Trace limit reached.");
+}
 
-  return {
-    id: `sim_${system.id}`,
-    systemId: system.id,
-    startedAt,
-    endedAt: new Date().toISOString(),
-    status: "success",
-    input,
-    steps
-  };
+export function simulateSystem(system: System, nodes: Node[], ports: Port[], pipes: Pipe[], input: SimulationInput, walk?: Walk) {
+  return traceRoute(system.id, graphOf(nodes.filter((n) => n.systemId === system.id),
+    pipes.filter((p) => p.systemId === system.id), ports), input, walk);
 }

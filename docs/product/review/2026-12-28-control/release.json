@@ -1,0 +1,84 @@
+{
+  "product": "Fabric1",
+  "service": "pipes",
+  "source": "0a9f54b05483feb4bd61e27afb3d6d778587eded",
+  "review": "2026-12-28",
+  "preview": "17a902d54ec719e91436a450a885a107a71ade69",
+  "docs": "25ef91624a1d01d5f505255ae33051616bc309d4",
+  "public": "https://docs.admetos.si/pipes/lab",
+  "publicScope": "Isolated browser example. Changes remain in the current tab.",
+  "reviewFolder": "2026-12-28-control",
+  "organization": {
+    "status": "hold",
+    "decision": "Owner decision pending",
+    "matched": [
+      "Accounts discovery"
+    ],
+    "different": [
+      "client registration",
+      "sign-in mode",
+      "event contract",
+      "tool inventory"
+    ],
+    "unverified": [
+      "production workspace",
+      "live event delivery",
+      "Cloudflare deployment",
+      "ongoing Neo4j projection"
+    ],
+    "recheck": "npm run -s check:deployment -- --public"
+  },
+  "blueprint": {
+    "review": "Product Pro",
+    "revision": 15,
+    "engine": "ff9daea449bf6222bc8fed14958ffe89ae942582",
+    "nodes": 110,
+    "journeys": 40,
+    "operations": 69,
+    "facts": 177
+  },
+  "areas": 79,
+  "tools": 70,
+  "skills": 70,
+  "previous": {
+    "source": "66818e9475057a3a8a3d2123604bc7b0b5304cb4",
+    "status": "hold",
+    "next": "owner_review",
+    "issues": [
+      {
+        "code": "owner_decision_pending",
+        "subject": "blueprint"
+      }
+    ],
+    "external_action_authorized": false,
+    "revision": 12,
+    "blueprint_sha256": "78bbe64142896bd56ffa3bb1e3959a25238d084064e84dd31c81fc76bc98e1d2",
+    "nodes": 95,
+    "flows": 34,
+    "facts": 149,
+    "operations": 54
+  },
+  "artifacts": {
+    "blueprint": "blueprint.json",
+    "research": "inventory.json",
+    "product": "product.json",
+    "current": "current.json",
+    "changes": "review/change-scope.json",
+    "mermaid": "journeys.md",
+    "evidence": "review/verification.json",
+    "decisions": "review/2026-12-28-control/decisions.md",
+    "guide": "ACTIVE.md"
+  },
+  "digests": {
+    "blueprint.json": "5f0ce26d6ca14283b78379d8668c4a468b1df227ac694ba74d82925546d69c12",
+    "inventory.json": "668014c6198a02b5eb331269ddcf2d435f47e64ef8c61e67c91778a783af9b9a",
+    "product.json": "3f41c5c193ccd35098e4f6cf71a07376ff846b42f105f6b94716862f4678a434",
+    "blueprint-audit.json": "927d7ac5cac77b2c25d769a0efe9cbe7aa7ed472ca434eaa5a1c32bee79d73b8",
+    "current.json": "dab2b3a02e93934b5e1dcf7f716e5d26ae33cfcb64534906d0fdfda1f479cc39",
+    "review/change-scope.json": "db9c83902e17d561b72c39711878917831583400dcfc37d0ba7ac1d9628f4ce3",
+    "review/verification.json": "ef41c43c3861fe958d2d8afd8cf7f29d580428933368cced1d58fe69b6869090",
+    "journeys.md": "de65517b8c9508da835eb8aa25f8b6a000444fb6ea137de273b8359ff5e1f68b",
+    "ACTIVE.md": "d5b3b085f02442ae0426f0204ed7cbc367a31f88f0c9503855256de9df80fadd",
+    "review/2026-12-28-control/decisions.md": "a21fb60fe800a2df80dfbe147b56cfc71d44570e7a7fd25490b65d932f51ba53"
+  }
+}

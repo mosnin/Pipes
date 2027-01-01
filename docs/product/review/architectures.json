@@ -1,0 +1,174 @@
+{
+  "plant": {
+    "layouts": 64,
+    "comparisons": 512,
+    "volumes": 2048,
+    "maxRiskError": 1.8041124150158794e-16,
+    "maxVolumeError": [
+      0.0034410527583852435,
+      0.001423448130652094
+    ],
+    "referenceDigest": "33642b092c2e9df7637de19c19465488419a681e335d3802448fbd72e61338d6"
+  },
+  "reviews": [
+    {
+      "budget": 13,
+      "priority": "cost",
+      "affordable": 44,
+      "passing": 3,
+      "frontier": [
+        36
+      ],
+      "selected": 36,
+      "confirmed": true
+    },
+    {
+      "budget": 13,
+      "priority": "risk",
+      "affordable": 44,
+      "passing": 3,
+      "frontier": [
+        36
+      ],
+      "selected": 36,
+      "confirmed": true
+    },
+    {
+      "budget": 13,
+      "priority": "performance",
+      "affordable": 44,
+      "passing": 3,
+      "frontier": [
+        36
+      ],
+      "selected": 36,
+      "confirmed": true
+    },
+    {
+      "budget": 15,
+      "priority": "cost",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 40,
+      "confirmed": true
+    },
+    {
+      "budget": 15,
+      "priority": "risk",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 41,
+      "confirmed": true
+    },
+    {
+      "budget": 15,
+      "priority": "performance",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 40,
+      "confirmed": true
+    },
+    {
+      "budget": 16,
+      "priority": "cost",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 40,
+      "confirmed": true
+    },
+    {
+      "budget": 16,
+      "priority": "risk",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 41,
+      "confirmed": true
+    },
+    {
+      "budget": 16,
+      "priority": "performance",
+      "affordable": 54,
+      "passing": 4,
+      "frontier": [
+        40,
+        41
+      ],
+      "selected": 40,
+      "confirmed": true
+    }
+  ],
+  "index": {
+    "counts": 90,
+    "placements": 54635,
+    "stress": {
+      "total": "42998169600000000",
+      "affordable": "633412511295109",
+      "complete": false,
+      "evaluated": 60,
+      "archive": [
+        0,
+        1,
+        2,
+        48,
+        27,
+        5,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        29,
+        30,
+        31,
+        33,
+        56,
+        37,
+        38,
+        40,
+        43,
+        44,
+        45,
+        47,
+        51,
+        54,
+        55,
+        57,
+        58
+      ],
+      "budget": 27,
+      "methods": {
+        "base": 1,
+        "single": 11,
+        "common": 4,
+        "sample": 11,
+        "mutation": 24,
+        "crossover": 9
+      },
+      "digest": "9a3d43ac7c2ebb50e0e00767985fc4c0cdc3099ab600846f3883c11f557ef402"
+    }
+  }
+}

@@ -2,13 +2,22 @@ import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
 
 export default defineSchema({
+  // Closed set of versioned builder records. The guarded handlers check each payload against its domain schema.
+  agent_records: defineTable({
+    kind: v.string(), workspaceId: v.id("workspaces"), systemId: v.optional(v.id("systems")),
+    runId: v.optional(v.id("agent_runs")), singleton: v.optional(v.string()), data: v.any()
+  }).index("by_workspace", ["workspaceId", "kind"])
+    .index("by_workflow", ["workspaceId", "kind", "systemId"])
+    .index("by_run", ["runId", "kind"])
+    .index("by_singleton", ["workspaceId", "kind", "singleton"]),
   users: defineTable({
     externalId: v.string(),
+    emailKey: v.optional(v.string()),
     email: v.string(),
     name: v.string(),
     createdAt: v.string(),
     updatedAt: v.string()
-  }).index("by_external", ["externalId"]).index("by_email", ["email"]),
+  }).index("by_external", ["externalId"]).index("by_email", ["email"]).index("by_email_key", ["emailKey"]),
   workspaces: defineTable({
     ownerId: v.id("users"),
     name: v.string(),
@@ -96,9 +105,17 @@ export default defineSchema({
     workspaceId: v.id("workspaces"),
     name: v.string(),
     capabilities: v.array(v.string()),
+    mcp: v.optional(v.object({ tools: v.array(v.string()), capabilities: v.array(v.string()) })),
     systemId: v.optional(v.id("systems")),
     tokenHash: v.string(),
     tokenPreview: v.string(),
+    membershipId: v.optional(v.id("workspace_members")),
+    pausedAt: v.optional(v.string()),
+    expiresAt: v.optional(v.string()),
+    revision: v.optional(v.number()),
+    reviewedBy: v.optional(v.id("users")),
+    reviewedAt: v.optional(v.string()),
+    reviewDueAt: v.optional(v.string()),
     createdByUserId: v.id("users"),
     createdAt: v.string(),
     lastUsedAt: v.optional(v.string()),
@@ -126,7 +143,27 @@ export default defineSchema({
     statusCode: v.number(),
     createdAt: v.string()
   }).index("by_lookup", ["workspaceId", "actorId", "route", "key"]),
+  // One membership per active role, plus a deadline index. No project inputs or results.
+  workOffers: defineTable({
+    workspaceId: v.string(), projectId: v.string(), selector: v.string(), position: v.number()
+  })
+    .index("by_project", ["workspaceId", "projectId"])
+    .index("by_selector", ["workspaceId", "selector", "position"]),
+
+  // Numeric only. Keep task content, actors and event IDs out of the read model.
+  usage_totals: defineTable({
+    workspaceId: v.string(), refId: v.string(), shard: v.number(),
+    counts: v.object({
+      byMetric: v.object({
+        run_started: v.number(), step_completed: v.number(), api_call: v.number(), mcp_call: v.number(),
+        webhook_received: v.number(), decision_fast: v.number(), decision_deliberate: v.number()
+      }),
+      daily: v.array(v.object({ day: v.string(), runs: v.number(), steps: v.number(), calls: v.number() })),
+      costMicros: v.number()
+    })
+  }).index("by_month", ["workspaceId", "refId", "shard"]),
   documents: defineTable({
+    summarized: v.optional(v.literal(true)),
     kind: v.string(),
     docId: v.string(),
     workspaceId: v.string(),
@@ -137,6 +174,10 @@ export default defineSchema({
   })
     .index("by_kind_doc", ["kind", "docId"])
     .index("by_kind_workspace", ["kind", "workspaceId"])
+    .index("by_kind_workspace_ref", ["kind", "workspaceId", "refId"])
+    .index("by_usage_state", ["kind", "summarized", "workspaceId", "refId"])
+    .index("by_kind_workspace_ref_updated", ["kind", "workspaceId", "refId", "updatedAt"])
+    .index("by_kind_workspace_updated", ["kind", "workspaceId", "updatedAt"])
     .index("by_kind_ref", ["kind", "refId"]),
   rate_limits: defineTable({
     bucket: v.string(),
@@ -221,7 +262,7 @@ export default defineSchema({
     appliedAt: v.optional(v.string()),
     reviewDecision: v.optional(v.string()),
     error: v.optional(v.string())
-  }).index("by_run", ["runId"]).index("by_system", ["targetSystemId"]),
+  }).index("by_run", ["runId"]).index("by_system", ["targetSystemId"]).index("by_workspace", ["workspaceId"]),
   applied_graph_actions: defineTable({
     proposalId: v.id("graph_action_proposals"),
     runId: v.id("agent_runs"),
@@ -458,6 +499,12 @@ export default defineSchema({
     summary: v.string(),
     createdAt: v.string()
   }).index("by_system", ["systemId"]).index("by_to_run", ["toRunId"]),
+  // A reviewed migration is inert until the designated org owner signs in through Accounts.
+  admetos_transfers: defineTable({
+    workspaceId: v.id("workspaces"), ownerId: v.id("users"), orgId: v.string(), issuer: v.string(),
+    subject: v.string(), reference: v.string(), state: v.union(v.literal("staged"), v.literal("canceled"), v.literal("applied")),
+    expiresAt: v.number(), createdAt: v.number(), closedAt: v.optional(v.number())
+  }).index("by_destination", ["orgId", "state"]).index("by_source", ["workspaceId", "state"]),
   admetos_identities: defineTable({
     issuer: v.string(),
     subject: v.string(),
@@ -476,6 +523,7 @@ export default defineSchema({
     emailVerified: v.optional(v.boolean()),
     name: v.string(),
     workspaceId: v.string(),
+    orgSlug: v.optional(v.string()),
     expiresAt: v.number(),
     revokedAt: v.union(v.number(), v.null()),
     createdAt: v.number()
@@ -537,6 +585,7 @@ export default defineSchema({
     redrivenAt: v.optional(v.number())
   })
     .index("by_event", ["eventId"])
+    .index("by_workspace_status_created", ["workspaceId", "status", "createdAt"])
     .index("by_status_due", ["status", "nextAttemptAt"])
     .index("by_status_sent", ["status", "sentAt"])
     .index("by_status_dead", ["status", "deadAt"])

@@ -1,0 +1,171 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "attempt": {
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991,
+      "type": "integer"
+    },
+    "costMicros": {
+      "maximum": 9007199254740991,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "key": {
+      "maxLength": 160,
+      "minLength": 1,
+      "type": "string"
+    },
+    "leaseSeconds": {
+      "maximum": 900,
+      "minimum": 15,
+      "type": "integer"
+    },
+    "measurement": {
+      "type": "boolean"
+    },
+    "op": {
+      "enum": [
+        "begin",
+        "claim",
+        "renew",
+        "report",
+        "sync"
+      ],
+      "type": "string"
+    },
+    "project": {
+      "pattern": "^prj_[0-9a-f]{32}$",
+      "type": "string"
+    },
+    "readOnly": {
+      "type": "boolean"
+    },
+    "result": {
+      "maxLength": 2048,
+      "type": "string"
+    },
+    "role": {
+      "maxLength": 160,
+      "minLength": 1,
+      "type": "string"
+    },
+    "route": {
+      "maxLength": 48,
+      "type": "string"
+    },
+    "signal": {
+      "type": "boolean"
+    },
+    "signalGuard": {
+      "additionalProperties": false,
+      "properties": {
+        "cap": {
+          "maximum": 9007199254740991,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expected": {
+          "pattern": "^frc_[a-f0-9]{64}$",
+          "type": "string"
+        },
+        "pass": {
+          "additionalProperties": false,
+          "properties": {
+            "attempt": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "before": {
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "review": {
+              "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$",
+              "type": "string"
+            },
+            "version": {
+              "pattern": "^bp_[a-f0-9]{32}$",
+              "type": "string"
+            }
+          },
+          "required": [
+            "attempt",
+            "before",
+            "review",
+            "version"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "cap",
+        "expected"
+      ],
+      "type": "object"
+    },
+    "success": {
+      "type": "boolean"
+    },
+    "taskId": {
+      "maxLength": 160,
+      "minLength": 1,
+      "type": "string"
+    },
+    "timed": {
+      "type": "boolean"
+    },
+    "timedGuard": {
+      "additionalProperties": {},
+      "description": "{version,expected,cap,review?,attempt?,before?}",
+      "propertyNames": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "toolkits": {
+      "items": {
+        "pattern": "^[a-z][a-z0-9_-]{0,63}$",
+        "type": "string"
+      },
+      "maxItems": 128,
+      "type": "array"
+    },
+    "turn": {
+      "type": "boolean"
+    },
+    "usage": {
+      "additionalProperties": false,
+      "properties": {
+        "cachedTokens": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "inputTokens": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "outputTokens": {
+          "maximum": 10000000,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "inputTokens",
+        "outputTokens"
+      ],
+      "type": "object"
+    }
+  },
+  "required": [
+    "key",
+    "op",
+    "project"
+  ],
+  "type": "object"
+}

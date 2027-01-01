@@ -19,6 +19,7 @@ const trimSlash = (s: string) => s.replace(/\/+$/, "");
 export function acceptableUrl(raw: string): boolean {
   try {
     const u = new URL(raw);
+    if (u.username || u.password || /[\\\s?#]/.test(raw)) return false;
     if (u.protocol === "https:") return true;
     return u.protocol === "http:" && (u.hostname === "localhost" || u.hostname === "127.0.0.1");
   } catch {
@@ -34,6 +35,8 @@ export function admetosBusConfig(source: EnvSource = process.env): AdmetosBusCon
   const clientSecret = source.ADMETOS_CLIENT_SECRET;
   if (!eventsUrl || !issuer || !clientId || !clientSecret) return null;
   if (!acceptableUrl(eventsUrl) || !acceptableUrl(issuer)) return null;
+  if ((source.NODE_ENV === "production" || source.VERCEL_ENV === "production") &&
+    (!issuer.startsWith("https://") || !eventsUrl.startsWith("https://"))) return null;
   return { eventsUrl: trimSlash(eventsUrl), issuer: trimSlash(issuer), clientId, clientSecret };
 }
 
@@ -123,7 +126,7 @@ export async function timedFetch(doFetch: typeof fetch, url: string, init: Reque
 }
 
 /** RFC 6749 2.3.1: form-encode each part before Basic encoding. */
-function basicAuth(clientId: string, clientSecret: string): string {
+export function basicAuth(clientId: string, clientSecret: string): string {
   const enc = (v: string) => encodeURIComponent(v).replace(/%20/g, "+");
   return `Basic ${btoa(`${enc(clientId)}:${enc(clientSecret)}`)}`;
 }

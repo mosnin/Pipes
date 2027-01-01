@@ -1,0 +1,85 @@
+{
+  "format": "fabric1.resilience-study.v1",
+  "seed": 402612,
+  "source": "fs_c39c016695c128058f07824954ae76aa76355088d502c5a6b80a46fde5d6c2e3",
+  "structures": "f9c4c305f0c88eae3a4449331f23eb204b286c36",
+  "lean": "Lean (version 4.37.1, x86_64-unknown-linux-gnu, commit 6be762c4573d467cf3159beda61a8e74cc269a36, Release)",
+  "proofs": 10,
+  "refutations": 2,
+  "searches": 24,
+  "simulations": 1732,
+  "sample": {
+    "selected": 3,
+    "confirmed": true,
+    "simulations": 118,
+    "rounds": [
+      {
+        "candidate": 2,
+        "peak": 2.0081793359652687,
+        "added": [
+          3,
+          4
+        ]
+      },
+      {
+        "candidate": 3,
+        "peak": 1.8202445019127085,
+        "added": []
+      }
+    ],
+    "screen": {
+      "rejected": [
+        0,
+        1,
+        2
+      ],
+      "cases": [
+        {
+          "index": 3,
+          "rejects": [
+            0,
+            1,
+            2
+          ],
+          "necessary": [
+            0,
+            1,
+            2
+          ]
+        }
+      ],
+      "states": 3,
+      "masks": [
+        "0",
+        "3",
+        "3",
+        "7",
+        "7"
+      ],
+      "simulations": 10,
+      "original": 50
+    }
+  },
+  "reference": {
+    "counts": {
+      "clear": 23,
+      "exactScreens": 2072,
+      "trajectories": 1056,
+      "samples": 444576,
+      "challenges": 26,
+      "exhausted": 1
+    },
+    "maxScaledError": {
+      "peak": 2.466387291822232e-7,
+      "tail": 4.851514662229661e-9,
+      "last": 1.6219323262928187e-9,
+      "peakTime": 2.1930331350620372e-16,
+      "tailTime": 0,
+      "returnTime": 2.166288828536891e-16,
+      "dominant": 3.297194444566187e-7,
+      "measurements": 2.466387291822232e-7,
+      "estimated": 5.725472272377059e-9,
+      "direction": 8.246395984500597e-16
+    }
+  }
+}

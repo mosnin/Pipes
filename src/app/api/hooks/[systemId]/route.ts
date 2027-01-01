@@ -18,7 +18,8 @@ export async function POST(request: Request, { params }: Params) {
     const repositories = getRepositories();
     const workflow = createWorkflowServices(repositories);
     const key = request.headers.get("x-pipes-key") ?? new URL(request.url).searchParams.get("key");
-    if (!(await workflow.triggers.verifyWebhookKey(systemId, key))) {
+    const triggerGuard = await workflow.triggers.webhookGuard(systemId, key);
+    if (!triggerGuard) {
       return NextResponse.json({ ok: false, error: "unauthorized", message: "Missing or invalid webhook key." }, { status: 401 });
     }
     const bundle = await repositories.systems.getBundle(systemId).catch(() => null);
@@ -37,7 +38,7 @@ export async function POST(request: Request, { params }: Params) {
       }
     }
     // A sender that retries a delivery with the same Idempotency-Key starts one run, not two.
-    const run = await workflow.runs.start(ctx, { systemId, trigger: "webhook", input, actorLabel: "Webhook", idempotencyKey: request.headers.get("idempotency-key") ? `hook:${systemId}:${request.headers.get("idempotency-key")}` : undefined });
+    const run = await workflow.runs.start(ctx, { systemId, trigger: "webhook", triggerGuard, input, actorLabel: "Webhook", idempotencyKey: request.headers.get("idempotency-key") ? `hook:${systemId}:${request.headers.get("idempotency-key")}` : undefined });
     return NextResponse.json({ ok: true, data: { runId: run.id, status: run.status } }, { status: 201 });
   } catch (error) {
     return workflowError(error);

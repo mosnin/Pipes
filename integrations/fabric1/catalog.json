@@ -1,0 +1,5722 @@
+{
+  "profiles": {
+    "guide": [
+      "get_product_map",
+      "get_skill",
+      "list_skills"
+    ],
+    "states": [
+      "inspect_assembly",
+      "check_states",
+      "simulate_assembly",
+      "save_assembly",
+      "get_skill"
+    ],
+    "sweep": [
+      "inspect_sweep",
+      "screen_sweep",
+      "run_experiment",
+      "save_assembly",
+      "inspect_experiment",
+      "derive_assembly",
+      "get_skill"
+    ],
+    "screen": [
+      "screen_sweep"
+    ],
+    "studio": [
+      "inspect_assembly",
+      "check_states",
+      "save_assembly",
+      "simulate_assembly",
+      "explain_change",
+      "plan_repairs",
+      "check_transition",
+      "plan_measurements",
+      "run_experiment",
+      "inspect_experiment",
+      "get_work_graph",
+      "derive_assembly",
+      "get_skill"
+    ],
+    "worker": [
+      "project_queue",
+      "work_project",
+      "get_project",
+      "get_current_step",
+      "complete_step",
+      "get_run",
+      "get_skill"
+    ],
+    "feedback": [
+      "get_skill",
+      "list_systems",
+      "get_system",
+      "draft_system",
+      "evaluate_system",
+      "get_evaluation",
+      "register_benchmark",
+      "launch_trials",
+      "get_benchmark",
+      "refine_system",
+      "get_project"
+    ],
+    "designer": [
+      "list_workflows",
+      "get_workflow",
+      "list_systems",
+      "get_system",
+      "draft_system",
+      "design_system",
+      "evaluate_system",
+      "get_evaluation",
+      "measure_system",
+      "register_benchmark",
+      "get_benchmark",
+      "launch_trials",
+      "measure_loop",
+      "refine_system",
+      "get_skill",
+      "validate_workflow",
+      "edit_workflow_graph",
+      "import_workflow",
+      "create_workflow_version"
+    ]
+  },
+  "tools": [
+    {
+      "name": "list_workflows",
+      "effect": "read"
+    },
+    {
+      "name": "get_workflow",
+      "effect": "read"
+    },
+    {
+      "name": "start_run",
+      "effect": "write"
+    },
+    {
+      "name": "get_current_step",
+      "effect": "read"
+    },
+    {
+      "name": "complete_step",
+      "effect": "write"
+    },
+    {
+      "name": "get_run",
+      "effect": "read"
+    },
+    {
+      "name": "get_run_events",
+      "effect": "read"
+    },
+    {
+      "name": "list_runs",
+      "effect": "read"
+    },
+    {
+      "name": "cancel_run",
+      "effect": "destructive"
+    },
+    {
+      "name": "list_templates",
+      "effect": "read"
+    },
+    {
+      "name": "create_workflow_from_template",
+      "effect": "write"
+    },
+    {
+      "name": "export_workflow",
+      "effect": "read"
+    },
+    {
+      "name": "import_workflow",
+      "effect": "write"
+    },
+    {
+      "name": "create_workflow_version",
+      "effect": "write"
+    },
+    {
+      "name": "edit_workflow_graph",
+      "effect": "destructive"
+    },
+    {
+      "name": "validate_workflow",
+      "effect": "read"
+    },
+    {
+      "name": "list_skills",
+      "effect": "read"
+    },
+    {
+      "name": "get_skill",
+      "effect": "read"
+    },
+    {
+      "name": "search_memory",
+      "effect": "read"
+    },
+    {
+      "name": "remember",
+      "effect": "write"
+    },
+    {
+      "name": "forget_memory",
+      "effect": "destructive"
+    },
+    {
+      "name": "add_comment",
+      "effect": "write"
+    },
+    {
+      "name": "list_loops",
+      "effect": "read"
+    },
+    {
+      "name": "get_loop",
+      "effect": "read"
+    },
+    {
+      "name": "measure_loop",
+      "effect": "read"
+    },
+    {
+      "name": "create_loop",
+      "effect": "write"
+    },
+    {
+      "name": "propose_loop_version",
+      "effect": "write"
+    },
+    {
+      "name": "start_loop_run",
+      "effect": "write"
+    },
+    {
+      "name": "get_observed_map",
+      "effect": "read"
+    },
+    {
+      "name": "replay_workflow_version",
+      "effect": "write",
+      "target": {
+        "argument": "systemId"
+      },
+      "compensation": "manual",
+      "observe": {
+        "tool": "get_replay",
+        "arguments": {
+          "replayId": "/result/replay/id"
+        }
+      }
+    },
+    {
+      "name": "get_replay",
+      "effect": "read"
+    },
+    {
+      "name": "get_glossary",
+      "effect": "read"
+    },
+    {
+      "name": "list_model_templates",
+      "effect": "read"
+    },
+    {
+      "name": "list_models",
+      "effect": "read"
+    },
+    {
+      "name": "get_model",
+      "effect": "read"
+    },
+    {
+      "name": "check_model",
+      "effect": "read"
+    },
+    {
+      "name": "simulate_model",
+      "effect": "read"
+    },
+    {
+      "name": "explain_model",
+      "effect": "read"
+    },
+    {
+      "name": "get_agent_observation",
+      "effect": "read"
+    },
+    {
+      "name": "create_model",
+      "effect": "write"
+    },
+    {
+      "name": "update_model",
+      "effect": "write"
+    },
+    {
+      "name": "delete_model",
+      "effect": "destructive"
+    },
+    {
+      "name": "get_product_map",
+      "effect": "read"
+    },
+    {
+      "name": "list_systems",
+      "effect": "read"
+    },
+    {
+      "name": "get_system",
+      "effect": "read"
+    },
+    {
+      "name": "design_system",
+      "effect": "write"
+    },
+    {
+      "name": "draft_system",
+      "effect": "write"
+    },
+    {
+      "name": "evaluate_system",
+      "effect": "write"
+    },
+    {
+      "name": "get_evaluation",
+      "effect": "read"
+    },
+    {
+      "name": "measure_system",
+      "effect": "read"
+    },
+    {
+      "name": "register_benchmark",
+      "effect": "write"
+    },
+    {
+      "name": "launch_trials",
+      "effect": "write"
+    },
+    {
+      "name": "get_benchmark",
+      "effect": "read"
+    },
+    {
+      "name": "refine_system",
+      "effect": "write"
+    },
+    {
+      "name": "list_projects",
+      "effect": "read"
+    },
+    {
+      "name": "launch_project",
+      "effect": "write"
+    },
+    {
+      "name": "get_project",
+      "effect": "read"
+    },
+    {
+      "name": "project_queue",
+      "effect": "read"
+    },
+    {
+      "name": "work_project",
+      "effect": "write"
+    },
+    {
+      "name": "get_work_graph",
+      "effect": "read"
+    },
+    {
+      "name": "inspect_assembly",
+      "effect": "read"
+    },
+    {
+      "name": "save_assembly",
+      "effect": "write"
+    },
+    {
+      "name": "plan_repairs",
+      "effect": "read"
+    },
+    {
+      "name": "check_transition",
+      "effect": "read"
+    },
+    {
+      "name": "explain_change",
+      "effect": "read"
+    },
+    {
+      "name": "simulate_assembly",
+      "effect": "read"
+    },
+    {
+      "name": "inspect_sweep",
+      "effect": "read"
+    },
+    {
+      "name": "screen_sweep",
+      "effect": "write"
+    },
+    {
+      "name": "run_experiment",
+      "effect": "write"
+    },
+    {
+      "name": "inspect_experiment",
+      "effect": "read"
+    },
+    {
+      "name": "derive_assembly",
+      "effect": "write"
+    },
+    {
+      "name": "plan_measurements",
+      "effect": "read"
+    },
+    {
+      "name": "check_states",
+      "effect": "read"
+    }
+  ],
+  "assignments": {
+    "skills": {
+      "walk-a-run": {
+        "tools": [
+          "list_workflows",
+          "get_workflow",
+          "start_run",
+          "get_current_step",
+          "complete_step"
+        ],
+        "description": "Start a workflow run and carry it from the first step to the last, one step at a time.",
+        "proof": "2450ed63cd2b51d020754db677f45e99c2cb69259dce856c08700c1bf0175683"
+      },
+      "report-a-step": {
+        "tools": [
+          "complete_step"
+        ],
+        "description": "Complete a step with an output the next step can use, notes a person can read, and nothing that will be refused.",
+        "proof": "b998bb7d9f307f2ff73b134a288e407912bb837879c988d2bb1582e7f1efbaad"
+      },
+      "choose-a-route": {
+        "tools": [
+          "get_current_step",
+          "complete_step"
+        ],
+        "description": "Pick where a run goes next when a step has more than one route, and use Pipes' suggestion well.",
+        "proof": "8c122720640dbb2bc3ec46ed6d47571095a3ea5bc1b7521d5521fd5f32fec2b4"
+      },
+      "stay-inside-the-rails": {
+        "tools": [
+          "get_current_step"
+        ],
+        "description": "Read a step's limits before starting it, and plan the work so it finishes inside them.",
+        "proof": "874912160fe8a7eb0dc9b8b5269e029fcf073d74875b5eb18b34db67f063fea0"
+      },
+      "remember-what-matters": {
+        "tools": [
+          "search_memory",
+          "remember",
+          "forget_memory",
+          "complete_step"
+        ],
+        "description": "Decide what a later run should know, store it as a clean fact with a key, and correct facts that stopped being true.",
+        "proof": "e13e78add69288e2c5e603fbc2ecede75d8219f91fc43b93a82da02d8fc93e28"
+      },
+      "wait-for-approval": {
+        "tools": [
+          "get_current_step",
+          "get_run"
+        ],
+        "description": "Handle a step that a person has to approve, without guessing the answer or spinning.",
+        "proof": "e65d337456f7743c5872de8ad160dd698b307890faa8eaef722886fb1b403590"
+      },
+      "recover-from-a-refusal": {
+        "tools": [
+          "get_current_step",
+          "complete_step",
+          "get_run_events"
+        ],
+        "description": "Read a refusal from Pipes, fix the cause and retry once, instead of retrying blindly.",
+        "proof": "d5d0d42a8c9cce1196d5ab254c1f15d4edde9bc755688b89217b18107e6f475f"
+      },
+      "resume-after-a-disconnect": {
+        "tools": [
+          "get_run",
+          "get_current_step",
+          "get_run_events",
+          "complete_step"
+        ],
+        "description": "Pick a run back up after a timeout, crash or restart without doing any step twice.",
+        "proof": "fa9489c135624c7c384c0056c61bdd79279d1324e9784e2cdd2a3ac6f04ea12a"
+      },
+      "hand-off-a-run": {
+        "tools": [
+          "get_current_step",
+          "add_comment",
+          "cancel_run"
+        ],
+        "description": "Stop partway through a run and leave it so a person or another agent can carry on without asking you anything.",
+        "proof": "5264dab910807cf2864cce3b3e63c2fa26e762f7f0f51399d01727e9af3951d6"
+      },
+      "debug-a-failed-run": {
+        "tools": [
+          "get_run",
+          "get_run_events",
+          "list_runs",
+          "get_workflow",
+          "add_comment"
+        ],
+        "description": "Find why a run failed or stalled, from its journal, and say what to change.",
+        "proof": "69c72c33f349a11bf140aa843bef14aa9c9d6f10e9a6fc944f73958d78124756"
+      },
+      "review-a-run": {
+        "tools": [
+          "get_run",
+          "get_workflow",
+          "add_comment"
+        ],
+        "description": "Check a finished run step by step against each finish line and leave a short verdict.",
+        "proof": "5cebd769155f3dfe350e918a52ba1c6d7b94d7e660cfe90e5886db8237d78a46"
+      },
+      "design-a-workflow": {
+        "tools": [
+          "list_templates",
+          "create_workflow_from_template",
+          "export_workflow",
+          "edit_workflow_graph",
+          "validate_workflow",
+          "create_workflow_version",
+          "add_comment"
+        ],
+        "description": "Turn a process into a working Pipes draft, trace its branches and prepare it for human review.",
+        "proof": "7536f3274ced1026ea417c7c472315d8125777236a94d5d2de66bb1b6d826013"
+      },
+      "write-step-instructions": {
+        "tools": [
+          "get_workflow",
+          "add_comment"
+        ],
+        "description": "Write step instructions and a finish line that an agent new to the job can follow and a reviewer can check.",
+        "proof": "541adfd41dadcf2b3175ac38483eae1182e30c053f42f9550fd895deeeceb634"
+      },
+      "compose-a-system": {
+        "tools": [
+          "list_systems",
+          "get_system",
+          "list_workflows",
+          "get_workflow",
+          "design_system",
+          "draft_system",
+          "evaluate_system"
+        ],
+        "description": "Turn an objective into a reusable dependency graph with pinned workflows, a budget and human review.",
+        "proof": "aaec54d99ce7700e493ab6e4d4ca7abda60a9a903b7faab78e992ad17c2277c6"
+      },
+      "transfer-a-system": {
+        "tools": [
+          "get_system",
+          "draft_system",
+          "list_workflows",
+          "get_workflow",
+          "evaluate_system"
+        ],
+        "description": "Transfer a Fabric1 system, import Poggle graphs or Everest and Heat Ray checklists, or prepare an Operate process.",
+        "proof": "e8b81c56fafaa24cd41806aa421bf4dede1d0c1fb13acf908688ce4476fdfee2"
+      },
+      "evaluate-a-system": {
+        "tools": [
+          "get_system",
+          "evaluate_system",
+          "get_evaluation",
+          "measure_system",
+          "refine_system",
+          "draft_system",
+          "get_observed_map",
+          "replay_workflow_version"
+        ],
+        "description": "Compare scheduling policies on paired simulated cases, inspect regressions and verify a candidate with fresh samples.",
+        "proof": "f60da579245c1a810ef78e77182bef9d8117f639d26ace6c77912c8291c7da27"
+      },
+      "test-system-answers": {
+        "tools": [
+          "list_systems",
+          "get_system",
+          "register_benchmark",
+          "launch_trials",
+          "get_benchmark",
+          "measure_system",
+          "refine_system",
+          "project_queue",
+          "work_project",
+          "draft_system",
+          "evaluate_system"
+        ],
+        "description": "Run bounded answer tests on authorized systems, compare paired results and propose a revision without touching live outcome metrics.",
+        "proof": "e0f36804ebdff3d1a7721bde6e79752131d9084ce95144a57e687c296f3f8db8"
+      },
+      "work-a-project": {
+        "tools": [
+          "project_queue",
+          "get_project",
+          "work_project",
+          "get_current_step",
+          "complete_step",
+          "get_skill"
+        ],
+        "description": "Claim one task, renew ownership and report evidence once. Recover from interruptions and ambiguous external actions.",
+        "proof": "bde7f85f6554823a0c04b4564e7adc08517a1cd0880329197894a07fdd8f8205"
+      },
+      "trace-a-project": {
+        "tools": [
+          "list_projects",
+          "get_project",
+          "get_work_graph",
+          "get_system",
+          "get_evaluation",
+          "get_run"
+        ],
+        "description": "Find related systems, runs, evaluations and workflows without loading full histories or private task outputs.",
+        "proof": "639c73653bbd6c65baa5ee595606c4db27c9da96cde5fae455d89037a841f0fe"
+      },
+      "replay-a-schedule": {
+        "tools": [
+          "measure_system",
+          "refine_system",
+          "get_evaluation",
+          "get_system"
+        ],
+        "description": "Compare read-only task priorities against completed projects and retest a qualifying draft.",
+        "proof": "5e4f61267760e4b4097118dd9bfcab253e206594fa1fefe5cad5b6ffa3ce9638"
+      },
+      "operate-a-loop": {
+        "tools": [
+          "list_loops",
+          "get_loop",
+          "measure_loop",
+          "propose_loop_version",
+          "replay_workflow_version",
+          "get_replay",
+          "start_loop_run",
+          "get_run"
+        ],
+        "description": "Review a standing objective, compare execution evidence and propose a bounded revision without activating it.",
+        "proof": "02237931ee34f3041d808a6030a3ec3198f0b275be982fa4199eade37968e4f0"
+      },
+      "align-system-clocks": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Review clock conversions, match public signals and measure the feedback between two nested systems.",
+        "proof": "52cc00dac24d718be51e4006ece4cb64bbe2583963aff4f743b23787d980905f"
+      },
+      "analyze-reliability": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "simulate_assembly"
+        ],
+        "description": "Model shared failure causes across nested systems, find minimal failure sets and compare mitigations under a budget.",
+        "proof": "116185c4f75ecb9f519cbbf5373da4951d28336289a7cc7484c9c2bb829c3bc0"
+      },
+      "audit-work-mix": {
+        "tools": [
+          "measure_loop"
+        ],
+        "description": "Compare delivery at a common work mix, bound unresolved outcomes and find the first shift that could miss a target.",
+        "proof": "bb110ed7198a94c59595cabc4dde5b7f8a8ef72f9ab0cf93315ab76d8218570a"
+      },
+      "bound-event-memory": {
+        "tools": [
+          "check_states",
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Find the memory needed for a finite burst and recheck counters against required commands, service bounds and capacity.",
+        "proof": "a1933ffc33505f6ecc94444c127a01723a4cf1346d5aca2957635cacea31f35c"
+      },
+      "bound-feedback": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Bound persistent disturbances in a nested system, trace amplified rates and preview changes that keep every monitored state inside its limit.",
+        "proof": "afbc9a7a9adbcffd62b7fad078f8d3313ce96346751a3d6c1d97f3b59df18e36"
+      },
+      "bound-material-origin": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Bound how much of a selected supply can reach chosen exits through nested stores, delays and transfers.",
+        "proof": "318776fb16e0fd147a3c6c91b26b69b3608790f28c705af7924f2af1fc47c4b7"
+      },
+      "challenge-designs": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "inspect_experiment",
+          "run_experiment",
+          "derive_assembly"
+        ],
+        "description": "Find a disturbance that breaks a leading nested design, compare alternatives and retain evidence for human review.",
+        "proof": "659679150fe6a206e1a7bd6d6f8c032de352e4cd618dcfb5bdd15e4aa4df6234"
+      },
+      "check-allowances": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the largest whole-unit reservation a shared resource can support across one or every copy of a subsystem.",
+        "proof": "1a68e8ff0905a4478fa1beeeea8bd87129709a48052d395432b74c2ea3cff2b9"
+      },
+      "check-an-assignment": {
+        "tools": [
+          "list_skills",
+          "get_skill"
+        ],
+        "description": "Find skills covered by a grant, compile an exact tool list and check the installed definitions before starting work.",
+        "proof": "f2d4b6feae299f0e8d163657dabca17875d452e882c20e9171043a7a914aa208"
+      },
+      "check-continuous-limits": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Bound an installed affine system between samples, localize a possible crossing and play a shared input history.",
+        "proof": "e25dc352c85a653060a80f44bd03a81d4fe7c43fac481233516c07c2da1c606d"
+      },
+      "check-dispatch-delay": {
+        "tools": [
+          "inspect_experiment"
+        ],
+        "description": "Find a dispatch policy that covers late reports, minimize worst cost and check shared resource limits.",
+        "proof": "68d80debff40975a3281d9dc896377e79348162402adbdad826dff4dfbe56666"
+      },
+      "check-operating-limits": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Check every declared stock boundary and input range across installed components, replay a limiting case and prepare a verified setting.",
+        "proof": "ef73afbe0f6b74bd65b8666c425b91d2d6c40a6da61a7c2ad4e8a2bee3602a36"
+      },
+      "check-port-contracts": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Prove port limits across nested systems, locate missing relationships and test stronger rules on every copy.",
+        "proof": "6e33e209edb18aa4a8c118932ec11345c4f6778d96b63697683fc5072aa46811"
+      },
+      "check-project-limits": {
+        "tools": [
+          "get_system"
+        ],
+        "description": "Check every reachable path at declared prices. Identify shared obligations and explain which limit fails before evaluating a release.",
+        "proof": "3a9176f55900f689632fe5edcdc6267760f76bdd809c53f4ec1188557317c122"
+      },
+      "check-review-agreement": {
+        "tools": [
+          "get_system",
+          "register_benchmark",
+          "launch_trials",
+          "get_benchmark"
+        ],
+        "description": "Compare two versions against private reference answers, group related cases and detect regressions hidden by repeated examples.",
+        "proof": "f8cb2ea6807dd7fd14b20bf1fa74c5d541b4992b85b03a71cd4f89105b852a17"
+      },
+      "check-sensitivity": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Rank settings by their effect on a measurement, inspect the timing and replay a proposed change across installed copies.",
+        "proof": "5be318992e79e7a096a338fd4486e6a0ec4cc52a487fb12f33b4d1a6363b3d4d"
+      },
+      "check-stability": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Check whether disturbances decay in a nested system, isolate feedback between components and find every stable interval for a setting.",
+        "proof": "5654e9b481eb87474fe17982815a9bf3a5beb12cd28246d3f08d188f6fed54d1"
+      },
+      "check-system-states": {
+        "tools": [
+          "check_states",
+          "inspect_assembly",
+          "save_assembly",
+          "simulate_assembly"
+        ],
+        "description": "Coordinate concurrent machines, replay failures, check progress and evaluate an interlock before saving a system.",
+        "proof": "35982f0f1e73cf4acbfe78544edc6da3aef7ef25293266619bb4cea04c7da472"
+      },
+      "check-timing": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Add time limits to nested systems, find the first response to a trigger, explain a missed deadline or reconstruct a timed experiment.",
+        "proof": "3ce6dc57c04c46a1ba561eab62aaf6a674a36e2cca22745fe8f024510704f764"
+      },
+      "check-workspace-connections": {
+        "tools": [
+          "get_system",
+          "get_project"
+        ],
+        "description": "Find which nested routes depend on workspace tools, trace blocked work, test shared losses and identify minimal repairs.",
+        "proof": "87c6ac66f57a07ad6278ae808abb16ac2e47498d41c75f6687d7cf1cb08f5ccf"
+      },
+      "choose-an-operating-policy": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Choose which readings to buy before committing to a setting, bound worst regret and replay a proposed rule.",
+        "proof": "c14cf5710441afc2949426fbbce7b742ab97db4c17b80c5c86c6c9f7a91b1589"
+      },
+      "choose-experiments": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Choose a minimum-cost set of disturbance tests to distinguish candidate groups even with missing and faulty stations.",
+        "proof": "f1a3c5ae16fbe2c674e0e3925cac86206ba18a3f21e0521bf395e5f298afd4e9"
+      },
+      "choose-readings": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Find the least costly readings for recurring service. Explain hidden choices and replay a controller using only its permitted observations.",
+        "proof": "a2249af059a050989212a29167c158e8f8294ab37f1dd01f13fe37858a570e40"
+      },
+      "collect-measurements": {
+        "tools": [
+          "save_assembly",
+          "plan_measurements",
+          "draft_system",
+          "evaluate_system",
+          "project_queue",
+          "work_project",
+          "get_project"
+        ],
+        "description": "Turn a measurement policy into a team project. Retrieve independent trial evidence, report once and return the reviewed finding.",
+        "proof": "e53bd4e3dbf13536634bb4d7a0f90fc1cf506d2aa5030a1a44f373f0df83d7a2"
+      },
+      "commission-review": {
+        "tools": [
+          "draft_system",
+          "get_system",
+          "evaluate_system"
+        ],
+        "description": "Turn a saved simulation study into a reproducible team review with independent checks and a final human decision.",
+        "proof": "07839cb56d496892405908eacdec489b00f1a6dee5cf8d8d48b4d520674fef8a"
+      },
+      "compare-interfaces": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Test replacements across nested systems. Find private steps that break public guarantees and copy compatible event logic into one draft.",
+        "proof": "306a8dbdd55e9dfd3f506547c88d956f38792189cc8212a5f9828fa8bc929b24"
+      },
+      "compare-joint-designs": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Search subsystem replacements and numeric settings together, check what fails after each removal and reserve independent conditions for one choice.",
+        "proof": "32d7f23ec8781ddc87dc521bb601b7635bf050855c80a25112a1ab416f075a0b"
+      },
+      "compare-pool-limits": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Count independent installations under shared resource limits, compare upgrades at integer prices and replay a whole-system witness.",
+        "proof": "7d92ee0c737415dcadb9c61f5892950b0aa81ec74d490931b214744305056b1e"
+      },
+      "compare-responses": {
+        "tools": [
+          "simulate_assembly"
+        ],
+        "description": "Compare stock responses across two nested designs for every allowed regime history and find the fewest handoffs exposing a difference.",
+        "proof": "83cd9f596b27af2ac0a6f0475e18095aa9bef4aee870cae27accb13bb8fc1a70"
+      },
+      "compare-review-cutoffs": {
+        "tools": [
+          "get_system",
+          "register_benchmark",
+          "launch_trials",
+          "get_benchmark",
+          "refine_system",
+          "get_evaluation"
+        ],
+        "description": "Test whole-number review limits, identify lost answers and unrun rounds, and compare a draft against its parent with fresh inputs.",
+        "proof": "cccfa998d9bc72667490936fc590ed609bd46d2e0d519f358a6f9c8b30aa543d"
+      },
+      "compose-shared-storage": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Connect child stocks to one physical owner, compare alternative installations and save a pinned draft.",
+        "proof": "d8fe76bf52bbc363dea7f5232d0790763977b541b6303acb57609846ac1f5ffa"
+      },
+      "confirm-signal-round": {
+        "tools": [
+          "simulate_assembly",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "project_queue",
+          "work_project",
+          "get_project"
+        ],
+        "description": "Collect a shared observation once, confirm a local model decision and check the independent review before the readings expire.",
+        "proof": "8de9369578935467c58d6484132d9ef0d657f713ef8e9e5173ebef6e3aa76752"
+      },
+      "coordinate-controls": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Coordinate independent controls across nested systems, price shared limits and verify a minimum or a conflict under bounded error.",
+        "proof": "2ca995365e95ebda7e28cc5ebd97ab5d84ca7cbdc200e1d3cf8fad7b03679077"
+      },
+      "coordinate-service": {
+        "tools": [
+          "check_states",
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Guarantee recurring service to multiple systems, diagnose starvation, compare orderings and preserve external events.",
+        "proof": "f1db7b38302c5fcde761357cbdb806e4411f618b263271f1aa80e8abad26892c"
+      },
+      "coordinate-turn-systems": {
+        "tools": [
+          "get_system",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "get_project"
+        ],
+        "description": "Coordinate nested systems under one limit. Compare when to observe requests, explain blocked responses, draft a policy and follow accepted turns.",
+        "proof": "ae488997be0c3383b71b973d8ca9f23136744e65c672c0540d36de849ba04287"
+      },
+      "design-a-measurement-policy": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Find a low-cost decision tree when a single setting cannot cover the declared operating range. Bound measurement error and refresh time.",
+        "proof": "b31ce85d2088ec4a72c8c5b420dc356e3286aae4601e9ad70183c1970dd70e54"
+      },
+      "design-from-scenarios": {
+        "tools": [
+          "check_states",
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Design controls from required scenarios, compare event bounds and trace contradictions or starvation.",
+        "proof": "10c1b640607020399669142855def0270d88cb3603d3389a3fd1f440b7083bb0"
+      },
+      "design-turn-policy": {
+        "tools": [
+          "inspect_experiment",
+          "derive_assembly",
+          "check_states",
+          "simulate_assembly"
+        ],
+        "description": "Identify the smallest set of decisions a dispatcher needs and recheck a policy inside one tested parent.",
+        "proof": "71e34a2fc71b991fbc033c5a09098bad88fd1a4488838cf095522716e5af2877"
+      },
+      "dispatch-signal-pass": {
+        "tools": [
+          "work_project"
+        ],
+        "description": "Check and perform a single approved set of observation or model confirmation tasks with a dedicated signal Worker.",
+        "proof": "d599107e2df6eb40e0ed520c79f4f07f81622aa1257e08c4070e3e9f592db71f"
+      },
+      "distribute-search": {
+        "tools": [
+          "save_assembly",
+          "inspect_sweep",
+          "screen_sweep",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Quote a grouped design search, coordinate bounded screening workers, freeze the shortlist and verify the result before reuse.",
+        "proof": "6d15b1f1ee292573cafcc5de21bacf3b1dfaff1ad6217b4202195dca296b0421"
+      },
+      "ensure-progress": {
+        "tools": [
+          "check_states",
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Derive safe recurring checkpoints across nested machines, inspect failure cycles and test controls against a timed scenario.",
+        "proof": "6b4561a5569631cfd923815c9cbc08ec4790b096e64d7fd7a0fde5dd44575df6"
+      },
+      "evaluate-without-launch": {
+        "tools": [
+          "evaluate_system",
+          "get_evaluation"
+        ],
+        "description": "Evaluate a known system version using only two MCP tools. Record paired simulations and report regressions without drafting or starting a project.",
+        "proof": "7a4186894d397388ddc8a5f1e5c06d6f652546f51c3165a43a6f80b225c9e5c8"
+      },
+      "explain-system-changes": {
+        "tools": [
+          "explain_change"
+        ],
+        "description": "Explain a change across installed systems. Trace interactions, inspect extreme cases and check the effect of the integration step.",
+        "proof": "4f2240ab04c28fd203c43c9ea8e9aa662540fa16873d4250cc53909fbec57ffc"
+      },
+      "fit-a-model": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Calibrate nested parameters from time series, check residuals and omitted conditions, and challenge the frozen choice on independent data.",
+        "proof": "c144e4e52bb255a1b60a556c25dc4a41772a6a26c1757d976b88e5a2e877649f"
+      },
+      "inspect-levels": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Inspect selected branches of a nested system under a point limit. Preserve occurrence addresses and trace the original connections behind an aggregate link.",
+        "proof": "235d6538a7f79b1d5ba8c37d49654488e0b4131e805142b0708a6f26a2b6e7cd"
+      },
+      "inspect-ports": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Check how the surrounding system changes a component’s port connections across installations and reuse requirements on a compatible interface.",
+        "proof": "85c4c3ca353bea2a85aed250f7784631662f7ca230a30b827beee402b8a6ef30"
+      },
+      "inspect-structure": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Inspect nested systems, trace crossings through any boundary and compare occurrences of a reusable part. Recover the wires behind a diagram link.",
+        "proof": "90cacbc74ccf74686f0f61780e9e252ab8e42e39d04f980ae6d1ce930d1fe947"
+      },
+      "measure-transients": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly"
+        ],
+        "description": "Test how a shock grows or fades across a nested system. Compare signed replays, measured outputs and hidden source combinations.",
+        "proof": "7c7e0b5e3b543da189d4ab5f92ffa7596d2fdcd34add33e438d270bb7ec9ee93"
+      },
+      "merge-systems": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Combine two drafts of a nested system, resolve conflicts and test the combined version against both drafts and their common base.",
+        "proof": "d863b46a7acc2ff36c621d0a10ae933dc49f288733d1e37734930f77b726a76d"
+      },
+      "model-a-system": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly",
+          "save_assembly",
+          "run_experiment"
+        ],
+        "description": "Compose nested systems, inspect one boundary at a time, trace impact and simulate a change before saving.",
+        "proof": "effd0a98592cf8bd60a187165bb27c8ffd4dbb485c258c2a40bf4df3383c7feb"
+      },
+      "nest-systems": {
+        "tools": [
+          "list_systems",
+          "get_system",
+          "draft_system",
+          "evaluate_system",
+          "get_evaluation",
+          "get_project"
+        ],
+        "description": "Place published systems inside one another, control result sharing and inspect one subtree of a version or running project.",
+        "proof": "50c4da0f3a9b99d243e1f5b2d09e564897c06c94845bebe6f6a685e5fa214ddc"
+      },
+      "observe-a-handoff": {
+        "tools": [
+          "save_assembly",
+          "check_transition",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "project_queue",
+          "work_project",
+          "get_project"
+        ],
+        "description": "Turn a verified schedule into a reusable team project. Collect independent job records and stop for a human review after each round.",
+        "proof": "227510d1ed9eb12110215dbff754a50ed19e4a453c1ff92ff8060eac5a16996a"
+      },
+      "place-channels": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "draft_system",
+          "get_system",
+          "evaluate_system",
+          "get_evaluation"
+        ],
+        "description": "Find low-cost sensor or actuator sites in a nested model, replay a hidden state and hand off a pinned placement for independent review.",
+        "proof": "35e211f14c747c2df320dc0a603a3e610671230fa51e985bd4fb5adff59c82e2"
+      },
+      "plan-fleet-access": {
+        "tools": [
+          "list_skills",
+          "get_skill"
+        ],
+        "description": "Plan MCP roles for a fleet. Compare extra access and context size, check separation rules and export one assignment for review.",
+        "proof": "7175bd062a918296619483d6937447ee136ef953242a789edf53f87a34dce756"
+      },
+      "plan-measurements": {
+        "tools": [
+          "inspect_assembly",
+          "inspect_experiment",
+          "plan_measurements"
+        ],
+        "description": "Decide which measurement to request under a worst-case cost limit. Check for a common action across plausible nested models.",
+        "proof": "2f30a60e72b486f4a0bfb07083a41f73855762edf2f1e21f16b61f93728c07a3"
+      },
+      "plan-protection": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the cheapest set of changes that keeps several routes connected under overlapping losses, with auditable bounds.",
+        "proof": "0aa9831a012dd2fb81516e35c83cd2644f778b2ea740f60ca935c58b978ef80d"
+      },
+      "plan-repairs": {
+        "tools": [
+          "plan_repairs"
+        ],
+        "description": "Compare repair priorities over time on a nested system. Share crews across failure causes and look up the next inspection decision.",
+        "proof": "96d5db4cc3bf4a902a5360eaa03400a58d2b6374a85cb6f26893cb3c030970a5"
+      },
+      "plan-startup": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Choose a bounded set of startup layouts for changing loads, price noisy readings and check one observation against a replayed plan.",
+        "proof": "92eb6bef065304254d946203ca5c355af6ae699cb552c7b5835f50e80d8049dd"
+      },
+      "reconcile-a-system": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly"
+        ],
+        "description": "Reconcile inventories across installed subsystems, including transport delays, reverse flows and adjustments.",
+        "proof": "31f0dc47dd2bc3f69c3548d44e80e05de3ce086f1f27561bd670d9d6c55a8bf9"
+      },
+      "record-policy-turn": {
+        "tools": [
+          "inspect_experiment",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "project_queue",
+          "work_project",
+          "get_project"
+        ],
+        "description": "Run one tested schedule as a team. Claim an intake or dispatcher turn, return one evidence reference and check the reviewed order.",
+        "proof": "00e0dd89ced835504251f28920677a2ff1cbe6da1ce200511882887d862c1b1e"
+      },
+      "rehearse-a-transition": {
+        "tools": [
+          "check_transition"
+        ],
+        "description": "Schedule parallel changes under a measured limit. Test partial completion, compare rounds and check a reported handoff before moving on.",
+        "proof": "57d7da3bd18e72cd9a6b1882173ff170be54787bb607c3b98778a73883d532e9"
+      },
+      "replay-load-history": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Find and replay changing loads that can break a limit, compare constant inputs and test one setting across the entire system.",
+        "proof": "92c9bd26405be1bf4cf47088b92873650338a409b8139f2234742c0a9e0f8f33"
+      },
+      "reserve-shared-capacity": {
+        "tools": [
+          "get_system",
+          "draft_system",
+          "evaluate_system",
+          "launch_project",
+          "get_project"
+        ],
+        "description": "Set a per-slot limit for nested turn systems. Compare start windows and admissible orders, draft a fitting revision and follow accepted reports.",
+        "proof": "48eaf7fa5fb25df3e12a810980739a617f664561d9da18314db1dac002af7e13"
+      },
+      "resolve-interactions": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Diagnose interactions between concurrent system edits and find low-cost sets of changes to withdraw.",
+        "proof": "98cd1ff08ad7d5ac3779e06bbbb97433ded0e9924407698e85720912a790d72e"
+      },
+      "review-experiment": {
+        "tools": [
+          "inspect_experiment",
+          "get_work_graph",
+          "inspect_assembly"
+        ],
+        "description": "Recheck a recorded experiment, trace the exact source and selected design, and identify reused test conditions before accepting a result.",
+        "proof": "41837ba0cbc372b12695050da063e56780ce52259469accf7f8721fe3fd4580c"
+      },
+      "run-a-study": {
+        "tools": [
+          "design_system",
+          "draft_system",
+          "evaluate_system",
+          "get_evaluation",
+          "refine_system"
+        ],
+        "description": "Run a scheduling study from a goal, pinned systems, a version or a report. Hand off a checkpoint or retest one proposal in a draft.",
+        "proof": "537cf0a24bf90c628df9a920206aba3415073734768bdce9d47f93cf300aaad9"
+      },
+      "run-feedback": {
+        "tools": [
+          "list_systems",
+          "get_system",
+          "draft_system",
+          "evaluate_system",
+          "get_evaluation",
+          "get_project",
+          "get_benchmark"
+        ],
+        "description": "Combine an author with a reviewer, stop on a typed decision, and measure when another round improves or damages a result.",
+        "proof": "ebcbaf61245917e71d80e8be99501e72d5ade0e3362851ee0d82e63d4200c9a3"
+      },
+      "run-handoff-observer": {
+        "tools": [
+          "work_project"
+        ],
+        "description": "Check one approved job against its independent record. Report the observation once and preserve uncertain receipts for reconciliation.",
+        "proof": "d3ead13e85f08323c05ef6906cbca09d84645b9d5d2339b96ad44414f823cae5"
+      },
+      "run-study-batch": {
+        "tools": [
+          "get_evaluation",
+          "evaluate_system",
+          "design_system",
+          "draft_system",
+          "refine_system"
+        ],
+        "description": "Test a system and its pinned components under one error allowance. Budget concurrent studies and hand off pending work.",
+        "proof": "ed040dbee0d8216e6a1476f3d25597798a0d7cab23bb22319306f25d90a498d0"
+      },
+      "search-architectures": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Select compatible nested implementations under a shared cost limit, check performance and mission risk, and validate one frozen configuration.",
+        "proof": "a4ba6148ad87320e2a7f7f37aab50d91f673771e0a3f7c0c56a98c0448cf5dc9"
+      },
+      "select-measurements": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Rank ambiguous readings and find a minimum cost panel that distinguishes a target from every passing start.",
+        "proof": "4636146be2881656e2001015a36f4740d82157cd4f29e24ef479e441c4ca7f3b"
+      },
+      "share-signals": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Compare signal costs and choose safe commands for nested controls when each can see only part of the available information.",
+        "proof": "afe3b5fc4169f8fd1e65631d6b50ac22be6f422cfc4aeccc117e3642e7818ddd"
+      },
+      "simulate-events": {
+        "tools": [
+          "inspect_assembly",
+          "check_states",
+          "simulate_assembly",
+          "save_assembly",
+          "run_experiment",
+          "inspect_experiment"
+        ],
+        "description": "Rehearse disturbances and recovery in a nested system. Compare the event sequence, controller rules and numerical response across designs.",
+        "proof": "5bfed20a1e56e6377ab096db7d7c3d6bc4fa38ddf22fc54965f6fc0a10d57237"
+      },
+      "size-a-system": {
+        "tools": [
+          "save_assembly",
+          "inspect_experiment",
+          "run_experiment",
+          "derive_assembly"
+        ],
+        "description": "Count exact nested resource allocations, price reserve capacity and compare a selected rank against the installed system.",
+        "proof": "fd8d5cbd4bcbb55e22982765e51092f9a562ad7fba0248a6316da2946aaa4d94"
+      },
+      "stress-test-a-policy": {
+        "tools": [
+          "evaluate_system",
+          "get_evaluation",
+          "refine_system"
+        ],
+        "description": "Test two scheduling policies across changing service conditions, locate nested failures and retest a proposal within an approved operating range.",
+        "proof": "66e8a8c4f8feed7565c66ed5a7571da561584d7056303fb0b1ddd486245ac9fe"
+      },
+      "stress-test-a-system": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Test interacting conditions in a nested system, refine the design on observed misses and check whether coupled feedback decays.",
+        "proof": "107430e82abb096f9bd32dc3a90d211487cd453ad0425977870af6a95c3e1689"
+      },
+      "synthesize-wiring": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Search typed signal connections, test each layout across loads, trace feedback and save one checked system draft.",
+        "proof": "3765bf3aa474c0970dd2943c0c4ab9575f5b648c80d6d1039cfec2f15b97879f"
+      },
+      "test-dispatch-windows": {
+        "tools": [
+          "check_transition"
+        ],
+        "description": "Test a timed handoff with uncertain job durations. Find a dispatch rule that can use completed rounds without looking ahead.",
+        "proof": "0e3d8cf9afbf7d96d84f6abde908f1f937d3b0380311b630491a785e59a207eb"
+      },
+      "test-installed-modes": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly"
+        ],
+        "description": "Test repeated subsystems together, find shared limit failures and hold observations compatible with any failing combination.",
+        "proof": "f07f96daeb7afd2e3812c9097df11fd6354f2f7d36fc011fe1dbcc1ba86e9478"
+      },
+      "test-schedules": {
+        "tools": [
+          "inspect_assembly",
+          "save_assembly",
+          "check_states",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Challenge fixed system designs across batches, reconstruct a failed command and retain it for a separately reviewed revision.",
+        "proof": "452df54292707236355c336038d77ef46eef1870176baeaa44058db307fd22ae"
+      },
+      "test-shared-causes": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Test whether a shared component or definition can break several paths and bound the least cost of overlapping failures.",
+        "proof": "32e363da948b44f9330b14aef50e2182c1f037d42034ec02e8f6d4a4750e40eb"
+      },
+      "trace-dependencies": {
+        "tools": [
+          "get_work_graph"
+        ],
+        "description": "Follow a record through nested systems to its sources or dependents, find records on every route and test alternate paths without changing work.",
+        "proof": "a15990a5120572f68157596d9d36efa2fc6f98b0336fd357c50031370399bf40"
+      },
+      "trace-routes": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Check whether two installed parts are connected, explain a misleading folded route and certify the fewest wires that separate them.",
+        "proof": "8bb580a6ad8e2e1860cc3a8c445155d07d525cdc6e3a578fcdac9bb1521384d0"
+      },
+      "trace-shared-loads": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Link conditions across installations, locate incompatible states and verify a rare shared resource shortage.",
+        "proof": "7423c54706e1f38dee22e12e27aec5e330b523864282635cb71ecfce30f5d839"
+      },
+      "track-study-evidence": {
+        "tools": [
+          "get_evaluation"
+        ],
+        "description": "Recalculate scheduling decisions from aggregate counts and import a private numeric export into a local MLflow experiment.",
+        "proof": "92c69be0d6e14dc0861c91226fde4d24f1128c64ce4fae47fc46d857a7bb7c28"
+      },
+      "tune-a-system": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Tune several settings across installed systems, challenge a frozen design with reserved cases and hand off a reviewed draft.",
+        "proof": "92b93c02b96b58d664e80bbfc19a56a0c657eed757733cbb96db351d78311c18"
+      },
+      "verify-a-design": {
+        "tools": [
+          "inspect_assembly",
+          "simulate_assembly",
+          "run_experiment",
+          "inspect_experiment",
+          "derive_assembly"
+        ],
+        "description": "Compare nested system designs under held-out conditions, retain failures and derive a reproducible candidate.",
+        "proof": "06de7b46eb8ed154f96cdb0c8cf7e649e164e87f70a4357e6498505a0c45b43b"
+      },
+      "verify-handoffs": {
+        "tools": [
+          "simulate_assembly",
+          "save_assembly"
+        ],
+        "description": "Prove decay under every allowed regime change, find a growing cycle or check a longer minimum hold for a nested system.",
+        "proof": "6abeb4bc04a11c4add3e06301f0e196fa4a9fbb409bbf54d3b26946261b314bc"
+      },
+      "verify-reservations": {
+        "tools": [
+          "inspect_assembly"
+        ],
+        "description": "Find the fewest missing reservations that can overload a nested system and verify the capacity bound with Lean 4.",
+        "proof": "19cf1858beaa6ecc18f95e92753b1ecc942dda04c26080d58ee30207a43ee3f6"
+      }
+    },
+    "tools": {
+      "list_workflows": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 293,
+        "proof": "d7cb5ca8c94dc143dbbf5f17426ea86a2b82161f4695e5c43c344690af7728e7"
+      },
+      "get_workflow": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 375,
+        "proof": "bf6ef24961ac4b0e5856781cf40450bf03dcccdbb58b7ab5d0176b1c1544c4ca"
+      },
+      "start_run": {
+        "effect": "write",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 662,
+        "proof": "e34cba74868fbf90fa61643d1134da727294e25921b330fde2eadd108ef9162c"
+      },
+      "get_current_step": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 390,
+        "proof": "5f470e7be81a3f7634ac6794e768c0d87143f647e34c1a43ef301c918f9178ff"
+      },
+      "complete_step": {
+        "effect": "write",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 1765,
+        "proof": "bf8c5f38427af3e8c7a787898678f265c77c547d973527c4d6ca53c0ed25e220"
+      },
+      "get_run": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 303,
+        "proof": "5f470e7be81a3f7634ac6794e768c0d87143f647e34c1a43ef301c918f9178ff"
+      },
+      "get_run_events": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 533,
+        "proof": "bdcd5df3775f7c6383b66f36517123a49d202a969cb2cc712f9ff5f5c5c7b48c"
+      },
+      "list_runs": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 449,
+        "proof": "4b1201b1594f64bcf3d64a5014bb482d93530551d9ab2f0da725aa58113f45ca"
+      },
+      "cancel_run": {
+        "effect": "destructive",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 351,
+        "proof": "c05daa493ec456df5ab9a86c9f9ab145cc03ad74c52f89d8c99430de564f10bf"
+      },
+      "list_templates": {
+        "effect": "read",
+        "needs": [
+          "templates:read"
+        ],
+        "bytes": 226,
+        "proof": "d7cb5ca8c94dc143dbbf5f17426ea86a2b82161f4695e5c43c344690af7728e7"
+      },
+      "create_workflow_from_template": {
+        "effect": "write",
+        "needs": [
+          "templates:instantiate"
+        ],
+        "bytes": 403,
+        "proof": "130ea2702b62cc7c13db90f94e3dba703b59a5f89e619f2c1cea46bffa928c1f"
+      },
+      "export_workflow": {
+        "effect": "read",
+        "needs": [
+          "schema:read"
+        ],
+        "bytes": 326,
+        "proof": "bf6ef24961ac4b0e5856781cf40450bf03dcccdbb58b7ab5d0176b1c1544c4ca"
+      },
+      "import_workflow": {
+        "effect": "write",
+        "needs": [
+          "import:write"
+        ],
+        "bytes": 381,
+        "proof": "d076ad76d60e11a81c20ccb221cafec6c709edede614316408d4382965b97990"
+      },
+      "create_workflow_version": {
+        "effect": "write",
+        "needs": [
+          "versions:write"
+        ],
+        "bytes": 378,
+        "proof": "5a91d9e7daf5bb7fc25c20636b8f5cf071f45eb22f453cf67b83468e57e05a34"
+      },
+      "edit_workflow_graph": {
+        "effect": "destructive",
+        "needs": [
+          "graph:write"
+        ],
+        "bytes": 1471,
+        "proof": "8e9e8a3a1bff27dd829d9976749900c3a246ef032d408256684ac3f38eb45c78"
+      },
+      "validate_workflow": {
+        "effect": "read",
+        "needs": [
+          "validation:read"
+        ],
+        "bytes": 579,
+        "proof": "8f03fa30691023d73a5ca0b3803be4f705a54fa86fdae0516e65d797d88616ac"
+      },
+      "list_skills": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 579,
+        "proof": "ffbf08478b48a025572f084c1bb7efc7fe1cb1c5d2c366516ff65a3013f967b8"
+      },
+      "get_skill": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 382,
+        "proof": "a7de8487025cc6cb49c5c3b25ae7c035f007b6a623f576fb535ece319cf17997"
+      },
+      "search_memory": {
+        "effect": "read",
+        "needs": [
+          "memory:read"
+        ],
+        "bytes": 1089,
+        "proof": "bc6abb6748f6d39de6305f80319601526bf2b08d00cfedf1df20452b5cd6ba88"
+      },
+      "remember": {
+        "effect": "write",
+        "needs": [
+          "memory:write"
+        ],
+        "bytes": 1115,
+        "proof": "264ed068969afb74c222adfc30c7c057197b4aaec3007cc6d7ee3f34ba0460a6"
+      },
+      "forget_memory": {
+        "effect": "destructive",
+        "needs": [
+          "memory:write"
+        ],
+        "bytes": 612,
+        "proof": "06a3d36a1692750119ddd1db164c7a09ec934cec57209eb72312133323f5700d"
+      },
+      "add_comment": {
+        "effect": "write",
+        "needs": [
+          "comments:write"
+        ],
+        "bytes": 440,
+        "proof": "e982eb81b51c8c592fdd282cfb2eb6e406db5eeb5c2ec30de9f704a920c6adb0"
+      },
+      "list_loops": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 447,
+        "proof": "dadffdb0ace9f777c2c224ae988179376b5468a49397e37354b2cd492b605826"
+      },
+      "get_loop": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 401,
+        "proof": "86bc05895a50ddb18da55bbda99e6449cf479ebb2286d6f4f2aa8bf3f1f42f07"
+      },
+      "measure_loop": {
+        "effect": "read",
+        "needs": [
+          "runs:read",
+          "systems:read"
+        ],
+        "bytes": 776,
+        "proof": "c16cb3f7bfa540781cb32e36a97e9a4bc95dc1a87eae2610428af12f3575640d"
+      },
+      "create_loop": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 1099,
+        "proof": "1f8d805072d4310141be251bd3acd02c000c52d574e63f72294911eeba637a80"
+      },
+      "propose_loop_version": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 1051,
+        "proof": "0d7c30d84656c586ee085109a760b720fa3e9502bf5e39885574fb44ec839a6e"
+      },
+      "start_loop_run": {
+        "effect": "write",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 523,
+        "proof": "e557f9281449cbd819b5f6312d942768352961efc794711e20b1b1b3b2b58f7b"
+      },
+      "get_observed_map": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 558,
+        "proof": "bf6ef24961ac4b0e5856781cf40450bf03dcccdbb58b7ab5d0176b1c1544c4ca"
+      },
+      "replay_workflow_version": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 691,
+        "proof": "02519d6e5146503cd5946c020a3702dc67fc1bdcae138c933f75f58a366168e4"
+      },
+      "get_replay": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 449,
+        "proof": "4bd950923e9bb067d3136a945fe3965c7105b72b030b518b40ad84f88155c0df"
+      },
+      "get_glossary": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 741,
+        "proof": "65d1cef855503fa10aee12f7baf1869f2e824f5115a3316e6fc2aaf8e7a65f60"
+      },
+      "list_model_templates": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 344,
+        "proof": "d7cb5ca8c94dc143dbbf5f17426ea86a2b82161f4695e5c43c344690af7728e7"
+      },
+      "list_models": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 280,
+        "proof": "d7cb5ca8c94dc143dbbf5f17426ea86a2b82161f4695e5c43c344690af7728e7"
+      },
+      "get_model": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 345,
+        "proof": "203badb0e896815e12518ad589f9f35bc7bf95eeb5bad14f0624d3211e38cb01"
+      },
+      "check_model": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1266,
+        "proof": "887731fbfd116ee962694f1a1e81a1f061bef7007f465da7fb5ab3ffc0cfd4f0"
+      },
+      "simulate_model": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1729,
+        "proof": "afbfbc2443c4819df1bcf5afaad87bf31a2f5775c5ce9faa728e06f9c7841013"
+      },
+      "explain_model": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1592,
+        "proof": "2eaf5f5f883a3a24db781a25da606f41155d8919da43fef6b3116eda24b798c9"
+      },
+      "get_agent_observation": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1835,
+        "proof": "9643303ae27f2349086b8c797f5b7007286677db7077052fc121097f11059582"
+      },
+      "create_model": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 1472,
+        "proof": "0386cf77ae3d8c1bffeffb09c0b04f66177d2c0ba2d82a068f4f2b4966df649a"
+      },
+      "update_model": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 618,
+        "proof": "8123a0686652d1c40cb0cfa17cac301d1cc69b8d67fd8c14549889a518c538e2"
+      },
+      "delete_model": {
+        "effect": "destructive",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 310,
+        "proof": "a28b68b19eccd59dd2e1aca4372afd3e2d7e9a5dab7cb72560bfd26c8f920e96"
+      },
+      "get_product_map": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 419,
+        "proof": "4c86bb93e10a45652c737ff24826780d8c820f4318326f8571151b163e78bea4"
+      },
+      "list_systems": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 394,
+        "proof": "bcdd20c2dc1a39725ac8cdf483af8969d01c7977140ac4205b047d636dba9fce"
+      },
+      "get_system": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1777,
+        "proof": "99809bec9e0677a4c5044c3073f92c3e5334edd5cc1ed48d0b8dda5b8cc3ddcf"
+      },
+      "design_system": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 1567,
+        "proof": "943e198a566ac043709ed8f6121bebff6d51037f84f86b66eb3a2cf29b108e6a"
+      },
+      "draft_system": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 3067,
+        "proof": "9ef7f60e4460f07677396928eab060aaba58fa637f8205bbfa5c2b21f2dcdde7"
+      },
+      "evaluate_system": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 599,
+        "proof": "5c4001d40ec0ccfc54389d2dec94662948e0b39a6be0ab511e0994d3b7768ff4"
+      },
+      "get_evaluation": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 707,
+        "proof": "71d89362b396e46cd0a87ef96ea4be5c1e80cda4f306d90f35841659417cfa8a"
+      },
+      "measure_system": {
+        "effect": "read",
+        "needs": [
+          "runs:read",
+          "systems:read"
+        ],
+        "bytes": 1565,
+        "proof": "002afb7709564676ac81ac16eec104bd3f6feabbf0e9c648ac87d7db45296d1f"
+      },
+      "register_benchmark": {
+        "effect": "write",
+        "needs": [
+          "systems:write"
+        ],
+        "bytes": 2431,
+        "proof": "ee4ca6cae4bcc85c4a350a2178f86058ae46b723b0838b99056a8fcfd350792c"
+      },
+      "launch_trials": {
+        "effect": "write",
+        "needs": [
+          "runs:write",
+          "systems:read"
+        ],
+        "bytes": 615,
+        "proof": "7091cbff681f30798ca63d44ce294da17a123fbf16995189c7ad6a515c1db049"
+      },
+      "get_benchmark": {
+        "effect": "read",
+        "needs": [
+          "runs:read",
+          "systems:read"
+        ],
+        "bytes": 805,
+        "proof": "14e3d772fec9d2c2b62069d646040e029db6151e4aa6557beee99c7e761ea18e"
+      },
+      "refine_system": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 789,
+        "proof": "1ae50f819b975e5dda917915a5a397f9fec927d56fdaec07165a6ae5c84dac42"
+      },
+      "list_projects": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 307,
+        "proof": "ee615b37d6ad8eb433092dba4dd36c628c138e0a0a6627a83d37e170d469aa5d"
+      },
+      "launch_project": {
+        "effect": "write",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 414,
+        "proof": "a2454c6d28aae60616ad4ee32ab3d8ceedac61c350e78db15283c50d137b4c44"
+      },
+      "get_project": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 1157,
+        "proof": "2f1dbf5565306abdb5659d526f6dcb3efdea95bb7c8047ac5faf5494ad9b78c6"
+      },
+      "project_queue": {
+        "effect": "read",
+        "needs": [
+          "runs:read"
+        ],
+        "bytes": 768,
+        "proof": "cd38b4080cd8dd4e1cddf4bf0e6f7f231ab29fcd59a93601b05c6c3511f87f48"
+      },
+      "work_project": {
+        "effect": "write",
+        "needs": [
+          "runs:write"
+        ],
+        "bytes": 2495,
+        "proof": "9481d3026bdeff6f32342704d0771bbe7e6f60794ddd5e90d37371485d967cb3"
+      },
+      "get_work_graph": {
+        "effect": "read",
+        "needs": [
+          "runs:read",
+          "systems:read"
+        ],
+        "bytes": 807,
+        "proof": "fdf14e14558b8a2462e1c351cbb82e0c628a4fa976940990cf7ee29eb75b6a7c"
+      },
+      "inspect_assembly": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1793,
+        "proof": "9a2c783cf0cfdd98c1d001c3427d2d79422d02cce7eafddca839a234385a3bed"
+      },
+      "save_assembly": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 870,
+        "proof": "ca82850a7db2f7eb13f363dee26d43e1501097f14b98590076a6a86037612184"
+      },
+      "plan_repairs": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 769,
+        "proof": "705f07946eb6bcffa007c552c5c3a29f24cf8c0dbb39850db0c894d6ac4156e7"
+      },
+      "check_transition": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 798,
+        "proof": "98bf808b09277263153112e516b9f1ccabf19c068f0599463f9a7f1b8f31fb42"
+      },
+      "explain_change": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 782,
+        "proof": "32298b9eb34e9cac384ef455e160d6b0de599376b9d62dc8bb6db74a3674c405"
+      },
+      "simulate_assembly": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 3409,
+        "proof": "1132832d6b210d743d768dc2f6caf4acf94e3d65b46dd7840a1d199a4c22a533"
+      },
+      "plan_measurements": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1037,
+        "proof": "4cf655890cfb052067e7d0871b78fac3ade9a634d3fe883912debee096addccc"
+      },
+      "check_states": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 2324,
+        "proof": "1e6a565326c44733bb5f22eb2c4e71655cee4005309251a52e5ac36a103a1c70"
+      },
+      "inspect_sweep": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 907,
+        "proof": "b1df86e461074e6815ec4f3e9d944754138e6a7c729e10c8ecb8251455519bed"
+      },
+      "screen_sweep": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 410,
+        "proof": "e502131bc00555ca531881e25108d9e8471ad90404ad401e4f5d46cc60648c5f"
+      },
+      "run_experiment": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 664,
+        "proof": "21f4f3aec0130fe77a31ec58d75a60ede2244e3a6ddd687bb095c89f7669686e"
+      },
+      "inspect_experiment": {
+        "effect": "read",
+        "needs": [
+          "systems:read"
+        ],
+        "bytes": 1672,
+        "proof": "5263414420efa172562a3d5dd6ca7ec8c422847409bf1e060dbdd165b2e06030"
+      },
+      "derive_assembly": {
+        "effect": "write",
+        "needs": [
+          "systems:design",
+          "systems:read"
+        ],
+        "bytes": 1267,
+        "proof": "ab5f921ea6d78f4cfb2042ea342e2ab45b78997dcfcc81fb275bb4e46e65e166"
+      }
+    }
+  },
+  "descriptors": [
+    {
+      "name": "list_workflows",
+      "title": "List workflows",
+      "description": "List the workflows (systems) in this workspace. Use a workflow's id with start_run or get_workflow.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_workflow",
+      "title": "Get a workflow",
+      "description": "Get a workflow's steps, routes and per-step instructions, so you can understand the procedure before running it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "start_run",
+      "title": "Start a run",
+      "description": "Start running a workflow. Returns the first step to do. Then loop: do the step, call complete_step, and follow the next step it returns until the run is completed.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "input": {
+            "description": "Optional input for the run, for example the ticket or task being handled."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Optional. Any unique string for this start. If you retry with the same key, you get the same run back instead of a second one."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_current_step",
+      "title": "Get the current step",
+      "description": "Get the step a run is on now: its instructions, how to tell it is done, skills and connections to use, and the routes out of it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run id."
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "complete_step",
+      "title": "Complete the current step",
+      "description": "Report the result of the current step. outcome is \"success\", \"failure\", \"retry\", or the label of a route. When a step has several routes, pass the route label as outcome or a pipe id as next. Returns the next step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run id."
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The id of the step you are completing. Guards against completing the wrong step."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "success, failure, retry, or a route label. Defaults to success."
+          },
+          "output": {
+            "description": "What the step produced. Later steps receive it."
+          },
+          "notes": {
+            "type": "string",
+            "description": "Anything a person reviewing the run should know."
+          },
+          "next": {
+            "type": "string",
+            "description": "A pipe id (or target step id) to take when there are several routes."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Optional. A unique string for this completion. A retry with the same key is recognised and never completes a second step."
+          },
+          "costMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Optional. What this step cost you, in micro-dollars (1,000,000 = $1). Counts toward the run's cost limit."
+          },
+          "remember": {
+            "type": "array",
+            "maxItems": 10,
+            "description": "Optional. Facts worth knowing on later runs of this workflow, one per item: a string, or { text, key?, scope? }. A fact with the key of an existing one replaces it. Needs memory:write; never put secrets here.",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    },
+                    "key": {
+                      "type": "string"
+                    },
+                    "scope": {
+                      "type": "string",
+                      "enum": [
+                        "workflow",
+                        "team",
+                        "private"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_run",
+      "title": "Get a run",
+      "description": "Get a run's status and the full record of steps taken so far.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run id."
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_run_events",
+      "title": "Get a run's journal",
+      "description": "Get a run's journal: every change to the run in order, with who made it and when. Use afterSeq to read only what happened since you last looked, for example after reconnecting.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run id."
+          },
+          "afterSeq": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Only events after this sequence number."
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_runs",
+      "title": "List runs",
+      "description": "List recent runs, optionally for one workflow or with one status (running, waiting_approval, completed, failed, canceled).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "Only runs of this workflow."
+          },
+          "status": {
+            "type": "string",
+            "description": "Only runs with this status."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "cancel_run",
+      "title": "Cancel a run",
+      "description": "Stop a run that should not continue.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "description": "The run id."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it was canceled."
+          }
+        },
+        "required": [
+          "runId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "list_templates",
+      "title": "List templates",
+      "description": "List starter workflow templates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_workflow_from_template",
+      "title": "Create a workflow from a template",
+      "description": "Create a new workflow from a template id returned by list_templates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "templateId": {
+            "type": "string",
+            "description": "The template id."
+          },
+          "name": {
+            "type": "string",
+            "description": "Name for the new workflow."
+          }
+        },
+        "required": [
+          "templateId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "export_workflow",
+      "title": "Export a workflow",
+      "description": "Export a workflow as a portable pipes_schema_v1 document.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "import_workflow",
+      "title": "Import a workflow",
+      "description": "Create a new workflow from a pipes_schema_v1 document, such as one export_workflow returned. Returns the new workflow id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "string",
+            "description": "The pipes_schema_v1 document, as a JSON string."
+          }
+        },
+        "required": [
+          "schema"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_workflow_version",
+      "title": "Save a named version",
+      "description": "Save the workflow's current design as a named version in its history.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "name": {
+            "type": "string",
+            "description": "A name for the version."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "edit_workflow_graph",
+      "title": "Edit a workflow's steps",
+      "description": "Change one thing in a workflow's design: add, rename or delete a step, or add or delete a connection between two steps. Deleting cannot be undone except by restoring a version.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "addNode",
+              "updateNode",
+              "deleteNode",
+              "addPipe",
+              "deletePipe"
+            ],
+            "description": "What to change."
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The step, for updateNode and deleteNode."
+          },
+          "pipeId": {
+            "type": "string",
+            "description": "The connection, for deletePipe."
+          },
+          "fromNodeId": {
+            "type": "string",
+            "description": "The step a new connection leaves, for addPipe."
+          },
+          "toNodeId": {
+            "type": "string",
+            "description": "The step a new connection enters, for addPipe."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "Agent",
+              "Tool",
+              "Model",
+              "Prompt",
+              "Memory",
+              "Input",
+              "Output",
+              "Action",
+              "Decision",
+              "Condition",
+              "Router",
+              "Loop",
+              "Queue",
+              "Datastore",
+              "ExternalApi",
+              "HumanApproval",
+              "Guardrail",
+              "Monitor",
+              "Trigger",
+              "Schedule",
+              "Environment",
+              "Subsystem",
+              "Reference",
+              "Annotation"
+            ],
+            "description": "The step type, for addNode. Defaults to Action."
+          },
+          "title": {
+            "type": "string",
+            "description": "The step title, for addNode and updateNode."
+          },
+          "description": {
+            "type": "string",
+            "description": "The step description, for addNode and updateNode."
+          }
+        },
+        "required": [
+          "systemId",
+          "action"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "validate_workflow",
+      "title": "Check a workflow",
+      "description": "Check a workflow's design for problems, such as steps with nothing connected or no way to finish, before running it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "paths": {
+            "type": "boolean",
+            "description": "Add entry, exits, unreachable steps, cycles and review gaps."
+          },
+          "pipe": {
+            "type": "string",
+            "description": "Optional pipe ID to trace one structural route."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_skills",
+      "title": "List skills",
+      "description": "Find agent procedures. With mode read, list accessible read steps. With mode task, require every declared tool. Filter by query. No arguments returns the original catalog. Load one with get_skill.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "read",
+              "task"
+            ]
+          },
+          "query": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_skill",
+      "title": "Get a skill",
+      "description": "Read one skill's full procedure: when to use it, the steps, the rules and how to tell it is done.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The skill name from list_skills, such as walk-a-run."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "search_memory",
+      "title": "Search workflow memory",
+      "description": "Find facts learned on earlier runs: customer preferences, quirks of a tool, decisions already made. get_current_step already includes the facts that match the step; search when you need something else. Searches every scope you can see unless you name some. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow. Facts that were replaced or forgotten are not returned.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id, to include its workflow memory."
+          },
+          "query": {
+            "type": "string",
+            "description": "What you want to know, in a few words. Omit for the newest facts."
+          },
+          "scopes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "private",
+                "team",
+                "workflow"
+              ]
+            },
+            "description": "Which scopes to search. Default: all you can see."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "Default 10."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "remember",
+      "title": "Remember a fact",
+      "description": "Store one fact for later, outside of completing a step. One sentence, one thing, true beyond this run (\"Acme wants invoices in EUR\", not \"I am on step 3\"). Give related facts the same key so a newer one replaces the older one. Never store secrets; connections hold those. private: only the person this token acts for (needs memory:private); team: everyone in the workspace; workflow: performers of one workflow.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "private",
+              "team",
+              "workflow"
+            ],
+            "description": "Where the fact goes. Default: workflow when systemId is given, otherwise team."
+          },
+          "systemId": {
+            "type": "string",
+            "description": "The workflow the fact belongs to, for workflow scope."
+          },
+          "text": {
+            "type": "string",
+            "description": "The fact, one sentence."
+          },
+          "key": {
+            "type": "string",
+            "description": "Optional. A short name for what the fact is about, such as acme-invoice-currency."
+          },
+          "runId": {
+            "type": "string",
+            "description": "Optional. The run that taught you this, for provenance."
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "forget_memory",
+      "title": "Forget a fact",
+      "description": "Mark a fact as no longer true, with a reason. It stops appearing in steps and searches but stays in the memory history. To correct a fact, remember the new one with the same key instead. You can only forget facts you can see.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "factId": {
+            "type": "string",
+            "description": "The fact id, from search_memory or get_current_step."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why it no longer holds."
+          }
+        },
+        "required": [
+          "factId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "add_comment",
+      "title": "Comment on a workflow",
+      "description": "Leave a comment on a workflow, optionally on one step, for the people who own it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "body": {
+            "type": "string",
+            "description": "The comment."
+          },
+          "nodeId": {
+            "type": "string",
+            "description": "The step it is about."
+          }
+        },
+        "required": [
+          "systemId",
+          "body"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_loops",
+      "title": "List loops",
+      "description": "List the loops in this workspace: standing objectives, each pinned to a workflow version. Each shows its state (draft, active, paused, archived) and which version runs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "Optional. Only the loops that run this workflow."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_loop",
+      "title": "Get a loop",
+      "description": "Get a loop with every version: the objective, measures, triggers, autonomy and the workflow version each one pins. The active version is the one runs use.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "loopId": {
+            "type": "string",
+            "description": "The loop id."
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "measure_loop",
+      "title": "Measure a loop",
+      "description": "Inspect up to 150 recent runs by version or check one activation against its predecessor. Requires runs:read and systems:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "loopId": {
+            "type": "string",
+            "description": "Loop ID."
+          },
+          "versionId": {
+            "type": "string",
+            "description": "Version only. Defaults to active or latest."
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "version",
+              "followUp",
+              "triggers"
+            ],
+            "description": "Default version. Follow-up counts completed starts without a correction. Triggers breaks down the change by trigger."
+          },
+          "activationId": {
+            "type": "string",
+            "description": "For followUp or triggers. Defaults to the latest activation."
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_loop",
+      "title": "Create a loop",
+      "description": "Create a loop for a workflow, as a draft. A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: \"manual\" } or { type: \"schedule\", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one. A person with the Admin role activates it in Pipes; until then it never runs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow the loop runs."
+          },
+          "name": {
+            "type": "string",
+            "description": "A short name for the loop."
+          },
+          "version": {
+            "type": "object",
+            "description": "The first version: objective, measures, triggers, autonomy, and optionally rails, skills and workflow.versionId."
+          }
+        },
+        "required": [
+          "systemId",
+          "name",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "propose_loop_version",
+      "title": "Propose a loop version",
+      "description": "Propose a new version of a loop. A version is { objective (one sentence), measures (0 to 5: { id, label, unit?, source: { tool, args, path }, direction: up|down|at_most|at_least|unchanged, target?, horizon: ISO 8601 duration such as P7D }), triggers (1 to 10: { type: \"manual\" } or { type: \"schedule\", cron, tz }), autonomy: propose|act_with_approval, rails?, skills? }. It pins the workflow as it is now unless you pass workflow.versionId (from get_workflow). Pipes refuses a malformed version and says why; it never repairs one. The same content returns the version that already has it. A proposal never runs until a person with the Admin role activates it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "loopId": {
+            "type": "string",
+            "description": "The loop id."
+          },
+          "version": {
+            "type": "object",
+            "description": "The full version. The objective must be the loop's own: a different objective is a different loop."
+          }
+        },
+        "required": [
+          "loopId",
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_loop_run",
+      "title": "Start a loop run",
+      "description": "Run the pinned workflow of an active loop. Returns its first step.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "loopId": {
+            "type": "string",
+            "description": "Loop ID."
+          },
+          "activationId": {
+            "type": "string",
+            "description": "Expected activation. Rejects a stale start."
+          },
+          "input": {
+            "description": "Optional run input."
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "description": "Unique start key. Reuse for an identical retry."
+          }
+        },
+        "required": [
+          "loopId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_observed_map",
+      "title": "Get the observed map",
+      "description": "Compare a workflow's design with what its runs actually did: visits per step, how often each route was taken, steps and routes no run ever used, hops runs made with no route in the design, and records in other apps that link to the workflow on the Admetos Graph when Pipes can read it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "replay_workflow_version",
+      "title": "Replay a workflow version",
+      "description": "Rehearse a version against recorded outcomes without performing any work. Use scope activation with a proposed loopVersionId for the last 32 admissions and paired exceptions. Otherwise compare general history.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "systemId": {
+            "type": "string",
+            "description": "The workflow id."
+          },
+          "loopVersionId": {
+            "type": "string",
+            "description": "Candidate loop version."
+          },
+          "versionId": {
+            "type": "string",
+            "description": "Workflow version ID."
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "activation"
+            ],
+            "description": "Check the exact activation."
+          }
+        },
+        "required": [
+          "systemId"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_replay",
+      "title": "Get a replay",
+      "description": "Get one replay: both versions' results run by run, the comparison, the verification gate's grade or why it is ungraded, and whether the version may release on it.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "replayId": {
+            "type": "string",
+            "description": "The replay id, from replay_workflow_version."
+          }
+        },
+        "required": [
+          "replayId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_glossary",
+      "title": "Read the system dynamics glossary",
+      "description": "The system dynamics terms Pipes uses, each with a definition, notation, where Pipes uses it and related terms. Pass term (an id, name or alias) for one, or category for a group; with neither you get every term's id, name and category.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "term": {
+            "type": "string",
+            "description": "Optional. A term id, name or alias, such as stock, level or RK4."
+          },
+          "category": {
+            "type": "string",
+            "description": "Optional. One of structure, feedback, delay, accumulation, behaviour, modelling, decision, simulation, validation, archetype, composition, agent."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_model_templates",
+      "title": "List model templates",
+      "description": "Ready system models: the system archetypes and an agent-run queue, each with its loops labelled. Pass an id to create_model as templateId.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_models",
+      "title": "List system models",
+      "description": "The system models in this workspace: stock and flow models with their feedback loops.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_model",
+      "title": "Get a system model",
+      "description": "A model's graph and rev, with its problems and loops. Send rev back with update_model.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id."
+          }
+        },
+        "required": [
+          "modelId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "check_model",
+      "title": "Check a system model and find its loops",
+      "description": "Validate a model as system dynamics and list its feedback loops, each labelled R (reinforcing) or B (balancing), plus its boundary chart and agents. Errors mean it will not simulate; warnings are advice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id (sdm_...). Or pass graph instead."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "simulate_model",
+      "title": "Simulate a system model",
+      "description": "Run a model and get every variable over time, each one's behaviour mode, the loops with polarities inferred where none was drawn, and which loop dominates when. Deterministic for a seed. Saves nothing.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id (sdm_...). Or pass graph instead."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "description": "Optional. Integration method; the model's own by default."
+          },
+          "dt": {
+            "type": "number",
+            "description": "Optional. Time step."
+          },
+          "stop": {
+            "type": "number",
+            "description": "Optional. When to stop."
+          },
+          "overrides": {
+            "type": "object",
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved."
+          },
+          "points": {
+            "type": "number",
+            "description": "Optional. Samples per series, 10 to 2000 (200 by default)."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "explain_model",
+      "title": "Explain a system model",
+      "description": "A plain account of a model: its loops, how each stock behaves and which loop dominates when, with the glossary terms it uses. Every sentence is computed from the model.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id (sdm_...). Or pass graph instead."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "description": "Optional. Integration method; the model's own by default."
+          },
+          "dt": {
+            "type": "number",
+            "description": "Optional. Time step."
+          },
+          "stop": {
+            "type": "number",
+            "description": "Optional. When to stop."
+          },
+          "overrides": {
+            "type": "object",
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved."
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_agent_observation",
+      "title": "See what an agent node sees",
+      "description": "Exactly what an agent node in a model sees at a time in a run: the values on its information links (late where a link is delayed) and nothing else, and what it decides. Hand this to the agent that plays the node.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id (sdm_...). Or pass graph instead."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional instead of modelId: a graph to analyse without saving it. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores."
+          },
+          "agentId": {
+            "type": "string",
+            "description": "The agent node's id."
+          },
+          "time": {
+            "type": "number",
+            "description": "Optional. The model time to observe at; the end of the run by default."
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "euler",
+              "rk4"
+            ],
+            "description": "Optional. Integration method; the model's own by default."
+          },
+          "dt": {
+            "type": "number",
+            "description": "Optional. Time step."
+          },
+          "stop": {
+            "type": "number",
+            "description": "Optional. When to stop."
+          },
+          "overrides": {
+            "type": "object",
+            "description": "Optional. Constant values to use for this run, by constant id. Nothing is saved."
+          }
+        },
+        "required": [
+          "agentId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_model",
+      "title": "Create a system model",
+      "description": "Create a model from a template (templateId), a graph, or blank. It is saved even with errors, so it can be built in steps; it simulates once check_model shows none. A graph is { time: { start, stop, dt, unit }, method: \"euler\"|\"rk4\", seed, nodes, edges, annotations }. Node kinds: stock { unit, initial }, flow { unit, equation, nonNegative? }, auxiliary { unit, equation, table? [[x,y],...] }, constant { unit, value }, cloud, agent { rule, binding? { workflowId } }, system { ports, graph? }. Edges: { id, kind: \"material\"|\"information\", from, to, polarity: \"+\"|\"-\"|\"?\", delay?: { order: 1|3|\"pipeline\", time } }. A flow runs stock or cloud -> flow -> stock or cloud along material edges; an equation reads only variables linked into it by information edges. Ids are lowercase with underscores.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "A short name."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional. The question the model answers."
+          },
+          "templateId": {
+            "type": "string",
+            "description": "Optional. A template id from list_model_templates."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional. The graph."
+          },
+          "workflowId": {
+            "type": "string",
+            "description": "Optional. The workflow this model explains."
+          },
+          "loopId": {
+            "type": "string",
+            "description": "Optional. The loop whose feedback this model draws."
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_model",
+      "title": "Update a system model",
+      "description": "Replace a model's graph, name or description. Pass the rev from get_model; if someone saved since, the update is refused and you read it again.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id."
+          },
+          "rev": {
+            "type": "number",
+            "description": "The rev you read."
+          },
+          "name": {
+            "type": "string",
+            "description": "Optional."
+          },
+          "description": {
+            "type": "string",
+            "description": "Optional."
+          },
+          "graph": {
+            "type": "object",
+            "description": "Optional. The whole new graph."
+          }
+        },
+        "required": [
+          "modelId",
+          "rev"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "delete_model",
+      "title": "Delete a system model",
+      "description": "Delete a model. It cannot be brought back.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "description": "The model id."
+          }
+        },
+        "required": [
+          "modelId"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true
+      }
+    },
+    {
+      "name": "get_product_map",
+      "title": "Discover Fabric1 capabilities",
+      "description": "List capability IDs, or give area for permitted direct tool names, skills, next steps and required decisions. The Admetos gateway adds pipes_ to tool names.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "area": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 60
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_systems",
+      "title": "List systems",
+      "description": "Recent reusable system versions and release states. Use get_system for a plan.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "draft",
+              "testing",
+              "published",
+              "retired"
+            ]
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_system",
+      "title": "Read a system",
+      "description": "Read a plan. scope reads one level. usages finds parents. impact previews replacement. feedback lists answer ports or their entries. Page with offset and limit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "connections": {
+            "description": "Editor + systems:read. {} checks toolkits. show access|tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "pool": {
+            "description": "Shared capacity. {} lists inputs. Use {input,show?,point?}. compare tests timing. groups lists coordinated versions.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "feedback": {
+            "description": "Empty for compatible exits or give an exit to find entries.",
+            "type": "string",
+            "maxLength": 48
+          },
+          "usages": {
+            "type": "boolean"
+          },
+          "impact": {
+            "description": "{path,replacement}",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "envelope": {
+            "description": "Check every path. {budgetMicros?,leases?,reviews?,actions?,path?,pro?:initial|reserve}",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "portable": {
+            "type": "boolean"
+          },
+          "operate": {
+            "type": "object",
+            "properties": {
+              "listId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "checklist",
+                  "supervision"
+                ]
+              }
+            },
+            "required": [
+              "listId",
+              "mode"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "design_system",
+      "title": "Design and test a system",
+      "description": "Build a draft with review steps from a goal and independent checks. Optionally reuse published systems in order, then workflows. Screen graph structures and confirm on separate scenarios. Never launches or publishes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "checks": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            }
+          },
+          "systems": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^bp_[a-f0-9]{20,32}$"
+            }
+          },
+          "workflows": {
+            "maxItems": 6,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            }
+          },
+          "depth": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "objective": {
+            "default": "balanced",
+            "type": "string",
+            "enum": [
+              "balanced",
+              "latency",
+              "cost",
+              "reliability"
+            ]
+          },
+          "trials": {
+            "default": 192,
+            "type": "integer",
+            "minimum": 48,
+            "maximum": 384
+          },
+          "seed": {
+            "default": 20261226,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "policy": {
+            "type": "object",
+            "properties": {
+              "parallelism": {
+                "default": 4,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "attempts": {
+                "default": 2,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "budgetMicros": {
+                "default": 1000000,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "deadlineMs": {
+                "default": 3600000,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2592000000
+              },
+              "target": {
+                "default": 0.9,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "name",
+          "goal"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "draft_system",
+      "title": "Draft a system",
+      "description": "Draft from goal and steps, tasks, source or wiring. Or use one of feedback, experiment, measurements, placement, pool, turns, signals, timed, upgrade. Only a person can publish.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "feedback": {
+            "description": "{build,review,accept,rounds,separate?}. Each team {version,input,output}. Provide name and goal.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "placement": {
+            "description": "{source,spec?,expected} from inspect_assembly placement",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "upgrade": {
+            "description": "{root,path,replacement,review} from get_system impact",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "pool": {
+            "description": "From get_system pool show draft or coordinate",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "turns": {
+            "description": "From inspect_experiment dispatch show project",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "timed": {
+            "description": "{source,expected,preset|spec,rule?,clock?,strategy?} from check_transition timed",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "signals": {
+            "description": "{source,expected,inspect,hold} from a saved recourse summary",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "measurements": {
+            "description": "{source,expected,spec?,study?} from plan_measurements",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "experiment": {
+            "type": "string",
+            "pattern": "^sx_[a-f0-9]{32}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1200
+          },
+          "steps": {
+            "type": "string",
+            "maxLength": 24000
+          },
+          "tasks": {
+            "maxItems": 128,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 160
+                },
+                "title": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 120
+                }
+              },
+              "required": [
+                "id",
+                "title"
+              ],
+              "additionalProperties": {}
+            }
+          },
+          "policy": {
+            "type": "object",
+            "properties": {
+              "parallelism": {
+                "default": 4,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 32
+              },
+              "attempts": {
+                "default": 2,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 4
+              },
+              "budgetMicros": {
+                "default": 1000000,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "deadlineMs": {
+                "default": 3600000,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2592000000
+              },
+              "target": {
+                "default": 0.9,
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "parent": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "wiring": {
+            "description": "{parts:[{id,version,label?}],links:[{from,to,mode?:results|wait,send?,receive?}]}",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "source": {
+            "type": "object",
+            "properties": {},
+            "additionalProperties": {}
+          },
+          "includeText": {
+            "type": "boolean"
+          },
+          "assist": {
+            "type": "boolean"
+          },
+          "bindings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 160
+            }
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "evaluate_system",
+      "title": "Simulate a system",
+      "description": "Compare scheduling policies on held-out simulations. Returns modeled reliability, latency and cost. No project is launched.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "trials": {
+            "type": "integer",
+            "minimum": 24,
+            "maximum": 512
+          },
+          "seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295
+          },
+          "objective": {
+            "type": "string",
+            "enum": [
+              "balanced",
+              "latency",
+              "cost",
+              "reliability"
+            ]
+          },
+          "rounds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 16
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_evaluation",
+      "title": "Read an evaluation",
+      "description": "Read paired simulation evidence. Set full for search history and all retained counterexamples.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "pattern": "^[a-z]+_[0-9a-f]{32}$"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "stress": {
+            "description": "{counts?,mix?,shift?,show?:paths|region|batch} or {path,incident?,offset?}. Normal/slow/outage % 70/20/10 ±15. Offset 0 traces one case.",
+            "type": "object",
+            "properties": {
+              "comparisons": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 64
+              },
+              "counts": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "report"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "measure_system",
+      "title": "Measure observed outcomes",
+      "description": "Outcomes on 150 closed projects. Choose replay for schedules, shadow for 10 parent decisions, or capacity for a fleet forecast. Use systems:read and runs:read. No dispatch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "replay": {
+            "type": "boolean"
+          },
+          "shadow": {
+            "type": "boolean"
+          },
+          "capacity": {
+            "type": "object",
+            "properties": {
+              "projects": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 128
+              },
+              "intervalMs": {
+                "default": 0,
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 86400000
+              },
+              "maxSlots": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 256
+              },
+              "targetMs": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 2592000000
+              },
+              "onTimePercent": {
+                "default": 100,
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100
+              },
+              "objective": {
+                "default": "cost",
+                "type": "string",
+                "enum": [
+                  "cost",
+                  "wait"
+                ]
+              },
+              "slotBudgetMicros": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000000000
+              },
+              "pools": {
+                "maxItems": 128,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "enum": [
+                        "agent",
+                        "approval",
+                        "workflow",
+                        "external"
+                      ]
+                    },
+                    "role": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 48
+                    },
+                    "min": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 256
+                    },
+                    "max": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 256
+                    },
+                    "priceMicros": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 1000000000000
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "role"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "projects",
+              "maxSlots"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "register_benchmark",
+      "title": "Register an answer test",
+      "description": "Freeze inputs and private answers on a published or test-only system. Optional baseline, thresholds, cutoffs or agreement with a private case family on each row. Reuse key. No dispatch. 120 trials max.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "output": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,47}$"
+          },
+          "baseline": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "baselineOutput": {
+            "type": "string",
+            "pattern": "^[a-zA-Z][a-zA-Z0-9_-]{0,47}$"
+          },
+          "agreement": {
+            "type": "object",
+            "properties": {
+              "reference": {
+                "type": "string",
+                "enum": [
+                  "registered",
+                  "reviewed"
+                ]
+              },
+              "minimum": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100
+              }
+            },
+            "required": [
+              "reference",
+              "minimum"
+            ],
+            "additionalProperties": false,
+            "description": "Compare two versions by case family. Minimum is a percentage of fully reliable families. Reviewed declares independently reviewed answers."
+          },
+          "thresholds": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 192,
+                "pattern": "^(?:[A-Za-z0-9_-]+(?:\\.[A-Za-z0-9_-]+){0,15})?$"
+              },
+              "op": {
+                "type": "string",
+                "enum": [
+                  "gte",
+                  "gt",
+                  "lte",
+                  "lt"
+                ]
+              },
+              "values": {
+                "minItems": 1,
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": -9007199254740991,
+                  "maximum": 9007199254740991
+                }
+              }
+            },
+            "required": [
+              "field",
+              "op",
+              "values"
+            ],
+            "additionalProperties": false
+          },
+          "cutoffs": {
+            "minItems": 1,
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": -9007199254740991,
+              "maximum": 9007199254740991
+            },
+            "description": "Other integer review cutoffs to compare on recorded rounds."
+          },
+          "grader": {
+            "type": "string",
+            "enum": [
+              "text",
+              "label",
+              "number",
+              "json",
+              "route"
+            ]
+          },
+          "tolerance": {
+            "type": "number",
+            "minimum": 0
+          },
+          "repetitions": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "cases": {
+            "minItems": 1,
+            "maxItems": 64,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "input": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 16384
+                },
+                "family": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 80,
+                  "description": "Private stable family key. Group variants of the same incident. Never include a person or secret."
+                },
+                "expected": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048
+                }
+              },
+              "required": [
+                "input",
+                "expected"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "version",
+          "output",
+          "grader",
+          "repetitions",
+          "cases"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "launch_trials",
+      "title": "Launch answer trials",
+      "description": "Start 1–4 read-only test projects by zero-based slot. Reuse the range on retry. Confirm the ceiling for the entire test in micro-USD. Needs systems:read and runs:write.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "benchmark": {
+            "type": "string",
+            "pattern": "^bench_[0-9a-f]{32}$"
+          },
+          "start": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 119
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 4
+          },
+          "maxCostMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 120000000000000
+          }
+        },
+        "required": [
+          "benchmark",
+          "start",
+          "count",
+          "maxCostMicros"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_benchmark",
+      "title": "Read answer tests",
+      "description": "List tests or give benchmark for progress, all-repeat accuracy and changes. Full includes slots. Use split=summary for a compact family decision or a named split for details. cutoff pages [slot,round,result]. No answers. Needs systems:read and runs:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "benchmark": {
+            "type": "string",
+            "pattern": "^[a-z]+_[0-9a-f]{32}$"
+          },
+          "full": {
+            "type": "boolean"
+          },
+          "split": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "all",
+              "development",
+              "holdout"
+            ]
+          },
+          "cutoff": {
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "refine_system",
+      "title": "Confirm a candidate",
+      "description": "Draft and retest from one report, version plus replay snapshot, or a benchmark with voting.origin, threshold.origin or cutoffs.origin. Replay needs runs:read and systems:read. Human release.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "report": {
+            "type": "string",
+            "pattern": "^[a-z]+_[0-9a-f]{32}$"
+          },
+          "benchmark": {
+            "type": "string",
+            "pattern": "^[a-z]+_[0-9a-f]{32}$"
+          },
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "snapshot": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          },
+          "stress": {
+            "description": "Use the proposal from get_evaluation stress with report.",
+            "type": "object",
+            "properties": {
+              "comparisons": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 64
+              }
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_projects",
+      "title": "List projects",
+      "description": "Recent projects with counts. Use project_queue to dispatch work.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "launch_project",
+      "title": "Launch a project",
+      "description": "Start one project from a published version. Reuse the same key and input on retries.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "pattern": "^bp_[0-9a-f]{32}$"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "input": {
+            "type": "string",
+            "maxLength": 16384
+          }
+        },
+        "required": [
+          "version",
+          "key"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_project",
+      "title": "Read project status",
+      "description": "Use taskId for one result, scope for totals, turns, signals or timed with a task ID for the ledger, pool for demand or feedback for rounds (empty path for root).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^prj_[0-9a-f]{32}$"
+          },
+          "connections": {
+            "description": "Editor + systems:read. {} checks toolkits. show access|tools|routes|steps+path|pro+path|repairs|losses|counts+lost. lose/restore lists simulate.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "turns": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "signals": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "timed": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "pool": {
+            "type": "string",
+            "enum": [
+              "slots",
+              "cells",
+              "waves"
+            ]
+          },
+          "scope": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "feedback": {
+            "type": "string",
+            "maxLength": 400
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 12800
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          }
+        },
+        "required": [
+          "project"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "project_queue",
+      "title": "Find available work",
+      "description": "Find work and due syncs. Match role, readOnly, toolkits and turn, signal, timed or measurement on claim. List supported toolkits for connected work. Keep filters on cursor.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "toolkits": {
+            "maxItems": 128,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "measurement": {
+            "type": "boolean"
+          },
+          "turn": {
+            "type": "boolean"
+          },
+          "signal": {
+            "type": "boolean"
+          },
+          "timed": {
+            "type": "boolean"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4096
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "work_project",
+      "title": "Work on a project",
+      "description": "Claim, renew, report or sync. Retry with same key. On reservation, begin with taskId + attempt and new key. Act only on fresh work. Report taskId, attempt, success, result, costMicros, route only for work.routes. Measurement uses collect-measurements. Turn returns JSON ticket, lane, evidence. Signal uses confirm-signal-round. Timed uses observe-a-handoff.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "project": {
+            "type": "string",
+            "pattern": "^prj_[0-9a-f]{32}$"
+          },
+          "key": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "toolkits": {
+            "maxItems": 128,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_-]{0,63}$"
+            }
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "claim",
+              "begin",
+              "renew",
+              "report",
+              "sync"
+            ]
+          },
+          "taskId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "role": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "measurement": {
+            "type": "boolean"
+          },
+          "turn": {
+            "type": "boolean"
+          },
+          "signal": {
+            "type": "boolean"
+          },
+          "signalGuard": {
+            "type": "object",
+            "properties": {
+              "expected": {
+                "type": "string",
+                "pattern": "^frc_[a-f0-9]{64}$"
+              },
+              "cap": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "pass": {
+                "type": "object",
+                "properties": {
+                  "review": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z][A-Za-z0-9_-]{0,47}$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^bp_[a-f0-9]{32}$"
+                  },
+                  "attempt": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "before": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "review",
+                  "version",
+                  "attempt",
+                  "before"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "expected",
+              "cap"
+            ],
+            "additionalProperties": false
+          },
+          "timed": {
+            "type": "boolean"
+          },
+          "timedGuard": {
+            "description": "{version,expected,cap,review?,attempt?,before?}",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "attempt": {
+            "type": "integer",
+            "exclusiveMinimum": 0,
+            "maximum": 9007199254740991
+          },
+          "readOnly": {
+            "type": "boolean"
+          },
+          "leaseSeconds": {
+            "type": "integer",
+            "minimum": 15,
+            "maximum": 900
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "result": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "route": {
+            "type": "string",
+            "maxLength": 48
+          },
+          "costMicros": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "usage": {
+            "type": "object",
+            "properties": {
+              "inputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "outputTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              },
+              "cachedTokens": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10000000
+              }
+            },
+            "required": [
+              "inputTokens",
+              "outputTokens"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "project",
+          "key",
+          "op"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_work_graph",
+      "title": "Explore connected work",
+      "description": "Read recent work by kind:id. Use depth 1 or 2, admetos for shared app links, or trace for sources and downstream dependencies. Needs runs:read and systems:read.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "focus": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 160
+          },
+          "depth": {
+            "anyOf": [
+              {
+                "type": "number",
+                "const": 1
+              },
+              {
+                "type": "number",
+                "const": 2
+              }
+            ]
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 30
+          },
+          "admetos": {
+            "type": "boolean"
+          },
+          "trace": {
+            "description": "Start {} or direction origins. Send expected for show list|path|losses, target, omit, rank, offset. See trace-dependencies.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "focus"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "inspect_assembly",
+      "title": "Inspect a nested system",
+      "description": "Omit source for library. Page one path. Use contracts for timing, impact for target routes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 2200
+          },
+          "view": {
+            "default": "summary",
+            "type": "string",
+            "enum": [
+              "summary",
+              "parts",
+              "links",
+              "ports",
+              "instances",
+              "controls",
+              "checks",
+              "book",
+              "definition",
+              "protocol",
+              "scenarios",
+              "mermaid",
+              "impact",
+              "reliability",
+              "architecture",
+              "signals",
+              "placement",
+              "contracts",
+              "sharing",
+              "levels",
+              "structure"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "structure": {
+            "description": "{ports:{focus,fromPort?,toPort?,rules?}} | {focus?,to?,causes?,protection?} | {merge:{left,right}}. See merge-systems.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "levels": {
+            "description": "{section?,settings?,expected?,point?,bundle?}. See inspect-levels.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "placement": {
+            "description": "{view?,spec?,expected?,system?,choice?}. See place-channels.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "risk": {
+            "description": "{section?,failed?,working?,mitigated?,budget?}. See analyze-reliability.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 2145
+          },
+          "reverse": {
+            "type": "boolean"
+          },
+          "shared": {
+            "type": "boolean"
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "save_assembly",
+      "title": "Save a system version",
+      "description": "Save one patch, extract a component or send patch.merge (merge-systems). Draft only.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "patch": {
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "plan_repairs",
+      "title": "Plan shared repairs",
+      "description": "Compare priorities and outage exposure. See plan-repairs.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,path?,preset|spec,step?,counts?,rule?,expected?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "check_transition",
+      "title": "Check a parallel changeover",
+      "description": "Plan and replay bounded changes. See rehearse-a-transition.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,preset|spec,rule?,expected?,at?,round?,paths?,journal?,timing?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "explain_change",
+      "title": "Trace a change through a system",
+      "description": "Measure setting and subsystem contributions. See explain-system-changes.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "query": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {},
+            "description": "{show,spec|preset,path?,at?,expected?}"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source",
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "simulate_assembly",
+      "title": "Simulate a nested system",
+      "description": "Simulate a patch. Pick one path, exercise for events, balance:{} for stocks, timing:{} for deadlines or response:{} for shocks.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "patch": {
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "settings": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string",
+              "maxLength": 2145
+            },
+            "additionalProperties": {
+              "type": "number"
+            }
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 2200
+          },
+          "exercise": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "events": {
+            "type": "boolean"
+          },
+          "samples": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 256
+          },
+          "loop": {
+            "type": "boolean"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          },
+          "watch": {
+            "description": "{show,plan,expected}. See choose-readings.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "interfaces": {
+            "description": "{show,plan,other,expected}. See compare-interfaces.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "switching": {
+            "description": "{show,plan,scope,expected}, {compare} or {diagnose}. See verify-handoffs, compare-responses and choose-experiments.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "stability": {
+            "description": "{show,plan,expected}. See check-stability.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "recourse": {
+            "description": "{show,plan,inspect,expected}. See share-signals.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "joint": {
+            "description": "{show,design,pins,expected}. See coordinate-controls.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "adaptive": {
+            "description": "{show,design,expected}. See design-a-measurement-policy.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "operating": {
+            "description": "{show,row,value,compare,expected,spec}. See check-operating-limits.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "sharing": {
+            "description": "{stock,reading?,from?,limit?,finer?,locations?,expected?}. See compose-shared-storage.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "balance": {
+            "description": "{view,stock,also,first,last,expected,origin?}. See reconcile-a-system or bound-material-origin.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "timing": {
+            "description": "{view,contract?,row?,through?,expected?}. See check-timing.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "response": {
+            "description": "Optional {view,spec,expected,sign,index}. See measure-transients.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "plan_measurements",
+      "title": "Choose the next measurement",
+      "description": "Find a common action or a test under a worst-case budget. Pass [test,value] readings. Omit spec for the cooling example. See plan-measurements.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "spec": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "study": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "readings": {
+            "maxItems": 12,
+            "type": "array",
+            "items": {
+              "minItems": 2,
+              "maxItems": 2,
+              "type": "array",
+              "items": {
+                "type": "number"
+              }
+            }
+          },
+          "view": {
+            "default": "next",
+            "type": "string",
+            "enum": [
+              "next",
+              "branches",
+              "table",
+              "conflict",
+              "information"
+            ]
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 11
+          },
+          "expected": {
+            "type": "string",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "check_states",
+      "title": "Check state machines",
+      "description": "Check states or interlocks. Use progress with rule or cycle and required scenarios. Use progress_memory for repeated states. See design-from-scenarios.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            ],
+            "description": "Saved fs_ ID, example ID, sdm_ model or inline fabric1.system.v1 book."
+          },
+          "patch": {
+            "description": "{path,local,insert:{source,id?,replace?},edits,settings,extract,interlock,progress,scenario,removeScenario,timing,faults,mitigate,family,sharing,separate,operating,adaptive,joint,recourse,stability,switching,interfaces}. See model-a-system.",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "view": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "trace",
+              "state",
+              "events",
+              "unseen",
+              "deadlocks",
+              "interlock",
+              "progress",
+              "progress_trace",
+              "progress_events",
+              "progress_states",
+              "progress_controls",
+              "progress_goals",
+              "progress_requirements",
+              "progress_memory"
+            ]
+          },
+          "required": {
+            "minItems": 1,
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,63}$"
+            }
+          },
+          "counter": {
+            "type": "object",
+            "properties": {
+              "event": {
+                "type": "string",
+                "maxLength": 2145
+              },
+              "also": {
+                "minItems": 1,
+                "maxItems": 7,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "maxLength": 2145
+                }
+              },
+              "values": {
+                "type": "integer",
+                "minimum": 2,
+                "maximum": 32
+              },
+              "mode": {
+                "type": "string",
+                "enum": [
+                  "wrap",
+                  "saturate"
+                ]
+              },
+              "definition": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              }
+            },
+            "required": [
+              "event",
+              "values",
+              "mode"
+            ],
+            "additionalProperties": false
+          },
+          "cycle": {
+            "minItems": 2,
+            "maxItems": 16,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2145
+            }
+          },
+          "recipient": {
+            "type": "string",
+            "maxLength": 2145
+          },
+          "preference": {
+            "type": "string",
+            "enum": [
+              "preserve",
+              "direct"
+            ]
+          },
+          "exercise": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
+          "rule": {
+            "type": "string",
+            "maxLength": 2145
+          },
+          "state": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 23999
+          },
+          "events": {
+            "maxItems": 512,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 2145
+            }
+          },
+          "maxStates": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 24000
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "inspect_sweep",
+      "title": "Inspect a design search",
+      "description": "Quote release + request (preset crane/regions or study, designs, partSize, finalists). Then status by id. Page groups or frozen results. Replay a rank by condition.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "view": {
+            "type": "string",
+            "enum": [
+              "quote",
+              "status",
+              "history",
+              "leaderboard",
+              "shortlist",
+              "frontier",
+              "groups",
+              "rank"
+            ]
+          },
+          "rank": {
+            "type": "string",
+            "pattern": "^(0|[1-9][0-9]{0,71})$"
+          },
+          "condition": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 31
+          },
+          "request": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "release": {
+            "type": "string",
+            "pattern": "^fs_[0-9a-f]{64}$"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^sw_[0-9a-f]{40}$"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4096
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          }
+        },
+        "required": [
+          "view"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "screen_sweep",
+      "title": "Screen one group",
+      "description": "Submit id and zero-based part. Reuse the receipt on retry. Never supplies data or selects a winner.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^sw_[0-9a-f]{40}$"
+          },
+          "part": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 191
+          }
+        },
+        "required": [
+          "id",
+          "part"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "run_experiment",
+      "title": "Compare system designs",
+      "description": "Record a design study. Use axes, synthesis with optional axes, calibration, resilience or schedules. Use spec.sweep for start, pause, resume, freeze or confirm. See distribute-search.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "release": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^fs_[0-9a-f]{64}$"
+              },
+              {
+                "type": "string",
+                "pattern": "^sr_[0-9a-f]{32}$"
+              }
+            ]
+          },
+          "spec": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "expected": {
+            "type": "string",
+            "pattern": "^sx_[0-9a-f]{32}$"
+          }
+        },
+        "required": [
+          "release",
+          "spec"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "idempotentHint": true
+      }
+    },
+    {
+      "name": "inspect_experiment",
+      "title": "Inspect simulation evidence",
+      "description": "Omit study for recent results. Use sizing with release + spec (policy or regions preset) or a saved sizing study. Price a comparison with plan, release and spec. Use effects with candidate for matched removals. Use dispatch for turn policies or nested completion checks, schedules by order index, cases, challenges, screen, proof, candidates, frontier, fit, spec or events. Use coverage for lost triggers or timing with index for a case. Use resolution for a third step or replay to verify.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "study": {
+            "type": "string",
+            "pattern": "^sx_[0-9a-f]{32}$"
+          },
+          "release": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^fs_[0-9a-f]{64}$"
+              },
+              {
+                "type": "string",
+                "pattern": "^sr_[0-9a-f]{32}$"
+              }
+            ]
+          },
+          "view": {
+            "default": "cases",
+            "type": "string",
+            "enum": [
+              "cases",
+              "candidates",
+              "spec",
+              "events",
+              "replay",
+              "resolution",
+              "frontier",
+              "effects",
+              "fit",
+              "plan",
+              "challenges",
+              "screen",
+              "proof",
+              "timing",
+              "coverage",
+              "schedules",
+              "dispatch",
+              "sizing"
+            ]
+          },
+          "dispatch": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "timing": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "spec": {
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {}
+          },
+          "index": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "candidate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "design",
+              "validation",
+              "finer"
+            ]
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 40
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "derive_assembly",
+      "title": "Save an experiment candidate",
+      "description": "Save a confirmed design, exploratory candidate, order, standalone or nested dispatch draft. Never deploys.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "study": {
+            "type": "string",
+            "pattern": "^sx_[0-9a-f]{32}$"
+          },
+          "candidate": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "order": {
+            "type": "object",
+            "properties": {
+              "index": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 63
+              },
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9_]{0,63}$"
+              }
+            },
+            "required": [
+              "index",
+              "id"
+            ],
+            "additionalProperties": false
+          },
+          "dispatch": {
+            "type": "object",
+            "properties": {
+              "control": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                }
+              },
+              "both": {
+                "type": "boolean"
+              },
+              "nested": {
+                "type": "object",
+                "properties": {
+                  "order": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 63
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "observe",
+                      "preserve",
+                      "direct"
+                    ]
+                  }
+                },
+                "required": [
+                  "order",
+                  "mode"
+                ],
+                "additionalProperties": false
+              },
+              "reporting": {
+                "description": "Reviewed delay terms, outside turns and expected ID from inspect_experiment.",
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "control"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "study"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "idempotentHint": true
+      }
+    }
+  ],
+  "families": {
+    "list_workflows": "workflow",
+    "get_workflow": "workflow",
+    "start_run": "workflow",
+    "get_current_step": "workflow",
+    "complete_step": "workflow",
+    "get_run": "workflow",
+    "get_run_events": "workflow",
+    "list_runs": "workflow",
+    "cancel_run": "workflow",
+    "list_templates": "workflow",
+    "create_workflow_from_template": "workflow",
+    "export_workflow": "workflow",
+    "import_workflow": "workflow",
+    "create_workflow_version": "workflow",
+    "edit_workflow_graph": "workflow",
+    "validate_workflow": "workflow",
+    "list_skills": "workflow",
+    "get_skill": "workflow",
+    "search_memory": "workflow",
+    "remember": "workflow",
+    "forget_memory": "workflow",
+    "add_comment": "workflow",
+    "list_loops": "workflow",
+    "get_loop": "workflow",
+    "measure_loop": "workflow",
+    "create_loop": "workflow",
+    "propose_loop_version": "workflow",
+    "start_loop_run": "workflow",
+    "get_observed_map": "workflow",
+    "replay_workflow_version": "workflow",
+    "get_replay": "workflow",
+    "get_glossary": "model",
+    "list_model_templates": "model",
+    "list_models": "model",
+    "get_model": "model",
+    "check_model": "model",
+    "simulate_model": "model",
+    "explain_model": "model",
+    "get_agent_observation": "model",
+    "create_model": "model",
+    "update_model": "model",
+    "delete_model": "model",
+    "get_product_map": "cloud",
+    "list_systems": "cloud",
+    "get_system": "cloud",
+    "design_system": "cloud",
+    "draft_system": "cloud",
+    "evaluate_system": "cloud",
+    "get_evaluation": "cloud",
+    "measure_system": "cloud",
+    "register_benchmark": "cloud",
+    "launch_trials": "cloud",
+    "get_benchmark": "cloud",
+    "refine_system": "cloud",
+    "list_projects": "cloud",
+    "launch_project": "cloud",
+    "get_project": "cloud",
+    "project_queue": "cloud",
+    "work_project": "cloud",
+    "get_work_graph": "cloud",
+    "inspect_assembly": "studio",
+    "save_assembly": "studio",
+    "plan_repairs": "studio",
+    "check_transition": "studio",
+    "explain_change": "studio",
+    "simulate_assembly": "studio",
+    "plan_measurements": "studio",
+    "check_states": "studio",
+    "inspect_sweep": "studio",
+    "screen_sweep": "studio",
+    "run_experiment": "studio",
+    "inspect_experiment": "studio",
+    "derive_assembly": "studio"
+  }
+}

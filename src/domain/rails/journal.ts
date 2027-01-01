@@ -29,6 +29,9 @@ export type StartData = {
   versionName?: string;
   loopId?: string;
   loopVersionId?: string;
+  loopActivationId?: string;
+  loopRails?: WorkflowRun["loopRails"];
+  project?: WorkflowRun["project"];
   startNodeId: string;
 };
 

@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { readBearer } from "@/lib/protocol/bearer";
+import { getProtocolContext } from "@/lib/protocol/auth";
+import { POST } from "@/app/api/mcp/route";
 import { createMockRepositories } from "@/lib/repositories/mock";
 import { createBoundedServices } from "@/domain/services/bounded";
 
@@ -20,12 +23,35 @@ const call = (headers: Record<string, string>) =>
 describe("/api/mcp is bearer only", () => {
   beforeEach(() => serverApp.mockReset());
 
-  it.each([[{}], [{ authorization: "Basic dXNlcjpwYXNz" }], [{ authorization: "Token pat_123" }], [{ authorization: "Bearer " }]])("refuses %j beside a session cookie", async (headers) => {
+  const invalid = [
+    "", "Basic dXNlcjpwYXNz", "Token pat_123", "Bearer ", "Bearer\tvalue",
+    "Bearer a b", "Bearer a, Bearer b", "Bearer a=extra"
+  ];
+  const refused: Record<string, string>[] = [{}, ...invalid.map(authorization => ({ authorization }))];
+  it.each(refused)("refuses %j beside a session cookie", async (headers) => {
     await signedIn();
-    const { POST } = await import("@/app/api/mcp/route");
     const res = await POST(call(headers));
     expect(res.status).toBe(401);
     expect(res.headers.get("www-authenticate")).toContain("oauth-protected-resource");
+    await expect(getProtocolContext(call(headers), "mcp")).rejects.toMatchObject({ status: 401 });
     expect(serverApp).not.toHaveBeenCalled();
+  });
+
+  it("opens a browser context for REST only in the absence of explicit credentials", async () => {
+    await signedIn();
+    const request = (headers: HeadersInit) => new Request("https://pipes.local/api/protocol/systems", { headers });
+    for (const authorization of invalid) {
+      await expect(getProtocolContext(request({ authorization }))).rejects.toMatchObject({ status: 401 });
+    }
+    expect(serverApp).not.toHaveBeenCalled();
+    await getProtocolContext(request({ cookie: "session=signed-in" }));
+    expect(serverApp).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows the RFC 6750 alphabet, case-insensitive scheme and space separator", () => {
+    for (const prefix of ["Bearer ", "bEaReR   "]) {
+      const value = "aZ09._~-+/==";
+      expect(readBearer(call({ authorization: prefix + value }))).toBe(value);
+    }
   });
 });
